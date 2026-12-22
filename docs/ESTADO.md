@@ -1,6 +1,6 @@
 # Estado real del proyecto
 
-## Probado en Linux, sin iPhone
+## Probado sin iPhone
 
 | Prueba | Resultado |
 |---|---|
@@ -15,6 +15,10 @@
 | Carreras de IA | 16, en las 5 pistas y 3 dificultades: terminaron los 6 autos en todas |
 | Paquete exportado para iOS | Carga las 5 pistas y vuelve al menú |
 | Proyecto de Xcode | Se genera sin errores |
+| Workflow "Pruebas" en GitHub | Correcto |
+| Workflow "IPA sin firmar" en GitHub (macOS) | Correcto: compila y publica un IPA de 113 MB, arm64, iOS 15 o posterior |
+
+El workflow abre el IPA y comprueba arquitectura, identificador y contenido. **Nadie lo firmó, instaló ni abrió todavía en un iPhone.**
 
 El toque se probó con eventos simulados. Las imágenes se revisaron con un renderizador por software.
 
