@@ -1,0 +1,207 @@
+{
+ "id": "amg_gt3",
+ "forward": "+X",
+ "length": 4.746,
+ "webp": false,
+ "rules": [
+  {
+   "match": "Tyre_Inst",
+   "role": "tex_tyre",
+   "part": "wheel"
+  },
+  {
+   "match": "Rim_Inst",
+   "role": "rim",
+   "part": "wheel"
+  },
+  {
+   "match": "Brake_Disc",
+   "role": "metal",
+   "color": [
+    0.25,
+    0.24,
+    0.23
+   ],
+   "part": "wheel"
+  },
+  {
+   "match": "Caliper",
+   "role": "metal",
+   "color": [
+    0.35,
+    0.01,
+    0.01
+   ],
+   "part": "hub"
+  },
+  {
+   "match": "(WorldGrid|stitches|Net_Share|Interactive_Lights|Pedals|_Suspension|Windows_Stickers|Screws)",
+   "role": "drop",
+   "part": "body"
+  },
+  {
+   "match": "Engine_Components",
+   "role": "trim",
+   "color": [
+    0.015,
+    0.015,
+    0.016
+   ],
+   "part": "body"
+  },
+  {
+   "match": "Lights_Glass",
+   "role": "lightglass",
+   "part": "body"
+  },
+  {
+   "match": "windows_Glass",
+   "role": "glass",
+   "part": "body"
+  },
+  {
+   "match": "Evo_Lights",
+   "role": "tex_lights",
+   "part": "body"
+  },
+  {
+   "match": "Livery",
+   "role": "tex_livery",
+   "part": "body"
+  },
+  {
+   "match": "Normalmap_Exterior",
+   "role": "carbon",
+   "part": "body"
+  },
+  {
+   "match": "Exterior_Details",
+   "role": "tex_exterior",
+   "part": "body"
+  },
+  {
+   "match": "Grille_Logo",
+   "role": "tex_grille",
+   "part": "body"
+  },
+  {
+   "match": "(Interior_Chassis)",
+   "role": "tex_chassis",
+   "part": "body"
+  },
+  {
+   "match": "Interior_Details",
+   "role": "tex_interior",
+   "part": "body"
+  },
+  {
+   "match": "Steering_Wheel",
+   "role": "tex_steering",
+   "part": "body"
+  },
+  {
+   "match": "Console|Cockpit_Screen",
+   "role": "tex_console",
+   "part": "body"
+  },
+  {
+   "match": "Seat",
+   "role": "trim",
+   "color": [
+    0.02,
+    0.02,
+    0.022
+   ],
+   "part": "body"
+  },
+  {
+   "match": "Interior_Stickers",
+   "role": "drop",
+   "part": "body"
+  }
+ ],
+ "textures": {
+  "tex_livery": {
+   "color": "Image_29",
+   "size": 2048,
+   "roughness": 0.19
+  },
+  "tex_exterior": {
+   "color": "Image_11",
+   "normal": "Image_12",
+   "size": 1024,
+   "roughness": 0.35,
+   "metallic": 0.2
+  },
+  "tex_lights": {
+   "color": "Image_27",
+   "size": 1024,
+   "roughness": 0.15,
+   "metallic": 0.3
+  },
+  "tex_grille": {
+   "color": "Image_22",
+   "size": 512,
+   "alpha": true,
+   "roughness": 0.3,
+   "metallic": 0.8
+  },
+  "tex_chassis": {
+   "color": "Image_13",
+   "size": 512,
+   "roughness": 0.5
+  },
+  "tex_interior": {
+   "color": "Image_21",
+   "size": 1024,
+   "roughness": 0.5
+  },
+  "tex_steering": {
+   "color": "Image_32",
+   "size": 512,
+   "roughness": 0.5
+  },
+  "tex_console": {
+   "color": "Image_9",
+   "size": 512,
+   "roughness": 0.5
+  },
+  "tex_tyre": {
+   "color": "Image_34",
+   "normal": "Image_35",
+   "size": 1024,
+   "roughness": 0.8
+  }
+ },
+ "keep": [
+  "tex_livery"
+ ],
+ "tyre_roles": [
+  "tex_tyre"
+ ],
+ "interior_roles": [
+  "tex_interior",
+  "tex_steering",
+  "tex_console"
+ ],
+ "ratios": {
+  "tex_interior": 0.16,
+  "trim": 0.12,
+  "tex_chassis": 0.3,
+  "tex_steering": 0.18,
+  "tex_console": 0.18,
+  "tex_exterior": 0.45,
+  "tex_lights": 0.5,
+  "tex_livery": 1
+ },
+ "wheel_ratios": {
+  "rim": 0.55,
+  "tex_tyre": 1,
+  "metal": 0.5
+ },
+ "lod_tris": [
+  125000,
+  24000,
+  6500
+ ]
+}

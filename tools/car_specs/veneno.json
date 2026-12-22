@@ -1,0 +1,196 @@
+{
+ "id": "veneno",
+ "forward": "-Y",
+ "length": 5.02,
+ "fix_normals": true,
+ "rules": [
+  {
+   "match": "::wheel",
+   "role": "tex_wheel",
+   "part": "wheel"
+  },
+  {
+   "match": "::material_5",
+   "role": "tex_rim",
+   "part": "wheel"
+  },
+  {
+   "match": "::material_(14|19)",
+   "role": "metal",
+   "color": [
+    0.4,
+    0.012,
+    0.012
+   ],
+   "part": "hub"
+  },
+  {
+   "match": "::material_20",
+   "role": "paint",
+   "part": "body"
+  },
+  {
+   "match": "::material_3",
+   "role": "carbon",
+   "part": "body"
+  },
+  {
+   "match": "::glass",
+   "role": "glass",
+   "part": "body"
+  },
+  {
+   "match": "::Vt_Liu\\.001",
+   "role": "taillight",
+   "part": "body"
+  },
+  {
+   "match": "::Vt_Liu\\.002",
+   "role": "headlight",
+   "part": "body"
+  },
+  {
+   "match": "::Vt_Liu",
+   "role": "headlight",
+   "part": "body"
+  },
+  {
+   "match": "::lamp",
+   "role": "tex_lamp",
+   "part": "body"
+  },
+  {
+   "match": "::material_9",
+   "role": "tex_m9",
+   "part": "body"
+  },
+  {
+   "match": "::material_10",
+   "role": "tex_m10",
+   "part": "body"
+  },
+  {
+   "match": "::material_11",
+   "role": "tex_m11",
+   "part": "body"
+  },
+  {
+   "match": "::material_17",
+   "role": "tex_m17",
+   "part": "body"
+  },
+  {
+   "match": "::logo",
+   "role": "tex_logo",
+   "part": "body"
+  },
+  {
+   "match": "::material_15",
+   "role": "trim",
+   "color": [
+    0.01,
+    0.01,
+    0.01
+   ],
+   "part": "body"
+  },
+  {
+   "match": "::material_12",
+   "role": "metal",
+   "color": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "part": "body"
+  },
+  {
+   "match": "::material_18",
+   "role": "trim",
+   "color": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "part": "body"
+  },
+  {
+   "match": "::engine",
+   "role": "trim",
+   "color": [
+    0.012,
+    0.012,
+    0.012
+   ],
+   "part": "body"
+  },
+  {
+   "match": "::material",
+   "role": "tex_int",
+   "part": "body"
+  }
+ ],
+ "textures": {
+  "tex_wheel": {
+   "color": "Image_1",
+   "size": 1024,
+   "roughness": 0.75
+  },
+  "tex_rim": {
+   "color": "Image_2",
+   "size": 512,
+   "roughness": 0.35,
+   "metallic": 0.9
+  },
+  "tex_lamp": {
+   "color": "Image_4",
+   "size": 512,
+   "roughness": 0.2,
+   "metallic": 0.3
+  },
+  "tex_m9": {
+   "color": "Image_2",
+   "size": 512,
+   "roughness": 0.5,
+   "metallic": 0.3
+  },
+  "tex_m10": {
+   "color": "Image_5",
+   "size": 512,
+   "roughness": 0.6
+  },
+  "tex_m11": {
+   "color": "Image_7",
+   "size": 512,
+   "roughness": 0.5
+  },
+  "tex_m17": {
+   "color": "Image_9",
+   "size": 512,
+   "roughness": 0.5
+  },
+  "tex_logo": {
+   "color": "Image_8",
+   "size": 512,
+   "roughness": 0.3
+  },
+  "tex_int": {
+   "color": "Image_0",
+   "size": 1024,
+   "roughness": 0.6
+  }
+ },
+ "tyre_roles": [
+  "tex_wheel"
+ ],
+ "ratios": {
+  "trim": 0.12,
+  "tex_int": 0.3,
+  "tex_m9": 0.6
+ },
+ "lod_tris": [
+  95000,
+  22000,
+  6000
+ ]
+}

@@ -1,0 +1,175 @@
+{
+ "id": "lexus_lc500",
+ "forward": "-Y",
+ "length": 4.76,
+ "rules": [
+  {
+   "match": "::generic_t",
+   "role": "rubber",
+   "part": "wheel"
+  },
+  {
+   "match": "::(b|f|_5)$",
+   "role": "rim",
+   "part": "wheel"
+  },
+  {
+   "match": "::(ln_1|hw11111110|c)$",
+   "role": "metal",
+   "color": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "part": "wheel"
+  },
+  {
+   "match": "::(rotor_face|wheel_bl)",
+   "role": "metal",
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "part": "wheel"
+  },
+  {
+   "match": "::caliper",
+   "role": "metal",
+   "color": [
+    0.42,
+    0.3,
+    0.02
+   ],
+   "part": "hub"
+  },
+  {
+   "match": "::body",
+   "role": "paint",
+   "part": "body"
+  },
+  {
+   "match": "::cf",
+   "role": "carbon",
+   "part": "body"
+  },
+  {
+   "match": "::roof",
+   "role": "paint2",
+   "part": "body"
+  },
+  {
+   "match": "::_Color_A08",
+   "role": "glass",
+   "part": "body"
+  },
+  {
+   "match": "::(tl1|tl2)",
+   "role": "taillight",
+   "part": "body"
+  },
+  {
+   "match": "::tlgl",
+   "role": "taillight",
+   "part": "body"
+  },
+  {
+   "match": "::hlgl",
+   "role": "lightglass",
+   "part": "body"
+  },
+  {
+   "match": "::(hl1|signal)",
+   "role": "headlight",
+   "part": "body"
+  },
+  {
+   "match": "::hlmat",
+   "role": "metal",
+   "color": [
+    0.35,
+    0.36,
+    0.38
+   ],
+   "part": "body"
+  },
+  {
+   "match": "::(emb|mir)",
+   "role": "metal",
+   "color": [
+    0.6,
+    0.6,
+    0.62
+   ],
+   "part": "body"
+  },
+  {
+   "match": "::(exh1|exhw)",
+   "role": "metal",
+   "color": [
+    0.3,
+    0.28,
+    0.27
+   ],
+   "part": "body"
+  },
+  {
+   "match": "::(TRIMB|trimbl)",
+   "role": "paint2",
+   "part": "body"
+  },
+  {
+   "match": "::_Color_B03_2",
+   "role": "trim",
+   "color": [
+    0.015,
+    0.015,
+    0.015
+   ],
+   "part": "body"
+  },
+  {
+   "match": "::_Color_B03_1",
+   "role": "trim",
+   "color": [
+    0.12,
+    0.008,
+    0.008
+   ],
+   "part": "body"
+  },
+  {
+   "match": "::_8",
+   "role": "metal",
+   "color": [
+    0.12,
+    0.12,
+    0.13
+   ],
+   "part": "body"
+  },
+  {
+   "match": "::(black1|under|exh2)",
+   "role": "trim",
+   "color": [
+    0.012,
+    0.012,
+    0.012
+   ],
+   "part": "body"
+  },
+  {
+   "match": "::FrontColor",
+   "role": "trim",
+   "color": [
+    0.02,
+    0.02,
+    0.02
+   ],
+   "part": "body"
+  }
+ ],
+ "ratios": {
+  "trim": 0.45
+ }
+}

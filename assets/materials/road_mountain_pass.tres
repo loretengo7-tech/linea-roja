@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/road.gdshader" id="1_oj2qk"]
+[ext_resource type="Texture2D" path="res://assets/textures/asphalt_albedo.png" id="2_1fdqf"]
+[ext_resource type="Texture2D" path="res://assets/textures/asphalt_nh.png" id="3_uqr4o"]
+[ext_resource type="Texture2D" path="res://assets/textures/noise.png" id="4_3kmde"]
+
+[resource]
+render_priority = -20
+shader = ExtResource("1_oj2qk")
+shader_parameter/albedo_tex = ExtResource("2_1fdqf")
+shader_parameter/nh_tex = ExtResource("3_uqr4o")
+shader_parameter/noise_tex = ExtResource("4_3kmde")
+shader_parameter/tint = Color(1.12, 1.13, 1.15, 1)
+shader_parameter/line_style = 0
+shader_parameter/center_color = Color(0.9, 0.62, 0.12, 1)
+shader_parameter/lamp_spacing = 0.0
+shader_parameter/lamp_color = Vector3(1, 0.72, 0.42)
+shader_parameter/tunnel_period = 8.0

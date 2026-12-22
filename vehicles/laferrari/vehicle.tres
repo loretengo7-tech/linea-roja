@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "laferrari"
+model_path = "res://vehicles/laferrari/model.glb"
+half_track_f = 0.8296
+half_track_r = 0.8226
+axle_f = -1.1507
+axle_r = 1.4857
+radius_f = 0.3276
+radius_r = 0.3455
+camber_f = -0.12
+camber_r = -0.12
+size = Vector3(2.102, 1.017, 4.702)
+display_name = "LaFerrari"
+brand = "Ferrari"
+year = 2013
+description = "V12 híbrido de 6,3 litros. Sube de vueltas como nada y pide respeto con el gas."
+default_paint = Color(0.68, 0.0507, 0.0702, 1)
+default_metallic = 0.35
+default_gloss = 0.97
+default_rim = Color(0.6012, 0.6012, 0.6097, 1)
+mass = 1585
+cg_height = 0.36
+weight_front = 0.42
+power_kw = 708
+power_rpm = 8800
+torque_nm = 900
+torque_rpm = 6500
+idle_rpm = 1000
+redline = 9250
+gears = PackedFloat32Array(3.08, 2.19, 1.63, 1.29, 1.03, 0.84, 0.69)
+final_drive = 4.1
+shift_time = 0.06
+top_speed_kmh = 350
+zero_to_100 = 2.6
+drive = 0
+grip = 1.28
+brake_decel = 13.6
+spring_hz = 2.7
+damping = 0.6
+anti_roll = 0.7
+downforce = 2.4
+engine_voice = "v12"
+engine_pitch = 1.0
+cockpit_camera = Vector3(-0.33, 0.86, -0.05)
+hood_camera = Vector3(0, 0.98, -0.55)
+headlights = Vector3(0.72, 0.62, -1.75)
+exhausts = PackedVector3Array(-0.55, 0.32, 2.3, 0.55, 0.32, 2.3)

@@ -1,0 +1,26 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/ground.gdshader" id="1_60xyg"]
+[ext_resource type="Texture2D" path="res://assets/textures/grass_nr.png" id="2_gtddn"]
+[ext_resource type="Texture2D" path="res://assets/textures/grass_albedo.png" id="3_nqtyr"]
+[ext_resource type="Texture2D" path="res://assets/textures/meadow_albedo.png" id="4_hfuer"]
+[ext_resource type="Texture2D" path="res://assets/textures/noise.png" id="5_l573l"]
+[ext_resource type="Texture2D" path="res://assets/textures/rock_nr.png" id="6_4fnql"]
+[ext_resource type="Texture2D" path="res://assets/textures/rock_albedo.png" id="7_s78dp"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_60xyg")
+shader_parameter/a_tex = ExtResource("3_nqtyr")
+shader_parameter/a_nr = ExtResource("2_gtddn")
+shader_parameter/b_tex = ExtResource("4_hfuer")
+shader_parameter/rock_tex = ExtResource("7_s78dp")
+shader_parameter/rock_nr = ExtResource("6_4fnql")
+shader_parameter/noise_tex = ExtResource("5_l573l")
+shader_parameter/a_tint = Color(0.6, 0.72, 0.62, 1)
+shader_parameter/b_tint = Color(0.58, 0.68, 0.72, 1)
+shader_parameter/rock_tint = Color(0.9, 0.88, 0.84, 1)
+shader_parameter/a_scale = 0.22
+shader_parameter/b_scale = 0.25
+shader_parameter/rock_scale = 0.09
+shader_parameter/strata = 0.0

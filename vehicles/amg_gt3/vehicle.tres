@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "amg_gt3"
+model_path = "res://vehicles/amg_gt3/model.glb"
+half_track_f = 0.8782
+half_track_r = 0.8837
+axle_f = -1.38
+axle_r = 1.3069
+radius_f = 0.3474
+radius_r = 0.3627
+camber_f = 0.0
+camber_r = 0.0
+size = Vector3(2.096, 1.197, 4.746)
+display_name = "AMG GT3 Evo"
+brand = "Mercedes-AMG"
+year = 2020
+description = "Auto de carrera puro. Slicks, alerón y V8 aspirado: frena más tarde que nadie."
+default_paint = Color(0.0702, 0.1121, 0.2601, 1)
+default_metallic = 0.3
+default_gloss = 0.9
+default_rim = Color(0.1517, 0.1517, 0.1559, 1)
+has_livery = true
+livery_key_color = Color(0.1121, 0.1428, 0.3035, 1)
+mass = 1345
+cg_height = 0.34
+weight_front = 0.47
+power_kw = 410
+power_rpm = 6800
+torque_nm = 650
+torque_rpm = 4700
+idle_rpm = 1100
+redline = 7500
+gears = PackedFloat32Array(2.9, 2.1, 1.62, 1.31, 1.09, 0.93)
+final_drive = 3.6
+shift_time = 0.05
+top_speed_kmh = 285
+zero_to_100 = 3.2
+drive = 0
+grip = 1.4
+brake_decel = 14.8
+spring_hz = 3.2
+damping = 0.65
+anti_roll = 0.8
+downforce = 4.2
+engine_voice = "gt3"
+engine_pitch = 1.0
+cockpit_camera = Vector3(-0.37, 0.93, 0.35)
+hood_camera = Vector3(0, 0.98, -0.6)
+headlights = Vector3(0.75, 0.6, -1.95)
+exhausts = PackedVector3Array(-0.88, 0.24, 0.3, 0.88, 0.24, 0.3)

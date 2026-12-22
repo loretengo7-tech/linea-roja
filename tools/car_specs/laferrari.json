@@ -1,0 +1,207 @@
+{
+ "id": "laferrari",
+ "forward": "+Y",
+ "length": 4.702,
+ "rules": [
+  {
+   "match": "::tread",
+   "role": "rubber",
+   "part": "wheel"
+  },
+  {
+   "match": "::rim",
+   "role": "rim",
+   "part": "wheel"
+  },
+  {
+   "match": "::disc\\.",
+   "role": "metal",
+   "color": [
+    0.3,
+    0.3,
+    0.31
+   ],
+   "part": "wheel"
+  },
+  {
+   "match": "::visse",
+   "role": "metal",
+   "color": [
+    0.08,
+    0.08,
+    0.08
+   ],
+   "part": "wheel"
+  },
+  {
+   "match": "^tire",
+   "role": "trim",
+   "color": [
+    0.35,
+    0.25,
+    0.01
+   ],
+   "part": "wheel"
+  },
+  {
+   "match": "^Brake",
+   "role": "metal",
+   "color": [
+    0.4,
+    0.012,
+    0.012
+   ],
+   "part": "hub"
+  },
+  {
+   "match": "::Body",
+   "role": "paint",
+   "part": "body"
+  },
+  {
+   "match": "::Carbon",
+   "role": "carbon",
+   "part": "body"
+  },
+  {
+   "match": "::(Glasses|Engine_glass)",
+   "role": "glass",
+   "part": "body"
+  },
+  {
+   "match": "::head_lights_glasses",
+   "role": "lightglass",
+   "part": "body"
+  },
+  {
+   "match": "::(Rear_headlights|break_lights_glasses|red_light|tail_lights|breake_lights_chrom|break_lights)",
+   "role": "taillight",
+   "part": "body"
+  },
+  {
+   "match": "::(Front_headlights|run_lights)",
+   "role": "headlight",
+   "part": "body"
+  },
+  {
+   "match": "::Material\\.019",
+   "role": "trim",
+   "color": [
+    0.4,
+    0.4,
+    0.4
+   ],
+   "part": "body"
+  },
+  {
+   "match": "::(Logos|Rear_logo)",
+   "role": "tex_logos",
+   "part": "body"
+  },
+  {
+   "match": "::Inside_stickers",
+   "role": "tex_stickers",
+   "part": "body"
+  },
+  {
+   "match": "::(chrome|side_mirrors|chrome0)",
+   "role": "metal",
+   "color": [
+    0.4,
+    0.4,
+    0.41
+   ],
+   "part": "body"
+  },
+  {
+   "match": "::(Disk|material|seats_nuts)",
+   "role": "metal",
+   "color": [
+    0.15,
+    0.15,
+    0.16
+   ],
+   "part": "body"
+  },
+  {
+   "match": "::wireframe_color_0x(1C59B11|8606062|E0C6571)",
+   "role": "metal",
+   "color": [
+    0.35,
+    0.35,
+    0.36
+   ],
+   "part": "body"
+  },
+  {
+   "match": "::wireframe",
+   "role": "trim",
+   "color": [
+    0.02,
+    0.02,
+    0.02
+   ],
+   "part": "body"
+  },
+  {
+   "match": "::(Material\\.009)",
+   "role": "trim",
+   "color": [
+    0.025,
+    0.022,
+    0.022
+   ],
+   "part": "body"
+  },
+  {
+   "match": "::Interior",
+   "role": "trim",
+   "color": [
+    0.1,
+    0.012,
+    0.012
+   ],
+   "part": "body"
+  },
+  {
+   "match": ".",
+   "role": "trim",
+   "color": [
+    0.008,
+    0.008,
+    0.008
+   ],
+   "part": "body"
+  }
+ ],
+ "textures": {
+  "tex_logos": {
+   "color": "Image_1",
+   "size": 512,
+   "alpha": true,
+   "roughness": 0.35
+  },
+  "tex_stickers": {
+   "color": "Image_2",
+   "size": 512,
+   "alpha": true,
+   "roughness": 0.6
+  }
+ },
+ "ratios": {
+  "trim": 0.42,
+  "carbon": 0.55,
+  "tex_logos": 0.3,
+  "tex_stickers": 0.5,
+  "taillight": 0.5,
+  "metal": 0.35,
+  "lightglass": 0.6,
+  "paint": 0.72
+ },
+ "wheel_ratios": {
+  "rubber": 0.05,
+  "metal": 0.2,
+  "rim": 1
+ },
+ "paint_ratio": 0.8
+}

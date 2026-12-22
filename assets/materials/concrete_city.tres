@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/concrete.gdshader" id="1_0mtyi"]
+[ext_resource type="Texture2D" path="res://assets/textures/concrete_albedo.png" id="2_xxfv8"]
+[ext_resource type="Texture2D" path="res://assets/textures/concrete_nr.png" id="3_wks3g"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_0mtyi")
+shader_parameter/albedo_tex = ExtResource("2_xxfv8")
+shader_parameter/nr_tex = ExtResource("3_wks3g")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/scale = 0.33
+shader_parameter/joints = 1.0
+shader_parameter/lamp_spacing = 28.0

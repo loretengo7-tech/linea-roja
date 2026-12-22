@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bmw_m4"
+model_path = "res://vehicles/bmw_m4/model.glb"
+half_track_f = 0.8097
+half_track_r = 0.81
+axle_f = -1.5422
+axle_r = 1.313
+radius_f = 0.3443
+radius_r = 0.3443
+camber_f = 0.0
+camber_r = 0.0
+size = Vector3(2.085, 1.266, 4.795)
+display_name = "M4 Competition"
+brand = "BMW"
+year = 2021
+description = "Seis en línea biturbo con empuje desde abajo. Equilibrado, noble y perfecto para aprender."
+default_paint = Color(0.1897, 0.4366, 0.3492, 1)
+default_metallic = 0.75
+default_gloss = 0.93
+default_rim = Color(0.1897, 0.1897, 0.1964, 1)
+mass = 1725
+cg_height = 0.46
+weight_front = 0.53
+power_kw = 375
+power_rpm = 6250
+torque_nm = 650
+torque_rpm = 2750
+idle_rpm = 800
+redline = 7200
+gears = PackedFloat32Array(5.0, 3.2, 2.14, 1.72, 1.31, 1.0, 0.82, 0.64)
+final_drive = 3.15
+shift_time = 0.11
+top_speed_kmh = 290
+zero_to_100 = 3.9
+drive = 0
+grip = 1.13
+brake_decel = 12.0
+spring_hz = 2.3
+damping = 0.55
+anti_roll = 0.55
+downforce = 0.9
+engine_voice = "i6"
+engine_pitch = 1.0
+cockpit_camera = Vector3(-0.38, 1.05, 0.12)
+hood_camera = Vector3(0, 1.08, -0.75)
+headlights = Vector3(0.75, 0.68, -2.0)
+exhausts = PackedVector3Array(-0.5, 0.32, 2.3, 0.5, 0.32, 2.3)

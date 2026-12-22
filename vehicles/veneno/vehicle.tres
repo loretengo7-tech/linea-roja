@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "veneno"
+model_path = "res://vehicles/veneno/model.glb"
+half_track_f = 0.8398
+half_track_r = 0.8299
+axle_f = -1.2379
+axle_r = 1.4376
+radius_f = 0.3432
+radius_r = 0.3828
+camber_f = -1.18
+camber_r = -1.18
+size = Vector3(2.233, 1.094, 5.01)
+display_name = "Veneno"
+brand = "Lamborghini"
+year = 2013
+description = "V12 atmosférico y tracción integral. Mucha carga aerodinámica: cuanto más rápido, más agarra."
+default_paint = Color(0.2478, 0.2528, 0.2624, 1)
+default_metallic = 0.85
+default_gloss = 0.85
+default_rim = Color(0.3492, 0.3492, 0.3492, 1)
+mass = 1690
+cg_height = 0.37
+weight_front = 0.43
+power_kw = 552
+power_rpm = 8400
+torque_nm = 690
+torque_rpm = 5500
+idle_rpm = 1000
+redline = 8700
+gears = PackedFloat32Array(3.4, 2.2, 1.6, 1.22, 0.96, 0.78, 0.65)
+final_drive = 3.7
+shift_time = 0.09
+top_speed_kmh = 355
+zero_to_100 = 2.8
+drive = 1
+awd_front_share = 0.32
+grip = 1.27
+brake_decel = 13.2
+spring_hz = 2.8
+damping = 0.6
+anti_roll = 0.7
+downforce = 3.1
+engine_voice = "v12"
+engine_pitch = 0.93
+cockpit_camera = Vector3(-0.36, 0.86, -0.05)
+hood_camera = Vector3(0, 1.02, -0.75)
+headlights = Vector3(0.78, 0.6, -1.85)
+exhausts = PackedVector3Array(-0.12, 0.42, 2.35, 0.12, 0.42, 2.35)

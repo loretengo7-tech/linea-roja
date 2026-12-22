@@ -1,0 +1,345 @@
+class_name VehicleVisual
+extends Node3D
+## Parte visible del auto: modelo, materiales por rol, luces, ruedas y LOD. No sabe nada de fisica;
+## el garaje y las repeticiones lo usan sin Vehicle.
+
+const LOD_NEAR := 13.0
+const LOD_FAR := 48.0
+const RIM_COLORS := [Color(0.25, 0.25, 0.26), Color(0.55, 0.55, 0.56), Color(0.02, 0.02, 0.022), Color(0.45, 0.28, 0.08), Color(0.42, 0.02, 0.02), Color(0.75, 0.75, 0.74)]
+
+var config: VehicleConfig
+var wheels: Array[Node3D] = []    ## pivotes FL FR RL RR
+var paint_mat: ShaderMaterial
+var rim_mat: StandardMaterial3D
+var tail_mat: StandardMaterial3D
+var head_mat: StandardMaterial3D
+var nitro_glow := 0.0
+var headlights_on := false
+var steering := 0.0
+
+var _spinners: Array[Node3D] = []
+var _head_light: SpotLight3D
+var _shadow: MeshInstance3D
+var _brake := false
+var _glow_sprites: Array[MeshInstance3D] = []
+static var _shared: Dictionary = {}
+
+
+func setup(cfg: VehicleConfig, custom: Dictionary = {}) -> void:
+	config = cfg
+	var packed: PackedScene = load(cfg.model_path)
+	var model := packed.instantiate()
+	_make_materials()
+	var body := Node3D.new()
+	body.name = "Body"
+	add_child(body)
+	var names := {}
+	for n in model.find_children("*", "MeshInstance3D", true, false):
+		names[String(n.name)] = n
+	if names.has("Body_LOD0"):
+		_setup_standard(body, names)
+	else:
+		_setup_raw(body, model)
+	model.queue_free()
+	_add_contact_shadow()
+	apply_custom(custom)
+
+
+## Modelo procesado con tools/import_car.py.
+func _setup_standard(body: Node3D, names: Dictionary) -> void:
+	for lod in 3:
+		var src: MeshInstance3D = names.get("Body_LOD%d" % lod)
+		if src == null:
+			continue
+		var mi := _take(src, body)
+		mi.name = "Body_LOD%d" % lod
+		mi.visibility_range_begin = [0.0, LOD_NEAR, LOD_FAR][lod]
+		mi.visibility_range_end = [LOD_NEAR, LOD_FAR, 0.0][lod]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for k in 4:
+		var front := k < 2
+		var side := -1.0 if k % 2 == 0 else 1.0
+		var pivot := _make_pivot(k)
+		var tag := "F" if front else "R"
+		var hub_src: MeshInstance3D = names.get("Hub_" + tag)
+		if hub_src:
+			var hub := _take(hub_src, pivot)
+			hub.visibility_range_end = 22.0
+			# El lado derecho es el izquierdo espejado (la pinza queda del mismo lado del disco).
+			if side > 0.0:
+				hub.scale.x = -1.0
+		for lod in 2:
+			var src: MeshInstance3D = names.get("Wheel_%s%s" % [tag, "_LOD1" if lod else ""])
+			if src == null:
+				continue
+			var w := _take(src, _spinners[k])
+			if side > 0.0:
+				w.rotation.y = PI
+			w.visibility_range_begin = 9.0 if lod else 0.0
+			w.visibility_range_end = 90.0 if lod else 9.0
+
+
+## Modelo sin procesar: carroceria entera y ruedas buscadas por nombre (wheel_fl, wheel_fr, wheel_rl, wheel_rr).
+func _setup_raw(body: Node3D, model: Node) -> void:
+	for k in 4:
+		_make_pivot(k)
+	var tags := ["fl", "fr", "rl", "rr"]
+	for n: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var low := String(n.name).to_lower()
+		var idx := -1
+		for k in 4:
+			if low.contains("wheel") and low.contains(tags[k]):
+				idx = k
+		var xf := _relative(n, model)
+		var mi := _take(n, body if idx < 0 else _spinners[idx])
+		if idx >= 0:
+			var c := (xf * n.get_aabb()).get_center()
+			xf.origin -= c
+		mi.transform = xf
+
+
+func _relative(n: Node3D, root: Node) -> Transform3D:
+	var xf := n.transform
+	var p := n.get_parent()
+	while p and p != root and p is Node3D:
+		xf = p.transform * xf
+		p = p.get_parent()
+	return xf
+
+
+func _make_pivot(k: int) -> Node3D:
+	var front := k < 2
+	var side := -1.0 if k % 2 == 0 else 1.0
+	var pivot := Node3D.new()
+	pivot.name = ["Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR"][k]
+	pivot.position = Vector3(side * (config.half_track_f if front else config.half_track_r), config.radius_f if front else config.radius_r, config.axle_f if front else config.axle_r)
+	add_child(pivot)
+	var spinner := Node3D.new()
+	pivot.add_child(spinner)
+	wheels.append(pivot)
+	_spinners.append(spinner)
+	return pivot
+
+
+func _take(src: MeshInstance3D, parent: Node3D) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = src.mesh
+	mi.layers = 2
+	parent.add_child(mi)
+	for s in mi.mesh.get_surface_count():
+		var m := mi.mesh.surface_get_material(s)
+		var r := _material_for(m)
+		if r:
+			mi.set_surface_override_material(s, r)
+	return mi
+
+
+func _make_materials() -> void:
+	paint_mat = ShaderMaterial.new()
+	paint_mat.shader = preload("res://shaders/carpaint.gdshader")
+	paint_mat.set_shader_parameter("noise_tex", preload("res://assets/textures/noise.png"))
+	rim_mat = StandardMaterial3D.new()
+	rim_mat.metallic = 0.92
+	rim_mat.roughness = 0.28
+	rim_mat.clearcoat_enabled = true
+	rim_mat.clearcoat = 0.6
+	rim_mat.clearcoat_roughness = 0.1
+	rim_mat.vertex_color_use_as_albedo = true
+	tail_mat = StandardMaterial3D.new()
+	tail_mat.albedo_color = Color(0.32, 0.008, 0.008)
+	tail_mat.roughness = 0.12
+	tail_mat.emission_enabled = true
+	tail_mat.emission = Color(1.0, 0.035, 0.015)
+	tail_mat.emission_energy_multiplier = 0.0
+	head_mat = StandardMaterial3D.new()
+	head_mat.albedo_color = Color(0.8, 0.82, 0.85)
+	head_mat.metallic = 0.3
+	head_mat.roughness = 0.15
+	head_mat.emission_enabled = true
+	head_mat.emission = Color(0.92, 0.96, 1.0)
+	head_mat.emission_energy_multiplier = 0.15
+
+
+static func _static_material(role: String) -> Material:
+	if _shared.has(role):
+		return _shared[role]
+	var m: Material
+	match role:
+		"carbon":
+			var s := ShaderMaterial.new()
+			s.shader = preload("res://shaders/carbon.gdshader")
+			m = s
+		_:
+			var s := StandardMaterial3D.new()
+			match role:
+				"glass":
+					s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					s.albedo_color = Color(0.012, 0.014, 0.016, 0.62)
+					s.roughness = 0.03
+					s.metallic_specular = 0.75
+				"lightglass":
+					s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					s.albedo_color = Color(0.75, 0.78, 0.8, 0.12)
+					s.roughness = 0.02
+					s.metallic_specular = 0.8
+				"rubber":
+					s.albedo_color = Color(0.018, 0.018, 0.019)
+					s.roughness = 0.86
+				"paint2":
+					s.albedo_color = Color(0.006, 0.006, 0.007)
+					s.roughness = 0.1
+					s.clearcoat_enabled = true
+				"metal":
+					s.vertex_color_use_as_albedo = true
+					s.metallic = 0.9
+					s.roughness = 0.33
+				_:
+					s.vertex_color_use_as_albedo = true
+					s.roughness = 0.62
+			if s.vertex_color_use_as_albedo or role in ["rubber", "paint2"]:
+				s.vertex_color_use_as_albedo = true
+			m = s
+	_shared[role] = m
+	return m
+
+
+func _material_for(m: Material) -> Material:
+	var n := m.resource_name if m else ""
+	if not n.begins_with("LR_"):
+		return null
+	var role := n.substr(3)
+	match role:
+		"paint": return paint_mat
+		"rim": return rim_mat
+		"headlight": return head_mat
+		"taillight": return tail_mat
+		"tex_livery":
+			paint_mat.set_shader_parameter("livery", true)
+			paint_mat.set_shader_parameter("livery_tex", (m as BaseMaterial3D).albedo_texture)
+			return paint_mat
+	if role.begins_with("tex_"):
+		var s := m as BaseMaterial3D
+		s.vertex_color_use_as_albedo = true   # Oclusion horneada
+		if role in ["tex_lights", "tex_lamp"]:
+			s.emission_enabled = true
+			s.emission_texture = s.albedo_texture
+			s.emission_energy_multiplier = 0.35
+		return s
+	return _static_material(role)
+
+
+func apply_custom(c: Dictionary) -> void:
+	var col := Color(c.get("paint", config.default_paint.to_html(false)))
+	paint_mat.set_shader_parameter("paint", col)
+	paint_mat.set_shader_parameter("metallic", float(c.get("metallic", config.default_metallic)))
+	paint_mat.set_shader_parameter("gloss", float(c.get("gloss", config.default_gloss)))
+	paint_mat.set_shader_parameter("flake", 0.3 + 0.7 * float(c.get("metallic", config.default_metallic)))
+	if config.has_livery:
+		paint_mat.set_shader_parameter("recolor", c.has("paint"))
+		paint_mat.set_shader_parameter("key", config.livery_key_color)
+	rim_mat.albedo_color = Color(c.get("rim", config.default_rim.to_html(false)))
+	rim_mat.metallic = 0.92 if rim_mat.albedo_color.v > 0.08 else 0.5
+
+
+func set_wetness(w: float) -> void:
+	paint_mat.set_shader_parameter("wet", w)
+
+
+func _add_contact_shadow() -> void:
+	_shadow = MeshInstance3D.new()
+	var q := PlaneMesh.new()
+	q.size = Vector2(config.size.x * 1.55, config.size.z * 1.32)
+	_shadow.mesh = q
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_texture = preload("res://assets/textures/contact_shadow.png")
+	m.render_priority = 1
+	m.disable_receive_shadows = true
+	_shadow.material_override = m
+	_shadow.position.y = 0.035
+	_shadow.layers = 4
+	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_shadow.visibility_range_end = 90.0
+	add_child(_shadow)
+
+
+## Faros reales (un spot por auto) solo para el jugador; los rivales usan haces emisivos baratos.
+func set_headlights(on: bool, real_light: bool) -> void:
+	headlights_on = on
+	head_mat.emission_energy_multiplier = 6.0 if on else 0.15
+	if on and real_light and _head_light == null:
+		_head_light = SpotLight3D.new()
+		_head_light.position = Vector3(0, config.headlights.y + 0.05, config.headlights.z - 0.25)
+		_head_light.rotation_degrees = Vector3(-4.5, 0, 0)
+		_head_light.spot_range = 62.0
+		_head_light.spot_angle = 34.0
+		_head_light.spot_angle_attenuation = 0.7
+		_head_light.spot_attenuation = 0.9
+		_head_light.light_energy = 14.0
+		_head_light.light_color = Color(0.93, 0.96, 1.0)
+		_head_light.light_cull_mask = 0xFFFFF & ~2
+		_head_light.shadow_enabled = false
+		add_child(_head_light)
+	if on and _glow_sprites.is_empty():
+		for i in 4:
+			var head := i < 2
+			var sx := -1.0 if i % 2 == 0 else 1.0
+			var mi := MeshInstance3D.new()
+			var q := QuadMesh.new()
+			q.size = Vector2.ONE * (0.9 if head else 0.75)
+			mi.mesh = q
+			var m := ShaderMaterial.new()
+			m.shader = preload("res://shaders/light_glow.gdshader")
+			m.set_shader_parameter("tex", preload("res://assets/textures/glow.png"))
+			m.set_shader_parameter("color", Color(0.9, 0.95, 1.0, 0.55) if head else Color(1.0, 0.06, 0.03, 0.35))
+			m.set_shader_parameter("dir", -1.0 if head else 1.0)
+			mi.material_override = m
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.layers = 4
+			mi.position = Vector3(sx * config.headlights.x, config.headlights.y, config.headlights.z - 0.12) if head else Vector3(sx * config.headlights.x, config.headlights.y + 0.12, config.size.z * 0.5 + 0.05)
+			add_child(mi)
+			_glow_sprites.append(mi)
+	for g in _glow_sprites:
+		g.visible = on
+	if _head_light:
+		_head_light.visible = on
+	_update_tail()
+
+
+func _update_tail() -> void:
+	tail_mat.emission_energy_multiplier = 7.0 if _brake else (1.6 if headlights_on else 0.12)
+	for i in _glow_sprites.size():
+		if i >= 2:
+			(_glow_sprites[i].material_override as ShaderMaterial).set_shader_parameter("color", Color(1.0, 0.06, 0.03, 0.7 if _brake else 0.28))
+
+
+func set_brake(on: bool) -> void:
+	if on != _brake:
+		_brake = on
+		_update_tail()
+
+
+func sync(v: Vehicle, _dt: float) -> void:
+	for k in 4:
+		var w := v.wheels[k]
+		pose_wheel(k, w.offset, v.steer_angle if w.front else 0.0, w.spin)
+	set_brake(v.brake_light)
+	_shadow.visible = v.wheels[0].grounded or v.wheels[3].grounded
+
+
+## Lo usan tanto la fisica como las repeticiones.
+func pose_wheel(k: int, offset: float, steer: float, spin: float) -> void:
+	var front := k < 2
+	var side := -1.0 if k % 2 == 0 else 1.0
+	var p := wheels[k]
+	p.position.y = (config.radius_f if front else config.radius_r) + offset
+	var camber := deg_to_rad(config.camber_f if front else config.camber_r) * side
+	p.basis = Basis(Vector3.UP, -steer) * Basis(Vector3.BACK, camber)
+	_spinners[k].basis = Basis(Vector3.RIGHT, -fmod(spin, TAU))
+
+
+## Vista interior: sin capas que tapen la camara.
+func set_interior_view(on: bool) -> void:
+	var g := _static_material("glass") as StandardMaterial3D
+	g.albedo_color.a = 0.16 if on else 0.62

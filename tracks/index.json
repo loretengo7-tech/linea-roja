@@ -1,0 +1,12 @@
+{"tracks": [
+ {"id": "coastal_highway", "name": "Coastal Highway", "place": "Costa del Pacífico", "time": "sunset", "weather": "clear", "laps": 2, "ambient": "coast",
+  "description": "Acantilados, un túnel que atraviesa el cabo y un puente sobre la bahía. Curvas rápidas con el sol de frente."},
+ {"id": "tokyo_night", "name": "Tokyo Night", "place": "Distrito de neón", "time": "night", "weather": "rain", "laps": 2, "ambient": "city",
+  "description": "Esquinas de noventa grados, asfalto mojado y muros a centímetros. Los carteles se duplican en el piso."},
+ {"id": "mountain_pass", "name": "Mountain Pass", "place": "Paso de altura", "time": "day", "weather": "fog", "laps": 2, "ambient": "forest",
+  "description": "Horquillas y ochenta metros de desnivel entre pinos. Del otro lado del guardarraíl no hay nada."},
+ {"id": "desert_circuit", "name": "Desert Circuit", "place": "Cañón rojo", "time": "day", "weather": "clear", "laps": 2, "ambient": "desert",
+  "description": "Rectas larguísimas entre mesetas de roca. El calor deforma el horizonte y la arena no perdona."},
+ {"id": "pro_raceway", "name": "Professional Raceway", "place": "Autódromo internacional", "time": "day", "weather": "cloudy", "laps": 3, "ambient": "crowd",
+  "description": "Recta principal con boxes y gradas, frenada fuerte en la uno y un sector medio muy técnico."}
+]}

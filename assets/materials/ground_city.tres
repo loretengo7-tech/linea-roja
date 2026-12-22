@@ -1,0 +1,25 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/ground.gdshader" id="1_seond"]
+[ext_resource type="Texture2D" path="res://assets/textures/gravel_nr.png" id="2_uij3l"]
+[ext_resource type="Texture2D" path="res://assets/textures/gravel_albedo.png" id="3_04lfm"]
+[ext_resource type="Texture2D" path="res://assets/textures/noise.png" id="4_1001y"]
+[ext_resource type="Texture2D" path="res://assets/textures/rock_nr.png" id="5_lx8sc"]
+[ext_resource type="Texture2D" path="res://assets/textures/rock_albedo.png" id="6_4kah6"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_seond")
+shader_parameter/a_tex = ExtResource("3_04lfm")
+shader_parameter/a_nr = ExtResource("2_uij3l")
+shader_parameter/b_tex = ExtResource("3_04lfm")
+shader_parameter/rock_tex = ExtResource("6_4kah6")
+shader_parameter/rock_nr = ExtResource("5_lx8sc")
+shader_parameter/noise_tex = ExtResource("4_1001y")
+shader_parameter/a_tint = Color(0.4, 0.4, 0.4, 1)
+shader_parameter/b_tint = Color(0.35, 0.35, 0.36, 1)
+shader_parameter/rock_tint = Color(0.5, 0.5, 0.5, 1)
+shader_parameter/a_scale = 0.22
+shader_parameter/b_scale = 0.25
+shader_parameter/rock_scale = 0.09
+shader_parameter/strata = 0.0

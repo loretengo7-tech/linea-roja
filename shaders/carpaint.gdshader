@@ -1,0 +1,49 @@
+shader_type spatial;
+// Pintura automotriz de dos capas: base metalica con escamas + barniz (clearcoat).
+render_mode specular_schlick_ggx, diffuse_burley;
+uniform vec3 paint : source_color = vec3(0.5, 0.02, 0.02);
+uniform float metallic : hint_range(0, 1) = 0.6;
+uniform float gloss : hint_range(0, 1) = 0.9;
+uniform float flake : hint_range(0, 1) = 0.5;
+uniform bool livery = false;
+uniform bool recolor = false;
+uniform vec3 key : source_color = vec3(0.02, 0.03, 0.12);
+uniform sampler2D livery_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+uniform float wet : hint_range(0, 1) = 0.0;
+varying vec3 opos;
+void vertex() { opos = VERTEX; }
+void fragment() {
+	vec3 base = paint;
+	float met = metallic;
+	if (livery) {
+		vec3 t = texture(livery_tex, UV).rgb;
+		base = t;
+		met = 0.15;
+		if (recolor) {
+			// Reemplaza solo el azul base: conserva logos y graficos
+			float k = smoothstep(0.10, 0.03, distance(t, key));
+			base = mix(t, paint * 0.9 + (t - key) * 0.5, k);
+			met = mix(0.1, metallic, k);
+		}
+	}
+	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	base = mix(base, base * 0.55, fres * met);
+	float fl = texture(noise_tex, opos.xz * 9.0 + opos.y * 7.0).b - 0.5;
+	float near = clamp(1.0 - (-VERTEX.z - 2.0) / 7.0, 0.0, 1.0);
+	ALBEDO = base * (1.0 + fl * flake * met * near * 1.4);
+	METALLIC = met * 0.92;
+	ROUGHNESS = mix(0.62, 0.24, gloss) + fl * 0.06 * flake * near;
+	SPECULAR = 0.5;
+	CLEARCOAT = gloss;
+	CLEARCOAT_ROUGHNESS = mix(0.35, 0.03, gloss);
+	if (wet > 0.01) {
+		// Gotas perladas sobre la carroceria
+		float d = texture(noise_tex, opos.xz * 2.2 + vec2(opos.y * 1.7)).b;
+		float drop = smoothstep(0.62, 0.72, d) * wet * near;
+		NORMAL = normalize(NORMAL + vec3(dFdx(d), dFdy(d), 0.0) * drop * 5.0);
+		ROUGHNESS = mix(ROUGHNESS, 0.05, drop);
+	}
+	AO = COLOR.r;
+	AO_LIGHT_AFFECT = 0.35;
+}

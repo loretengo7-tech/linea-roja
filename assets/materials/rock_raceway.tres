@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/rock_albedo.png" id="1_3pflw"]
+[ext_resource type="Texture2D" path="res://assets/textures/rock_nr.png" id="2_lpbls"]
+
+[resource]
+albedo_color = Color(0.85499996, 0.83599997, 0.798, 0.95)
+albedo_texture = ExtResource("1_3pflw")
+roughness = 0.92
+normal_enabled = true
+normal_texture = ExtResource("2_lpbls")
+uv1_scale = Vector3(0.45, 0.45, 0.45)
+uv1_triplanar = true

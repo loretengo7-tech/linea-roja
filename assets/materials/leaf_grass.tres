@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/foliage.gdshader" id="1_ohcn0"]
+[ext_resource type="Texture2D" path="res://assets/textures/leaf_grass.png" id="2_g54xd"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_ohcn0")
+shader_parameter/tex = ExtResource("2_g54xd")
+shader_parameter/tint = Color(1, 1, 0.9, 1)
+shader_parameter/sway = 0.25
+shader_parameter/cut = 0.42
+shader_parameter/trans = Color(0.35, 0.42, 0.12, 1)

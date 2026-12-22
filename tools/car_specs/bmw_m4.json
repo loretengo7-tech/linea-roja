@@ -1,0 +1,233 @@
+{
+ "id": "bmw_m4",
+ "forward": "-Y",
+ "length": 4.794,
+ "rules": [
+  {
+   "match": "^Rim",
+   "role": "rim",
+   "part": "wheel"
+  },
+  {
+   "match": "^tire\\w*::.*#751",
+   "role": "rubber",
+   "part": "wheel"
+  },
+  {
+   "match": "^tire\\w*::.*#752",
+   "role": "rubber",
+   "part": "wheel"
+  },
+  {
+   "match": "^tire\\w*::.*#(717|694)",
+   "role": "metal",
+   "color": [
+    0.35,
+    0.35,
+    0.36
+   ],
+   "part": "wheel"
+  },
+  {
+   "match": "^tire",
+   "role": "trim",
+   "color": [
+    0.05,
+    0.12,
+    0.35
+   ],
+   "part": "wheel"
+  },
+  {
+   "match": "^brake disc",
+   "role": "metal",
+   "color": [
+    0.32,
+    0.32,
+    0.33
+   ],
+   "part": "wheel"
+  },
+  {
+   "match": "^Brake",
+   "role": "metal",
+   "color": [
+    0.35,
+    0.01,
+    0.01
+   ],
+   "part": "hub"
+  },
+  {
+   "match": "#776",
+   "role": "trim",
+   "color": [
+    0.03,
+    0.03,
+    0.035
+   ],
+   "part": "body"
+  },
+  {
+   "match": "#(708|716)",
+   "role": "headlight",
+   "part": "body"
+  },
+  {
+   "match": "^headlight::.*#(701|707)",
+   "role": "metal",
+   "color": [
+    0.3,
+    0.32,
+    0.35
+   ],
+   "part": "body"
+  },
+  {
+   "match": "#(739|740)",
+   "role": "taillight",
+   "part": "body"
+  },
+  {
+   "match": "^tailpiece::.*#701",
+   "role": "taillight",
+   "part": "body"
+  },
+  {
+   "match": "#775",
+   "role": "lightglass",
+   "part": "body"
+  },
+  {
+   "match": "#(699|932|999|696)",
+   "role": "glass",
+   "part": "body"
+  },
+  {
+   "match": "#692",
+   "role": "paint",
+   "part": "body"
+  },
+  {
+   "match": "^(Body|bumpers|skirt|bottom|Driver_Door|Passenger_Door|grilles|Object002|tailpiece|fgrllpiece)::.*#694",
+   "role": "paint2",
+   "part": "body"
+  },
+  {
+   "match": "#698",
+   "role": "carbon",
+   "part": "body"
+  },
+  {
+   "match": "#695",
+   "role": "trim",
+   "color": [
+    0.02,
+    0.02,
+    0.02
+   ],
+   "part": "body"
+  },
+  {
+   "match": "#697",
+   "role": "trim",
+   "color": [
+    0.008,
+    0.008,
+    0.008
+   ],
+   "part": "body"
+  },
+  {
+   "match": "^(exhausts|exhaust muffler|platebolts)",
+   "role": "metal",
+   "color": [
+    0.25,
+    0.25,
+    0.26
+   ],
+   "part": "body"
+  },
+  {
+   "match": "#(801)",
+   "role": "trim",
+   "color": [
+    0.01,
+    0.01,
+    0.01
+   ],
+   "part": "body"
+  },
+  {
+   "match": "#(802|803|804|805)",
+   "role": "metal",
+   "color": [
+    0.6,
+    0.6,
+    0.62
+   ],
+   "part": "body"
+  },
+  {
+   "match": "#826",
+   "role": "trim",
+   "color": [
+    0.6,
+    0.6,
+    0.6
+   ],
+   "part": "body"
+  },
+  {
+   "match": "#(849|847)",
+   "role": "trim",
+   "color": [
+    0.09,
+    0.012,
+    0.012
+   ],
+   "part": "body"
+  },
+  {
+   "match": "#(694|848)",
+   "role": "trim",
+   "color": [
+    0.03,
+    0.03,
+    0.03
+   ],
+   "part": "body"
+  },
+  {
+   "match": "#(700|717)",
+   "role": "metal",
+   "color": [
+    0.2,
+    0.2,
+    0.21
+   ],
+   "part": "body"
+  },
+  {
+   "match": "#850",
+   "role": "trim",
+   "color": [
+    0.03,
+    0.03,
+    0.032
+   ],
+   "part": "body"
+  },
+  {
+   "match": "#1015",
+   "role": "trim",
+   "color": [
+    0.01,
+    0.01,
+    0.01
+   ],
+   "part": "body"
+  }
+ ],
+ "default_role": "trim"
+}

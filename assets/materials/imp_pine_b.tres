@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/foliage.gdshader" id="1_8x5ei"]
+[ext_resource type="Texture2D" path="res://assets/textures/imp_pine_b.png" id="2_i10ke"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_8x5ei")
+shader_parameter/tex = ExtResource("2_i10ke")
+shader_parameter/tint = Color(1.12, 1.1, 1, 1)
+shader_parameter/sway = 0.0
+shader_parameter/cut = 0.45
+shader_parameter/trans = Color(0.35, 0.42, 0.12, 1)

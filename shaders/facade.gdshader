@@ -1,0 +1,95 @@
+shader_type spatial;
+// Edificio procedural con "interior mapping": cada ventana muestra una habitacion con profundidad sin geometria extra.
+// La malla es un cubo unitario escalado; INSTANCE_CUSTOM lleva 4 semillas.
+render_mode specular_schlick_ggx;
+global uniform float night;
+global uniform float wetness;
+uniform sampler2D concrete_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+varying vec2 pm;
+varying flat vec4 seed;
+varying flat vec2 dims;
+varying vec3 vdir;
+varying flat float is_roof;
+varying float wy;
+float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+void vertex() {
+	seed = INSTANCE_CUSTOM;
+	vec3 sc = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
+	vec3 n = NORMAL;
+	is_roof = step(0.5, abs(n.y));
+	vec3 tg = abs(n.x) > 0.5 ? vec3(0.0, 0.0, -sign(n.x)) : vec3(sign(n.z), 0.0, 0.0);
+	float w = abs(n.x) > 0.5 ? sc.z : sc.x;
+	dims = vec2(w, sc.y);
+	pm = vec2((dot(VERTEX, tg) + 0.5) * w, (VERTEX.y + 0.5) * sc.y);
+	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wy = wp.y;
+	vec3 v = wp - CAMERA_POSITION_WORLD;
+	vdir = vec3(dot(v, MODEL_MATRIX[0].xyz / sc.x * tg.x + MODEL_MATRIX[2].xyz / sc.z * tg.z), v.y,
+		-dot(v, MODEL_MATRIX[0].xyz / sc.x * n.x + MODEL_MATRIX[2].xyz / sc.z * n.z));
+}
+void fragment() {
+	vec3 wall = mix(vec3(0.34, 0.33, 0.32), mix(vec3(0.16, 0.17, 0.19), vec3(0.36, 0.28, 0.22), step(0.6, seed.y)), step(0.4, seed.y));
+	wall *= 0.6 + 0.8 * seed.z;
+	vec3 con = texture(concrete_tex, pm * 0.17).rgb;
+	if (is_roof > 0.5) {
+		ALBEDO = con * 0.25; ROUGHNESS = 0.9;
+	} else {
+		bool curtain = seed.x > 0.58;             // Muro cortina de oficinas
+		vec2 cs = curtain ? vec2(1.35, 3.5) : vec2(1.9 + seed.w * 0.9, 3.0);
+		cs.x = dims.x / max(floor(dims.x / cs.x), 1.0);
+		vec2 g = pm / cs;
+		vec2 id = floor(g);
+		vec2 f = fract(g);
+		vec2 lo = curtain ? vec2(0.03, 0.05) : vec2(0.17, 0.26);
+		vec2 hi = curtain ? vec2(0.97, 0.90) : vec2(0.83, 0.84);
+		bool shop = pm.y < 4.2 && wy < 6.0;
+		if (shop) { cs = vec2(cs.x * 2.0, 4.2); g = pm / cs; id = vec2(floor(g.x), -1.0); f = fract(g); lo = vec2(0.04, 0.06); hi = vec2(0.96, 0.80); }
+		vec2 fw = fwidth(g);
+		vec2 e = smoothstep(lo - fw, lo + fw, f) * smoothstep(hi + fw, hi - fw, f);
+		float win = e.x * e.y;
+		float far = clamp(max(fw.x, fw.y) * 1.8 - 0.5, 0.0, 1.0);
+		float h = hash(vec3(id, seed.x * 91.0));
+		float h2 = hash(vec3(id.yx + 7.0, seed.y * 53.0));
+		float lit = step(1.0 - (curtain ? 0.40 : 0.27) * (0.5 + seed.z), curtain ? mix(h, hash(vec3(id.y, 3.0, seed.w * 77.0)), 0.55) : h);
+		if (shop) { lit = step(0.18, h); }
+		vec3 warm = mix(vec3(1.0, 0.58, 0.26), vec3(0.70, 0.86, 1.0), step(curtain ? 0.3 : 0.78, h2));
+		// Interseccion del rayo con la habitacion
+		vec3 d = normalize(vdir);
+		vec3 rm = vec3(cs, 4.2);
+		vec3 o = vec3(f * cs, 0.0);
+		vec3 inv = 1.0 / (d + vec3(equal(d, vec3(0.0))) * 1e-4);
+		vec3 tt = (step(vec3(0.0), d) * rm - o) * inv;
+		float tm = min(tt.x, min(tt.y, tt.z));
+		vec3 hp = o + d * tm;
+		vec3 room = mix(vec3(0.55, 0.5, 0.45), vec3(0.4, 0.45, 0.5), h2);
+		if (tm == tt.y) { room *= d.y > 0.0 ? 1.15 : 0.45; } else if (tm == tt.z) { room *= 0.8 + 0.3 * step(0.5, hash(vec3(floor(hp.xy * 1.6), h * 31.0))); }
+		room *= 0.30 + 0.90 * smoothstep(0.0, rm.y, hp.y);
+		if (tm == tt.z) {
+			vec2 fu = floor(hp.xy * vec2(2.2, 2.6));
+			float fh = hash(vec3(fu.x, h * 57.0, h2 * 9.0));
+			room *= mix(1.0, 0.18 + 0.4 * fh, step(hp.y, 0.7 + 1.3 * fh) * float(!shop));
+			if (shop) {   // Gondolas con productos
+				vec3 pc = 0.35 + 0.65 * vec3(hash(vec3(fu, h)), hash(vec3(fu.yx, h2)), hash(vec3(fu, h2 + 3.0)));
+				room = mix(room, pc * 0.7, step(hp.y, 2.4) * step(0.16, fract(hp.y * 2.6)));
+			}
+		}
+		float blind = step(0.62, h2) * step(1.0 - fract(h2 * 7.0) * 0.8, (f.y - lo.y) / (hi.y - lo.y));
+		room = mix(room, vec3(0.6, 0.57, 0.5), blind);
+		vec3 inside = room * warm * lit;
+		vec3 glass = mix(vec3(0.02, 0.026, 0.03), vec3(0.05, 0.07, 0.075), seed.w);
+		wall *= con * 1.5 * (0.8 + 0.2 * smoothstep(0.0, 6.0, pm.y));
+		wall *= mix(1.0, 0.7, smoothstep(0.05, 0.0, f.y) * float(!curtain));
+		ALBEDO = mix(wall, glass + room * 0.10 * (1.0 - night), win);
+		ROUGHNESS = mix(mix(0.85, 0.5, wetness), 0.07, win * (1.0 - far));
+		SPECULAR = mix(0.3, 0.9, win);
+		METALLIC = curtain ? 0.35 * win : 0.0;
+		float pw = (0.25 + 1.0 * hash(vec3(id.y, id.x, 5.0))) * (shop ? 1.7 : 1.0);
+		vec3 avg = vec3(0.30, 0.25, 0.2) * 0.38 * (0.5 + seed.z) * 0.5;
+		EMISSION = mix(inside * win * pw, avg, far) * mix(0.05, 1.0, night);
+		// Resplandor de la calle en la base de las fachadas
+		EMISSION += wall * vec3(1.0, 0.55, 0.45) * exp(-pm.y / 10.0) * 1.5 * night * step(wy, 60.0) * (1.0 - win);
+		// Baliza roja de altura
+		EMISSION += vec3(3.0, 0.05, 0.02) * step(dims.y - 0.9, pm.y) * step(70.0, dims.y) * step(abs(f.x - 0.5), 0.1) * step(0.75, h) * (0.5 + 0.5 * sin(TIME * 2.0 + seed.x * 6.0)) * night;
+	}
+}

@@ -1,0 +1,100 @@
+config_version=5
+
+[application]
+
+config/name="Linea Roja"
+config/version="1.0.0"
+run/main_scene="res://scenes/menu.tscn"
+config/features=PackedStringArray("4.7", "Mobile")
+boot_splash/bg_color=Color(0.055, 0.06, 0.068, 1)
+boot_splash/show_image=false
+config/icon="res://assets/icon.png"
+run/max_fps=60
+
+[autoload]
+
+SaveSystem="*res://src/core/save_system.gd"
+GraphicsSettings="*res://src/graphics/graphics_settings.gd"
+AudioManager="*res://src/audio/audio_manager.gd"
+Game="*res://src/core/game.gd"
+
+[audio]
+
+driver/mix_rate=44100
+general/ios/session_category=1
+
+[display]
+
+window/size/viewport_width=1560
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+window/ios/hide_home_indicator=true
+window/ios/suppress_ui_gesture=true
+window/energy_saving/keep_screen_on=true
+
+[gui]
+
+theme/default_font_multichannel_signed_distance_field=false
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+pointing/emulate_mouse_from_touch=true
+sensors/enable_accelerometer=true
+sensors/enable_gravity=true
+sensors/enable_gyroscope=true
+
+[layer_names]
+
+3d_physics/layer_1="mundo"
+3d_physics/layer_2="autos"
+3d_render/layer_1="mundo"
+3d_render/layer_2="autos"
+3d_render/layer_3="efectos"
+
+[physics]
+
+common/physics_ticks_per_second=60
+common/physics_interpolation=true
+common/max_physics_steps_per_frame=5
+3d/physics_engine="Jolt Physics"
+3d/default_gravity=9.81
+
+[rendering]
+
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true
+textures/default_filters/anisotropic_filtering_level=3
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/size.mobile=2048
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=2
+lights_and_shadows/positional_shadow/atlas_size.mobile=0
+reflections/sky_reflections/roughness_layers=7
+reflections/reflection_atlas/reflection_size.mobile=128
+reflections/reflection_atlas/reflection_count=32
+occlusion_culling/use_occlusion_culling=true
+anti_aliasing/quality/msaa_3d=1
+environment/defaults/default_clear_color=Color(0.055, 0.06, 0.068, 1)
+rendering_device/driver.ios="metal"
+
+[shader_globals]
+
+wetness={
+"type": "float",
+"value": 0.0
+}
+night={
+"type": "float",
+"value": 0.0
+}
+rain_amount={
+"type": "float",
+"value": 0.0
+}
+
+[threading]
+
+worker_pool/max_threads=12

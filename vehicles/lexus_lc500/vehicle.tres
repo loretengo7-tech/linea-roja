@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "lexus_lc500"
+model_path = "res://vehicles/lexus_lc500/model.glb"
+half_track_f = 0.7634
+half_track_r = 0.8357
+axle_f = -1.3659
+axle_r = 1.3283
+radius_f = 0.3346
+radius_r = 0.331
+camber_f = -2.68
+camber_r = -0.76
+size = Vector3(2.046, 1.148, 4.76)
+display_name = "LC 500 Widebody"
+brand = "Lexus"
+year = 2018
+description = "V8 atmosférico con kit ancho. Tracción trasera y cola suelta: el más divertido para derrapar."
+default_paint = Color(0.865, 0.865, 0.8543, 1)
+default_metallic = 0.25
+default_gloss = 0.95
+default_rim = Color(0.68, 0.68, 0.6872, 1)
+mass = 1935
+cg_height = 0.44
+weight_front = 0.53
+power_kw = 351
+power_rpm = 7100
+torque_nm = 540
+torque_rpm = 4800
+idle_rpm = 750
+redline = 7400
+gears = PackedFloat32Array(4.92, 3.15, 2.35, 1.88, 1.46, 1.19, 1.0, 0.79, 0.68)
+final_drive = 2.94
+shift_time = 0.13
+top_speed_kmh = 270
+zero_to_100 = 4.6
+drive = 0
+grip = 1.09
+brake_decel = 11.4
+spring_hz = 2.2
+damping = 0.52
+anti_roll = 0.55
+downforce = 0.8
+engine_voice = "v8"
+engine_pitch = 1.0
+cockpit_camera = Vector3(-0.36, 0.92, 0.18)
+hood_camera = Vector3(0, 1.0, -0.7)
+headlights = Vector3(0.72, 0.62, -1.95)
+exhausts = PackedVector3Array(-0.5, 0.26, 2.25, 0.5, 0.26, 2.25)

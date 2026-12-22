@@ -1,0 +1,140 @@
+class_name SettingsPanel
+extends Control
+## Ajustes. Todos actuan en el momento y se guardan solos.
+
+var _tabs: HBoxContainer
+var _body: VBoxContainer
+var _tab := 0
+const TABS := ["Gráficos", "Controles", "Ayudas", "Sonido"]
+
+
+func build(on_close: Callable) -> void:
+	theme = UITheme.get_theme()
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var m := UITheme.safe_margins(self)
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = m.x + 40
+	v.offset_right = -m.z - 40
+	v.offset_top = m.y + 16
+	v.offset_bottom = -m.w - 12
+	v.add_theme_constant_override("separation", 16)
+	add_child(v)
+	var head := HBoxContainer.new()
+	head.add_child(UITheme.label("Ajustes", 54, UITheme.TEXT, true))
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(sp)
+	_tabs = HBoxContainer.new()
+	head.add_child(_tabs)
+	var sp2 := Control.new()
+	sp2.custom_minimum_size.x = 30
+	head.add_child(sp2)
+	head.add_child(UITheme.button("Listo", on_close))
+	v.add_child(head)
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(sc)
+	_body = VBoxContainer.new()
+	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body.add_theme_constant_override("separation", 6)
+	sc.add_child(_body)
+	_refresh()
+
+
+func _refresh() -> void:
+	for c in _tabs.get_children():
+		c.queue_free()
+	for i in TABS.size():
+		_tabs.add_child(Chip.make(TABS[i], i == _tab, func() -> void:
+			_tab = i
+			_refresh()))
+	for c in _body.get_children():
+		c.queue_free()
+	match _tab:
+		0:
+			_choice("Calidad", "quality", [["Bajo", 0], ["Medio", 1], ["Alto", 2], ["Ultra", 3]], "Resolución, sombras, reflejos y densidad de escena")
+			_choice("Cuadros por segundo", "fps", [["30", 30], ["60", 60]], "30 calienta menos el teléfono y gasta menos batería")
+			_toggle("Resolución dinámica", "dynamic_resolution", "Baja la resolución 3D cuando el teléfono no llega o se calienta")
+			_toggle("Desenfoque de movimiento", "motion_blur", "Solo en calidad Alto y Ultra")
+			_toggle("Resplandor", "bloom", "Desde calidad Medio")
+			_toggle("Mostrar FPS", "show_fps", "")
+			_choice("Velocidad en", "units", [["km/h", "kmh"], ["mph", "mph"]], "")
+		1:
+			_choice("Dirección", "steering", [["Botones", "buttons"], ["Volante", "wheel"], ["Inclinación", "tilt"]], "Con inclinación, el centro se toma al largar")
+			_slider("Sensibilidad", "sensitivity", 0.5, 1.6, "%d %%", 100.0)
+			_slider("Zona muerta de inclinación", "tilt_deadzone", 0.0, 0.12, "%.0f°", 57.3)
+			_toggle("Acelerar solo", "auto_accelerate", "El acelerador queda apretado; frenar lo suelta")
+			_toggle("Invertir lados", "swap_sides", "Pedales a la izquierda, dirección a la derecha")
+			_toggle("Vibración", "haptics", "")
+		2:
+			_toggle("Asistencia de dirección", "steer_assist", "Contravolante automático y límite de giro según la velocidad")
+			_toggle("Control de tracción", "traction_control", "Evita que patinen las ruedas al acelerar")
+			_toggle("ABS", "abs", "Evita que se bloqueen las ruedas al frenar")
+			_choice("Recarga de nitro", "nitro_recharge", [["Sin recarga", 0.0], ["Lenta", 0.5], ["Normal", 1.0], ["Rápida", 2.0]], "Se recarga sola, con derrapes y a rebufo")
+			_body.add_child(UITheme.label("Las ayudas se aplican al empezar la próxima carrera.", 19, UITheme.MUTED))
+		3:
+			for q: Array in [["General", "vol_master"], ["Motor", "vol_engine"], ["Efectos", "vol_fx"], ["Ambiente", "vol_ambient"], ["Música", "vol_music"]]:
+				_slider(q[0], q[1], 0.0, 1.0, "%d %%", 100.0)
+			_toggle("Música en el menú", "music_menu", "")
+			_toggle("Música en carrera", "music_race", "")
+
+
+func _line(title: String, hint: String) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.custom_minimum_size.y = 66
+	var t := VBoxContainer.new()
+	t.add_theme_constant_override("separation", -3)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.add_child(UITheme.label(title, 24))
+	if hint != "":
+		t.add_child(UITheme.label(hint, 18, UITheme.MUTED))
+	h.add_child(t)
+	_body.add_child(h)
+	return h
+
+
+func _choice(title: String, key: String, opts: Array, hint: String) -> void:
+	var h := _line(title, hint)
+	for o: Array in opts:
+		var cur: Variant = SaveSystem.setting(key)
+		var on: bool = str(cur) == str(o[1]) or (o[1] is float and is_equal_approx(float(cur), o[1])) or (o[1] is int and int(cur) == o[1])
+		h.add_child(Chip.make(o[0], on, func() -> void:
+			SaveSystem.set_setting(key, o[1])
+			_refresh()))
+
+
+func _toggle(title: String, key: String, hint: String) -> void:
+	var h := _line(title, hint)
+	var s := Switch.new()
+	s.on = SaveSystem.setting(key)
+	s.toggled.connect(func(v: bool) -> void:
+		SaveSystem.set_setting(key, v)
+		if key == "music_menu" and get_tree().current_scene.name == "Menu":
+			AudioManager.play_music("music_menu" if v else "")
+		if key == "music_race" and get_tree().current_scene.name == "Race":
+			AudioManager.play_music("music_race" if v else ""))
+	h.add_child(s)
+
+
+func _slider(title: String, key: String, lo: float, hi: float, fmt: String, mul: float) -> void:
+	var h := _line(title, "")
+	var val := UITheme.label("", 24)
+	val.custom_minimum_size.x = 84
+	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var s := HSlider.new()
+	s.min_value = lo
+	s.max_value = hi
+	s.step = (hi - lo) / 40.0
+	s.value = float(SaveSystem.setting(key))
+	s.custom_minimum_size = Vector2(420, 48)
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	val.text = fmt % roundf(s.value * mul)
+	s.value_changed.connect(func(x: float) -> void:
+		val.text = fmt % roundf(x * mul)
+		SaveSystem.set_setting(key, x))
+	h.add_child(s)
+	h.add_child(val)

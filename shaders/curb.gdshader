@@ -1,0 +1,15 @@
+shader_type spatial;
+// Borde del asfalto. COLOR.r = piano pintado (autodromo); UV = (0..1.1, distancia).
+render_mode specular_schlick_ggx;
+global uniform float wetness;
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+void fragment() {
+	vec3 a = texture(albedo_tex, UV * 0.4).rgb;
+	vec3 base = a * a * 0.5;
+	float n = texture(noise_tex, UV * vec2(0.4, 0.11)).b;
+	vec3 stripe = mix(vec3(0.62, 0.62, 0.60), vec3(0.50, 0.02, 0.015), step(0.5, fract(UV.y / 2.4)));
+	stripe *= 0.55 + 0.7 * smoothstep(0.3, 0.6, n);
+	ALBEDO = mix(base, stripe, smoothstep(0.3, 0.7, COLOR.r)) * mix(1.0, 0.6, wetness * COLOR.g);
+	ROUGHNESS = mix(0.8, 0.25, wetness * COLOR.g);
+}

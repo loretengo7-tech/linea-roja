@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/foliage.gdshader" id="1_tgwr8"]
+[ext_resource type="Texture2D" path="res://assets/textures/leaf_palm.png" id="2_s7r8i"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_tgwr8")
+shader_parameter/tex = ExtResource("2_s7r8i")
+shader_parameter/tint = Color(1.15, 1.1, 0.85, 1)
+shader_parameter/sway = 0.12
+shader_parameter/cut = 0.42
+shader_parameter/trans = Color(0.35, 0.42, 0.12, 1)

@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/water.gdshader" id="1_wg45u"]
+[ext_resource type="Texture2D" path="res://assets/textures/water_normal.png" id="2_egal5"]
+[ext_resource type="Texture2D" path="res://assets/textures/noise.png" id="3_nwqrw"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_wg45u")
+shader_parameter/n_tex = ExtResource("2_egal5")
+shader_parameter/noise_tex = ExtResource("3_nwqrw")
+shader_parameter/deep = Color(0.01, 0.055, 0.085, 1)
+shader_parameter/shallow = Color(0.04, 0.22, 0.22, 1)
