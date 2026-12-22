@@ -106,6 +106,9 @@ func _setup_raw(body: Node3D, model: Node) -> void:
 		for k in 4:
 			if low.contains("wheel") and low.contains(tags[k]):
 				idx = k
+		if low == "wheel_f" or low == "wheel_r":   # Moto: una rueda por eje, centrada
+			idx = 0 if low == "wheel_f" else 2
+			wheels[idx].position.x = 0.0
 		var xf := _relative(n, model)
 		var mi := _take(n, body if idx < 0 else _spinners[idx])
 		if idx >= 0:
@@ -227,6 +230,8 @@ func _material_for(m: Material) -> Material:
 		"rim": return rim_mat
 		"headlight": return head_mat
 		"taillight": return tail_mat
+		"taxi": return WorldMaterials.get_role("emit")
+		"emit": return WorldMaterials.get_role("emit")
 		"tex_livery":
 			paint_mat.set_shader_parameter("livery", true)
 			paint_mat.set_shader_parameter("livery_tex", (m as BaseMaterial3D).albedo_texture)
@@ -339,6 +344,9 @@ func sync(v: Vehicle, _dt: float) -> void:
 		var w := v.wheels[k]
 		pose_wheel(k, w.offset, v.steer_angle if w.front else 0.0, w.spin)
 	set_brake(v.brake_light)
+	if config.two_wheels:   # La moto se inclina hacia el interior de la curva
+		var lean := clampf(-v.steer_angle * v.speed * v.speed / config.wheelbase() / 9.81, -0.75, 0.75)
+		rotation.z = lerp_angle(rotation.z, lean, 0.12)
 	_shadow.visible = v.wheels[0].grounded or v.wheels[3].grounded
 
 

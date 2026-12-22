@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "nimbo_hatch"
+model_path = "res://vehicles/nimbo_hatch/model.glb"
+category = "civil"
+two_wheels = false
+half_track_f = 0.770
+half_track_r = 0.770
+axle_f = -1.300
+axle_r = 1.260
+radius_f = 0.31
+radius_r = 0.31
+size = Vector3(1.77, 1.5, 4.05)
+display_name = "Nimbo City"
+brand = "Nimbo"
+year = 2038
+description = "Compacto urbano. Entra en cualquier lado y gasta poco."
+default_paint = Color(0.8471, 0.6980, 0.1216, 1)
+default_metallic = 0.55
+default_gloss = 0.85
+mass = 1090
+cg_height = 0.52
+weight_front = 0.55
+power_kw = 70
+power_rpm = 5600
+torque_nm = 140
+torque_rpm = 3000
+idle_rpm = 800
+redline = 6200
+gears = PackedFloat32Array(3.6, 2.1, 1.45, 1.1, 0.86, 0.7)
+final_drive = 5.717
+reverse_gear = 3.4
+shift_time = 0.16
+top_speed_kmh = 172
+zero_to_100 = 12.4
+drive = 2
+grip = 0.94
+brake_decel = 9.0
+spring_hz = 1.7
+damping = 0.6
+suspension_travel = 0.17
+anti_roll = 0.5
+max_steer_deg = 38
+downforce = 0.3
+engine_voice = "i6"
+engine_pitch = 1.2
+cockpit_camera = Vector3(-0.38, 1.16, 0.08)
+hood_camera = Vector3(0, 1.17, -1.09)
+bumper_camera = Vector3(0, 0.6, -2.07)
+has_interior = true
+headlights = Vector3(0.64, 0.62, -1.90)
+exhausts = PackedVector3Array(-0.5, 0.3, 1.97)

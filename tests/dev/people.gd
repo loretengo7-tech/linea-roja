@@ -1,0 +1,61 @@
+extends Node3D
+## Fila de personas para revisar. -- out.png modo
+func _ready() -> void:
+	var a := OS.get_cmdline_user_args()
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0.25, 0.28, 0.33)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.6, 0.65, 0.75)
+	env.environment.ambient_light_energy = 0.7
+	env.environment.tonemap_mode = Environment.TONE_MAPPER_ACES
+	add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-40, 210, 0)
+	sun.light_energy = 1.6
+	sun.shadow_enabled = true
+	add_child(sun)
+	var fl := MeshInstance3D.new()
+	fl.mesh = PlaneMesh.new()
+	fl.mesh.size = Vector2(40, 40)
+	add_child(fl)
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.fov = 32
+	var mode: String = a[1]
+	var clips := ["idle", "walk", "run", "sprint", "crouch", "sit", "sit_table", "drink", "work", "work_mid", "phone", "dance", "wave", "walk_slow", "hold", "talk", "sit_down", "hurt", "stroll", "clap"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for i in 11:
+		var l := Look.default_look("m" if mode in ["m", "anim"] else "f")
+		match mode:
+			"m", "f":
+				l.face = i
+				l.outfit = Look.faces(l.sex)[i]
+				l.skin = [1, 4, 0, 1, 1, 5, 3, 1, 2, 1, 1][i]
+			"mix":
+				l = Look.random_look(rng)
+			"style":
+				l.sex = "m" if i < 6 else "f"
+				l.face = 3
+				l.outfit = Look.faces(l.sex)[3]
+				l.hair_style = i % 8
+				l.hair = [0, 2, 4, 8, 9, 10, 6, 3, 1, 5, 7][i]
+				l.beard = i / 6.0 if i < 6 else 0.0
+				l.eyes = i % 8
+				l.acc = [["glasses"], ["cap"], ["visor"], ["headphones"], ["beanie"], ["backpack", "watch"], [], [], ["glasses", "backpack"], ["visor", "headphones"], ["cap"]][i]
+		var h := Human.create(l)
+		add_child(h)
+		h.position = Vector3((i - 5) * 0.75, 0, 0)
+		h.rotation.y = PI if not (mode == "anim") else PI * 0.8
+		if mode == "anim":
+			h.play(clips[(i + int(a[2] if a.size() > 2 else "0")) % clips.size()])
+	var close := a.size() > 3
+	cam.position = Vector3(0, 1.62 if close else 1.25, 4.4 if close else 9.6)
+	if close:
+		cam.fov = 14 if a[3] == "x" else 24
+	await get_tree().create_timer(0.6).timeout
+	for i in 4: await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(a[0])
+	get_tree().quit()

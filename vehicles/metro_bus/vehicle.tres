@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "metro_bus"
+model_path = "res://vehicles/metro_bus/model.glb"
+category = "work"
+two_wheels = false
+half_track_f = 1.100
+half_track_r = 1.100
+axle_f = -3.600
+axle_r = 3.000
+radius_f = 0.48
+radius_r = 0.48
+size = Vector3(2.5, 3.1, 11.5)
+display_name = "MetroBus 12"
+brand = "Titán"
+year = 2039
+description = "Colectivo urbano eléctrico de doce metros."
+default_paint = Color(0.8510, 0.8588, 0.8784, 1)
+default_metallic = 0.1
+default_gloss = 0.85
+mass = 11500
+cg_height = 1.15
+weight_front = 0.44
+power_kw = 260
+power_rpm = 2600
+torque_nm = 1500
+torque_rpm = 900
+idle_rpm = 600
+redline = 3400
+gears = PackedFloat32Array(1.0)
+final_drive = 6.353
+reverse_gear = 1.0
+shift_time = 0.3
+top_speed_kmh = 92
+zero_to_100 = 18.0
+drive = 0
+grip = 0.84
+brake_decel = 7.0
+spring_hz = 1.5
+damping = 0.6
+suspension_travel = 0.22
+anti_roll = 0.8
+max_steer_deg = 42
+downforce = 0.0
+engine_voice = "i6"
+engine_pitch = 0.6
+cockpit_camera = Vector3(-0.75, 2.0, -5.0)
+hood_camera = Vector3(0, 2.42, -3.11)
+bumper_camera = Vector3(0, 0.6, -5.80)
+has_interior = false
+headlights = Vector3(0.90, 0.75, -5.63)
+exhausts = PackedVector3Array(-0.5, 0.3, 5.70)

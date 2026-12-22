@@ -9,6 +9,8 @@ enum Drive { RWD, AWD, FWD }
 @export var display_name: String = ""
 @export var brand: String = ""
 @export var year: int = 2020
+## race = disponible en el modo carreras; civil / work = solo en el mundo abierto.
+@export_enum("race", "civil", "work") var category: String = "race"
 @export_multiline var description: String = ""
 
 @export_group("Modelo")
@@ -30,6 +32,8 @@ enum Drive { RWD, AWD, FWD }
 @export var axle_r: float = 1.35
 @export var radius_f: float = 0.34
 @export var radius_r: float = 0.35
+## Moto: la fisica usa cuatro apoyos juntos y el modelo se inclina.
+@export var two_wheels: bool = false
 @export var camber_f: float = 0.0
 @export var camber_r: float = 0.0
 ## Ancho, alto y largo de la carroceria (m).

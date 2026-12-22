@@ -1,0 +1,77 @@
+class_name WorldMaterials
+extends RefCounted
+## Materiales por rol (W_<rol> en los GLB). Compartidos: miles de objetos usan una decena de materiales.
+
+static var _cache: Dictionary = {}
+
+
+static func role_of(m: Material) -> String:
+	var n := m.resource_name if m else ""
+	return n.substr(2) if n.begins_with("W_") else ""
+
+
+static func for_slot(m: Material, tint := Color(0, 0, 0, 0)) -> Material:
+	var r := role_of(m)
+	return m if r == "" else get_role(r, tint)
+
+
+static func get_role(role: String, tint := Color(0, 0, 0, 0)) -> Material:
+	var use_tint := tint.a > 0.0 and role in ["tint", "fabric", "leather", "wood", "paint", "emit", "marble"]
+	var key := role + (tint.to_html() if use_tint else "")
+	if _cache.has(key):
+		return _cache[key]
+	var out: Material
+	match role:
+		"emit", "screen":
+			var e := ShaderMaterial.new()
+			e.shader = preload("res://shaders/glow_surface.gdshader")
+			e.set_shader_parameter("energy", 1.6 if role == "screen" else 3.2)
+			if use_tint:
+				e.set_shader_parameter("tint", tint)
+			out = e
+		"glass":
+			var g := StandardMaterial3D.new()
+			g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			g.albedo_color = Color(0.55, 0.68, 0.72, 0.22)
+			g.roughness = 0.04
+			g.metallic_specular = 0.8
+			g.cull_mode = BaseMaterial3D.CULL_DISABLED
+			out = g
+		"glassdark":
+			var d := StandardMaterial3D.new()
+			d.albedo_color = Color(0.012, 0.015, 0.02)
+			d.roughness = 0.04
+			d.metallic_specular = 0.8
+			out = d
+		"water":
+			var w := StandardMaterial3D.new()
+			w.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			w.albedo_color = Color(0.05, 0.42, 0.52, 0.55)
+			w.roughness = 0.03
+			w.metallic_specular = 0.7
+			out = w
+		_:
+			var s := ShaderMaterial.new()
+			s.shader = preload("res://shaders/surface.gdshader")
+			var p: Array = {
+				"matte": [0.0, 0.78, 0.0, 0], "gloss": [0.0, 0.26, 0.35, 0], "metal": [0.88, 0.36, 0.0, 0], "chrome": [1.0, 0.08, 0.0, 0],
+				"fabric": [0.0, 0.92, 0.0, 1], "tint": [0.0, 0.7, 0.0, 1], "wood": [0.0, 0.48, 0.15, 2], "marble": [0.0, 0.12, 0.5, 3], "leather": [0.0, 0.42, 0.15, 4],
+				"rubber": [0.0, 0.86, 0.0, 0], "paint": [0.35, 0.3, 0.9, 0],
+			}.get(role, [0.0, 0.7, 0.0, 0])
+			s.set_shader_parameter("metallic", p[0])
+			s.set_shader_parameter("roughness", p[1])
+			s.set_shader_parameter("clear", p[2])
+			s.set_shader_parameter("kind", p[3])
+			s.set_shader_parameter("noise_tex", preload("res://assets/textures/noise.png"))
+			if use_tint:
+				s.set_shader_parameter("tint", tint)
+			out = s
+	_cache[key] = out
+	return out
+
+
+## Copia de una malla con los materiales del juego ya puestos (apta para MultiMesh).
+static func bind(mesh: Mesh) -> Mesh:
+	for s in mesh.get_surface_count():
+		mesh.surface_set_material(s, for_slot(mesh.surface_get_material(s)))
+	return mesh

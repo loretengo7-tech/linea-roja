@@ -1,0 +1,350 @@
+class_name Human
+extends Node3D
+## Persona modular: cuerpo (ropa), cabeza (rasgos), pelo y accesorios intercambiables sobre un esqueleto comun.
+## Para usar otro modelo basta con agregar sus piezas a assets/people (ver docs/IMPORTAR_MODELOS.md).
+
+const DIR := "res://assets/people/"
+const FADE := 0.22
+const LOD1 := 9.0
+const FAR := 85.0
+
+var look: Dictionary = {}
+var skeleton: Skeleton3D
+var anim: AnimationPlayer
+var gait: Dictionary = {}          ## velocidad natural de cada ciclo, para que los pies no patinen
+var current := ""
+var npc := false
+var hold: Node3D
+
+var _rest_of: Dictionary = {}
+var _eye := Vector2(1.68, -0.1)
+static var _scenes: Dictionary = {}
+static var _infos: Dictionary = {}
+static var _libs: Dictionary = {}
+static var _gaits: Dictionary = {}
+static var _acc: Dictionary = {}
+
+
+static func create(l: Dictionary, is_npc := false) -> Human:
+	var h := Human.new()
+	h.npc = is_npc
+	h.apply(l)
+	return h
+
+
+## Carga anticipada (puede llamarse desde un hilo de trabajo).
+static func preload_parts(names: Array) -> void:
+	for n: String in names:
+		_scene(n)
+		_info(n)
+
+
+static func _scene(n: String) -> PackedScene:
+	if not _scenes.has(n):
+		_scenes[n] = load(DIR + n + ".glb")
+	return _scenes[n]
+
+
+static func _info(n: String) -> Dictionary:
+	if not _infos.has(n):
+		_infos[n] = JSON.parse_string(FileAccess.get_file_as_string(DIR + n + ".json"))
+	return _infos[n]
+
+
+static func _library(sex: String) -> AnimationLibrary:
+	if _libs.has(sex):
+		return _libs[sex]
+	var root: Node = (load(DIR + "anims_%s.glb" % sex) as PackedScene).instantiate()
+	var ap: AnimationPlayer = root.find_children("*", "AnimationPlayer", true, false)[0]
+	var lib := AnimationLibrary.new()
+	for n in ap.get_animation_list():
+		var a: Animation = ap.get_animation(n).duplicate()
+		for t in range(a.get_track_count() - 1, -1, -1):
+			if a.track_get_type(t) == Animation.TYPE_SCALE_3D:
+				a.remove_track(t)
+				continue
+			a.track_set_path(t, NodePath("Skeleton3D:" + a.track_get_path(t).get_concatenated_subnames()))
+		a.loop_mode = Animation.LOOP_NONE if n in ["yawn", "sit_down", "stand_up", "wave", "drink", "photo"] else Animation.LOOP_LINEAR
+		lib.add_animation(n, a)
+	root.free()
+	_make_extra(lib)
+	_libs[sex] = lib
+	_gaits[sex] = JSON.parse_string(FileAccess.get_file_as_string(DIR + "anims_%s.json" % sex))
+	return lib
+
+
+static func _rot_track(a: Animation, bone: String) -> int:
+	return a.find_track(NodePath("Skeleton3D:" + bone), Animation.TYPE_ROTATION_3D)
+
+
+static func _offset(a: Animation, bone: String, e: Vector3, w := Callable()) -> void:
+	var t := _rot_track(a, bone)
+	if t < 0:
+		return
+	for k in a.track_get_key_count(t):
+		var f: float = w.call(a.track_get_key_time(t, k)) if w.is_valid() else 1.0
+		var q: Quaternion = a.track_get_key_value(t, k)
+		a.track_set_key_value(t, k, (q * Quaternion.from_euler(e * f)).normalized())
+
+
+## Poses derivadas de la captura: conducir, comer, saltar, agacharse caminando, cargar, dormir, acariciar, nadar.
+static func _make_extra(lib: AnimationLibrary) -> void:
+	var x := func(src: String, name: String, loop := true) -> Animation:
+		var a: Animation = lib.get_animation(src).duplicate(true)
+		a.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
+		lib.add_animation(name, a)
+		return a
+	x.call("drink", "eat", false)
+	x.call("work_mid", "cook")
+	x.call("work_mid", "lift")
+	x.call("crouch", "pet")
+	x.call("crouch", "fix")
+	x.call("work", "door", false)
+	x.call("idle", "sleep")
+	var sw: Animation = x.call("walk_fast", "swim")
+	sw.length = sw.length
+	x.call("run", "jump", false)
+	x.call("sit_table", "drive")
+
+
+func apply(l: Dictionary) -> void:
+	look = l.duplicate(true)
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	hold = null
+	var sex: String = l.get("sex", "m")
+	var face: String = Look.faces(sex)[clampi(int(l.get("face", 0)), 0, 10)]
+	var outfit: String = l.get("outfit", face)
+	var bi := _info(outfit)
+	var hi := _info(face)
+	var model := _scene(outfit).instantiate()
+	skeleton = model.find_children("*", "Skeleton3D", true, false)[0]
+	var pivot := Node3D.new()
+	pivot.name = "Pivot"
+	pivot.rotation.y = PI        # los modelos miran a +Z; el juego usa -Z como frente
+	add_child(pivot)
+	skeleton.owner = null
+	skeleton.get_parent().remove_child(skeleton)
+	skeleton.name = "Skeleton3D"
+	pivot.add_child(skeleton)
+	model.free()
+	var skin: Color = Look.SKINS[clampi(int(l.get("skin", 1)), 0, Look.SKINS.size() - 1)]
+	var hair: Color = Look.HAIRS[clampi(int(l.get("hair", 1)), 0, Look.HAIRS.size() - 1)]
+	var body_mat := _material(outfit, "body")
+	body_mat.set_shader_parameter("skin_ref", _v(bi.bskin))
+	body_mat.set_shader_parameter("skin", Vector3(skin.r, skin.g, skin.b))
+	for part: String in ["top", "bottom", "shoes"]:
+		body_mat.set_shader_parameter(part + "_ref", _v(bi[part]))
+		var c: String = l.get(part, "")
+		body_mat.set_shader_parameter(part, Color(Color(c), 1.0) if c != "" else Color(0, 0, 0, 0))
+	var head_mat := _material(face, "head")
+	head_mat.set_shader_parameter("head", true)
+	head_mat.set_shader_parameter("skin_ref", _v(hi.skin))
+	head_mat.set_shader_parameter("skin", Vector3(skin.r, skin.g, skin.b))
+	head_mat.set_shader_parameter("hair_ref", _v(hi.hair))
+	head_mat.set_shader_parameter("hair", Vector3(hair.r, hair.g, hair.b))
+	var iris: Color = Look.EYES[clampi(int(l.get("eyes", 0)), 0, Look.EYES.size() - 1)]
+	head_mat.set_shader_parameter("iris", Vector3(iris.r, iris.g, iris.b))
+	head_mat.set_shader_parameter("iris_mix", 0.85)
+	head_mat.set_shader_parameter("beard", float(l.get("beard", 0.0)))
+	head_mat.set_shader_parameter("brow", float(l.get("brow", 1.0)))
+	var hs := int(l.get("hair_style", 0))
+	head_mat.set_shader_parameter("bald", {2: 0.62, 3: 1.0}.get(hs, 0.0))
+	head_mat.set_shader_parameter("volume", 0.0 if ("cap" in l.get("acc", []) or "beanie" in l.get("acc", [])) else {1: 0.004, 4: 0.026}.get(hs, 0.0))
+	head_mat.set_shader_parameter("crest", 0.055 if hs == 5 else 0.0)
+	# Cabeza y pelo: otra persona sobre el mismo esqueleto
+	for n in skeleton.get_children():
+		if n is MeshInstance3D:
+			if String(n.name).begins_with("Body"):
+				_dress(n, body_mat)
+			elif face != outfit:
+				skeleton.remove_child(n)
+				n.free()
+	if face != outfit:
+		var hm := _scene(face).instantiate()
+		for n in hm.find_children("*", "MeshInstance3D", true, false):
+			if not String(n.name).begins_with("Body"):
+				n.owner = null
+				n.get_parent().remove_child(n)
+				skeleton.add_child(n)
+				n.skeleton = NodePath("..")
+		hm.free()
+	for n in skeleton.get_children():
+		if n is MeshInstance3D and String(n.name).begins_with("Head"):
+			_dress(n, head_mat)
+		elif n is MeshInstance3D and String(n.name).begins_with("Hair"):
+			if hs in [2, 3, 5, 6] or "beanie" in l.get("acc", []) or "cap" in l.get("acc", []):
+				n.visible = false
+			else:
+				var hm := ShaderMaterial.new()
+				hm.shader = preload("res://shaders/person_hair.gdshader")
+				hm.set_shader_parameter("albedo_tex", load(DIR + face + "_hair_c.png"))
+				hm.set_shader_parameter("hair_ref", _v(hi.hair))
+				hm.set_shader_parameter("hair", Vector3(hair.r, hair.g, hair.b))
+				n.material_override = hm
+				n.visibility_range_end = 26.0
+				n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				n.layers = 2
+	_eye = Vector2(hi.eye_z, hi.eye_y)
+	# El alto de la cadera del cuerpo decide la escala de la captura
+	var pi_ := skeleton.find_bone("Bip01 Pelvis")
+	var donor: float = 0.0
+	var lib := _library(sex)
+	gait = _gaits[sex]
+	donor = {"m": _pelvis("Male_Adult_09"), "f": _pelvis("Female_Adult_08")}[sex]
+	skeleton.motion_scale = skeleton.get_bone_global_rest(pi_).origin.y / donor
+	anim = AnimationPlayer.new()
+	anim.name = "Anim"
+	pivot.add_child(anim)
+	anim.root_node = NodePath("..")
+	anim.add_animation_library("", lib)
+	anim.playback_default_blend_time = FADE
+	if npc:
+		anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+	for a: String in l.get("acc", []):
+		_accessory(a)
+	if hs in [6, 7]:
+		_accessory("bun" if hs == 6 else "ponytail", Color(hair.linear_to_srgb()))
+	# Contextura y altura
+	var b := lerpf(0.93, 1.09, float(l.get("build", 0.5)))
+	var h := float(l.get("height", 1.0))
+	pivot.scale = Vector3(b * h, h, b * h)
+	var keep := current
+	current = ""
+	play(keep if keep != "" else "idle", 1.0, 0.0)
+
+
+static var _pelvis_cache: Dictionary = {}
+static func _pelvis(n: String) -> float:
+	if not _pelvis_cache.has(n):
+		var m := _scene(n).instantiate()
+		var s: Skeleton3D = m.find_children("*", "Skeleton3D", true, false)[0]
+		_pelvis_cache[n] = s.get_bone_global_rest(s.find_bone("Bip01 Pelvis")).origin.y
+		m.free()
+	return _pelvis_cache[n]
+
+
+static func _v(a: Array) -> Vector3:
+	return Vector3(maxf(a[0], 0.004), maxf(a[1], 0.004), maxf(a[2], 0.004))
+
+
+func _material(who: String, part: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/person.gdshader")
+	var p := DIR + who + "_" + part
+	m.set_shader_parameter("albedo_tex", load(p + "_c.jpg"))
+	m.set_shader_parameter("mask_tex", load(p + "_m.png"))
+	if ResourceLoader.exists(p + "_n.png"):
+		m.set_shader_parameter("normal_tex", load(p + "_n.png"))
+	m.set_shader_parameter("noise_tex", preload("res://assets/textures/noise.png"))
+	return m
+
+
+func _dress(n: MeshInstance3D, m: Material) -> void:
+	n.material_override = m
+	n.layers = 2
+	var far := String(n.name).ends_with("LOD1")
+	n.visibility_range_begin = LOD1 if far else 0.0
+	n.visibility_range_end = (FAR if npc else 400.0) if far else LOD1
+	n.extra_cull_margin = 0.5
+
+
+## Accesorio modelado en el espacio de la cabeza/torso (metros); queda pegado al hueso.
+func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
+	if _acc.is_empty():
+		var root := (load("res://assets/models/accessories.glb") as PackedScene).instantiate() if ResourceLoader.exists("res://assets/models/accessories.glb") else null
+		_acc["_"] = null
+		if root:
+			for n: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+				_acc[String(n.name)] = n.mesh
+			root.free()
+	if not _acc.has(id):
+		return
+	var bone := "Bip01 Head"
+	var at := Vector3(0, _eye.x, -_eye.y)
+	match id:
+		"backpack":
+			bone = "Bip01 Spine2"
+			var b := skeleton.get_bone_global_rest(skeleton.find_bone(bone)).origin
+			at = Vector3(0, b.y, b.z)
+		"watch":
+			bone = "Bip01 L Forearm"
+			at = skeleton.get_bone_global_rest(skeleton.find_bone("Bip01 L Hand")).origin
+	var att := attach(bone)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _acc[id]
+	mi.layers = 2
+	mi.visibility_range_end = 40.0
+	var rest := skeleton.get_bone_global_rest(skeleton.find_bone(bone))
+	var basis_at := Basis.IDENTITY
+	if id == "watch":
+		var d := (at - skeleton.get_bone_global_rest(skeleton.find_bone("Bip01 L Forearm")).origin).normalized()
+		basis_at = Basis(Quaternion(Vector3.UP, d))
+		at -= d * 0.035
+	mi.transform = rest.affine_inverse() * Transform3D(basis_at, at)
+	att.add_child(mi)
+	for s in mi.mesh.get_surface_count():
+		mi.set_surface_override_material(s, WorldMaterials.for_slot(mi.mesh.surface_get_material(s), tint))
+
+
+func attach(bone: String) -> BoneAttachment3D:
+	var att := BoneAttachment3D.new()
+	skeleton.add_child(att)
+	att.bone_name = bone
+	return att
+
+
+## Objeto en la mano derecha (comida, herramientas, paquetes).
+func hold_mesh(mesh: Mesh, offset := Transform3D.IDENTITY) -> void:
+	drop_mesh()
+	if mesh == null:
+		return
+	var a := attach("Bip01 R Hand")
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.layers = 2
+	mi.transform = offset
+	a.add_child(mi)
+	for s in mesh.get_surface_count():
+		mi.set_surface_override_material(s, WorldMaterials.for_slot(mesh.surface_get_material(s)))
+	hold = a
+
+
+func drop_mesh() -> void:
+	if hold:
+		hold.queue_free()
+		hold = null
+
+
+func play(n: String, speed := 1.0, fade := FADE) -> void:
+	anim.speed_scale = speed
+	if n == current and (anim.is_playing() or anim.get_animation(n).loop_mode == Animation.LOOP_NONE):
+		return
+	if not anim.has_animation(n):
+		n = "idle"
+	current = n
+	anim.play(n, fade)
+
+
+## Elige el ciclo por velocidad y lo sincroniza con el avance real.
+func locomote(v: float, crouched := false) -> void:
+	var h := float(look.get("height", 1.0))
+	if v < 0.12:
+		play("crouch" if crouched else "idle")
+	elif crouched:
+		play("walk_slow", v / gait.walk_slow / h)
+	elif v < 0.85:
+		play("stroll", v / gait.stroll / h)
+	elif v < 1.75:
+		play("walk", v / gait.walk / h)
+	elif v < 4.0:
+		play("run", v / gait.run / h)
+	else:
+		play("sprint", v / gait.sprint / h)
+
+
+func set_shadow(on: bool) -> void:
+	for n in skeleton.get_children():
+		if n is MeshInstance3D and not String(n.name).begins_with("Hair"):
+			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

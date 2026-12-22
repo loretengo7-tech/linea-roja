@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "volta_ev"
+model_path = "res://vehicles/volta_ev/model.glb"
+category = "civil"
+two_wheels = false
+half_track_f = 0.860
+half_track_r = 0.860
+axle_f = -1.430
+axle_r = 1.390
+radius_f = 0.35
+radius_r = 0.35
+size = Vector3(1.95, 1.33, 4.62)
+display_name = "Volta E"
+brand = "Volta"
+year = 2044
+description = "Berlina eléctrica: silenciosa y con empuje instantáneo."
+default_paint = Color(0.0588, 0.4314, 0.4706, 1)
+default_metallic = 0.55
+default_gloss = 0.85
+mass = 1950
+cg_height = 0.42
+weight_front = 0.55
+power_kw = 340
+power_rpm = 9000
+torque_nm = 640
+torque_rpm = 1000
+idle_rpm = 800
+redline = 15000
+gears = PackedFloat32Array(1.0)
+final_drive = 7.674
+reverse_gear = 1.0
+shift_time = 0.16
+top_speed_kmh = 245
+zero_to_100 = 3.6
+drive = 1
+grip = 1.1
+brake_decel = 11.0
+spring_hz = 1.7
+damping = 0.6
+suspension_travel = 0.17
+anti_roll = 0.5
+max_steer_deg = 38
+downforce = 0.3
+engine_voice = "i6"
+engine_pitch = 1.6
+cockpit_camera = Vector3(-0.38, 1.06, 0.1)
+hood_camera = Vector3(0, 1.04, -1.25)
+bumper_camera = Vector3(0, 0.6, -2.36)
+has_interior = true
+headlights = Vector3(0.70, 0.62, -2.19)
+exhausts = PackedVector3Array(-0.5, 0.3, 2.26)

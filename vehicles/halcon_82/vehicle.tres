@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "halcon_82"
+model_path = "res://vehicles/halcon_82/model.glb"
+category = "civil"
+two_wheels = false
+half_track_f = 0.785
+half_track_r = 0.785
+axle_f = -1.330
+axle_r = 1.290
+radius_f = 0.325
+radius_r = 0.325
+size = Vector3(1.8, 1.3, 4.55)
+display_name = "Halcón GT 82"
+brand = "Halcón"
+year = 1982
+description = "Deportivo clásico. Restaurado vale una fortuna."
+default_paint = Color(0.6275, 0.0941, 0.0941, 1)
+default_metallic = 0.55
+default_gloss = 0.85
+mass = 1180
+cg_height = 0.46
+weight_front = 0.55
+power_kw = 170
+power_rpm = 6200
+torque_nm = 300
+torque_rpm = 4200
+idle_rpm = 800
+redline = 7000
+gears = PackedFloat32Array(3.6, 2.1, 1.45, 1.1, 0.86, 0.7)
+final_drive = 5.173
+reverse_gear = 3.4
+shift_time = 0.16
+top_speed_kmh = 225
+zero_to_100 = 6.6
+drive = 0
+grip = 1.02
+brake_decel = 9.2
+spring_hz = 1.7
+damping = 0.6
+suspension_travel = 0.17
+anti_roll = 0.5
+max_steer_deg = 38
+downforce = 0.3
+engine_voice = "v8"
+engine_pitch = 1.05
+cockpit_camera = Vector3(-0.38, 1.04, 0.15)
+hood_camera = Vector3(0, 1.01, -1.23)
+bumper_camera = Vector3(0, 0.6, -2.32)
+has_interior = true
+headlights = Vector3(0.65, 0.62, -2.15)
+exhausts = PackedVector3Array(-0.5, 0.3, 2.23)
