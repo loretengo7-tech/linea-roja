@@ -4,6 +4,9 @@ extends RefCounted
 
 const PEAK_SLIP := 0.135   ## rad: deriva de maximo agarre en seco
 
+## El neumatico tracciona algo mas de lo que agarra de costado (calibrado con el 0 a 100 de cada ficha).
+const DRIVE_GRIP := 1.30
+
 var local: Vector3          ## centro de la rueda en reposo, en el espacio del auto
 var radius: float
 var front: bool
@@ -82,6 +85,8 @@ func tyre_force(dt: float, fwd: Vector3, vel: Vector3, mu: float, drive: float, 
 	var brake_f := -signf(v_long) * minf(brake, share * absf(v_long) / dt * 0.95)
 	fx = drive + brake_f
 	var room := sqrt(maxf(limit * limit - fy * fy * 0.72, limit * limit * 0.12))
+	if absf(drive) > absf(brake_f):
+		room *= DRIVE_GRIP
 	slip_long = 0.0
 	if absf(fx) > room:
 		var assisted := tc if absf(drive) > absf(brake_f) else abs_on

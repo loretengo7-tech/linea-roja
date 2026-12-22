@@ -289,7 +289,8 @@ func _on_lap(e: Entrant, t: float, valid: bool, rec: bool) -> void:
 	if cfg.mode == "time_trial" and e.lap >= 1:
 		var from := int(e.lap_start * RaceRecorder.RATE) * RaceRecorder.F
 		var seg := recorder.tracks[cars.find(player)].slice(from)
-		if rec and valid:
+		var old := Ghost.time_of(cfg.track)
+		if valid and (old <= 0.0 or t < old):
 			Ghost.save(cfg.track, player.config.id, seg, t)
 			if ghost == null:
 				ghost = Ghost.new()

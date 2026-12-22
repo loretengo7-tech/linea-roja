@@ -18,6 +18,15 @@ static func save(track: String, car: String, samples: PackedFloat32Array, time: 
 		f.store_var({"car": car, "time": time, "data": samples})
 
 
+## Tiempo del fantasma guardado, o 0 si no hay.
+static func time_of(track: String) -> float:
+	if not FileAccess.file_exists(path(track)):
+		return 0.0
+	var f := FileAccess.open_compressed(path(track), FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	var d: Variant = f.get_var() if f else null
+	return float(d.get("time", 0.0)) if d is Dictionary else 0.0
+
+
 func load_for(track: String) -> bool:
 	if not FileAccess.file_exists(path(track)):
 		return false
