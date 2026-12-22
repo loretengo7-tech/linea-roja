@@ -10,7 +10,7 @@ var free_look := false          ## solo el garaje deja girar con el dedo
 var offset_x := 0.0             ## corre el auto para dejar lugar a la interfaz
 var _pivot: Node3D
 var _cam: Camera3D
-var _attr: CameraAttributesPractical
+var _dof: DepthOfField
 var _yaw := YAW_HOME
 var _pitch := 0.13
 var _dist := 6.4
@@ -27,14 +27,14 @@ func _ready() -> void:
 	var sky := Sky.new()
 	var pan := PanoramaSkyMaterial.new()
 	pan.panorama = preload("res://assets/sky/ferndale_studio_04_1k.hdr")
-	pan.energy_multiplier = 0.75
+	pan.energy_multiplier = 1.3
 	sky.sky_material = pan
 	sky.radiance_size = Sky.RADIANCE_SIZE_256
 	env.sky = sky
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.022, 0.024, 0.028)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.55
+	env.ambient_light_energy = 1.3
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.05
@@ -49,7 +49,7 @@ func _ready() -> void:
 	add_child(we)
 	var key := DirectionalLight3D.new()
 	key.rotation_degrees = Vector3(-58, -40, 0)
-	key.light_energy = 1.5
+	key.light_energy = 2.8
 	key.light_color = Color(1.0, 0.96, 0.9)
 	key.shadow_enabled = true
 	key.directional_shadow_max_distance = 16.0
@@ -62,13 +62,9 @@ func _ready() -> void:
 	_cam.fov = 33.0
 	_cam.near = 0.1
 	_cam.far = 80.0
-	_attr = CameraAttributesPractical.new()
-	_attr.dof_blur_far_enabled = GraphicsSettings.profile.dof
-	_attr.dof_blur_far_distance = 9.5
-	_attr.dof_blur_far_transition = 7.0
-	_attr.dof_blur_amount = 0.05
-	_cam.attributes = _attr
 	add_child(_cam)
+	_dof = DepthOfField.attach(_cam)
+	_dof.skip_ground()
 	_cam.current = true
 	RenderingServer.global_shader_parameter_set("wetness", 0.0)
 
@@ -105,7 +101,7 @@ func _build_room() -> void:
 	add_child(wall)
 	var lm := StandardMaterial3D.new()
 	lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	lm.albedo_color = Color(1.0, 0.97, 0.92) * 5.0
+	lm.albedo_color = Color(1.0, 0.97, 0.92) * 9.0
 	for i in 5:   # Tiras de techo: son las que dibujan las lineas de luz sobre la carroceria
 		var b := MeshInstance3D.new()
 		var bm := BoxMesh.new()
@@ -139,7 +135,7 @@ func _build_room() -> void:
 	_probe.interior = true
 	_probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
 	_probe.ambient_color = Color(0.75, 0.80, 0.9)
-	_probe.ambient_color_energy = 0.16
+	_probe.ambient_color_energy = 0.34
 	add_child(_probe)
 
 
@@ -206,3 +202,4 @@ func _process(dt: float) -> void:
 	_cam.global_position = c + dir * _dist
 	_cam.look_at(c)
 	_cam.h_offset = -_ox
+	_dof.focus(_dist + 3.2, 7.0, 0.008)

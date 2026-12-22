@@ -34,8 +34,11 @@ func setup(id: String, night: bool) -> void:
 
 func apply_quality() -> void:
 	var p := GraphicsSettings.profile
-	_road_mat.shader = _road_ssr if p.ssr > 0 else _road_base
-	if p.ssr > 0:
+	# En seco no hay reflejos que trazar: la version base queda en la pasada opaca y cuesta mucho menos
+	var ssr: bool = p.ssr > 0 and Game.race_config.weather in ["rain", "fog"]
+	_road_mat.shader = _road_ssr if ssr else _road_base
+	GraphicsSettings.use_depth("ssr", ssr)
+	if ssr:
 		_road_mat.set_shader_parameter("steps", p.ssr)
 	for g in get_tree().get_nodes_in_group("grass"):
 		g.visible = p.grass
@@ -124,3 +127,7 @@ func follow(p: Vector3, dt: float) -> void:
 			l.reset_physics_interpolation()
 		else:
 			l.light_energy = 0.0
+
+
+func _exit_tree() -> void:
+	GraphicsSettings.use_depth("ssr", false)

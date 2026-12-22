@@ -49,8 +49,6 @@ func _ready() -> void:
 	camera = RaceCamera.new()
 	add_child(camera)
 	camera.current = true
-	var attr := CameraAttributesPractical.new()
-	camera.attributes = attr
 	post = PostFX.new()
 	add_child(post)
 	post.camera = camera

@@ -22,6 +22,7 @@ var _avg := 0.016
 var _good := 0.0
 var _bad := 0.0
 var _cooldown := 3.0
+var _depth_users := {}
 
 
 func _ready() -> void:
@@ -52,8 +53,7 @@ func apply() -> void:
 	profile = (PROFILES[level] as Dictionary).duplicate()
 	Engine.max_fps = target_fps()
 	var vp := get_tree().root
-	vp.msaa_3d = profile.msaa
-	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if profile.fxaa else Viewport.SCREEN_SPACE_AA_DISABLED
+	_apply_aa()
 	vp.mesh_lod_threshold = profile.lod
 	vp.use_occlusion_culling = true
 	# MetalFX reconstruye mejor que el bilineal, pero solo existe con el driver Metal.
@@ -63,6 +63,29 @@ func apply() -> void:
 	_set_scale(profile.scale)
 	_cooldown = 3.0
 	profile_changed.emit()
+
+
+## Reflejos en pista mojada y desenfoque de fondo leen la profundidad, y el renderer movil la entrega vacia con MSAA.
+func use_depth(who: String, on: bool) -> void:
+	if on:
+		_depth_users[who] = true
+	else:
+		_depth_users.erase(who)
+	_apply_aa()
+
+
+func depth_used_by(who: String) -> bool:
+	return _depth_users.has(who)
+
+
+func _apply_aa() -> void:
+	var vp := get_tree().root
+	var depth := not _depth_users.is_empty()
+	vp.msaa_3d = Viewport.MSAA_DISABLED if depth else profile.msaa as Viewport.MSAA
+	if profile.fxaa:
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+	else:
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if depth else Viewport.SCREEN_SPACE_AA_DISABLED
 
 
 func _set_scale(s: float) -> void:

@@ -9,7 +9,6 @@ var rec: RaceRecorder
 var time := 0.0
 var length := 0.0
 var cam: Camera3D
-var attr: CameraAttributesPractical
 var _spin: Array[float] = []
 var _shot := -1
 var _shot_t := 0.0
@@ -20,6 +19,7 @@ var _ui: CanvasLayer
 var _bar: HSlider
 var _drag := false
 var _player_i := 0
+var _dof: DepthOfField
 
 
 func setup(r: Node3D) -> void:
@@ -37,8 +37,6 @@ func setup(r: Node3D) -> void:
 	cam.far = 2600.0
 	cam.near = 0.1
 	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	attr = CameraAttributesPractical.new()
-	cam.attributes = attr
 	add_child(cam)
 	cam.current = true
 	r.post.camera = cam
@@ -76,6 +74,9 @@ func setup(r: Node3D) -> void:
 
 
 func finish() -> void:
+	if _dof:
+		_dof.queue_free()
+		_dof = null
 	for c: Vehicle in race.cars:
 		c.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT
 		c.frozen = false
@@ -169,7 +170,6 @@ func _camera(dt: float) -> void:
 			if _shot_t > 5.0:
 				_next_shot()
 	var dist := cam.global_position.distance_to(c)
-	attr.dof_blur_far_enabled = GraphicsSettings.profile.dof
-	attr.dof_blur_far_distance = dist + 9.0
-	attr.dof_blur_far_transition = 22.0 + dist
-	attr.dof_blur_amount = 0.06
+	if _dof == null:
+		_dof = DepthOfField.attach(cam)
+	_dof.focus(dist + 9.0, 22.0 + dist, 0.006)

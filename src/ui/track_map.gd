@@ -24,7 +24,7 @@ func setup(t: TrackData, c: Color, w: float) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_RESIZED:
+	if what == NOTIFICATION_RESIZED or what == NOTIFICATION_READY:
 		_fit()
 
 

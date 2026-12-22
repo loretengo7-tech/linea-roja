@@ -3,13 +3,13 @@ extends Node3D
 ## Sol, cielo, niebla, lluvia y agua en la pista a partir de (momento, clima). Es el dueño del WorldEnvironment.
 
 const TIME := {
-	"day": {"sun_dir": Vector2(-42, 38), "sun": Color(1.0, 0.945, 0.86), "energy": 3.1, "ambient": 1.0,
+	"day": {"sun_dir": Vector2(-42, 38), "sun": Color(1.0, 0.945, 0.86), "energy": 3.1, "ambient": 1.45,
 		"zenith": Color(0.13, 0.31, 0.66), "horizon": Color(0.62, 0.76, 0.90), "ground": Color(0.32, 0.30, 0.27), "sun_c": Color(1.0, 0.93, 0.8),
 		"lit": Color(1.0, 0.99, 0.97), "dark": Color(0.60, 0.65, 0.73), "glow": Color(0, 0, 0), "fog": Color(0.66, 0.76, 0.87), "exposure": 1.05, "haze": 0.35},
-	"sunset": {"sun_dir": Vector2(-8.5, 262), "sun": Color(1.0, 0.70, 0.44), "energy": 3.6, "ambient": 1.25,
+	"sunset": {"sun_dir": Vector2(-8.5, 262), "sun": Color(1.0, 0.70, 0.44), "energy": 3.6, "ambient": 1.9,
 		"zenith": Color(0.16, 0.29, 0.56), "horizon": Color(0.98, 0.70, 0.50), "ground": Color(0.26, 0.19, 0.17), "sun_c": Color(1.0, 0.52, 0.22),
 		"lit": Color(1.0, 0.70, 0.52), "dark": Color(0.36, 0.30, 0.40), "glow": Color(0.16, 0.05, 0.01), "fog": Color(0.86, 0.66, 0.55), "exposure": 1.25, "haze": 0.85},
-	"night": {"sun_dir": Vector2(-48, 205), "sun": Color(0.52, 0.65, 1.0), "energy": 0.16, "ambient": 1.0,
+	"night": {"sun_dir": Vector2(-48, 205), "sun": Color(0.52, 0.65, 1.0), "energy": 0.20, "ambient": 3.4,
 		"zenith": Color(0.012, 0.018, 0.045), "horizon": Color(0.05, 0.055, 0.09), "ground": Color(0.02, 0.02, 0.025), "sun_c": Color(0.5, 0.6, 0.8),
 		"lit": Color(0.10, 0.11, 0.17), "dark": Color(0.022, 0.024, 0.04), "glow": Color(0.02, 0.018, 0.03), "fog": Color(0.045, 0.05, 0.075), "exposure": 1.45, "haze": 0.1},
 }
@@ -32,6 +32,7 @@ var _rain: GPUParticles3D
 var _splash: GPUParticles3D
 var _theme := ""
 var _sheltered := 0.0
+var _ambient := 1.0
 
 
 func setup(time: String, weather: String, theme: String) -> void:
@@ -85,7 +86,8 @@ func setup(time: String, weather: String, theme: String) -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = t.ambient * (1.6 if is_night else 1.0)
+	env.ambient_light_energy = t.ambient
+	_ambient = t.ambient
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = t.exposure
@@ -107,14 +109,14 @@ func setup(time: String, weather: String, theme: String) -> void:
 	env.glow_strength = 0.95
 	env.glow_bloom = 0.02
 	env.glow_hdr_threshold = 1.1
-	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT if false else Environment.GLOW_BLEND_MODE_SCREEN
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	env.set_glow_level(0, 0.0)
 	env.set_glow_level(1, 0.6)
 	env.set_glow_level(2, 1.0)
 	env.set_glow_level(3, 0.7)
 	env.set_glow_level(4, 0.35)
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.10
+	env.adjustment_contrast = 1.05
 	env.adjustment_saturation = 1.16 if theme != "mountain" else 1.05
 	world = WorldEnvironment.new()
 	world.environment = env
@@ -133,7 +135,7 @@ func _lights_on(night: bool, dusk: bool) -> void:
 	var on := 1.0 if night else (0.6 if dusk else 0.0)
 	(load("res://assets/materials/lamp_head.tres") as StandardMaterial3D).emission_energy_multiplier = 14.0 * on
 	(load("res://assets/materials/boards.tres") as StandardMaterial3D).emission_energy_multiplier = 0.55 * on
-	(load("res://assets/materials/signs.tres") as StandardMaterial3D).emission_energy_multiplier = 2.0 if night else (1.6 if dusk else 0.7)
+	(load("res://assets/materials/signs.tres") as StandardMaterial3D).emission_energy_multiplier = 1.15 if night else (1.2 if dusk else 0.7)
 
 
 func apply_quality() -> void:
@@ -217,4 +219,4 @@ func follow(cam: Transform3D, velocity: Vector3, ground: Transform3D, in_tunnel:
 		_splash.emitting = _sheltered < 0.5
 		_splash.global_transform = Transform3D(ground.basis, ground.origin + velocity * 0.15 - ground.basis.z * 10.0)
 	# Dentro del tunel el cielo no ilumina
-	env.ambient_light_energy = lerpf(TIME["night" if is_night else "day"].ambient * (1.6 if is_night else 1.0), 0.22, _sheltered)
+	env.ambient_light_energy = lerpf(_ambient, 0.35, _sheltered)

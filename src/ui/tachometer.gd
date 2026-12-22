@@ -17,8 +17,8 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	if vehicle == null:
 		return
-	var c := Vector2(size.x * 0.5, size.y * 0.64)
-	var r := minf(size.x * 0.5, size.y * 0.62) - 8.0
+	var c := Vector2(size.x * 0.5, size.y * 0.60)
+	var r := minf(size.x * 0.5, size.y * 0.60) - 8.0
 	var top := ceilf(vehicle.config.redline / 1000.0 + 0.4) * 1000.0
 	var red := vehicle.config.redline * 0.93
 	var ang := func(x: float) -> float: return lerpf(A0, A1, clampf(x / top, 0.0, 1.0))

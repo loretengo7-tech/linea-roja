@@ -65,8 +65,10 @@ void fragment() {
 		vec3 room = mix(vec3(0.55, 0.5, 0.45), vec3(0.4, 0.45, 0.5), h2);
 		if (tm == tt.y) { room *= d.y > 0.0 ? 1.15 : 0.45; } else if (tm == tt.z) { room *= 0.8 + 0.3 * step(0.5, hash(vec3(floor(hp.xy * 1.6), h * 31.0))); }
 		room *= 0.30 + 0.90 * smoothstep(0.0, rm.y, hp.y);
-		if (tm == tt.z) {
-			vec2 fu = floor(hp.xy * vec2(2.2, 2.6));
+		if (tm == tt.y && d.y > 0.0) { room += vec3(1.6) * step(abs(fract(hp.x * 0.55) - 0.5), 0.07) * step(abs(fract(hp.z * 0.5) - 0.5), 0.36); }
+		if (tm != tt.y) {
+			vec2 wu = vec2(tm == tt.z ? hp.x : hp.z + 7.0, hp.y);
+			vec2 fu = floor(wu * vec2(2.2, 2.6));
 			float fh = hash(vec3(fu.x, h * 57.0, h2 * 9.0));
 			room *= mix(1.0, 0.18 + 0.4 * fh, step(hp.y, 0.7 + 1.3 * fh) * float(!shop));
 			if (shop) {   // Gondolas con productos
@@ -84,7 +86,7 @@ void fragment() {
 		ROUGHNESS = mix(mix(0.85, 0.5, wetness), 0.07, win * (1.0 - far));
 		SPECULAR = mix(0.3, 0.9, win);
 		METALLIC = curtain ? 0.35 * win : 0.0;
-		float pw = (0.25 + 1.0 * hash(vec3(id.y, id.x, 5.0))) * (shop ? 1.7 : 1.0);
+		float pw = (0.25 + 1.0 * hash(vec3(id.y, id.x, 5.0))) * (shop ? 1.25 : 1.0);
 		vec3 avg = vec3(0.30, 0.25, 0.2) * 0.38 * (0.5 + seed.z) * 0.5;
 		EMISSION = mix(inside * win * pw, avg, far) * mix(0.05, 1.0, night);
 		// Resplandor de la calle en la base de las fachadas

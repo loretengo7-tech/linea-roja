@@ -58,7 +58,7 @@ func setup(m: RaceManager, v: Vehicle, t: TrackData) -> void:
 	left.add_child(info)
 	_gap = _shadow(UITheme.label("", 21, UITheme.TEXT))
 	_gap.add_theme_font_override("font", UITheme.font("cond"))
-	_gap.position = Vector2(sm.x + 6, sm.y + 104)
+	_gap.position = Vector2(sm.x + 6, sm.y + 112)
 	add_child(_gap)
 	# Minimapa a la derecha, debajo de los botones chicos
 	map = TrackMap.new()
@@ -78,9 +78,9 @@ func setup(m: RaceManager, v: Vehicle, t: TrackData) -> void:
 	_tach = Tachometer.new()
 	_tach.vehicle = v
 	_tach.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_tach.offset_left = -150
-	_tach.offset_right = 150
-	_tach.offset_top = -218
+	_tach.offset_left = -126
+	_tach.offset_right = 126
+	_tach.offset_top = -228
 	_tach.offset_bottom = -maxf(sm.w - 8.0, 0.0)
 	_tach.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_tach)
@@ -182,7 +182,7 @@ func _process(dt: float) -> void:
 	var rec := SaveSystem.best_lap(manager.track.id)
 	_best.text = "Mejor %s" % Game.format_time(p.best_lap) if p.best_lap > 0.0 else ("Récord %s" % Game.format_time(rec) if rec > 0.0 else "")
 	if p.penalty > 0.0:
-		_best.text += "  Sanción +%d s" % int(p.penalty)
+		_best.text += ("  " if _best.text != "" else "") + "Sanción +%d s" % int(p.penalty)
 	_update_gap(p)
 	map.queue_redraw()
 	if _msg_t > 0.0:

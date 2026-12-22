@@ -169,7 +169,10 @@ static func _static_material(role: String) -> Material:
 			var s := ShaderMaterial.new()
 			s.shader = preload("res://shaders/carbon.gdshader")
 			m = s
-		_:
+		"rubber": m = _part(Color(0.018, 0.018, 0.019), 0.0, 0.86)
+		"paint2": m = _part(Color(0.006, 0.006, 0.007), 0.0, 0.12, 1.0)
+		"metal": m = _part(Color.WHITE, 0.9, 0.33)
+		"glass", "lightglass":
 			var s := StandardMaterial3D.new()
 			match role:
 				"glass":
@@ -182,25 +185,20 @@ static func _static_material(role: String) -> Material:
 					s.albedo_color = Color(0.75, 0.78, 0.8, 0.12)
 					s.roughness = 0.02
 					s.metallic_specular = 0.8
-				"rubber":
-					s.albedo_color = Color(0.018, 0.018, 0.019)
-					s.roughness = 0.86
-				"paint2":
-					s.albedo_color = Color(0.006, 0.006, 0.007)
-					s.roughness = 0.1
-					s.clearcoat_enabled = true
-				"metal":
-					s.vertex_color_use_as_albedo = true
-					s.metallic = 0.9
-					s.roughness = 0.33
-				_:
-					s.vertex_color_use_as_albedo = true
-					s.roughness = 0.62
-			if s.vertex_color_use_as_albedo or role in ["rubber", "paint2"]:
-				s.vertex_color_use_as_albedo = true
 			m = s
+		_: m = _part(Color.WHITE, 0.0, 0.62)
 	_shared[role] = m
 	return m
+
+
+static func _part(tint: Color, metallic: float, rough: float, clear := 0.0) -> ShaderMaterial:
+	var s := ShaderMaterial.new()
+	s.shader = preload("res://shaders/car_part.gdshader")
+	s.set_shader_parameter("tint", tint)
+	s.set_shader_parameter("metallic", metallic)
+	s.set_shader_parameter("roughness", rough)
+	s.set_shader_parameter("clear", clear)
+	return s
 
 
 func _material_for(m: Material) -> Material:

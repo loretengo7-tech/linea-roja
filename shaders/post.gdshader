@@ -30,7 +30,7 @@ void fragment() {
 		puv.y = 1.0 - puv.y;
 		vec2 vel = (uv - puv) * strength;
 		float l = length(vel);
-		vel *= min(l, 0.022) / max(l, 1e-5);
+		vel *= min(l, 0.015) / max(l, 1e-5);
 		vec2 e = (uv - car_rect.xy) / max(car_rect.zw, vec2(1e-4));
 		vel *= smoothstep(0.75, 1.35, length(e));       // El auto seguido queda nitido
 		if (l > 0.0012) {

@@ -409,6 +409,9 @@ def main():
     json.dump(geo, open(os.path.join(OUT, 'geometry.json'), 'w'), indent=1)
     print('GEO', geo)
     for o in final:
+        ca = o.data.color_attributes      # Sin color activo el exportador descarta la oclusion y los colores
+        if 'Color' in ca:
+            ca.active_color_index = ca.render_color_index = ca.find('Color')
         print('OUT', o.name, len(o.data.polygons), [m.name for m in o.data.materials])
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'model.glb'), export_format='GLB', export_yup=True, export_apply=False,
                               export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_image_format='WEBP' if SPEC.get('webp') else 'AUTO',

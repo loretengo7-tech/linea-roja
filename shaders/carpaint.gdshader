@@ -35,7 +35,7 @@ void fragment() {
 	METALLIC = met * 0.92;
 	ROUGHNESS = mix(0.62, 0.24, gloss) + fl * 0.06 * flake * near;
 	SPECULAR = 0.5;
-	CLEARCOAT = gloss;
+	CLEARCOAT = gloss * clamp(COLOR.r * 1.4 - 0.1, 0.0, 1.0);
 	CLEARCOAT_ROUGHNESS = mix(0.35, 0.03, gloss);
 	if (wet > 0.01) {
 		// Gotas perladas sobre la carroceria
