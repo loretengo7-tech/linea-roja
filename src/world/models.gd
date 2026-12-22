@@ -14,7 +14,12 @@ static func pack(file: String) -> Dictionary:
 		for n: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 			var id := String(n.name)
 			var over := "res://assets/models/custom/%s.glb" % id
-			out[id] = WorldMaterials.bind(_first(over) if ResourceLoader.exists(over) else n.mesh)
+			var src: Mesh = _first(over) if ResourceLoader.exists(over) else n.mesh
+			var ro := []
+			for q in src.get_surface_count():
+				ro.append(WorldMaterials.role_of(src.surface_get_material(q)))
+			_roles[src.get_instance_id()] = ro
+			out[id] = WorldMaterials.bind(src)
 		root.free()
 		_packs[file] = out
 	return _packs[file]
@@ -33,6 +38,11 @@ static func mesh(file: String, id: String) -> Mesh:
 		push_error("Falta el modelo %s/%s" % [file, id])
 		return BoxMesh.new()
 	return p[id]
+
+
+## Rol de material de cada superficie, para poder tenir muebles.
+static var _roles: Dictionary = {}
+static func furn_roles(m: Mesh) -> Array: return _roles.get(m.get_instance_id(), [])
 
 
 static func street(id: String) -> Mesh: return mesh("street", id)

@@ -1,0 +1,386 @@
+{
+ "m_0": {
+  "name": "Conjunto casual 1",
+  "slot": "outfit",
+  "price": 70,
+  "sex": "m",
+  "outfit": "Male_Adult_01",
+  "sport": false,
+  "formal": false
+ },
+ "m_1": {
+  "name": "Conjunto casual 2",
+  "slot": "outfit",
+  "price": 85,
+  "sex": "m",
+  "outfit": "Male_Adult_04",
+  "sport": false,
+  "formal": false
+ },
+ "m_2": {
+  "name": "Conjunto urbano",
+  "slot": "outfit",
+  "price": 120,
+  "sex": "m",
+  "outfit": "Male_Adult_06",
+  "sport": false,
+  "formal": false
+ },
+ "m_3": {
+  "name": "Conjunto cómodo",
+  "slot": "outfit",
+  "price": 75,
+  "sex": "m",
+  "outfit": "Male_Adult_08",
+  "sport": false,
+  "formal": false
+ },
+ "m_4": {
+  "name": "Remera y jean",
+  "slot": "outfit",
+  "price": 45,
+  "sex": "m",
+  "outfit": "Male_Adult_09",
+  "sport": false,
+  "formal": false
+ },
+ "m_5": {
+  "name": "Conjunto otoño",
+  "slot": "outfit",
+  "price": 140,
+  "sex": "m",
+  "outfit": "Male_Adult_12",
+  "sport": false,
+  "formal": false
+ },
+ "m_6": {
+  "name": "Conjunto clásico",
+  "slot": "outfit",
+  "price": 160,
+  "sex": "m",
+  "outfit": "Male_Adult_17",
+  "sport": false,
+  "formal": false
+ },
+ "m_7": {
+  "name": "Traje",
+  "slot": "outfit",
+  "price": 520,
+  "sex": "m",
+  "outfit": "Business_Male_01",
+  "sport": false,
+  "formal": true
+ },
+ "m_8": {
+  "name": "Ropa de trabajo",
+  "slot": "outfit",
+  "price": 95,
+  "sex": "m",
+  "outfit": "Construction_Male_02",
+  "sport": false,
+  "formal": false
+ },
+ "m_9": {
+  "name": "Ropa deportiva",
+  "slot": "outfit",
+  "price": 130,
+  "sex": "m",
+  "outfit": "Sports_Male_04",
+  "sport": true,
+  "formal": false
+ },
+ "m_10": {
+  "name": "Ambo médico",
+  "slot": "outfit",
+  "price": 80,
+  "sex": "m",
+  "outfit": "Medical_Male_03",
+  "sport": false,
+  "formal": false
+ },
+ "f_0": {
+  "name": "Conjunto casual 1",
+  "slot": "outfit",
+  "price": 70,
+  "sex": "f",
+  "outfit": "Female_Adult_01",
+  "sport": false,
+  "formal": false
+ },
+ "f_1": {
+  "name": "Conjunto casual 2",
+  "slot": "outfit",
+  "price": 85,
+  "sex": "f",
+  "outfit": "Female_Adult_07",
+  "sport": false,
+  "formal": false
+ },
+ "f_2": {
+  "name": "Remera y jean",
+  "slot": "outfit",
+  "price": 45,
+  "sex": "f",
+  "outfit": "Female_Adult_08",
+  "sport": false,
+  "formal": false
+ },
+ "f_3": {
+  "name": "Conjunto cómodo",
+  "slot": "outfit",
+  "price": 75,
+  "sex": "f",
+  "outfit": "Female_Adult_09",
+  "sport": false,
+  "formal": false
+ },
+ "f_4": {
+  "name": "Conjunto urbano",
+  "slot": "outfit",
+  "price": 120,
+  "sex": "f",
+  "outfit": "Female_Adult_13",
+  "sport": false,
+  "formal": false
+ },
+ "f_5": {
+  "name": "Conjunto otoño",
+  "slot": "outfit",
+  "price": 140,
+  "sex": "f",
+  "outfit": "Female_Adult_15",
+  "sport": false,
+  "formal": false
+ },
+ "f_6": {
+  "name": "Conjunto clásico",
+  "slot": "outfit",
+  "price": 160,
+  "sex": "f",
+  "outfit": "Female_Adult_17",
+  "sport": false,
+  "formal": false
+ },
+ "f_7": {
+  "name": "Traje sastre",
+  "slot": "outfit",
+  "price": 520,
+  "sex": "f",
+  "outfit": "Business_Female_01",
+  "sport": false,
+  "formal": true
+ },
+ "f_8": {
+  "name": "Vestido de fiesta",
+  "slot": "outfit",
+  "price": 340,
+  "sex": "f",
+  "outfit": "Female_Party_02",
+  "sport": false,
+  "formal": false
+ },
+ "f_9": {
+  "name": "Ropa deportiva",
+  "slot": "outfit",
+  "price": 130,
+  "sex": "f",
+  "outfit": "Sports_Female_02",
+  "sport": true,
+  "formal": false
+ },
+ "f_10": {
+  "name": "Ambo médico",
+  "slot": "outfit",
+  "price": 80,
+  "sex": "f",
+  "outfit": "Medical_Female_02",
+  "sport": false,
+  "formal": false
+ },
+ "top_0": {
+  "name": "Tinte superior negro",
+  "slot": "top",
+  "price": 18,
+  "color": "#1b1d22"
+ },
+ "bottom_0": {
+  "name": "Tinte inferior negro",
+  "slot": "bottom",
+  "price": 18,
+  "color": "#1b1d22"
+ },
+ "shoes_0": {
+  "name": "Zapatillas negro",
+  "slot": "shoes",
+  "price": 55,
+  "color": "#1b1d22"
+ },
+ "top_1": {
+  "name": "Tinte superior blanco",
+  "slot": "top",
+  "price": 18,
+  "color": "#d9d6cf"
+ },
+ "bottom_1": {
+  "name": "Tinte inferior blanco",
+  "slot": "bottom",
+  "price": 18,
+  "color": "#d9d6cf"
+ },
+ "shoes_1": {
+  "name": "Zapatillas blanco",
+  "slot": "shoes",
+  "price": 55,
+  "color": "#d9d6cf"
+ },
+ "top_2": {
+  "name": "Tinte superior bordó",
+  "slot": "top",
+  "price": 18,
+  "color": "#7a1620"
+ },
+ "bottom_2": {
+  "name": "Tinte inferior bordó",
+  "slot": "bottom",
+  "price": 18,
+  "color": "#7a1620"
+ },
+ "shoes_2": {
+  "name": "Zapatillas bordó",
+  "slot": "shoes",
+  "price": 55,
+  "color": "#7a1620"
+ },
+ "top_3": {
+  "name": "Tinte superior azul",
+  "slot": "top",
+  "price": 18,
+  "color": "#1f4b7a"
+ },
+ "bottom_3": {
+  "name": "Tinte inferior azul",
+  "slot": "bottom",
+  "price": 18,
+  "color": "#1f4b7a"
+ },
+ "shoes_3": {
+  "name": "Zapatillas azul",
+  "slot": "shoes",
+  "price": 55,
+  "color": "#1f4b7a"
+ },
+ "top_4": {
+  "name": "Tinte superior verde",
+  "slot": "top",
+  "price": 18,
+  "color": "#2f6b4a"
+ },
+ "bottom_4": {
+  "name": "Tinte inferior verde",
+  "slot": "bottom",
+  "price": 18,
+  "color": "#2f6b4a"
+ },
+ "shoes_4": {
+  "name": "Zapatillas verde",
+  "slot": "shoes",
+  "price": 55,
+  "color": "#2f6b4a"
+ },
+ "top_5": {
+  "name": "Tinte superior mostaza",
+  "slot": "top",
+  "price": 18,
+  "color": "#c98a1b"
+ },
+ "bottom_5": {
+  "name": "Tinte inferior mostaza",
+  "slot": "bottom",
+  "price": 18,
+  "color": "#c98a1b"
+ },
+ "shoes_5": {
+  "name": "Zapatillas mostaza",
+  "slot": "shoes",
+  "price": 55,
+  "color": "#c98a1b"
+ },
+ "top_6": {
+  "name": "Tinte superior violeta",
+  "slot": "top",
+  "price": 18,
+  "color": "#6b3fa0"
+ },
+ "bottom_6": {
+  "name": "Tinte inferior violeta",
+  "slot": "bottom",
+  "price": 18,
+  "color": "#6b3fa0"
+ },
+ "shoes_6": {
+  "name": "Zapatillas violeta",
+  "slot": "shoes",
+  "price": 55,
+  "color": "#6b3fa0"
+ },
+ "top_7": {
+  "name": "Tinte superior rosa",
+  "slot": "top",
+  "price": 18,
+  "color": "#e0557f"
+ },
+ "bottom_7": {
+  "name": "Tinte inferior rosa",
+  "slot": "bottom",
+  "price": 18,
+  "color": "#e0557f"
+ },
+ "shoes_7": {
+  "name": "Zapatillas rosa",
+  "slot": "shoes",
+  "price": 55,
+  "color": "#e0557f"
+ },
+ "acc_cap": {
+  "name": "Gorra",
+  "slot": "acc",
+  "price": 25,
+  "acc": "cap"
+ },
+ "acc_beanie": {
+  "name": "Gorro de lana",
+  "slot": "acc",
+  "price": 22,
+  "acc": "beanie"
+ },
+ "acc_glasses": {
+  "name": "Anteojos",
+  "slot": "acc",
+  "price": 60,
+  "acc": "glasses"
+ },
+ "acc_visor": {
+  "name": "Visor holográfico",
+  "slot": "acc",
+  "price": 380,
+  "acc": "visor"
+ },
+ "acc_headphones": {
+  "name": "Auriculares",
+  "slot": "acc",
+  "price": 90,
+  "acc": "headphones"
+ },
+ "acc_backpack": {
+  "name": "Mochila (+15 kg)",
+  "slot": "acc",
+  "price": 85,
+  "acc": "backpack"
+ },
+ "acc_watch": {
+  "name": "Reloj",
+  "slot": "acc",
+  "price": 240,
+  "acc": "watch"
+ }
+}

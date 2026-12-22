@@ -1,0 +1,310 @@
+[
+ {
+  "id": "m1",
+  "name": "Una pieza y un sueño",
+  "text": "Salí de la pensión y recorré la ciudad.",
+  "on": "leave_home",
+  "count": 1,
+  "reward": 30,
+  "tags": [
+   "main"
+  ]
+ },
+ {
+  "id": "m2",
+  "name": "Algo en la panza",
+  "text": "Comprá comida en un local.",
+  "on": "buy_food",
+  "count": 1,
+  "reward": 20,
+  "tags": [
+   "main"
+  ]
+ },
+ {
+  "id": "m3",
+  "name": "Primer bocado",
+  "text": "Comé y tomá algo.",
+  "on": "consume",
+  "count": 2,
+  "reward": 20,
+  "tags": [
+   "main"
+  ]
+ },
+ {
+  "id": "m4",
+  "name": "Buscar trabajo",
+  "text": "Postulate en la Oficina de Empleo o desde el teléfono.",
+  "on": "get_job",
+  "count": 1,
+  "reward": 30,
+  "tags": [
+   "main"
+  ]
+ },
+ {
+  "id": "m5",
+  "name": "Primer turno",
+  "text": "Completá un turno de trabajo.",
+  "on": "shift",
+  "count": 1,
+  "reward": 120,
+  "tags": [
+   "main"
+  ]
+ },
+ {
+  "id": "m6",
+  "name": "Sobre ruedas",
+  "text": "Comprá tu primer auto (mirá Usados El Trébol).",
+  "on": "buy_car",
+  "count": 1,
+  "reward": 300,
+  "tags": [
+   "main"
+  ]
+ },
+ {
+  "id": "m7",
+  "name": "Tanque lleno",
+  "text": "Cargá combustible en una estación.",
+  "on": "refuel",
+  "count": 1,
+  "reward": 60,
+  "tags": [
+   "main"
+  ]
+ },
+ {
+  "id": "m8",
+  "name": "Semáforo verde",
+  "text": "Participá en una carrera del club.",
+  "on": "race",
+  "count": 1,
+  "reward": 150,
+  "tags": [
+   "main"
+  ]
+ },
+ {
+  "id": "m9",
+  "name": "Podio",
+  "text": "Terminá una carrera entre los tres primeros.",
+  "on": "podium",
+  "count": 1,
+  "reward": 600,
+  "tags": [
+   "main"
+  ]
+ },
+ {
+  "id": "m10",
+  "name": "Llaves propias",
+  "text": "Comprá una propiedad.",
+  "on": "buy_home",
+  "count": 1,
+  "reward": 800,
+  "tags": [
+   "main"
+  ]
+ },
+ {
+  "id": "m11",
+  "name": "Hogar, dulce hogar",
+  "text": "Colocá tres muebles.",
+  "on": "furnish",
+  "count": 3,
+  "reward": 250,
+  "tags": [
+   "main"
+  ]
+ },
+ {
+  "id": "m12",
+  "name": "Buenas noches",
+  "text": "Dormí en tu cama.",
+  "on": "sleep",
+  "count": 1,
+  "reward": 80,
+  "tags": [
+   "main"
+  ]
+ },
+ {
+  "id": "m13",
+  "name": "Mejor amigo",
+  "text": "Adoptá una mascota.",
+  "on": "adopt",
+  "count": 1,
+  "reward": 300,
+  "tags": [
+   "main"
+  ]
+ },
+ {
+  "id": "m14",
+  "name": "Clase ejecutiva",
+  "text": "Comprá un negocio.",
+  "on": "buy_business",
+  "count": 1,
+  "reward": 2500,
+  "tags": [
+   "main"
+  ]
+ },
+ {
+  "id": "m15",
+  "name": "La cima",
+  "text": "Mudate a un penthouse o una mansión.",
+  "on": "luxury_home",
+  "count": 1,
+  "reward": 20000,
+  "tags": [
+   "main"
+  ]
+ },
+ {
+  "id": "s_cook",
+  "name": "Chef casero",
+  "text": "Cociná cinco platos.",
+  "on": "cook",
+  "count": 5,
+  "reward": 150,
+  "tags": [
+   "side"
+  ]
+ },
+ {
+  "id": "s_gym",
+  "name": "En forma",
+  "text": "Entrená tres veces.",
+  "on": "train",
+  "count": 3,
+  "reward": 120,
+  "tags": [
+   "side"
+  ]
+ },
+ {
+  "id": "s_friend",
+  "name": "Vida social",
+  "text": "Hacete amigo de alguien.",
+  "on": "friend",
+  "count": 1,
+  "reward": 150,
+  "tags": [
+   "side"
+  ]
+ },
+ {
+  "id": "s_courier",
+  "name": "Puntual",
+  "text": "Entregá diez paquetes.",
+  "on": "deliver",
+  "count": 10,
+  "reward": 300,
+  "tags": [
+   "side"
+  ]
+ },
+ {
+  "id": "s_view",
+  "name": "Con perspectiva",
+  "text": "Visitá el Mirador de las Sierras.",
+  "on": "viewpoint",
+  "count": 1,
+  "reward": 120,
+  "tags": [
+   "side"
+  ]
+ },
+ {
+  "id": "s_photo",
+  "name": "Reportero",
+  "text": "Sacá tres fotos.",
+  "on": "photo",
+  "count": 3,
+  "reward": 90,
+  "tags": [
+   "side"
+  ]
+ },
+ {
+  "id": "s_restore",
+  "name": "Óxido y gloria",
+  "text": "Restaurá un clásico al 95 %.",
+  "on": "restore",
+  "count": 1,
+  "reward": 3000,
+  "tags": [
+   "side"
+  ]
+ },
+ {
+  "id": "s_swim",
+  "name": "Al agua",
+  "text": "Nadá en el mar o en una pileta.",
+  "on": "swim",
+  "count": 1,
+  "reward": 50,
+  "tags": [
+   "side"
+  ]
+ },
+ {
+  "id": "s_fly",
+  "name": "Alas",
+  "text": "Pilotá un helicóptero.",
+  "on": "fly",
+  "count": 1,
+  "reward": 400,
+  "tags": [
+   "side"
+  ]
+ },
+ {
+  "id": "s_boat",
+  "name": "Mar abierto",
+  "text": "Navegá una lancha.",
+  "on": "sail",
+  "count": 1,
+  "reward": 250,
+  "tags": [
+   "side"
+  ]
+ },
+ {
+  "id": "s_bus",
+  "name": "Pasajero",
+  "text": "Viajá en transporte público.",
+  "on": "transit",
+  "count": 1,
+  "reward": 40,
+  "tags": [
+   "side"
+  ]
+ },
+ {
+  "id": "s_save",
+  "name": "Ahorrista",
+  "text": "Tené $10.000 en el banco.",
+  "on": "savings",
+  "count": 1,
+  "reward": 300,
+  "tags": [
+   "side"
+  ]
+ },
+ {
+  "id": "s_win5",
+  "name": "Leyenda urbana",
+  "text": "Ganá cinco carreras.",
+  "on": "win",
+  "count": 5,
+  "reward": 5000,
+  "tags": [
+   "side"
+  ]
+ }
+]

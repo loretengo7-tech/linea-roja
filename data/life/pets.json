@@ -1,0 +1,44 @@
+{
+ "dog_beagle": {
+  "species": "dog",
+  "name": "Beagle",
+  "price": 380
+ },
+ "dog_shepherd": {
+  "species": "dog",
+  "name": "Pastor",
+  "price": 620
+ },
+ "cat_grey": {
+  "species": "cat",
+  "name": "Gato gris",
+  "price": 140
+ },
+ "cat_orange": {
+  "species": "cat",
+  "name": "Gato naranja",
+  "price": 160
+ },
+ "cat_black": {
+  "species": "cat",
+  "name": "Gato negro",
+  "price": 120
+ },
+ "rabbit_white": {
+  "species": "rabbit",
+  "name": "Conejo",
+  "price": 90
+ },
+ "bird": {
+  "species": "bird",
+  "name": "Canario",
+  "price": 60,
+  "still": true
+ },
+ "fish": {
+  "species": "fish",
+  "name": "Pez dorado",
+  "price": 25,
+  "still": true
+ }
+}

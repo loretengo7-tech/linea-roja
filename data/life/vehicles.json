@@ -1,0 +1,214 @@
+{
+ "nimbo_hatch": {
+  "price": 9500,
+  "tank": 38,
+  "use": 5.8,
+  "seats": 4,
+  "trunk": 60,
+  "shop": "dealer_new",
+  "fuel": "nafta"
+ },
+ "brisa_hatch": {
+  "price": 21000,
+  "tank": 45,
+  "use": 7.4,
+  "seats": 5,
+  "trunk": 80,
+  "shop": "dealer_new",
+  "fuel": "nafta"
+ },
+ "aurora_sedan": {
+  "price": 18500,
+  "tank": 55,
+  "use": 7.2,
+  "seats": 5,
+  "trunk": 110,
+  "shop": "dealer_new",
+  "fuel": "nafta"
+ },
+ "aurora_wagon": {
+  "price": 24500,
+  "tank": 60,
+  "use": 7.8,
+  "seats": 5,
+  "trunk": 180,
+  "shop": "dealer_new",
+  "fuel": "nafta"
+ },
+ "nido_van": {
+  "price": 26000,
+  "tank": 70,
+  "use": 9.4,
+  "seats": 7,
+  "trunk": 220,
+  "shop": "dealer_new",
+  "fuel": "nafta"
+ },
+ "duna_4x4": {
+  "price": 31000,
+  "tank": 75,
+  "use": 11.0,
+  "seats": 4,
+  "trunk": 110,
+  "shop": "dealer_new",
+  "fuel": "nafta"
+ },
+ "pampa_pickup": {
+  "price": 34000,
+  "tank": 80,
+  "use": 11.5,
+  "seats": 5,
+  "trunk": 400,
+  "shop": "dealer_new",
+  "fuel": "nafta",
+  "work": true
+ },
+ "kodiak_suv": {
+  "price": 68000,
+  "tank": 95,
+  "use": 13.5,
+  "seats": 7,
+  "trunk": 200,
+  "shop": "dealer_lux",
+  "fuel": "nafta"
+ },
+ "volta_ev": {
+  "price": 52000,
+  "tank": 82,
+  "use": 17.0,
+  "seats": 5,
+  "trunk": 120,
+  "shop": "dealer_new",
+  "fuel": "eléctrico"
+ },
+ "cargo_van": {
+  "price": 28000,
+  "tank": 75,
+  "use": 10.5,
+  "seats": 3,
+  "trunk": 900,
+  "shop": "dealer_new",
+  "fuel": "diésel",
+  "work": true
+ },
+ "raya_moto": {
+  "price": 7800,
+  "tank": 16,
+  "use": 4.2,
+  "seats": 2,
+  "trunk": 12,
+  "shop": "dealer_new",
+  "fuel": "nafta",
+  "moto": true
+ },
+ "centella_coupe": {
+  "price": 36000,
+  "tank": 65,
+  "use": 13.0,
+  "seats": 4,
+  "trunk": 70,
+  "shop": "dealer_lux",
+  "fuel": "nafta"
+ },
+ "halcon_82": {
+  "price": 14500,
+  "tank": 60,
+  "use": 14.0,
+  "seats": 2,
+  "trunk": 60,
+  "shop": "used",
+  "fuel": "nafta",
+  "classic": 88000
+ },
+ "rayo_gt": {
+  "price": 165000,
+  "tank": 80,
+  "use": 16.0,
+  "seats": 2,
+  "trunk": 30,
+  "shop": "dealer_lux",
+  "fuel": "nafta"
+ },
+ "titan_truck": {
+  "price": 95000,
+  "tank": 300,
+  "use": 30.0,
+  "seats": 2,
+  "trunk": 12000,
+  "shop": "fleet",
+  "fuel": "diésel",
+  "work": true
+ },
+ "metro_bus": {
+  "price": 210000,
+  "tank": 300,
+  "use": 90.0,
+  "seats": 40,
+  "trunk": 0,
+  "shop": "fleet",
+  "fuel": "eléctrico",
+  "work": true
+ },
+ "taxi_neo": {
+  "price": 21000,
+  "tank": 60,
+  "use": 7.4,
+  "seats": 5,
+  "trunk": 110,
+  "shop": "fleet",
+  "fuel": "nafta",
+  "work": true
+ },
+ "bmw_m4": {
+  "price": 92000,
+  "tank": 59,
+  "use": 10.5,
+  "seats": 4,
+  "trunk": 90,
+  "shop": "dealer_lux",
+  "fuel": "nafta"
+ },
+ "lexus_lc500": {
+  "price": 98000,
+  "tank": 82,
+  "use": 12.5,
+  "seats": 4,
+  "trunk": 70,
+  "shop": "dealer_lux",
+  "fuel": "nafta"
+ },
+ "amg_gt3": {
+  "price": 420000,
+  "tank": 120,
+  "use": 38.0,
+  "seats": 1,
+  "trunk": 0,
+  "shop": "dealer_lux",
+  "fuel": "nafta",
+  "track": true
+ },
+ "laferrari": {
+  "price": 1900000,
+  "tank": 86,
+  "use": 21.0,
+  "seats": 2,
+  "trunk": 20,
+  "shop": "dealer_lux",
+  "fuel": "nafta"
+ },
+ "veneno": {
+  "price": 3600000,
+  "tank": 90,
+  "use": 24.0,
+  "seats": 2,
+  "trunk": 15,
+  "shop": "dealer_lux",
+  "fuel": "nafta"
+ },
+ "_fuel": {
+  "nafta": 1.55,
+  "premium": 1.85,
+  "diésel": 1.45,
+  "eléctrico": 0.32
+ }
+}

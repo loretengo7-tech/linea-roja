@@ -1,0 +1,362 @@
+extends Node
+## Estado de la vida del jugador y sus sistemas. Todo lo persistente vive en `s` (un solo diccionario por ranura),
+## asi el dinero, los objetos y las propiedades se guardan juntos y nunca pueden duplicarse por un guardado parcial.
+## Los sistemas no conocen escenas ni interfaz: avisan por senales.
+
+signal notified(title: String, text: String, kind: String)
+signal money_changed(delta: float, reason: String)
+signal need_warning(id: String)
+signal hour_passed(hour: int)
+signal day_passed(day: int)
+signal deed(what: String, info: Dictionary)      ## algo que el jugador hizo (misiones, estadisticas)
+signal look_changed
+signal fainted(reason: String)
+signal loaded
+
+const VERSION := 3
+const SLOTS := 4
+const MONTHS := ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
+const DAYS := ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
+const SEASONS := ["Verano", "Otoño", "Invierno", "Primavera"]
+const START_DAY := 60          ## 1 de marzo (meses de 30 dias)
+const START_YEAR := 2041
+
+var s: Dictionary = {}
+var slot := -1
+var active := false                 ## hay una partida cargada
+var running := false                ## el reloj corre (falso en menus y carreras)
+var dir := "user://"
+var data: Dictionary = {}           ## catalogos de data/life
+var bank: LifeBank
+var needs: LifeNeeds
+var bag: LifeInventory
+var estate: LifeEstate
+var garage: LifeGarage
+var work: LifeWork
+var pets: LifePets
+var social: LifeSocial
+var missions: LifeMissions
+var business: LifeBusiness
+var events: LifeEvents
+var race_return: Dictionary = {}    ## carrera en curso iniciada desde el mundo
+var _hour := -1
+var _day := -1
+var _autosave := 0.0
+var _dirty := false
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_PAUSABLE
+	for f in ["items", "recipes", "clothes", "vehicles", "jobs", "businesses", "furniture", "pets", "races", "missions", "skills", "npcs", "dialogue"]:
+		data[f] = JSON.parse_string(FileAccess.get_file_as_string("res://data/life/%s.json" % f))
+	bank = LifeBank.new(); needs = LifeNeeds.new(); bag = LifeInventory.new(); estate = LifeEstate.new(); garage = LifeGarage.new(); work = LifeWork.new()
+	pets = LifePets.new(); social = LifeSocial.new(); missions = LifeMissions.new(); business = LifeBusiness.new(); events = LifeEvents.new()
+	deed.connect(missions.on_deed)
+
+
+# ---------------------------------------------------------------- partidas
+
+func file(n: int) -> String:
+	return dir + "life_%d.json" % n
+
+
+func new_game(n: int, who: Dictionary, mode: String) -> void:
+	slot = n
+	var free := mode == "libre"
+	s = {
+		"version": VERSION, "name": who.get("name", "Alex"), "surname": who.get("surname", "Vega"), "mode": mode, "look": who.get("look", Look.default_look()), "saved": 0,
+		"minutes": 8.0 * 60.0, "weather": "", "seed": randi() % 1000000, "pos": [], "yaw": 0.0, "inside": "room_start",
+		"cash": 5000000.0 if free else 180.0, "bank": 5000000.0 if free else 320.0, "log": [], "loans": [], "bills": [], "index": {"fuel": 1.0, "food": 1.0, "property": 1.0, "cars": 1.0},
+		"needs": {"hunger": 62.0, "thirst": 66.0, "energy": 84.0, "sleep": 88.0, "health": 100.0, "hygiene": 74.0, "stress": 18.0, "stamina": 100.0, "comfort": 50.0},
+		"inv": {"player": [], "home": []}, "clothes": [], "props": {}, "cars": [], "car": "", "uid": 1,
+		"job": {}, "jobs": {}, "biz": {}, "pets": [], "missions": {"done": [], "count": {}}, "skills": {}, "rep": 0.0, "social": {}, "msgs": [], "events": [], "photos": 0,
+		"used": [], "stats": {}, "needs_on": not free, "home": "room_start",
+	}
+	for k: String in data.skills:
+		s.skills[k] = 0.0
+	if free:
+		for k: String in data.skills:
+			s.skills[k] = 900.0
+		s.rep = 60.0
+	var fi: int = Look.faces(s.look.sex).find(s.look.outfit)
+	s.clothes.append("%s_%d" % [s.look.sex, maxi(fi, 0)])
+	estate.grant_rental("room_start")
+	bag.add("player", "water", 1)
+	active = true
+	_hour = -1
+	_day = -1
+	garage.refresh_used()
+	message("Alba (pensión)", "¡Bienvenid@ a Ciudad Neón! La pieza está paga por una semana. Después son $70 por semana." if not free else "Modo libre: todo desbloqueado. Usá el teléfono para crear vehículos, elegir propiedades, hora y clima.")
+	save_game()
+	loaded.emit()
+
+
+func load_game(n: int) -> bool:
+	var d := _read(n)
+	if d.is_empty():
+		return false
+	slot = n
+	s = d
+	active = true
+	_hour = -1
+	_day = -1
+	loaded.emit()
+	return true
+
+
+## Lee la ranura; si el archivo quedo a medias usa la copia anterior.
+func _read(n: int) -> Dictionary:
+	for p in [file(n), file(n) + ".bak"]:
+		if FileAccess.file_exists(p):
+			var j := JSON.new()
+			if j.parse(FileAccess.get_file_as_string(p)) == OK and j.data is Dictionary and j.data.has("needs") and j.data.has("end"):
+				return _migrate(j.data)
+	return {}
+
+
+func _migrate(d: Dictionary) -> Dictionary:
+	var v := int(d.get("version", 1))
+	if v < 2:
+		d["events"] = []
+		d["home"] = d.get("home", "room_start")
+	if v < 3:
+		d.index["cars"] = 1.0
+	for k: String in data.skills:
+		if not d.skills.has(k):
+			d.skills[k] = 0.0
+	d.version = VERSION
+	return d
+
+
+func save_game() -> bool:
+	if not active or slot < 0:
+		return false
+	_dirty = false
+	_autosave = 0.0
+	s.saved = int(Time.get_unix_time_from_system())
+	var out := s.duplicate()
+	out["end"] = 1     # marca de archivo completo
+	var p := file(slot)
+	var f := FileAccess.open(p + ".tmp", FileAccess.WRITE)
+	if f == null:
+		notify("No se pudo guardar", error_string(FileAccess.get_open_error()), "bad")
+		return false
+	f.store_string(JSON.stringify(out))
+	f.close()
+	if FileAccess.file_exists(p):
+		DirAccess.copy_absolute(ProjectSettings.globalize_path(p), ProjectSettings.globalize_path(p + ".bak"))
+	return DirAccess.rename_absolute(ProjectSettings.globalize_path(p + ".tmp"), ProjectSettings.globalize_path(p)) == OK
+
+
+func delete_game(n: int) -> void:
+	for e in ["", ".bak", ".tmp"]:
+		if FileAccess.file_exists(file(n) + e):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(file(n) + e))
+	if n == slot:
+		close()
+
+
+func close() -> void:
+	active = false
+	running = false
+	slot = -1
+	s = {}
+
+
+## Resumen de cada ranura para el menu.
+func slots() -> Array:
+	var o := []
+	for i in SLOTS:
+		var d := _read(i)
+		o.append({} if d.is_empty() else {"slot": i, "name": d.name + " " + d.surname, "mode": d.mode, "day": int(d.minutes / 1440.0) + 1, "money": d.cash + d.bank, "saved": int(d.saved), "look": d.look})
+	return o
+
+
+func latest_slot() -> int:
+	var b := -1
+	var t := -1
+	for e: Dictionary in slots():
+		if not e.is_empty() and e.saved > t:
+			t = e.saved
+			b = e.slot
+	return b
+
+
+func touch() -> void:
+	_dirty = true
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_FOCUS_OUT] and active:
+		save_game()
+
+
+# ---------------------------------------------------------------- reloj
+
+func _process(dt: float) -> void:
+	if not active or not running:
+		return
+	advance(dt / 60.0 * float(SaveSystem.setting("time_scale")))
+	_autosave += dt
+	if _autosave > (12.0 if _dirty else 60.0):
+		save_game()
+
+
+## Avanza el tiempo del juego. `resting`: dormir o viajar; las necesidades se tratan aparte.
+func advance(minutes: float, resting := "") -> void:
+	var left := minutes
+	while left > 0.0:
+		var step := minf(left, 60.0 - fmod(s.minutes, 60.0) if fmod(s.minutes, 60.0) > 0.0 else 60.0)
+		step = minf(maxf(step, 0.0001), left)
+		s.minutes += step
+		left -= step
+		needs.tick(step, resting)
+		pets.tick(step)
+		var h := int(s.minutes / 60.0)
+		if h != _hour:
+			var first := _hour < 0
+			_hour = h
+			if not first:
+				_on_hour(h % 24)
+			hour_passed.emit(h % 24)
+		var d := day()
+		if d != _day:
+			var first_day := _day < 0
+			_day = d
+			if not first_day:
+				_on_day(d)
+				day_passed.emit(d)
+
+
+func _on_hour(h: int) -> void:
+	work.on_hour(h)
+	events.on_hour(h)
+	estate.on_hour(h)
+
+
+func _on_day(d: int) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([s.seed, d, "eco"])
+	for k: String in s.index:
+		var v: float = s.index[k]
+		s.index[k] = clampf(v + r.randf_range(-0.035, 0.035) + (1.0 - v) * 0.08, 0.72, 1.4)
+	bank.on_day(d)
+	estate.on_day(d)
+	business.on_day(d)
+	garage.on_day(d)
+	bag.on_day()
+	pets.on_day()
+	touch()
+
+
+func day() -> int: return int(s.minutes / 1440.0)
+func hour() -> float: return fmod(s.minutes / 60.0, 24.0)
+func weekday() -> int: return day() % 7
+func time_text(m := -1.0) -> String:
+	var t: float = s.minutes if m < 0.0 else m
+	return "%02d:%02d" % [int(t / 60.0) % 24, int(t) % 60]
+
+
+func date(d := -1) -> Dictionary:
+	var n := (day() if d < 0 else d) + START_DAY
+	return {"day": n % 30 + 1, "month": (n / 30) % 12, "year": START_YEAR + n / 360, "week": (n - START_DAY) / 7 + 1, "weekday": (n - START_DAY) % 7}
+
+
+func date_text(d := -1) -> String:
+	var t := date(d)
+	return "%s %d de %s" % [DAYS[t.weekday], t.day, MONTHS[t.month].to_lower()]
+
+
+## Hemisferio sur
+func season() -> int:
+	var m: int = date().month
+	return 0 if m in [11, 0, 1] else 1 if m in [2, 3, 4] else 2 if m in [5, 6, 7] else 3
+
+
+# ---------------------------------------------------------------- clima (pronostico determinista por tramos de 3 horas)
+
+func forecast(d: int, block: int) -> String:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([s.seed, d, block / 2, "clima"])
+	var t := r.randf()
+	var wet: float = [0.18, 0.30, 0.36, 0.28][season()]
+	if d == 0 and block < 5:
+		return "clear"
+	if t < wet * 0.35: return "drizzle"
+	if t < wet * 0.8: return "rain"
+	if t < wet: return "storm"
+	if t < wet + 0.05: return "fog" if block <= 2 else "cloudy"
+	if t < wet + 0.14: return "wind"
+	if t < wet + 0.32: return "cloudy"
+	if t < wet + 0.55: return "partly"
+	return "clear"
+
+
+func weather() -> String:
+	if s.weather != "":
+		return s.weather
+	if events.storm():
+		return "storm"
+	return forecast(day(), int(hour() / 3.0))
+
+
+# ---------------------------------------------------------------- varios
+
+func free_mode() -> bool: return active and s.mode == "libre"
+func full_name() -> String: return "%s %s" % [s.name, s.surname]
+
+
+func skill(k: String) -> int:
+	return int(sqrt(float(s.skills.get(k, 0.0)) / 9.0))     # nivel 10 = 900 puntos
+
+
+func skill_progress(k: String) -> float:
+	return sqrt(float(s.skills.get(k, 0.0)) / 9.0) - skill(k)
+
+
+func gain(k: String, xp: float) -> void:
+	var was := skill(k)
+	s.skills[k] = float(s.skills.get(k, 0.0)) + xp
+	if skill(k) > was:
+		notify("%s nivel %d" % [data.skills[k], skill(k)], "Se desbloquean nuevas opciones.", "good")
+		deed.emit("skill", {"id": k})
+	touch()
+
+
+func add_rep(v: float) -> void:
+	s.rep = clampf(s.rep + v, 0.0, 100.0)
+
+
+func rep_name() -> String:
+	return ["Desconocid@", "Vecin@", "Conocid@", "Popular", "Celebridad", "Leyenda"][clampi(int(s.rep / 18.0), 0, 5)]
+
+
+func stat(k: String, v := 1.0) -> void:
+	s.stats[k] = float(s.stats.get(k, 0.0)) + v
+
+
+func notify(title: String, text := "", kind := "info") -> void:
+	notified.emit(title, text, kind)
+
+
+func message(from: String, text: String, action := {}) -> void:
+	s.msgs.push_front({"from": from, "text": text, "at": s.minutes, "read": false, "action": action})
+	if s.msgs.size() > 60:
+		s.msgs.resize(60)
+	notify(from, text, "msg")
+
+
+func uid() -> int:
+	s.uid = int(s.uid) + 1
+	return s.uid
+
+
+static func money(v: float) -> String:
+	var neg := v < -0.004
+	var c := int(round(absf(v) * 100.0))
+	var t := str(c / 100)
+	var o := ""
+	while t.length() > 3:
+		o = "." + t.right(3) + o
+		t = t.left(t.length() - 3)
+	return ("-$" if neg else "$") + t + o + (",%02d" % (c % 100) if c % 100 and c < 100000 else "")

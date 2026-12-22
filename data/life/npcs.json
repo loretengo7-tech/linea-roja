@@ -1,0 +1,107 @@
+{
+ "mora": {
+  "name": "Mora Lagos",
+  "venue": "cafe_0",
+  "role": "Barista",
+  "sex": "f",
+  "face": 2,
+  "skin": 3,
+  "likes": [
+   "fútbol",
+   "café",
+   "autos viejos"
+  ],
+  "intro": "Trabajo acá desde que abrió. Si el café sale quemado, es culpa de la máquina."
+ },
+ "tito": {
+  "name": "Tito Ferreyra",
+  "venue": "workshop_0",
+  "role": "Mecánico",
+  "sex": "m",
+  "face": 8,
+  "skin": 1,
+  "likes": [
+   "motores",
+   "asado"
+  ],
+  "intro": "Un motor te habla. Hay que tener paciencia para escucharlo."
+ },
+ "noa": {
+  "name": "Noa Kimura",
+  "venue": "arcade_0",
+  "role": "Encargada del arcade",
+  "sex": "f",
+  "face": 4,
+  "skin": 0,
+  "likes": [
+   "juegos",
+   "sintetizadores"
+  ],
+  "intro": "El récord de la máquina 4 es mío. Suerte con eso."
+ },
+ "bruno": {
+  "name": "Bruno Sala",
+  "venue": "racing",
+  "role": "Piloto",
+  "sex": "m",
+  "face": 9,
+  "skin": 2,
+  "likes": [
+   "carreras",
+   "velocidad"
+  ],
+  "intro": "La ciudad de noche es la mejor pista que existe."
+ },
+ "eva": {
+  "name": "Eva Montes",
+  "venue": "realty_0",
+  "role": "Agente inmobiliaria",
+  "sex": "f",
+  "face": 7,
+  "skin": 1,
+  "likes": [
+   "negocios",
+   "arquitectura"
+  ],
+  "intro": "Todo el mundo quiere vista. Pocos quieren pagar las expensas."
+ },
+ "ciro": {
+  "name": "Ciro Bianchi",
+  "venue": "restaurant_0",
+  "role": "Cocinero",
+  "sex": "m",
+  "face": 5,
+  "skin": 4,
+  "likes": [
+   "cocina",
+   "vinos"
+  ],
+  "intro": "Sal, fuego y tiempo. El resto es decoración."
+ },
+ "lena": {
+  "name": "Dra. Lena Ruiz",
+  "venue": "vet_0",
+  "role": "Veterinaria",
+  "sex": "f",
+  "face": 10,
+  "skin": 2,
+  "likes": [
+   "animales",
+   "lectura"
+  ],
+  "intro": "Los perros nunca mienten sobre dónde les duele."
+ },
+ "gael": {
+  "name": "Gael Ortiz",
+  "venue": "gym_0",
+  "role": "Entrenador",
+  "sex": "m",
+  "face": 2,
+  "skin": 5,
+  "likes": [
+   "deporte",
+   "nutrición"
+  ],
+  "intro": "No hace falta ganas: hace falta empezar."
+ }
+}

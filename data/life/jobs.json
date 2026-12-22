@@ -1,0 +1,204 @@
+{
+ "courier": {
+  "name": "Repartidor",
+  "company": "Rápido Envíos",
+  "venue": "depot",
+  "pay": 110,
+  "hours": [
+   6,
+   22
+  ],
+  "xp": 22,
+  "desc": "Retirá paquetes y entregalos en la puerta de cada cliente.",
+  "req": {},
+  "kind": "deliver",
+  "stops": 4,
+  "vehicle": "cargo_van"
+ },
+ "taxi": {
+  "name": "Taxista",
+  "company": "RadioTaxi Neón",
+  "venue": "busdepot",
+  "pay": 120,
+  "hours": [
+   0,
+   24
+  ],
+  "xp": 24,
+  "desc": "Levantá pasajeros y llevalos a destino sin golpes.",
+  "req": {
+   "driving": 1
+  },
+  "kind": "taxi",
+  "stops": 3,
+  "vehicle": "taxi_neo"
+ },
+ "cashier": {
+  "name": "Cajero",
+  "company": "Mercado Sur",
+  "venue": "supermarket",
+  "pay": 100,
+  "hours": [
+   8,
+   22
+  ],
+  "xp": 18,
+  "desc": "Pasá los productos por el lector y cobrá sin errores.",
+  "req": {},
+  "kind": "minigame",
+  "game": "scan",
+  "rounds": 12
+ },
+ "waiter": {
+  "name": "Mozo",
+  "company": "Fuego Lento",
+  "venue": "restaurant",
+  "pay": 105,
+  "hours": [
+   11,
+   24
+  ],
+  "xp": 20,
+  "desc": "Tomá pedidos y llevá cada plato a su mesa.",
+  "req": {},
+  "kind": "waiter",
+  "rounds": 5
+ },
+ "gas": {
+  "name": "Playero",
+  "company": "Energía Uno",
+  "venue": "gas",
+  "pay": 100,
+  "hours": [
+   0,
+   24
+  ],
+  "xp": 18,
+  "desc": "Cargá la cantidad justa de combustible a cada cliente.",
+  "req": {},
+  "kind": "minigame",
+  "game": "fuel",
+  "rounds": 5
+ },
+ "mechanic": {
+  "name": "Mecánico",
+  "company": "Taller Pistón",
+  "venue": "workshop",
+  "pay": 170,
+  "hours": [
+   9,
+   19
+  ],
+  "xp": 30,
+  "desc": "Diagnosticá y reparás autos: ajustá cada pieza en su punto.",
+  "req": {
+   "mechanics": 1
+  },
+  "kind": "minigame",
+  "game": "wrench",
+  "rounds": 6
+ },
+ "office": {
+  "name": "Empleado administrativo",
+  "company": "Corporación Nexo",
+  "venue": "office",
+  "pay": 160,
+  "hours": [
+   7,
+   20
+  ],
+  "xp": 24,
+  "desc": "Completá planillas repitiendo las secuencias correctas.",
+  "req": {
+   "business": 1
+  },
+  "kind": "minigame",
+  "game": "memory",
+  "rounds": 5
+ },
+ "gardener": {
+  "name": "Jardinero",
+  "company": "Parques y Jardines",
+  "venue": "parks",
+  "pay": 115,
+  "hours": [
+   7,
+   19
+  ],
+  "xp": 20,
+  "desc": "Recorré el Parque Central y cuidá cada cantero.",
+  "req": {},
+  "kind": "collect",
+  "stops": 8
+ },
+ "bus": {
+  "name": "Chofer de colectivo",
+  "company": "MetroBus",
+  "venue": "busdepot",
+  "pay": 220,
+  "hours": [
+   5,
+   24
+  ],
+  "xp": 34,
+  "desc": "Hacé la línea circular respetando cada parada.",
+  "req": {
+   "driving": 3
+  },
+  "kind": "bus",
+  "stops": 5,
+  "vehicle": "metro_bus"
+ },
+ "trucker": {
+  "name": "Camionero",
+  "company": "Rápido Envíos",
+  "venue": "depot",
+  "pay": 420,
+  "hours": [
+   6,
+   22
+  ],
+  "xp": 48,
+  "desc": "Llevá carga pesada del depósito al puerto o a la sierra.",
+  "req": {
+   "driving": 4
+  },
+  "kind": "truck",
+  "stops": 2,
+  "vehicle": "titan_truck"
+ },
+ "realtor": {
+  "name": "Agente inmobiliario",
+  "company": "Inmobiliaria Horizonte",
+  "venue": "realty",
+  "pay": 260,
+  "hours": [
+   9,
+   18
+  ],
+  "xp": 36,
+  "desc": "Mostrá propiedades y cerrá operaciones leyendo al cliente.",
+  "req": {
+   "business": 3
+  },
+  "kind": "realtor",
+  "stops": 2
+ },
+ "racer": {
+  "name": "Piloto",
+  "company": "Club Línea Roja",
+  "venue": "racing",
+  "pay": 500,
+  "hours": [
+   0,
+   24
+  ],
+  "xp": 55,
+  "desc": "Corré para el equipo: cobrás por posición.",
+  "req": {
+   "driving": 5,
+   "racing": 3
+  },
+  "kind": "race"
+ }
+}

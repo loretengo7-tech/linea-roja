@@ -33,6 +33,7 @@ def atlas(tex, base, wheel, out):
     mask = np.clip((.18 - me) / .08, 0, 1) * np.clip((gl - .72) / .06, 0, 1)
     lum = d.max(-1); sat = lum - d.min(-1)
     if sat[mask > .5].mean() > .12: mask *= np.clip(sat / np.maximum(lum, .02) / .3, 0, 1)
+    if mask.mean() < .25: mask = np.clip((sat / np.maximum(lum, .02) - .35) / .2, 0, 1) * (lum > .03)   # sin mapa util: por saturacion
     ref = np.percentile(lum[mask > .5], 97)
     r = np.where(mask > .5, np.clip(lum / ref, 0, 1), lum)
     a[:, :1024] = np.dstack([r, me, gl, mask])

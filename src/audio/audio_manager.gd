@@ -133,3 +133,20 @@ func _swap(p: AudioStreamPlayer, s: AudioStream, db: float) -> void:
 			p.play())
 	if s:
 		tw.tween_property(p, "volume_db", db, 0.9)
+
+
+## Sonido puntual en el mundo; se libera solo.
+func at(parent: Node, name: String, p: Vector3, db := 0.0, pitch := 1.0, dist := 26.0) -> void:
+	if not ResourceLoader.exists("res://assets/audio/%s.wav" % name) or not parent.is_inside_tree():
+		return
+	var a := AudioStreamPlayer3D.new()
+	a.stream = sound(name)
+	a.bus = "FX"
+	a.volume_db = db
+	a.pitch_scale = pitch * randf_range(0.95, 1.05)
+	a.max_distance = dist
+	a.unit_size = 4.0
+	parent.add_child(a)
+	a.global_position = p
+	a.play()
+	a.finished.connect(a.queue_free)

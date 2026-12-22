@@ -9,7 +9,7 @@ const DEFAULTS := {
 		"steering": "buttons", "sensitivity": 1.0, "tilt_deadzone": 0.03, "steer_assist": true, "traction_control": true, "abs": true,
 		"auto_accelerate": false, "haptics": true, "camera": 0, "units": "kmh", "swap_sides": false,
 		"vol_master": 1.0, "vol_engine": 0.85, "vol_fx": 0.9, "vol_ambient": 0.8, "vol_music": 0.55, "music_race": true, "music_menu": true,
-		"nitro_recharge": 1.0,
+		"nitro_recharge": 1.0, "time_scale": 20.0, "needs_speed": 1.0, "fuel_use": 6.0, "traffic": 1, "fines": false, "look_sens": 1.0, "invert_look": false, "touch_scale": 1.0, "touch_alpha": 0.75, "vol_voice": 0.8, "minimap": true, "diag": false,
 	},
 	"garage": {"selected": "", "cars": {}},
 	"last_race": {},

@@ -1,0 +1,95 @@
+{
+ "d_sandwich": {
+  "need": {
+   "bread": 1,
+   "cheese": 1,
+   "lettuce": 1
+  },
+  "minutes": 8,
+  "level": 0,
+  "tool": "mesada"
+ },
+ "d_burger": {
+  "need": {
+   "bread": 2,
+   "meat": 1,
+   "cheese": 1
+  },
+  "minutes": 16,
+  "level": 0
+ },
+ "d_eggs": {
+  "need": {
+   "eggs": 1
+  },
+  "minutes": 8,
+  "level": 0
+ },
+ "d_pasta": {
+  "need": {
+   "pasta": 1,
+   "tomato": 1
+  },
+  "minutes": 22,
+  "level": 1
+ },
+ "d_rice": {
+  "need": {
+   "rice": 1,
+   "chicken": 1
+  },
+  "minutes": 32,
+  "level": 1
+ },
+ "d_salad": {
+  "need": {
+   "lettuce": 1,
+   "tomato": 1
+  },
+  "minutes": 8,
+  "level": 0,
+  "tool": "mesada"
+ },
+ "d_omelette": {
+  "need": {
+   "eggs": 1,
+   "cheese": 1,
+   "milk": 1
+  },
+  "minutes": 12,
+  "level": 1
+ },
+ "d_pizza": {
+  "need": {
+   "flour": 1,
+   "cheese": 1,
+   "tomato": 1
+  },
+  "minutes": 40,
+  "level": 2
+ },
+ "d_fish": {
+  "need": {
+   "fish": 1,
+   "potato": 1
+  },
+  "minutes": 30,
+  "level": 3
+ },
+ "d_coffee": {
+  "need": {
+   "coffee_beans": 1
+  },
+  "minutes": 5,
+  "level": 0,
+  "yields": 2
+ },
+ "d_tea": {
+  "need": {
+   "tea_bags": 1
+  },
+  "minutes": 5,
+  "level": 0,
+  "yields": 2
+ }
+}

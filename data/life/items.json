@@ -1,0 +1,995 @@
+{
+ "water": {
+  "name": "Agua mineral",
+  "cat": "bebida",
+  "price": 2,
+  "weight": 0.5,
+  "hunger": 0,
+  "thirst": 38,
+  "energy": 0,
+  "minutes": 2,
+  "expiry": 365,
+  "mesh": "water",
+  "shops": [
+   "supermarket",
+   "convenience",
+   "fastfood",
+   "cafe",
+   "gas",
+   "gym"
+  ],
+  "kcal": 20
+ },
+ "cola": {
+  "name": "Vórtex Cola",
+  "cat": "bebida",
+  "price": 3,
+  "weight": 0.35,
+  "hunger": 3,
+  "thirst": 26,
+  "energy": 6,
+  "minutes": 2,
+  "expiry": 365,
+  "mesh": "can_cola",
+  "shops": [
+   "supermarket",
+   "convenience",
+   "fastfood",
+   "bar",
+   "gas"
+  ],
+  "kcal": 86,
+  "stress": -2
+ },
+ "energy": {
+  "name": "Energizante Pulso",
+  "cat": "bebida",
+  "price": 5,
+  "weight": 0.25,
+  "hunger": 2,
+  "thirst": 18,
+  "energy": 22,
+  "minutes": 2,
+  "expiry": 365,
+  "mesh": "can_energy",
+  "shops": [
+   "convenience",
+   "gas",
+   "gym",
+   "bar"
+  ],
+  "kcal": 64,
+  "health": -1
+ },
+ "juice": {
+  "name": "Jugo de naranja",
+  "cat": "bebida",
+  "price": 4,
+  "weight": 0.35,
+  "hunger": 6,
+  "thirst": 30,
+  "energy": 5,
+  "minutes": 3,
+  "expiry": 20,
+  "mesh": "can_juice",
+  "shops": [
+   "supermarket",
+   "convenience",
+   "cafe"
+  ],
+  "kcal": 152
+ },
+ "coffee": {
+  "name": "Café",
+  "cat": "bebida",
+  "price": 4,
+  "weight": 0.25,
+  "hunger": 2,
+  "thirst": 14,
+  "energy": 18,
+  "minutes": 5,
+  "expiry": 1,
+  "mesh": "cup",
+  "shops": [
+   "cafe",
+   "fastfood",
+   "convenience"
+  ],
+  "kcal": 64,
+  "stress": -4
+ },
+ "tea": {
+  "name": "Té verde",
+  "cat": "bebida",
+  "price": 3,
+  "weight": 0.25,
+  "hunger": 1,
+  "thirst": 18,
+  "energy": 8,
+  "minutes": 5,
+  "expiry": 1,
+  "mesh": "cup",
+  "shops": [
+   "cafe"
+  ],
+  "kcal": 42,
+  "stress": -8
+ },
+ "beer": {
+  "name": "Cerveza Faro",
+  "cat": "bebida",
+  "price": 6,
+  "weight": 0.35,
+  "hunger": 4,
+  "thirst": 14,
+  "energy": -4,
+  "minutes": 8,
+  "expiry": 180,
+  "mesh": "beer",
+  "shops": [
+   "supermarket",
+   "bar",
+   "club",
+   "restaurant"
+  ],
+  "kcal": 108,
+  "stress": -10
+ },
+ "wine": {
+  "name": "Vino Malbec",
+  "cat": "bebida",
+  "price": 18,
+  "weight": 0.75,
+  "hunger": 3,
+  "thirst": 12,
+  "energy": -5,
+  "minutes": 15,
+  "expiry": 900,
+  "mesh": "wine",
+  "shops": [
+   "supermarket",
+   "restaurant"
+  ],
+  "kcal": 86,
+  "stress": -14
+ },
+ "burger": {
+  "name": "Hamburguesa Turbo",
+  "cat": "comida",
+  "price": 10,
+  "weight": 0.3,
+  "hunger": 46,
+  "thirst": -4,
+  "energy": 10,
+  "minutes": 12,
+  "expiry": 1,
+  "mesh": "burger",
+  "shops": [
+   "fastfood"
+  ],
+  "kcal": 1032,
+  "stress": -4
+ },
+ "ramen": {
+  "name": "Ramen Kuro",
+  "cat": "comida",
+  "price": 12,
+  "weight": 0.5,
+  "hunger": 52,
+  "thirst": 12,
+  "energy": 10,
+  "minutes": 15,
+  "expiry": 1,
+  "mesh": "noodles",
+  "shops": [
+   "fastfood"
+  ],
+  "kcal": 1164,
+  "stress": -6
+ },
+ "pizza_slice": {
+  "name": "Porción de pizza",
+  "cat": "comida",
+  "price": 6,
+  "weight": 0.2,
+  "hunger": 28,
+  "thirst": -2,
+  "energy": 6,
+  "minutes": 7,
+  "expiry": 2,
+  "mesh": "pizza",
+  "shops": [
+   "fastfood",
+   "convenience"
+  ],
+  "kcal": 636
+ },
+ "sandwich": {
+  "name": "Sándwich",
+  "cat": "comida",
+  "price": 6,
+  "weight": 0.2,
+  "hunger": 30,
+  "thirst": -2,
+  "energy": 6,
+  "minutes": 8,
+  "expiry": 3,
+  "mesh": "sandwich",
+  "shops": [
+   "supermarket",
+   "convenience",
+   "cafe",
+   "gas"
+  ],
+  "kcal": 680
+ },
+ "snack": {
+  "name": "Papas fritas",
+  "cat": "comida",
+  "price": 3,
+  "weight": 0.1,
+  "hunger": 12,
+  "thirst": -8,
+  "energy": 3,
+  "minutes": 5,
+  "expiry": 120,
+  "mesh": "parcel",
+  "shops": [
+   "supermarket",
+   "convenience",
+   "gas"
+  ],
+  "kcal": 284
+ },
+ "fruit": {
+  "name": "Manzana",
+  "cat": "comida",
+  "price": 1.5,
+  "weight": 0.18,
+  "hunger": 10,
+  "thirst": 5,
+  "energy": 4,
+  "minutes": 3,
+  "expiry": 10,
+  "mesh": "fruit",
+  "shops": [
+   "supermarket",
+   "convenience"
+  ],
+  "kcal": 240,
+  "health": 1
+ },
+ "croissant": {
+  "name": "Medialuna",
+  "cat": "comida",
+  "price": 3,
+  "weight": 0.08,
+  "hunger": 14,
+  "thirst": -2,
+  "energy": 5,
+  "minutes": 4,
+  "expiry": 3,
+  "mesh": "sandwich",
+  "shops": [
+   "cafe"
+  ],
+  "kcal": 328
+ },
+ "meal_day": {
+  "name": "Menú del día",
+  "cat": "comida",
+  "price": 22,
+  "weight": 0.6,
+  "hunger": 66,
+  "thirst": 10,
+  "energy": 14,
+  "minutes": 28,
+  "expiry": 1,
+  "mesh": "meal",
+  "shops": [
+   "restaurant"
+  ],
+  "kcal": 1472,
+  "stress": -8
+ },
+ "steak": {
+  "name": "Bife con guarnición",
+  "cat": "comida",
+  "price": 38,
+  "weight": 0.7,
+  "hunger": 80,
+  "thirst": 4,
+  "energy": 18,
+  "minutes": 40,
+  "expiry": 1,
+  "mesh": "meal",
+  "shops": [
+   "restaurant"
+  ],
+  "kcal": 1780,
+  "stress": -14
+ },
+ "seafood": {
+  "name": "Frutos de mar",
+  "cat": "comida",
+  "price": 46,
+  "weight": 0.6,
+  "hunger": 72,
+  "thirst": 10,
+  "energy": 16,
+  "minutes": 40,
+  "expiry": 1,
+  "mesh": "plate",
+  "shops": [
+   "restaurant"
+  ],
+  "kcal": 1604,
+  "stress": -16
+ },
+ "bread": {
+  "name": "Pan",
+  "cat": "ingrediente",
+  "price": 2,
+  "weight": 0.12,
+  "hunger": 8,
+  "thirst": 0,
+  "energy": 1,
+  "minutes": 4,
+  "expiry": 6,
+  "mesh": "parcel",
+  "shops": [
+   "supermarket"
+  ]
+ },
+ "meat": {
+  "name": "Carne",
+  "cat": "ingrediente",
+  "price": 7,
+  "weight": 0.3,
+  "hunger": 6,
+  "thirst": 0,
+  "energy": 1,
+  "minutes": 4,
+  "expiry": 4,
+  "mesh": "plate",
+  "shops": [
+   "supermarket"
+  ]
+ },
+ "cheese": {
+  "name": "Queso",
+  "cat": "ingrediente",
+  "price": 5,
+  "weight": 0.2,
+  "hunger": 9,
+  "thirst": 0,
+  "energy": 1,
+  "minutes": 4,
+  "expiry": 25,
+  "mesh": "parcel",
+  "shops": [
+   "supermarket"
+  ]
+ },
+ "pasta": {
+  "name": "Fideos",
+  "cat": "ingrediente",
+  "price": 3,
+  "weight": 0.5,
+  "hunger": 2,
+  "thirst": 0,
+  "energy": 1,
+  "minutes": 4,
+  "expiry": 400,
+  "mesh": "parcel",
+  "shops": [
+   "supermarket"
+  ]
+ },
+ "rice": {
+  "name": "Arroz",
+  "cat": "ingrediente",
+  "price": 3,
+  "weight": 0.5,
+  "hunger": 2,
+  "thirst": 0,
+  "energy": 1,
+  "minutes": 4,
+  "expiry": 400,
+  "mesh": "parcel",
+  "shops": [
+   "supermarket"
+  ]
+ },
+ "eggs": {
+  "name": "Huevos",
+  "cat": "ingrediente",
+  "price": 4,
+  "weight": 0.4,
+  "hunger": 3,
+  "thirst": 0,
+  "energy": 1,
+  "minutes": 4,
+  "expiry": 18,
+  "mesh": "parcel",
+  "shops": [
+   "supermarket"
+  ]
+ },
+ "tomato": {
+  "name": "Tomates",
+  "cat": "ingrediente",
+  "price": 3,
+  "weight": 0.4,
+  "hunger": 6,
+  "thirst": 0,
+  "energy": 1,
+  "minutes": 4,
+  "expiry": 8,
+  "mesh": "fruit",
+  "shops": [
+   "supermarket"
+  ]
+ },
+ "lettuce": {
+  "name": "Lechuga",
+  "cat": "ingrediente",
+  "price": 2,
+  "weight": 0.3,
+  "hunger": 4,
+  "thirst": 0,
+  "energy": 1,
+  "minutes": 4,
+  "expiry": 6,
+  "mesh": "fruit",
+  "shops": [
+   "supermarket"
+  ]
+ },
+ "flour": {
+  "name": "Harina",
+  "cat": "ingrediente",
+  "price": 2,
+  "weight": 1,
+  "hunger": 0,
+  "thirst": 0,
+  "energy": 1,
+  "minutes": 4,
+  "expiry": 300,
+  "mesh": "parcel",
+  "shops": [
+   "supermarket"
+  ]
+ },
+ "milk": {
+  "name": "Leche",
+  "cat": "ingrediente",
+  "price": 3,
+  "weight": 1,
+  "hunger": 4,
+  "thirst": 22,
+  "energy": 1,
+  "minutes": 4,
+  "expiry": 9,
+  "mesh": "milk",
+  "shops": [
+   "supermarket"
+  ]
+ },
+ "coffee_beans": {
+  "name": "Café molido",
+  "cat": "ingrediente",
+  "price": 9,
+  "weight": 0.25,
+  "hunger": 0,
+  "thirst": 0,
+  "energy": 1,
+  "minutes": 4,
+  "expiry": 300,
+  "mesh": "parcel",
+  "shops": [
+   "supermarket"
+  ]
+ },
+ "tea_bags": {
+  "name": "Saquitos de té",
+  "cat": "ingrediente",
+  "price": 4,
+  "weight": 0.05,
+  "hunger": 0,
+  "thirst": 0,
+  "energy": 1,
+  "minutes": 4,
+  "expiry": 500,
+  "mesh": "parcel",
+  "shops": [
+   "supermarket"
+  ]
+ },
+ "fish": {
+  "name": "Pescado",
+  "cat": "ingrediente",
+  "price": 11,
+  "weight": 0.3,
+  "hunger": 5,
+  "thirst": 0,
+  "energy": 1,
+  "minutes": 4,
+  "expiry": 3,
+  "mesh": "plate",
+  "shops": [
+   "supermarket"
+  ]
+ },
+ "chicken": {
+  "name": "Pollo",
+  "cat": "ingrediente",
+  "price": 8,
+  "weight": 0.5,
+  "hunger": 5,
+  "thirst": 0,
+  "energy": 1,
+  "minutes": 4,
+  "expiry": 4,
+  "mesh": "plate",
+  "shops": [
+   "supermarket"
+  ]
+ },
+ "potato": {
+  "name": "Papas",
+  "cat": "ingrediente",
+  "price": 2,
+  "weight": 1,
+  "hunger": 3,
+  "thirst": 0,
+  "energy": 1,
+  "minutes": 4,
+  "expiry": 30,
+  "mesh": "fruit",
+  "shops": [
+   "supermarket"
+  ]
+ },
+ "d_sandwich": {
+  "name": "Sándwich casero",
+  "cat": "comida",
+  "price": 0,
+  "weight": 0.4,
+  "hunger": 36,
+  "thirst": 0,
+  "energy": 8,
+  "minutes": 8,
+  "expiry": 3,
+  "mesh": "sandwich",
+  "shops": [],
+  "stress": -3
+ },
+ "d_burger": {
+  "name": "Hamburguesa casera",
+  "cat": "comida",
+  "price": 0,
+  "weight": 0.4,
+  "hunger": 56,
+  "thirst": -2,
+  "energy": 13,
+  "minutes": 12,
+  "expiry": 3,
+  "mesh": "burger",
+  "shops": [],
+  "stress": -8
+ },
+ "d_pasta": {
+  "name": "Pasta con tomate",
+  "cat": "comida",
+  "price": 0,
+  "weight": 0.4,
+  "hunger": 62,
+  "thirst": 4,
+  "energy": 15,
+  "minutes": 18,
+  "expiry": 3,
+  "mesh": "plate",
+  "shops": [],
+  "stress": -8
+ },
+ "d_rice": {
+  "name": "Arroz con pollo",
+  "cat": "comida",
+  "price": 0,
+  "weight": 0.4,
+  "hunger": 64,
+  "thirst": 3,
+  "energy": 15,
+  "minutes": 18,
+  "expiry": 3,
+  "mesh": "meal",
+  "shops": [],
+  "stress": -7
+ },
+ "d_eggs": {
+  "name": "Huevos revueltos",
+  "cat": "comida",
+  "price": 0,
+  "weight": 0.4,
+  "hunger": 32,
+  "thirst": 0,
+  "energy": 10,
+  "minutes": 8,
+  "expiry": 3,
+  "mesh": "plate",
+  "shops": [],
+  "stress": -4
+ },
+ "d_pizza": {
+  "name": "Pizza casera",
+  "cat": "comida",
+  "price": 0,
+  "weight": 0.4,
+  "hunger": 74,
+  "thirst": -4,
+  "energy": 15,
+  "minutes": 20,
+  "expiry": 3,
+  "mesh": "pizza",
+  "shops": [],
+  "stress": -12
+ },
+ "d_salad": {
+  "name": "Ensalada",
+  "cat": "comida",
+  "price": 0,
+  "weight": 0.4,
+  "hunger": 26,
+  "thirst": 14,
+  "energy": 8,
+  "minutes": 10,
+  "expiry": 3,
+  "mesh": "plate",
+  "shops": [],
+  "stress": -4
+ },
+ "d_coffee": {
+  "name": "Café de casa",
+  "cat": "comida",
+  "price": 0,
+  "weight": 0.4,
+  "hunger": 2,
+  "thirst": 14,
+  "energy": 20,
+  "minutes": 5,
+  "expiry": 3,
+  "mesh": "cup",
+  "shops": [],
+  "stress": -6
+ },
+ "d_tea": {
+  "name": "Té de casa",
+  "cat": "comida",
+  "price": 0,
+  "weight": 0.4,
+  "hunger": 1,
+  "thirst": 18,
+  "energy": 8,
+  "minutes": 5,
+  "expiry": 3,
+  "mesh": "cup",
+  "shops": [],
+  "stress": -10
+ },
+ "d_fish": {
+  "name": "Pescado con papas",
+  "cat": "comida",
+  "price": 0,
+  "weight": 0.4,
+  "hunger": 70,
+  "thirst": 4,
+  "energy": 18,
+  "minutes": 22,
+  "expiry": 3,
+  "mesh": "meal",
+  "shops": [],
+  "stress": -10
+ },
+ "d_omelette": {
+  "name": "Omelette de queso",
+  "cat": "comida",
+  "price": 0,
+  "weight": 0.4,
+  "hunger": 44,
+  "thirst": 0,
+  "energy": 13,
+  "minutes": 10,
+  "expiry": 3,
+  "mesh": "plate",
+  "shops": [],
+  "stress": -6
+ },
+ "d_burnt": {
+  "name": "Comida quemada",
+  "cat": "comida",
+  "price": 0,
+  "weight": 0.4,
+  "hunger": 12,
+  "thirst": -6,
+  "energy": 0,
+  "minutes": 8,
+  "expiry": 3,
+  "mesh": "plate",
+  "shops": [],
+  "stress": 6
+ },
+ "medkit": {
+  "name": "Botiquín",
+  "cat": "salud",
+  "price": 35,
+  "weight": 0.8,
+  "mesh": "medkit",
+  "shops": [
+   "pharmacy"
+  ],
+  "health": 60,
+  "minutes": 5
+ },
+ "bandage": {
+  "name": "Vendas",
+  "cat": "salud",
+  "price": 8,
+  "weight": 0.1,
+  "mesh": "medkit",
+  "shops": [
+   "pharmacy",
+   "convenience"
+  ],
+  "health": 18,
+  "minutes": 3
+ },
+ "vitamins": {
+  "name": "Vitaminas",
+  "cat": "salud",
+  "price": 14,
+  "weight": 0.1,
+  "mesh": "medkit",
+  "shops": [
+   "pharmacy"
+  ],
+  "health": 6,
+  "energy": 10,
+  "minutes": 1
+ },
+ "soap": {
+  "name": "Jabón y champú",
+  "cat": "higiene",
+  "price": 6,
+  "weight": 0.4,
+  "mesh": "parcel",
+  "shops": [
+   "supermarket",
+   "pharmacy"
+  ],
+  "hygiene": 0
+ },
+ "jerrycan": {
+  "name": "Bidón de nafta (10 L)",
+  "cat": "herramienta",
+  "price": 28,
+  "weight": 8,
+  "mesh": "jerrycan",
+  "shops": [
+   "hardware",
+   "gas"
+  ],
+  "liters": 10
+ },
+ "repair_kit": {
+  "name": "Kit de reparación",
+  "cat": "herramienta",
+  "price": 90,
+  "weight": 5,
+  "mesh": "tool",
+  "shops": [
+   "hardware",
+   "workshop"
+  ],
+  "repair": 25
+ },
+ "toolbox": {
+  "name": "Caja de herramientas",
+  "cat": "herramienta",
+  "price": 140,
+  "weight": 7,
+  "mesh": "tool",
+  "shops": [
+   "hardware"
+  ],
+  "tool": true
+ },
+ "jack": {
+  "name": "Rueda de auxilio",
+  "cat": "herramienta",
+  "price": 70,
+  "weight": 14,
+  "mesh": "tool",
+  "shops": [
+   "hardware",
+   "workshop"
+  ],
+  "tyres": 100
+ },
+ "flowers": {
+  "name": "Ramo de flores",
+  "cat": "regalo",
+  "price": 18,
+  "weight": 0.4,
+  "mesh": "fruit",
+  "shops": [
+   "supermarket",
+   "convenience"
+  ],
+  "gift": 8
+ },
+ "book": {
+  "name": "Libro",
+  "cat": "regalo",
+  "price": 16,
+  "weight": 0.4,
+  "mesh": "book",
+  "shops": [
+   "supermarket",
+   "electronics"
+  ],
+  "gift": 6,
+  "stress": -14,
+  "minutes": 60
+ },
+ "chocolate": {
+  "name": "Bombones",
+  "cat": "regalo",
+  "price": 14,
+  "weight": 0.3,
+  "mesh": "parcel",
+  "shops": [
+   "supermarket",
+   "convenience"
+  ],
+  "gift": 7,
+  "hunger": 10,
+  "thirst": -3,
+  "energy": 6,
+  "minutes": 4
+ },
+ "pet_food": {
+  "name": "Alimento balanceado",
+  "cat": "mascota",
+  "price": 12,
+  "weight": 2,
+  "mesh": "pets_food",
+  "shops": [
+   "petshop",
+   "supermarket"
+  ],
+  "pet_food": 70
+ },
+ "pet_treat": {
+  "name": "Premio para mascota",
+  "cat": "mascota",
+  "price": 5,
+  "weight": 0.2,
+  "mesh": "pets_food",
+  "shops": [
+   "petshop"
+  ],
+  "pet_food": 12,
+  "pet_happy": 12
+ },
+ "pet_ball": {
+  "name": "Pelota",
+  "cat": "mascota",
+  "price": 8,
+  "weight": 0.1,
+  "mesh": "ball",
+  "shops": [
+   "petshop"
+  ],
+  "pet_toy": true
+ },
+ "pet_shampoo": {
+  "name": "Champú para mascota",
+  "cat": "mascota",
+  "price": 9,
+  "weight": 0.4,
+  "mesh": "parcel",
+  "shops": [
+   "petshop"
+  ],
+  "pet_clean": 100
+ },
+ "camera_pro": {
+  "name": "Cámara Lumen",
+  "cat": "electronica",
+  "price": 420,
+  "weight": 0.6,
+  "mesh": "phone",
+  "shops": [
+   "electronics"
+  ],
+  "photo": 1
+ },
+ "headset": {
+  "name": "Auriculares Eco",
+  "cat": "electronica",
+  "price": 90,
+  "weight": 0.3,
+  "mesh": "box_shoes",
+  "shops": [
+   "electronics"
+  ],
+  "stress": -6,
+  "minutes": 30,
+  "keep": true
+ },
+ "parcel": {
+  "name": "Paquete",
+  "cat": "trabajo",
+  "price": 0,
+  "weight": 3,
+  "mesh": "parcel",
+  "shops": [],
+  "quest": true
+ },
+ "part_engine": {
+  "name": "Motor reacondicionado",
+  "cat": "repuesto",
+  "price": 1400,
+  "weight": 60,
+  "mesh": "parcel",
+  "shops": [
+   "workshop"
+  ],
+  "part": "engine"
+ },
+ "part_body": {
+  "name": "Paneles de carrocería",
+  "cat": "repuesto",
+  "price": 900,
+  "weight": 40,
+  "mesh": "parcel",
+  "shops": [
+   "workshop"
+  ],
+  "part": "body"
+ },
+ "part_susp": {
+  "name": "Suspensión completa",
+  "cat": "repuesto",
+  "price": 650,
+  "weight": 30,
+  "mesh": "parcel",
+  "shops": [
+   "workshop"
+  ],
+  "part": "susp"
+ },
+ "part_brakes": {
+  "name": "Kit de frenos",
+  "cat": "repuesto",
+  "price": 420,
+  "weight": 15,
+  "mesh": "parcel",
+  "shops": [
+   "workshop"
+  ],
+  "part": "brakes"
+ },
+ "part_tyres": {
+  "name": "Juego de cubiertas",
+  "cat": "repuesto",
+  "price": 480,
+  "weight": 36,
+  "mesh": "parcel",
+  "shops": [
+   "workshop"
+  ],
+  "part": "tyres"
+ }
+}

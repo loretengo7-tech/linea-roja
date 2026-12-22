@@ -16,6 +16,7 @@ run/max_fps=60
 SaveSystem="*res://src/core/save_system.gd"
 GraphicsSettings="*res://src/graphics/graphics_settings.gd"
 AudioManager="*res://src/audio/audio_manager.gd"
+Life="*res://src/life/life.gd"
 Game="*res://src/core/game.gd"
 
 [audio]

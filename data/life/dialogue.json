@@ -1,0 +1,80 @@
+{
+ "greet": [
+  "¡Hola! ¿Todo bien?",
+  "Buenas. Linda la ciudad de noche, ¿no?",
+  "¿Qué tal? Hace rato que no te veía.",
+  "Ey, justo estaba pensando en salir un rato."
+ ],
+ "greet_friend": [
+  "¡Mirá quién vino! Me alegraste el día.",
+  "¡Al fin! Te guardé un lugar.",
+  "Sabía que ibas a pasar por acá."
+ ],
+ "topics": [
+  {
+   "q": "Preguntar cómo le va",
+   "a": [
+    "Trabajando, como siempre. Las cuentas no se pagan solas.",
+    "Bien. Dormí poco, pero bien.",
+    "Mejor desde que cambió el clima."
+   ],
+   "f": 4,
+   "t": 2
+  },
+  {
+   "q": "Hablar de lo que le gusta",
+   "a": [
+    "¡Por fin alguien con quien hablar de {like}!",
+    "Podría hablar de {like} toda la noche."
+   ],
+   "f": 7,
+   "t": 3
+  },
+  {
+   "q": "Contar un chiste",
+   "a": [
+    "Ja, ese es malísimo. Contame otro.",
+    "Eso fue terrible... igual me reí."
+   ],
+   "f": 5,
+   "t": 0,
+   "risk": 0.25
+  },
+  {
+   "q": "Pedir un consejo",
+   "a": [
+    "Ahorrá antes de comprar casa: la entrada es lo que duele.",
+    "Pagá las boletas antes del día diez y vivís tranquilo.",
+    "Si llueve, frená el doble de lejos."
+   ],
+   "f": 3,
+   "t": 5
+  },
+  {
+   "q": "Invitar a pasar el rato",
+   "a": [
+    "¡Dale! Vamos.",
+    "Me encantaría."
+   ],
+   "f": 10,
+   "t": 6,
+   "need": 35
+  }
+ ],
+ "bad": [
+  "Mmm... no me causó gracia.",
+  "Hoy no estoy de humor, perdón."
+ ],
+ "street": [
+  "Permiso.",
+  "¿Viste cómo subió el alquiler?",
+  "Dicen que esta noche hay carrera en el Distrito Neón.",
+  "Se viene la tormenta.",
+  "Ese ramen huele increíble.",
+  "¡Cuidado por dónde vas!",
+  "Mi gato me despertó a las cinco.",
+  "El monorriel anda atrasado otra vez.",
+  "¿Vos sos de la carrera del otro día?",
+  "Necesito un café."
+ ]
+}

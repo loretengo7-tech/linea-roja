@@ -1,0 +1,101 @@
+{
+ "kiosk": {
+  "name": "Kiosco",
+  "price": 22000,
+  "income": 190,
+  "rent": 25,
+  "supply": 55,
+  "staff": 1,
+  "icon": "kiosk"
+ },
+ "cafe": {
+  "name": "Cafetería",
+  "price": 58000,
+  "income": 430,
+  "rent": 55,
+  "supply": 120,
+  "staff": 2,
+  "icon": "cafe"
+ },
+ "laundry": {
+  "name": "Lavadero de autos",
+  "price": 46000,
+  "income": 330,
+  "rent": 40,
+  "supply": 60,
+  "staff": 2,
+  "icon": "laundry"
+ },
+ "clothes": {
+  "name": "Tienda de ropa",
+  "price": 84000,
+  "income": 610,
+  "rent": 80,
+  "supply": 190,
+  "staff": 2,
+  "icon": "clothes"
+ },
+ "restaurant": {
+  "name": "Restaurante",
+  "price": 140000,
+  "income": 1050,
+  "rent": 140,
+  "supply": 340,
+  "staff": 4,
+  "icon": "restaurant"
+ },
+ "workshop": {
+  "name": "Taller mecánico",
+  "price": 165000,
+  "income": 1180,
+  "rent": 150,
+  "supply": 360,
+  "staff": 3,
+  "icon": "workshop"
+ },
+ "gym": {
+  "name": "Gimnasio",
+  "price": 120000,
+  "income": 820,
+  "rent": 130,
+  "supply": 90,
+  "staff": 2,
+  "icon": "gym"
+ },
+ "gas": {
+  "name": "Estación de servicio",
+  "price": 320000,
+  "income": 2300,
+  "rent": 260,
+  "supply": 900,
+  "staff": 3,
+  "icon": "gas"
+ },
+ "dealer": {
+  "name": "Concesionario",
+  "price": 780000,
+  "income": 5200,
+  "rent": 520,
+  "supply": 1900,
+  "staff": 5,
+  "icon": "dealer"
+ },
+ "club": {
+  "name": "Discoteca",
+  "price": 540000,
+  "income": 3900,
+  "rent": 420,
+  "supply": 1100,
+  "staff": 6,
+  "icon": "club"
+ },
+ "hotel": {
+  "name": "Hotel boutique",
+  "price": 1450000,
+  "income": 8200,
+  "rent": 800,
+  "supply": 1700,
+  "staff": 9,
+  "icon": "hotel"
+ }
+}
