@@ -1,0 +1,35 @@
+# Instalar el juego en el iPhone
+
+El IPA sale **sin firmar**. iOS no instala aplicaciones sin firma, así que hay que firmarlo con tu Apple ID gratuito desde una computadora. No hace falta Mac ni pagar la cuenta de desarrollador.
+
+## Con Sideloadly (Windows o Mac)
+
+1. Descomprimí el artefacto de GitHub: adentro está `LineaRoja-sin-firmar.ipa`.
+2. Instalá [Sideloadly](https://sideloadly.io). En Windows también pide iTunes e iCloud en las versiones de la web de Apple, no las de Microsoft Store.
+3. Conectá el iPhone por USB y aceptá "Confiar en esta computadora".
+4. Arrastrá el IPA a Sideloadly, escribí tu Apple ID y tocá **Start**.
+5. En el iPhone: **Ajustes → General → VPN y gestión de dispositivos →** tu Apple ID **→ Confiar**.
+6. En iOS 16 o posterior: **Ajustes → Privacidad y seguridad → Modo desarrollador**, activalo y reiniciá.
+
+## Con AltStore
+
+1. Instalá AltServer en la computadora y AltStore en el iPhone desde [altstore.io](https://altstore.io).
+2. Pasá el IPA al iPhone (Archivos, iCloud Drive o AirDrop).
+3. En AltStore: **My Apps → +** y elegí el IPA.
+
+## Límites de la cuenta gratuita (los impone Apple)
+
+- La firma **vence a los 7 días**. Hay que volver a firmar; reinstalando encima se conservan récords y ajustes. AltStore la renueva solo si la computadora está encendida en la misma red.
+- Hasta 3 aplicaciones instaladas de esta forma por dispositivo.
+- Estas herramientas son de terceros. Si preferís no usar tu Apple ID principal, creá uno aparte.
+
+## Si algo falla
+
+| Síntoma | Qué hacer |
+|---|---|
+| "No se puede verificar la app" | Falta el paso 5, o la firma venció |
+| La app no abre y pide modo desarrollador | Paso 6 |
+| El identificador ya está en uso | En Sideloadly, Advanced options, cambiá el bundle ID |
+| Se calienta o va lento | Ajustes → calidad Medio o Bajo, y 30 FPS |
+
+Nunca subas al repositorio certificados, perfiles `.mobileprovision`, claves `.p12` ni contraseñas. El workflow no los necesita.

@@ -3,7 +3,7 @@ extends Node3D
 ## Parte visible del auto: modelo, materiales por rol, luces, ruedas y LOD. No sabe nada de fisica;
 ## el garaje y las repeticiones lo usan sin Vehicle.
 
-const LOD_NEAR := 13.0
+const LOD_NEAR := 10.0
 const LOD_FAR := 48.0
 const RIM_COLORS := [Color(0.25, 0.25, 0.26), Color(0.55, 0.55, 0.56), Color(0.02, 0.02, 0.022), Color(0.45, 0.28, 0.08), Color(0.42, 0.02, 0.02), Color(0.75, 0.75, 0.74)]
 
@@ -21,6 +21,7 @@ var _spinners: Array[Node3D] = []
 var _head_light: SpotLight3D
 var _shadow: MeshInstance3D
 var _brake := false
+var _cabin: OmniLight3D
 var _glow_sprites: Array[MeshInstance3D] = []
 static var _shared: Dictionary = {}
 
@@ -55,7 +56,9 @@ func _setup_standard(body: Node3D, names: Dictionary) -> void:
 		mi.name = "Body_LOD%d" % lod
 		mi.visibility_range_begin = [0.0, LOD_NEAR, LOD_FAR][lod]
 		mi.visibility_range_end = [LOD_NEAR, LOD_FAR, 0.0][lod]
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if lod == 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if lod == 1:   # De cerca la sombra la proyecta esta malla liviana, no la de 100 mil triangulos
+			_shadow_proxy(src, body, LOD_NEAR)
 	for k in 4:
 		var front := k < 2
 		var side := -1.0 if k % 2 == 0 else 1.0
@@ -77,6 +80,19 @@ func _setup_standard(body: Node3D, names: Dictionary) -> void:
 				w.rotation.y = PI
 			w.visibility_range_begin = 9.0 if lod else 0.0
 			w.visibility_range_end = 90.0 if lod else 9.0
+			if lod:
+				_shadow_proxy(src, _spinners[k], 9.0)
+			else:
+				w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _shadow_proxy(src: MeshInstance3D, parent: Node3D, reach: float) -> void:
+	var p := MeshInstance3D.new()
+	p.mesh = src.mesh
+	p.layers = 2
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	p.visibility_range_end = reach
+	parent.add_child(p)
 
 
 ## Modelo sin procesar: carroceria entera y ruedas buscadas por nombre (wheel_fl, wheel_fr, wheel_rl, wheel_rr).
@@ -341,3 +357,13 @@ func pose_wheel(k: int, offset: float, steer: float, spin: float) -> void:
 func set_interior_view(on: bool) -> void:
 	var g := _static_material("glass") as StandardMaterial3D
 	g.albedo_color.a = 0.16 if on else 0.62
+	if on and _cabin == null:   # Luz tenue de cabina: sin ella el tablero queda en negro
+		_cabin = OmniLight3D.new()
+		_cabin.omni_range = 2.2
+		_cabin.light_energy = 0.9
+		_cabin.light_color = Color(0.92, 0.95, 1.0)
+		_cabin.light_cull_mask = 2
+		_cabin.position = config.cockpit_camera + Vector3(0.2, 0.12, 0.25)
+		add_child(_cabin)
+	if _cabin:
+		_cabin.visible = on

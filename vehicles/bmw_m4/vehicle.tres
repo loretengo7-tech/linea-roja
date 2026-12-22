@@ -47,6 +47,6 @@ downforce = 0.9
 engine_voice = "i6"
 engine_pitch = 1.0
 cockpit_camera = Vector3(-0.38, 1.05, 0.12)
-hood_camera = Vector3(0, 1.08, -0.75)
+hood_camera = Vector3(0, 1.22, -1.05)
 headlights = Vector3(0.75, 0.68, -2.0)
 exhausts = PackedVector3Array(-0.5, 0.32, 2.3, 0.5, 0.32, 2.3)

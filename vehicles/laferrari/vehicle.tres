@@ -47,6 +47,6 @@ downforce = 2.4
 engine_voice = "v12"
 engine_pitch = 1.0
 cockpit_camera = Vector3(-0.33, 0.86, -0.05)
-hood_camera = Vector3(0, 0.98, -0.55)
+hood_camera = Vector3(0, 0.95, -1.25)
 headlights = Vector3(0.72, 0.62, -1.75)
 exhausts = PackedVector3Array(-0.55, 0.32, 2.3, 0.55, 0.32, 2.3)

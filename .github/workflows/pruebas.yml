@@ -1,0 +1,37 @@
+name: Pruebas
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: 4.7.2
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descargar Godot
+        run: |
+          set -euo pipefail
+          F="Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          curl -fL --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/$F.zip"
+          unzip -q g.zip -d "$RUNNER_TEMP" && rm g.zip
+          sudo mv "$RUNNER_TEMP/$F" /usr/local/bin/godot
+      - uses: actions/cache@v4
+        with:
+          path: .godot/imported
+          key: import-linux-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'vehicles/**') }}
+      - name: Importar
+        run: godot --headless --path . --import
+      - name: Scripts
+        run: godot --headless --path . res://tests/check_scripts.tscn
+      - name: Casos funcionales
+        run: bash tests/run.sh

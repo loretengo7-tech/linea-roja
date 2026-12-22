@@ -319,6 +319,7 @@ func _on_finished(e: Entrant) -> void:
 
 func _show_results() -> void:
 	_results_shown = true
+	controls.visible = false
 	recorder.recording = false
 	var p := manager.player
 	if cars.size() > 1:

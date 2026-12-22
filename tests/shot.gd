@@ -40,9 +40,33 @@ func _ready() -> void:
 	while t < secs:
 		await get_tree().physics_frame
 		t += 1.0 / 60.0
+	if OS.has_environment("NOHUD"):   # Fotos de circuito para el menu
+		race.hud.visible = false
+		race.controls.visible = false
+	var over := OS.get_environment("OVERLAY")
+	if over == "pause":
+		race.pause()
+	elif over == "results":
+		for e: Entrant in race.manager.entrants:
+			e.total_time = 130.0 + e.position * 1.37
+			e.best_lap = 61.0 + e.position * 0.4
+			e.finished = e.position < 5
+		race._show_results()
+	elif over == "replay":
+		race._show_results()
+		race.start_replay()
+		race.replay.time = 3.0
+		for k in int(OS.get_environment("SHOT")):
+			race.replay._next_shot()
+	if over != "":
+		for k in 25:
+			await get_tree().process_frame
 	race.process_mode = Node.PROCESS_MODE_DISABLED
 	get_viewport().disable_3d = false
 	for i in 4:
+		await get_tree().process_frame
+		if race.replay == null:
+			race.camera._process(0.0001)   # La escena esta congelada: la camara tiene que alcanzar al auto
 		await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(a[4])
 	print("ok ", a[4], " kmh=", int(race.player.kmh()), " draws=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))

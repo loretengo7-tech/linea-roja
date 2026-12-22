@@ -19,6 +19,9 @@ var parent: Node3D
 var root: Node
 
 
+var _keep_out: Array[Vector3] = []   ## centros de boxes y tribunas
+
+
 func _init(track: TrackData, terrain: TerrainBuilder, corridor: CorridorBuilder, materials: Dictionary, p: Node3D, r: Node) -> void:
 	t = track
 	tb = terrain
@@ -73,9 +76,9 @@ func build() -> void:
 			_scatter(["rock_a", "rock_b", "rock_c"], 1100, 0.5, 5.0, 130.0)
 			_tufts("dry_a", 7000)
 		"raceway":
+			_raceway()      # Primero: marca donde no puede haber arboles
 			_trees([["broad_a", 0.6], ["broad_b", 0.4]], 3000, 0.1)
 			_tufts("grass_a", 5000)
-			_raceway()
 		"city":
 			_city()
 	if t.lamp_spacing > 0.0:
@@ -148,6 +151,8 @@ func _trees(kinds: Array, count: int, open: float) -> void:
 		var rd := tb.road_dist(p.x, p.z)
 		var k := int(rd.x)
 		if rd.y < tb.edge(k) + (5.0 if t.kind[k] != 2 else 9.0):
+			continue
+		if _keep_out.any(func(q: Vector3) -> bool: return Vector2(q.x - p.x, q.z - p.z).length() < 27.0):
 			continue
 		p.y = tb.height_at(p.x, p.z, k, rd.y)
 		if theme == "coastal" and p.y < 4.5:
@@ -550,6 +555,7 @@ func _raceway() -> void:
 		var s := 40.0 + k * 26.0
 		var i := int(s / 4.0)
 		var f := cb._frame(i, side * (tb.edge(i) + 13.0), 0.0)
+		_keep_out.append(f.origin)
 		var inn := -side   # hacia la pista en X local
 		conc.box(f.translated_local(Vector3(0, 5.2, 0)), Vector3(14, 1.0, 26.0), Color(0.95, 0.95, 0.95), true)
 		conc.box(f.translated_local(Vector3(side * 1.0, 2.3, 0)), Vector3(12, 4.8, 26.0), Color(0.8, 0.8, 0.8))
@@ -560,8 +566,6 @@ func _raceway() -> void:
 			dark.box(f.translated_local(Vector3(inn * 7.0, 7.4, q)), Vector3(0.1, 4.2, 0.1), Color(0.3, 0.3, 0.3))
 		var n := f.basis.x * inn
 		_sign_quad(bd, f * Vector3(inn * 7.06, 5.2, 0), Vector3.UP.cross(n), n, 9.0, 0.92, Rect2((k % 2) * 0.5, (k * 3 % 6) * 0.125 + 0.002, 0.5, 0.121))
-	for stand: Array in [[30, 60], [18, 0]]:
-		pass
 	var stands := [[20.0, 11, -side]]
 	# Una tribuna en la curva mas cerrada despues de la recta
 	var worst := 160
@@ -579,6 +583,7 @@ func _raceway() -> void:
 			var rd := tb.road_dist(chk.x, chk.z)
 			if rd.y < tb.edge(int(rd.x)) + 5.0:
 				continue
+			_keep_out.append(f.origin)
 			for r in 12:
 				conc.box(f.translated_local(Vector3(ss * r * 0.95, 0.9 + r * 0.55 - 0.6, 0)), Vector3(0.96, 1.6 + r * 0.55, 21.6), Color(0.78, 0.78, 0.8))
 				for q in 30:

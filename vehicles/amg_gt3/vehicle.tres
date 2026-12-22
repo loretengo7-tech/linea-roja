@@ -49,6 +49,6 @@ downforce = 4.2
 engine_voice = "gt3"
 engine_pitch = 1.0
 cockpit_camera = Vector3(-0.37, 0.93, 0.35)
-hood_camera = Vector3(0, 0.98, -0.6)
+hood_camera = Vector3(0, 1.08, -0.82)
 headlights = Vector3(0.75, 0.6, -1.95)
 exhausts = PackedVector3Array(-0.88, 0.24, 0.3, 0.88, 0.24, 0.3)

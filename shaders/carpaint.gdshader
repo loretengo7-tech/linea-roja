@@ -11,6 +11,7 @@ uniform vec3 key : source_color = vec3(0.02, 0.03, 0.12);
 uniform sampler2D livery_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float wet : hint_range(0, 1) = 0.0;
+global uniform float night;
 varying vec3 opos;
 void vertex() { opos = VERTEX; }
 void fragment() {
@@ -44,6 +45,8 @@ void fragment() {
 		NORMAL = normalize(NORMAL + vec3(dFdx(d), dFdy(d), 0.0) * drop * 5.0);
 		ROUGHNESS = mix(ROUGHNESS, 0.05, drop);
 	}
+	// Relleno minimo: de noche la silueta del auto no se pierde
+	EMISSION = (base + 0.03) * (0.6 + 0.4 * dot(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz)) * COLOR.r * night * 0.10;
 	AO = COLOR.r;
 	AO_LIGHT_AFFECT = 0.35;
 }
