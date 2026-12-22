@@ -51,11 +51,12 @@ func show_pause() -> void:
 	v.custom_minimum_size.x = 340
 	v.add_child(UITheme.label("Pausa", 68, UITheme.TEXT, true))
 	v.add_child(UITheme.button("Seguir", resume, true))
-	v.add_child(UITheme.button("Reiniciar", func() -> void:
-		resume()
-		race.restart()))
+	if race.life.is_empty():
+		v.add_child(UITheme.button("Reiniciar", func() -> void:
+			resume()
+			race.restart()))
 	v.add_child(UITheme.button("Ajustes", _settings))
-	v.add_child(UITheme.button("Volver al menú", _leave))
+	v.add_child(UITheme.button("Volver al menú" if race.life.is_empty() else "Abandonar la carrera", _leave))
 	_root.add_child(v)
 
 
@@ -76,7 +77,11 @@ func _settings() -> void:
 func _leave() -> void:
 	hide_all()
 	get_tree().paused = false
-	Game.go_menu()
+	if race.life.is_empty():
+		Game.go_menu()
+	else:
+		race.settle_life(0)
+		Game.change_scene("res://scenes/open_world.tscn")
 
 
 func show_results() -> void:
@@ -91,21 +96,33 @@ func show_results() -> void:
 	left.grow_vertical = Control.GROW_DIRECTION_BOTH
 	left.custom_minimum_size.x = 360
 	var title := "Ganaste" if p.position == 1 else ("Podio" if p.position <= 3 else "Terminaste %d.º" % p.position)
-	if solo:
+	var lr: Dictionary = race.life_result
+	if not lr.is_empty():
+		title = "Ganaste" if lr.place == 1 else "Podio" if lr.place <= 3 else "Sin premio"
+	elif solo:
 		title = Game.format_time(p.best_lap) if p.best_lap > 0.0 else "Sin vuelta válida"
 	left.add_child(UITheme.label(title, 78, UITheme.ACCENT if p.position == 1 and not solo else UITheme.TEXT, true))
 	var info: String = TrackRegistry.info(race.cfg.track).name
 	left.add_child(UITheme.label("%s, %d vueltas" % [info, mgr.laps] if not solo else "Mejor vuelta en %s" % info, 24, UITheme.MUTED))
 	if p.missed > 0:
 		left.add_child(UITheme.label("%d checkpoint%s perdido%s: +%d s" % [p.missed, "" if p.missed == 1 else "s", "" if p.missed == 1 else "s", int(p.penalty)], 21, UITheme.ACCENT))
+	if not lr.is_empty():
+		var extra := ""
+		if Life.data.races[race.life.id].type == "drift":
+			extra = "  ·  %d puntos de derrape" % int(race._drift_total)
+		left.add_child(UITheme.label(("Premio " + Life.money(lr.prize) if lr.prize > 0.0 else "Esta vez no hubo premio") + extra, 30, UITheme.GOOD if lr.prize > 0.0 else UITheme.MUTED, true))
 	var sp := Control.new()
 	sp.custom_minimum_size.y = 12
 	left.add_child(sp)
-	left.add_child(UITheme.button("Correr de nuevo", func() -> void:
-		hide_all()
-		race.restart(), true))
+	if race.life.is_empty():
+		left.add_child(UITheme.button("Correr de nuevo", func() -> void:
+			hide_all()
+			race.restart(), true))
+	else:
+		left.add_child(UITheme.button("Volver a la ciudad", _leave, true))
 	left.add_child(UITheme.button("Ver repetición", race.start_replay))
-	left.add_child(UITheme.button("Volver al menú", _leave))
+	if race.life.is_empty():
+		left.add_child(UITheme.button("Volver al menú", _leave))
 	_root.add_child(left)
 	var panel := PanelContainer.new()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)

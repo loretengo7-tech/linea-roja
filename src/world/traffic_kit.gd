@@ -15,6 +15,10 @@ static func material() -> ShaderMaterial:
 	return _mat
 
 
+static func has(id: String) -> bool:
+	return not info(id).is_empty() or FileAccess.file_exists("res://vehicles/%s/atlas.png" % id)
+
+
 static func info(id: String) -> Dictionary:
 	if _info.is_empty():
 		_info = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/traffic.json"))

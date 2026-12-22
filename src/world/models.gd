@@ -63,7 +63,7 @@ static func tree(id: String) -> Array:
 			var m := n.mesh
 			for s in m.get_surface_count():
 				var nm := m.surface_get_material(s).resource_name
-				var p := "res://assets/materials/%s.tres" % nm
+				var p := "res://assets/materials/%s.tres" % nm.trim_prefix("LR_")
 				if ResourceLoader.exists(p):
 					m.surface_set_material(s, load(p))
 			var b := MeshBuffer.new()

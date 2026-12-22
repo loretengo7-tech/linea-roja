@@ -178,7 +178,7 @@ func use(c: String, index: int) -> String:
 		if bad:
 			Life.needs.add("health", -12.0)
 			Life.notify("Estaba en mal estado", "Perdiste algo de salud.", "warn")
-		anim = "drink" if it.cat == "bebida" else "eat"
+		anim = "sip" if it.cat == "bebida" else "eat"
 		Life.deed.emit("consume", {"id": e.id, "drink": it.cat == "bebida"})
 	elif it.has("health"):
 		Life.needs.apply(it)

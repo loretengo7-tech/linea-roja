@@ -8,6 +8,10 @@ const SPEC := {   ## superficie, habitaciones, banos, plazas de garaje
 
 
 func info(id: String) -> Dictionary: return CityPlan.properties[id]
+## Punto de la calle por donde se entra.
+func door(id: String) -> Vector3:
+	var i := info(id)
+	return CityPlan.venues[i.lobby].out if i.get("lobby") is String and CityPlan.venues.has(i.lobby) else i.entry
 func spec(id: String) -> Array: return SPEC[info(id).template]
 func rec(id: String) -> Dictionary: return Life.s.props.get(id, {})
 func mine(id: String) -> bool: return Life.s.props.has(id)

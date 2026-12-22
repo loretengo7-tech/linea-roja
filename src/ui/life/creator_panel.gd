@@ -1,0 +1,302 @@
+class_name CreatorPanel
+extends Control
+## Creador de personaje: vista 3D giratoria y opciones. Sirve para partida nueva y peluqueria.
+
+signal closed(ok: bool)
+
+var look: Dictionary = Look.default_look()
+var barber := false
+var who := {"name": "", "surname": ""}
+var mode := "vida"
+var starting := false          ## partida nueva: pide nombre y modo
+var _human: Human
+var _vp: SubViewport
+var _cam: Camera3D
+var _opts: VBoxContainer
+var _tab := "Cuerpo"
+var _drag := false
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	theme = UITheme.get_theme()
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	if barber:
+		_tab = "Pelo"
+	var bg := ColorRect.new()
+	bg.color = UITheme.INK
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+	var m := UITheme.safe_margins(self)
+	var h := HBoxContainer.new()
+	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	h.add_theme_constant_override("separation", 0)
+	add_child(h)
+	var c := SubViewportContainer.new()
+	c.stretch = true
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.size_flags_stretch_ratio = 0.72
+	c.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton:
+			_drag = e.pressed
+		elif e is InputEventMouseMotion and _drag:
+			_human.rotation.y += e.relative.x * 0.01)
+	h.add_child(c)
+	_vp = SubViewport.new()
+	_vp.own_world_3d = true
+	_vp.msaa_3d = Viewport.MSAA_4X
+	_vp.handle_input_locally = false
+	c.add_child(_vp)
+	_stage()
+	var p := PanelContainer.new()
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var st := UITheme.box(Color(0.075, 0.082, 0.092), 0, 0, UITheme.LINE, Vector2(26, 14))
+	st.content_margin_right = m.z + 6
+	st.content_margin_top = m.y + 6
+	st.content_margin_bottom = m.w
+	p.add_theme_stylebox_override("panel", st)
+	h.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	p.add_child(v)
+	v.add_child(UITheme.label("Peluquería · $25" if barber else "Tu personaje", 34, UITheme.TEXT, true))
+	if starting:
+		var n := HBoxContainer.new()
+		n.add_theme_constant_override("separation", 10)
+		v.add_child(n)
+		for k: Array in [["name", "Nombre"], ["surname", "Apellido"]]:
+			var e := LineEdit.new()
+			e.placeholder_text = k[1]
+			e.max_length = 16
+			e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			e.custom_minimum_size.y = 54
+			e.text_changed.connect(func(t: String) -> void: who[k[0]] = t.strip_edges())
+			n.add_child(e)
+	var tabs := HBoxContainer.new()
+	tabs.name = "tabs"
+	tabs.add_theme_constant_override("separation", 6)
+	v.add_child(tabs)
+	var s := ScrollContainer.new()
+	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	s.scroll_deadzone = 12
+	v.add_child(s)
+	_opts = VBoxContainer.new()
+	_opts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_opts.add_theme_constant_override("separation", 6)
+	s.add_child(_opts)
+	var f := HBoxContainer.new()
+	f.add_theme_constant_override("separation", 12)
+	v.add_child(f)
+	f.add_child(UITheme.button("Volver", func() -> void: closed.emit(false)))
+	f.add_child(UITheme.button("Al azar", _random))
+	var ok := UITheme.button("Empezar a vivir" if starting else "Listo", func() -> void: closed.emit(true), true)
+	ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	f.add_child(ok)
+	_fill()
+
+
+func _stage() -> void:
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color(0.035, 0.04, 0.05)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.6, 0.68, 0.8)
+	e.ambient_light_energy = 0.45
+	e.tonemap_mode = Environment.TONE_MAPPER_ACES
+	var w := WorldEnvironment.new()
+	w.environment = e
+	_vp.add_child(w)
+	for l: Array in [[Vector3(1.6, 2.6, -2.2), Color(1, 0.93, 0.84), 5.0], [Vector3(-2.0, 1.8, -1.0), Color(0.55, 0.75, 1), 2.4], [Vector3(-0.8, 2.4, 2.2), Color(1, 0.35, 0.2), 6.0], [Vector3(1.4, 1.2, 2.0), Color(0.2, 0.7, 1), 3.0]]:
+		var o := OmniLight3D.new()
+		o.omni_range = 7.0
+		o.light_color = l[1]
+		o.light_energy = l[2]
+		_vp.add_child(o)
+		o.position = l[0]
+	var fl := MeshInstance3D.new()
+	var cy := CylinderMesh.new()
+	cy.top_radius = 1.1
+	cy.bottom_radius = 1.2
+	cy.height = 0.1
+	fl.mesh = cy
+	fl.position.y = -0.05
+	var fm := StandardMaterial3D.new()
+	fm.albedo_color = Color(0.05, 0.055, 0.065)
+	fm.roughness = 0.35
+	fl.material_override = fm
+	_vp.add_child(fl)
+	_human = Human.create(look)
+	_vp.add_child(_human)
+	_human.rotation.y = 0.25
+	_human.play("idle")
+	_cam = Camera3D.new()
+	_cam.fov = 30.0
+	_vp.add_child(_cam)
+	_frame(true)
+
+
+func _frame(now := false) -> void:
+	var face := _tab in ["Rostro", "Pelo"]
+	var to := Vector3(0, 1.62, -1.35) if face else Vector3(0, 1.1, -4.4)
+	var at := Vector3(0, 1.62, 0) if face else Vector3(0, 0.92, 0)
+	var x := Transform3D(Basis.IDENTITY, to).looking_at(at)
+	if now:
+		_cam.transform = x
+	else:
+		create_tween().tween_property(_cam, "transform", x, 0.35).set_trans(Tween.TRANS_CUBIC)
+
+
+func _apply(redo := true) -> void:
+	_human.apply(look)
+	if redo:
+		_fill()
+
+
+func _random() -> void:
+	var r := RandomNumberGenerator.new()
+	r.randomize()
+	var n := Look.random_look(r)
+	if barber:
+		for k in ["hair", "hair_style", "beard"]:
+			look[k] = n[k]
+	else:
+		look = n
+	_apply()
+
+
+func _fill() -> void:
+	var tabs := find_child("tabs", true, false)
+	for c in tabs.get_children():
+		c.queue_free()
+	for t: String in (["Pelo"] if barber else ["Cuerpo", "Rostro", "Pelo", "Ropa"] + (["Modo"] if starting else [])):
+		tabs.add_child(Chip.make(t, t == _tab, func() -> void:
+			_tab = t
+			_frame()
+			_fill(), 0))
+	for c in _opts.get_children():
+		c.queue_free()
+	match _tab:
+		"Cuerpo":
+			_chips("Cuerpo", [["Masculino", "m"], ["Femenino", "f"]], "sex", func(v: String) -> void:
+				look.sex = v
+				look.outfit = Look.faces(v)[0]
+				look.beard = Look.default_look(v).beard)
+			_colors("Tono de piel", Look.SKINS, "skin")
+			_slide("Altura", "height", 0.92, 1.08)
+			_slide("Contextura", "build", 0.0, 1.0)
+		"Rostro":
+			var o := []
+			for i in Look.FACE_NAMES.size():
+				o.append([str(i + 1), i])
+			_chips("Tipo de rostro", o, "face")
+			_colors("Color de ojos", Look.EYES, "eyes")
+			_slide("Cejas", "brow", 0.0, 1.0)
+		"Pelo":
+			var o := []
+			for i in Look.HAIR_STYLES.size():
+				o.append([Look.HAIR_STYLES[i], i])
+			_chips("Peinado", o, "hair_style")
+			_colors("Color de pelo", Look.HAIRS, "hair")
+			if look.sex == "m":
+				_slide("Barba", "beard", 0.0, 1.0)
+		"Ropa":
+			var o := []
+			var f := Look.faces(look.sex)
+			for i in 7:
+				o.append(["Conjunto %d" % (i + 1), f[i]])
+			_chips("Ropa inicial", o, "outfit")
+			for k: Array in [["Parte de arriba", "top"], ["Pantalón", "bottom"], ["Calzado", "shoes"]]:
+				_tints(k[0], k[1])
+			var a := []
+			for k: Array in [["Gorra", "cap"], ["Gorro", "beanie"], ["Lentes", "glasses"], ["Mochila", "backpack"], ["Reloj", "watch"]]:
+				a.append(k)
+			_title("Accesorios")
+			var g := _flow()
+			for k: Array in a:
+				g.add_child(Chip.make(k[0], k[1] in look.acc, func() -> void:
+					if k[1] in look.acc:
+						look.acc.erase(k[1])
+					else:
+						look.acc.append(k[1])
+					_apply(), 0))
+		"Modo":
+			for k: Array in [["vida", "Modo vida", "Empezás en una pieza alquilada con $500: hambre, sueño, trabajo, cuentas y todo por ganar."], ["libre", "Modo libre", "Ciudad abierta: dinero de sobra, vehículos y propiedades a elección, clima y hora a gusto, necesidades apagadas."]]:
+				var b := UITheme.button(k[1], func() -> void:
+					mode = k[0]
+					_fill(), mode == k[0])
+				_opts.add_child(b)
+				var l := UITheme.label(k[2], 20, UITheme.MUTED)
+				l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				_opts.add_child(l)
+
+
+func _title(t: String) -> void: _opts.add_child(UITheme.label(t, 20, UITheme.MUTED))
+
+
+func _flow() -> HFlowContainer:
+	var f := HFlowContainer.new()
+	f.add_theme_constant_override("h_separation", 8)
+	f.add_theme_constant_override("v_separation", 8)
+	_opts.add_child(f)
+	return f
+
+
+func _chips(t: String, o: Array, k: String, f := Callable()) -> void:
+	_title(t)
+	var g := _flow()
+	for e: Array in o:
+		var b := Chip.make(e[0], look[k] == e[1] or (e[1] is int and look[k] is float and int(look[k]) == e[1]), func() -> void:
+			if f.is_valid():
+				f.call(e[1])
+			else:
+				look[k] = e[1]
+			_apply(), 0)
+		b.custom_minimum_size.x = 56
+		g.add_child(b)
+
+
+func _colors(t: String, list: Array, k: String) -> void:
+	_title(t)
+	var g := _flow()
+	for i in list.size():
+		var s := Swatch.new()
+		s.color = (list[i] as Color).linear_to_srgb()
+		s.custom_minimum_size = Vector2(56, 56)
+		s.selected = int(look[k]) == i
+		s.picked.connect(func(_x: Variant = null) -> void:
+			look[k] = i
+			_apply())
+		g.add_child(s)
+
+
+func _tints(t: String, k: String) -> void:
+	_title(t)
+	var g := _flow()
+	g.add_child(Chip.make("Original", String(look[k]) == "", func() -> void:
+		look[k] = ""
+		_apply(), 0))
+	for c: String in ["d9d6cf", "17181b", "8f1d12", "1f3f6e", "2c5a3e", "b08a3a", "6b4a30", "7a7d82"]:
+		var s := Swatch.new()
+		s.color = Color(c)
+		s.custom_minimum_size = Vector2(50, 50)
+		s.selected = String(look[k]) == c
+		s.picked.connect(func(_x: Variant = null) -> void:
+			look[k] = c
+			_apply())
+		g.add_child(s)
+
+
+func _slide(t: String, k: String, lo: float, hi: float) -> void:
+	_title(t)
+	var s := HSlider.new()
+	s.min_value = lo
+	s.max_value = hi
+	s.step = 0.01
+	s.value = float(look[k])
+	s.custom_minimum_size.y = 44
+	s.value_changed.connect(func(v: float) -> void:
+		look[k] = v
+		_apply(false))
+	_opts.add_child(s)

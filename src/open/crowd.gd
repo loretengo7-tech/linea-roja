@@ -1,0 +1,360 @@
+class_name Crowd
+extends Node3D
+## Peatones: un grupo reutilizable que recorre veredas, espera el semaforo, cruza, se sienta, charla y corre si llueve.
+
+const RING := 37.7            ## medio lado del recorrido alrededor de la manzana
+const FARAWAY := 95.0
+
+class Walk:
+	var h: Human
+	var block: Vector2i
+	var to: Vector2i
+	var side := 0              ## tramo de la vereda 0-3
+	var dir := 1
+	var pos := Vector3.ZERO
+	var goal := Vector3.ZERO
+	var speed := 1.3
+	var state := "walk"        ## walk wait cross sit talk phone flee down
+	var t := 0.0
+	var yaw := 0.0
+	var calm := 0.0
+	var used := false
+	var vel := 0.0
+
+var world: Node3D
+var streets: StreetGraph
+var folk: Array[Walk] = []
+var density := 1.0
+var enabled := true
+var _rng := RandomNumberGenerator.new()
+var _t := 0.0
+var _spots: Dictionary = {}
+
+
+func setup(w: Node3D) -> void:
+	world = w
+	streets = w.streets
+	_rng.seed = 991
+
+
+## Se llama durante la carga, una persona por cuadro.
+func grow() -> bool:
+	if folk.size() >= int([7, 12, 18, 24][GraphicsSettings.level]):
+		return false
+	var k := Walk.new()
+	k.h = Human.create(Look.random_look(_rng), true)
+	add_child(k.h)
+	k.h.visible = false
+	k.h.process_mode = Node.PROCESS_MODE_DISABLED
+	k.h.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	folk.append(k)
+	return true
+
+
+func wanted() -> int:
+	if not enabled or world.insides.is_flat():
+		return 0
+	var h := Life.hour()
+	var k := 0.2 if h < 5.5 else 0.7 if h < 8.0 else 1.0 if h < 21.5 else 0.65
+	if h > 21.0 and CityPlan.district_at(world.focus()) == "Distrito Neón":
+		k = 1.0
+	if world.sky.state.get("rain", 0.0) > 0.3:
+		k *= 0.45
+	k *= {"Zona Industrial": 0.4, "Altos del Lago": 0.35, "Sierras del Norte": 0.0, "Aeropuerto": 0.3}.get(CityPlan.district_at(world.focus()), 1.0)
+	return int(folk.size() * k * density)
+
+
+static func corner(b: Vector2i, k: int) -> Vector3:
+	return CityPlan.center(b) + Vector3([-RING, RING, RING, -RING][k % 4], CityBuilder.WALK_Y, [-RING, -RING, RING, RING][k % 4])
+
+
+func _place(k: Walk, p: Vector3, far_only: bool) -> bool:
+	for tries in 8:
+		var a := _rng.randf() * TAU
+		var r := _rng.randf_range(42.0 if far_only else 8.0, 82.0)
+		var q := p + Vector3(cos(a), 0, sin(a)) * r
+		if not CityPlan.in_city(q) or q.z > 402.0:
+			continue
+		var b := CityPlan.block_at(q)
+		if not CityPlan.blocks.has(b) or CityPlan.blocks[b].kind in ["airport"]:
+			continue
+		k.block = b
+		k.side = _rng.randi() % 4
+		k.dir = 1 if _rng.randf() < 0.5 else -1
+		var u := _rng.randf()
+		k.pos = corner(b, k.side).lerp(corner(b, k.side + 1), u)
+		if k.pos.distance_to(p) < (38.0 if far_only else 5.0) or k.pos.distance_to(p) > 90.0:
+			continue
+		var cam := get_viewport().get_camera_3d()
+		if far_only and cam and cam.is_position_in_frustum(k.pos + Vector3.UP) and k.pos.distance_to(p) < 60.0:
+			continue
+		k.goal = corner(b, k.side + (1 if k.dir > 0 else 0))
+		k.state = "walk"
+		k.speed = _rng.randf_range(0.95, 1.6)
+		k.used = true
+		k.h.visible = true
+		k.h.process_mode = Node.PROCESS_MODE_INHERIT
+		k.h.scale = Vector3.ONE
+		if _rng.randf() < 0.22:
+			_settle(k)
+		return true
+	return false
+
+
+## Banco, charla o parada cercanos.
+func _settle(k: Walk) -> void:
+	for s: Array in world.sectors.spots:
+		if s[1].distance_to(k.pos) < 30.0 and not _spots.has(s[1]):
+			_spots[s[1]] = k
+			k.pos = s[1] + (Vector3.UP * 0.0)
+			k.yaw = s[2] + PI if s[0] == "sit" else s[2]
+			k.state = s[0] if s[0] == "sit" else "talk"
+			if s[0] == "sit":
+				k.pos += Vector3(sin(s[2]), 0, cos(s[2])) * 0.05 + Vector3(0, 0.02, 0)
+			k.t = _rng.randf_range(15, 50)
+			return
+	k.state = "phone"
+	k.t = _rng.randf_range(8, 22)
+	k.yaw = _rng.randf() * TAU
+
+
+func _release(k: Walk) -> void:
+	for s: Vector3 in _spots.keys():
+		if _spots[s] == k:
+			_spots.erase(s)
+
+
+func _hide(k: Walk) -> void:
+	_release(k)
+	k.used = false
+	k.h.visible = false
+	k.h.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+## Reparte a todos de una vez, tambien cerca: al empezar o despues de un traslado.
+func prime(p: Vector3) -> void:
+	var n := wanted()
+	for k in folk:
+		if k.used:
+			_hide(k)
+	for i in mini(n, folk.size()):
+		_place(folk[i], p, false)
+
+
+func _process(dt: float) -> void:
+	if world == null or not world.ready_ok:
+		return
+	var p: Vector3 = world.focus()
+	_t -= dt
+	if _t <= 0.0:
+		_t = 0.3
+		var n := 0
+		for k in folk:
+			if k.used:
+				if k.pos.distance_to(p) > FARAWAY or n >= wanted():
+					if k.pos.distance_to(p) > 40.0 or world.insides.is_flat():
+						_hide(k)
+				else:
+					n += 1
+		if n < wanted():
+			for k in folk:
+				if not k.used:
+					_place(k, p, world.ready_t > 2.0)
+					break
+	var rain: float = world.sky.state.get("rain", 0.0)
+	var v: Vehicle = world.fleet.driving
+	for k in folk:
+		if k.used:
+			_step(k, dt, p, rain, v)
+
+
+func _step(k: Walk, dt: float, p: Vector3, rain: float, v: Vehicle) -> void:
+	k.calm = maxf(0.0, k.calm - dt)
+	if v and k.state != "down":
+		var d := k.pos - v.global_position
+		d.y = 0
+		var sp := v.linear_velocity.length()
+		if d.length() < 2.0 + v.config.size.z * 0.35 and sp > 2.2:
+			var l := v.global_transform.affine_inverse() * k.pos
+			if absf(l.x) < v.config.size.x * 0.5 + 0.35 and absf(l.z) < v.config.size.z * 0.5 + 0.4:
+				_knock(k, v, sp)
+				return
+		elif sp > 6.0 and d.length() < sp * 1.0 and v.linear_velocity.normalized().dot(d.normalized()) > 0.93 and _on_road(k.pos):
+			_flee(k, k.pos - v.global_position)
+	match k.state:
+		"down":
+			k.t -= dt
+			k.pos += Vector3(sin(k.yaw), 0, cos(k.yaw)) * k.vel * dt
+			k.vel = move_toward(k.vel, 0.0, dt * 9.0)
+			if k.t < 0.0:
+				k.state = "walk"
+				k.goal = corner(k.block, k.side + (1 if k.dir > 0 else 0))
+		"sit":
+			k.h.play("sit")
+			_wait(k, dt, rain)
+		"talk":
+			k.h.play("talk" if int(k.t) % 14 > 6 else "listen")
+			_wait(k, dt, rain)
+		"phone":
+			k.h.play("phone")
+			_wait(k, dt, rain)
+		"wait":
+			k.h.play("idle")
+			k.t -= dt
+			if _may_cross(k):
+				k.state = "cross"
+				k.goal = _landing(k)
+			elif k.t < -25.0:
+				_turn_corner(k)
+		"walk", "cross", "flee":
+			var to := k.goal - k.pos
+			to.y = 0
+			var sp := k.speed * (2.1 if k.state == "flee" or rain > 0.45 else 1.25 if k.state == "cross" else 1.0)
+			# No atraviesa al jugador
+			var dp := k.pos - p
+			dp.y = 0
+			var push := Vector3.ZERO
+			if dp.length() < 0.9 and dp.length() > 0.01 and world.fleet.driving == null:
+				push = dp.normalized() * (0.9 - dp.length()) * 2.5
+			if to.length() < 0.35:
+				if k.state == "cross":
+					k.block = k.to
+					_enter_block(k)
+				elif k.state == "flee":
+					k.state = "walk"
+					k.goal = corner(k.block, k.side + (1 if k.dir > 0 else 0))
+				else:
+					_at_corner(k)
+				return
+			var d := to.normalized()
+			k.yaw = lerp_angle(k.yaw, atan2(-d.x, -d.z), 1.0 - exp(-dt * 7.0))
+			k.pos += (d * sp + push) * dt
+			k.pos.y = lerpf(k.pos.y, 0.0 if _on_road(k.pos) else CityBuilder.WALK_Y, 1.0 - exp(-dt * 12.0))
+			k.h.locomote(sp)
+			if k.state == "walk" and _rng.randf() < dt * 0.004:
+				_settle(k)
+	k.h.position = k.pos
+	k.h.rotation.y = k.yaw
+
+
+func _on_road(p: Vector3) -> bool:
+	var x := absf(fposmod(p.x - CityPlan.X0 + 50.0, 100.0) - 50.0)
+	var z := absf(fposmod(p.z - CityPlan.Z0 + 50.0, 100.0) - 50.0)
+	return x < 9.0 or z < 9.0
+
+
+func _wait(k: Walk, dt: float, rain: float) -> void:
+	k.t -= dt
+	if k.t < 0.0 or rain > 0.5:
+		_release(k)
+		k.state = "walk"
+		k.pos.y = CityBuilder.WALK_Y
+		# Vuelve a la vereda mas cercana
+		var best := 0
+		var bd := INF
+		for i in 4:
+			var q := Geometry3D.get_closest_point_to_segment(k.pos, corner(k.block, i), corner(k.block, i + 1))
+			if q.distance_to(k.pos) < bd:
+				bd = q.distance_to(k.pos)
+				best = i
+		k.side = best
+		k.goal = corner(k.block, best + (1 if k.dir > 0 else 0))
+
+
+## Esquina: dobla o cruza.
+func _at_corner(k: Walk) -> void:
+	var c := (k.side + (1 if k.dir > 0 else 0)) % 4
+	if _rng.randf() < 0.55:
+		var out: Vector2i = [[Vector2i(-1, 0), Vector2i(0, -1)], [Vector2i(1, 0), Vector2i(0, -1)], [Vector2i(1, 0), Vector2i(0, 1)], [Vector2i(-1, 0), Vector2i(0, 1)]][c][_rng.randi() % 2]
+		var nb := k.block + out
+		if CityPlan.blocks.has(nb) and CityPlan.blocks[nb].kind != "airport" and CityPlan.blocks[k.block].kind != "airport" and not (CityPlan.blocks[nb].kind == "park" and CityPlan.blocks[k.block].kind == "park"):
+			k.to = nb
+			k.state = "wait"
+			k.t = 0.0
+			return
+	_turn_corner(k)
+
+
+func _turn_corner(k: Walk) -> void:
+	k.state = "walk"
+	k.side = posmod(k.side + k.dir, 4)
+	k.goal = corner(k.block, k.side + (1 if k.dir > 0 else 0))
+
+
+func _corner_of(k: Walk) -> int: return (k.side + (1 if k.dir > 0 else 0)) % 4
+
+
+func _landing(k: Walk) -> Vector3:
+	var d := k.to - k.block
+	var c := _corner_of(k)
+	var other: int = [1, 0, 3, 2][c] if d.x != 0 else [3, 2, 1, 0][c]
+	return corner(k.to, other)
+
+
+func _enter_block(k: Walk) -> void:
+	var best := 0
+	var bd := INF
+	for i in 4:
+		if corner(k.block, i).distance_to(k.pos) < bd:
+			bd = corner(k.block, i).distance_to(k.pos)
+			best = i
+	k.dir = 1 if _rng.randf() < 0.5 else -1
+	k.side = best if k.dir > 0 else posmod(best - 1, 4)
+	k.state = "walk"
+	k.goal = corner(k.block, k.side + (1 if k.dir > 0 else 0))
+
+
+func _may_cross(k: Walk) -> bool:
+	var d := k.to - k.block
+	var c := _corner_of(k)
+	var n: Vector2i = k.block + [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)][c]
+	if not StreetGraph.has_light(n):
+		return k.t < -1.0
+	var ax := 0 if d.x != 0 else 1
+	return StreetGraph.light(n, ax, world.traffic.clock) == 2 and StreetGraph.light(n, ax, world.traffic.clock + 4.0) == 2
+
+
+func _flee(k: Walk, away: Vector3) -> void:
+	if k.state in ["flee", "down"]:
+		return
+	_release(k)
+	k.state = "flee"
+	var side := Vector3(-away.z, 0, away.x).normalized()
+	k.goal = k.pos + (side if _rng.randf() < 0.5 else -side) * 6.0
+	if k.calm <= 0.0:
+		k.calm = 6.0
+		AudioManager.at(self, "gasp", k.pos, -4.0, 1.0 if k.h.look.sex == "f" else 0.8)
+
+
+func scare(p: Vector3, r: float) -> void:
+	for k in folk:
+		if k.used and k.pos.distance_to(p) < r and k.state in ["walk", "cross"] and _on_road(k.pos):
+			_flee(k, k.pos - p)
+
+
+func _knock(k: Walk, v: Vehicle, sp: float) -> void:
+	_release(k)
+	k.state = "down"
+	k.t = 5.0
+	k.vel = minf(sp * 0.7, 9.0)
+	var d := v.linear_velocity.normalized()
+	k.yaw = atan2(d.x, d.z)
+	k.h.play("down", 1.0, 0.15)
+	AudioManager.at(self, "crash_0", k.pos, -6.0)
+	world.on_pedestrian_hit(sp)
+
+
+## Persona con la que se puede hablar.
+func near(p: Vector3, r := 1.9) -> Walk:
+	var best: Walk = null
+	for k in folk:
+		if k.used and k.state in ["walk", "wait", "sit", "talk", "phone"] and k.pos.distance_to(p) < r:
+			r = k.pos.distance_to(p)
+			best = k
+	return best
+
+
+func obstacles(out: Array, p: Vector3) -> void:
+	for k in folk:
+		if k.used and k.state in ["cross", "flee", "down"] and k.pos.distance_to(p) < 80.0:
+			out.append([k.pos, 0.7, 0.4])

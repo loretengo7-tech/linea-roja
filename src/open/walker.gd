@@ -1,0 +1,266 @@
+class_name Walker
+extends CharacterBody3D
+## Jugador a pie: caminar, correr, esprintar, saltar, agacharse, nadar, sentarse, acostarse, caidas y escalones.
+## Entradas: `move` (x derecha, y adelante, -1..1) relativo a `view_yaw`. No conoce la interfaz.
+
+signal landed(speed: float)
+signal stepped(surface: String)
+
+enum Mode { FOOT, SWIM, POSE, HIDDEN }
+const WALK := 1.55
+const RUN := 3.3
+const SPRINT := 5.9
+const STEP_H := 0.36
+const FALL_SAFE := 7.5
+
+var mode := Mode.FOOT
+var human: Human
+var move := Vector2.ZERO
+var sprint := false
+var crouched := false
+var want_jump := false
+var view_yaw := 0.0
+var first_person := false:
+	set(v):
+		first_person = v
+		if human:
+			human.visible = not v and mode != Mode.HIDDEN
+var locked := false              ## la interfaz o una animacion retienen al jugador
+var loaded := false              ## lleva un paquete
+var speed := 0.0
+var water := -1000.0             ## altura de la superficie del agua en el lugar
+var ground: Object
+var surface := "asphalt"
+var facing := 0.0
+var _shape: CollisionShape3D
+var _caps: CapsuleShape3D
+var _air := 0.0
+var _fall := 0.0
+var _stride := 0.0
+var _act_t := 0.0
+var _act_done := Callable()
+var _visual_y := 0.0
+
+
+func _ready() -> void:
+	collision_layer = 4
+	collision_mask = 1 | 2
+	floor_max_angle = deg_to_rad(50)
+	floor_snap_length = 0.35
+	platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_DO_NOTHING
+	_shape = CollisionShape3D.new()
+	_caps = CapsuleShape3D.new()
+	_caps.radius = 0.27
+	_caps.height = 1.72
+	_shape.shape = _caps
+	_shape.position.y = 0.86
+	add_child(_shape)
+	set_look(Life.s.look if Life.active else Look.default_look())
+
+
+func set_look(l: Dictionary) -> void:
+	if human == null:
+		human = Human.create(l)
+		add_child(human)
+	else:
+		human.apply(l)
+	human.set_shadow(true)
+
+
+func place(p: Vector3, yaw := 0.0) -> void:
+	global_position = p
+	facing = yaw
+	velocity = Vector3.ZERO
+	_fall = 0.0
+	_visual_y = 0.0
+	if human:
+		human.rotation.y = yaw
+		human.position.y = 0.0
+	reset_physics_interpolation()
+
+
+func eye() -> Vector3: return global_position + Vector3.UP * (1.62 if not crouched else 1.05)
+
+
+func hide_away(on: bool) -> void:
+	mode = Mode.HIDDEN if on else Mode.FOOT
+	human.visible = not on and not first_person
+	_shape.set_deferred("disabled", on)
+	velocity = Vector3.ZERO
+	if not on:
+		human.play("idle")
+
+
+## Pose fija en un lugar (sentado, acostado, en la moto).
+func pose(anim: String, p: Vector3, yaw: float) -> void:
+	mode = Mode.POSE
+	_shape.set_deferred("disabled", true)
+	place(p, yaw)
+	human.play(anim)
+
+
+func stand(p := Vector3.INF) -> void:
+	if mode == Mode.POSE:
+		mode = Mode.FOOT
+		_shape.set_deferred("disabled", false)
+		if p.is_finite():
+			place(p, facing)
+		human.play("idle")
+
+
+## Reproduce una accion y avisa al terminar. Caminar no la interrumpe.
+func act(anim: String, seconds: float, done := Callable(), item: Mesh = null) -> void:
+	human.drop_mesh()
+	if item:
+		human.hold_mesh(item, Transform3D(Basis.IDENTITY, Vector3(0.06, 0, 0)))
+	human.play(anim)
+	_act_t = seconds
+	_act_done = done
+
+
+func busy() -> bool: return _act_t > 0.0
+
+
+func finish_act() -> void:
+	_act_t = 0.0
+	if not loaded:
+		human.drop_mesh()
+	var d := _act_done
+	_act_done = Callable()
+	if d.is_valid():
+		d.call()
+
+
+func _process(dt: float) -> void:
+	if _act_t > 0.0:
+		_act_t -= dt
+		if _act_t <= 0.0:
+			finish_act()
+
+
+func _physics_process(dt: float) -> void:
+	if mode == Mode.HIDDEN or mode == Mode.POSE:
+		Life.needs.effort = 0.0
+		return
+	var m := move.limit_length(1.0) if not locked and _act_t <= 0.0 else Vector2.ZERO
+	var dir := Vector3(m.x, 0, -m.y).rotated(Vector3.UP, view_yaw)
+	var depth := water - global_position.y
+	if depth > 1.25 and mode == Mode.FOOT:
+		mode = Mode.SWIM
+		_fall = 0.0
+		AudioManager.at(self, "splash", global_position, -2.0)
+		Life.deed.emit("swim", {})
+	elif depth < 1.05 and mode == Mode.SWIM:
+		mode = Mode.FOOT
+	if mode == Mode.SWIM:
+		_swim(dt, dir, m)
+		return
+	var vig := Life.needs.vigor() * (1.0 + Life.skill("fitness") * 0.012) if Life.active else 1.0
+	var run := sprint and m.length() > 0.5 and not crouched and not loaded and _stamina() > 2.0
+	var top := (1.1 if crouched else WALK if loaded else SPRINT if run else lerpf(WALK, RUN, smoothstep(0.62, 0.95, m.length()))) * vig
+	var want := dir.normalized() * top * clampf(m.length() * 1.3, 0.0, 1.0) if m.length() > 0.08 else Vector3.ZERO
+	var flat := Vector3(velocity.x, 0, velocity.z)
+	flat = flat.move_toward(want, dt * (14.0 if is_on_floor() else 3.5))
+	velocity.x = flat.x
+	velocity.z = flat.z
+	if is_on_floor():
+		if _air > 0.12:
+			_land()
+		_air = 0.0
+		velocity.y = -0.4
+		if want_jump and not locked and _act_t <= 0.0 and not crouched and not loaded:
+			velocity.y = 4.6 * lerpf(0.9, 1.0, vig)
+			_air = 0.2
+			human.play("jump")
+			Life.needs.add("stamina", -5.0)
+	else:
+		_air += dt
+		velocity.y -= 12.5 * dt
+		_fall = maxf(_fall, -velocity.y)
+	want_jump = false
+	var hot := 0.0
+	if run and flat.length() > 3.6:
+		hot = 1.0
+		if Life.active and not Life.free_mode():
+			Life.needs.add("stamina", -7.0 * dt / (1.0 + Life.skill("fitness") * 0.1))
+	elif Life.active:
+		hot = 0.4 if flat.length() > 2.2 else 0.0
+		Life.needs.add("stamina", 9.0 * dt * vig)
+	Life.needs.effort = hot
+	if is_on_floor() and flat.length() > 0.2:
+		_climb(flat * dt)
+	move_and_slide()
+	flat = Vector3(velocity.x, 0, velocity.z)
+	speed = flat.length()
+	if ground:
+		surface = ground.surface_at(global_position)
+	_turn(dt, flat)
+	if _act_t <= 0.0 and _air < 0.18:
+		human.locomote(speed, crouched, loaded)
+	_visual_y = lerpf(_visual_y, 0.0, 1.0 - exp(-dt * 14.0))
+	human.position.y = _visual_y
+	_stride += speed * dt
+	if is_on_floor() and _stride > (0.74 if speed < 2.2 else 1.25):
+		_stride = 0.0
+		stepped.emit(surface)
+
+
+func _stamina() -> float: return Life.needs.v("stamina") if Life.active else 100.0
+
+
+func _turn(dt: float, flat: Vector3) -> void:
+	if first_person:
+		facing = view_yaw
+	elif flat.length() > 0.3 and move.length() > 0.08:
+		facing = lerp_angle(facing, atan2(-flat.x, -flat.z), 1.0 - exp(-dt * 11.0))
+	human.rotation.y = facing
+
+
+## Escalones y cordones: prueba el mismo avance un poco mas arriba y apoya el pie.
+func _climb(motion: Vector3) -> void:
+	var probe := motion.normalized() * maxf(motion.length(), 0.09)
+	if not test_move(global_transform, probe):
+		return
+	var up := global_transform.translated(Vector3.UP * STEP_H)
+	if test_move(global_transform, Vector3.UP * STEP_H) or test_move(up, probe):
+		return
+	var k := KinematicCollision3D.new()
+	if test_move(up.translated(probe), Vector3.DOWN * STEP_H, k):
+		var rise := STEP_H + k.get_travel().y
+		if rise > 0.02 and k.get_normal().y > 0.6:
+			global_position.y += rise + 0.004
+			_visual_y -= rise
+
+
+func _land() -> void:
+	landed.emit(_fall)
+	AudioManager.at(self, "land", global_position, -10.0 + minf(_fall, 8.0))
+	if _fall > FALL_SAFE and depth_here() < 0.5:
+		var d := (_fall - FALL_SAFE) * 9.0
+		Life.needs.hurt(d, "Te caíste desde muy alto.")
+		Haptics.pulse(80, 0.9)
+	_fall = 0.0
+
+
+func depth_here() -> float: return water - global_position.y
+
+
+func _swim(dt: float, dir: Vector3, m: Vector2) -> void:
+	var fast := sprint and _stamina() > 2.0
+	var v := dir * (2.1 if fast else 1.35)
+	var flat := Vector3(velocity.x, 0, velocity.z).lerp(v, 1.0 - exp(-dt * 3.0))
+	var goal := water - 1.42
+	velocity = Vector3(flat.x, clampf((goal - global_position.y) * 3.0, -2.0, 1.6), flat.z)
+	move_and_slide()
+	speed = flat.length()
+	_turn(dt, flat)
+	var moving := m.length() > 0.1
+	human.position.y = lerpf(human.position.y, 1.32 if moving else 0.0, 1.0 - exp(-dt * 5.0))
+	human.play("swim" if moving else "tread", 1.35 if fast else 1.0)
+	Life.needs.effort = 1.0 if moving else 0.4
+	if Life.active and not Life.free_mode():
+		Life.needs.add("stamina", (-4.0 if fast else 0.5) * dt)
+		Life.needs.add("hygiene", 0.6 * dt)
+	want_jump = false
+	_air = 0.0
+	_fall = 0.0

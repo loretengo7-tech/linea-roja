@@ -15,15 +15,19 @@ var _road_ssr: Shader = preload("res://shaders/road_ssr.gdshader")
 var _road_mat: ShaderMaterial
 var _night := false
 var _t := 0.0
+var _city: CitySectors
 
 
 func setup(id: String, night: bool) -> void:
 	_night = night
 	data = TrackRegistry.data(id)
-	scene = (load(TrackRegistry.scene_path(id)) as PackedScene).instantiate()
-	add_child(scene)
-	_road_mat = load("res://assets/materials/road_%s.tres" % id)
-	if night:
+	if TrackRegistry.info(id).get("city", false):
+		_build_city()
+	else:
+		scene = (load(TrackRegistry.scene_path(id)) as PackedScene).instantiate()
+		add_child(scene)
+		_road_mat = load("res://assets/materials/road_%s.tres" % id)
+	if night and scene:
 		_lamp_pos.append_array(scene.get_meta("lamps", PackedVector3Array()))
 	for i in range(0, data.count, 5):   # Los tuneles iluminan los autos a toda hora
 		if data.kind[i] == 1:
@@ -32,8 +36,47 @@ func setup(id: String, night: bool) -> void:
 	GraphicsSettings.profile_changed.connect(apply_quality)
 
 
+## Carrera callejera: la misma ciudad del mundo abierto, con las bocacalles cerradas.
+func _build_city() -> void:
+	CityPlan.ensure()
+	var b := CityBuilder.new()
+	add_child(b)
+	b.build()
+	_city = CitySectors.new()
+	add_child(_city)
+	_city.build()
+	for e: Array in _city.parked:
+		var i := TrafficKit.info(e[0])
+		_city.field.add("p_" + e[0], TrafficKit.mesh(e[0]), e[1], 1, e[2])
+		_city._solid(Vector3(i.W, float(i.H) * 0.9, i.L), e[1].origin, (e[1] as Transform3D).basis.get_euler().y)
+	_city.build_now(data.pos[0])
+	var body := StaticBody3D.new()
+	add_child(body)
+	var xf: Array = []
+	for i in range(0, data.count, 2):
+		for s in [-1.0, 1.0]:
+			var p: Vector3 = data.pos[i] + data.right[i] * float(s) * 8.7
+			var n := Vector2(roundf(p.x / 100.0), roundf(p.z / 100.0)) * 100.0
+			if absf(p.x - n.x) > 11.0 or absf(p.z - n.y) > 11.0:
+				continue
+			var f := data.forward(i)
+			f.y = 0.0
+			xf.append(Transform3D(Basis.looking_at(f.normalized()), Vector3(p.x, 0.0, p.z)))
+			Models.box_shape(body, Vector3(0.5, 1.6, TrackData.STEP * 2.0 + 0.2), xf[-1] * Transform3D(Basis.IDENTITY, Vector3(0, 0.8, 0)))
+	var w := MeshBuffer.new()
+	w.box(Transform3D(Basis.IDENTITY, Vector3(0, 0.45, 0)), Vector3(0.36, 0.9, TrackData.STEP * 2.0), Color(0.75, 0.74, 0.72))
+	var l := MeshBuffer.new()
+	for k in 2:
+		l.box(Transform3D(Basis.IDENTITY, Vector3(0, 0.62 + k * 0.16, 0)), Vector3(0.38, 0.07, TrackData.STEP * 2.0), Color(1.0, 0.14, 0.05) if k else Color(0.9, 0.9, 0.95))
+	if not xf.is_empty():
+		add_child(Models.multi(Models.mesh_from({WorldMaterials.get_role("matte"): w, WorldMaterials.get_role("emit"): l}), xf))
+
+
 func apply_quality() -> void:
 	var p := GraphicsSettings.profile
+	if _city:
+		_quality_city(p)
+		return
 	# En seco no hay reflejos que trazar: la version base queda en la pasada opaca y cuesta mucho menos
 	var ssr: bool = p.ssr > 0 and Game.race_config.weather in ["rain", "fog"]
 	_road_mat.shader = _road_ssr if ssr else _road_base
@@ -74,6 +117,13 @@ func apply_quality() -> void:
 		_live.visible = p.live_probe
 
 
+func _quality_city(p: Dictionary) -> void:
+	if p.probes and _probes.is_empty():
+		_make_probes()
+	for pr in _probes:
+		pr.visible = p.probes
+
+
 ## Sondas estaticas a lo largo de la pista. Se renderizan una sola vez, detras del telon de carga.
 func _make_probes() -> void:
 	var spots: Array[int] = []
@@ -107,6 +157,8 @@ func _make_probes() -> void:
 
 ## Lleva las pocas luces reales a las luminarias mas cercanas al auto seguido.
 func follow(p: Vector3, dt: float) -> void:
+	if _city:
+		_city.update(p)
 	if _live and _live.visible:
 		_live.global_position = p + Vector3.UP * 1.6
 	_t -= dt

@@ -1,0 +1,318 @@
+class_name Insides
+extends Node3D
+## Interiores vivos: arma y desarma locales cercanos, casas y departamentos, con su gente, horarios, luces y llaves.
+
+const SHOP_IN := 27.0
+const SHOP_OUT := 40.0
+const HOUSE_IN := 46.0
+
+signal built(it: Interior)
+
+var world: Node3D
+var live: Dictionary = {}            ## id -> Interior (locales y departamentos)
+var houses: Dictionary = {}          ## id -> Interior (casas: la cascara existe siempre)
+var people: Dictionary = {}          ## id -> [Human]
+var visiting := ""                   ## propiedad en visita guiada
+var at := ""                         ## interior donde esta el jugador ("" = calle)
+var _t := 0.0
+var _busy := false
+var _npc_nodes: Dictionary = {}      ## personaje -> Human
+
+
+func setup(w: Node3D) -> void:
+	world = w
+	for id: String in CityPlan.properties:
+		var p: Dictionary = CityPlan.properties[id]
+		if p.kind != "house":
+			continue
+		var it := Interior.new()
+		it.name = id
+		add_child(it)
+		it.setup(id, InteriorPlans.home(p.template), xf_of(p), Life.estate.rec(id).get("colors", {}))
+		houses[id] = it
+		it.visible = false
+
+
+static func xf_of(p: Dictionary) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, p.yaw), p.origin + Vector3(0, 0.17 if p.kind == "house" and p.building < 0 and p.has("lot") else 0.0, 0))
+
+
+func get_live(id: String) -> Interior: return live.get(id, houses.get(id))
+func current() -> Interior: return get_live(at) if at != "" else null
+func is_flat() -> bool: return CityPlan.properties.has(at) and CityPlan.properties[at].kind == "flat"
+
+
+func update(p: Vector3, dt: float) -> void:
+	for k: String in live:
+		live[k].animate(p, dt)
+	for k: String in houses:
+		if houses[k].is_live():
+			houses[k].animate(p, dt)
+	_t -= dt
+	if _t > 0.0:
+		return
+	_t = 0.2
+	_locate(p)
+	if is_flat() or _busy:
+		return
+	for v: Dictionary in CityPlan.venues.values():
+		var d := p.distance_to(v.out)
+		var has := live.has(v.id)
+		var big: float = maxf(v.w, v.d) * 0.4
+		if not has and d < SHOP_IN + big:
+			_shop(v)
+			return          # uno por vuelta: reparte el costo
+		elif has and d > SHOP_OUT + big and v.id != at:
+			_drop(v.id)
+	for id: String in houses:
+		var h: Interior = houses[id]
+		var pr: Dictionary = CityPlan.properties[id]
+		var d := p.distance_to(pr.origin)
+		h.visible = d < 420.0
+		if not h.is_live() and d < HOUSE_IN:
+			furnish_home(id)
+			return
+		elif h.is_live() and d > HOUSE_IN + 14.0:
+			h.clear_furniture()
+	_locks()
+
+
+func _locks() -> void:
+	for id: String in live:
+		if CityPlan.venues.has(id):
+			live[id].set_locked(not CityPlan.is_open(CityPlan.venues[id].type, Life.hour()) and at != id)
+	for id: String in houses:
+		houses[id].set_locked(not (Life.estate.has_key(id) or visiting == id) and at != id)
+
+
+func _locate(p: Vector3) -> void:
+	var now := ""
+	for k: String in live:
+		if live[k].contains(p):
+			now = k
+	if now == "":
+		for k: String in houses:
+			if p.distance_squared_to(CityPlan.properties[k].origin) < 1600.0 and houses[k].contains(p):
+				now = k
+	if now != at:
+		var was := at
+		at = now
+		world.on_place(was, now)
+
+
+func _shop(v: Dictionary) -> void:
+	var it := Interior.new()
+	it.name = v.id
+	add_child(it)
+	it.setup(v.id, InteriorPlans.shop(v), Transform3D(Basis(Vector3.UP, v.yaw), v.front + Vector3(0, 0.15, 0)))
+	it.furnish(Interior.to_records(it.plan.base))
+	live[v.id] = it
+	world.city.set_front(v.id, false)
+	var open := CityPlan.is_open(v.type, Life.hour())
+	it.set_lights(open or v.type == "lobby")
+	people[v.id] = []
+	built.emit(it)
+	if open:
+		_populate(v, it)
+
+
+func _populate(v: Dictionary, it: Interior) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([v.id, Life.day()])
+	var named := _named_at(v.id)
+	var i := 0
+	var list: Array = it.plan.staff + it.plan.guests
+	for e: Array in list:
+		if not is_instance_valid(it):
+			return
+		var staff_: bool = i < it.plan.staff.size()
+		i += 1
+		if not staff_ and rng.randf() < 0.25:
+			continue
+		var h: Human
+		var npc := ""
+		if staff_ and not named.is_empty():
+			npc = named.pop_front()
+			h = Human.create(npc_look(npc, e[3] if v.type in ["vet", "gym", "workshop"] else ""), true)
+			_npc_nodes[npc] = h
+			h.set_meta("npc", npc)
+		else:
+			h = Human.create(Look.random_look(rng, e[3] if staff_ else ""), true)
+		it.add_child(h)
+		h.position = Vector3(e[0], 0.0, e[1])
+		h.rotation_degrees.y = float(e[2]) + 180.0
+		h.play(e[4] if staff_ else e[3])
+		h.anim.seek(rng.randf() * 3.0)
+		people[v.id].append(h)
+		if npc == "" and not staff_:
+			h.set_meta("chat", true)
+		if npc != "" or not staff_:
+			it.things.append({"local": h.position + Vector3.UP, "pos": h.global_position + Vector3.UP, "text": "Hablar con " + (Life.data.npcs[npc].name if npc != "" else "la persona"), "act": "talk", "data": {"npc": npc, "node": h}, "r": 1.7, "f": true})
+		await get_tree().process_frame
+
+
+func _named_at(venue: String) -> Array:
+	var o := []
+	for id: String in Life.data.npcs:
+		var pl := Life.social.place(id)
+		if pl.get("venue", "") == venue and not pl.out:
+			o.append(id)
+	return o
+
+
+static func npc_look(id: String, outfit := "") -> Dictionary:
+	var n: Dictionary = Life.data.npcs[id]
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(id)
+	var l := Look.random_look(r, outfit if outfit != "" and outfit.contains("Female") == (n.sex == "f") else "")
+	if l.sex != n.sex:
+		l.sex = n.sex
+		l.outfit = Look.faces(n.sex)[r.randi() % 7]
+	l.face = int(n.face)
+	l.skin = int(n.skin)
+	return l
+
+
+func npc_node(id: String) -> Human:
+	var h: Variant = _npc_nodes.get(id)
+	return h if is_instance_valid(h) else null
+
+
+func _drop(id: String) -> void:
+	live[id].queue_free()
+	live.erase(id)
+	people.erase(id)
+	if CityPlan.venues.has(id):
+		world.city.set_front(id, true)
+
+
+## Al abrir o cerrar un local cambia la gente y la luz.
+func on_hour() -> void:
+	for id: String in live.keys():
+		if CityPlan.venues.has(id):
+			var v: Dictionary = CityPlan.venues[id]
+			var open := CityPlan.is_open(v.type, Life.hour())
+			live[id].set_lights(open or v.type == "lobby" or at == id)
+			if open and people[id].is_empty():
+				_populate(v, live[id])
+			elif not open and not people[id].is_empty() and at != id:
+				for h: Human in people[id]:
+					h.queue_free()
+				people[id] = []
+				live[id].things = live[id].things.filter(func(t: Dictionary) -> bool: return t.act != "talk")
+	refresh_smart()
+
+
+# ---------------------------------------------------------------- viviendas
+
+## Muebles guardados; en visita se muestra amoblada por completo.
+func home_records(id: String) -> Array:
+	var plan := InteriorPlans.home(CityPlan.properties[id].template)
+	if not Life.estate.mine(id):
+		return Interior.to_records(plan.base + plan.extra)
+	var r := Life.estate.rec(id)
+	if not r.started:
+		var lux: bool = CityPlan.properties[id].template in ["room", "penthouse", "mansion", "modern_house"]
+		r.furniture = Interior.to_records(plan.base + (plan.extra if lux else []))
+		r.started = true
+	return r.furniture
+
+
+func furnish_home(id: String) -> void:
+	var it := get_live(id)
+	it.furnish(home_records(id))
+	_apply_smart(id)
+	built.emit(it)
+
+
+func _apply_smart(id: String) -> void:
+	var it := get_live(id)
+	if it == null or not it.is_live():
+		return
+	var sm: Dictionary = Life.estate.rec(id).get("smart", {})
+	var h := Life.hour()
+	var dark: bool = h > 18.5 or h < 7.5 or world.sky.dark()
+	var on: bool = it.get_meta("lamp", dark if id == at else (dark and h > 18.0 and h < 23.5))
+	it.set_lights(on, String(sm.get("color", "")), float(sm.get("light", 1.0)))
+
+
+func refresh_smart() -> void:
+	for id: String in houses:
+		_apply_smart(id)
+	if is_flat():
+		_apply_smart(at)
+
+
+func toggle_lamp() -> bool:
+	var it := current()
+	if it == null:
+		return false
+	it.set_meta("lamp", not it.lit)
+	_apply_smart(at)
+	return it.lit
+
+
+func set_colors(id: String, colors: Dictionary) -> void:
+	Life.estate.rec(id).colors = colors
+	if houses.has(id):
+		houses[id].queue_free()
+		var it := Interior.new()
+		add_child(it)
+		it.setup(id, InteriorPlans.home(CityPlan.properties[id].template), xf_of(CityPlan.properties[id]), colors)
+		houses[id] = it
+		furnish_home(id)
+	elif live.has(id):
+		live[id].queue_free()
+		_build_flat(id)
+
+
+func _build_flat(id: String) -> Interior:
+	var p: Dictionary = CityPlan.properties[id]
+	var it := Interior.new()
+	it.name = id
+	add_child(it)
+	it.setup(id, InteriorPlans.home(p.template), xf_of(p), Life.estate.rec(id).get("colors", {}))
+	live[id] = it
+	furnish_home(id)
+	return it
+
+
+## Entra a un departamento (ascensor o carga de partida).
+func enter_flat(id: String) -> Vector3:
+	var p: Dictionary = CityPlan.properties[id]
+	_solid(p.building, false)
+	for k: String in live.keys():
+		if CityPlan.venues.has(k):
+			_drop(k)
+	var it: Interior = live[id] if live.has(id) else _build_flat(id)
+	at = id
+	it.set_locked(false)
+	return it.world(0, 0.05, float(it.plan.d) + 1.3)
+
+
+func leave_flat() -> Dictionary:
+	var id := at
+	var p: Dictionary = CityPlan.properties[id]
+	_solid(p.building, true)
+	_drop(id)
+	at = ""
+	var v: Dictionary = CityPlan.venues[p.lobby]
+	_shop(v)
+	return v
+
+
+func _solid(b: int, on: bool) -> void:
+	var sb: Variant = world.city.building_bodies.get(b)
+	if is_instance_valid(sb):
+		(sb as StaticBody3D).collision_layer = 1 if on else 0
+
+
+## Pileta en el lugar: altura de la superficie o -1000.
+func water_at(p: Vector3) -> float:
+	for id: String in houses:
+		var h: Interior = houses[id]
+		if not h.pool.is_empty() and p.distance_squared_to(h.global_position) < 1600.0:
+			var d := h.in_pool(p)
+			if d > -3.0 and d != -1.0:
+				return p.y + d
+	return -1000.0

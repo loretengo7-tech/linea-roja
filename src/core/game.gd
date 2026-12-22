@@ -22,7 +22,7 @@ func _ready() -> void:
 		race_config[k] = int(race_config[k])
 	var car: String = SaveSystem.data.garage.selected
 	race_config.car = car if VehicleRegistry.has(car) else VehicleRegistry.ids()[0]
-	if not TrackRegistry.has(race_config.track):
+	if not TrackRegistry.has(race_config.track) or TrackRegistry.info(race_config.track).get("city", false):
 		race_config.track = TrackRegistry.ids()[0]
 
 
@@ -48,7 +48,8 @@ func quick_config() -> void:
 
 
 func start_race() -> void:
-	remember_config()
+	if Life.race_return.is_empty():
+		remember_config()
 	change_scene("res://scenes/race.tscn")
 
 

@@ -1,0 +1,88 @@
+extends Node
+## Recorre el mundo abierto por pasos y saca capturas.
+## Uso: -- carpeta "paso;paso;..."   pasos: shot n | wait s | hour h | weather k | tp x y z yaw | look yaw pitch | page nombre {json} | act nombre {json} | car modelo | enter | drive s | walk dx dz s | home id | cash n | mode q | cam n | close | print expr
+var w: OpenWorld
+var out := ""
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var a := OS.get_cmdline_user_args()
+	out = a[0]
+	SaveSystem.path = "user://dev_world.json"
+	SaveSystem.data.settings.quality = 2
+	SaveSystem.data.settings.fps = 60
+	GraphicsSettings.apply()
+	Life.new_game(3, {"name": "Alex", "surname": "Vega", "look": Look.default_look()}, "libre" if a.size() > 2 else "vida")
+	var t := Time.get_ticks_msec()
+	get_viewport().disable_3d = true
+	w = load("res://scenes/open_world.tscn").instantiate()
+	add_child(w)
+	if not w.is_ready_to_show:
+		await w.ready_to_show
+	print("#carga ms ", Time.get_ticks_msec() - t)
+	GraphicsSettings.adaptive = false
+	for s: String in a[1].split(";"):
+		await step(s.strip_edges())
+	Life.running = false
+	Life.active = false
+	get_tree().quit()
+
+
+func step(s: String) -> void:
+	var p := s.split(" ", false)
+	var js: Dictionary = {}
+	var k := s.find("{")
+	if k > 0:
+		js = JSON.parse_string(s.substr(k))
+	match p[0]:
+		"shot":
+			for i in 3:
+				await get_tree().process_frame
+			get_viewport().disable_3d = false
+			for i in 3:
+				await get_tree().process_frame
+			print("#%s draws %d prim %d objs %d" % [p[1], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
+			get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, p[1]])
+			get_viewport().disable_3d = true
+		"wait": await get_tree().create_timer(float(p[1])).timeout
+		"hour":
+			Life.s.minutes = Life.day() * 1440.0 + float(p[1]) * 60.0
+			w.sky.snap(Life.hour(), Life.weather())
+			w._on_hour(0)
+		"weather":
+			Life.s.weather = p[1]
+			w.sky.snap(Life.hour(), Life.weather())
+		"tp":
+			w.teleport(Vector3(float(p[1]), float(p[2]), float(p[3])), deg_to_rad(float(p[4])))
+			await get_tree().create_timer(0.6).timeout
+		"look":
+			w.cam.yaw = deg_to_rad(float(p[1]))
+			w.cam.pitch = deg_to_rad(float(p[2]))
+		"page": w.ui.open(p[1], js)
+		"act": w.actions.run(p[1], js, w.focus())
+		"close": w.ui.close()
+		"car":
+			var c := Life.garage.spawn_free(p[1])
+			w.fleet.bring(str(int(c.uid)), 0.0, "")
+			await get_tree().create_timer(1.0).timeout
+			w.fleet.enter(str(int(c.uid)))
+			await get_tree().create_timer(1.0).timeout
+		"drive":
+			w.ui.input.enabled = false
+			w.fleet.driving.throttle = 0.7
+			await get_tree().create_timer(float(p[1])).timeout
+		"walk":
+			w.ui.foot._knob = Vector2(float(p[1]), float(p[2]))
+			w.walker.sprint = p.size() > 4
+			await get_tree().create_timer(float(p[3])).timeout
+			w.ui.foot._knob = Vector2.ZERO
+		"home":
+			Life.estate.buy(p[1])
+			w.actions._ride(p[1], "")
+			await get_tree().create_timer(2.5).timeout
+		"cash": Life.bank.earn(float(p[1]), "prueba")
+		"cam": w.car_cam.set_mode(int(p[1]))
+		"print":
+			var e := Expression.new()
+			e.parse(s.substr(6), ["w", "Life", "CityPlan"])
+			print("#", s.substr(6), " = ", e.execute([w, Life, CityPlan], self))

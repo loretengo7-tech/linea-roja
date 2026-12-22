@@ -1,0 +1,139 @@
+class_name WorldCamera
+extends Camera3D
+## Camara del mundo a pie: tercera persona cercana y lejana, primera persona, libre (fotos y decoracion) y conversacion.
+## Al manejar toma el control RaceCamera.
+
+enum Mode { NEAR, FAR, FIRST, FREE, TALK }
+const NAMES := ["Cámara cercana", "Cámara lejana", "Primera persona"]
+
+var mode := Mode.NEAR
+var target: Walker
+var yaw := 0.0
+var pitch := -0.16
+var roll := 0.0
+var sway := 0.0
+var free_pos := Vector3.ZERO
+var free_speed := 6.0
+var free_move := Vector3.ZERO           ## x derecha, y arriba, z adelante
+var talk_with: Node3D
+var indoor := false
+var base_fov := 62.0
+var limit := AABB()                     ## encierra la camara libre (decoracion)
+var _dist := 3.0
+var _pos := Vector3.ZERO
+var _shift := 0.45
+var _ready_pos := false
+var _q := PhysicsRayQueryParameters3D.new()
+var _ball := SphereShape3D.new()
+var _keep := 0
+
+
+func _init_params() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	near = 0.06
+	far = 3200.0
+	process_priority = 10
+
+
+func _ready() -> void:
+	_init_params()
+	_ball.radius = 0.16
+	fov = base_fov
+
+
+func drag(d: Vector2) -> void:
+	var k: float = 0.0042 * float(SaveSystem.setting("look_sens"))
+	yaw = wrapf(yaw - d.x * k, -PI, PI)
+	pitch = clampf(pitch - d.y * k * (-1.0 if SaveSystem.setting("invert_look") else 1.0), -1.35, 1.25 if mode in [Mode.FIRST, Mode.FREE] else 0.75)
+
+
+func next() -> void:
+	set_mode((mode + 1) % 3 if mode <= Mode.FIRST else Mode.NEAR)
+
+
+func set_mode(m: int) -> void:
+	if m >= Mode.FREE and mode < Mode.FREE:
+		_keep = mode
+	mode = m as Mode
+	if target:
+		target.first_person = mode == Mode.FIRST
+	fov = base_fov
+	if mode == Mode.FREE:
+		free_pos = global_position
+
+
+func back() -> void: set_mode(_keep)
+
+
+func snap() -> void: _ready_pos = false
+
+
+func behind() -> void:
+	yaw = target.facing
+	pitch = -0.16
+	_ready_pos = false
+
+
+func _process(dt: float) -> void:
+	if target == null or not current:
+		return
+	var b := Basis.from_euler(Vector3(pitch, yaw, roll))
+	target.view_yaw = yaw
+	if mode == Mode.FREE:
+		var v := b * Vector3(free_move.x, 0, -free_move.z) + Vector3.UP * free_move.y
+		free_pos += v * free_speed * dt
+		if limit.has_volume():
+			free_pos = free_pos.clamp(limit.position, limit.end)
+		global_transform = Transform3D(b, free_pos)
+		return
+	var t := target.get_global_transform_interpolated().origin
+	if mode == Mode.TALK and is_instance_valid(talk_with):
+		var o := talk_with.global_position
+		var mid := (t + o) * 0.5 + Vector3.UP * 1.45
+		var side := (o - t).cross(Vector3.UP).normalized()
+		var want := t + Vector3.UP * 1.62 + side * 0.55 - (o - t).normalized() * 0.75
+		_pos = _pos.lerp(want, 1.0 - exp(-dt * 5.0))
+		global_position = _pos
+		look_at(mid.lerp(o + Vector3.UP * 1.5, 0.75), Vector3.UP)
+		fov = lerpf(fov, 46.0, 1.0 - exp(-dt * 4.0))
+		return
+	var h := 1.05 if target.crouched else 1.5
+	if target.mode == Walker.Mode.SWIM:
+		h = 1.5
+	if mode == Mode.FIRST:
+		global_transform = Transform3D(b, t + Vector3.UP * (h + 0.12) - Basis(Vector3.UP, yaw).z * 0.08)
+		fov = lerpf(fov, base_fov + 8.0, 1.0 - exp(-dt * 6.0))
+		_ready_pos = false
+		return
+	var far_ := mode == Mode.FAR
+	var want_d := (3.9 if far_ else 2.35) if not indoor else (2.5 if far_ else 1.75)
+	want_d += clampf(target.speed - 3.0, 0.0, 3.0) * 0.12
+	var piv := t + Vector3.UP * h
+	var sh := 0.42 if not far_ else 0.25
+	if not _ready_pos:
+		_pos = piv
+		_dist = want_d
+	_pos = Vector3(piv.x, lerpf(_pos.y, piv.y, 1.0 - exp(-dt * 14.0)), piv.z)
+	_ready_pos = true
+	var free := _cast(_pos, b * Vector3(sh, 0, 0))
+	var from := _pos + b * Vector3(sh * free, 0, 0)
+	var arm := b * Vector3(0, 0.05, 1.0)
+	var k := _cast(from, arm * want_d)
+	var d := maxf(want_d * k, 0.25)
+	_dist = d if d < _dist else lerpf(_dist, d, 1.0 - exp(-dt * 4.5))
+	global_transform = Transform3D(b, from + arm * _dist)
+	target.human.visible = _dist > 0.6 and target.mode != Walker.Mode.HIDDEN
+	fov = lerpf(fov, base_fov + clampf(target.speed - 3.5, 0.0, 3.0) * 1.8, 1.0 - exp(-dt * 4.0))
+	h_offset = 0.0
+	v_offset = 0.0
+
+
+## Fraccion libre del recorrido de una esfera.
+func _cast(from: Vector3, motion: Vector3) -> float:
+	var p := PhysicsShapeQueryParameters3D.new()
+	p.shape = _ball
+	p.collision_mask = 1 | 2
+	p.transform = Transform3D(Basis.IDENTITY, from)
+	p.motion = motion
+	var r := get_world_3d().direct_space_state.cast_motion(p)
+	return r[0] if r.size() > 0 else 1.0

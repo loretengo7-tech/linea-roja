@@ -64,47 +64,20 @@ static func _library(sex: String) -> AnimationLibrary:
 				a.remove_track(t)
 				continue
 			a.track_set_path(t, NodePath("Skeleton3D:" + a.track_get_path(t).get_concatenated_subnames()))
-		a.loop_mode = Animation.LOOP_NONE if n in ["yawn", "sit_down", "stand_up", "wave", "drink", "photo"] else Animation.LOOP_LINEAR
+		a.loop_mode = Animation.LOOP_NONE if n in ["yawn", "sit_down", "stand_up", "wave", "photo"] else Animation.LOOP_LINEAR
 		lib.add_animation(n, a)
 	root.free()
-	_make_extra(lib)
+	_make_extra(lib, sex)
 	_libs[sex] = lib
 	_gaits[sex] = JSON.parse_string(FileAccess.get_file_as_string(DIR + "anims_%s.json" % sex))
 	return lib
 
 
-static func _rot_track(a: Animation, bone: String) -> int:
-	return a.find_track(NodePath("Skeleton3D:" + bone), Animation.TYPE_ROTATION_3D)
-
-
-static func _offset(a: Animation, bone: String, e: Vector3, w := Callable()) -> void:
-	var t := _rot_track(a, bone)
-	if t < 0:
-		return
-	for k in a.track_get_key_count(t):
-		var f: float = w.call(a.track_get_key_time(t, k)) if w.is_valid() else 1.0
-		var q: Quaternion = a.track_get_key_value(t, k)
-		a.track_set_key_value(t, k, (q * Quaternion.from_euler(e * f)).normalized())
-
-
-## Poses derivadas de la captura: conducir, comer, saltar, agacharse caminando, cargar, dormir, acariciar, nadar.
-static func _make_extra(lib: AnimationLibrary) -> void:
-	var x := func(src: String, name: String, loop := true) -> Animation:
-		var a: Animation = lib.get_animation(src).duplicate(true)
-		a.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
-		lib.add_animation(name, a)
-		return a
-	x.call("drink", "eat", false)
-	x.call("work_mid", "cook")
-	x.call("work_mid", "lift")
-	x.call("crouch", "pet")
-	x.call("crouch", "fix")
-	x.call("work", "door", false)
-	x.call("idle", "sleep")
-	var sw: Animation = x.call("walk_fast", "swim")
-	sw.length = sw.length
-	x.call("run", "jump", false)
-	x.call("sit_table", "drive")
+## Poses derivadas de la captura (comer, manejar, nadar, dormir, cargar...): ver PoseBaker.
+static func _make_extra(lib: AnimationLibrary, sex: String) -> void:
+	var m := _scene("Male_Adult_09" if sex == "m" else "Female_Adult_08").instantiate()
+	PoseBaker.extras(lib, m.find_children("*", "Skeleton3D", true, false)[0])
+	m.free()
 
 
 func apply(l: Dictionary) -> void:
@@ -113,6 +86,9 @@ func apply(l: Dictionary) -> void:
 		remove_child(c)
 		c.queue_free()
 	hold = null
+	if Look.hero(l) != "":
+		_apply_hero(l)
+		return
 	var sex: String = l.get("sex", "m")
 	var face: String = Look.faces(sex)[clampi(int(l.get("face", 0)), 0, 10)]
 	var outfit: String = l.get("outfit", face)
@@ -210,6 +186,57 @@ func apply(l: Dictionary) -> void:
 	var b := lerpf(0.93, 1.09, float(l.get("build", 0.5)))
 	var h := float(l.get("height", 1.0))
 	pivot.scale = Vector3(b * h, h, b * h)
+	var keep := current
+	current = ""
+	play(keep if keep != "" else "idle", 1.0, 0.0)
+
+
+## Personaje completo: cuerpo unico con zonas de color y una pieza opcional (bolso, espada).
+func _apply_hero(l: Dictionary) -> void:
+	var id := Look.hero(l)
+	var sex: String = Look.HEROES[id].sex
+	if not _infos.has("hero_" + id):
+		_infos["hero_" + id] = JSON.parse_string(FileAccess.get_file_as_string("res://assets/heroes/%s.json" % id))
+		_scenes["hero_" + id] = load("res://assets/heroes/%s.glb" % id)
+	var info: Dictionary = _infos["hero_" + id]
+	var model: Node = _scenes["hero_" + id].instantiate()
+	skeleton = model.find_children("*", "Skeleton3D", true, false)[0]
+	var pivot := Node3D.new()
+	pivot.name = "Pivot"
+	pivot.rotation.y = PI
+	add_child(pivot)
+	skeleton.owner = null
+	skeleton.get_parent().remove_child(skeleton)
+	skeleton.name = "Skeleton3D"
+	pivot.add_child(skeleton)
+	model.free()
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/hero.gdshader")
+	m.set_shader_parameter("tex", load("res://assets/heroes/%s_c.png" % id))
+	for z: Array in [["top", "1"], ["bottom", "2"], ["shoes", "3"], ["hair", "4"]]:
+		var c: String = l.get("h_" + z[0], "")
+		m.set_shader_parameter(z[0], Color(Color(c), 1.0) if c != "" else Color(0, 0, 0, 0))
+		if info.ref.has(z[1]):
+			m.set_shader_parameter(z[0] + "_ref", _v(info.ref[z[1]]))
+	for n in skeleton.get_children():
+		if n is MeshInstance3D:
+			_dress(n, m)
+			if String(n.name).begins_with("Extra"):
+				n.visible = l.get("h_extra", true)
+	_eye = Vector2(info.eye_z, info.eye_y)
+	var lib := _library(sex)
+	gait = _gaits[sex]
+	skeleton.motion_scale = skeleton.get_bone_global_rest(skeleton.find_bone("Bip01 Pelvis")).origin.y / _pelvis("Male_Adult_09" if sex == "m" else "Female_Adult_08")
+	anim = AnimationPlayer.new()
+	anim.name = "Anim"
+	pivot.add_child(anim)
+	anim.root_node = NodePath("..")
+	anim.add_animation_library("", lib)
+	anim.playback_default_blend_time = FADE
+	for a: String in l.get("acc", []):
+		_accessory(a)
+	var h := float(l.get("height", 1.0))
+	pivot.scale = Vector3.ONE * h
 	var keep := current
 	current = ""
 	play(keep if keep != "" else "idle", 1.0, 0.0)
@@ -328,8 +355,11 @@ func play(n: String, speed := 1.0, fade := FADE) -> void:
 
 
 ## Elige el ciclo por velocidad y lo sincroniza con el avance real.
-func locomote(v: float, crouched := false) -> void:
+func locomote(v: float, crouched := false, loaded := false) -> void:
 	var h := float(look.get("height", 1.0))
+	if loaded:
+		play("lift" if v < 0.12 else "lift_walk", 1.0 if v < 0.12 else v / gait.walk / h)
+		return
 	if v < 0.12:
 		play("crouch" if crouched else "idle")
 	elif crouched:

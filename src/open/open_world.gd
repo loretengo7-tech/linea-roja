@@ -1,0 +1,761 @@
+class_name OpenWorld
+extends Node3D
+## Mundo abierto: arma la ciudad, conecta los modulos y reparte lo que ve y hace el jugador.
+## La logica de cada tema vive en su modulo (Fleet, Insides, Traffic, Crowd, Jobs, Pets, Craft, Actions, LifeUI).
+
+signal ready_to_show
+
+var is_ready_to_show := false
+var ready_ok := false
+var ready_t := 0.0
+var safe_t := 3.0                 ## al aparecer no se cuentan golpes
+var city: CityBuilder
+var sectors: CitySectors
+var outskirts: Outskirts
+var sky: WorldSky
+var streets: StreetGraph
+var insides: Insides
+var fleet: Fleet
+var traffic: Traffic
+var crowd: Crowd
+var skyway: Skyway
+var walker: Walker
+var cam: WorldCamera
+var car_cam: RaceCamera
+var post: PostFX
+var actions: WorldActions
+var jobs: JobRunner
+var pets: PetWorld
+var craft: CraftWorld
+var net: NetPlay
+var ui: LifeUI
+var prompts: Array = []           ## acciones al alcance, la primera es la principal
+var fixtures: Dictionary = {}     ## celda -> [cosas fijas]
+var target := {}                  ## destino del GPS {name, pos, kind}
+var route := PackedVector3Array()
+var _find_t := 0.0
+var _env_t := 0.0
+var _route_t := 0.0
+var _amb := ""
+var _place_t := 0.0
+var _lights: Array[OmniLight3D] = []
+var _signals: MultiMesh
+var _sig: Array = []
+var _busy_faint := false
+
+
+func _ready() -> void:
+	GraphicsSettings.adaptive = false
+	if not Life.active:             # abierta directamente desde el editor
+		if not Life.load_game(maxi(Life.latest_slot(), 0)):
+			Life.new_game(0, {"name": "Alex", "surname": "Vega", "look": Look.default_look()}, "vida")
+	CityPlan.ensure()
+	streets = StreetGraph.new()
+	sky = WorldSky.new()
+	add_child(sky)
+	sky.snap(Life.hour(), Life.weather())
+	city = CityBuilder.new()
+	add_child(city)
+	city.build()
+	await get_tree().process_frame
+	var at := _saved_pos()
+	sectors = CitySectors.new()
+	add_child(sectors)
+	sectors.build()
+	for e: Array in sectors.parked:
+		var i := TrafficKit.info(e[0])
+		sectors.field.add("p_" + e[0], TrafficKit.mesh(e[0]), e[1], 1, e[2])
+		sectors._solid(Vector3(i.W, float(i.H) * 0.9, i.L), e[1].origin, (e[1] as Transform3D).basis.get_euler().y)
+	sectors.build_now(at)
+	await get_tree().process_frame
+	outskirts = Outskirts.new()
+	add_child(outskirts)
+	outskirts.build_now(at)
+	await get_tree().process_frame
+	insides = Insides.new()
+	add_child(insides)
+	insides.setup(self)
+	fleet = Fleet.new()
+	add_child(fleet)
+	fleet.setup(self)
+	insides.built.connect(fleet.show_room)
+	walker = Walker.new()
+	add_child(walker)
+	walker.ground = self
+	cam = WorldCamera.new()
+	add_child(cam)
+	cam.target = walker
+	car_cam = RaceCamera.new()
+	add_child(car_cam)
+	cam.current = true
+	post = PostFX.new()
+	add_child(post)
+	post.camera = cam
+	post.target = walker
+	post.car_size = Vector3(0.6, 1.8, 0.6)
+	traffic = Traffic.new()
+	add_child(traffic)
+	traffic.setup(self)
+	crowd = Crowd.new()
+	add_child(crowd)
+	crowd.setup(self)
+	skyway = Skyway.new()
+	add_child(skyway)
+	skyway.setup(self)
+	craft = CraftWorld.new()
+	add_child(craft)
+	craft.setup(self)
+	pets = PetWorld.new()
+	add_child(pets)
+	pets.setup(self)
+	jobs = JobRunner.new()
+	add_child(jobs)
+	jobs.setup(self)
+	actions = WorldActions.new()
+	add_child(actions)
+	actions.setup(self)
+	net = NetPlay.new()
+	net.name = "Net"
+	add_child(net)
+	net.setup(self)
+	_fixtures()
+	_signal_lights()
+	for i in 6:
+		var l := OmniLight3D.new()
+		l.light_cull_mask = 2
+		l.omni_range = 13.0
+		l.shadow_enabled = false
+		l.light_color = Color(1.0, 0.82, 0.62)
+		add_child(l)
+		_lights.append(l)
+	ui = LifeUI.new()
+	add_child(ui)
+	ui.setup(self)
+	_connect()
+	_start(at)
+	await get_tree().process_frame
+	while crowd.grow():
+		if crowd.folk.size() % 3 == 0:
+			await get_tree().process_frame
+	ready_ok = true
+	traffic.prime(focus())
+	crowd.prime(focus())
+	for i in 10:
+		await get_tree().process_frame
+	is_ready_to_show = true
+	GraphicsSettings.adaptive = true
+	GraphicsSettings.settle()
+	Life.running = true
+	ready_to_show.emit()
+
+
+func _connect() -> void:
+	Life.fainted.connect(_on_fainted)
+	Life.saving.connect(func() -> void:
+		if ready_ok and is_inside_tree() and walker.is_inside_tree():
+			remember())
+	Life.look_changed.connect(func() -> void: walker.set_look(Life.s.look))
+	Life.hour_passed.connect(_on_hour)
+	Life.missions.completed.connect(func(_m: Dictionary) -> void: _auto_target.call_deferred())
+	sky.thunder.connect(func(d: float) -> void:
+		await get_tree().create_timer(d).timeout
+		AudioManager.at(self, "thunder", cam.global_position + Vector3(0, 20, 0), 4.0 - d * 2.0, randf_range(0.8, 1.1), 500.0))
+	fleet.entered.connect(_on_enter)
+	fleet.exited.connect(_on_exit)
+	walker.stepped.connect(func(surf: String) -> void:
+		AudioManager.at(walker, "step_soft" if surf in ["grass", "sand", "dirt"] else "step", walker.global_position, -19.0 + walker.speed * 1.4, 1.0, 16.0))
+
+
+func _exit_tree() -> void:
+	Life.running = false
+	if Life.active:
+		Life.save_game()
+	AudioManager.set_rain(0.0)
+	for k in ["wetness", "rain_amount", "night"]:
+		RenderingServer.global_shader_parameter_set(k, 0.0)
+
+
+# ------------------------------------------------------------- posicion
+
+func _saved_pos() -> Vector3:
+	if Life.s.inside != "" and CityPlan.properties.has(Life.s.inside):
+		return CityPlan.properties[Life.s.inside].entry
+	if Life.s.pos.size() == 3:
+		return Vector3(Life.s.pos[0], Life.s.pos[1], Life.s.pos[2])
+	return CityPlan.properties.room_start.entry
+
+
+func _start(at: Vector3) -> void:
+	var ins: String = Life.s.inside
+	var yaw := float(Life.s.yaw)
+	if CityPlan.properties.has(ins) and CityPlan.properties[ins].kind == "flat" and Life.estate.has_key(ins):
+		var p := insides.enter_flat(ins)
+		var it := insides.current()
+		if Life.s.pos.size() == 3:
+			p = Vector3(Life.s.pos[0], Life.s.pos[1] + 0.05, Life.s.pos[2])
+		if Life.s.pos.size() != 3 or not it.contains(p, 0.5):
+			p = it.world(0.2, 0.05, 1.9)
+			yaw = it.global_rotation.y + PI
+		walker.place(p, yaw)
+	else:
+		if CityPlan.properties.has(ins) and CityPlan.properties[ins].kind == "house":
+			insides.furnish_home(ins)
+			if Life.s.pos.size() == 3:
+				at = Vector3(Life.s.pos[0], Life.s.pos[1], Life.s.pos[2])
+		walker.place(at + Vector3.UP * 0.1, yaw)
+	cam.behind()
+	on_place("", insides.at)
+	_auto_target()
+
+
+func remember() -> void:
+	fleet.store_all()
+	var p := walker.global_position
+	if fleet.driving:
+		p = fleet.driving.global_position + fleet.driving.global_basis.x * -1.9
+		p.y = maxf(p.y, 0.0) + 0.1
+	elif craft.piloting:
+		p = craft.home_spot()
+	Life.s.pos = [snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01)]
+	Life.s.yaw = walker.facing
+	Life.s.inside = insides.at if CityPlan.properties.has(insides.at) else ""
+
+
+func focus() -> Vector3:
+	if fleet and fleet.driving:
+		return fleet.driving.global_position
+	if craft and craft.piloting:
+		return craft.piloting.global_position
+	return walker.global_position if walker else Vector3.ZERO
+
+
+func heading() -> float:
+	if fleet.driving:
+		return fleet.driving.global_rotation.y
+	if craft.piloting:
+		return craft.piloting.global_rotation.y
+	return cam.yaw
+
+
+func solid_at(p: Vector3) -> bool: return CityPlan.in_city(p) or outskirts.ready_at(p)
+
+
+func surface_at(p: Vector3) -> String:
+	if CityPlan.in_city(p) and p.z < 414.0 and p.y < 0.6:
+		var x := absf(fposmod(p.x - CityPlan.X0 + 50.0, 100.0) - 50.0)
+		var z := absf(fposmod(p.z - CityPlan.Z0 + 50.0, 100.0) - 50.0)
+		if x < 9.0 or z < 9.0:
+			return "asphalt"
+		var b: Dictionary = CityPlan.blocks.get(CityPlan.block_at(p), {})
+		return "grass" if b.get("kind", "") in ["park", "houses", "villas", "school"] and x > 13.5 and z > 13.5 else "sidewalk"
+	if p.y > 0.6 and CityPlan.in_city(p):
+		return "sidewalk"
+	return Terrain.surface(p.x, p.z)
+
+
+func water_at(p: Vector3) -> float:
+	if p.z > 412.0 and Terrain.height(p.x, p.z) < CityPlan.WATER_Y:
+		return CityPlan.WATER_Y
+	if Vector2(p.x + 420.0, p.z + 900.0).length() < 66.0:
+		return 25.4
+	return insides.water_at(p) if p.y < 9.0 else -1000.0
+
+
+## Lo que el trafico debe esquivar: [posicion, medio ancho, medio largo].
+func obstacles() -> Array:
+	var o := []
+	if fleet.driving:
+		o.append([fleet.driving.global_position, 1.1, 2.4])
+	elif walker.mode != Walker.Mode.HIDDEN:
+		o.append([walker.global_position, 0.8, 0.4])
+	for id: String in fleet.cars:
+		var v: Vehicle = fleet.cars[id]
+		if v != fleet.driving:
+			o.append([v.global_position, 0.75, 2.3])
+	crowd.obstacles(o, focus())
+	net.obstacles(o)
+	return o
+
+
+func crowd_scare(p: Vector3, r: float) -> void: crowd.scare(p, r)
+
+
+# ------------------------------------------------------------- bucle
+
+func _process(dt: float) -> void:
+	if not ready_ok:
+		return
+	ready_t += dt
+	safe_t = maxf(0.0, safe_t - dt)
+	var p := focus()
+	sectors.update(p)
+	outskirts.update(p)
+	insides.update(walker.global_position if not fleet.driving else p, dt)
+	fleet.update(p, dt)
+	walker.water = water_at(walker.global_position)
+	_env_t -= dt
+	if _env_t <= 0.0:
+		_env_t = 0.25
+		_environment(p)
+	var ins := insides.at != ""
+	sky.indoor = ins
+	sky.indoor_light = lerpf(sky.indoor_light, 1.0 if ins else 0.0, 1.0 - exp(-dt * 5.0))
+	cam.indoor = ins
+	var c := get_viewport().get_camera_3d()
+	if c:
+		var vel := fleet.driving.linear_velocity if fleet.driving else craft.velocity() if craft.piloting else Vector3.ZERO
+		sky.follow(c.global_transform, vel, Vector3(p.x, p.y if p.y > 2.0 else 0.0, p.z))
+	_find_t -= dt
+	if _find_t <= 0.0:
+		_find_t = 0.12
+		_find()
+	_route_t -= dt
+	if _route_t <= 0.0 and not target.is_empty():
+		_route_t = 1.2
+		_reroute(p)
+	_draw_signals()
+	_rescue(p)
+
+
+func _environment(p: Vector3) -> void:
+	sky.hour = Life.hour()
+	sky.kind = Life.weather()
+	var rain: float = sky.state.get("rain", 0.0)
+	var inside := insides.at != "" or fleet.driving != null
+	AudioManager.set_rain(rain * (0.25 if inside else 1.0) if rain > 0.1 else 0.0)
+	Life.needs.exposed = rain if not inside and p.y < 60.0 else 0.0
+	var a := "city"
+	if insides.at != "":
+		a = "crowd" if CityPlan.venues.has(insides.at) and CityPlan.venues[insides.at].type in ["restaurant", "bar", "club", "fastfood", "supermarket", "arcade", "airport"] else ""
+	elif p.z > 375.0:
+		a = "coast"
+	elif p.z < -530.0 or absf(p.x) > 740.0:
+		a = "forest"
+	if a != _amb:
+		_amb = a
+		AudioManager.play_ambient(a, -9.0 if a != "city" else -12.0)
+	_street_lights(p)
+
+
+## Las farolas iluminan personas y autos cercanos; el piso ya las calcula en su material.
+func _street_lights(p: Vector3) -> void:
+	var n: int = GraphicsSettings.profile.lights
+	var near: Array = []
+	if sky.dark() and insides.at == "" and n > 0:
+		near = sectors.field.near("lamp", p, 1)
+		near.sort_custom(func(a: Transform3D, b: Transform3D) -> bool: return a.origin.distance_squared_to(p) < b.origin.distance_squared_to(p))
+	for i in _lights.size():
+		var on := i < n and i < near.size()
+		_lights[i].visible = on
+		if on:
+			var x: Transform3D = near[i]
+			_lights[i].global_position = x.origin + x.basis * Vector3(0, 7.2, 2.0)
+			_lights[i].light_energy = 5.0 * clampf(1.0 - x.origin.distance_to(p) / 55.0, 0.0, 1.0)
+
+
+func _signal_lights() -> void:
+	var m := MeshInstance3D.new()
+	var q := SphereMesh.new()
+	q.radius = 0.13
+	q.height = 0.26
+	q.radial_segments = 8
+	q.rings = 4
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.vertex_color_use_as_albedo = true
+	q.material = mat
+	m.free()
+	var xf: Array = []
+	var col: Array = []
+	for e: Array in sectors.signals:
+		var n := Vector2i(roundi((e[0].x - CityPlan.X0) / 100.0), roundi((e[0].z - CityPlan.Z0) / 100.0))
+		_sig.append([e[0], n])
+		xf.append(Transform3D.IDENTITY)
+		col.append(Color.RED)
+	if xf.is_empty():
+		return
+	var mm := Models.multi(q, xf, col)
+	mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mm.custom_aabb = AABB(Vector3(-800, 0, -600), Vector3(1600, 20, 1100))
+	add_child(mm)
+	_signals = mm.multimesh
+
+
+var _sig_t := 0
+func _draw_signals() -> void:
+	if _signals == null:
+		return
+	_sig_t += 1
+	if _sig_t % 12 != 0:
+		return
+	var p := focus()
+	for i in _sig.size():
+		var s: Vector3 = _sig[i][0]
+		if s.distance_squared_to(p) > 40000.0:
+			continue
+		var c := CityPlan.node(_sig[i][1].x, _sig[i][1].y)
+		var o := s - c
+		# Cada poste atiende a los autos que llegan de frente a su brazo
+		var k := roundi(atan2(o.x, o.z) / (PI * 0.5) - 0.5)
+		var arm := Basis(Vector3.UP, k * PI * 0.5 + PI) * Vector3(0, 0, 1)
+		var axis := 1 if absf(arm.x) > 0.5 else 0
+		var l := StreetGraph.light(_sig[i][1], axis, traffic.clock)
+		_signals.set_instance_transform(i, Transform3D(Basis.IDENTITY, s + arm * 4.6 + Vector3(0, [6.15, 5.85, 5.55][l], 0)))
+		_signals.set_instance_color(i, [Color(1, 0.05, 0.03), Color(1, 0.6, 0.05), Color(0.1, 1, 0.35)][l] * 2.0)
+
+
+## Si algo sale mal (caida al vacio) vuelve a un lugar seguro.
+func _rescue(p: Vector3) -> void:
+	if p.y < -30.0:
+		if fleet.driving:
+			fleet.recover()
+		else:
+			walker.place(CityPlan.properties.room_start.entry + Vector3.UP * 0.2)
+			on_place(insides.at, "")
+
+
+# ------------------------------------------------------------- lugares
+
+func on_place(was: String, now: String) -> void:
+	if CityPlan.properties.has(was) and now == "":
+		insides.visiting = ""
+		Life.deed.emit("leave_home", {})
+	if insides.live.has(was) and CityPlan.venues.has(was) and not CityPlan.is_open(CityPlan.venues[was].type, Life.hour()):
+		insides.on_hour()
+	Life.s.inside = now if CityPlan.properties.has(now) else ""
+	if now != "" and insides.current() and CityPlan.properties.has(now):
+		insides._apply_smart(now)
+	if ui:
+		ui.hud.place_changed(now)
+	Life.touch()
+	jobs.on_place(now)
+	pets.on_place(now)
+
+
+func _on_hour(_h: int) -> void:
+	insides.on_hour()
+	_event_props()
+
+
+func set_target(n: String, pos: Vector3, kind := "user") -> void:
+	target = {"name": n, "pos": pos, "kind": kind}
+	_route_t = 0.0
+	route = PackedVector3Array()
+
+
+func clear_target() -> void:
+	target = {}
+	route = PackedVector3Array()
+
+
+## Sin destino elegido, el GPS sugiere la mision principal.
+func _auto_target() -> void:
+	if not target.is_empty() and target.kind != "mission":
+		return
+	var h := Life.missions.hint(focus())
+	if h.is_empty():
+		clear_target()
+	else:
+		set_target(h.name, h.out, "mission")
+
+
+func _reroute(p: Vector3) -> void:
+	var d := Vector2(target.pos.x - p.x, target.pos.z - p.z).length()
+	if d < 7.0:
+		if target.kind == "user":
+			Life.notify("Llegaste a destino", target.name, "good")
+			clear_target()
+			_auto_target()
+		else:
+			route = PackedVector3Array()
+		return
+	route = streets.route(p, target.pos)
+
+
+# ------------------------------------------------------------- acciones al alcance
+
+func add_fixture(pos: Vector3, text: String, act: String, data := {}, r := 2.0) -> void:
+	var k := Vector2i(floori(pos.x / 40.0), floori(pos.z / 40.0))
+	if not fixtures.has(k):
+		fixtures[k] = []
+	fixtures[k].append({"pos": pos, "text": text, "act": act, "data": data, "r": r})
+
+
+func _fixtures() -> void:
+	var atm: Array = []
+	for v: Dictionary in CityPlan.venues.values():
+		var o := CityPlan.side_dir(v.side)
+		var lat := Vector3(-o.z, 0, o.x)
+		if v.type in ["bank", "supermarket", "convenience", "hotel", "hospital"]:
+			var p: Vector3 = v.front + lat * (float(v.w) * 0.5 - 0.8) + o * 0.36 + Vector3(0, 0.15, 0)
+			atm.append(Transform3D(Basis(Vector3.UP, CityPlan.side_yaw(v.side) + PI), p))
+			add_fixture(p + o * 0.7 + Vector3.UP, "Usar el cajero", "atm")
+		if v.type == "gas":
+			for q in 4:
+				add_fixture(v.pumps + Vector3(-3.6 if q % 2 else 3.6, 1, -3.2 if q > 1 else 3.2), "Cargar combustible", "pump", {"venue": v.id}, 3.6)
+			var c := CityPlan.center(CityPlan.block_at(v.center))
+			for k in [-1, 1]:
+				add_fixture(c + Vector3(-28.6, 1, -6 + k * 4), "Cargar batería", "charger", {"venue": v.id}, 4.2)
+			add_fixture(c + Vector3(27, 1, 2), "Lavar el auto", "wash", {}, 5.0)
+	var mm := Models.multi(Models.furn("atm"), atm)
+	add_child(mm)
+	for st: Dictionary in Transit.STOPS:
+		add_fixture(st.pos + Vector3.UP, "Tomar el colectivo", "bus", {"stop": st.id}, 3.2)
+	for id: String in LifeEvents.RACE_AT:
+		add_fixture(LifeEvents.RACE_AT[id] + Vector3.UP, "Carrera: " + Life.data.races[id].name, "race", {"id": id}, 7.0)
+	add_fixture(CityPlan.landmarks["Mirador de las Sierras"] + Vector3(0, Terrain.height(120, -1330) + 1.0, 0), "Contemplar la vista", "view", {}, 12.0)
+	add_fixture(CityPlan.landmarks["Muelle"] + Vector3(0, 1.1, 122), "Contemplar el mar", "view", {}, 9.0)
+	add_fixture(CityPlan.landmarks["Muelle"] + Vector3(3.4, 1.1, 100), "Pescar", "fishing", {}, 3.0)
+	add_fixture(CityPlan.landmarks["Parada de taxis"] + Vector3.UP, "Pedir un taxi", "taxi_stop", {}, 5.0)
+	for s: Array in sectors.spots:
+		if s[0] == "sit":
+			add_fixture(s[1] + Vector3.UP * 0.8, "Sentarse", "bench", {"pos": s[1], "yaw": s[2] + PI}, 1.3)
+	for q: Array in sectors.spots:
+		if q[0] == "talk":
+			add_fixture(q[1] + Vector3.UP, "Comprar en el puesto", "stall", {}, 1.9)
+	_flags()
+	_event_props()
+
+
+## Escenario y puestos de los eventos en curso.
+var _ev_nodes: Dictionary = {}
+func _event_props() -> void:
+	for id: String in LifeEvents.KINDS:
+		var on: bool = Life.events.now(id) and LifeEvents.KINDS[id][1] != ""
+		if on and not _ev_nodes.has(id):
+			var n := Node3D.new()
+			add_child(n)
+			var at := Life.events.position(id)
+			n.position = at + Vector3(0, 0.15, 0)
+			for k in 3:
+				var m := MeshInstance3D.new()
+				m.mesh = Models.street("stage_event" if id == "festival" and k == 0 else "tent")
+				n.add_child(m)
+				m.position = Vector3(0, 0, -14) if id == "festival" and k == 0 else Vector3(-9 + k * 9.0, 0, -4.0 if id in ["festival", "market"] else 5.4)
+			for k in 5:
+				var r := RandomNumberGenerator.new()
+				r.seed = hash([id, k])
+				var h := Human.create(Look.random_look(r), true)
+				n.add_child(h)
+				h.position = Vector3(-6 + k * 3.0, 0, 1.5 + (k % 2) * 1.4)
+				h.rotation.y = r.randf() * TAU
+				h.play(["dance", "clap", "talk", "dance2", "listen"][k] if id == "festival" else ["talk", "listen", "idle2", "phone", "wait"][k])
+			_ev_nodes[id] = n
+		elif not on and _ev_nodes.has(id):
+			_ev_nodes[id].queue_free()
+			_ev_nodes.erase(id)
+
+
+## Arcos de largada de las carreras del mundo.
+func _flags() -> void:
+	var b := MeshBuffer.new()
+	for id: String in LifeEvents.RACE_AT:
+		var p: Vector3 = LifeEvents.RACE_AT[id]
+		for s in [-1, 1]:
+			b.box(Transform3D(Basis.IDENTITY, p + Vector3(s * 1.6, 1.6, 0)), Vector3(0.12, 3.2, 0.12), Color(0.05, 0.05, 0.06))
+		for k in 8:
+			for j in 2:
+				b.box(Transform3D(Basis.IDENTITY, p + Vector3(-1.4 + k * 0.4, 2.75 + j * 0.4, 0)), Vector3(0.4, 0.4, 0.05), Color(0.9, 0.9, 0.9) if (k + j) % 2 else Color(0.02, 0.02, 0.02))
+	var mi := MeshInstance3D.new()
+	mi.mesh = Models.mesh_from({WorldMaterials.get_role("matte"): b})
+	add_child(mi)
+
+
+func _add_prompt(list: Array, t: Dictionary, d: float, pri: int) -> void:
+	list.append({"text": t.text, "act": t.act, "data": t.get("data", {}), "pos": t.get("pos", Vector3.ZERO), "d": d, "pri": pri})
+
+
+func _find() -> void:
+	var o: Array = []
+	var p := focus()
+	if ui.blocked() or walker.busy() or actions.busy:
+		prompts = []
+		return
+	if craft.piloting:
+		craft.prompts(o, self)
+	elif fleet.driving:
+		var ex: Array = []
+		jobs.prompts(ex, p, true)
+		for t: Dictionary in ex:
+			_add_prompt(o, t, 0.0, 0)
+		for t: Dictionary in _near_fixtures(p):
+			if t.act in ["pump", "charger", "wash", "race"]:
+				_add_prompt(o, t, 1.0, 1)
+		if fleet.can_leave():
+			_add_prompt(o, {"text": "Bajar", "act": "leave_car"}, 0.0, 5 if o.is_empty() else 9)
+	elif walker.mode == Walker.Mode.POSE:
+		_add_prompt(o, {"text": "Levantarse", "act": "stand"}, 0.0, 0)
+	else:
+		var ex: Array = []
+		jobs.prompts(ex, p, false)
+		pets.prompts(ex, p)
+		craft.prompts(ex, self)
+		net.prompts(ex, p)
+		for t: Dictionary in ex:
+			_add_prompt(o, t, t.get("d", 0.0), t.get("pri", 0))
+		var fw := Basis(Vector3.UP, cam.yaw) * Vector3.FORWARD
+		for it: Interior in [insides.current()] + _houses_near(p):
+			if it == null:
+				continue
+			for t: Dictionary in it.things:
+				var d: Vector3 = t.pos - (p + Vector3.UP)
+				if absf(d.y) > 1.7:
+					continue
+				d.y = 0
+				if d.length() < t.r + 0.25:
+					if t.act == "talk" and not is_instance_valid(t.data.node):
+						continue
+					var home: bool = CityPlan.properties.has(it.id)
+					if home and not Life.estate.has_key(it.id) and t.act not in ["leave"]:
+						continue
+					_add_prompt(o, t, d.length() - d.normalized().dot(fw) * 0.7, 2)
+		for t: Dictionary in _near_fixtures(p):
+			if t.act in ["wash", "race"] and p.distance_to(t.pos) > 4.0:
+				continue
+			_add_prompt(o, t, p.distance_to(t.pos), 3)
+		for id: String in fleet.cars:
+			var v: Vehicle = fleet.cars[id]
+			var l := v.global_transform.affine_inverse() * p
+			var out := Vector2(maxf(absf(l.x) - v.config.size.x * 0.5, 0), maxf(absf(l.z) - v.config.size.z * 0.5, 0)).length()
+			if out < 1.5 and absf(l.y) < 2.0 and insides.at == "":
+				_add_prompt(o, {"text": "Subir a " + v.config.display_name, "act": "enter_car", "data": {"uid": id}, "pos": v.global_position}, out, 1)
+				if id != "job" and l.z > v.config.size.z * 0.4:
+					_add_prompt(o, {"text": "Abrir el baúl", "act": "trunk", "data": {"uid": id}, "pos": v.global_position}, out - 0.5, 1)
+		for id: String in _ev_nodes:
+			if Life.events.position(id).distance_to(p) < 9.0:
+				_add_prompt(o, {"text": "Participar: " + LifeEvents.KINDS[id][0], "act": "event", "data": {"id": id}, "pos": p}, 2.0, 3)
+		if insides.at == "":
+			var k := crowd.near(p)
+			if k and k.h:
+				_add_prompt(o, {"text": "Hablar", "act": "talk", "data": {"npc": "", "node": k.h, "walk": k}, "pos": k.pos}, k.pos.distance_to(p) + 0.6, 4)
+			for id: String in CityPlan.properties:
+				var pr: Dictionary = CityPlan.properties[id]
+				if pr.kind == "house" and pr.entry.distance_to(p) < 4.5 and not Life.estate.mine(id):
+					_add_prompt(o, {"text": "Ver ficha: " + pr.name, "act": "property", "data": {"id": id}, "pos": pr.entry}, 2.0, 4)
+				elif pr.kind == "house" and Life.estate.has_key(id) and int(Life.estate.spec(id)[3]) > 0 and pr.entry.distance_to(p) < 9.0:
+					_add_prompt(o, {"text": "Garaje de la casa", "act": "home_garage", "data": {"id": id}, "pos": pr.entry}, 5.0, 5)
+	o.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.pri + a.d * 0.8 < b.pri + b.d * 0.8)
+	var seen := {}
+	prompts = []
+	for e: Dictionary in o:
+		if not seen.has(e.text) and prompts.size() < 3:
+			seen[e.text] = true
+			prompts.append(e)
+
+
+func _houses_near(p: Vector3) -> Array:
+	var o := []
+	if insides.at == "" or insides.houses.has(insides.at):
+		for id: String in insides.houses:
+			if id != insides.at and insides.houses[id].is_live() and p.distance_squared_to(insides.houses[id].global_position) < 900.0:
+				o.append(insides.houses[id])
+	return o
+
+
+func _near_fixtures(p: Vector3) -> Array:
+	var o := []
+	if insides.at != "":
+		return o
+	var c := Vector2i(floori(p.x / 40.0), floori(p.z / 40.0))
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			for t: Dictionary in fixtures.get(c + Vector2i(dx, dz), []):
+				if absf(t.pos.y - p.y) < 3.0 and Vector2(t.pos.x - p.x, t.pos.z - p.z).length() < t.r:
+					o.append(t)
+	return o
+
+
+func use_prompt(i := 0) -> void:
+	if i < prompts.size() and not ui.blocked():
+		var t: Dictionary = prompts[i]
+		prompts = []
+		_find_t = 0.35
+		Haptics.pulse(8, 0.3)
+		actions.run(t.act, t.data, t.pos)
+
+
+# ------------------------------------------------------------- sucesos
+
+func _on_enter(v: Vehicle) -> void:
+	walker.hide_away(true)
+	car_cam.attach(v)
+	if not v.has_meta("cam"):
+		v.set_meta("cam", true)
+		v.impact.connect(func(s: float, at: Vector3, _n: Vector3) -> void:
+			if v == fleet.driving and s > 1.6 and traffic.bump(at) and s > 4.0 and SaveSystem.setting("fines"):
+				Life.bank.bill("Multa por choque", 45.0))
+	car_cam.current = true
+	post.camera = car_cam
+	post.target = v
+	post.car_size = v.config.size
+	ui.set_mode("car")
+
+
+func _on_exit(_v: Vehicle) -> void:
+	cam.current = true
+	post.camera = cam
+	post.target = walker
+	post.car_size = Vector3(0.6, 1.8, 0.6)
+	ui.set_mode("foot")
+
+
+func leave_car(force := false) -> bool:
+	var p := fleet.leave(force)
+	if not p.is_finite():
+		return false
+	walker.hide_away(false)
+	walker.place(p, walker.facing)
+	cam.behind()
+	return true
+
+
+func on_pedestrian_hit(sp: float) -> void:
+	Life.add_rep(-3.0)
+	Life.needs.add("stress", 10.0)
+	fleet.smooth = maxf(0.0, fleet.smooth - 0.5)
+	Life.notify("Atropellaste a alguien", "Está bien, pero tu reputación bajó.", "bad")
+	if SaveSystem.setting("fines"):
+		Life.bank.bill("Multa de tránsito", 60.0 + sp * 6.0)
+
+
+func _on_fainted(why: String) -> void:
+	if _busy_faint:
+		return
+	_busy_faint = true
+	await ui.fade(func() -> void:
+		ui.close()
+		jobs.abort("")
+		if fleet.driving:
+			leave_car(true)
+		if craft.piloting:
+			craft.leave(true)
+		walker.stand()
+		if insides.is_flat():
+			insides.leave_flat()
+		var cost := Life.needs.hospital()
+		var v: Dictionary = CityPlan.nearest_venue(focus(), "hospital")
+		teleport(v.out + Vector3.UP * 0.2, CityPlan.side_yaw(v.side))
+		Life.notify("Hospital General", "%s Te atendieron%s." % [why, " por " + Life.money(cost) if cost > 0.0 else ""], "warn"), 1.2)
+	_busy_faint = false
+
+
+## Traslado con todo cargado alrededor.
+func teleport(p: Vector3, yaw := 0.0) -> void:
+	safe_t = 2.5
+	if insides.is_flat():
+		insides.leave_flat()
+	insides.at = ""
+	sectors.build_now(p)
+	outskirts.build_now(p)
+	walker.stand()
+	walker.place(p, yaw)
+	cam.behind()
+	on_place("", "")
+	Life.s.inside = ""
+	traffic.clear_near(p, 25.0)
+	traffic.prime(p)
+	crowd.prime(p)
+
+
+func pause_world(on: bool) -> void:
+	get_tree().paused = on

@@ -13,12 +13,13 @@ static func ids() -> PackedStringArray:
 	_scan()
 	var r: PackedStringArray = []
 	for t: Dictionary in _index:
-		r.append(t.id)
+		if not t.get("city", false):      # los de la ciudad se corren desde el mundo abierto
+			r.append(t.id)
 	return r
 
 
 static func has(id: String) -> bool:
-	return ids().has(id)
+	return info(id).id == id
 
 
 static func info(id: String) -> Dictionary:

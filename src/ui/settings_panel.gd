@@ -5,7 +5,7 @@ extends Control
 var _tabs: HBoxContainer
 var _body: VBoxContainer
 var _tab := 0
-const TABS := ["Gráficos", "Controles", "Ayudas", "Sonido"]
+const TABS := ["Gráficos", "Controles", "Ayudas", "Mundo", "Sonido"]
 
 
 func build(on_close: Callable) -> void:
@@ -75,7 +75,19 @@ func _refresh() -> void:
 			_choice("Recarga de nitro", "nitro_recharge", [["Sin recarga", 0.0], ["Lenta", 0.5], ["Normal", 1.0], ["Rápida", 2.0]], "Se recarga sola, con derrapes y a rebufo")
 			_body.add_child(UITheme.label("Las ayudas se aplican al empezar la próxima carrera.", 19, UITheme.MUTED))
 		3:
-			for q: Array in [["General", "vol_master"], ["Motor", "vol_engine"], ["Efectos", "vol_fx"], ["Ambiente", "vol_ambient"], ["Música", "vol_music"]]:
+			_choice("Duración del día", "time_scale", [["Real x10", 10.0], ["x20", 20.0], ["x40", 40.0]], "Minutos de juego por minuto real")
+			_choice("Necesidades", "needs_speed", [["Relajadas", 0.5], ["Normales", 1.0], ["Exigentes", 1.6]], "Velocidad del hambre, la sed y el sueño")
+			_choice("Consumo de combustible", "fuel_use", [["Bajo", 3.0], ["Normal", 6.0], ["Alto", 10.0]], "")
+			_choice("Tránsito y peatones", "traffic", [["Poco", 0], ["Normal", 1], ["Mucho", 2]], "Más densidad exige más al teléfono")
+			_toggle("Multas", "fines", "Choques y accidentes generan facturas")
+			_toggle("Minimapa", "minimap", "")
+			_slider("Sensibilidad de la cámara a pie", "look_sens", 0.4, 2.2, "%d %%", 100.0)
+			_toggle("Invertir cámara vertical", "invert_look", "")
+			_slider("Tamaño de los controles a pie", "touch_scale", 0.75, 1.3, "%d %%", 100.0)
+			_slider("Opacidad de los controles a pie", "touch_alpha", 0.2, 1.0, "%d %%", 100.0)
+			_toggle("Diagnóstico de rendimiento", "diag", "FPS, dibujos, memoria y entidades en pantalla")
+		4:
+			for q: Array in [["General", "vol_master"], ["Motor", "vol_engine"], ["Efectos", "vol_fx"], ["Ambiente", "vol_ambient"], ["Música", "vol_music"], ["Voces y mascotas", "vol_voice"]]:
 				_slider(q[0], q[1], 0.0, 1.0, "%d %%", 100.0)
 			_toggle("Música en el menú", "music_menu", "")
 			_toggle("Música en carrera", "music_race", "")

@@ -29,6 +29,10 @@ func _init() -> void:
 func attach(v: Vehicle) -> void:
 	vehicle = v
 	_init_done = false
+	if v.has_meta("race_cam"):
+		set_mode(clampi(int(SaveSystem.setting("camera")), 0, 4))
+		return
+	v.set_meta("race_cam", true)
 	v.impact.connect(func(s: float, _p: Vector3, _n: Vector3) -> void: _shake = minf(_shake + s * 0.05, 0.6))
 	v.respawned.connect(func() -> void: _init_done = false)
 	set_mode(clampi(int(SaveSystem.setting("camera")), 0, 4))

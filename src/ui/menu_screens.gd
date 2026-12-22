@@ -33,6 +33,7 @@ func open(name: String) -> void:
 		"garage": _garage()
 		"settings": _settings()
 		"stats": _stats()
+		"life": _life()
 	_page.modulate.a = 0.0
 	create_tween().tween_property(_page, "modulate:a", 1.0, 0.16)
 
@@ -83,7 +84,8 @@ func _main() -> void:
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(gap)
-	v.add_child(_big("Jugar", func() -> void: open("race"), true))
+	v.add_child(_big("Vida en la ciudad", func() -> void: open("life"), true))
+	v.add_child(_big("Jugar", func() -> void: open("race")))
 	v.add_child(_big("Carrera rápida", func() -> void:
 		Game.quick_config()
 		Game.start_race()))
@@ -107,6 +109,73 @@ func _main() -> void:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		car.add_child(l)
 	_page.add_child(car)
+
+
+# --- Modo vida ---------------------------------------------------------------
+
+func _life() -> void:
+	_solid(0.82)
+	_header("Vida en la ciudad", func() -> void: open("main"))
+	var last := Life.latest_slot()
+	var sc := ScrollContainer.new()
+	sc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sc.offset_left = _m.x + 34
+	sc.offset_right = -_m.z - 34
+	sc.offset_top = _m.y + 96
+	sc.offset_bottom = -_m.w - 12
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_page.add_child(sc)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 10)
+	sc.add_child(v)
+	if last >= 0:
+		v.add_child(UITheme.button("Continuar", func() -> void: _enter(last), true))
+	var list := Life.slots()
+	for i in list.size():
+		var e: Dictionary = list[i]
+		var p := PanelContainer.new()
+		p.add_theme_stylebox_override("panel", UITheme.box(Color(1, 1, 1, 0.06), 6, 0, UITheme.LINE, Vector2(20, 12)))
+		v.add_child(p)
+		var r := HBoxContainer.new()
+		r.add_theme_constant_override("separation", 12)
+		p.add_child(r)
+		var t := VBoxContainer.new()
+		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		t.add_theme_constant_override("separation", -3)
+		r.add_child(t)
+		t.add_child(UITheme.label(e.name if not e.is_empty() else "Ranura %d vacía" % (i + 1), 28, UITheme.TEXT, true))
+		if e.is_empty():
+			t.add_child(UITheme.label("Creá un personaje y elegí modo vida o modo libre", 19, UITheme.MUTED))
+			r.add_child(UITheme.button("Nueva partida", func() -> void: _create(i)))
+		else:
+			t.add_child(UITheme.label("%s  ·  día %d  ·  %s  ·  %s" % ["Modo libre" if e.mode == "libre" else "Modo vida", e.day, Life.money(e.money), Time.get_datetime_string_from_unix_time(int(e.saved) + int(Time.get_time_zone_from_system().bias) * 60, true).left(16)], 19, UITheme.MUTED))
+			r.add_child(UITheme.button("Jugar partida", func() -> void: _enter(i)))
+			var del := UITheme.button("Borrar", func() -> void: pass)
+			del.pressed.connect(func() -> void:
+				if del.text == "Borrar":
+					del.text = "¿Seguro? Borrar"
+				else:
+					Life.delete_game(i)
+					open("life"))
+			r.add_child(del)
+
+
+func _enter(slot: int) -> void:
+	if Life.load_game(slot):
+		Game.change_scene("res://scenes/open_world.tscn")
+
+
+func _create(slot: int) -> void:
+	var c := CreatorPanel.new()
+	c.starting = true
+	add_child(c)
+	c.closed.connect(func(ok: bool) -> void:
+		if not ok:
+			c.queue_free()
+			return
+		Life.new_game(slot, {"name": c.who.name if c.who.name != "" else "Alex", "surname": c.who.surname if c.who.surname != "" else "Vega", "look": c.look}, c.mode)
+		Game.change_scene("res://scenes/open_world.tscn"))
 
 
 func _big(text: String, action: Callable, primary := false) -> Button:

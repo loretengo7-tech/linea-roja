@@ -29,10 +29,15 @@ var _start_dist := 0.0
 var _flip := 0.0
 var _lap_mark := 0
 var _drift := 0.0
+var life: Dictionary = {}          ## carrera iniciada desde el mundo abierto (copia de Life.race_return)
+var life_result: Dictionary = {}
+var _drift_total := 0.0
+var _damage := 0.0
 
 
 func _ready() -> void:
 	cfg = Game.race_config.duplicate()
+	life = Life.race_return.duplicate()
 	GraphicsSettings.adaptive = false
 	var info := TrackRegistry.info(cfg.track)
 	weather = WeatherSystem.new()
@@ -109,7 +114,14 @@ func _spawn_cars() -> void:
 		v.add_child(ai)
 		ai.setup(v, track.data, cfg.difficulty, i)
 		manager.add(v, names[i], false, ai)
-	player = _add_car(base, SaveSystem.car_custom(base.id))
+	var own := Life.garage.car(life.car) if life.has("car") else {}
+	player = _add_car(base, own.custom if not own.is_empty() else SaveSystem.car_custom(base.id))
+	if not own.is_empty():
+		var f := Life.garage.factors(own)
+		player.power_scale = f.power
+		player.grip_scale = f.grip
+		player.brake_scale = f.brake
+		player.visual.set_wear(float(own.dirt), clampf(1.0 - float(own.body) / 100.0, 0.0, 1.0))
 	player.is_player = true
 	player.assist_steer = SaveSystem.setting("steer_assist")
 	player.assist_tc = SaveSystem.setting("traction_control")
@@ -130,6 +142,7 @@ func _spawn_cars() -> void:
 		e.vehicle.add_child(au)
 		au.setup(e.vehicle, e.is_player)
 	player.impact.connect(func(s: float, _p: Vector3, _n: Vector3) -> void:
+		_damage += clampf(s / 20.0, 0.0, 0.6)
 		if s > 2.0:
 			Haptics.pulse(int(clampf(s * 9.0, 15, 90)), clampf(s / 9.0, 0.3, 1.0), 120)
 		if s > 6.0:
@@ -260,6 +273,7 @@ func _physics_process(dt: float) -> void:
 		Haptics.pulse(10, 0.2, 90)
 	if player.is_drifting():
 		_drift += dt * sp
+		_drift_total += dt * sp
 		SaveSystem.max_stat("best_drift", _drift)
 	else:
 		_drift = 0.0
@@ -328,7 +342,17 @@ func _show_results() -> void:
 		if p.position <= 3:
 			SaveSystem.add_stat("podiums", 1)
 	create_tween().tween_property(hud, "modulate:a", 0.0, 0.3)
+	settle_life(p.position)
 	overlay.show_results()
+
+
+## Cierra la carrera del modo vida: premio, desgaste, experiencia y reputacion. Solo cuenta una vez.
+func settle_life(place: int) -> void:
+	if life.is_empty() or not life_result.is_empty():
+		return
+	var type: String = Life.data.races[life.id].type
+	var v := _drift_total if type == "drift" else manager.player.total_time
+	life_result = Life.events.finish_race(place, v, _start_dist / 1000.0, _damage)
 
 
 func start_replay() -> void:

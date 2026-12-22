@@ -147,7 +147,7 @@ func _block(bl: Dictionary) -> void:
 				for k in 3:
 					var o := CityPlan.side_dir(rng.randi() % 4)
 					var lat := Vector3(-o.z, 0, o.x)
-					var p := c + o * 38.6 + lat * rng.randf_range(-26, 26) + Vector3(0, S, 0)
+					var p := c + o * 39.8 + lat * rng.randf_range(-26, 26) + Vector3(0, S, 0)
 					_put(["stall_ramen", "stall_food", "kiosk"][k], p, atan2(o.x, o.z) + PI)
 					_solid(Vector3(2.4, 2.2, 2.4), p)
 					spots.append(["talk", p + o * 2.2, atan2(o.x, o.z)])

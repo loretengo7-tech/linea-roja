@@ -1,0 +1,546 @@
+class_name Fleet
+extends Node3D
+## Vehiculos con fisica del mundo: los propios, los prestados por el trabajo y los de exhibicion.
+## Lee y escribe las fichas de Life.garage; la fisica es la misma que en las carreras.
+
+signal entered(v: Vehicle)
+signal exited(v: Vehicle)
+
+const NEAR := 95.0
+const FAR := 150.0
+
+var world: Node3D
+var cars: Dictionary = {}            ## uid -> Vehicle
+var driving: Vehicle
+var uid := ""
+var borrowed: Dictionary = {}        ## ficha temporal del vehiculo de trabajo o prueba
+var borrowed_why := ""
+var engine_on := true
+var lights := false
+var auto_lights := true
+var turn := 0
+var rider: Human
+var shows: Dictionary = {}           ## local -> [VehicleVisual]
+var km_acc := 0.0
+var _hours := 0.0
+var _load := 0.0
+var _rough := 0.0
+var _tick := 0.0
+var _wake: Dictionary = {}
+var _fx: VehicleFX
+var _audio: VehicleAudio
+var _skid: SkidMarks
+var _flip := 0.0
+var _scan := 0.0
+var _turn_t := 0.0
+var last_hit := 0.0
+var smooth := 1.0                    ## calidad de manejo del turno (baja con los golpes)
+
+
+func setup(w: Node3D) -> void:
+	world = w
+	_skid = SkidMarks.new()
+	add_child(_skid)
+	var none: Array[Vehicle] = []
+	_skid.setup(none)
+
+
+func rec(id := "") -> Dictionary:
+	var k := id if id != "" else uid
+	return borrowed if k == "job" else Life.garage.car(k)
+
+
+func position_of(c: Dictionary) -> Vector3:
+	var v: Variant = cars.get(str(int(c.uid)))
+	if is_instance_valid(v):
+		return v.global_position
+	return Vector3(c.pos[0], c.pos[1], c.pos[2]) if c.pos.size() == 3 else Vector3.INF
+
+
+# ------------------------------------------------------------- aparicion
+
+func update(p: Vector3, dt: float) -> void:
+	_scan -= dt
+	if _scan > 0.0:
+		return
+	_scan = 0.35
+	for c: Dictionary in Life.s.cars:
+		var id := str(int(c.uid))
+		if c.garage != "":
+			if cars.has(id) and cars[id] != driving:
+				_free(id)
+			continue
+		if c.pos.size() != 3:
+			_park_new(c)
+		var at := position_of(c)
+		var d := at.distance_to(p)
+		if not cars.has(id) and d < NEAR and world.solid_at(at) and not world.insides.is_flat():
+			_spawn(c, Transform3D(Basis(Vector3.UP, float(c.yaw)), at + Vector3.UP * 0.12))
+		elif cars.has(id) and d > FAR and cars[id] != driving:
+			_store(id)
+			_free(id)
+	for id: String in cars.keys():      # vendidos o entregados
+		if id != "job" and Life.garage.car(id).is_empty() and cars[id] != driving:
+			_free(id)
+	Life.garage.nearby = nearest_own(world.focus(), 5.0)
+
+
+func nearest_own(p: Vector3, r: float) -> String:
+	var best := ""
+	for id: String in cars:
+		if id != "job" and cars[id].global_position.distance_to(p) < r:
+			r = cars[id].global_position.distance_to(p)
+			best = id
+	return best
+
+
+func _park_new(c: Dictionary) -> void:
+	var from: Vector3 = world.focus()
+	var xf := street_spot(from, VehicleRegistry.config(c.model).size.z)
+	c.pos = [xf.origin.x, xf.origin.y, xf.origin.z]
+	c.yaw = xf.basis.get_euler().y
+
+
+## Lugar libre junto al cordon, cerca de `p`, en el sentido de circulacion.
+func street_spot(p: Vector3, length := 4.8) -> Transform3D:
+	if not CityPlan.in_city(p, 30.0) or p.z < CityPlan.Z0 - 14.0:
+		return road_spot(p)
+	var best := Transform3D.IDENTITY
+	var score := INF
+	for e: Array in world.streets.near_edges(p, 130.0):
+		var a: Vector3 = CityPlan.node(e[0].x, e[0].y)
+		var b: Vector3 = CityPlan.node(e[1].x, e[1].y)
+		var f := (b - a).normalized()
+		var r := Vector3(-f.z, 0, f.x)
+		for s in [-1.0, 1.0]:
+			var u := 20.0
+			while u < 81.0:
+				var at: Vector3 = a + f * u + r * s * 7.45
+				var d: float = at.distance_to(p)
+				if d < score and _clear(at, length):
+					score = d
+					var face: Vector3 = f * s
+					best = Transform3D(Basis(Vector3.UP, atan2(-face.x, -face.z)), at + Vector3.UP * 0.05)
+				u += 3.0
+	return best if score < INF else Transform3D(Basis.IDENTITY, p)
+
+
+func _clear(at: Vector3, length: float) -> bool:
+	for c: Dictionary in Life.s.cars:
+		if c.pos.size() == 3 and c.garage == "" and position_of(c).distance_to(at) < length + 1.2:
+			return false
+	for x: Array in world.sectors.parked:
+		if (x[1] as Transform3D).origin.distance_to(at) < length + 0.6:
+			return false
+	for v: Vehicle in cars.values():
+		if v.global_position.distance_to(at) < length + 1.2:
+			return false
+	return true
+
+
+static func road_spot(p: Vector3) -> Transform3D:
+	Terrain.ensure()
+	if p.z > 380.0:
+		return Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(clampf(p.x, -680, 680), 0.05, 392.6))
+	var k := 0
+	var bd := INF
+	for i in Terrain.road.size() - 1:
+		var d := Terrain.road[i].distance_squared_to(p)
+		if d < bd:
+			bd = d
+			k = i
+	var f := (Terrain.road[k + 1] - Terrain.road[k]).normalized()
+	var r := f.cross(Vector3.UP).normalized()
+	return Transform3D(Basis.looking_at(f), Terrain.road[k] + r * 2.4 + Vector3.UP * 0.25)
+
+
+func _spawn(c: Dictionary, xf: Transform3D) -> Vehicle:
+	var id := str(int(c.uid)) if not c.get("job", false) else "job"
+	var v := Vehicle.create(VehicleRegistry.config(c.model), c.custom)
+	v.ground = world
+	add_child(v)
+	v.global_transform = xf
+	v.reset_physics_interpolation()
+	v.controls_enabled = false
+	v.set_meta("uid", id)
+	cars[id] = v
+	v.visual.set_wear(float(c.dirt), clampf(1.0 - float(c.body) / 100.0, 0.0, 1.0))
+	v.visual.set_wetness(world.sky.wetness)
+	_apply(c, v)
+	_wake[id] = 2.0
+	return v
+
+
+func _apply(c: Dictionary, v: Vehicle) -> void:
+	var f := Life.garage.factors(c)
+	v.power_scale = f.power if engine_on or v != driving else 0.0
+	v.grip_scale = f.grip
+	v.brake_scale = f.brake
+
+
+func _store(id: String) -> void:
+	var c := rec(id)
+	if c.is_empty() or not cars.has(id):
+		return
+	var v: Vehicle = cars[id]
+	var p := v.global_position
+	if v.upside_down():
+		p.y += 0.6
+	c.pos = [snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01)]
+	c.yaw = v.global_rotation.y
+	c.nitro = v.nitro
+
+
+func store_all() -> void:
+	for id: String in cars:
+		if id != "job":
+			_store(id)
+
+
+func _free(id: String) -> void:
+	if cars.has(id):
+		cars[id].queue_free()
+		cars.erase(id)
+		_wake.erase(id)
+
+
+## Vehiculo de trabajo o de prueba: no pertenece al jugador.
+func lend(model: String, near: Vector3, why: String, paint := "") -> Vehicle:
+	return_borrowed()
+	borrowed = Life.garage.make(model)
+	borrowed["job"] = true
+	borrowed.fuel = Life.garage.spec(model).tank
+	borrowed_why = why
+	if paint != "":
+		borrowed.custom = {"paint": paint}
+	return _spawn(borrowed, street_spot(near, VehicleRegistry.config(model).size.z + 1.0))
+
+
+func return_borrowed() -> void:
+	if uid == "job":
+		leave(true)
+	_free("job")
+	borrowed = {}
+
+
+# ------------------------------------------------------------- subir y bajar
+
+func enter(id: String) -> void:
+	if driving or not cars.has(id):
+		return
+	driving = cars[id]
+	uid = id
+	var c := rec()
+	driving.frozen = false
+	driving.controls_enabled = true
+	driving.is_player = true
+	driving.nitro = float(c.get("nitro", 1.0))
+	driving.assist_steer = SaveSystem.setting("steer_assist")
+	driving.assist_tc = SaveSystem.setting("traction_control")
+	driving.assist_abs = SaveSystem.setting("abs")
+	driving.nitro_recharge = float(SaveSystem.setting("nitro_recharge"))
+	engine_on = float(c.fuel) > 0.0 and float(c.battery) > 6.0
+	if id != "job":
+		Life.s.car = id
+		c.locked = false
+	turn = 0
+	if not driving.has_node("FX"):
+		_fx = VehicleFX.new()
+		_fx.name = "FX"
+		driving.add_child(_fx)
+		_fx.setup(driving, true, false)
+		_audio = VehicleAudio.new()
+		_audio.name = "Audio"
+		driving.add_child(_audio)
+		_audio.setup(driving, true)
+		driving.impact.connect(_on_impact.bind(driving))
+		driving.drive_train.shifted.connect(func(_u: bool) -> void: Haptics.pulse(7, 0.2))
+	_audio = driving.get_node("Audio")
+	var one: Array[Vehicle] = [driving]
+	_skid._vehicles = one
+	if driving.config.two_wheels:
+		rider = Human.create(Life.s.look)
+		driving.visual.add_child(rider)
+		rider.position = Vector3(0, driving.config.size.y * 0.30, 0.22)
+		rider.play("ride")
+	_apply(c, driving)
+	if not engine_on:
+		Life.notify("No arranca", "Sin combustible." if float(c.fuel) <= 0.0 else "Batería agotada.", "bad")
+	AudioManager.at(self, "car_door", driving.global_position, -4.0)
+	entered.emit(driving)
+
+
+func can_leave() -> bool: return driving != null and absf(driving.speed) < 2.5
+
+
+## Baja del vehiculo. Devuelve un lugar libre para el jugador.
+func leave(force := false) -> Vector3:
+	if driving == null or not (force or can_leave()):
+		return Vector3.INF
+	var v := driving
+	v.throttle = 0.0
+	v.steer = 0.0
+	v.nitro_on = false
+	v.controls_enabled = false
+	v.is_player = false
+	v.visual.turn = 0.0
+	v.visual.set_headlights(false, true)
+	v.visual.visible = true
+	v.visual.set_interior_view(false)
+	if rider:
+		rider.queue_free()
+		rider = null
+	_wake[uid] = 4.0
+	if uid != "job":
+		_store(uid)
+		rec().locked = true
+	for n in ["FX", "Audio"]:
+		if v.has_node(n):
+			v.get_node(n).queue_free()
+			v.get_node(n).name = n + "_x"
+	if v.impact.is_connected(_on_impact):
+		v.impact.disconnect(_on_impact)
+	for con: Dictionary in v.impact.get_connections():
+		if con.callable.get_object() == self:
+			v.impact.disconnect(con.callable)
+	var out := door_spot(v)
+	driving = null
+	uid = ""
+	AudioManager.at(self, "car_door", v.global_position, -4.0)
+	exited.emit(v)
+	return out
+
+
+func door_spot(v: Vehicle) -> Vector3:
+	var sp := get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	var c := CapsuleShape3D.new()
+	c.radius = 0.28
+	c.height = 1.5
+	q.shape = c
+	q.collision_mask = 3
+	var b := v.global_transform.basis.orthonormalized()
+	var w := v.config.size.x * 0.5 + 0.55
+	var l := v.config.size.z * 0.5 + 0.7
+	for o: Vector3 in [Vector3(-w, 0, 0), Vector3(w, 0, 0), Vector3(-w, 0, 1.4), Vector3(w, 0, 1.4), Vector3(0, 0, l), Vector3(0, 0, -l), Vector3(-w - 1.2, 0, 0), Vector3(w + 1.2, 0, 0)]:
+		var p := v.global_position + b * o
+		var hit := sp.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.6, p + Vector3.DOWN * 3.0, 1))
+		if hit.is_empty():
+			continue
+		p = hit.position
+		q.transform = Transform3D(Basis.IDENTITY, p + Vector3.UP * 1.0)
+		if sp.intersect_shape(q, 1).is_empty():
+			return p + Vector3.UP * 0.06
+	return v.global_position + Vector3.UP * (v.config.size.y + 0.2)
+
+
+# ------------------------------------------------------------- manejo
+
+func toggle_engine() -> void:
+	if driving == null:
+		return
+	if not engine_on and (float(rec().fuel) <= 0.0 or float(rec().battery) <= 6.0):
+		Life.notify("No arranca", "Pedí auxilio desde el teléfono o usá un bidón.", "bad")
+		return
+	engine_on = not engine_on
+	AudioManager.at(self, "engine_start" if engine_on else "car_door", driving.global_position, -4.0)
+	_apply(rec(), driving)
+
+
+func set_turn(t: int) -> void:
+	turn = 0 if turn == t else t
+	_turn_t = 0.0
+	if driving:
+		driving.visual.turn = turn
+
+
+func toggle_lights() -> void:
+	auto_lights = false
+	lights = not lights
+	driving.visual.set_headlights(lights, true)
+
+
+func horn() -> void:
+	if driving:
+		AudioManager.at(self, "horn_big" if driving.config.size.z > 7.0 else "horn", driving.global_position, 2.0, 1.0, 70.0)
+		world.crowd_scare(driving.global_position, 7.0)
+		if uid != "job":
+			rec().battery = maxf(5.0, float(rec().battery) - 0.01)
+
+
+func _physics_process(dt: float) -> void:
+	for id: String in _wake.keys():
+		var v: Vehicle = cars[id]
+		if v == driving:
+			_wake.erase(id)
+			continue
+		_wake[id] -= dt
+		v.throttle = 0.0
+		if _wake[id] <= 0.0 and v.linear_velocity.length() < 0.25:
+			v.frozen = true
+			_wake.erase(id)
+			_store(id)
+	if driving == null:
+		return
+	var v := driving
+	var c := rec()
+	var sp := absf(v.speed)
+	var km := sp * dt / 1000.0
+	km_acc += km
+	_hours += dt / 3600.0
+	_load = lerpf(_load, v.throttle, 0.1)
+	var loose := v.wheels[2].surface not in ["asphalt", "curb", "sidewalk"] and v.wheels[2].grounded
+	_rough = lerpf(_rough, 1.0 if loose else 0.0, 0.05)
+	if v.brake > 0.05 and sp > 2.0:
+		Life.garage.brake_wear(c, v.brake * sp * dt * 0.0028)
+	if not engine_on:
+		v.power_scale = 0.0
+		v.nitro_on = false
+	last_hit = maxf(0.0, last_hit - dt)
+	# Volcado
+	_flip = _flip + dt if v.upside_down() and sp < 3.0 else 0.0
+	if _flip > 2.2:
+		_flip = 0.0
+		upright()
+	if v.global_position.y < CityPlan.WATER_Y - 1.2 and v.global_position.z > 410.0:
+		Life.notify("El auto cayó al agua", "La grúa lo sacó por $90.", "bad")
+		Life.bank.pay(minf(90.0, Life.bank.total()), "Grúa")
+		Life.garage.crash(c, 1.2)
+		place(v, street_spot(Vector3(v.global_position.x, 0, 390)))
+	if turn != 0 and turn != 2:
+		_turn_t += dt * (1.0 if absf(v.steer) > 0.35 else 0.0)
+		if _turn_t > 0.7 and absf(v.steer) < 0.1:
+			set_turn(turn)
+	_tick += dt
+	if _tick < 0.5:
+		return
+	_tick = 0.0
+	var had := float(c.fuel) > 0.0
+	Life.garage.drive(c, km_acc, _load, _hours if engine_on else 0.0, _rough)
+	Life.stat("km", km_acc)
+	Life.gain("driving", km_acc * 5.0)
+	km_acc = 0.0
+	_hours = 0.0
+	if Life.free_mode() or uid == "job":
+		c.fuel = maxf(float(c.fuel), float(Life.garage.spec(c.model).tank) * 0.25)
+	if had and float(c.fuel) <= 0.0:
+		engine_on = false
+		Life.notify("Sin combustible", "Usá un bidón o pedí auxilio con el teléfono.", "bad")
+	_apply(c, v)
+	v.wetness = world.sky.wetness
+	v.visual.set_wetness(v.wetness)
+	v.visual.set_wear(float(c.dirt), clampf(1.0 - float(c.body) / 100.0, 0.0, 1.0))
+	if world.sky.wetness > 0.7:
+		c.dirt = maxf(0.0, float(c.dirt) - 0.0006)
+	if auto_lights and lights != world.sky.dark():
+		lights = world.sky.dark()
+		v.visual.set_headlights(lights, true)
+	elif v.visual.headlights_on != lights:
+		v.visual.set_headlights(lights, true)
+
+
+func _on_impact(s: float, _p: Vector3, _n: Vector3, v: Vehicle) -> void:
+	if v != driving or world.safe_t > 0.0:
+		return
+	if s > 2.0:
+		Haptics.pulse(int(clampf(s * 9.0, 15, 90)), clampf(s / 9.0, 0.3, 1.0), 120)
+	if s > 2.6:
+		var k := clampf((s - 2.2) / 9.0, 0.0, 1.6)
+		Life.garage.crash(rec(), k)
+		smooth = maxf(0.0, smooth - k * 0.35)
+		last_hit = 3.0
+		v.visual.set_wear(float(rec().dirt), clampf(1.0 - float(rec().body) / 100.0, 0.0, 1.0))
+		if s > 8.5:
+			Life.needs.hurt((s - 8.0) * 2.6, "Tuviste un accidente grave.")
+
+
+func place(v: Vehicle, xf: Transform3D) -> void:
+	v.linear_velocity = Vector3.ZERO
+	v.angular_velocity = Vector3.ZERO
+	v.global_transform = xf
+	v.reset_physics_interpolation()
+	v._prev_velocity = Vector3.ZERO
+	v.respawned.emit()
+
+
+func upright() -> void:
+	var v := driving
+	var p := v.global_position
+	place(v, Transform3D(Basis(Vector3.UP, v.global_rotation.y), p + Vector3.UP * 0.7))
+
+
+## Boton de recuperar: vuelve a la calle mas cercana.
+func recover() -> void:
+	if driving:
+		place(driving, street_spot(driving.global_position))
+
+
+## Grua: trae un vehiculo propio cerca del jugador.
+func bring(id: String, cost: float, why: String) -> bool:
+	var c := Life.garage.car(id)
+	if c.is_empty() or driving or not Life.bank.pay(cost, why):
+		return false
+	_free(id)
+	c.garage = ""
+	c.pos = []
+	_park_new(c)
+	_scan = 0.0
+	return true
+
+
+## Grua hasta un lugar puntual (taller).
+func place_near(id: String, p: Vector3) -> void:
+	var c := Life.garage.car(id)
+	if c.is_empty():
+		return
+	_free(id)
+	c.garage = ""
+	c.pos = []
+	var xf := street_spot(p, VehicleRegistry.config(c.model).size.z)
+	c.pos = [xf.origin.x, xf.origin.y, xf.origin.z]
+	c.yaw = xf.basis.get_euler().y
+	_scan = 0.0
+
+
+func refresh_visual(id: String) -> void:
+	if cars.has(id):
+		var c := rec(id)
+		var v: Vehicle = cars[id]
+		v.visual.apply_custom(c.custom)
+		v.visual.set_wear(float(c.dirt), clampf(1.0 - float(c.body) / 100.0, 0.0, 1.0))
+		_apply(c, v)
+
+
+# ------------------------------------------------------------- exhibicion
+
+## Autos en exposicion dentro y fuera de los concesionarios.
+func show_room(it: Interior) -> void:
+	if not CityPlan.venues.has(it.id) or shows.has(it.id):
+		return
+	var v: Dictionary = CityPlan.venues[it.id]
+	var list := []
+	match v.type:
+		"dealer_new", "dealer_lux":
+			for m: String in Life.data.vehicles:
+				if not m.begins_with("_") and Life.data.vehicles[m].shop == v.type:
+					list.append([m, ""])
+			list.shuffle()
+		"used_cars":
+			for u: Dictionary in Life.s.used:
+				list.append([u.model, u.paint, u.q])
+		_: return
+	var out: Array = []
+	shows[it.id] = out
+	var n: int = maxi(1, int((float(v.w) - 4.0) / 6.0))
+	for i in mini(list.size(), n):
+		var vis := VehicleVisual.new()
+		it.add_child(vis)
+		vis.setup(VehicleRegistry.config(list[i][0]), {"paint": list[i][1]} if list[i][1] != "" else {})
+		if list[i].size() > 2:
+			vis.set_wear(0.3, 1.0 - float(list[i][2]))
+		vis.position = Vector3((i - (n - 1) * 0.5) * 6.0, 0.02, minf(4.6, float(v.d) * 0.36))
+		vis.rotation.y = PI + 0.5
+		out.append(vis)
+		var s: Vector3 = vis.config.size
+		Models.box_shape(it.body, s, vis.transform * Transform3D(Basis.IDENTITY, Vector3(0, s.y * 0.5, 0))).set_meta("f", true)
+	it.tree_exiting.connect(func() -> void: shows.erase(it.id))

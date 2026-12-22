@@ -69,7 +69,8 @@ func update(p: Vector3) -> void:
 			m.instance_count = xf.size() + 16
 		m.visible_instance_count = xf.size()
 		var stride := 16 if e.tinted else 12
-		var buf := m.buffer
+		var buf := PackedFloat32Array()        # leer m.buffer obliga a esperar a la GPU
+		buf.resize(m.instance_count * stride)
 		for i in xf.size():
 			var t: Transform3D = xf[i]
 			var o := i * stride
@@ -79,6 +80,6 @@ func update(p: Vector3) -> void:
 			if e.tinted:
 				var c: Color = col[i]
 				buf[o + 12] = c.r; buf[o + 13] = c.g; buf[o + 14] = c.b; buf[o + 15] = c.a
-		if not buf.is_empty():
+		if not buf.is_empty() and DisplayServer.get_name() != "headless":
 			m.buffer = buf
 			m.custom_aabb = AABB(Vector3(p.x - 500, -30, p.z - 500), Vector3(1000, 420, 1000))

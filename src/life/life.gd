@@ -12,6 +12,7 @@ signal deed(what: String, info: Dictionary)      ## algo que el jugador hizo (mi
 signal look_changed
 signal fainted(reason: String)
 signal loaded
+signal saving                                     ## ultimo momento para anotar posiciones
 
 const VERSION := 3
 const SLOTS := 4
@@ -131,6 +132,7 @@ func _migrate(d: Dictionary) -> Dictionary:
 func save_game() -> bool:
 	if not active or slot < 0:
 		return false
+	saving.emit()
 	_dirty = false
 	_autosave = 0.0
 	s.saved = int(Time.get_unix_time_from_system())

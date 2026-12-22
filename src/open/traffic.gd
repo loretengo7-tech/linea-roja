@@ -1,0 +1,323 @@
+class_name Traffic
+extends Node3D
+## Trafico sobre el grafo de calles: respeta semaforos, distancia, giros y obstaculos. Se dibuja en MultiMesh
+## y solo los autos cercanos tienen colision. Aparece y desaparece fuera de la vista.
+
+const LANE := 2.45
+const IN := 15.6              ## linea de detencion, desde el centro del cruce
+const LIMIT := 12.5           ## 45 km/h
+const MIX := ["aurora_sedan", "nimbo_hatch", "kodiak_suv", "brisa_hatch", "taxi_neo", "aurora_wagon", "volta_ev", "nido_van", "pampa_pickup", "cargo_van", "metro_bus", "centella_coupe", "taxi_neo", "duna_4x4", "titan_truck", "aurora_sedan", "nimbo_hatch", "raya_moto"]
+const BODIES := 7
+
+var world: Node3D
+var streets: StreetGraph
+var list: Array[Dictionary] = []
+var clock := 0.0
+var density := 1.0
+var enabled := true
+var _mm: Dictionary = {}
+var _bodies: Array[AnimatableBody3D] = []
+var _rng := RandomNumberGenerator.new()
+var _spawn_t := 0.0
+var _horn := 0.0
+var _voice: Array[AudioStreamPlayer3D] = []
+
+
+func setup(w: Node3D) -> void:
+	world = w
+	streets = w.streets
+	_rng.randomize()
+	for i in BODIES:
+		var b := AnimatableBody3D.new()
+		b.collision_layer = 2
+		b.collision_mask = 0
+		b.sync_to_physics = false
+		var s := CollisionShape3D.new()
+		s.shape = BoxShape3D.new()
+		b.add_child(s)
+		add_child(b)
+		b.global_position = Vector3(0, -200 - i * 10, 0)
+		_bodies.append(b)
+	for i in 3:
+		var a := AudioStreamPlayer3D.new()
+		a.bus = "Ambient"
+		a.stream = AudioManager.sound("roll", true)
+		a.unit_size = 5.0
+		a.max_distance = 60.0
+		a.volume_db = -80.0
+		add_child(a)
+		_voice.append(a)
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+
+
+func target_count() -> int:
+	if not enabled:
+		return 0
+	var h := Life.hour()
+	var k := 0.25 if h < 5.5 else 1.0 if h < 10.0 else 0.8 if h < 16.5 else 1.0 if h < 20.5 else 0.6
+	var d := CityPlan.district_at(world.focus())
+	k *= {"Centro": 1.15, "Núcleo": 1.2, "Distrito Neón": 1.1, "Altos del Lago": 0.5, "Zona Industrial": 0.65, "Sierras del Norte": 0.2, "Playa Coral": 0.6, "Barrio Residencial": 0.75}.get(d, 0.85)
+	return int([8, 15, 22, 30][GraphicsSettings.level] * [0.0, 1.0, 1.5][clampi(int(SaveSystem.setting("traffic")), 0, 2)] * k * density)
+
+
+# --------------------------------------------------------------- recorrido
+
+static func _dir(a: Vector2i, b: Vector2i) -> Vector3: return Vector3(b.x - a.x, 0, b.y - a.y)
+static func _right(f: Vector3) -> Vector3: return Vector3(-f.z, 0, f.x)
+
+
+func _pick_next(a: Vector2i, b: Vector2i) -> Vector2i:
+	var o: Array = streets.nodes[b].filter(func(n: Vector2i) -> bool: return n != a)
+	if o.is_empty():
+		return a
+	var straight := b + (b - a)
+	return straight if straight in o and _rng.randf() < 0.6 else o[_rng.randi() % o.size()]
+
+
+func _make(a: Vector2i, b: Vector2i, u: float) -> Dictionary:
+	var m: String = MIX[_rng.randi() % MIX.size()]
+	var i := TrafficKit.info(m)
+	var paint: Color = TrafficKit.PAINTS[_rng.randi() % TrafficKit.PAINTS.size()]
+	if m == "taxi_neo":
+		paint = Color(0.75, 0.42, 0.02)
+	elif m == "metro_bus":
+		paint = Color(0.02, 0.18, 0.32)
+	return {"m": m, "a": a, "b": b, "n": _pick_next(a, b), "u": u, "v": LIMIT * 0.7, "len": float(i.L), "w": float(i.W), "h": float(i.H), "col": paint, "xf": Transform3D.IDENTITY, "brake": 0.0, "turn": 0.0, "stun": 0.0, "limit": LIMIT * _rng.randf_range(0.85, 1.12) * (0.8 if m in ["metro_bus", "titan_truck"] else 1.0), "dirt": _rng.randf() * 0.5, "wait": 0.0}
+
+
+## Largo total: recta hasta la linea y curva del cruce.
+func _pose(c: Dictionary, u: float) -> Transform3D:
+	var f := _dir(c.a, c.b)
+	var A := CityPlan.node(c.a.x, c.a.y)
+	var B := CityPlan.node(c.b.x, c.b.y)
+	var r := _right(f)
+	var straight := 100.0 - IN * 2.0
+	if u <= straight:
+		return Transform3D(Basis(Vector3.UP, atan2(-f.x, -f.z)), A + f * (IN + u) + r * LANE)
+	var g := _dir(c.b, c.n)
+	var p0 := B - f * IN + r * LANE
+	var p2 := B + g * IN + _right(g) * LANE
+	var t := clampf((u - straight) / _bend(c), 0.0, 1.0)
+	var p: Vector3
+	var d: Vector3
+	if g.dot(f) > 0.5:
+		p = p0.lerp(p2, t)
+		d = f
+	else:
+		var p1 := B + r * LANE + _right(g) * LANE if g.dot(f) > -0.5 else B + f * -3.0
+		p = p0.lerp(p1, t).lerp(p1.lerp(p2, t), t)
+		d = (p1 - p0).lerp(p2 - p1, t)
+	return Transform3D(Basis(Vector3.UP, atan2(-d.x, -d.z)), p)
+
+
+func _bend(c: Dictionary) -> float:
+	var f := _dir(c.a, c.b)
+	var g := _dir(c.b, c.n)
+	var s := _right(f).dot(g)
+	return IN * 2.0 if g.dot(f) > 0.5 else 23.0 if s > 0.5 else 29.0
+
+
+func _physics_process(dt: float) -> void:
+	clock += dt
+	if world == null or not world.ready_ok:
+		return
+	var p: Vector3 = world.focus()
+	_spawn_t -= dt
+	if _spawn_t <= 0.0:
+		_spawn_t = 0.25
+		_populate(p)
+	var obs: Array = world.obstacles()
+	for c: Dictionary in list:
+		_drive(c, dt, obs)
+	_draw_all()
+	_assign_bodies(p)
+
+
+## Llena la zona de una vez: al empezar la partida o despues de un traslado.
+var _prime := false
+func prime(p: Vector3) -> void:
+	_prime = true
+	for i in 40:
+		_populate(p)
+	_prime = false
+
+
+func _populate(p: Vector3) -> void:
+	for i in range(list.size() - 1, -1, -1):
+		if list[i].xf.origin.distance_to(p) > 215.0 and list[i].xf.origin != Vector3.ZERO:
+			list.remove_at(i)
+	var want := target_count()
+	if list.size() > want and not list.is_empty():
+		for i in range(list.size() - 1, -1, -1):
+			if list[i].xf.origin.distance_to(p) > 110.0:
+				list.remove_at(i)
+				break
+	if list.size() >= want or world.insides.is_flat():
+		return
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	for tries in 6:
+		var e: Array = streets.near_edges(p, 210.0)
+		if e.is_empty():
+			return
+		var q: Array = e[_rng.randi() % e.size()]
+		var a: Vector2i = q[0]
+		var b: Vector2i = q[1]
+		if _rng.randf() < 0.5:
+			a = q[1]
+			b = q[0]
+		var c := _make(a, b, _rng.randf_range(0, 60))
+		c.xf = _pose(c, c.u)
+		var d: float = c.xf.origin.distance_to(p)
+		if d < (30.0 if _prime else 70.0) or d > 205.0:
+			continue
+		if cam and not _prime and cam.is_position_in_frustum(c.xf.origin) and d < 150.0 and world.ready_t > 3.0:
+			continue
+		var ok := true
+		for o: Dictionary in list:
+			if o.xf.origin.distance_to(c.xf.origin) < 14.0:
+				ok = false
+		if ok:
+			list.append(c)
+			return
+
+
+func _drive(c: Dictionary, dt: float, obs: Array) -> void:
+	var straight := 100.0 - IN * 2.0
+	var want: float = c.limit
+	var stop := INF
+	c.brake = 0.0
+	if c.stun > 0.0:
+		c.stun -= dt
+		c.v = move_toward(c.v, 0.0, dt * 9.0)
+		c.u += c.v * dt
+		c.xf = _pose(c, c.u)
+		return
+	var left: float = straight - c.u - c.len * 0.5
+	var g := _dir(c.b, c.n)
+	var f := _dir(c.a, c.b)
+	var straight_on := g.dot(f) > 0.5
+	c.turn = 0.0 if straight_on or left > 38.0 and c.u < straight else signf(_right(f).dot(g))
+	if left > -0.5 and StreetGraph.has_light(c.b):
+		var l := StreetGraph.light(c.b, 0 if absf(f.x) > 0.5 else 1, clock)
+		if l == 0 or (l == 1 and left > c.v * 1.1):
+			stop = left
+	if not straight_on and left < 14.0:
+		want = 5.2
+	var here: Vector3 = c.xf.origin
+	var fw: Vector3 = -c.xf.basis.z
+	for o: Dictionary in list:
+		if o == c:
+			continue
+		var d: Vector3 = o.xf.origin - here
+		if d.length_squared() > 900.0:
+			continue
+		var al := d.dot(fw)
+		if al <= 0.0:
+			continue
+		var side := absf(d.dot(Vector3(-fw.z, 0, fw.x)))
+		var same: float = (-o.xf.basis.z as Vector3).dot(fw)
+		if side < (1.7 if same > 0.3 else 1.3 + al * 0.02) and (same > -0.3):
+			stop = minf(stop, al - (o.len + c.len) * 0.5 - 1.6 + o.v * (0.9 if same > 0.5 else 0.0))
+	for o: Array in obs:
+		var d: Vector3 = o[0] - here
+		if d.length_squared() > 1000.0 or absf(d.y) > 3.0:
+			continue
+		var al := d.dot(fw)
+		if al > 0.0 and absf(d.dot(Vector3(-fw.z, 0, fw.x))) < c.w * 0.5 + o[1]:
+			stop = minf(stop, al - c.len * 0.5 - o[2] - 1.2)
+			if stop < 1.5 and c.v < 0.5:
+				c.wait += dt
+				if c.wait > 3.5 and _horn <= 0.0:
+					_horn = 5.0
+					c.wait = 0.0
+					AudioManager.at(self, "horn", here, -2.0, randf_range(0.85, 1.1), 60.0)
+	_horn = maxf(0.0, _horn - dt / maxf(1.0, list.size()))
+	if stop < INF:
+		want = minf(want, sqrt(maxf(0.0, 2.0 * 3.6 * maxf(0.0, stop - 0.4))))
+	if c.v > want + 0.2:
+		c.brake = 1.0
+		c.v = move_toward(c.v, want, dt * (7.5 if stop < 6.0 else 4.2))
+	else:
+		c.v = move_toward(c.v, want, dt * 2.3)
+		if c.v < 0.3 and want < 0.5:
+			c.brake = 1.0
+	c.u += c.v * dt
+	var total := straight + _bend(c)
+	if c.u >= total:
+		c.u -= total
+		c.a = c.b
+		c.b = c.n
+		c.n = _pick_next(c.a, c.b)
+	c.xf = _pose(c, c.u)
+
+
+func _draw_all() -> void:
+	var by := {}
+	for c: Dictionary in list:
+		if not by.has(c.m):
+			by[c.m] = []
+		by[c.m].append(c)
+	var lit := 1.0 if world.sky.dark() else 0.0
+	for m: String in by:
+		if not _mm.has(m):
+			var mi := Models.multi(TrafficKit.mesh(m), [Transform3D.IDENTITY], [Color.WHITE], [Color.BLACK])
+			mi.multimesh.instance_count = 0
+			mi.multimesh.instance_count = 16
+			mi.layers = 2
+			mi.custom_aabb = AABB(Vector3(-900, -5, -900), Vector3(1800, 60, 1800))
+			mi.multimesh.visible_instance_count = 0
+			add_child(mi)
+			_mm[m] = mi.multimesh
+		var n := mini(by[m].size(), 16)
+		_mm[m].visible_instance_count = n
+		for i in n:
+			var c: Dictionary = by[m][i]
+			_mm[m].set_instance_transform(i, c.xf)
+			_mm[m].set_instance_color(i, c.col)
+			_mm[m].set_instance_custom_data(i, Color(c.brake, lit, c.turn if c.stun <= 0.0 else (1.0 if fmod(clock, 0.8) < 0.4 else -1.0), c.dirt))
+	for m: String in _mm:
+		if not by.has(m):
+			_mm[m].visible_instance_count = 0
+
+
+func _assign_bodies(p: Vector3) -> void:
+	var near := list.duplicate()
+	near.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.xf.origin.distance_squared_to(p) < y.xf.origin.distance_squared_to(p))
+	for i in BODIES:
+		var b := _bodies[i]
+		if i < near.size() and near[i].xf.origin.distance_to(p) < 60.0:
+			var c: Dictionary = near[i]
+			var s := b.get_child(0) as CollisionShape3D
+			(s.shape as BoxShape3D).size = Vector3(c.w, c.h, c.len)
+			s.position.y = c.h * 0.5 + 0.12
+			b.global_transform = c.xf
+			b.set_meta("car", c)
+			b.constant_linear_velocity = -c.xf.basis.z * c.v
+		else:
+			b.global_position = Vector3(i * 10, -200, 0)
+			b.remove_meta("car")
+	for i in _voice.size():
+		var a := _voice[i]
+		if i < near.size() and near[i].xf.origin.distance_to(p) < 45.0 and near[i].v > 1.0:
+			if not a.playing:
+				a.play(randf() * 0.5)
+			a.global_position = near[i].xf.origin
+			a.volume_db = -14.0 + near[i].v * 0.5
+			a.pitch_scale = 0.7 + near[i].v * 0.03
+		else:
+			a.volume_db = -80.0
+
+
+## Un choque deja al auto detenido con balizas. Lo llama el mundo al detectar el impacto del jugador.
+func bump(at: Vector3) -> bool:
+	for c: Dictionary in list:
+		if c.xf.origin.distance_to(at) < c.len * 0.5 + 2.6:
+			c.stun = 5.0
+			c.v *= 0.3
+			AudioManager.at(self, "horn", c.xf.origin, 0.0, 0.9, 60.0)
+			return true
+	return false
+
+
+func clear_near(p: Vector3, r: float) -> void:
+	list = list.filter(func(c: Dictionary) -> bool: return c.xf.origin.distance_to(p) > r)

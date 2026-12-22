@@ -1,0 +1,323 @@
+class_name PagesPhone
+extends LifePages
+## Telefono: cada aplicacion usa los mismos sistemas que los locales.
+
+const APPS := [["maps", "Mapas", "2f9e6e"], ["bank", "Banco", "2f6fd0"], ["props", "Propiedades", "c0508a"], ["cars", "Vehículos", "c9302c"], ["jobs", "Empleos", "8a6d2f"], ["shop", "Tienda", "d0802f"], ["pets", "Mascotas", "3f9aa8"], ["races", "Carreras", "FF4A1C"], ["weather", "Clima", "4a86c8"], ["calendar", "Calendario", "b0413a"], ["msgs", "Mensajes", "3aa85a"], ["camera", "Cámara", "55595f"], ["biz", "Negocios", "6a4fc0"], ["smart", "Mi casa", "4f8f8a"], ["help", "Asistencia", "b8952f"], ["friends", "Amigos", "7a54b8"], ["contacts", "Contactos", "587a3a"], ["missions", "Objetivos", "9a5a2f"]]
+
+
+class AppIcon extends Button:
+	var id := ""
+	var c := Color.WHITE
+	var badge := 0
+	func _draw() -> void:
+		var s := 84.0
+		var r := Rect2((size.x - s) * 0.5, 0, s, s)
+		draw_style_box(UITheme.box(c, 20, 0, UITheme.LINE, Vector2.ZERO), r)
+		var o := r.get_center()
+		var w := Color.WHITE
+		var line := func(p: Array, th := 4.0) -> void:
+			var q := PackedVector2Array()
+			for e: Vector2 in p:
+				q.append(o + e)
+			draw_polyline(q, w, th, true)
+		match id:
+			"maps":
+				draw_circle(o + Vector2(0, -7), 14, w)
+				draw_colored_polygon(PackedVector2Array([o + Vector2(-12, 0), o + Vector2(12, 0), o + Vector2(0, 24)]), w)
+				draw_circle(o + Vector2(0, -7), 6, c)
+			"bank":
+				line.call([Vector2(-22, -8), Vector2(0, -22), Vector2(22, -8), Vector2(-22, -8)])
+				for x in [-14, 0, 14]:
+					line.call([Vector2(x, -4), Vector2(x, 14)])
+				line.call([Vector2(-22, 20), Vector2(22, 20)], 5.0)
+			"props", "smart":
+				line.call([Vector2(-22, 0), Vector2(0, -20), Vector2(22, 0)], 5.0)
+				line.call([Vector2(-15, 0), Vector2(-15, 20), Vector2(15, 20), Vector2(15, 0)])
+				if id == "smart":
+					draw_arc(o + Vector2(0, 14), 9, -PI * 0.8, -PI * 0.2, 12, w, 3.0, true)
+			"cars", "help":
+				line.call([Vector2(-24, 8), Vector2(-24, -2), Vector2(-14, -4), Vector2(-7, -14), Vector2(9, -14), Vector2(17, -3), Vector2(24, 0), Vector2(24, 8), Vector2(-24, 8)])
+				for x in [-13, 13]:
+					draw_circle(o + Vector2(x, 10), 6, w)
+				if id == "help":
+					line.call([Vector2(0, -28), Vector2(0, -20)], 5.0)
+			"jobs", "biz":
+				line.call([Vector2(-20, -8), Vector2(20, -8), Vector2(20, 18), Vector2(-20, 18), Vector2(-20, -8)])
+				line.call([Vector2(-8, -8), Vector2(-8, -17), Vector2(8, -17), Vector2(8, -8)])
+				if id == "biz":
+					line.call([Vector2(-11, 10), Vector2(-3, 2), Vector2(3, 7), Vector2(12, -2)], 3.0)
+			"shop":
+				line.call([Vector2(-22, -14), Vector2(-15, -14), Vector2(-9, 8), Vector2(14, 8), Vector2(20, -8), Vector2(-13, -8)])
+				for x in [-6, 11]:
+					draw_circle(o + Vector2(x, 17), 4, w)
+			"pets":
+				draw_circle(o + Vector2(0, 8), 12, w)
+				for p in [Vector2(-17, -4), Vector2(-7, -15), Vector2(7, -15), Vector2(17, -4)]:
+					draw_circle(o + p, 6, w)
+			"races":
+				line.call([Vector2(-16, -22), Vector2(-16, 24)])
+				for i in 4:
+					for j in 3:
+						if (i + j) % 2 == 0:
+							draw_rect(Rect2(o + Vector2(-14 + i * 9, -22 + j * 9), Vector2(9, 9)), w)
+			"weather":
+				draw_circle(o + Vector2(8, -9), 10, Color(1, 0.85, 0.3))
+				for p in [[-10, 6, 11], [3, 2, 13], [14, 8, 9]]:
+					draw_circle(o + Vector2(p[0], p[1]), p[2], w)
+			"calendar":
+				line.call([Vector2(-19, -16), Vector2(19, -16), Vector2(19, 20), Vector2(-19, 20), Vector2(-19, -16)])
+				line.call([Vector2(-19, -6), Vector2(19, -6)])
+				draw_string(UITheme.font("num"), o + Vector2(-20, 17), str(Life.date().day), HORIZONTAL_ALIGNMENT_CENTER, 40, 24, w)
+			"msgs":
+				draw_style_box(UITheme.box(w, 10, 0, UITheme.LINE, Vector2.ZERO), Rect2(o + Vector2(-22, -18), Vector2(44, 30)))
+				draw_colored_polygon(PackedVector2Array([o + Vector2(-12, 10), o + Vector2(0, 10), o + Vector2(-14, 22)]), w)
+			"camera":
+				draw_style_box(UITheme.box(w, 6, 0, UITheme.LINE, Vector2.ZERO), Rect2(o + Vector2(-23, -13), Vector2(46, 32)))
+				draw_circle(o + Vector2(0, 3), 11, c)
+				draw_circle(o + Vector2(0, 3), 6, w)
+			"friends", "contacts":
+				for x in ([-9, 11] if id == "friends" else [0]):
+					draw_circle(o + Vector2(x, -10), 9, w)
+					draw_arc(o + Vector2(x, 22), 15, PI, TAU, 24, w, 6.0, true)
+			"missions":
+				line.call([Vector2(-18, 0), Vector2(-5, 14), Vector2(20, -14)], 6.0)
+		if badge > 0:
+			draw_circle(r.position + Vector2(s - 6, 8), 14, Color(1, 0.2, 0.15))
+			draw_string(UITheme.font("num"), r.position + Vector2(s - 26, 15), str(mini(badge, 99)), HORIZONTAL_ALIGNMENT_CENTER, 40, 19, w)
+
+
+func phone(a: Dictionary) -> void:
+	var app: String = a.get("app", "home")
+	var nm := "Computadora" if a.get("pc", false) else "Teléfono"
+	if app == "home":
+		_home(ui.panel(nm, "%s · %s · %s" % [Life.date_text(), Life.time_text(), LifeUI.WEATHER_NAMES[Life.weather()]], 0.5))
+		return
+	var t := ""
+	for e: Array in APPS:
+		if e[0] == app:
+			t = e[1]
+	var b := ui.panel(t, "", 0.6, func() -> void: ui.open("phone", {}))
+	call("_" + app, b, a)
+
+
+func _home(b: VBoxContainer) -> void:
+	var unread := 0
+	for m: Dictionary in Life.s.msgs:
+		unread += 0 if m.read else 1
+	var g := GridContainer.new()
+	g.columns = 6
+	g.add_theme_constant_override("h_separation", 6)
+	g.add_theme_constant_override("v_separation", 14)
+	b.add_child(g)
+	for e: Array in APPS:
+		var v := VBoxContainer.new()
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.add_theme_constant_override("separation", 2)
+		g.add_child(v)
+		var i := AppIcon.new()
+		i.id = e[0]
+		i.c = Color(e[2])
+		i.flat = true
+		i.focus_mode = Control.FOCUS_NONE
+		i.custom_minimum_size = Vector2(100, 86)
+		i.mouse_filter = Control.MOUSE_FILTER_PASS
+		i.badge = unread if e[0] == "msgs" else Life.s.bills.size() if e[0] == "bank" else 0
+		i.pressed.connect(func() -> void:
+			AudioManager.ui()
+			_launch(e[0]))
+		v.add_child(i)
+		var l := UITheme.label(e[1], 18)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+
+
+func _launch(id: String) -> void:
+	match id:
+		"maps": ui.open("map", {})
+		"bank": ui.open("bank", {"tab": "log"})
+		"props": ui.open("realty", {})
+		"jobs": ui.open("jobs", {})
+		"biz": ui.open("business", {})
+		"smart": ui.open("smart", {})
+		"camera": ui.photo_mode()
+		_: ui.open("phone", {"app": id})
+
+
+func _maps(_b: VBoxContainer, a: Dictionary) -> void:
+	ui.open("map", {})
+	if a.get("taxi", false):
+		Life.notify("Elegí el destino", "Después tocá Taxi hasta el destino.")
+
+
+func _cars(b: VBoxContainer, _a: Dictionary) -> void:
+	if Life.s.cars.is_empty():
+		ui.note(b, "Todavía no tenés vehículos. Los más baratos están en Usados El Trébol.")
+		var v: Dictionary = CityPlan.venues.used_cars_0
+		ui.buttons(b, [["Ir con GPS", func() -> void: go(v.name, v.out), true]])
+	for c: Dictionary in Life.s.cars:
+		var id := str(int(c.uid))
+		var p := world.fleet.position_of(c)
+		ui.row(b, "%s  ·  %s" % [Life.garage.title(c), c.plate], "Estado %d %%  ·  tanque %d %%  ·  %d km  ·  suciedad %d %%  ·  %s" % [int(Life.garage.condition(c) * 100.0), int(float(c.fuel) / float(Life.garage.spec(c.model).tank) * 100.0), int(c.km), int(float(c.dirt) * 100.0), "asegurado" if c.insured else "sin seguro"],
+			[["Ubicar", func() -> void:
+				if p.is_finite():
+					go(Life.garage.title(c), p), true], ["Traer · $35", act(func() -> void: world.fleet.bring(id, 35.0, "Traslado de vehículo"))], ["Destrabar" if c.locked else "Trabar", act(func() -> void:
+				c.locked = not c.locked
+				AudioManager.ui("lock", -4.0))], ["Quitar seguro" if c.insured else "Asegurar", act(func() -> void: Life.garage.insure(c, not c.insured))]])
+
+
+func _shop(b: VBoxContainer, a: Dictionary) -> void:
+	if Life.s.home == "":
+		ui.note(b, "Necesitás una casa para recibir envíos.")
+		return
+	ui.note(b, "Se entrega en el depósito de %s. Envío %s por compra." % [Life.estate.info(Life.s.home).name, Life.money(3.0)])
+	var cat: String = a.get("cat", "supermarket")
+	ui.tabs(b, [["supermarket", "Supermercado"], ["pharmacy", "Farmacia"], ["petshop", "Mascotas"], ["hardware", "Ferretería"], ["electronics", "Electrónica"], ["workshop", "Repuestos"]], cat, func(x: String) -> void: set_arg("cat", x))
+	for k: String in Life.data.items:
+		var it: Dictionary = Life.data.items[k]
+		if cat in it.shops:
+			ui.row(b, it.name + ("  (%d en casa)" % Life.bag.count("home", k) if Life.bag.count("home", k) else ""), "%.1f kg" % float(it.weight), [["Pedir", act(func() -> void:
+				if Life.bank.can(Life.bag.price(k) + 3.0) and Life.bag.buy(k, 1, "home"):
+					Life.bank.pay(3.0, "Envío a domicilio")), true]], ui.icons.rect("item", it.mesh, 56), Life.money(Life.bag.price(k)))
+
+
+func _pets(b: VBoxContainer, _a: Dictionary) -> void:
+	if Life.s.pets.is_empty():
+		ui.note(b, "Todavía no tenés mascotas.")
+		var v: Dictionary = CityPlan.venues.petshop_0
+		ui.buttons(b, [["Ir a adoptar", func() -> void: go(v.name, v.out), true]])
+	for p: Dictionary in Life.s.pets:
+		ui.row(b, p.name, "%s · hambre %d · sed %d · felicidad %d · salud %d" % ["Te sigue" if p.follow else "En casa", int(p.hunger), int(p.thirst), int(p.happy), int(p.health)], [["Ver", func() -> void: ui.open("pet", {"uid": str(int(p.uid))}), true]])
+
+
+func _races(b: VBoxContainer, _a: Dictionary) -> void:
+	ui.note(b, "Competición nivel %d   ·   %d victorias" % [Life.skill("racing"), int(Life.s.stats.get("race_wins", 0))], UITheme.TEXT)
+	for id: String in Life.data.races:
+		var r: Dictionary = Life.data.races[id]
+		var ok := Life.events.open(id)
+		ui.row(b, r.name, "%s · inscripción %s%s" % [PagesCity.TYPES.get(r.type, r.type), Life.money(r.fee), "" if ok else " · requiere Competición %d" % int(r.rep)], [["Ir", func() -> void: go(r.name, LifeEvents.RACE_AT[id]), true], ["Detalles", func() -> void: ui.open("race", {"id": id})]], null, Life.money(Life.events.prize(id)[0]))
+
+
+func _weather(b: VBoxContainer, _a: Dictionary) -> void:
+	ui.note(b, "Ahora: %s · %s" % [LifeUI.WEATHER_NAMES[Life.weather()], Life.SEASONS[Life.season()]], UITheme.TEXT, 28)
+	for d in 4:
+		var o := []
+		for k: int in [2, 4, 6]:
+			o.append("%s: %s" % [["mañana", "tarde", "noche"][(k - 2) / 2], LifeUI.WEATHER_NAMES[Life.forecast(Life.day() + d, k)].to_lower()])
+		ui.row(b, Life.date_text(Life.day() + d), "   ".join(o))
+
+
+func _calendar(b: VBoxContainer, _a: Dictionary) -> void:
+	ui.note(b, Life.date_text(), UITheme.TEXT, 28)
+	for id: String in Life.events.today():
+		var e: Array = LifeEvents.KINDS[id]
+		ui.row(b, e[0], "%s  %02d a %02d h" % [e[4], int(e[2]), int(e[3]) % 24], [["Ir", func() -> void: go(e[0], Life.events.position(id)), true]] if e[1] != "" else [])
+	if not Life.s.job.is_empty():
+		var j := Life.work.info(Life.s.job.id)
+		ui.row(b, "Trabajo: " + j.name, "Turnos de %02d a %02d h" % [int(j.hours[0]), int(j.hours[1]) % 24])
+	for e: Dictionary in Life.s.bills:
+		ui.row(b, e.kind, "Vence " + Life.date_text(int(e.due)), [], null, Life.money(e.v))
+	for l: Dictionary in Life.s.loans:
+		ui.row(b, "Cuota: " + l.kind, Life.date_text(int(l.next)), [], null, Life.money(l.quota))
+	ui.row(b, "Llegan las facturas de la semana", Life.date_text(Life.day() + 7 - Life.day() % 7))
+
+
+func _msgs(b: VBoxContainer, _a: Dictionary) -> void:
+	for m: Dictionary in Life.s.msgs:
+		var bt := []
+		if m.action.has("race"):
+			bt = [["Ver", func() -> void: ui.open("race", {"id": m.action.race}), true]]
+		elif m.action.has("go"):
+			bt = [["Ir", func() -> void: go(LifeEvents.KINDS[m.action.go][0], Life.events.position(m.action.go)), true]]
+		ui.row(b, m.from + ("" if m.read else "  ●"), "%s\n%s, %s" % [m.text, Life.date_text(int(float(m.at) / 1440.0)), Life.time_text(m.at)], bt)
+		m.read = true
+
+
+func _contacts(b: VBoxContainer, _a: Dictionary) -> void:
+	for id: String in Life.data.npcs:
+		var n: Dictionary = Life.data.npcs[id]
+		var r := Life.social.rec(id)
+		var pl := Life.social.place(id)
+		ui.row(b, n.name if r.met else "Alguien por conocer", "%s · %s · amistad %d · %s" % [n.role, Life.social.stage(id), int(r.f), "ahora en " + CityPlan.venues[pl.venue].name if not pl.is_empty() else "en su casa"], [["Ir", func() -> void: go(CityPlan.venues[pl.venue].name, CityPlan.venues[pl.venue].out), true]] if not pl.is_empty() else [])
+
+
+func _missions(b: VBoxContainer, _a: Dictionary) -> void:
+	for m: Dictionary in Life.missions.all():
+		var d := Life.missions.done(m.id)
+		if d or m == Life.missions.current() or m in Life.missions.side():
+			ui.row(b, m.name + ("  ✓" if d else ""), m.text, [], null, "" if d else "%d/%d" % [Life.missions.count(m), int(m.count)])
+
+
+## Servicios por telefono.
+func _help(b: VBoxContainer, _a: Dictionary) -> void:
+	var c := world.fleet.rec() if world.fleet.driving else Life.garage.current()
+	if not c.is_empty() and not c.get("job", false):
+		var u := str(int(c.uid))
+		var ws: Dictionary = CityPlan.venues.workshop_0
+		ui.row(b, "Grúa al taller", Life.garage.title(c), [["Pedir", func() -> void:
+			if world.fleet.uid == u:
+				world.leave_car(true)
+			if Life.bank.pay(80.0, "Grúa"):
+				world.fleet.place_near(u, ws.out)
+				ui.close()
+				Life.notify("Grúa en camino", "%s ya está en %s." % [Life.garage.title(c), ws.name], "good"), true]], null, "$80")
+		if Life.garage.spec(c.model).fuel != "eléctrico":
+			ui.row(b, "Combustible a domicilio", "10 litros donde esté el auto", [["Pedir", act(func() -> void:
+				if Life.bank.pay(38.0, "Asistencia: combustible"):
+					c.fuel = minf(float(c.fuel) + 10.0, float(Life.garage.spec(c.model).tank))
+					Life.advance(15.0)
+					Life.notify("Listo", "Te cargaron 10 litros.", "good")), true]], null, "$38")
+		else:
+			ui.row(b, "Recarga de emergencia", "15 kWh donde esté el auto", [["Pedir", act(func() -> void:
+				if Life.bank.pay(45.0, "Asistencia: recarga"):
+					c.fuel = minf(float(c.fuel) + 15.0, float(Life.garage.spec(c.model).tank))
+					Life.advance(25.0)), true]], null, "$45")
+		ui.row(b, "Lavado a domicilio", "", [["Pedir", act(func() -> void:
+			if Life.garage.wash(c, true):
+				world.fleet.refresh_visual(u)), true]], null, "$28")
+	ui.row(b, "Taxi", "Hasta el destino marcado en el mapa", [["Pedir", func() -> void: (ui._mods[2] as PagesCity).taxi(world.target), true]])
+	ui.row(b, "Médico a domicilio", "Salud completa", [["Llamar", act(func() -> void:
+		if Life.bank.pay(120.0, "Médico a domicilio"):
+			Life.s.needs.health = 100.0
+			Life.advance(30.0)), true]], null, "$120")
+	ui.row(b, "Limpieza del hogar", "Sube la comodidad y la higiene", [["Contratar", act(func() -> void:
+		if Life.bank.pay(35.0, "Servicio de limpieza"):
+			Life.needs.add("comfort", 25.0)
+			Life.needs.add("hygiene", 10.0)
+			Life.needs.add("stress", -8.0)), true]], null, "$35")
+	var hs := CityPlan.nearest_venue(world.focus(), "hospital")
+	ui.row(b, "Hospital más cercano", hs.name, [["Ir", func() -> void: go(hs.name, hs.out)]])
+
+
+func _friends(b: VBoxContainer, a: Dictionary) -> void:
+	var n := world.net
+	n.search()
+	if not n.changed.is_connected(_net_changed):
+		n.changed.connect(_net_changed)
+	ui.note(b, "Recorré la ciudad con hasta 3 amigos en el mismo Wi-Fi o compartiendo internet. Cada uno conserva su partida: se ven, se saludan y manejan juntos.")
+	match n.state:
+		"host":
+			ui.row(b, "Tu ciudad está abierta", "Dirección para entrar a mano: " + NetPlay.address(), [["Cerrar", n.stop]])
+		"guest", "joining":
+			ui.row(b, "Conectado" if n.state == "guest" else "Conectando…", "", [["Salir", n.stop]])
+		_:
+			ui.buttons(b, [["Abrir mi ciudad", n.host, true]])
+			for ip: String in n.found:
+				ui.row(b, n.found[ip], ip, [["Entrar", func() -> void: n.join(ip), true]])
+			ui.field(b, a.get("ip", ""), "192.168.0.12", func(t: String) -> void: ui.args["ip"] = t, 15)
+			ui.buttons(b, [["Entrar con dirección", func() -> void: n.join(String(ui.args.get("ip", "")).strip_edges())]])
+	for f: Dictionary in n.friends.values():
+		ui.row(b, f.name, "manejando" if f.car else "a pie", [["Ir", func() -> void:
+			if f.to != Vector3.INF:
+				go(f.name, f.to)]])
+	if n.state in ["host", "guest"]:
+		ui.buttons(b, [["Saludar", func() -> void: _emote("wave")], ["Bailar", func() -> void: _emote("dance")], ["Aplaudir", func() -> void: _emote("clap")]])
+
+
+func _emote(k: String) -> void:
+	ui.close()
+	world.net.emote(k)
+
+
+func _net_changed() -> void:
+	if ui.page == "phone" and ui.args.get("app", "") == "friends":
+		ui.refresh()

@@ -3,7 +3,7 @@
    godot --headless --import . ; python3 tools/fix_imports.py ; godot --headless --import ."""
 import glob, re
 n = 0
-people = glob.glob('assets/people/*.import')
+people = glob.glob('assets/people/*.import') + glob.glob('assets/heroes/*.import')
 for f in glob.glob('assets/textures/*.import') + glob.glob('vehicles/*/*.import') + people + [f for f in glob.glob('assets/models/*.import') if 'props.glb' not in f] + glob.glob('assets/pets/*.import'):
     s = o = open(f).read()
     if 'importer="texture"' in s:
@@ -15,7 +15,7 @@ for f in glob.glob('assets/textures/*.import') + glob.glob('vehicles/*/*.import'
         s = re.sub(r'process/size_limit=\d+', 'process/size_limit=2048', s)
         if f.startswith('assets/textures/leaf') or f.startswith('assets/textures/imp') or '_hair_' in f:
             s = re.sub(r'process/fix_alpha_border=\w+', 'process/fix_alpha_border=true', s)
-        if f.endswith('atlas.png.import'):   # el alfa es una mascara, no transparencia
+        if f.endswith('atlas.png.import') or 'heroes' in f:   # el alfa es una mascara, no transparencia
             s = re.sub(r'process/fix_alpha_border=\w+', 'process/fix_alpha_border=false', s)
     if 'importer="scene"' in s:
         s = re.sub(r'gltf/embedded_image_handling=\d', 'gltf/embedded_image_handling=1', s)

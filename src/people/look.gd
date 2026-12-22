@@ -12,6 +12,26 @@ const HAIR_STYLES := ["Natural", "Corto", "Rapado", "Calvo", "Con volumen", "Cre
 const FACE_NAMES := ["Rasgos 1", "Rasgos 2", "Rasgos 3", "Rasgos 4", "Rasgos 5", "Rasgos 6", "Rasgos 7", "Rasgos 8", "Rasgos 9", "Rasgos 10", "Rasgos 11"]
 
 
+## Personajes completos (modelos externos sobre el mismo esqueleto): ver assets/heroes y docs/IMPORTAR_MODELOS.md
+const HEROES := {
+	"scarlet": {"name": "Scarlet", "sex": "f", "zones": {"top": "Campera y top", "bottom": "Medias y short", "shoes": "Zapatillas", "hair": "Pelo"}, "extra": "", "adult": true},
+	"casual": {"name": "Mía", "sex": "f", "zones": {"top": "Remera", "bottom": "Short", "shoes": "Zapatillas", "hair": "Pelo"}, "extra": "", "adult": true},
+	"gura": {"name": "Gura", "sex": "f", "zones": {"top": "Vestido", "hair": "Pelo"}, "extra": "Bolso", "adult": false},
+	"toji": {"name": "Toji", "sex": "m", "zones": {"top": "Remera", "bottom": "Pantalón", "shoes": "Calzado", "hair": "Pelo"}, "extra": "Espada", "adult": true},
+}
+
+
+static func hero_look(id: String) -> Dictionary:
+	var l := default_look(HEROES[id].sex)
+	l.merge({"hero": id, "h_top": "", "h_bottom": "", "h_shoes": "", "h_hair": "", "h_extra": true}, true)
+	return l
+
+
+static func hero(l: Dictionary) -> String:
+	var h: String = l.get("hero", "")
+	return h if HEROES.has(h) and ResourceLoader.exists("res://assets/heroes/%s.glb" % h) else ""
+
+
 static func faces(sex: String) -> Array:
 	return FACES_M if sex == "m" else FACES_F
 

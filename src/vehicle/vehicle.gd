@@ -14,6 +14,7 @@ const WET_MU := {"asphalt": 0.74, "curb": 0.62, "grass": 0.78, "sand": 0.95, "di
 
 var config: VehicleConfig
 var track: TrackData
+var ground: Object              ## mundo abierto: responde surface_at(Vector3) -> String cuando no hay circuito
 var wetness := 0.0
 
 # Entradas
@@ -30,6 +31,7 @@ var assist_tc := true
 var assist_abs := true
 var grip_scale := 1.0
 var power_scale := 1.0
+var brake_scale := 1.0
 var nitro_recharge := 1.0
 
 # Estado publico
@@ -156,6 +158,8 @@ func place_on_track(s: float, lateral: float, start_speed: float = 0.0) -> void:
 
 ## Devuelve el auto a la pista, sin colisiones con rivales durante un instante.
 func recover(start_speed: float = 9.0) -> void:
+	if track == null:
+		return
 	var lat := clampf(track_coord.y, -track.half_width[track_index] * 0.5, track.half_width[track_index] * 0.5)
 	place_on_track(track_index * TrackData.STEP, lat, start_speed)
 	_ghost_time = 2.0
@@ -169,7 +173,7 @@ func velocity_at(p: Vector3) -> Vector3:
 
 
 func _physics_process(dt: float) -> void:
-	if frozen or track == null:
+	if frozen or (track == null and ground == null):
 		return
 	if _ghost_time > 0.0:
 		_ghost_time -= dt
@@ -179,8 +183,11 @@ func _physics_process(dt: float) -> void:
 	var xf := global_transform
 	var b := xf.basis
 	speed = -b.z.dot(linear_velocity)
-	track_index = track.nearest(xf.origin, track_index)
-	track_coord = track.project(xf.origin, track_index)
+	if track:
+		track_index = track.nearest(xf.origin, track_index)
+		track_coord = track.project(xf.origin, track_index)
+	else:
+		track_coord.x += speed * dt
 	var planar := Vector2(linear_velocity.dot(b.x), absf(speed))
 	slip_angle = atan2(planar.x, planar.y) if linear_velocity.length_squared() > 9.0 else 0.0
 	_detect_impact(dt)
@@ -225,15 +232,17 @@ func _physics_process(dt: float) -> void:
 
 	# Neumaticos
 	var com := to_global(center_of_mass)
-	var brake_total := brk * config.brake_decel * mass
+	var brake_total := brk * config.brake_decel * brake_scale * mass
 	for k in 4:
 		var w := wheels[k]
 		if not w.grounded or w.load <= 0.0:
 			w.slip = 0.0
 			w.spin += (w.v_long + w.spin_extra) / w.radius * dt
 			continue
-		var lat := (w.contact - track.pos[track_index]).dot(track.right[track_index])
-		w.surface = track.surface(track_index, lat)
+		if track:
+			w.surface = track.surface(track_index, (w.contact - track.pos[track_index]).dot(track.right[track_index]))
+		else:
+			w.surface = ground.surface_at(w.contact)
 		var mu: float = config.grip * grip_scale * SURFACE_MU[w.surface] * lerpf(1.0, WET_MU[w.surface], wetness)
 		mu *= pow(maxf(w.load / w.rest_load, 0.2), -0.09)   # Sensibilidad a la carga
 		var heading := -b.z

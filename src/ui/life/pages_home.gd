@@ -1,0 +1,237 @@
+class_name PagesHome
+extends LifePages
+## Propiedades, sueño, domotica, garaje de casa, mascotas y apariencia.
+
+
+func realty(a: Dictionary) -> void:
+	if a.has("id"):
+		_prop(a)
+		return
+	var tab: String = a.get("tab", "sale")
+	var off := Life.events.discount("property")
+	var b := ui.panel("Inmobiliaria Horizonte", "Índice del mercado: %d %%" % int(Life.s.index.property * 100.0) + ("   ·   Remate de hoy: 8 % menos" if off < 1.0 else ""))
+	ui.tabs(b, [["sale", "Disponibles"], ["mine", "Mis propiedades"], ["cheap", "Hasta $80.000"], ["lux", "Penthouses y mansiones"]], tab, func(t: String) -> void: set_arg("tab", t))
+	var ids: Array = CityPlan.properties.keys()
+	ids.sort_custom(func(x: String, y: String) -> bool: return CityPlan.properties[x].price < CityPlan.properties[y].price)
+	var n := 0
+	for id: String in ids:
+		var i: Dictionary = CityPlan.properties[id]
+		var mine := Life.estate.mine(id)
+		if tab == "mine" != mine or (tab == "cheap" and i.price > 80000) or (tab == "lux" and i.template not in ["penthouse", "mansion"]):
+			continue
+		n += 1
+		var s := Life.estate.spec(id)
+		ui.row(b, i.name, "%s · %s · %d m² · %d amb. · %d baños" % [LifeEstate.KIND[i.template], i.district, s[0], s[1], s[2]], [["Ver", func() -> void: set_arg("id", id), true]], null, ("Tuya" if Life.estate.owned(id) else "Alquilada") if mine else Life.money(Life.estate.price(id) * off))
+	if n == 0:
+		ui.note(b, "No hay nada en esta lista.")
+
+
+func _prop(a: Dictionary) -> void:
+	var id: String = a.id
+	var i: Dictionary = CityPlan.properties[id]
+	var s := Life.estate.spec(id)
+	var off := Life.events.discount("property")
+	var p := Life.estate.price(id) * off
+	var b := ui.panel(i.name, i.address, 0.55, func() -> void:
+		ui.args.erase("id")
+		ui.refresh())
+	ui.note(b, "%s en %s. %d m², %d ambientes, %d baños, garaje para %d.%s" % [LifeEstate.KIND[i.template], i.district, s[0], s[1], s[2], s[3], " Piso %d con ascensor." % int(i.floor) if i.kind == "flat" else ""], UITheme.TEXT, 23)
+	var bt := [["Ir con GPS", func() -> void: go(i.name, Life.estate.door(id))]]
+	if not Life.estate.mine(id):
+		bt.push_front(["Visitar", func() -> void:
+			if i.kind == "flat":
+				ui.close()
+				world.actions._ride(id, "visit")
+			else:
+				world.insides.visiting = id
+				go(i.name, i.entry)
+				Life.notify("La puerta está abierta", "Podés recorrer la casa.")])
+		ui.row(b, "Comprar al contado", "Escritura inmediata", [["Comprar", _own.bind(id, false, off), true]], null, Life.money(p))
+		ui.row(b, "Hipoteca", "Anticipo %s y 40 cuotas de %s cada 3 días" % [Life.money(p * 0.2), Life.money(Life.bank.quote(p * 0.8, 40, true))], [["Solicitar", _own.bind(id, true, off)]])
+		ui.row(b, "Alquilar", "Se factura cada semana", [["Alquilar", act(func() -> void: Life.estate.rent(id))]], null, Life.money(Life.estate.rent_price(id)))
+	else:
+		var r := Life.estate.rec(id)
+		ui.note(b, "Comodidad %d   ·   %d muebles   ·   %s" % [int(Life.estate.comfort(id)), r.furniture.size(), "residencia principal" if Life.s.home == id else "otra propiedad"])
+		if Life.s.home != id and Life.estate.has_key(id):
+			bt.append(["Usar como residencia", act(func() -> void: Life.s.home = id)])
+		if r.owner:
+			bt.append(["Dejar de alquilar" if r.let else "Poner en alquiler · %s/semana" % Life.money(Life.estate.rent_price(id) * 0.9), act(func() -> void: Life.estate.let_out(id, not r.let))])
+			bt.append(["Vender · " + Life.money(Life.estate.sale_price(id)), func() -> void:
+				ui.choose("¿Vender %s?" % i.name, "Se cancela la hipoteca si queda saldo.", [["Sí, vender", func() -> void:
+					if Life.estate.sell(id):
+						ui.args.erase("id")
+					ui.refresh()]])])
+		else:
+			bt.append(["Dejar el alquiler", act(func() -> void:
+				if Life.estate.leave_rental(id):
+					ui.args.erase("id"))])
+			ui.row(b, "Comprarla", "", [["Comprar", _own.bind(id, false, off), true]], null, Life.money(p))
+		if world.insides.at == id:
+			bt.push_front(["Decorar", ui.decorate, true])
+	ui.buttons(b, bt)
+
+
+func _own(id: String, fin: bool, off: float) -> void:
+	var was: float = Life.s.index.property
+	Life.s.index.property = was * off
+	var ok := Life.estate.buy(id, fin)
+	Life.s.index.property = was
+	if ok:
+		world.insides.visiting = ""
+	ui.refresh()
+
+
+func sleep(a: Dictionary) -> void:
+	var b := ui.panel("Descansar", Life.date_text() + "  " + Life.time_text(), 0.45)
+	ui.bar(b, "Sueño", Life.needs.v("sleep"))
+	ui.bar(b, "Energía", Life.needs.v("energy"))
+	var wake := fposmod(7.5 - Life.hour(), 24.0)
+	for e: Array in [["Siesta", 1.5], ["4 horas", 4.0], ["8 horas", 8.0], ["Hasta las 7:30", wake]]:
+		ui.row(b, e[0], "Despertás a las " + Life.time_text(Life.s.minutes + e[1] * 60.0), [["Dormir", _sleep.bind(a.get("piece", {}), e[1]), true]])
+
+
+func _sleep(f: Dictionary, h: float) -> void:
+	ui.close()
+	var w := world.walker
+	var back := w.global_position
+	var it := world.insides.current()
+	if it and not f.is_empty():
+		var x := it.global_transform * Interior.xf_of(f)
+		var a := Models.furn(f.id).get_aabb()
+		w.pose("sleep", x * Vector3(-0.35 if a.size.x > 1.3 else 0.0, minf(a.size.y, 0.58), 0.0), x.basis.get_euler().y + PI)
+		world.cam.pitch = -0.6
+	await world.get_tree().create_timer(1.4).timeout
+	await ui.fade(func() -> void:
+		var c := 6.0
+		if CityPlan.properties.has(world.insides.at):
+			c = Life.estate.comfort(world.insides.at) + float(Life.data.furniture.get(f.get("id", ""), {}).get("comfort", 4)) * 0.4
+		elif world.insides.at != "":
+			c = 10.0
+		Life.needs.sleep_for(h, c)
+		w.stand(back)
+		world.sky.snap(Life.hour(), Life.weather())
+		world.remember()
+		Life.save_game(), 0.7)
+	Life.notify("Descansaste %.1f horas" % h, "Partida guardada.", "good")
+
+
+func smart(a: Dictionary) -> void:
+	var b := ui.panel("Hogar Seguro", "Domótica: luces, clima, alarma y persianas desde un solo lugar", 0.55)
+	if a.get("shop", false):
+		for id: String in Life.data.furniture:
+			var f: Dictionary = Life.data.furniture[id]
+			if f.cat == "Casa inteligente":
+				ui.row(b, f.name, "", [["Instalar en casa", act(func() -> void: (ui._mods[0] as PagesShop)._deliver(id)), true, Life.s.home == ""]], ui.icons.rect("furn", id, 70), Life.money(f.price))
+		return
+	var id: String = world.insides.at if Life.estate.has_key(world.insides.at) else Life.s.home
+	if id == "" or not Life.estate._has(id, "smart_hub"):
+		ui.note(b, "Instalá una central domótica (tienda Hogar Seguro o modo Decorar) para controlar tu casa.")
+		return
+	var s: Dictionary = Life.estate.rec(id).smart
+	ui.title(b, Life.estate.info(id).name)
+	var put := func(k: String, v: Variant) -> Callable: return act(func() -> void:
+		s[k] = v
+		Life.touch()
+		world.insides.refresh_smart())
+	ui.note(b, "Intensidad de luz: %d %%" % int(float(s.light) * 100.0))
+	ui.buttons(b, [["Apagar", put.call("light", 0.0)], ["30 %", put.call("light", 0.3)], ["70 %", put.call("light", 0.7)], ["100 %", put.call("light", 1.0)]])
+	ui.note(b, "Color")
+	ui.buttons(b, [["Cálida", put.call("color", "")], ["Fría", put.call("color", "bcd6ff")], ["Neón rosa", put.call("color", "ff4fb0")], ["Cian", put.call("color", "35d6e6")], ["Ámbar", put.call("color", "ffb03a")]])
+	ui.note(b, "Climatización: %d °C" % int(s.clima))
+	ui.buttons(b, [["−", put.call("clima", int(s.clima) - 1)], ["+", put.call("clima", int(s.clima) + 1)]])
+	ui.buttons(b, [["Alarma: " + ("activada" if s.alarm else "desactivada"), put.call("alarm", not s.alarm), s.alarm]])
+
+
+func home_garage(a: Dictionary) -> void:
+	var id: String = a.id
+	var b := ui.panel("Garaje", "%s · lugares libres: %d" % [Life.estate.info(id).name, Life.garage.slots_free(id)])
+	for c: Dictionary in Life.s.cars:
+		var u := str(int(c.uid))
+		var here: bool = c.garage == id
+		ui.row(b, Life.garage.title(c), "Guardado acá" if here else ("En la calle" if c.garage == "" else "Guardado en " + Life.estate.info(c.garage).name), [["Sacar", act(func() -> void:
+			c.garage = ""
+			world.fleet.bring(u, 0.0, "")), true] if here else ["Guardar", act(func() -> void:
+			if Life.garage.slots_free(id) <= 0:
+				Life.notify("Garaje lleno", "", "bad")
+				return
+			var p := world.fleet.position_of(c)
+			if p.is_finite() and p.distance_to(world.focus()) > 45.0:
+				Life.notify("Traé el vehículo hasta acá", "", "warn")
+				return
+			if world.fleet.uid == u:
+				world.leave_car(true)
+			world.fleet._free(u)
+			c.garage = id
+			Life.touch())]])
+
+
+# ------------------------------------------------------------- mascotas
+
+func adopt(a: Dictionary) -> void:
+	var off := Life.events.discount("pet")
+	var b := ui.panel("Refugio y tienda de mascotas", "Cada una tiene su carácter" + ("   ·   Hoy a mitad de precio" if off < 1.0 else ""))
+	ui.field(b, a.get("name", ""), "Nombre de tu mascota", func(t: String) -> void: ui.args["name"] = t)
+	for k: String in Life.data.pets:
+		var p: Dictionary = Life.data.pets[k]
+		ui.row(b, p.name, PetModel.SPECIES[p.species], [["Adoptar", func() -> void:
+			var was: float = p.price
+			p.price = was * off
+			var ok := Life.pets.adopt(k, String(ui.args.get("name", "")))
+			p.price = was
+			if ok:
+				ui.close()
+				Life.notify("¡Bienvenida a la familia!", "Comprale alimento y dale agua.", "good"), true]], null, Life.money(float(p.price) * off))
+	ui.title(b, "Productos")
+	for k: String in ["pet_food", "pet_treat", "pet_ball", "pet_shampoo"]:
+		var it: Dictionary = Life.data.items[k]
+		ui.row(b, it.name + "  (tenés %d)" % Life.bag.count("player", k), "", [["Comprar", act(func() -> void: Life.bag.buy(k)), true]], ui.icons.rect("item", it.mesh, 56), Life.money(Life.bag.price(k)))
+
+
+func pet(a: Dictionary) -> void:
+	var p := world.pets.rec(a.uid)
+	if p.is_empty():
+		ui.close()
+		return
+	var k := Life.pets.info(p)
+	var b := ui.panel(p.name, "%s · %s · %s" % [k.name, Life.pets.age_text(p), p.trait], 0.5)
+	for s: String in LifePets.NAMES:
+		ui.bar(b, LifePets.NAMES[s], float(p[s]))
+	var c := func(w: String, i := "") -> Callable: return func() -> void:
+		ui.close()
+		world.pets.command(a.uid, w, i)
+	var l := [["Acariciar", c.call("stroke"), true]]
+	for i: String in ["pet_food", "pet_treat"]:
+		if Life.bag.count("player", i) > 0:
+			l.append(["Dar " + Life.data.items[i].name.to_lower(), c.call("feed", i)])
+	l.append(["Dar agua", c.call("water")])
+	l.append(["Bañar", c.call("bath")])
+	if not k.get("still", false):
+		l.append_array([["Jugar con la pelota", c.call("play")], ["Quedate", c.call("stay")], ["Seguime", c.call("come")], ["Volver a casa", c.call("home")]])
+	ui.buttons(b, l)
+	if Life.bag.count("player", "pet_food") == 0:
+		ui.note(b, "No llevás alimento. Se compra en la tienda de mascotas o el supermercado.")
+
+
+func vet(_a: Dictionary) -> void:
+	var b := ui.panel("Veterinaria San Roque", "Atención de lunes a lunes", 0.5)
+	if Life.s.pets.is_empty():
+		ui.note(b, "Todavía no tenés mascotas.")
+	for p: Dictionary in Life.s.pets:
+		ui.row(b, p.name, "Salud %d %%" % int(p.health), [["Atender", act(func() -> void:
+			if Life.pets.heal(p):
+				Life.advance(20.0)), true, float(p.health) > 99.0]], null, Life.money(45.0 + (100.0 - float(p.health)) * 1.2))
+
+
+func creator(a: Dictionary) -> void:
+	var l: Dictionary = Life.s.look.duplicate(true)
+	var c := CreatorPanel.new()
+	c.look = l
+	c.barber = a.get("barber", false)
+	ui._screen.add_child(c)
+	c.closed.connect(func(ok: bool) -> void:
+		if ok and (not c.barber or Life.bank.pay(25.0, "Peluquería")):
+			Life.s.look = c.look
+			Life.look_changed.emit()
+			Life.gain("style", 5.0)
+			Life.touch()
+		ui.close())
