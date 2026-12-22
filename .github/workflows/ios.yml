@@ -48,7 +48,7 @@ jobs:
           for f in "Godot_v${GODOT_VERSION}-stable_macos.universal.zip" "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" SHA512-SUMS.txt; do
             curl -fL --retry 4 --retry-delay 5 -O "$BASE/$f"
           done
-          grep -E "_macos.universal.zip$|stable_export_templates.tpz$" SHA512-SUMS.txt | shasum -a 512 -c -
+          grep -E "  Godot_v${GODOT_VERSION}-stable_(macos\.universal\.zip|export_templates\.tpz)$" SHA512-SUMS.txt | shasum -a 512 -c -
           unzip -q "Godot_v${GODOT_VERSION}-stable_macos.universal.zip"
           DEST="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
           mkdir -p "$DEST"
