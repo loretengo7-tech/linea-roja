@@ -1,0 +1,90 @@
+// Calzada y veredas de la ciudad dibujadas por formula en coordenadas de mundo: carriles, sendas, flechas, tapas, charcos.
+#include "res://shaders/city.gdshaderinc"
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D nh_tex : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform bool walk = false;
+varying vec3 wpos;
+varying flat float kind;
+void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; kind = floor(COLOR.r * 4.0 + 0.5); }
+float band(float x, float at, float hw) { float w = fwidth(x) + 0.003; return smoothstep(hw + w, hw - w, abs(x - at)); }
+void city_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float puddle) {
+	vec2 p = wpos.xz;
+	vec2 q = p - CITY0;
+	vec2 ax = round(q / CPITCH) * CPITCH;
+	vec2 d = q - ax;                       // distancia con signo al eje de cada calle
+	vec2 ad = abs(d);
+	vec4 mac = texture(noise_tex, p * 0.017);
+	vec4 mid = texture(noise_tex, p * 0.11);
+	vec3 nh = texture(nh_tex, p * 0.31).rgb;
+	n = vec3(nh.x * 2.0 - 1.0, 0.0, nh.y * 2.0 - 1.0);
+	float dip = 0.0;
+	if (!walk) {
+		vec3 a = texture(albedo_tex, p * 0.31).rgb;
+		a = mix(a, texture(albedo_tex, p.yx * 0.083 + 0.37).rgb, 0.42);
+		alb = a * a * (0.55 + 0.75 * mac.r) * 0.9;
+		rough = 0.88 - 0.12 * nh.b;
+		bool vert = ad.x < ad.y;           // tramo de calle norte-sur
+		float lat = vert ? d.x : d.y;
+		float al = vert ? ad.y : ad.x;     // distancia a la esquina
+		float seg = vert ? q.y : q.x;
+		float city = in_city(p);
+		float inter = step(ad.x, 9.3) * step(ad.y, 9.3);
+		float lane = step(14.8, al) * (1.0 - inter) * city;
+		float worn = 0.5 + 0.5 * smoothstep(0.34, 0.55, mid.b + nh.b * 0.3);
+		float w = band(abs(lat), 0.16, 0.055) * lane;
+		float yel = w;
+		w = max(w, band(abs(lat), 4.4, 0.06) * step(fract(seg / 8.0), 0.45) * lane);
+		w = max(w, band(abs(lat), 8.55, 0.05) * lane * 0.7);
+		w = max(w, band(al, 14.6, 0.22) * step(abs(lat), 8.6) * step(0.0, (vert ? -d.x * sign(d.y) : d.y * sign(d.x))) * city);
+		w = max(w, step(abs(al - 11.6), 1.35) * step(fract(lat / 1.1), 0.55) * step(abs(lat), 8.7) * city * (1.0 - inter));
+		vec3 pc = mix(vec3(0.72), vec3(0.85, 0.52, 0.08), step(0.01, yel));
+		alb = mix(alb, pc * (0.7 + 0.35 * mac.g), w * worn);
+		rough = mix(rough, 0.5, w);
+		// Tapas de registro y parches
+		vec2 mh = vec2(lat - 2.4, mod(seg, 50.0) - 21.0);
+		float m = length(mh);
+		float lid = smoothstep(0.42, 0.40, m) * city;
+		alb = mix(alb, vec3(0.045) * (0.7 + 0.5 * step(0.5, fract(mh.x * 9.0)) * step(0.5, fract(mh.y * 9.0))), lid);
+		rough = mix(rough, 0.4, lid);
+		alb *= mix(1.0, 0.78, smoothstep(0.62, 0.64, texture(noise_tex, floor(p / vec2(4.1, 6.0)) * 0.137).g));
+		alb *= 0.72 + 0.28 * smoothstep(8.95, 7.6, abs(lat));     // canaleta sucia
+		dip = 0.30 * smoothstep(6.2, 8.8, abs(lat)) * city;
+	} else {
+		float edge = min(abs(ad.x - 9.0), abs(ad.y - 9.0));
+		if (ad.x < 9.0 || ad.y < 9.0) { edge = 0.0; }
+		vec2 t = p / vec2(0.9, 0.9);
+		vec2 f = fract(t); vec2 fw = fwidth(t) + 0.004;
+		float joint = 1.0 - min(smoothstep(0.0, 0.02 + fw.x, min(f.x, 1.0 - f.x)), smoothstep(0.0, 0.02 + fw.y, min(f.y, 1.0 - f.y)));
+		float tone = chash(floor(t));
+		alb = mix(vec3(0.20, 0.205, 0.215), vec3(0.27, 0.265, 0.26), tone) * (0.62 + 0.6 * mac.r) * (0.8 + 0.3 * nh.b);
+		alb *= 1.0 - joint * 0.5;
+		rough = 0.8 - 0.1 * tone;
+		float kerb = smoothstep(0.34, 0.30, edge);
+		alb = mix(alb, vec3(0.34) * (0.6 + 0.5 * mid.r), kerb);
+		float ring = step(edge, 4.6);
+		if (kind > 0.5 && kind < 1.5 && ring < 0.5) {
+			vec3 g = texture(grass_tex, p * 0.22).rgb;
+			alb = g * g * (0.7 + 0.8 * mac.g) * vec3(0.9, 1.05, 0.8); rough = 0.95; n *= 1.6; joint = 0.0;
+		} else if (kind > 1.5 && kind < 2.5 && ring < 0.5) {   // playon de hormigon
+			vec2 s = fract(p / 6.0); alb = vec3(0.22) * (0.55 + 0.8 * mac.r) * (1.0 - 0.4 * step(min(s.x, s.y), 0.008)); rough = 0.75;
+			alb *= 1.0 - 0.45 * smoothstep(0.62, 0.8, mid.g);
+		} else if (kind > 2.5 && ring < 0.5) {                 // plaza oscura con guias luminosas
+			alb = vec3(0.055, 0.06, 0.07) * (0.7 + 0.6 * tone); rough = 0.35;
+		}
+		dip = 0.05;
+	}
+	float w = wetness;
+	float h = nh.b * 0.35 + mac.g * 0.75 + mid.r * 0.3 - dip;
+	puddle = smoothstep(0.62, 0.42, h + (1.0 - w) * 0.8) * w;
+	alb *= mix(1.0, 0.42, w);
+	rough = mix(mix(rough, 0.32, w), 0.04, puddle);
+	n *= mix(1.0, 0.4, w) * (1.0 - puddle);
+	if (rain_amount > 0.01 && puddle > 0.05) {
+		vec2 g = p * 2.3; vec2 c = floor(g); float r0 = chash(c); float tt = fract(TIME * 1.4 + r0);
+		vec2 dd = fract(g) - 0.5 - (vec2(r0, fract(r0 * 7.31)) - 0.5) * 0.5; float r = length(dd);
+		n.xz += dd / max(r, 0.01) * sin((r - tt * 0.45) * 60.0) * exp(-abs(r - tt * 0.45) * 26.0) * (1.0 - tt) * 0.7 * puddle * rain_amount;
+	}
+	n = normalize(wn + vec3(n.x, 0.0, n.z) * 0.55);
+}

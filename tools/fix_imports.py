@@ -15,6 +15,8 @@ for f in glob.glob('assets/textures/*.import') + glob.glob('vehicles/*/*.import'
         s = re.sub(r'process/size_limit=\d+', 'process/size_limit=2048', s)
         if f.startswith('assets/textures/leaf') or f.startswith('assets/textures/imp') or '_hair_' in f:
             s = re.sub(r'process/fix_alpha_border=\w+', 'process/fix_alpha_border=true', s)
+        if f.endswith('atlas.png.import'):   # el alfa es una mascara, no transparencia
+            s = re.sub(r'process/fix_alpha_border=\w+', 'process/fix_alpha_border=false', s)
     if 'importer="scene"' in s:
         s = re.sub(r'gltf/embedded_image_handling=\d', 'gltf/embedded_image_handling=1', s)
         s = re.sub(r'meshes/generate_lods=\w+', 'meshes/generate_lods=' + ('true' if 'assets/models' in f else 'false'), s)

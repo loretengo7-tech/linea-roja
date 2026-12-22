@@ -1,0 +1,327 @@
+class_name Outskirts
+extends Node3D
+## Todo lo que rodea la ciudad: sierras con ruta, bosque, lago, granja, playa, muelle, marina y mar.
+## El relieve se arma por parches en hilos de trabajo, con tres niveles de detalle segun la distancia.
+
+const PATCH := 125.0
+const RANGE := 1750.0
+
+var field: InstanceField
+var mat: ShaderMaterial
+var _patches: Dictionary = {}          ## celda -> {lod, node, body}
+var _pending: Dictionary = {}
+var _at := Vector3(99999, 0, 0)
+var _done: Array = []
+var _lock := Mutex.new()
+
+
+func build() -> void:
+	Terrain.ensure()
+	mat = ShaderMaterial.new()
+	mat.shader = load("res://shaders/terrain.gdshader")
+	for k: Array in [["grass_tex", "meadow_albedo"], ["forest_tex", "forest_albedo"], ["rock_tex", "rock_albedo"], ["sand_tex", "sand_albedo"], ["asphalt_tex", "asphalt_albedo"], ["noise_tex", "noise"]]:
+		mat.set_shader_parameter(k[0], load("res://assets/textures/%s.png" % k[1]))
+	field = InstanceField.new()
+	field.name = "Naturaleza"
+	add_child(field)
+	_water()
+	_pier()
+	_plants()
+	_farm()
+	_road_details()
+
+
+func build_now(p: Vector3) -> void:
+	build()
+	for c: Vector2i in _wanted(p):
+		_make(c, _wanted(p)[c])
+	_collect()
+	field.update(p)
+
+
+func update(p: Vector3) -> void:
+	field.update(p)
+	if p.distance_to(_at) < 40.0:
+		_collect()
+		return
+	_at = p
+	var want := _wanted(p)
+	for c: Vector2i in _patches.keys():
+		if not want.has(c):
+			_drop(c)
+	for c: Vector2i in want:
+		var lod: int = want[c]
+		if _patches.has(c) and _patches[c].lod == lod or _pending.get(c, -1) == lod:
+			continue
+		_pending[c] = lod
+		WorkerThreadPool.add_task(_make.bind(c, lod))
+	_collect()
+
+
+## Hay suelo firme bajo el punto (para no soltar al jugador antes de tiempo).
+func ready_at(p: Vector3) -> bool:
+	if CityPlan.in_city(p):
+		return true
+	var c := Vector2i(floori(p.x / PATCH), floori(p.z / PATCH))
+	return _patches.has(c) and _patches[c].body != null
+
+
+func _drop(c: Vector2i) -> void:
+	_patches[c].node.queue_free()
+	_patches.erase(c)
+
+
+func _wanted(p: Vector3) -> Dictionary:
+	var out := {}
+	var n := int(RANGE / PATCH)
+	for j in range(-n, n + 1):
+		for i in range(-n, n + 1):
+			var c := Vector2i(i, j)
+			var o := Vector2((i + 0.5) * PATCH, (j + 0.5) * PATCH)
+			if o.y > 700 or (absf(o.x) < 620.0 and o.y > -430.0 and o.y < 340.0):
+				continue
+			if o.y > 413 and absf(o.x) > 1000:
+				continue
+			var d := Vector2(p.x, p.z).distance_to(o)
+			out[c] = 0 if d < 190.0 else (1 if d < 480.0 else 2)
+	return out
+
+
+func _make(c: Vector2i, lod: int) -> void:
+	var n: int = [50, 20, 7][lod]
+	var st := PATCH / n
+	var ox := c.x * PATCH
+	var oz := c.y * PATCH
+	var b := MeshBuffer.new()
+	var hs := PackedFloat32Array()
+	hs.resize((n + 3) * (n + 3))
+	for j in n + 3:
+		for i in n + 3:
+			hs[j * (n + 3) + i] = Terrain.height(ox + (i - 1) * st, oz + (j - 1) * st)
+	for j in n + 1:
+		for i in n + 1:
+			var k := (j + 1) * (n + 3) + i + 1
+			var x := ox + i * st
+			var z := oz + j * st
+			var nr := Vector3(hs[k - 1] - hs[k + 1], 2.0 * st, hs[k - n - 3] - hs[k + n + 3]).normalized()
+			var y := hs[k]
+			var col := Color(0, 0, 1.0 if z > 413.0 else 0.0)
+			var ri := Terrain.road_info(x, z)
+			if ri.x < 14.0:
+				col.g = smoothstep(9.0, 5.2, ri.x) * 0.9
+			if CityPlan.in_city(Vector3(x, 0, z), -3.0):
+				y -= 0.6      # Queda oculto bajo la calzada de la ciudad
+			# Orilla del lago
+			if y < 26.4 and Vector2(x + 420.0, z + 900.0).length() < 75.0:
+				col.b = 0.8
+			b.vert(Vector3(i * st, y, j * st), nr, Vector2.ZERO, col)
+	for j in n:
+		for i in n:
+			var a := j * (n + 1) + i
+			b.idx.append_array([a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1])
+	# Faldon contra grietas entre niveles
+	for e in 4:
+		for i in n:
+			var p0: int = [i, n * (n + 1) + i, i * (n + 1), i * (n + 1) + n][e]
+			var p1: int = [i + 1, n * (n + 1) + i + 1, (i + 1) * (n + 1), (i + 1) * (n + 1) + n][e]
+			var q0 := b.vert(b.v[p0] - Vector3(0, 5, 0), b.n[p0], Vector2.ZERO, b.c[p0])
+			var q1 := b.vert(b.v[p1] - Vector3(0, 5, 0), b.n[p1], Vector2.ZERO, b.c[p1])
+			b.idx.append_array([p0, p1, q0, p1, q1, q0, p0, q0, p1, p1, q0, q1])
+	var road := _road_strip(Rect2(ox, oz, PATCH, PATCH)) if lod < 2 or true else null
+	var faces := PackedVector3Array()
+	if lod == 0:
+		for j in n:
+			for i in n:
+				var a := j * (n + 1) + i
+				faces.append_array([b.v[a], b.v[a + 1], b.v[a + n + 1], b.v[a + 1], b.v[a + n + 2], b.v[a + n + 1]])
+		if road:
+			var rf: PackedVector3Array = road.faces()
+			faces.append_array(rf)
+	_lock.lock()
+	_done.append([c, lod, b, road, faces])
+	_lock.unlock()
+
+
+func _road_strip(r: Rect2) -> MeshBuffer:
+	var b := MeshBuffer.new()
+	var pts := Terrain.road
+	for i in pts.size() - 1:
+		if not r.has_point(Vector2(pts[i].x, pts[i].z)):
+			continue
+		var ends: Array[int] = []
+		for k: int in [i, i + 1]:
+			var f := (pts[mini(k + 1, pts.size() - 1)] - pts[maxi(k - 1, 0)]).normalized()
+			var s := f.cross(Vector3.UP).normalized()
+			var c := pts[k] - Vector3(r.position.x, -0.03, r.position.y)
+			ends.append(b.vert(c - s * Terrain.ROAD_HW, Vector3.UP, Vector2(-Terrain.ROAD_HW, Terrain.road_len[k]), Color(1, 0, 0)))
+			b.vert(c + s * Terrain.ROAD_HW, Vector3.UP, Vector2(Terrain.ROAD_HW, Terrain.road_len[k]), Color(1, 0, 0))
+		b.idx.append_array([ends[0], ends[1], ends[0] + 1, ends[0] + 1, ends[1], ends[1] + 1])
+	return null if b.empty() else b
+
+
+func _collect() -> void:
+	_lock.lock()
+	var d := _done
+	_done = []
+	_lock.unlock()
+	for e: Array in d:
+		var c: Vector2i = e[0]
+		if _patches.has(c):
+			_drop(c)
+		_pending.erase(c)
+		var node := Node3D.new()
+		node.position = Vector3(c.x * PATCH, 0, c.y * PATCH)
+		var mi := MeshInstance3D.new()
+		mi.mesh = Models.mesh_from({mat: e[2]})
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if e[1] == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.add_child(mi)
+		if e[3]:
+			var rm := MeshInstance3D.new()
+			rm.mesh = Models.mesh_from({mat: e[3]})
+			rm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			node.add_child(rm)
+		var body: StaticBody3D = null
+		if e[1] == 0:
+			body = StaticBody3D.new()
+			var cs := CollisionShape3D.new()
+			var sh := ConcavePolygonShape3D.new()
+			sh.set_faces(e[4])
+			sh.backface_collision = true
+			cs.shape = sh
+			body.add_child(cs)
+			node.add_child(body)
+		add_child(node)
+		_patches[c] = {"lod": e[1], "node": node, "body": body}
+
+
+func _water() -> void:
+	var b := MeshBuffer.new()
+	var xs := [-3000.0, -1000.0, 1000.0, 3000.0]
+	var zs := [408.0, 440.0, 520.0, 3200.0]
+	var shore := [1.0, 0.75, 0.15, 0.0]
+	for j in 4:
+		for i in 4:
+			b.vert(Vector3(xs[i], CityPlan.WATER_Y, zs[j]), Vector3.UP, Vector2.ZERO, Color(shore[j], 0, 0))
+	for j in 3:
+		for i in 3:
+			var a := j * 4 + i
+			b.idx.append_array([a, a + 1, a + 4, a + 1, a + 5, a + 4])
+	var l := b.v.size()      # Lago
+	b.vert(Vector3(-420, 25.4, -900), Vector3.UP, Vector2.ZERO, Color(0.1, 0, 0))
+	for k in 33:
+		b.vert(Vector3(-420 + cos(k * TAU / 32) * 72, 25.4, -900 + sin(k * TAU / 32) * 72), Vector3.UP, Vector2.ZERO, Color(0.7, 0, 0))
+	for k in 32:
+		b.idx.append_array([l, l + 1 + k, l + 2 + k])
+	var mi := MeshInstance3D.new()
+	mi.mesh = Models.mesh_from({load("res://assets/materials/water.tres"): b})
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
+func _pier() -> void:
+	var w := MeshBuffer.new()
+	var body := StaticBody3D.new()
+	add_child(body)
+	var deck := func(at: Vector3, s: Vector3) -> void:
+		for k in int(s.z / 1.2):
+			w.box(Transform3D(Basis.IDENTITY, at + Vector3(0, 0, -s.z * 0.5 + 0.6 + k * 1.2)), Vector3(s.x, s.y, 1.12), Color(0.26, 0.19, 0.13).lightened(fposmod(k * 0.37, 0.12)), true)
+		Models.box_shape(body, s, Transform3D(Basis.IDENTITY, at))
+		for k in int(s.z / 8.0):
+			for sx in [-1, 1]:
+				w.box(Transform3D(Basis.IDENTITY, at + Vector3(sx * (s.x * 0.5 - 0.3), -3.5, -s.z * 0.5 + 2 + k * 8)), Vector3(0.35, 7, 0.35), Color(0.14, 0.11, 0.09))
+	deck.call(Vector3(60, 0.02, 485), Vector3(9, 0.3, 140))
+	deck.call(Vector3(60, 0.02, 566), Vector3(26, 0.3, 22))
+	# Marina: pantalanes
+	for k in 4:
+		deck.call(Vector3(415 + k * 26, -0.5, 455), Vector3(3, 0.3, 76))
+	deck.call(Vector3(454, -0.5, 419), Vector3(84, 0.3, 4))
+	Models.box_shape(body, Vector3(6, 0.2, 3.2), Transform3D(Basis(Vector3.RIGHT, -0.22), Vector3(454, -0.14, 416.4)))
+	w.box(Transform3D(Basis(Vector3.RIGHT, -0.22), Vector3(454, -0.14, 416.4)), Vector3(6, 0.2, 3.2), Color(0.3, 0.3, 0.3))
+	var mi := MeshInstance3D.new()
+	mi.mesh = Models.mesh_from({WorldMaterials.get_role("matte"): w})
+	add_child(mi)
+	for k in 34:
+		for s in [-1, 1]:
+			field.add("rail_glass", Models.street("rail_glass"), Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(60 + s * 4.3, 0.17, 418 + k * 4.0)), 1)
+	for k in 9:
+		field.add("lamp_park", Models.street("lamp_park"), Transform3D(Basis.IDENTITY, Vector3(56.4, 0.17, 425 + k * 16)), 2)
+	for e: Array in [["yacht", Vector3(406, -1.6, 470)], ["speedboat", Vector3(445.5, -1.6, 447)], ["speedboat", Vector3(471.5, -1.6, 452)], ["yacht", Vector3(484, -1.6, 474)], ["yacht", Vector3(-90, -1.6, 760)]]:
+		field.add(e[0], Models.craft(e[0]), Transform3D(Basis(Vector3.UP, PI), e[1]), 4)
+	# Playa
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21
+	for k in 56:
+		var x := rng.randf_range(-520, 380)
+		if absf(x - 60) < 14:
+			continue
+		var z := rng.randf_range(424, 442)
+		var at := Vector3(x, Terrain.height(x, z), z)
+		field.add("parasol_beach", Models.street("parasol_beach"), Transform3D(Basis(Vector3.UP, rng.randf() * TAU), at), 1)
+		field.add("towel", Models.street("towel"), Transform3D(Basis(Vector3.UP, rng.randf_range(-0.4, 0.4)), at + Vector3(1.4, 0.05, 0)), 1)
+	for x in [-300, -60, 220]:
+		field.add("lifeguard", Models.street("lifeguard"), Transform3D(Basis.IDENTITY, Vector3(x, Terrain.height(x, 436), 436)), 2)
+	for k in 90:
+		var x := -690.0 + k * 15.5
+		if k % 4 == 0 or absf(x - 60) < 7:
+			continue
+		var t := Models.tree("palm_a")
+		field.add("palma", t[0], Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.05)), Vector3(x, 0.1, 418.0 + rng.randf_range(-0.6, 1.2))), 1)
+		field.add("palma_l", t[1], Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.95), Vector3(x, 0.1, 418.0)), 5)
+
+
+func _plants() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 404
+	var far: Dictionary = {}
+	for k in 15000:
+		var x := rng.randf_range(-1450, 1450)
+		var z := rng.randf_range(-1700, 380)
+		var d := maxf(-548.0 - z, absf(x) - 748.0)
+		if d < 0.0 or Vector2(x + 420, z + 900).length() < 80 or Vector2(x + 640, z + 760).length() < 62:
+			continue
+		var r := Terrain.road_info(x, z)
+		if r.x < 9.0 or Terrain._noise.get_noise_2d(x * 2.2, z * 2.2) < -0.12 + (0.25 if d < 60.0 else 0.0):
+			continue
+		if Vector2(x - 120, z + 1330).length() < 22 or Vector2(x + 260, z + 920).length() < 15 or Vector2(x - 210, z + 1180).length() < 15:
+			continue
+		if Terrain.normal(x, z).y < 0.76:
+			continue
+		var y := Terrain.height(x, z)
+		var id: String = ["pine_a", "pine_b", "pine_a", "broad_a"][rng.randi() % 4] if y > 22 or rng.randf() < 0.3 else ["broad_a", "broad_b", "bush_a"][rng.randi() % 3]
+		var t := Models.tree(id)
+		var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.7, 1.15)), Vector3(x, y - 0.25, z))
+		if r.x < 90.0 or d < 40.0:
+			field.add("cerca_" + id, t[0], xf, 0 if id != "bush_a" else 1)
+		field.add("lejos_" + id, t[1], xf, 4, Color(0, 0, 0, 0), false)
+
+
+func _farm() -> void:
+	var c := Vector3(-640, 20, -760)
+	field.add("tractor", Models.street("tractor"), Transform3D(Basis(Vector3.UP, 0.6), c + Vector3(14, 0, 6)), 1)
+	field.add("windmill", Models.street("windmill"), Transform3D(Basis.IDENTITY, c + Vector3(-22, 0, -14)), 4)
+	field.add("windmill_rotor", Models.street("windmill_rotor"), Transform3D(Basis.IDENTITY, c + Vector3(-22, 0, -14)), 4)
+	for k in 12:
+		field.add("hay", Models.street("hay"), Transform3D(Basis(Vector3.UP, k * 1.3), c + Vector3(-10 + (k % 4) * 7, 0, 20 + (k / 4) * 7)), 1)
+	field.add("casa_0", HouseKit.mesh(0), Transform3D(Basis(Vector3.UP, 0.4), c), 3)
+	for k in 26:
+		var a := k * TAU / 26
+		if k != 3:
+			field.add("fence", Models.street("fence"), Transform3D(Basis(Vector3.UP, -a + PI * 0.5), c + Vector3(cos(a) * 44, 0, sin(a) * 44)), 1)
+
+
+func _road_details() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8
+	for i in range(8, Terrain.road.size() - 8, 5):
+		var a := Terrain.road[i]
+		var f := (Terrain.road[i + 1] - Terrain.road[i - 1]).normalized()
+		var s := f.cross(Vector3.UP).normalized()
+		for k in [-1, 1]:
+			var p: Vector3 = a + s * k * 14.0
+			if Terrain.height(p.x, p.z) < a.y - 3.0:
+				field.add("fence", Models.street("fence"), Transform3D(Basis(Vector3.UP, atan2(f.x, f.z) + PI * 0.5), a + s * k * 5.6 - Vector3(0, 0.05, 0)), 2)
+	var m := Vector3(120, 0, -1330)
+	m.y = Terrain.height(m.x, m.z)
+	for k in 3:
+		field.add("bench", Models.street("bench"), Transform3D(Basis(Vector3.UP, 0), m + Vector3(-6 + k * 6, 0, 0)), 1)
+	field.add("sign_parking", Models.street("sign_parking"), Transform3D(Basis(Vector3.UP, PI), m + Vector3(9, 0, 6)), 1)

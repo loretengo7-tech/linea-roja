@@ -1,0 +1,12 @@
+shader_type spatial;
+render_mode specular_schlick_ggx;
+#include "res://shaders/pack_car.gdshaderinc"
+varying float code; varying flat vec4 st; varying flat vec3 pc;
+void vertex() { code = UV2.x; st = INSTANCE_CUSTOM; pc = COLOR.rgb; lx = VERTEX.x; lp = VERTEX; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec3 a; float ro; float me; float cc; vec3 e;
+	shade(UV, code, pc, 0.4, 0.85, st.x, st.y, st.z, st.w, 0.0, NORMAL, VIEW, a, ro, me, cc, e);
+	ALBEDO = a; ROUGHNESS = mix(ro, ro * 0.6, wetness); METALLIC = me; CLEARCOAT = cc; CLEARCOAT_ROUGHNESS = 0.05;
+	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	EMISSION = e + city_light(wp, wn) * (a * 0.8 + 0.03);
+}

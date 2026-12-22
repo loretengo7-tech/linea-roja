@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "rayo_gt"
+model_path = "res://vehicles/rayo_gt/model.glb"
+category = "civil"
+two_wheels = false
+half_track_f = 0.781
+half_track_r = 0.762
+axle_f = -1.313
+axle_r = 1.446
+radius_f = 0.337
+radius_r = 0.356
+size = Vector3(1.85, 1.17, 4.40)
+display_name = "Rayo GT"
+brand = "Centella"
+year = 2041
+description = "Superdeportivo de motor central homologado para la calle."
+default_paint = Color(0.6902, 0.0627, 0.0471, 1)
+default_metallic = 0.55
+default_gloss = 0.85
+mass = 1390
+cg_height = 0.42
+weight_front = 0.45
+power_kw = 405
+power_rpm = 5800
+torque_nm = 790
+torque_rpm = 2600
+idle_rpm = 800
+redline = 8200
+gears = PackedFloat32Array(3.6, 2.1, 1.45, 1.1, 0.86, 0.7)
+final_drive = 4.674
+reverse_gear = 1.0
+shift_time = 0.07
+top_speed_kmh = 322
+zero_to_100 = 3.5
+drive = 0
+grip = 1.18
+brake_decel = 12.4
+spring_hz = 2.3
+damping = 0.6
+suspension_travel = 0.17
+anti_roll = 0.5
+max_steer_deg = 38
+downforce = 1.4
+engine_voice = "v8"
+engine_pitch = 1.0
+cockpit_camera = Vector3(-0.36, 0.92, 0.1)
+hood_camera = Vector3(0, 0.93, -1.25)
+bumper_camera = Vector3(0, 0.6, -2.31)
+has_interior = false
+headlights = Vector3(0.52, 0.60, -2.21)
+exhausts = PackedVector3Array(-0.5, 0.3, 2.09)

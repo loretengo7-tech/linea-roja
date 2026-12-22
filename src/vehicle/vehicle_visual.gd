@@ -13,6 +13,12 @@ var paint_mat: ShaderMaterial
 var rim_mat: StandardMaterial3D
 var tail_mat: StandardMaterial3D
 var head_mat: StandardMaterial3D
+var pack_mat: ShaderMaterial      ## autos con atlas propio (tools/import_pack.py)
+var turn := 0.0:                  ## giro: -1 izquierda, 1 derecha, 2 balizas
+	set(v):
+		turn = v
+		if pack_mat:
+			pack_mat.set_shader_parameter("turn", v)
 var nitro_glow := 0.0
 var headlights_on := false
 var steering := 0.0
@@ -228,6 +234,13 @@ func _material_for(m: Material) -> Material:
 	match role:
 		"paint": return paint_mat
 		"rim": return rim_mat
+		"pack":
+			if pack_mat == null:
+				pack_mat = ShaderMaterial.new()
+				pack_mat.shader = preload("res://shaders/pack_car.gdshader")
+				pack_mat.set_shader_parameter("noise_tex", preload("res://assets/textures/noise.png"))
+				pack_mat.set_shader_parameter("atlas", load(config.model_path.get_base_dir() + "/atlas.png"))
+			return pack_mat
 		"headlight": return head_mat
 		"taillight": return tail_mat
 		"taxi": return WorldMaterials.get_role("emit")
@@ -250,6 +263,10 @@ func _material_for(m: Material) -> Material:
 func apply_custom(c: Dictionary) -> void:
 	var col := Color(c.get("paint", config.default_paint.to_html(false)))
 	paint_mat.set_shader_parameter("paint", col)
+	if pack_mat:
+		pack_mat.set_shader_parameter("paint", col)
+		pack_mat.set_shader_parameter("metallic", float(c.get("metallic", config.default_metallic)))
+		pack_mat.set_shader_parameter("gloss", float(c.get("gloss", config.default_gloss)))
 	paint_mat.set_shader_parameter("metallic", float(c.get("metallic", config.default_metallic)))
 	paint_mat.set_shader_parameter("gloss", float(c.get("gloss", config.default_gloss)))
 	paint_mat.set_shader_parameter("flake", 0.3 + 0.7 * float(c.get("metallic", config.default_metallic)))
@@ -262,6 +279,16 @@ func apply_custom(c: Dictionary) -> void:
 
 func set_wetness(w: float) -> void:
 	paint_mat.set_shader_parameter("wet", w)
+
+
+## Suciedad y daño visibles (0-1).
+func set_wear(dirt: float, damage: float) -> void:
+	if pack_mat:
+		pack_mat.set_shader_parameter("dirt", dirt)
+		pack_mat.set_shader_parameter("damage", damage)
+	else:
+		paint_mat.set_shader_parameter("dirt", dirt)
+		paint_mat.set_shader_parameter("damage", damage)
 
 
 func _add_contact_shadow() -> void:
@@ -327,6 +354,9 @@ func set_headlights(on: bool, real_light: bool) -> void:
 
 
 func _update_tail() -> void:
+	if pack_mat:
+		pack_mat.set_shader_parameter("brake", 1.0 if _brake else 0.0)
+		pack_mat.set_shader_parameter("lit", 1.0 if headlights_on else 0.0)
 	tail_mat.emission_energy_multiplier = 7.0 if _brake else (1.6 if headlights_on else 0.12)
 	for i in _glow_sprites.size():
 		if i >= 2:

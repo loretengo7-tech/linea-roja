@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "duna_4x4"
+model_path = "res://vehicles/duna_4x4/model.glb"
+category = "civil"
+two_wheels = false
+half_track_f = 0.827
+half_track_r = 0.827
+axle_f = -1.297
+axle_r = 1.314
+radius_f = 0.402
+radius_r = 0.402
+size = Vector3(1.80, 1.77, 4.43)
+display_name = "Duna 4x4"
+brand = "Kodiak"
+year = 2037
+description = "Doble tracción para sierra, barro y playa."
+default_paint = Color(0.2980, 0.4000, 0.0784, 1)
+default_metallic = 0.55
+default_gloss = 0.85
+mass = 1850
+cg_height = 0.64
+weight_front = 0.54
+power_kw = 150
+power_rpm = 5800
+torque_nm = 292
+torque_rpm = 2600
+idle_rpm = 800
+redline = 6600
+gears = PackedFloat32Array(3.6, 2.1, 1.45, 1.1, 0.86, 0.7)
+final_drive = 7.759
+reverse_gear = 1.0
+shift_time = 0.16
+top_speed_kmh = 178
+zero_to_100 = 10.2
+drive = 1
+grip = 0.98
+brake_decel = 9.0
+spring_hz = 1.75
+damping = 0.6
+suspension_travel = 0.17
+anti_roll = 0.5
+max_steer_deg = 38
+downforce = 0.3
+engine_voice = "i6"
+engine_pitch = 1.08
+cockpit_camera = Vector3(-0.36, 1.40, 0.1)
+hood_camera = Vector3(0, 1.41, -1.18)
+bumper_camera = Vector3(0, 0.6, -2.18)
+has_interior = false
+headlights = Vector3(0.58, 0.92, -2.08)
+exhausts = PackedVector3Array(-0.5, 0.3, 2.25)

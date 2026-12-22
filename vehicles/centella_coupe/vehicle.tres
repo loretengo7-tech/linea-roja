@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "centella_coupe"
+model_path = "res://vehicles/centella_coupe/model.glb"
+category = "civil"
+two_wheels = false
+half_track_f = 0.746
+half_track_r = 0.746
+axle_f = -1.356
+axle_r = 1.359
+radius_f = 0.338
+radius_r = 0.338
+size = Vector3(1.76, 1.44, 4.77)
+display_name = "Centella V8"
+brand = "Halcón"
+year = 1991
+description = "Cupé de tracción trasera de otra época: mucho motor y poca electrónica."
+default_paint = Color(0.0706, 0.2353, 0.6196, 1)
+default_metallic = 0.55
+default_gloss = 0.85
+mass = 1540
+cg_height = 0.52
+weight_front = 0.54
+power_kw = 228
+power_rpm = 5800
+torque_nm = 445
+torque_rpm = 2600
+idle_rpm = 800
+redline = 6600
+gears = PackedFloat32Array(3.6, 2.1, 1.45, 1.1, 0.86, 0.7)
+final_drive = 4.677
+reverse_gear = 1.0
+shift_time = 0.16
+top_speed_kmh = 248
+zero_to_100 = 6.1
+drive = 0
+grip = 1.0
+brake_decel = 9.4
+spring_hz = 1.75
+damping = 0.6
+suspension_travel = 0.17
+anti_roll = 0.5
+max_steer_deg = 38
+downforce = 0.3
+engine_voice = "v8"
+engine_pitch = 1.0
+cockpit_camera = Vector3(-0.36, 1.13, 0.1)
+hood_camera = Vector3(0, 1.15, -1.32)
+bumper_camera = Vector3(0, 0.6, -2.44)
+has_interior = false
+headlights = Vector3(0.51, 0.69, -2.34)
+exhausts = PackedVector3Array(-0.5, 0.3, 2.33)

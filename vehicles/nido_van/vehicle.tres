@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "nido_van"
+model_path = "res://vehicles/nido_van/model.glb"
+category = "civil"
+two_wheels = false
+half_track_f = 0.797
+half_track_r = 0.797
+axle_f = -1.709
+axle_r = 1.487
+radius_f = 0.358
+radius_r = 0.358
+size = Vector3(1.84, 1.98, 5.19)
+display_name = "Nido 7"
+brand = "Aurora"
+year = 2035
+description = "Monovolumen de siete plazas con baúl enorme."
+default_paint = Color(0.3529, 0.0627, 0.0863, 1)
+default_metallic = 0.55
+default_gloss = 0.85
+mass = 1820
+cg_height = 0.71
+weight_front = 0.54
+power_kw = 118
+power_rpm = 5800
+torque_nm = 230
+torque_rpm = 2600
+idle_rpm = 800
+redline = 6600
+gears = PackedFloat32Array(3.6, 2.1, 1.45, 1.1, 0.86, 0.7)
+final_drive = 6.532
+reverse_gear = 1.0
+shift_time = 0.16
+top_speed_kmh = 188
+zero_to_100 = 11.0
+drive = 2
+grip = 0.93
+brake_decel = 9.0
+spring_hz = 1.75
+damping = 0.6
+suspension_travel = 0.17
+anti_roll = 0.5
+max_steer_deg = 38
+downforce = 0.3
+engine_voice = "i6"
+engine_pitch = 1.08
+cockpit_camera = Vector3(-0.36, 1.56, 0.1)
+hood_camera = Vector3(0, 1.58, -1.45)
+bumper_camera = Vector3(0, 0.6, -2.67)
+has_interior = false
+headlights = Vector3(0.78, 0.67, -2.57)
+exhausts = PackedVector3Array(-0.5, 0.3, 2.52)

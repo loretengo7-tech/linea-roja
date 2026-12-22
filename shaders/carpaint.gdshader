@@ -11,6 +11,8 @@ uniform vec3 key : source_color = vec3(0.02, 0.03, 0.12);
 uniform sampler2D livery_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float wet : hint_range(0, 1) = 0.0;
+uniform float dirt = 0.0;
+uniform float damage = 0.0;
 global uniform float night;
 varying vec3 opos;
 void vertex() { opos = VERTEX; }
@@ -44,6 +46,13 @@ void fragment() {
 		float drop = smoothstep(0.62, 0.72, d) * wet * near;
 		NORMAL = normalize(NORMAL + vec3(dFdx(d), dFdy(d), 0.0) * drop * 5.0);
 		ROUGHNESS = mix(ROUGHNESS, 0.05, drop);
+	}
+	if (dirt + damage > 0.01) {
+		float dn = texture(noise_tex, opos.zy * 0.55 + opos.x * 0.2).b; float sc = texture(noise_tex, opos.zy * vec2(2.7, 0.7)).g;
+		float k = dirt * smoothstep(0.75 - dirt * 0.6, 1.0, dn + dirt * 0.25 + 0.35 * smoothstep(0.9, 0.2, opos.y));
+		float rs = smoothstep(1.02 - damage * 0.55, 1.08 - damage * 0.5, sc + dn * 0.35);
+		ALBEDO = mix(mix(ALBEDO, vec3(0.13, 0.10, 0.07), k), vec3(0.16, 0.06, 0.03), rs);
+		ROUGHNESS = mix(ROUGHNESS, 0.88, max(k, rs)); CLEARCOAT *= 1.0 - max(k, rs);
 	}
 	// Relleno minimo: de noche la silueta del auto no se pierde
 	EMISSION = (base + 0.03) * (0.6 + 0.4 * dot(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz)) * COLOR.r * night * 0.10;
