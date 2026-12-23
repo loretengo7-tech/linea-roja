@@ -1,0 +1,13 @@
+shader_type spatial;
+// Mercaderia de las tiendas: atlas de envases. COLOR = (rugosidad, metal, oclusion, luz propia).
+render_mode specular_schlick_ggx;
+#include "res://shaders/city.gdshaderinc"
+uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec3 c = texture(tex, UV).rgb; vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	ALBEDO = c * COLOR.b; ROUGHNESS = COLOR.r; METALLIC = COLOR.g; SPECULAR = 0.5;
+	AO = COLOR.b; AO_LIGHT_AFFECT = 0.35;
+	EMISSION = c * (city_light(wp, wn) * 0.6 * COLOR.b + COLOR.a * COLOR.b * 0.95);
+}

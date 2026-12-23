@@ -18,6 +18,7 @@ var at := ""                         ## interior donde esta el jugador ("" = cal
 var _t := 0.0
 var _busy := false
 var _npc_nodes: Dictionary = {}      ## personaje -> Human
+var _stock := {}      ## locales que se estan preparando: id -> [muebles que faltan, tarea]
 
 
 func setup(w: Node3D) -> void:
@@ -33,6 +34,12 @@ func setup(w: Node3D) -> void:
 
 
 ## Autos que quedaron guardados donde ahora hay una pared: se corren a la entrada de esa casa.
+func _exit_tree() -> void:
+	for id: String in _stock:
+		if _stock[id][1] >= 0:
+			WorkerThreadPool.wait_for_task_completion(_stock[id][1])
+
+
 func free_drive() -> void: _clear_lots()
 
 
@@ -109,7 +116,8 @@ func update(p: Vector3, dt: float) -> void:
 		var has := live.has(v.id)
 		var big: float = maxf(v.w, v.d) * 0.4
 		if not has and not fast and d < SHOP_IN + big:
-			_shop(v)
+			if _stocked(v, d < 7.0):
+				_shop(v)
 			return          # uno por vuelta: reparte el costo
 		elif has and d > SHOP_OUT + big and v.id != at:
 			_drop(v.id)
@@ -152,6 +160,31 @@ func _locate(p: Vector3) -> void:
 		var was := at
 		at = now
 		world.on_place(was, now)
+
+
+## La mercaderia de un local se lee en otro hilo y sus mallas suben a la placa de a poco, antes de armarlo.
+func _stocked(v: Dictionary, now: bool) -> bool:
+	if not _stock.has(v.id):
+		var ids := {}
+		for f: Array in InteriorPlans.shop(v).base:
+			if not Models.furn_ready(f[0]):
+				ids[f[0]] = true
+		if ids.is_empty():
+			return true
+		var l: Array = ids.keys()
+		_stock[v.id] = [l, WorkerThreadPool.add_task(func() -> void: for q: String in l: Models.furn_data(q))]
+	var e: Array = _stock[v.id]
+	if e[1] >= 0:
+		if not now and not WorkerThreadPool.is_task_completed(e[1]):
+			return false
+		WorkerThreadPool.wait_for_task_completion(e[1])
+		e[1] = -1
+	for i in (e[0].size() if now else mini(4, e[0].size())):
+		Models.furn(e[0].pop_back())
+	if e[0].is_empty():
+		_stock.erase(v.id)
+		return true
+	return false
 
 
 func _shop(v: Dictionary) -> void:

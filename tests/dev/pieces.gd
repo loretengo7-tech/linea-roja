@@ -1,5 +1,5 @@
 extends Node3D
-## Hojas de muebles: -- carpeta prefijo[,prefijo|=id...] [desde]   48 por hoja, cada uno llevado al mismo tamaño y con su nombre.
+## Hojas de muebles: -- carpeta prefijo[,prefijo|=id...] [desde] [columnas]   12 x 5 por hoja (o columnas x 2 bien grandes), cada uno llevado al mismo tamaño y con su nombre.
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	GraphicsSettings.adaptive = false
@@ -28,10 +28,15 @@ func _ready() -> void:
 	add_child(cam)
 	cam.position = Vector3(5.8, -3.1, 20)
 	var page := 0
-	for from in range(int(a[2]) if a.size() > 2 else 0, ids.size(), 60):
+	var nc := int(a[3]) if a.size() > 3 else 12
+	var per := nc * 2 if nc < 12 else 60
+	if nc < 12:
+		cam.size = 2.62
+		cam.position = Vector3((nc - 1) * 0.525, -0.78, 20)
+	for from in range(int(a[2]) if a.size() > 2 else 0, ids.size(), per):
 		var root := Node3D.new()
 		add_child(root)
-		for i in mini(60, ids.size() - from):
+		for i in mini(per, ids.size() - from):
 			var id: String = ids[from + i]
 			var m := MeshInstance3D.new()
 			m.mesh = Models.furn(id)
@@ -39,7 +44,7 @@ func _ready() -> void:
 			var k := 0.86 / maxf(b.size.y, Vector2(b.size.x, b.size.z).length() * 0.92)
 			var piv := Node3D.new()
 			root.add_child(piv)
-			piv.position = Vector3(i % 12 * 1.05, -(i / 12) * 1.4, 0)
+			piv.position = Vector3(i % nc * 1.05, -(i / nc) * 1.4, 0)
 			piv.rotation_degrees = Vector3(18, 0, 0)
 			var q := Node3D.new()
 			piv.add_child(q)

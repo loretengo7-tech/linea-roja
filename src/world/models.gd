@@ -34,10 +34,11 @@ static func _first(path: String) -> Mesh:
 
 # ---------------------------------------------------------------- muebles (furniture.bin: cada uno se lee al usarlo)
 
-## Muebles propios, modelos de dominio publico (tools/import_libs.py) y tanda japonesa (tools/models/furniture_japan.py)
-const FURN := ["res://assets/models/furniture.bin", "res://assets/models/furniture_libs.bin", "res://assets/models/furniture_japan.bin"]
+## Muebles propios, modelos de dominio publico (tools/import_libs.py) tanda japonesa (tools/models/furniture_japan.py) y mercaderia de tiendas (tools/productos.py)
+const FURN := ["res://assets/models/furniture.bin", "res://assets/models/furniture_libs.bin", "res://assets/models/furniture_japan.bin", "res://assets/models/furniture_tiendas.bin"]
 static var _furn_at: Dictionary = {}      ## id -> [desde, comprimido, crudo, [[rol, vertices, indices]], aabb, archivo]
 static var _furn_mesh: Dictionary = {}
+static var lite := false      ## calidad baja o media: en las gondolas solo se dibuja la primera fila (lo fija GraphicsSettings)
 static var _furn_raw: Dictionary = {}
 static var _lock := Mutex.new()
 
@@ -108,8 +109,20 @@ static func furn_box(id: String) -> AABB:
 
 
 static func furn(id: String) -> Mesh:
+	if lite and id.begins_with("gd_"):
+		return _furn(id, true)
+	return _furn(id, false)
+
+
+static func furn_ready(id: String) -> bool: return _furn_mesh.has(id + ("~" if lite and id.begins_with("gd_") else ""))
+
+
+static func _furn(name_: String, few: bool) -> Mesh:
+	var id := name_ + ("~" if few else "")
 	if not _furn_mesh.has(id):
-		var d := furn_data(id)
+		var d := furn_data(name_)
+		if few:
+			d = d.filter(func(s: Array) -> bool: return s[0] != "goods2")
 		if d.is_empty():
 			push_error("Falta el mueble %s" % id)
 			return BoxMesh.new()

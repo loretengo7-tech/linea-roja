@@ -1,5 +1,5 @@
 extends Node
-## godot --headless --path . res://tests/dev/shops.tscn [-- tema]  : revisa los planos de todos los locales de Shibuya.
+## godot --headless --path . res://tests/dev/shops.tscn [-- tema | ciudad]  : revisa los planos de todos los locales de Shibuya (o los de la ciudad).
 func _ready() -> void:
 	var only := OS.get_cmdline_user_args()
 	ShibuyaPlan.ensure()
@@ -7,10 +7,16 @@ func _ready() -> void:
 	var n := 0
 	var tot := 0
 	var big := [0, ""]
-	for v: Dictionary in ShibuyaPlan.data.venues:
-		if not only.is_empty() and not (v.tema in only or v.nombre in only):
+	var city := "ciudad" in only
+	if city:
+		CityPlan.ensure()
+	for v: Dictionary in (CityPlan.venues.values() if city else ShibuyaPlan.data.venues):
+		if city and not v.type in ShopPlans.TYPES or not city and not only.is_empty() and not (v.tema in only or v.nombre in only):
 			continue
-		var p := ShibShops.plan(v)
+		var p := InteriorPlans.shop(v) if city else ShibShops.plan(v)
+		if city:
+			v = v.merged({"nombre": v.id, "tema": v.name})
+			p.base = p.base.map(func(f: Array) -> Array: return f if f.size() > 4 else f + [0.0])
 		n += 1
 		var msg := []
 		var verts := 0

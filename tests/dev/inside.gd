@@ -47,7 +47,7 @@ func _ready() -> void:
 		recs = Interior.to_records(p.base)
 	else:
 		for v: Dictionary in CityPlan.venues.values():
-			if v.type == a[1]:
+			if v.type == a[1] or v.id == a[1]:
 				p = InteriorPlans.shop(v)
 				id = v.id
 				break

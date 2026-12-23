@@ -115,6 +115,8 @@ func _shell(colors: Dictionary) -> void:
 		_wall(get, w, 0.0, h, Color(w[5]).srgb_to_linear() if w.size() > 5 else wall)
 	if plan.has("zone"):
 		_zone_trim(get, h)
+	elif plan.has("look"):
+		_shop_trim(get, h)
 	var r: Array = plan.rooms[0]
 	var cb: MeshBuffer = get.call("matte")
 	cb.quad_pts(Vector3(r[0], h, r[1]), Vector3(r[0] + r[2], h, r[1]), Vector3(r[0] + r[2], h, r[1] + r[3]), Vector3(r[0], h, r[1] + r[3]), Vector2(r[2], r[3]), Color(plan.ceil).srgb_to_linear() if plan.has("ceil") else Color(0.62, 0.61, 0.59))
@@ -140,6 +142,73 @@ func _shell(colors: Dictionary) -> void:
 	add_child(mi)
 	Models.box_shape(body, Vector3(float(r[2]), 0.3, float(r[3])), Transform3D(Basis.IDENTITY, Vector3(r[0] + r[2] * 0.5, -0.15, r[1] + r[3] * 0.5)))
 	Models.box_shape(body, Vector3(float(r[2]), 0.2, float(r[3])), Transform3D(Basis.IDENTITY, Vector3(r[0] + r[2] * 0.5, h + 0.12, r[1] + r[3] * 0.5)))
+
+
+## Terminacion de los locales de la ciudad: zocalo, franja de color con luz, cielorraso segun el estilo.
+func _shop_trim(get: Callable, h: float) -> void:
+	var w: float = plan.w
+	var d: float = plan.d
+	var look: String = plan.look
+	var m: MeshBuffer = get.call("matte")
+	var band := Color(plan.band).srgb_to_linear()
+	var wall := Color(plan.wall).srgb_to_linear()
+	var along := func(b: MeshBuffer, y: float, hh: float, th: float, c: Color) -> void:
+		for q: Array in [[-w * 0.5 + T * 0.5 + th * 0.5, d * 0.5, th, d - T], [w * 0.5 - T * 0.5 - th * 0.5, d * 0.5, th, d - T], [0.0, d - T * 0.5 - th * 0.5, w - T, th]]:
+			b.box(Transform3D(Basis.IDENTITY, Vector3(q[0], y, q[1])), Vector3(q[2], hh, q[3]), c, true)
+	along.call(m, 0.07, 0.14, 0.02, band * 0.5 if look != "market" else Color(0.06, 0.06, 0.07))
+	match look:
+		"market", "deposito":
+			along.call(m, h - 0.42, 0.30, 0.03, band)
+			along.call(get.call("emit"), h - 0.585, 0.03, 0.035, Color(1.0, 0.95, 0.86) * 0.9)
+		"calido":      # revestimiento de listones hasta media altura y moldura
+			var b: MeshBuffer = get.call("wood")
+			var c := Color("7a5236").srgb_to_linear().lerp(band, 0.25)
+			along.call(b, 0.55, 1.10, 0.012, c * 0.6)
+			var n := int((d - T) / 0.16)
+			for i in n:
+				for sx: float in [-1.0, 1.0]:
+					b.box(Transform3D(Basis.IDENTITY, Vector3(sx * (w * 0.5 - T * 0.5 - 0.02), 0.6, 0.12 + (i + 0.5) * (d - 0.24) / n)), Vector3(0.026, 1.0, 0.095), c, true)
+			var k := int(w / 0.16)
+			for i in k:
+				b.box(Transform3D(Basis.IDENTITY, Vector3(-w * 0.5 + (i + 0.5) * w / k, 0.6, d - T * 0.5 - 0.02)), Vector3(0.095, 1.0, 0.026), c, true)
+			along.call(b, 1.12, 0.05, 0.05, c * 0.8)
+			along.call(m, h - 0.06, 0.12, 0.06, wall.lerp(Color.WHITE, 0.4))
+		"oscuro":
+			for y: float in [1.05, 1.12]:
+				along.call(get.call("emit"), y, 0.018, 0.02, Color(plan.led).srgb_to_linear() * 0.9)
+			along.call(m, 0.6, 0.9, 0.012, wall * 0.6)
+	if look == "market":      # cielorraso de placas
+		for i in range(1, int(w / 1.2)):
+			m.box(Transform3D(Basis.IDENTITY, Vector3(-w * 0.5 + i * w / int(w / 1.2), h - 0.004, d * 0.5)), Vector3(0.025, 0.012, d - T), Color(0.42, 0.42, 0.42), true)
+		for i in range(1, int(d / 0.6)):
+			m.box(Transform3D(Basis.IDENTITY, Vector3(0, h - 0.004, i * d / int(d / 0.6))), Vector3(w - T, 0.012, 0.025), Color(0.42, 0.42, 0.42), true)
+	elif look == "calido":
+		var b2: MeshBuffer = get.call("wood")
+		var n2 := maxi(3, int(d / 1.5))
+		for i in n2:
+			b2.box(Transform3D(Basis.IDENTITY, Vector3(0, h - 0.08, d * (i + 0.5) / n2)), Vector3(w - T, 0.16, 0.12), Color("5e3f2a").srgb_to_linear(), true)
+	else:      # conductos a la vista
+		var t: MeshBuffer = get.call("metal")
+		var c2 := Color(0.45, 0.46, 0.48) if look == "deposito" else Color(0.10, 0.10, 0.12)
+		for sx: float in [-0.26, 0.26]:
+			_pipe(t, Vector3(sx * w, h - 0.24, 0.2), Vector3(sx * w, h - 0.24, d - 0.2), 0.17, c2)
+			for i in int(d / 1.4):
+				_pipe(t, Vector3(sx * w, h - 0.24, 0.8 + i * 1.4), Vector3(sx * w, h - 0.24, 0.85 + i * 1.4), 0.185, c2 * 0.8)
+		for i in int(d / 2.2):
+			m.box(Transform3D(Basis.IDENTITY, Vector3(0, h - 0.05, 1.1 + i * 2.2)), Vector3(w - T, 0.10, 0.08), c2 * 0.5, true)
+
+
+## Conducto redondo horizontal entre dos puntos.
+static func _pipe(b: MeshBuffer, p: Vector3, q: Vector3, r: float, c: Color, sides := 12) -> void:
+	var f := (q - p).normalized()
+	var u := f.cross(Vector3.UP).normalized()
+	var o := []
+	for i in sides + 1:
+		var a := TAU * i / sides
+		var k := u * cos(a) + Vector3.UP * sin(a)
+		o.append([b.vert(p + k * r, k, Vector2(i / float(sides), 0), c), b.vert(q + k * r, k, Vector2(i / float(sides), 1), c)])
+	for i in sides:
+		b.quad(o[i][0], o[i][1], o[i + 1][1], o[i + 1][0])
 
 
 ## Shibuya: cartel del frente mas alto que el techo, zocalo, friso y vigas a la vista.
@@ -506,6 +575,8 @@ func furnish(recs: Array) -> void:
 		for k: String in g:
 			var n := Models.multi(Models.furn(k), g[k])
 			n.layers = 1 << 7
+			if k.begins_with("gd_"):      # la mercaderia no proyecta sombra: alcanza con la de contacto
+				n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_furn_root.add_child(n)
 			var a := Models.furn_box(k)
 			if a.position.y < 0.9 and a.size.y > 0.12:

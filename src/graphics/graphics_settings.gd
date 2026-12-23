@@ -131,6 +131,7 @@ func apply() -> void:
 		profile = (PROFILES[0] as Dictionary).duplicate()
 		profile.merge({"scale": 0.2, "min_scale": 0.2, "fxaa": false, "shadow_size": 256}, true)
 	profile["view"] = VIEW[level]
+	Models.lite = level <= 1
 	if OS.get_name() == "Android":
 		_fit(DisplayServer.window_get_size())
 		profile.ssr = mini(profile.ssr, 10 if level < 3 else 16)

@@ -54,6 +54,11 @@ static func get_role(role: String, tint := Color(0, 0, 0, 0)) -> Material:
 			q.shader = load("res://shaders/photo.gdshader") if role != "photocut" else load("res://shaders/photo_cut.gdshader")
 			q.set_shader_parameter("tex", load("res://assets/textures/" + {"photo": "photo.webp", "photo2": "photo2.webp", "photocut": "photocut.png"}[role]))
 			out = q
+		"goods", "goods2":      # mercaderia de las tiendas (tools/productos.py)
+			var g := ShaderMaterial.new()
+			g.shader = load("res://shaders/goods.gdshader")
+			g.set_shader_parameter("tex", load("res://assets/textures/productos.webp"))
+			out = g
 		"japan":
 			var j := StandardMaterial3D.new()
 			j.albedo_texture = load("res://assets/textures/art_jp.webp")
