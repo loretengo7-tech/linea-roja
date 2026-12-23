@@ -219,7 +219,7 @@ func bus(a: Dictionary) -> void:
 func travel(_a: Dictionary) -> void:
 	var back := world.in_shibuya()
 	var to := "la ciudad" if back else "Shibuya"
-	var b := ui.panel("Viajar a " + to, "Núcleo de Akai Yoru" if back else "Tokio: el cruce, 138 locales, templos, trenes y departamentos con vista", 0.56)
+	var b := ui.panel("Viajar a " + to, "Núcleo de Akai Yoru" if back else "Tokio: el cruce, 122 locales, templos, trenes y departamentos con vista", 0.56)
 	var p := Transit.TRAIN + Vector3.UP * 0.1 if back else ShibuyaPlan.arrival()
 	ui.row(b, "Tren directo", "%d minutos · sale cada pocos minutos, todo el día" % int(Transit.TRAIN_MIN), [["Viajar", func() -> void:
 		if world.fleet.driving or world.jobs.active():
