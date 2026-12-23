@@ -12,6 +12,7 @@
 | Semáforos: cuatro por cruce, bien ubicados y con la misma luz que obedecen los autos | 5/5 |
 | Carteles: todos los locales con nombre en japonés y traducción | 3/3 |
 | Calidad automática y botón atrás de Android | 13/13 |
+| Frieren: piezas del armario, bastón que se guarda al sentarse, guardado, y los demás personajes | 15/15 |
 | 10 empleos en la calle, de inicio a cobro (cajero y piloto se prueban en el recorrido) | 30/30 |
 | Lanchas, yate, helicóptero, colectivo y clases | 20/20 |
 | Dos partidas conectadas: encontrarse, vivir juntos, permisos, decorar a la vez, cuenta, transferencias | 36 + 36, sin fallas |
@@ -36,7 +37,7 @@ La red se probó con dos partidas en la misma computadora, no con dos teléfonos
 
 - El modo de a dos es solo en la misma red Wi-Fi o con internet compartido; no funciona a distancia por internet.
 - Los destinos del aeropuerto son viajes con efecto en la partida, no ciudades para recorrer.
-- La ropa de los 4 personajes prediseñados cambia de color, no de prenda.
+- La ropa de los personajes prediseñados cambia de color, no de prenda. Frieren además tiene capa, bastón y pijama que se ponen y se sacan.
 - Las fotos se guardan en la carpeta del juego (app Archivos), no en Fotos.
 - Sin trazado de rayos: Godot no lo ofrece en iOS ni en Android. Los reflejos nocturnos de la ciudad son un cálculo propio, no trazado.
 - iOS no informa el estado térmico a Godot. El control reduce la resolución cuando bajan los cuadros, no por temperatura.

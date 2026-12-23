@@ -28,7 +28,7 @@ func _ready() -> void:
 	Life.dir = "user://net_"
 	for i in 4: Life.delete_game(i)
 	var host := role == "host"
-	Life.new_game(1, {"name": "Ana" if host else "Leo", "surname": "Paz", "look": Look.hero_look("scarlet" if host else "toji")}, "libre")
+	Life.new_game(1, {"name": "Ana" if host else "Leo", "surname": "Paz", "look": Look.hero_look("scarlet" if host else "frieren")}, "libre")
 	get_tree().root.get_viewport().disable_3d = true
 	w = load("res://scenes/open_world.tscn").instantiate()
 	add_child(w)
@@ -49,7 +49,7 @@ func _ready() -> void:
 		_end()
 		return
 	var id: int = n.friends.keys()[0]
-	t("modelo del otro", n.friends[id].node.look.get("hero", "") == ("toji" if host else "scarlet"))
+	t("modelo del otro", n.friends[id].node.look.get("hero", "") == ("frieren" if host else "scarlet"))
 	await _money(id)
 	var home := "pent_1" if host else ""
 	if host:

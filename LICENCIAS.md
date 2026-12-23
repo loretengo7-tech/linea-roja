@@ -26,6 +26,7 @@ Se redujeron triángulos, se unieron texturas y se adaptaron al esqueleto del ju
 | Scarlet | agra_aoe, https://sketchfab.com/3d-models/scarlet-stylized-anime-girl-3d-character-58749ac0e661480282cf64a982914a11 | CC BY 4.0 |
 | Chica de ropa casual | agra_aoe, https://sketchfab.com/3d-models/anime-girl-casual-outfit-stylized-3d-character-c9e4a8b3ebdc4677b8ef25a7d59cf038 | CC BY 4.0 |
 | Gura | Archivo aportado sin datos de autor | Desconocida: solo uso privado |
+| Frieren | "frieren-3d-anime-character-model", archivo aportado sin datos de autor; el pijama es propio | Desconocida: solo uso privado |
 | Aula de la escuela | Archivo aportado sin datos de autor | Desconocida: solo uso privado |
 
 ## Autos de la ciudad (aportados por el dueño del repositorio, modificados)

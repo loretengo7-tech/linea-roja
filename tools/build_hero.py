@@ -19,12 +19,156 @@ HEROES = {
  'toji': dict(sex='m', h=1.86, tris=26000, rig=True, skip=['OH_Outline_Material'],
               mats={'Hair': HAIR, 'eyebrows': HAIR, 'shirt.001': TOP, 'shirt.002': TOP, 'pants.001': BOTTOM, 'pants.002': BOTTOM, 'belts.001': NONE, 'belts.002': NONE, 'shoes.001': SHOES, 'shoes.002': SHOES, 'shoes.003': SHOES},
               hair='zone', extra=['sword.']),
+ 'frieren': dict(sex='f', h=1.58, tris=60000, prep=True, cx=0.0, slope=True, pel=.555, neck=.822, head=.848, sh=(.066, .785), el=(.178, .69), wr=(.29, .60), hip=(.046, .52), kn=(.050, .272), an=(.047, .05),
+              mats={'piel': NONE, 'ojo': NONE, 'esclera': NONE, 'pelo': HAIR, 'vestido': TOP, 'cuello': TOP, 'capa': TOP, 'gema': NONE, 'capa_gema': NONE, 'calzas': BOTTOM, 'botas': SHOES, 'baston': NONE, 'baston_rojo': NONE, 'pijama': NONE, 'pijama_borde': NONE},
+              hair='zone', white=['vestido', 'cuello', 'capa'], parts={'Extra': ['baston'], 'Cape': ['capa'], 'Dress': ['vestido', 'cuello', 'gema', 'calzas', 'botas'], 'Home': ['pijama']},
+              low={'Body': 3600, 'Dress': 3000, 'Cape': 800, 'Extra': 500, 'Home': 1500},
+              rects={'piel': (0, 0, 1024), 'vestido': (1024, 0, 1024), 'capa': (0, 1024, 640), 'cuello': (0, 1024, 640), 'botas': (640, 1024, 512), 'baston': (1152, 1024, 512), 'pijama': (1664, 1024, 384), 'ojo': (640, 1536, 256), 'esclera': (896, 1536, 256)}),
 }
 RIGIFY = {'spine': 'Pelvis', 'spine.001': 'Spine', 'spine.002': 'Spine1', 'spine.003': 'Spine2', 'spine.004': 'Neck', 'spine.005': 'Neck', 'spine.006': 'Head', 'pelvis': 'Pelvis', 'breast': 'Spine2',
           'shoulder': 'Clavicle', 'upper_arm': 'UpperArm', 'forearm': 'Forearm', 'thigh': 'Thigh', 'shin': 'Calf', 'foot': 'Foot', 'heel': 'Foot', 'toe': 'Toe0'}
 
 
 GLTF_COL = {}
+
+
+def cut(o, keep):
+    """Deja solo las caras cuyo centro cumple keep(centro en metros)."""
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(o.data); mw = o.matrix_world
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if not keep(mw @ f.calc_center_median())], context='FACES')
+    bm.to_mesh(o.data); bm.free()
+
+
+def thin(o, want):
+    n = sum(len(p.vertices) - 2 for p in o.data.polygons)
+    if n > want:
+        bpy.context.view_layer.objects.active = o
+        md = o.modifiers.new('d', 'DECIMATE'); md.ratio = want / n; bpy.ops.object.modifier_apply(modifier='d')
+
+
+def pajama(co):
+    """Pijama holgado: anillos convexos alrededor de cada tramo del cuerpo, con aire de sobra."""
+    verts, faces, uvs, trim = [], [], [], []
+    N = 20
+    def tube(rings, turn, vs, edge=(), floor=False):      # turn: cuanto del estampado entra en una vuelta, para que no se estire
+        b = len(verts)
+        for c, ax, ay, pts, air in rings:
+            q = np.stack([(pts - c) @ ax, (pts - c) @ ay], 1)
+            for k in range(N):
+                a = 2 * math.pi * k / N; d = np.array([math.cos(a), math.sin(a)])
+                # el radio es el soporte suavizado: nunca sigue el relieve del cuerpo
+                sup = max((q @ np.array([math.cos(a + e), math.sin(a + e)])).max() * math.cos(e) for e in (-.35, 0, .35))
+                p = c + (ax * d[0] + ay * d[1]) * max(sup + air, .002)
+                if floor: p[2] = max(p[2], .004)
+                verts.append(p)
+        for i in range(len(rings) - 1):
+            for k in range(N):
+                k2 = (k + 1) % N; faces.append((b + i * N + k, b + i * N + k2, b + (i + 1) * N + k2, b + (i + 1) * N + k))
+                f = lambda a, j: (a / N * turn, vs[j])
+                uvs.append((f(k, i), f(k + 1, i), f(k + 1, i + 1), f(k, i + 1))); trim.append(1 if i in edge else 0)
+    X, Y, Z = np.eye(3)
+    def slab(sel, z, r=.02): return co[sel & (np.abs(co[:, 2] - z) < r)]
+    trunk = np.abs(co[:, 0]) < .135
+    zs = [.80, .86, .92, .98, 1.04, 1.10, 1.16, 1.21, 1.25, 1.275]
+    rg = []
+    for z in zs:
+        q = slab(trunk if z < 1.24 else np.abs(co[:, 0]) < .075, z); c = np.array([0, (q[:, 1].min() + q[:, 1].max()) / 2, z])
+        rg.append((c, X, Y, q, .030 if z < .9 else .022 if z < 1.2 else .012))
+    # cintura recta: ningun anillo mas angosto que el promedio de los vecinos
+    tube(rg, .95, [.02 + (z - .8) / .95 for z in zs], (len(zs) - 2,))
+    for sg in (1, -1):
+        zs = [.86, .78, .70, .60, .50, .40, .30, .20, .12, .085]; rg = []
+        for z in zs:
+            q = slab((co[:, 0] * sg > .004) & (np.abs(co[:, 0]) < .19), z); c = q.mean(0); c[2] = z; c[:2] = (q[:, :2].min(0) + q[:, :2].max(0)) / 2
+            rg.append((c, X, Y, q, .020 if z > .1 else .012))
+        tube(rg, .52, [(z - .08) / .95 for z in zs], (len(zs) - 2,))
+        # pantuflas
+        ft = co[(co[:, 0] * sg > 0) & (co[:, 2] < .075)]; y0, y1 = ft[:, 1].min(), ft[:, 1].max(); rg = []
+        for u, air in ((-.02, -.02), (0, .004), (.08, .012), (.25, .014), (.45, .014), (.65, .014), (.85, .012), (1., .004), (1.02, -.02)):
+            y = y0 + (y1 - y0) * u; q = ft[np.abs(ft[:, 1] - min(max(y, y0 + .012), y1 - .012)) < .016]; c = (q.min(0) + q.max(0)) / 2; c[1] = y
+            rg.append((c, X, Z, q if air > 0 else np.array([c, c]), max(air, .001)))
+        tube(rg, .1, [0] * len(rg), range(len(rg)), True)
+        a, b = np.array([.095 * sg, 0, 1.235]), np.array([.462 * sg, 0, .945]); L = np.linalg.norm(b - a); d = (b - a) / L; up = np.array([-d[2] * sg, 0, d[0] * sg]); rg = []
+        ts = [.07, .14, .25, .4, .55, .7, .85, .95, 1.0]
+        for t in ts:
+            m = a + d * L * t; w = (co - m) @ d
+            q = co[(np.abs(w) < .02) & (np.abs((co - m) @ up) < .085) & (co[:, 0] * sg > .05)]
+            c = m.copy(); c[1] = (q[:, 1].min() + q[:, 1].max()) / 2; c = c + up * ((q - m) @ up).mean() * .6
+            rg.append((c, up, Y, q, -.012 if t < .1 else .004 if t < .2 else .016 if t < .97 else .009))
+        tube(rg, .36, [.02 + t * .5 for t in ts], (len(ts) - 2,))
+    me = bpy.data.meshes.new('pijama'); me.from_pydata([tuple(v) for v in verts], [], faces)
+    uv = me.uv_layers.new(name='UVMap'); uv.data.foreach_set('uv', np.array(uvs).reshape(-1))
+    me.materials.append(None); me.materials.append(None); me.polygons.foreach_set('material_index', trim)
+    o = bpy.data.objects.new('Pijama', me); bpy.context.scene.collection.objects.link(o); return o
+
+
+def pajama_tex(path):
+    from PIL import Image, ImageDraw
+    S = 768; im = Image.new('RGB', (S, S), (124, 146, 196)); d = ImageDraw.Draw(im); import random; rnd = random.Random(3)
+    for i in range(6):
+        for j in range(6):
+            x, y = (i + (j % 2) * .5) * S / 6 + rnd.uniform(-8, 8), j * S / 6 + rnd.uniform(-8, 8); k = rnd.choice([12, 16]); c = rnd.choice([(255, 240, 196), (232, 238, 255)])
+            for ox in (0, S, -S):
+                if (i + j) % 3: d.polygon([(x + ox + math.cos(-math.pi / 2 + a * math.pi / 5) * (k if a % 2 == 0 else k * .45), y + math.sin(-math.pi / 2 + a * math.pi / 5) * (k if a % 2 == 0 else k * .45)) for a in range(10)], fill=c)
+                else: d.ellipse((x + ox - k, y - k, x + ox + k, y + k), fill=c); d.ellipse((x + ox - k + 9, y - k - 3, x + ox + k + 7, y + k - 5), fill=(124, 146, 196))
+    im.save(path)
+
+
+def prep_frieren(texdir):
+    """El archivo trae dos copias: se usa solo la vestida. Del cuerpo quedan cabeza y manos; lo tapado por la ropa se descarta."""
+    ob = bpy.data.objects
+    body = ob['Body01']; mw = np.array(body.matrix_world); co = np.array([v.co for v in body.data.vertices]) @ mw[:3, :3].T + mw[:3, 3]
+    pj = pajama(co)
+    for o in list(ob):
+        if o.type != 'MESH' or o.name.endswith('.001') or o.name in ('Bra', 'Panties', 'Object_3'): bpy.data.objects.remove(o)
+    def mat(name, src=None, col=None, img=None):
+        m = src.copy() if src else bpy.data.materials.new(name); m.name = name; m.use_nodes = True
+        if img:
+            n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = bpy.data.images.load(img); m.node_tree.links.new(n.outputs[0], m.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
+        if col: GLTF_COL[name] = col
+        return m
+    def split(o, name, keep):
+        c = o.copy(); c.data = o.data.copy(); c.name = name; bpy.context.scene.collection.objects.link(c); cut(c, keep); return c
+    hands = split(body, 'Manos', lambda p: abs(p.x) > .425)
+    cut(body, lambda p: p.z > 1.225 and abs(p.x) < .16 and (p.z > 1.32 or abs(p.x) < .062))
+    feet = None
+    thin(body, 5600); thin(hands, 2600)
+    piel = mat('piel', bpy.data.materials['defaultMat'])
+    for o in (body, hands): o.data.materials[0] = piel
+    lila = (.67, .64, .74); bpy.data.materials['eyelashes_and_stuff'].name = 'pelo'; GLTF_COL['pelo'] = lila
+    thin(ob['Object_6'], 6000); thin(ob['Object_7'], 4600); thin(ob['Object_4'], 1500); thin(ob['FrierenEyes_FrierenIris_0'], 800)
+    bpy.data.materials['FrierenIris'].name = 'ojo'; bpy.data.materials['FrierenSclera'].name = 'esclera'
+    lg = ob['Leggings']; cut(lg, lambda p: .30 < p.z < .575); thin(lg, 1300); bpy.data.materials['Leggings'].name = 'calzas'; GLTF_COL['calzas'] = (.018, .018, .022)
+    thin(ob['Boots'], 2200); bpy.data.materials['FrierenBoots'].name = 'botas'
+    # vestido: la capa se separa por piezas sueltas
+    d = ob['Dress Skirt']; me = d.data
+    par = list(range(len(me.vertices)))
+    def f(a):
+        while par[a] != a: par[a] = par[par[a]]; a = par[a]
+        return a
+    for e in me.edges:
+        a, b = f(e.vertices[0]), f(e.vertices[1])
+        if a != b: par[a] = b
+    wide = {}
+    for v in me.vertices: k = f(v.index); wide[k] = max(wide.get(k, 0), abs((d.matrix_world @ v.co).x))
+    names = [m.name for m in me.materials]
+    me.materials.append(mat('capa', bpy.data.materials['M_Frieren_002'])); me.materials.append(mat('capa_gema', col=(.74, .0, .0)))
+    for q in me.polygons:
+        nm = names[q.material_index]; big = wide[f(q.vertices[0])] > .07
+        if nm == 'M_Frieren_002' and big: q.material_index = len(names)
+        elif nm == 'M_Frieren_001_Glass' and .07 < wide[f(q.vertices[0])] < .30: q.material_index = len(names) + 1
+    for a, b in (('M_Frieren_001_Skirt', 'vestido'), ('M_Frieren_002', 'cuello'), ('M_Frieren_001_Glass', 'gema')): bpy.data.materials[a].name = b
+    GLTF_COL['gema'] = (.74, .0, .0)
+    for i, m in enumerate(me.materials):
+        if m.name == 'M_Frieren_001': me.materials[i] = bpy.data.materials['vestido']
+    # baston: cruzado en la espalda
+    st = ob['Staff']; bpy.data.materials['Cylinder_001'].name = 'baston'; bpy.data.materials['StaffRed'].name = 'baston_rojo'; GLTF_COL['baston_rojo'] = (.21, .02, .01)
+    q = np.array([v.co for v in st.data.vertices]); w = np.array(st.matrix_world); q = q @ w[:3, :3].T + w[:3, 3]
+    q -= [-.52, -.115, .78]; a = math.radians(-32); q = q @ np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]]).T
+    q += [0, .205, 1.0]; st.matrix_world = Matrix.Identity(4); st.data.vertices.foreach_set('co', q.reshape(-1)); thin(st, 2600)
+    pajama_tex(texdir + '/pijama.png'); pj.data.materials[0] = mat('pijama', img=texdir + '/pijama.png'); pj.data.materials[1] = mat('pijama_borde', col=(.80, .76, .68))
+    bpy.context.view_layer.update()
 
 
 def gltf_colors(path):
@@ -44,6 +188,7 @@ def main():
     ext = path.lower().rsplit('.', 1)[-1]
     {'glb': lambda: bpy.ops.import_scene.gltf(filepath=path), 'fbx': lambda: bpy.ops.import_scene.fbx(filepath=path), 'obj': lambda: bpy.ops.wm.obj_import(filepath=path)}[ext]()
     bpy.context.view_layer.update()
+    if H.get('prep'): globals()['prep_' + name](texdir)
     src = [o for o in bpy.data.objects if o.type == 'MESH' and not o.name.startswith('Icosphere') and o.data.materials]
     rig = next((o for o in bpy.data.objects if o.type == 'ARMATURE'), None)
     skip = H.get('skip', [])
@@ -75,7 +220,7 @@ def main():
     V = np.concatenate(V); T = np.array(T); UV = np.array(UV); M = np.array(M)
     z0 = V[:, 2].min(); s = H['h'] / (V[:, 2].max() - z0)
     body = V[:, 2] > 0
-    cx = (V[:, 0].max() + V[:, 0].min()) / 2 if not rig else 0.0
+    cx = H['cx'] if 'cx' in H else (V[:, 0].max() + V[:, 0].min()) / 2 if not rig else 0.0
     V = (V - [cx, 0, z0]) * s
     print('altura', H['h'], 'escala', s, 'mats', [m.name for m in mats])
 
@@ -198,7 +343,11 @@ def main():
             W[np.ix_(side * sg < -.004, leg)] = 0
             ar = [bi[f'{a} {k}'] for k in ('UpperArm', 'Forearm', 'Hand')]
             W[np.ix_(side * sg < H['sh'][0] * h * .62, ar)] = 0
-            W[np.ix_(np.abs(V[:, 2] - H['sh'][1] * h) > .17, ar)] = 0
+            if H.get('slope'):      # brazos en diagonal: la distancia se mide a la linea hombro-muneca
+                p0, p1 = J[a + ' UpperArm'], J[a + ' Hand']; ax = (p1 - p0) / np.linalg.norm(p1 - p0); off = (V - p0) - ((V - p0) @ ax)[:, None] * ax
+                W[np.ix_(np.linalg.norm(off, axis=1) > .17, ar)] = 0
+            else:
+                W[np.ix_(np.abs(V[:, 2] - H['sh'][1] * h) > .17, ar)] = 0
     W[W.sum(1) < 1e-6, bi['Pelvis']] = 1
     W /= W.sum(1, keepdims=True)
     # suavizado sobre la malla soldada
@@ -243,6 +392,21 @@ def main():
             sk = (V[:, 2] > .36 * h) & (V[:, 2] < .56 * h) & ~tail & (zone_v == TOP)
             pel = np.zeros(len(order)); pel[bi['Pelvis']] = 1
             W[sk] = W[sk] * .55 + pel * .45
+    if name == 'frieren':
+        part = np.zeros(n, int); nm = [m.name for m in mats]
+        for t, m in zip(T, M): part[t] = m
+        one = lambda b: np.eye(len(order))[bi[b]]
+        is_ = lambda *k: np.isin(part, [nm.index(x) for x in k if x in nm])
+        W[is_('baston', 'baston_rojo')] = one('Spine2')
+        # pollera: cuelga de la cadera y acompana a cada muslo de a poco hacia el ruedo
+        sk = is_('vestido') & (V[:, 2] < .985) & (np.abs(V[:, 0]) < .235)
+        dn = np.clip((.97 - V[:, 2]) / .45, 0, 1); lr = np.clip(.5 + V[:, 0] / .16, 0, 1)
+        g = (dn ** .8 * .92)[:, None]; q = one('Pelvis') * (1 - g) + g * (lr[:, None] * one('L Thigh') + (1 - lr[:, None]) * one('R Thigh'))
+        W = np.where(sk[:, None], q, W)
+        # capa: sigue al torso y cede un poco con los brazos
+        cp = is_('capa', 'capa_gema'); W[cp] = W[cp] * .45 + .55 * one('Spine2')
+        hd = is_('piel') & (np.abs(V[:, 0]) > .40)
+        for a, sg in (('L', 1), ('R', -1)): W[hd & (V[:, 0] * sg > .475)] = one(a + ' Hand')
     # solo 4 influencias
     idx = np.argsort(-W, 1)[:, 4:]
     np.put_along_axis(W, idx, 0, 1); W[W < .02] = 0; W /= W.sum(1, keepdims=True)
@@ -291,10 +455,11 @@ def main():
     N = 2048; c = N // g
     atlas = np.zeros((N, N, 4), np.uint8); rect = {}
     import colorsys
-    cells = [(i % g, i // g) for i in range(g * g)]
+    cells = [(i % g, i // g) for i in range(max(g * g, len(tex)))]
     strip = 32 if flat else 0
     for i, m in enumerate(tex):
         x, y = cells[i]; size = c - strip
+        if 'rects' in H: x, y, size = H['rects'][mats[m].name]; c = 1
         im = np.array(tex[m].convert('RGB').resize((size, size), Image.LANCZOS))
         al = np.full((size, size), 255, np.uint8)
         z = zm.get(mats[m].name, NONE) if '*' not in zm else TOP
@@ -304,6 +469,9 @@ def main():
             inside = (hh > lo) & (hh < hi) if lo < hi else (hh > lo) | (hh < hi)
             sat = np.clip((hsv[..., 1] - (.62 if name == 'scarlet' else .22)) / .15, 0, 1)
             al = (np.where(inside, sat, 0) * 255).astype(np.uint8)
+        elif mats[m].name in H.get('white', []):      # solo la tela blanca acepta tinte; ribetes y rayas quedan
+            hsv = np.array(Image.fromarray(im).convert('HSV')).astype(float) / 255
+            al = (np.clip((.30 - hsv[..., 1]) / .12, 0, 1) * np.clip((hsv[..., 2] - .45) / .2, 0, 1) * 255).astype(np.uint8)
         elif z in (NONE, SKIN): al[:] = 0
         atlas[y * c:y * c + size, x * c:x * c + size] = np.dstack([im, al]); rect[m] = (x * c, y * c, size)
     for i, m in enumerate(flat):
@@ -338,10 +506,14 @@ def main():
         m = mt4[b.name]; m.translation = inv @ Vector(Q[b.name[6:]]); b.matrix = m
     bpy.ops.object.mode_set(mode='OBJECT')
     extra = H.get('extra', [])
-    ex = np.array([any(mats[m].name.startswith(e) for e in extra) for m in M])
-    if name == 'gura': pass
+    parts = H.get('parts') or {'Extra': extra}
+    who = np.array(['Body'] * len(M), object)
+    for tag, pre in parts.items():
+        who[[any(mats[m].name.startswith(e) for e in pre) for m in M]] = tag
+    ex = who == 'Extra'
+    low = H.get('low', {})
     objs = []
-    for tag, sel in (('Body', ~ex), ('Extra', ex)):
+    for tag, sel in ((t, who == t) for t in ['Body'] + list(parts)):
         if not sel.any(): continue
         for lod in (0, 1):
             tt = T[sel]; uu = NUV[sel]; u_, invx = np.unique(tt, return_inverse=True); invx = invx.reshape(tt.shape)
@@ -357,7 +529,7 @@ def main():
             bpy.context.view_layer.objects.active = o; o.select_set(True)
             if True:
                 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=.00005); bpy.ops.object.mode_set(mode='OBJECT')
-            want = (H['tris'] if tag == 'Body' else 2500) if lod == 0 else (3800 if tag == 'Body' else 400)
+            want = (H['tris'] if tag == 'Body' or low else 2500) if lod == 0 else low.get(tag, 3800 if tag == 'Body' else 400)
             if len(me.polygons) > want:
                 md = o.modifiers.new('d', 'DECIMATE'); md.ratio = want / len(me.polygons); bpy.ops.object.modifier_apply(modifier='d')
             for p in me.polygons: p.use_smooth = True

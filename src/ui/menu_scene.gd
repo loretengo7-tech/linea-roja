@@ -26,3 +26,17 @@ func _ready() -> void:
 	print("AKAI YORU menu listo | %s %s | %s %s | calidad %d | %.1f s" % [OS.get_name(), OS.get_model_name(), RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_driver_name(), GraphicsSettings.level, Time.get_ticks_msec() / 1000.0])
 	is_ready_to_show = true
 	ready_to_show.emit()
+	if OS.has_feature("prueba"):
+		_self_shot()
+
+
+## Solo en el APK de prueba: el emulador no puede mostrar Vulkan, asi que el juego manda su propia imagen al registro.
+func _self_shot() -> void:
+	for i in 6:
+		await RenderingServer.frame_post_draw
+	var im := get_viewport().get_texture().get_image()
+	im.resize(640, int(640.0 * im.get_height() / im.get_width()))
+	var b := Marshalls.raw_to_base64(im.save_jpg_to_buffer(0.6))
+	for i in range(0, b.length(), 900):
+		print("FOTO:", b.substr(i, 900))
+	print("FOTO FIN")

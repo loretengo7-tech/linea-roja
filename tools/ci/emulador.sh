@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Abre el juego en un Android emulado, espera a que se vea el menu y prueba el boton atras.
+# Abre el juego en un Android emulado, espera a que llegue al menu y prueba el boton atras.
 # Uso: emulador.sh prueba.apk modo_gpu
 # El emulador dibuja con el procesador: sirve para saber si abre y se ve, no para medir velocidad.
 set -uo pipefail
@@ -23,7 +23,6 @@ echo "Android quieto tras $((i * 10)) s, con $N cambios de configuracion"; adb s
 adb install -r "$APK" || exit 1
 adb logcat -G 16M; adb logcat -b all -c
 ACT=$(adb shell cmd package resolve-activity --brief $ID | tail -1 | tr -d '\r'); echo "actividad: $ACT"
-adb shell am start -n "$ACT"
 python3 -c "import PIL" 2>/dev/null || pip install -q pillow
 
 foto() {      # guarda la pantalla, la deja chiquita en el registro y devuelve cuantos colores tiene
@@ -40,21 +39,30 @@ open("colores", "w").write(str(n))
 P
 }
 
-echo 0 > colores; T=0
-while [ $T -lt 300 ]; do
-	sleep 15; T=$((T + 15))
-	adb shell pidof $ID > /dev/null || { echo "el juego se cerro a los $T s"; break; }
-	foto $T
-	[ "$(cat colores)" -gt 1500 ] && break
+# El emulador no logra presentar cuadros Vulkan de Godot ("Couldn't present"), asi que la pantalla queda negra aunque el juego dibuje.
+# Por eso la prueba se guia por lo que el juego informa: que llego al menu, su propia imagen y que sigue vivo despues de "atras".
+echo 0 > colores
+for INTENTO in 1 2 3; do
+	adb logcat -b all -c; adb shell am start -n "$ACT"; T=0; LISTO=0
+	while [ $T -lt 280 ]; do
+		sleep 10; T=$((T + 10))
+		adb shell pidof $ID > /dev/null || break
+		adb logcat -d -s godot | grep -q "FOTO FIN" && { LISTO=1; break; }
+	done
+	[ $LISTO = 1 ] && break
+	# 80000000 = el sistema cambio sus propios recursos (tema del primer arranque) y reinicio todas las aplicaciones abiertas
+	adb logcat -b events -d | grep "wm_relaunch.*linearoja.*80000000" && { echo "Android reinicio las aplicaciones por su tema; se abre de nuevo"; sleep 20; continue; }
+	break
 done
-VISTO=$(cat colores)
-adb shell input keyevent KEYCODE_BACK; sleep 6
+echo "menu listo: $LISTO, a los $T s, intento $INTENTO"
+foto pantalla
+adb shell input keyevent KEYCODE_BACK; sleep 8
 PID=$(adb shell pidof $ID | tr -d '\r'); echo "proceso despues de atras: $PID"
 adb logcat -d > logcat.txt
-echo "--- eventos de la actividad"; adb logcat -b events -d | grep -E "configuration_changed|linearoja|am_crash|am_anr" | cut -c1-230 | head -50
-echo "--- registro del juego"; grep -E " godot  *:|Godot   :| [EF] (AndroidRuntime|libc|DEBUG|vulkan)" logcat.txt | cut -c1-260 | head -120
-echo "--- lo mas repetido"; grep -E " [EWF] " logcat.txt | sed -E 's/^[^:]*:[^:]*:[^ ]* +[0-9]+ +[0-9]+ //' | sort | uniq -c | sort -rn 2>/dev/null | cut -c1-200 2>/dev/null | head -15
-if grep -qE "SCRIPT ERROR|FATAL EXCEPTION" logcat.txt; then echo "MAL: errores en el registro"; exit 1; fi
+echo "--- eventos de la actividad"; adb logcat -b events -d | grep -E "wm_relaunch|am_proc|am_crash|am_anr" | grep linearoja | cut -c1-200 | head -20
+echo "--- registro del juego"; grep -E " godot  *:| [EF] (AndroidRuntime|libc|DEBUG|vulkan)" logcat.txt | grep -v "FOTO" | cut -c1-260 | sort -u -k7 | head -60
+echo "MINIATURA_juego:$(grep "FOTO:" logcat.txt | sed 's/.*FOTO://' | tr -d '\r\n')"
+if grep -qE "SCRIPT ERROR|SHADER ERROR|FATAL EXCEPTION" logcat.txt; then echo "MAL: errores en el registro"; exit 1; fi
 [ -n "$PID" ] || { echo "MAL: el juego se cerro"; exit 1; }
-[ "$VISTO" -gt 1500 ] || { echo "MAL: no se llego a ver el menu ($VISTO colores)"; exit 1; }
-echo "BIEN: el menu se ve y el boton atras no cierra el juego"
+[ $LISTO = 1 ] || { echo "MAL: no llego al menu"; exit 1; }
+echo "BIEN: el juego abre en Android, dibuja el menu con Vulkan y el boton atras no lo cierra"

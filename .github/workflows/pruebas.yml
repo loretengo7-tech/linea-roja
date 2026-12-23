@@ -33,7 +33,10 @@ jobs:
       - name: Importar
         run: godot --headless --path . --import
       - name: Scripts
-        run: godot --headless --path . res://tests/check_scripts.tscn
+        run: |
+          set -o pipefail
+          godot --headless --path . res://tests/check_scripts.tscn 2>&1 | tee scripts.log
+          ! grep -A12 "SHADER ERROR" scripts.log
       - name: Casos funcionales
         run: bash tests/run.sh
       - name: Pistas de ciudad sin obstáculos
@@ -43,9 +46,9 @@ jobs:
             timeout 300 godot --headless --path . --fixed-fps 60 res://tests/dev/track_probe.tscn -- $t 2>&1 | tee pista.log | tail -20
             grep -qE "PISTA $t .*trabas=0$" pista.log
           done
-      - name: Calle, garaje, semáforos, carteles y teléfonos
+      - name: Calle, garaje, semáforos, carteles, teléfonos y Frieren
         run: |
-          for p in tacto calle accesos garaje viejo semaforos carteles telefono; do
+          for p in tacto calle accesos garaje viejo semaforos carteles telefono frieren; do
             timeout 300 godot --headless --path . --fixed-fps 60 res://tests/street_test.tscn -- $p > calle.log 2>&1 || true
             grep -E "FALLA|RESULTADO" calle.log
             grep -qE "RESULTADO $p: [0-9]+ bien, 0 mal" calle.log

@@ -267,11 +267,13 @@ func _hero_page(id: String) -> void:
 		if (z == "hair") == (_tab == "Pelo"):
 			_tints(h.zones[z], "h_" + z, HERO_COLORS)
 	if _tab == "Ropa":
-		if h.extra != "":
-			_title(h.extra)
-			_flow().add_child(Chip.make("Llevarlo puesto" if h.extra == "Bolso" else "Llevarla puesta", look.h_extra, func() -> void:
-				look.h_extra = not look.h_extra
-				_apply(), 0))
+		if not Look.pieces(id).is_empty():
+			_title("Piezas")
+			var g := _flow()
+			for p: Array in Look.pieces(id):
+				g.add_child(Chip.make(p[1], Look.wears(look, p[0]), func() -> void:
+					Look.toggle_piece(look, p[0])
+					_apply(), 0))
 		_accs()
 
 

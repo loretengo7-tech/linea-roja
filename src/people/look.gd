@@ -18,13 +18,31 @@ const HEROES := {
 	"casual": {"name": "Mía", "sex": "f", "zones": {"top": "Remera", "bottom": "Short", "shoes": "Zapatillas", "hair": "Pelo"}, "extra": "", "adult": true},
 	"gura": {"name": "Gura", "sex": "f", "zones": {"top": "Vestido", "hair": "Pelo"}, "extra": "Bolso", "adult": false},
 	"toji": {"name": "Toji", "sex": "m", "zones": {"top": "Remera", "bottom": "Pantalón", "shoes": "Calzado", "hair": "Pelo"}, "extra": "Espada", "adult": true},
+	"frieren": {"name": "Frieren", "sex": "f", "zones": {"top": "Vestido y capa", "bottom": "Calzas", "shoes": "Botas", "hair": "Pelo"}, "extra": "Bastón", "cape": "Capa", "home": "Pijama", "adult": true},
 }
 
 
 static func hero_look(id: String) -> Dictionary:
 	var l := default_look(HEROES[id].sex)
-	l.merge({"hero": id, "h_top": "", "h_bottom": "", "h_shoes": "", "h_hair": "", "h_extra": true}, true)
+	l.merge({"hero": id, "h_top": "", "h_bottom": "", "h_shoes": "", "h_hair": "", "h_extra": true, "h_cape": true, "h_home": false}, true)
 	return l
+
+
+## Piezas opcionales de un personaje: [clave del aspecto, nombre]. Con el pijama puesto no van ni la capa ni lo que lleva encima.
+static func pieces(id: String) -> Array:
+	var o := []
+	for k: Array in [["home", "h_home"], ["cape", "h_cape"], ["extra", "h_extra"]]:
+		if HEROES[id].get(k[0], "") != "":
+			o.append([k[1], HEROES[id][k[0]]])
+	return o
+
+
+static func toggle_piece(l: Dictionary, key: String) -> void:
+	l[key] = not wears(l, key)
+
+
+static func wears(l: Dictionary, key: String) -> bool:
+	return l.get(key, key != "h_home")
 
 
 static func hero(l: Dictionary) -> String:

@@ -228,8 +228,7 @@ func _apply_hero(l: Dictionary) -> void:
 	for n in skeleton.get_children():
 		if n is MeshInstance3D:
 			_dress(n, m)
-			if String(n.name).begins_with("Extra"):
-				n.visible = l.get("h_extra", true)
+	_pieces()
 	_eye = Vector2(info.eye_z, info.eye_y)
 	var lib := _library(sex)
 	gait = _gaits[sex]
@@ -247,6 +246,19 @@ func _apply_hero(l: Dictionary) -> void:
 	var keep := current
 	current = ""
 	play(keep if keep != "" else "idle", 1.0, 0.0)
+
+
+## Muestra las piezas que lleva puestas. El baston se guarda al sentarse, acostarse, manejar o nadar: atravesaria el asiento.
+func _pieces() -> void:
+	var home := Look.wears(look, "h_home")
+	var stow: bool = Look.HEROES.get(look.get("hero", ""), {}).has("cape") and (current.begins_with("sit") or current in ["drive", "ride", "sleep", "swim", "tread", "down", "eat", "sip", "press_up"])
+	for n in skeleton.get_children():
+		if n is MeshInstance3D:
+			match String(n.name).get_slice("_", 0):
+				"Extra": n.visible = Look.wears(look, "h_extra") and not home and not stow
+				"Cape": n.visible = Look.wears(look, "h_cape") and not home
+				"Dress": n.visible = not home
+				"Home": n.visible = home
 
 
 static var _pelvis_cache: Dictionary = {}
@@ -394,6 +406,8 @@ func play(n: String, speed := 1.0, fade := FADE) -> void:
 		n = "idle"
 	current = n
 	anim.play(n, fade)
+	if Look.HEROES.get(look.get("hero", ""), {}).has("cape"):
+		_pieces()
 
 
 ## Elige el ciclo por velocidad y lo sincroniza con el avance real.

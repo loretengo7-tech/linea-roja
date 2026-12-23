@@ -13,7 +13,7 @@ Mundo abierto de vida y carreras 3D para iPhone y Android, en horizontal, con co
 - De noche las torres se encienden con fachadas de LED animadas, las calles las reflejan y hay show de drones sobre la bahía.
 - Todos los carteles en japonés, con la traducción chica al español.
 - Garaje propio desde el inicio, con los 16 autos del pack.
-- Creador de personaje o 4 personajes prediseñados, con ropa y colores.
+- Creador de personaje o 5 personajes prediseñados, con ropa y colores (Frieren además con capa, bastón y pijama).
 - Necesidades, banco, 12 empleos jugables, 11 tipos de negocio, 28 misiones, cocina, mascotas y escuela.
 - Casas, departamentos y penthouses para comprar y decorar con 89 muebles.
 - 22 vehículos con combustible, desgaste y taller, más lanchas, yate y helicóptero.

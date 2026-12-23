@@ -1,6 +1,6 @@
 extends Node
 ## Lo que se vive en la calle: palanca tactil, motos con conductor, paradas, accesos de los playones y garaje propio.
-## godot --headless --path . --fixed-fps 60 res://tests/street_test.tscn -- tacto | calle | accesos | garaje | viejo | semaforos | carteles | telefono
+## godot --headless --path . --fixed-fps 60 res://tests/street_test.tscn -- tacto | calle | accesos | garaje | viejo | semaforos | carteles | telefono | frieren
 var ok := 0
 var bad := 0
 var w: OpenWorld
@@ -480,3 +480,40 @@ func _telefono() -> void:
 	await wait(0.3)
 	t("y otra vez atrás vuelve al juego", w.ui.page == "")
 	t("el juego sigue abierto", not ProjectSettings.get_setting("application/config/quit_on_go_back"))
+
+
+# ------------------------------------------------------------- Frieren
+
+func _frieren() -> void:
+	var h: Human = w.walker.human
+	var shown := func(n: String) -> bool: return h.skeleton.get_node(n + "_LOD0").visible
+	Life.s.look = Look.hero_look("frieren")
+	Life.look_changed.emit()
+	await wait(0.5)
+	h = w.walker.human
+	t("Frieren es el personaje", Look.hero(h.look) == "frieren" and Look.HEROES.frieren.name == "Frieren")
+	t("vestido, capa y baston a la vista", shown.call("Dress") and shown.call("Cape") and shown.call("Extra") and not shown.call("Home"))
+	for c: String in ["sit", "drive", "sleep"]:
+		h.play(c)
+		t("guarda el baston: " + c, not shown.call("Extra") and shown.call("Dress"))
+	h.play("idle")
+	t("vuelve a sacarlo de pie", shown.call("Extra"))
+	Look.toggle_piece(Life.s.look, "h_cape")
+	Life.look_changed.emit()
+	await wait(0.3)
+	h = w.walker.human
+	t("sin capa", not shown.call("Cape") and shown.call("Dress"))
+	Look.toggle_piece(Life.s.look, "h_home")
+	Life.look_changed.emit()
+	await wait(0.3)
+	h = w.walker.human
+	t("pijama", shown.call("Home") and not shown.call("Dress") and not shown.call("Cape") and not shown.call("Extra"))
+	Life.save_game()
+	Life.close()
+	t("el armario queda guardado", Life.load_game(0) and Look.hero(Life.s.look) == "frieren" and Look.wears(Life.s.look, "h_home") and not Look.wears(Life.s.look, "h_cape"))
+	var a: AABB = h.skeleton.get_node("Body_LOD0").get_aabb()
+	t("altura %.2f m" % a.end.y, a.end.y > 1.45 and a.end.y < 1.7)
+	for id: String in Look.HEROES:      # los demas personajes siguen armandose
+		var o := Human.create(Look.hero_look(id))
+		t("arma " + id, o.skeleton.find_children("Body_LOD*", "MeshInstance3D", true, false).size() == 2)
+		o.free()

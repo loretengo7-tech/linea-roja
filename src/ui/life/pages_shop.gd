@@ -189,9 +189,10 @@ func _wear_hero(b: VBoxContainer, a: Dictionary, hid: String, buying: bool) -> v
 	var cat: String = a.get("cat", t[0][0])
 	ui.tabs(b, t, cat, func(c: String) -> void: set_arg("cat", c))
 	if cat == "acc":
-		if h.extra != "":
-			ui.row(b, h.extra, "", [["Quitar" if Life.s.look.h_extra else "Usar", act(func() -> void:
-				Life.s.look.h_extra = not Life.s.look.h_extra
+		for p: Array in Look.pieces(hid):
+			var on := Look.wears(Life.s.look, p[0])
+			ui.row(b, p[1], "Puesto" if on else "", [["Quitar" if on else "Usar", act(func() -> void:
+				Look.toggle_piece(Life.s.look, p[0])
 				Life.look_changed.emit()
 				Life.touch()), true]])
 		for id: String in Life.data.clothes:
