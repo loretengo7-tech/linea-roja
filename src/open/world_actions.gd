@@ -73,6 +73,7 @@ func run(act: String, d: Dictionary, pos := Vector3.ZERO) -> void:
 		"my_garage": ui.open("home_garage", {"id": OwnGarage.ID})
 		"take_car": _take_car(d.uid)
 		"store_car": _store_car(d.uid)
+		"build_home": ui.build_home(d.id)
 		"home_garage": ui.open("home_garage", {"id": d.id})
 		"lift_down": lift_down(d.b)
 		"stand": w.walker.stand()

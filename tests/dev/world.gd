@@ -65,7 +65,7 @@ func step(s: String) -> void:
 			Life.look_changed.emit()
 		"close": w.ui.close()
 		"press":
-			for c: BaseButton in w.ui.find_children("*", "BaseButton", true, false):
+			for c: BaseButton in w.ui.find_children("*", "BaseButton", true, false) + ([] if w.ui._dialog == null else w.ui._dialog.find_children("*", "BaseButton", true, false)):
 				if c.is_visible_in_tree() and "text" in c and c.text == s.substr(6):
 					c.pressed.emit()
 					break
@@ -88,6 +88,19 @@ func step(s: String) -> void:
 			Life.estate.buy(p[1])
 			w.actions._ride(p[1], "")
 			await get_tree().create_timer(2.5).timeout
+		"door":      # comprar una casa y aparecer adentro
+			Life.bank.earn(2.0e7, "prueba")
+			Life.estate.buy(p[1])
+			w.walker.place(Life.estate.door(p[1]) + Vector3(0, 0.2, 0), 0.0)
+			w.sectors.build_now(w.walker.global_position)
+			for _j in 400:
+				await get_tree().process_frame
+				if w.insides.get_live(p[1]) and w.insides.get_live(p[1]).is_live(): break
+			w.walker.place(w.insides.get_live(p[1]).door_spot(), 0.0)
+			await get_tree().create_timer(1.0).timeout
+		"design":      # plano de un modelo en el editor
+			w.ui.builder.d = HomeDesign.from_plan(p[1], p[2])
+			w.ui.builder._changed()
 		"moto":      # una moto del trafico delante de la camara, quieta
 			w.traffic.list.clear()
 			var c: Dictionary = w.traffic._make(Vector2i(5, 1), Vector2i(5, 2), 20.0)

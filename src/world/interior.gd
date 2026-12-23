@@ -22,12 +22,23 @@ var lit := true
 var _doors: Array = []               ## [nodo, tipo, abierta 0-1, eje]
 var _furn_root: Node3D
 var _live := false
-var _closed: CollisionShape3D
+var _closed: Array[CollisionShape3D] = []
+var grid: HomeGrid                   ## vivienda por celdas (los locales siguen con muros sueltos)
+var shell: HomeShell
+var windows: MeshInstance3D          ## vidrios de afuera: oscuros si no esta armado por dentro
+var editing := false                 ## decorando: un nodo por mueble
+var _task := -1                      ## calculo en otro hilo
+var _data: Dictionary = {}
+var _queue: Array = []               ## tandas de nodos por agregar, una por cuadro
+var _fbody: StaticBody3D
+var _probe: ReflectionProbe
+var _old_probe: ReflectionProbe
+var _probe_age := 0
+var _group := -1
+var _lt := 0.0
+var calm := 0.0                      ## segundos sin cambios antes de volver a juntar los muebles
+var holding := false                 ## decorando en este telefono
 static var _planes: Dictionary = {}
-
-
-static func plan_for(prop: String) -> Dictionary:
-	return InteriorPlans.home(CityPlan.properties[prop].template)
 
 
 func setup(id_: String, p: Dictionary, xf: Transform3D, colors := {}) -> void:
@@ -35,13 +46,41 @@ func setup(id_: String, p: Dictionary, xf: Transform3D, colors := {}) -> void:
 	plan = p
 	transform = xf
 	body = StaticBody3D.new()
+	if plan.has("grid"):
+		grid = plan.grid
+		shell = HomeShell.new(self, grid, plan.style, colors)
+		shell.physics()
+		if plan.has("pool"):
+			var buf := {}
+			_pool(func(role: String) -> MeshBuffer:
+				var m := WorldMaterials.get_role(role)
+				if not buf.has(m):
+					buf[m] = MeshBuffer.new()
+				return buf[m], plan.pool)
+			var mi := MeshInstance3D.new()
+			mi.mesh = Models.mesh_from(buf)
+			add_child(mi)
+		add_child(body)
+		return
 	add_child(body)
 	_shell(colors)
+
+
+## Fachada de la vivienda. Sin `now` se calcula en otro hilo y aparece unos cuadros despues.
+func raise_shell(now := false) -> void:
+	if grid == null or windows or _task >= 0:
+		return
+	if now:
+		shell.attach_outside(shell.outside_data())
+	else:
+		_data = {}
+		_task = WorkerThreadPool.add_task(func() -> void: _data = {"out": shell.outside_data()})
 
 
 func world(x: float, y: float, z: float) -> Vector3: return global_transform * Vector3(x, y, z)
 
 
+## Local comercial: planta unica con muros sueltos.
 func _shell(colors: Dictionary) -> void:
 	var buf := {}
 	var get := func(role: String) -> MeshBuffer:
@@ -51,79 +90,39 @@ func _shell(colors: Dictionary) -> void:
 		return buf[m]
 	var wall := Color(colors.get("wall", plan.wall)).srgb_to_linear()
 	var h: float = plan.h
-	var house: bool = plan.has("roof")
-	var lv: int = plan.get("levels", 1)
-	var fm: String = colors.get("floor", plan.floor)
 	var fc := Color(plan.fcol).srgb_to_linear()
-	if colors.has("floor"):
-		fc = Color({"wood": "7a5a3c", "marble": "b9b4aa", "carpet": "59606b", "concrete": "5b5a58", "tile": "a8acae"}[fm]).srgb_to_linear()
-	for l in lv:
-		var y0 := l * (h + 0.2)
-		for r: Array in plan.rooms:
-			_floor(get, r, fm, fc, y0, l)
-		for k in ["tile", "wood"]:
-			if l == 0:
-				for r: Array in plan.get(k, []):
-					var c := Color("a9b0b2" if k == "tile" else "80603f").srgb_to_linear()
-					_slab(get.call({"tile": "gloss", "wood": "wood"}[k]), r, y0 + 0.006, 0.012, c)
-		for w: Array in plan.get("walls2" if l == 1 else "walls"):
-			_wall(get, w, y0, h, wall, house)
-	# Cielorraso y techo
+	for r: Array in plan.rooms:
+		_floor(get, r, plan.floor, fc, 0.0, 0)
+	for k in ["tile", "wood"]:
+		for r: Array in plan.get(k, []):
+			_slab(get.call({"tile": "gloss", "wood": "wood"}[k]), r, 0.006, 0.012, Color("a9b0b2" if k == "tile" else "80603f").srgb_to_linear())
+	for w: Array in plan.walls:
+		_wall(get, w, 0.0, h, wall)
 	var r: Array = plan.rooms[0]
-	var top := lv * (h + 0.2) - 0.2
-	var white := Color(0.62, 0.61, 0.59)
 	var cb: MeshBuffer = get.call("matte")
-	for l in lv:
-		var y := l * (h + 0.2) + h
-		if l == 0 and plan.has("stairs"):
-			var s: Array = plan.stairs
-			for q: Array in [[r[0], r[1], s[0] - r[0], r[3]], [s[0] + s[2], r[1], r[0] + r[2] - s[0] - s[2], r[3]], [s[0], r[1], s[2], s[1] - r[1]], [s[0], s[1] + s[3], s[2], r[1] + r[3] - s[1] - s[3]]]:
-				cb.box(Transform3D(Basis.IDENTITY, Vector3(q[0] + q[2] * 0.5, y + 0.1, q[1] + q[3] * 0.5)), Vector3(q[2], 0.18, q[3]), white, true)
-		else:
-			cb.quad_pts(Vector3(r[0], y, r[1]), Vector3(r[0] + r[2], y, r[1]), Vector3(r[0] + r[2], y, r[1] + r[3]), Vector3(r[0], y, r[1] + r[3]), Vector2(r[2], r[3]), white)
+	cb.quad_pts(Vector3(r[0], h, r[1]), Vector3(r[0] + r[2], h, r[1]), Vector3(r[0] + r[2], h, r[1] + r[3]), Vector3(r[0], h, r[1] + r[3]), Vector2(r[2], r[3]), Color(0.62, 0.61, 0.59))
 	if plan.has("led"):      # Garganta de luz perimetral
 		var e := WorldMaterials.get_role("emit", Color(plan.led))
 		buf[e] = buf.get(e, MeshBuffer.new())
-		for l in lv:
-			var y := l * (h + 0.2) + h - 0.07
-			for q: Array in [[0.0, r[1] + r[3] - 0.13, r[2] - 0.3, 0.03], [r[0] + 0.13, r[1] + r[3] * 0.5, 0.03, r[3] - 0.3], [r[0] + r[2] - 0.13, r[1] + r[3] * 0.5, 0.03, r[3] - 0.3]]:
-				buf[e].box(Transform3D(Basis.IDENTITY, Vector3(q[0], y, q[1])), Vector3(q[2], 0.03, q[3]), Color(plan.led).srgb_to_linear())
+		var y := h - 0.07
+		for q: Array in [[0.0, r[1] + r[3] - 0.13, r[2] - 0.3, 0.03], [r[0] + 0.13, r[1] + r[3] * 0.5, 0.03, r[3] - 0.3], [r[0] + r[2] - 0.13, r[1] + r[3] * 0.5, 0.03, r[3] - 0.3]]:
+			buf[e].box(Transform3D(Basis.IDENTITY, Vector3(q[0], y, q[1])), Vector3(q[2], 0.03, q[3]), Color(plan.led).srgb_to_linear())
 	if plan.has("panels"):
 		var e: MeshBuffer = get.call("emit")
 		var c: Color = Color(plan.led).lerp(Color.WHITE, 0.6).srgb_to_linear() * 0.8
 		for s: Array in plan.panels:
 			e.box(Transform3D(Basis.IDENTITY, Vector3(s[0], h - 0.03, s[1])), Vector3(1.5, 0.05, 0.22), c, true)
-	if plan.get("flat", false):
-		_corridor(get, h)
-	if plan.has("terrace"):
-		_terrace(get)
-	if house:
-		_roof(get, top)
 	if plan.get("class", false):
 		_classroom()
-	if plan.has("deck"):
-		var d: Array = plan.deck
-		_slab(get.call("wood"), d, 0.02, 0.14, Color("6b4a30").srgb_to_linear())
-	if plan.has("stairs"):
-		_stairs(get, plan.stairs, h + 0.2)
-	if plan.has("pool"):
-		_pool(get, plan.pool)
-	if plan.get("shop", false) and id.begins_with("lobby"):
+	if id.begins_with("lobby"):
 		_lift(get, Vector3(0, 0, float(plan.d) - 0.12), PI)
 	var mi := MeshInstance3D.new()
 	mi.mesh = Models.mesh_from(buf)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	mi.layers = 1 << 7
 	add_child(mi)
-	# Suelo fisico
-	var gy := 0.15
-	Models.box_shape(body, Vector3(float(r[2]), 0.3, float(r[3])), Transform3D(Basis.IDENTITY, Vector3(r[0] + r[2] * 0.5, -gy, r[1] + r[3] * 0.5)))
-	if lv > 1:
-		var s: Array = plan.stairs
-		var y := h + 0.1
-		for q: Array in [[r[0], r[1], s[0] - r[0], r[3]], [s[0] + s[2], r[1], r[0] + r[2] - s[0] - s[2], r[3]], [s[0], r[1], s[2], s[1] - r[1]], [s[0], s[1] + s[3], s[2], r[1] + r[3] - s[1] - s[3]]]:
-			Models.box_shape(body, Vector3(q[2], 0.2, q[3]), Transform3D(Basis.IDENTITY, Vector3(q[0] + q[2] * 0.5, y, q[1] + q[3] * 0.5)))
-	if plan.get("flat", false) or not house:
-		Models.box_shape(body, Vector3(float(r[2]), 0.2, float(r[3])), Transform3D(Basis.IDENTITY, Vector3(r[0] + r[2] * 0.5, top + 0.12, r[1] + r[3] * 0.5)))
+	Models.box_shape(body, Vector3(float(r[2]), 0.3, float(r[3])), Transform3D(Basis.IDENTITY, Vector3(r[0] + r[2] * 0.5, -0.15, r[1] + r[3] * 0.5)))
+	Models.box_shape(body, Vector3(float(r[2]), 0.2, float(r[3])), Transform3D(Basis.IDENTITY, Vector3(r[0] + r[2] * 0.5, h + 0.12, r[1] + r[3] * 0.5)))
 
 
 ## Aula anime (modelo externo con luz pintada) dentro del instituto.
@@ -184,7 +183,7 @@ func _slab(b: MeshBuffer, r: Array, y: float, th: float, c: Color) -> void:
 
 
 ## Muro recto con aberturas.
-func _wall(get: Callable, w: Array, y: float, h: float, col: Color, house: bool) -> void:
+func _wall(get: Callable, w: Array, y: float, h: float, col: Color) -> void:
 	var a := Vector3(w[0], y, w[1])
 	var b := Vector3(w[2], y, w[3])
 	var d := (b - a).normalized()
@@ -198,7 +197,7 @@ func _wall(get: Callable, w: Array, y: float, h: float, col: Color, house: bool)
 		var c := a + d * (x0 + x1) * 0.5 + Vector3(0, (y0 + y1) * 0.5, 0)
 		m.box(Transform3D(bs, c), Vector3(x1 - x0, y1 - y0, T), col, true)
 		Models.box_shape(body, Vector3(x1 - x0, y1 - y0, T), Transform3D(bs, c))
-		if y0 < 0.01 and not house or y0 < 0.01 and ln < 24.0:
+		if y0 < 0.01:
 			m.box(Transform3D(bs, a + d * (x0 + x1) * 0.5 + Vector3(0, 0.05, 0)), Vector3(x1 - x0, 0.1, T + 0.03), col * 0.45)
 	var x := 0.0
 	var ops: Array = w[4].duplicate()
@@ -216,7 +215,7 @@ func _wall(get: Callable, w: Array, y: float, h: float, col: Color, house: bool)
 		var fr: MeshBuffer = get.call("metal")
 		var frame := func(xa: float, xb: float, ya: float, yb: float) -> void:
 			fr.box(Transform3D(bs, a + d * (xa + xb) * 0.5 + Vector3(0, (ya + yb) * 0.5, 0)), Vector3(xb - xa, yb - ya, T + 0.04), trim, true)
-		if kind != "gap" or house:
+		if kind != "gap":
 			frame.call(x0 - 0.05, x0 + 0.03, lo, hi)
 			frame.call(x1 - 0.03, x1 + 0.05, lo, hi)
 			frame.call(x0, x1, hi - 0.03, hi + 0.05)
@@ -244,20 +243,25 @@ func _wall(get: Callable, w: Array, y: float, h: float, col: Color, house: bool)
 	put.call(x, ln, 0.0, h)
 
 
-func _door(hinge: Vector3, d: Vector3, w: float, kind: String) -> void:
+func _door(hinge: Vector3, d: Vector3, w: float, kind: String, root: Node3D = null) -> void:
 	var piv := Node3D.new()
 	piv.position = hinge
 	var bs := Basis(d, Vector3.UP, d.cross(Vector3.UP))
 	piv.basis = bs
-	add_child(piv)
+	(root if root else self).add_child(piv)
 	var leafs := 2 if w > 1.3 else 1
 	for k in leafs:
 		var sw := Node3D.new()
 		sw.position = Vector3(w * k, 0, 0)
 		piv.add_child(sw)
 		var mi := MeshInstance3D.new()
-		mi.mesh = Models.furn("door_out" if kind == "front" else "door_int")
-		mi.scale = Vector3((w / leafs) / (0.98 if kind == "front" else 0.92) * (1.0 if k == 0 else -1.0), 1, 1)
+		if grid:
+			mi.mesh = _leaf(w / leafs, kind == "front")
+			mi.scale.x = 1.0 if k == 0 else -1.0
+			mi.layers = 0xFFF81
+		else:
+			mi.mesh = Models.furn("door_out" if kind == "front" else "door_int")
+			mi.scale = Vector3((w / leafs) / (0.98 if kind == "front" else 0.92) * (1.0 if k == 0 else -1.0), 1, 1)
 		sw.add_child(mi)
 		_doors.append([sw, kind, 0.0, 1.0 if k == 0 else -1.0])
 	if kind == "front":
@@ -267,11 +271,70 @@ func _door(hinge: Vector3, d: Vector3, w: float, kind: String) -> void:
 		c.shape = s
 		c.transform = Transform3D(bs, hinge + d * w * 0.5 + Vector3(0, 1.05, 0))
 		body.add_child(c)
-		_closed = c
+		_closed.append(c)
 		c.disabled = true
 
 
-func _slide(c: Vector3, d: Vector3, w: float, h: float) -> void:
+static var _leaves: Dictionary = {}
+
+
+## Hoja de puerta con el material del estilo: tableros, umbral y manija a los dos lados.
+func _leaf(w: float, front: bool) -> Mesh:
+	var st: String = plan.style
+	var key := "%s%.2f%s" % [st, w, front]
+	if _leaves.has(key):
+		return _leaves[key]
+	var b := ShellBuffer.new()
+	var m := MeshBuffer.new()
+	var d: Array = {"nordic": ["paint", "f1efea"], "japandi": ["oak", "ffffff"], "industrial": ["paint", "26282b"], "luxe": ["walnut", "ffffff"], "classic": ["paint", "f4f1ea"], "neon": ["paint", "24262e"], "coastal": ["paint", "e8efee"], "cabin": ["walnut", "ffffff"], "boho": ["oak", "f3e2cc"]}.get(st, ["paint", "f1efea"])
+	if front:
+		d = {"nordic": ["paint", "4d6158"], "classic": ["paint", "6b1f1c"], "coastal": ["paint", "2f6170"], "boho": ["paint", "2f6b66"]}.get(st, ["walnut", "ffffff"])
+	var mt := HomeShell.mat(d[0])
+	var c := HomeShell.lin(d[1])
+	var h := 2.05
+	b.box(Transform3D(Basis.IDENTITY, Vector3(w * 0.5, h * 0.5 + 0.005, 0)), Vector3(w - 0.01, h, 0.042), mt, c, true)
+	var rows: Array = [[0.12, 0.92], [1.08, 1.93]] if st in ["classic", "nordic", "coastal", "boho"] else [[0.10, 0.52], [0.58, 1.0], [1.06, 1.48], [1.54, 1.95]] if st in ["japandi", "cabin"] else []
+	for r: Array in rows:
+		for z in [-1, 1]:
+			b.box(Transform3D(Basis.IDENTITY, Vector3(w * 0.5, (r[0] + r[1]) * 0.5, z * 0.022)), Vector3(w - 0.24, r[1] - r[0], 0.012), mt, c * 0.93, true)
+	var steel := Color(0.55, 0.45, 0.28) if st in ["luxe", "classic", "boho"] else Color(0.06, 0.06, 0.065) if st in ["industrial", "japandi", "cabin"] else Color(0.6, 0.61, 0.63)
+	for z in [-1, 1]:
+		m.box(Transform3D(Basis.IDENTITY, Vector3(w - 0.09, 1.02, z * 0.026)), Vector3(0.045, 0.16, 0.012), steel, true)
+		m.box(Transform3D(Basis.IDENTITY, Vector3(w - 0.09, 1.04, z * 0.05)), Vector3(0.018, 0.018, 0.05), steel, true)
+		m.box(Transform3D(Basis.IDENTITY, Vector3(w - 0.14, 1.04, z * 0.07)), Vector3(0.12, 0.02, 0.018), steel, true)
+	var am := ArrayMesh.new()
+	b.add_to(am, WorldMaterials.get_role("shell"))
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m.arrays())
+	am.surface_set_material(am.get_surface_count() - 1, WorldMaterials.get_role("metal"))
+	_leaves[key] = am
+	return am
+
+
+## Porton de garaje: se levanta hacia adentro.
+func _tilt(mid: Vector3, d: Vector3, w: float, h: float) -> void:
+	var n := Node3D.new()
+	var bs := Basis(d, Vector3.UP, d.cross(Vector3.UP))
+	n.transform = Transform3D(bs, mid + Vector3(0, h - 0.04, 0))
+	add_child(n)
+	var b := ShellBuffer.new()
+	b.room = 0.0
+	var c := HomeShell.lin(HomeStyles.get_style(plan.style).frame).lerp(Color(0.3, 0.3, 0.3), 0.25)
+	for i in 5:
+		b.box(Transform3D(Basis.IDENTITY, Vector3(0, -(i + 0.5) * (h - 0.05) / 5.0, 0)), Vector3(w - 0.05, (h - 0.05) / 5.0 - 0.012, 0.05), 0, c * (1.0 + 0.06 * (i % 2)), true)
+	b.box(Transform3D(Basis.IDENTITY, Vector3(0, -(h - 0.05) * 0.5, 0)), Vector3(w - 0.06, h - 0.06, 0.03), 0, c * 0.35)
+	var am := ArrayMesh.new()
+	b.add_to(am, WorldMaterials.get_role("shell"))
+	var mi := MeshInstance3D.new()
+	mi.mesh = am
+	n.add_child(mi)
+	n.set_meta("base", mid)
+	_doors.append([n, "tilt", 0.0, 1.0])
+	var cs := Models.box_shape(body, Vector3(w, h, 0.1), Transform3D(bs, mid + Vector3(0, h * 0.5, 0)))
+	cs.disabled = true
+	_closed.append(cs)
+
+
+func _slide(c: Vector3, d: Vector3, w: float, h: float, kind := "glass") -> void:
 	for k in [-1.0, 1.0]:
 		var n := Node3D.new()
 		n.position = c + d * k * w * 0.25 + Vector3(0, h * 0.5, 0)
@@ -280,150 +343,52 @@ func _slide(c: Vector3, d: Vector3, w: float, h: float) -> void:
 		var mi := MeshInstance3D.new()
 		var b := MeshBuffer.new()
 		var f := MeshBuffer.new()
-		b.quad_pts(Vector3(-w * 0.25, -h * 0.5, 0), Vector3(w * 0.25, -h * 0.5, 0), Vector3(w * 0.25, h * 0.5, 0), Vector3(-w * 0.25, h * 0.5, 0))
+		var fc := Color(0.04, 0.04, 0.045)
+		if kind == "paper":      # shoji: papel con bastidor de madera
+			fc = Color(0.16, 0.09, 0.045)
+			b.box(Transform3D(Basis.IDENTITY, Vector3.ZERO), Vector3(w * 0.5, h, 0.012), Color(0.86, 0.82, 0.72))
+			for i in range(1, 6):
+				f.box(Transform3D(Basis.IDENTITY, Vector3(0, -h * 0.5 + h * i / 6.0, 0)), Vector3(w * 0.5, 0.014, 0.03), fc, true)
+			for i in range(1, 3):
+				f.box(Transform3D(Basis.IDENTITY, Vector3(-w * 0.25 + w * 0.5 * i / 3.0, 0, 0)), Vector3(0.014, h, 0.03), fc)
+		else:
+			b.quad_pts(Vector3(-w * 0.25, -h * 0.5, 0), Vector3(w * 0.25, -h * 0.5, 0), Vector3(w * 0.25, h * 0.5, 0), Vector3(-w * 0.25, h * 0.5, 0))
 		for q in [-1, 1]:
-			f.box(Transform3D(Basis.IDENTITY, Vector3(q * (w * 0.25 - 0.03), 0, 0)), Vector3(0.06, h, 0.06), Color(0.04, 0.04, 0.045))
-		f.box(Transform3D(Basis.IDENTITY, Vector3(0, -h * 0.5 + 0.05, 0)), Vector3(w * 0.5, 0.1, 0.06), Color(0.04, 0.04, 0.045))
-		mi.mesh = Models.mesh_from({WorldMaterials.get_role("glass"): b, WorldMaterials.get_role("metal"): f})
+			f.box(Transform3D(Basis.IDENTITY, Vector3(q * (w * 0.25 - 0.03), 0, 0)), Vector3(0.06, h, 0.06), fc)
+			f.box(Transform3D(Basis.IDENTITY, Vector3(0, q * (h * 0.5 - 0.05), 0)), Vector3(w * 0.5, 0.1, 0.06), fc, true)
+		mi.mesh = Models.mesh_from({WorldMaterials.get_role("glass" if kind == "glass" else "matte"): b, WorldMaterials.get_role("metal" if kind == "glass" else "wood"): f})
 		n.add_child(mi)
 		n.set_meta("base", n.position)
 		n.set_meta("dir", d * k * w * 0.46)
-		_doors.append([n, "slide", 0.0, k])
+		_doors.append([n, "slide" if kind == "glass" else "shoji", 0.0, k])
+	if kind == "paper":
+		return
 	var cs := Models.box_shape(body, Vector3(w, h, 0.1), Transform3D(Basis(d, Vector3.UP, d.cross(Vector3.UP)), c + Vector3(0, h * 0.5, 0)))
 	cs.disabled = true
-	_closed = cs
+	_closed.append(cs)
 
 
 ## Local cerrado o vivienda con llave.
 func set_locked(on: bool) -> void:
-	if _closed and _closed.disabled == on:
-		_closed.set_deferred("disabled", not on)
+	for c in _closed:
+		if c.disabled == on:
+			c.set_deferred("disabled", not on)
 	set_meta("locked", on)
 
 
-func _corridor(get: Callable, h: float) -> void:
-	var w: float = maxf(plan.w, 7.0)
-	var d: float = plan.d
-	var c := Color("6a6258").srgb_to_linear()
-	_floor(get, [-w * 0.5, d + 0.09, w, 2.5], "carpet", Color("5c4247").srgb_to_linear(), 0.0, 0)
-	_wall(get, [-w * 0.5, d + 2.6, w * 0.5, d + 2.6, []], 0.0, h, c, false)
-	_wall(get, [-w * 0.5, d + 0.1, -w * 0.5, d + 2.6, []], 0.0, h, c, false)
-	_wall(get, [w * 0.5, d + 0.1, w * 0.5, d + 2.6, []], 0.0, h, c, false)
-	(get.call("matte") as MeshBuffer).quad_pts(Vector3(-w * 0.5, h, d), Vector3(w * 0.5, h, d), Vector3(w * 0.5, h, d + 2.6), Vector3(-w * 0.5, h, d + 2.6), Vector2(w, 2.6), Color(0.4, 0.38, 0.36))
-	Models.box_shape(body, Vector3(w, 0.3, 2.6), Transform3D(Basis.IDENTITY, Vector3(0, -0.15, d + 1.35)))
-	_lift(get, Vector3(0, 0, d + 2.5), PI)
-	things.append({"local": Vector3(0, 1.0, d + 1.9), "text": "Tomar el ascensor", "act": "leave", "data": {}, "r": 1.6})
-	var e: MeshBuffer = get.call("emit")
-	for k in [-1, 1]:
-		e.box(Transform3D(Basis.IDENTITY, Vector3(k * w * 0.28, h - 0.02, d + 1.3)), Vector3(0.9, 0.04, 0.12), Color(1.0, 0.8, 0.55) * 0.8, true)
+## Puertas de ascensor con marco e indicador.
+func _lift(get: Callable, p: Vector3, yaw: float) -> void: lift_mesh(get.call("metal"), get.call("emit"), p, yaw)
 
 
-func _lift(get: Callable, p: Vector3, yaw: float) -> void:
+static func lift_mesh(m: MeshBuffer, e: MeshBuffer, p: Vector3, yaw: float) -> void:
 	var bs := Basis(Vector3.UP, yaw)
-	var m: MeshBuffer = get.call("chrome")
-	var f: MeshBuffer = get.call("metal")
+	var dark := Color(0.05, 0.05, 0.055)
 	for k in [-1, 1]:
 		m.box(Transform3D(bs, p + bs * Vector3(k * 0.46, 1.1, 0.03)), Vector3(0.9, 2.2, 0.05), Color(0.42, 0.43, 0.45))
-		f.box(Transform3D(bs, p + bs * Vector3(k * 1.0, 1.15, 0.05)), Vector3(0.14, 2.4, 0.12), Color(0.05, 0.05, 0.055))
-	f.box(Transform3D(bs, p + bs * Vector3(0, 2.35, 0.05)), Vector3(2.14, 0.22, 0.12), Color(0.05, 0.05, 0.055))
-	(get.call("emit") as MeshBuffer).box(Transform3D(bs, p + bs * Vector3(0, 2.35, 0.12)), Vector3(0.34, 0.12, 0.02), Color(1.0, 0.25, 0.05))
-	(get.call("emit") as MeshBuffer).box(Transform3D(bs, p + bs * Vector3(1.2, 1.15, 0.05)), Vector3(0.05, 0.12, 0.02), Color(0.2, 0.8, 1.0))
-
-
-func _terrace(get: Callable) -> void:
-	var w: float = plan.w
-	var d: float = plan.terrace
-	_slab(get.call("matte"), [-w * 0.5 - 0.2, -d, w + 0.4, d], -0.01, 0.5, Color(0.20, 0.20, 0.21))
-	var wood: MeshBuffer = get.call("wood")
-	for i in int(d / 0.2):
-		wood.quad_pts(Vector3(-w * 0.5, 0.004, -i * 0.2 - 0.1), Vector3(w * 0.5, 0.004, -i * 0.2 - 0.1), Vector3(w * 0.5, 0.004, -i * 0.2 - 0.29), Vector3(-w * 0.5, 0.004, -i * 0.2 - 0.29), Vector2(w, 0.2), Color("5e4330").srgb_to_linear() * (0.85 + 0.3 * fposmod(sin(i * 7.7) * 91.3, 1.0)), Vector2(i * 0.3, 0))
-	Models.box_shape(body, Vector3(w + 0.4, 0.5, d), Transform3D(Basis.IDENTITY, Vector3(0, -0.25, -d * 0.5)))
-	var g: MeshBuffer = get.call("glass")
-	var m: MeshBuffer = get.call("chrome")
-	for e: Array in [[Vector3(-w * 0.5, 0, -d), Vector3(w * 0.5, 0, -d)], [Vector3(-w * 0.5, 0, 0), Vector3(-w * 0.5, 0, -d)], [Vector3(w * 0.5, 0, -d), Vector3(w * 0.5, 0, 0)]]:
-		var a: Vector3 = e[0]
-		var b: Vector3 = e[1]
-		var u := (b - a).normalized()
-		g.quad_pts(a, b, b + Vector3.UP * 1.15, a + Vector3.UP * 1.15)
-		m.box(Transform3D(Basis(u, Vector3.UP, u.cross(Vector3.UP)), (a + b) * 0.5 + Vector3(0, 1.17, 0)), Vector3(a.distance_to(b), 0.05, 0.06), Color(0.4, 0.4, 0.42), true)
-		Models.box_shape(body, Vector3(a.distance_to(b), 2.4, 0.1), Transform3D(Basis(u, Vector3.UP, u.cross(Vector3.UP)), (a + b) * 0.5 + Vector3(0, 1.2, 0)))
-	var em := WorldMaterials.get_role("emit", Color(plan.led))
-	var n := MeshInstance3D.new()
-	var eb := MeshBuffer.new()
-	eb.box(Transform3D(Basis.IDENTITY, Vector3(0, -0.12, -d - 0.01)), Vector3(w, 0.05, 0.03), Color(plan.led).srgb_to_linear())
-	n.mesh = Models.mesh_from({em: eb})
-	add_child(n)
-
-
-func _roof(get: Callable, top: float) -> void:
-	var r: Array = plan.rooms[0]
-	var c := Color(plan.rcol).srgb_to_linear()
-	var m: MeshBuffer = get.call("matte")
-	var cx: float = r[0] + r[2] * 0.5
-	var cz: float = r[1] + r[3] * 0.5
-	if plan.roof == "gable":
-		var x := float(r[2]) * 0.5 + 0.6
-		var z := float(r[3]) * 0.5 + 0.7
-		var rise := float(r[3]) * 0.30
-		var a := Vector3(cx - x, top, cz + z); var b := Vector3(cx + x, top, cz + z); var e := Vector3(cx + x, top + rise, cz); var f := Vector3(cx - x, top + rise, cz); var g := Vector3(cx + x, top, cz - z); var i := Vector3(cx - x, top, cz - z)
-		m.quad_pts(a, b, e, f, Vector2(x * 2, 6), c)
-		m.quad_pts(g, i, f, e, Vector2(x * 2, 6), c)
-		m.quad_pts(b, a, i, g, Vector2.ONE, c * 0.6)
-		var wc := Color(plan.out).srgb_to_linear()
-		for s in [-1.0, 1.0]:
-			var p := Vector3(cx + s * r[2] * 0.5, top, cz + r[3] * 0.5); var q := Vector3(p.x, top, cz - r[3] * 0.5); var t := Vector3(p.x, top + rise * 0.86, cz)
-			var k := m.vert(p, Vector3(s, 0, 0), Vector2.ZERO, wc)
-			m.vert(q, Vector3(s, 0, 0), Vector2(9, 0), wc)
-			m.vert(t, Vector3(s, 0, 0), Vector2(4.5, 3), wc)
-			m.idx.append_array([k, k + 2, k + 1] if s > 0 else [k, k + 1, k + 2])
-		m.box(Transform3D(Basis.IDENTITY, Vector3(cx + 3.4, top + rise * 0.8, cz + 1.4)), Vector3(0.8, 2.0, 0.8), Color(0.22, 0.13, 0.10))
-		Models.box_shape(body, Vector3(x * 2, 0.2, z * 2), Transform3D(Basis.IDENTITY, Vector3(cx, top + 0.1, cz)))
-	else:
-		m.box(Transform3D(Basis.IDENTITY, Vector3(cx, top + 0.22, cz - 0.4)), Vector3(r[2] + 1.8, 0.4, r[3] + 2.6), c, true)
-		Models.box_shape(body, Vector3(r[2] + 1.8, 0.4, r[3] + 2.6), Transform3D(Basis.IDENTITY, Vector3(cx, top + 0.22, cz - 0.4)))
-		var em := WorldMaterials.get_role("emit", Color(plan.led))
-		var eb := MeshBuffer.new()
-		eb.box(Transform3D(Basis.IDENTITY, Vector3(cx, top + 0.04, cz - r[3] * 0.5 - 1.6)), Vector3(r[2] + 1.6, 0.05, 0.05), Color(plan.led).srgb_to_linear())
-		var n := MeshInstance3D.new()
-		n.mesh = Models.mesh_from({em: eb})
-		add_child(n)
-		if plan.get("upper", false):      # Volumen superior cerrado
-			var u := Vector3(float(r[2]) * 0.62, 2.9, float(r[3]) * 0.72)
-			var p := Vector3(cx + 1.6, top + 0.42 + 1.45, cz)
-			m.box(Transform3D(Basis.IDENTITY, p), u, Color(plan.out).srgb_to_linear() * 0.55)
-			m.box(Transform3D(Basis.IDENTITY, p + Vector3(0, 1.6, -0.3)), u * Vector3(1, 0, 1) + Vector3(1.0, 0.25, 1.4), c, true)
-			(get.call("glassdark") as MeshBuffer).box(Transform3D(Basis.IDENTITY, p + Vector3(0, 0.0, -u.z * 0.5 - 0.02)), Vector3(u.x * 0.86, 2.2, 0.08))
-			Models.box_shape(body, u, Transform3D(Basis.IDENTITY, p))
-	# Zocalo y sendero
-	m.box(Transform3D(Basis.IDENTITY, Vector3(cx, -0.16, cz)), Vector3(r[2] + 0.3, 0.3, r[3] + 0.3), Color(0.16, 0.16, 0.16))
-	if plan.get("porch", false) or plan.roof == "flat":
-		m.box(Transform3D(Basis.IDENTITY, Vector3(0, -0.10, -1.4)), Vector3(3.6, 0.2, 2.6), Color(0.22, 0.21, 0.20))
-		Models.box_shape(body, Vector3(3.6, 0.2, 2.6), Transform3D(Basis.IDENTITY, Vector3(0, -0.10, -1.4)))
-	if plan.get("porch", false):
-		var wd: MeshBuffer = get.call("wood")
-		for s in [-1, 1]:
-			wd.box(Transform3D(Basis.IDENTITY, Vector3(s * 1.6, 1.3, -2.5)), Vector3(0.14, 2.7, 0.14), Color(0.14, 0.08, 0.045))
-		wd.box(Transform3D(Basis(Vector3.RIGHT, -0.16), Vector3(0, 2.74, -1.5)), Vector3(4.0, 0.12, 3.0), c, true)
-	for k: Array in plan.get("cars", []):
-		if absf(k[1]) < 5.0:
-			m.box(Transform3D(Basis.IDENTITY, Vector3(k[0], -0.105, -7.5)), Vector3(3.6, 0.22, 16.0), Color(0.13, 0.13, 0.135))
-
-
-func _stairs(get: Callable, s: Array, rise: float) -> void:
-	var n := 18
-	var m: MeshBuffer = get.call("marble")
-	var run: float = s[3]
-	for i in n:
-		m.box(Transform3D(Basis.IDENTITY, Vector3(s[0] + s[2] * 0.5, rise * (i + 0.5) / n, s[1] + run * (i + 0.5) / n)), Vector3(s[2] - 0.2, rise / n + 0.01, run / n + 0.03), Color(0.50, 0.47, 0.42), true)
-	var ln := Vector2(run, rise).length()
-	Models.box_shape(body, Vector3(s[2], 0.2, ln), Transform3D(Basis(Vector3.RIGHT, -atan2(rise, run)), Vector3(s[0] + s[2] * 0.5, rise * 0.5 - 0.09, s[1] + run * 0.5)))
-	var g: MeshBuffer = get.call("glass")
-	for k in [0.0, 1.0]:
-		var x: float = s[0] + 0.06 + k * (float(s[2]) - 0.12)
-		g.quad_pts(Vector3(x, 0, s[1]), Vector3(x, rise, s[1] + run), Vector3(x, rise + 1.0, s[1] + run), Vector3(x, 1.0, s[1]))
-		Models.box_shape(body, Vector3(0.06, 1.1, run), Transform3D(Basis.IDENTITY, Vector3(x, rise + 0.55, s[1] + run * 0.5)))
-	Models.box_shape(body, Vector3(s[2], 1.1, 0.06), Transform3D(Basis.IDENTITY, Vector3(s[0] + s[2] * 0.5, rise + 0.55, s[1])))
-	g.quad_pts(Vector3(s[0], rise, s[1]), Vector3(s[0] + s[2], rise, s[1]), Vector3(s[0] + s[2], rise + 1.0, s[1]), Vector3(s[0], rise + 1.0, s[1]))
+		m.box(Transform3D(bs, p + bs * Vector3(k * 1.0, 1.15, 0.05)), Vector3(0.14, 2.4, 0.12), dark)
+	m.box(Transform3D(bs, p + bs * Vector3(0, 2.35, 0.05)), Vector3(2.14, 0.22, 0.12), dark, true)
+	e.box(Transform3D(bs, p + bs * Vector3(0, 2.35, 0.12)), Vector3(0.34, 0.12, 0.02), Color(1.0, 0.25, 0.05))
+	e.box(Transform3D(bs, p + bs * Vector3(1.2, 1.15, 0.05)), Vector3(0.05, 0.12, 0.02), Color(0.2, 0.8, 1.0))
 
 
 ## Pileta elevada con borde, escalera y luz subacuatica.
@@ -454,14 +419,26 @@ func _pool(get: Callable, p: Array) -> void:
 
 # ---------------------------------------------------------------- amoblado y luces
 
-## Muebles, luces y puntos de interaccion. `recs` son registros de decoracion; si esta vacio usa los del plano.
+## Muebles, luces y puntos de interaccion. En las viviendas la geometria se calcula en otro hilo y aparece
+## de a un ambiente por cuadro (`settle` la completa ya mismo).
 func furnish(recs: Array) -> void:
+	_flush()
 	clear_furniture()
 	_live = true
 	records = recs
 	_furn_root = Node3D.new()
 	add_child(_furn_root)
-	if plan.get("shop", false):
+	if grid:
+		raise_shell(true)
+		_pieces_body()
+		var by := _by_layer(recs)
+		_data = {}
+		_task = WorkerThreadPool.add_task(func() -> void:
+			var d := {"in": shell.inside_data(), "packs": {}}
+			for k: int in by:
+				d.packs[k] = HomePack.gather(by[k])
+			_data = d)
+	else:
 		var g := {}
 		for f: Dictionary in recs:
 			if not g.has(f.id):
@@ -469,23 +446,16 @@ func furnish(recs: Array) -> void:
 			g[f.id].append(xf_of(f))
 		for k: String in g:
 			var n := Models.multi(Models.furn(k), g[k])
+			n.layers = 1 << 7
 			_furn_root.add_child(n)
-			var a := Models.furn(k).get_aabb()
+			var a := Models.furn_box(k)
 			if a.position.y < 0.9 and a.size.y > 0.12:
 				for x: Transform3D in g[k]:
 					Models.box_shape(body, a.size, x * Transform3D(Basis.IDENTITY, a.get_center())).set_meta("f", true)
-		_shadows(recs)
-	else:
-		for f: Dictionary in recs:
-			add_piece(f)
-		_shadows(recs)
-	for f: Dictionary in recs:
-		if USES.has(f.id) and not (plan.get("shop", false) and not f.id in ["atm", "vending"]):
-			var u: Array = USES[f.id]
-			var a := Models.furn(f.id).get_aabb()
-			things.append({"local": xf_of(f) * Vector3(0, 0.9 - 0.0, a.end.z + 0.25), "text": u[1], "act": u[0], "data": {"piece": f}, "r": 1.35, "f": true})
+	_shadows(recs)
 	for e: Array in plan.get("do", []):
 		things.append({"local": Vector3(e[1], 1.0, e[2]), "text": e[3], "act": e[0], "data": {}, "r": 1.7, "f": true})
+	_uses()
 	for e: Array in plan.get("lights", []):
 		var l := OmniLight3D.new()
 		l.position = Vector3(e[0], e[1], e[2])
@@ -495,29 +465,197 @@ func furnish(recs: Array) -> void:
 		l.omni_attenuation = 1.1
 		l.light_specular = 0.5
 		l.shadow_enabled = false
+		if grid:
+			l.light_cull_mask = HomeShell.layer(e[6]) | 2
+			l.omni_attenuation = 0.9
+			l.light_specular = 0.35
+			l.distance_fade_enabled = true
+			l.distance_fade_begin = 18.0
+			l.distance_fade_length = 6.0
 		_furn_root.add_child(l)
 		lights.append(l)
 	if plan.get("flat", false):
 		var hall := OmniLight3D.new()
 		hall.position = Vector3(0, float(plan.h) - 0.7, float(plan.d) + 1.3)
 		hall.omni_range = 5.0
-		hall.light_energy = 1.6
+		hall.light_energy = 1.2
 		hall.light_color = Color(1.0, 0.88, 0.72)
 		hall.light_specular = 0.3
+		hall.light_cull_mask = (1 << 7) | 2
 		_furn_root.add_child(hall)
 	set_lights(lit)
-	if GraphicsSettings.profile.get("probes", true):
-		var pr := ReflectionProbe.new()
+	if not grid and GraphicsSettings.profile.get("probes", true):
 		var r: Array = plan.rooms[0]
-		pr.size = Vector3(float(r[2]) + 0.4, float(plan.h) + 0.6, float(r[3]) + 0.4)
-		pr.position = Vector3(r[0] + r[2] * 0.5, float(plan.h) * 0.5, r[1] + r[3] * 0.5)
-		pr.interior = true
-		pr.box_projection = true
-		pr.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
-		pr.update_mode = ReflectionProbe.UPDATE_ONCE
-		_furn_root.add_child(pr)
+		_probe_at(Vector3(r[0] + r[2] * 0.5, float(plan.h) * 0.5, r[1] + r[3] * 0.5), Vector3(float(r[2]) + 0.4, float(plan.h) + 0.6, float(r[3]) + 0.4))
+
+
+func _probe_at(p: Vector3, size: Vector3, mask := 0xFFFFF) -> void:
+	if is_instance_valid(_old_probe):
+		_old_probe.queue_free()
+	_old_probe = _probe      # sigue hasta que el nuevo termina de capturar
+	_probe = ReflectionProbe.new()
+	_probe_age = 0
+	_probe.intensity = 0.0 if grid else 1.0
+	_probe.size = size
+	_probe.position = p
+	_probe.interior = true
+	_probe.box_projection = true
+	_probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+	_probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	_probe.cull_mask = mask
+	_furn_root.add_child(_probe)
+
+
+## Que se puede usar: cada mueble con su accion, delante de el.
+func _uses() -> void:
+	things = things.filter(func(t: Dictionary) -> bool: return not t.has("u"))
+	for f: Dictionary in records:
+		if USES.has(f.id) and not (plan.get("shop", false) and not f.id in ["atm", "vending"]):
+			var u: Array = USES[f.id]
+			var a := Models.furn_box(f.id)
+			var y := 0.9 if a.position.y < 1.0 else a.position.y - 0.2
+			things.append({"local": xf_of(f) * Vector3(a.get_center().x, y, a.end.z + 0.25), "text": u[1], "act": u[0], "data": {"piece": f}, "r": 1.35, "f": true, "u": true})
 	for t: Dictionary in things:
 		t.pos = global_transform * (t.local as Vector3)
+
+
+## Grupo de luz del mueble (0 = al aire libre).
+func layer_of(f: Dictionary) -> int:
+	if grid == null:
+		return 1
+	var c := xf_of(f) * Models.furn_box(f.id).get_center()
+	var l := clampi(floori(c.y / grid.step), 0, grid.levels() - 1)
+	var r := grid.cell(l, floori(c.x - grid.x0), floori(c.z - grid.z0))
+	while r == HomeGrid.VOID and l > 0:
+		l -= 1
+		r = grid.cell(l, floori(c.x - grid.x0), floori(c.z - grid.z0))
+	return HomeShell.layer(grid.rooms[r].group) if r >= 0 else 1
+
+
+func _by_layer(recs: Array) -> Dictionary:
+	var by := {}
+	for f: Dictionary in recs:
+		if Models.has_furn(f.id):
+			var k := layer_of(f)
+			if not by.has(k):
+				by[k] = []
+			by[k].append(f)
+	return by
+
+
+func _pieces_body() -> void:
+	_fbody = StaticBody3D.new()
+	for f: Dictionary in records:
+		var a := Models.furn_box(f.id)
+		if a.position.y < 0.9 and a.size.y > 0.12:
+			Models.box_shape(_fbody, a.size, xf_of(f) * Transform3D(Basis.IDENTITY, a.get_center()))
+	_furn_root.add_child(_fbody)
+
+
+# ---------------------------------------------------------------- armado por partes
+
+func busy() -> bool: return _task >= 0 or not _queue.is_empty()
+
+
+func _process(_dt: float) -> void:
+	if _task >= 0:
+		if WorkerThreadPool.is_task_completed(_task):
+			WorkerThreadPool.wait_for_task_completion(_task)
+			_task = -1
+			_plan_queue()
+	elif not _queue.is_empty():
+		(_queue.pop_front() as Callable).call()
+
+
+func _plan_queue() -> void:
+	if _data.has("out"):
+		var o: Array = _data.out
+		_queue.append(func() -> void: shell.attach_outside(o))
+	if _data.has("in"):
+		var d: Dictionary = _data["in"]
+		for i in grid.rooms.size():
+			_queue.append(func() -> void: shell.attach_room(_furn_root, d, i))
+		_queue.append(func() -> void: shell.attach_doors(_furn_root, d))
+		for k: int in _data.packs:
+			var pk: Dictionary = _data.packs[k]
+			_queue.append(func() -> void: _pack(k, pk))
+		_queue.append(func() -> void:
+			if windows and windows.mesh.get_surface_count() > 0:
+				windows.set_surface_override_material(0, WorldMaterials.get_role("glass"))
+			Models.furn_trim())
+	_data = {}
+
+
+func _pack(k: int, by: Dictionary) -> void:
+	var n := MeshInstance3D.new()
+	n.name = "Muebles%d" % k
+	n.mesh = HomePack.mesh(by)
+	n.layers = k
+	n.add_to_group("packs_%d" % get_instance_id())
+	_furn_root.add_child(n)
+
+
+## Completa ya mismo lo que falte armar.
+func settle() -> void:
+	while busy():
+		if _task >= 0:
+			WorkerThreadPool.wait_for_task_completion(_task)
+			_task = -1
+			_plan_queue()
+		while not _queue.is_empty():
+			(_queue.pop_front() as Callable).call()
+
+
+## Descarta el armado en curso, salvo la fachada.
+func _flush() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+		if _data.has("out"):
+			shell.attach_outside(_data.out)
+	elif windows == null and not _queue.is_empty():
+		settle()
+	_data = {}
+	_queue.clear()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+
+
+## Pasa a un nodo por mueble para poder moverlos (decoracion propia o de la otra persona).
+func edit() -> void:
+	calm = 6.0
+	if editing or not _live:
+		return
+	settle()
+	editing = true
+	for n in _furn_root.get_children():
+		if String(n.name).begins_with("Muebles"):
+			n.queue_free()
+	if is_instance_valid(_fbody):
+		_fbody.queue_free()
+	for f: Dictionary in records:
+		add_piece(f)
+
+
+## Vuelve a juntar los muebles.
+func pack_up() -> void:
+	if not editing:
+		return
+	editing = false
+	for n: Node3D in furniture:
+		if is_instance_valid(n):
+			n.queue_free()
+	furniture.clear()
+	_pieces_body()
+	var by := _by_layer(records)
+	for k: int in by:
+		_pack(k, HomePack.gather(by[k]))
+	refresh_shadows()
+	_uses()
 
 
 static func xf_of(f: Dictionary) -> Transform3D:
@@ -533,11 +671,11 @@ func add_piece(f: Dictionary) -> Node3D:
 	n.transform = xf_of(f)
 	var mi := MeshInstance3D.new()
 	mi.name = "M"
-	var m := Models.furn(f.id)
-	mi.mesh = m
+	mi.mesh = Models.furn(f.id)
+	mi.layers = layer_of(f)
 	n.add_child(mi)
 	tint_piece(mi, String(f.get("tint", "")))
-	var a := m.get_aabb()
+	var a := Models.furn_box(f.id)
 	if a.position.y < 0.9 and a.size.y > 0.12:
 		var sb := StaticBody3D.new()
 		Models.box_shape(sb, a.size, Transform3D(Basis.IDENTITY, a.get_center()))
@@ -563,7 +701,7 @@ static func tint_piece(mi: MeshInstance3D, tint: String) -> void:
 func _shadows(recs: Array) -> void:
 	var xf: Array = []
 	for f: Dictionary in recs:
-		var a := Models.furn(f.id).get_aabb()
+		var a := Models.furn_box(f.id)
 		if a.position.y > 0.3 or a.size.y < 0.1 or float(f.get("y", 0.0)) > 0.3 and float(f.get("y", 0.0)) < 3.0:
 			continue
 		var x := xf_of(f)
@@ -592,6 +730,7 @@ func refresh_shadows() -> void:
 
 
 func clear_furniture() -> void:
+	_flush()
 	if _furn_root:
 		_furn_root.queue_free()
 		_furn_root = null
@@ -602,7 +741,20 @@ func clear_furniture() -> void:
 	lights.clear()
 	staff.clear()
 	things = things.filter(func(t: Dictionary) -> bool: return not t.has("f"))
+	_doors = _doors.filter(func(d: Array) -> bool: return is_instance_valid(d[0]) and not (d[0] as Node3D).get_parent().is_queued_for_deletion() and not _dies(d[0]))
+	if windows and windows.mesh.get_surface_count() > 0:
+		windows.set_surface_override_material(0, null)
 	_live = false
+	editing = false
+	_group = -1
+
+
+func _dies(n: Node) -> bool:
+	while n and n != self:
+		if n.is_queued_for_deletion():
+			return true
+		n = n.get_parent()
+	return false
 
 
 func is_live() -> bool: return _live
@@ -613,37 +765,132 @@ func set_lights(on: bool, tint := "", level := 1.0) -> void:
 	for i in lights.size():
 		var e: Array = plan.lights[i]
 		lights[i].visible = on
-		lights[i].light_energy = float(e[3]) * level * 1.5
+		lights[i].light_energy = float(e[3]) * level * (0.62 if grid else 1.2)
 		if tint != "":
 			lights[i].light_color = Color(tint)
 
 
-## Puertas automaticas segun la distancia de `p` (mundo).
+## Puertas automaticas segun la distancia de `p` (mundo) y luces del ambiente donde esta.
 func animate(p: Vector3, dt: float) -> void:
 	var l := global_transform.affine_inverse() * p
 	var locked: bool = get_meta("locked", false)
 	for d: Array in _doors:
 		var n: Node3D = d[0]
-		var at: Vector3 = n.get_meta("base") if d[1] == "slide" else (n.get_parent() as Node3D).transform * n.position
-		var near := Vector2(at.x - l.x, at.z - l.z).length() < (3.0 if d[1] == "slide" else 1.75) and absf(at.y - l.y - (1.3 if d[1] == "slide" else 0.0)) < 2.0
-		var want := 1.0 if near and not (locked and d[1] in ["slide", "front"]) else 0.0
+		if not is_instance_valid(n):
+			continue
+		var fixed: bool = n.has_meta("base")
+		var at: Vector3 = n.get_meta("base") if fixed else (n.get_parent() as Node3D).transform * n.position
+		var reach: float = {"slide": 3.0, "shoji": 1.7, "tilt": 4.6}.get(d[1], 1.6)
+		var near := Vector2(at.x - l.x, at.z - l.z).length() < reach and absf(at.y - l.y - (1.3 if d[1] in ["slide", "shoji"] else 0.0)) < 2.0
+		var want := 1.0 if near and not (locked and d[1] in ["slide", "front", "tilt"]) else 0.0
 		if is_equal_approx(d[2], want):
 			continue
-		d[2] = move_toward(d[2], want, dt * 3.0)
+		var was: float = d[2]
+		d[2] = move_toward(d[2], want, dt * (3.0 if d[1] != "tilt" else 1.1))
 		var k := smoothstep(0.0, 1.0, float(d[2]))
-		if d[1] == "slide":
+		if d[1] == "tilt":
+			n.rotation.x = -k * deg_to_rad(88)
+		elif fixed:
 			n.position = n.get_meta("base") + (n.get_meta("dir") as Vector3) * k
 		else:
 			n.rotation.y = d[3] * k * deg_to_rad(96)
-		if want == 1.0 and d[2] < dt * 4.0:
+		if want == 1.0 and was == 0.0:
 			AudioManager.at(self, "door", global_transform * at, -8.0)
+	if grid == null or not _live:
+		return
+	if editing and not holding:
+		calm -= dt
+		if calm <= 0.0:
+			pack_up()
+	_lt -= dt
+	if _lt <= 0.0:
+		_lt = 0.25
+		_rooms_light(l)
 
 
+## Solo quedan prendidas las lamparas que pueden verse; la del ambiente actual da sombra en calidad alta.
+func _rooms_light(l: Vector3) -> void:
+	var r := grid.room_at(l)
+	var gr: int = grid.rooms[r].group if r >= 0 else -1
+	var inside_ := contains(global_transform * l)
+	for i in lights.size():
+		var o := lights[i].position - l
+		lights[i].visible = lit and (absf(o.y) < 4.6 and Vector2(o.x, o.z).length() < (12.0 if inside_ else 26.0))
+		lights[i].shadow_enabled = gr >= 0 and int(plan.lights[i][6]) == gr and GraphicsSettings.profile.get("lamp_shadows", false)
+	_probe_age += 1
+	if _probe_age == 3 and is_instance_valid(_probe):
+		_probe.intensity = 1.0
+		if is_instance_valid(_old_probe):
+			_old_probe.queue_free()
+	if gr != _group and gr >= 0:
+		_group = gr
+		if GraphicsSettings.profile.get("probes", true):
+			var b := AABB()
+			for q: Dictionary in grid.rooms:
+				if q.group == gr:
+					var a := AABB(grid.at(q.rect.position.x, q.rect.position.y, grid.floor_y(q.l)), Vector3(q.rect.size.x, grid.h, q.rect.size.y))
+					b = a if b.size == Vector3.ZERO else b.merge(a)
+			var c := grid.rooms[r].rect as Rect2i
+			_probe_at(b.get_center(), b.size + Vector3.ONE * 0.3, HomeShell.layer(gr) | 1)
+			_probe.origin_offset = grid.at(c.position.x + c.size.x * 0.5, c.position.y + c.size.y * 0.5, grid.floor_y(grid.rooms[r].l) + 1.4) - b.get_center()
+
+
+## Dentro de la propiedad (en departamentos tambien la terraza y el palier).
 func contains(p: Vector3, margin := 0.0) -> bool:
 	var l := global_transform.affine_inverse() * p
-	var r: Array = plan.rooms[0]
-	var back: float = 2.6 if plan.get("flat", false) else 0.0
-	return l.x > r[0] - margin and l.x < r[0] + r[2] + margin and l.z > r[1] - margin and l.z < r[1] + r[3] + back + margin and l.y > -1.0 and l.y < float(plan.h) * plan.get("levels", 1) + 1.0
+	if grid == null:
+		var r: Array = plan.rooms[0]
+		return l.x > r[0] - margin and l.x < r[0] + r[2] + margin and l.z > r[1] - margin and l.z < r[1] + r[3] + margin and l.y > -1.0 and l.y < float(plan.h) + 1.0
+	if l.y < -1.0 or l.y > grid.step * grid.levels() + 0.6:
+		return false
+	if grid.flat:
+		return l.x > grid.x0 - margin - 0.1 and l.x < grid.x0 + maxf(grid.nx, 7.0) + margin + 0.1 and l.z > grid.z0 - margin and l.z < float(plan.d) + 2.7 + margin
+	return grid.room_at(l) >= 0 or margin > 0.0 and l.x > grid.x0 - margin and l.x < grid.x0 + grid.nx + margin and l.z > grid.z0 - margin and l.z < grid.z0 + grid.nz + margin
+
+
+## Punto para aparecer adentro: un metro despues de la puerta de entrada (o el primer lugar libre).
+func door_spot() -> Vector3:
+	if grid == null:
+		return world(0.0, 0.05, 1.9)
+	for r: Dictionary in grid.rooms:
+		for q: Dictionary in r.runs:
+			for h: Array in q.holes:
+				if h[2] == "front":
+					var p: Vector3 = q.a + q.d * (float(h[0]) + float(h[1])) * 0.5 + HomeGrid.normal(q.o) * 0.9
+					return global_transform * (p + Vector3(0, grid.floor_y(r.l) + 0.05, 0))
+	for r: Dictionary in grid.rooms:
+		for c: Vector2i in r.cells:
+			var p := global_transform * grid.at(c.x + 0.5, c.y + 0.5, grid.floor_y(r.l) + 0.05)
+			if stand_ok(p):
+				return p
+	return world(0, 0.05, 1.0)
+
+
+## Se puede estar parado ahi: dentro de un ambiente, sobre su piso, lejos de los muros y sin un mueble encima.
+func stand_ok(p: Vector3) -> bool:
+	if grid == null:
+		return contains(p, -0.3)
+	var l := global_transform.affine_inverse() * p
+	for o: Vector3 in [Vector3.ZERO, Vector3(0.3, 0, 0), Vector3(-0.3, 0, 0), Vector3(0, 0, 0.3), Vector3(0, 0, -0.3)]:
+		if grid.room_at(l + o) < 0:
+			return false
+	var lv := roundi(l.y / grid.step)
+	if absf(l.y - grid.floor_y(lv)) > 0.35:
+		return false
+	for f: Dictionary in records:
+		var a := Models.furn_box(f.id)
+		var y: float = float(f.y) + a.position.y - grid.floor_y(lv)
+		if a.size.y > 0.12 and y > -0.2 and y < 1.6 and HomeFurnish.rect(f.id, f.x, f.z, f.rot).grow(0.2).has_point(Vector2(l.x, l.z)):
+			return false
+	return true
+
+
+## Bajo techo (las terrazas y el jardin no cuentan).
+func covered(p: Vector3) -> bool:
+	if grid == null:
+		return contains(p)
+	var l := global_transform.affine_inverse() * p
+	return grid.room_at(l) >= 0 or grid.flat and l.z > float(plan.d)
 
 
 func in_pool(p: Vector3) -> float:      ## profundidad bajo el agua o -1

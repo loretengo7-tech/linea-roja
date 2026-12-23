@@ -1,536 +1,268 @@
 {
- "bed_single": {
-  "price": 180.0,
-  "cat": "Dormitorio",
-  "name": "Cama simple",
-  "comfort": 4.0
- },
- "bed_basic": {
-  "price": 140.0,
-  "cat": "Dormitorio",
-  "name": "Colchón básico",
-  "comfort": 3.0
- },
- "bed_double": {
-  "price": 520.0,
-  "cat": "Dormitorio",
-  "name": "Cama doble",
-  "comfort": 7.0
- },
- "bed_luxury": {
-  "price": 2800.0,
-  "cat": "Dormitorio",
-  "name": "Cama king de lujo",
-  "comfort": 14.0
- },
- "nightstand": {
-  "price": 80.0,
-  "cat": "Dormitorio",
-  "name": "Mesa de luz",
-  "comfort": 1
- },
- "wardrobe": {
-  "price": 320.0,
-  "cat": "Dormitorio",
-  "name": "Ropero",
-  "comfort": 2.0
- },
- "wardrobe_large": {
-  "price": 980.0,
-  "cat": "Dormitorio",
-  "name": "Vestidor",
-  "comfort": 4.0
- },
- "dresser": {
-  "price": 260.0,
-  "cat": "Dormitorio",
-  "name": "Cómoda",
-  "comfort": 1
- },
- "pet_bed": {
-  "price": 45.0,
-  "cat": "Dormitorio",
-  "name": "Cucha",
-  "comfort": 1
- },
- "sofa_2": {
-  "price": 380.0,
-  "cat": "Living",
-  "name": "Sofá de dos cuerpos",
-  "comfort": 5.0
- },
- "sofa_3": {
-  "price": 620.0,
-  "cat": "Living",
-  "name": "Sofá de tres cuerpos",
-  "comfort": 6.0
- },
- "sofa_leather": {
-  "price": 1650.0,
-  "cat": "Living",
-  "name": "Sofá de cuero",
-  "comfort": 9.0
- },
- "sofa_l": {
-  "price": 2400.0,
-  "cat": "Living",
-  "name": "Sofá esquinero",
-  "comfort": 11.0
- },
- "armchair": {
-  "price": 290.0,
-  "cat": "Living",
-  "name": "Sillón",
-  "comfort": 4.0
- },
- "table_coffee": {
-  "price": 120.0,
-  "cat": "Living",
-  "name": "Mesa ratona",
-  "comfort": 1
- },
- "table_neon": {
-  "price": 540.0,
-  "cat": "Living",
-  "name": "Mesa de neón",
-  "comfort": 3.0
- },
- "rug": {
-  "price": 90.0,
-  "cat": "Living",
-  "name": "Alfombra",
-  "comfort": 2.0
- },
- "rug_round": {
-  "price": 110.0,
-  "cat": "Living",
-  "name": "Alfombra redonda",
-  "comfort": 2.0
- },
- "rug_modern": {
-  "price": 260.0,
-  "cat": "Living",
-  "name": "Alfombra moderna",
-  "comfort": 3.0
- },
- "bookcase": {
-  "price": 240.0,
-  "cat": "Living",
-  "name": "Biblioteca",
-  "comfort": 2.0
- },
- "shelf_wall": {
-  "price": 60.0,
-  "cat": "Living",
-  "name": "Estante",
-  "comfort": 1
- },
- "curtain": {
-  "price": 75.0,
-  "cat": "Living",
-  "name": "Cortinas",
-  "comfort": 1.0
- },
- "console": {
-  "price": 160.0,
-  "cat": "Living",
-  "name": "Consola de juegos",
-  "comfort": 4.0
- },
- "aquarium": {
-  "price": 680.0,
-  "cat": "Living",
-  "name": "Acuario",
-  "comfort": 5.0
- },
- "piano": {
-  "price": 5200.0,
-  "cat": "Living",
-  "name": "Piano",
-  "comfort": 8.0
- },
- "fridge": {
-  "price": 640.0,
-  "cat": "Cocina y comedor",
-  "name": "Heladera",
-  "comfort": 1
- },
- "fridge_small": {
-  "price": 280.0,
-  "cat": "Cocina y comedor",
-  "name": "Frigobar",
-  "comfort": 1
- },
- "stove": {
-  "price": 480.0,
-  "cat": "Cocina y comedor",
-  "name": "Cocina",
-  "comfort": 1
- },
- "counter": {
-  "price": 210.0,
-  "cat": "Cocina y comedor",
-  "name": "Mesada",
-  "comfort": 1
- },
- "kitchen_sink": {
-  "price": 260.0,
-  "cat": "Cocina y comedor",
-  "name": "Bacha",
-  "comfort": 1
- },
- "kitchen_upper": {
-  "price": 180.0,
-  "cat": "Cocina y comedor",
-  "name": "Alacena",
-  "comfort": 1
- },
- "hood": {
-  "price": 190.0,
-  "cat": "Cocina y comedor",
-  "name": "Campana",
-  "comfort": 1
- },
- "island": {
-  "price": 1400.0,
-  "cat": "Cocina y comedor",
-  "name": "Isla de mármol",
-  "comfort": 5.0
- },
- "microwave": {
-  "price": 110.0,
-  "cat": "Cocina y comedor",
-  "name": "Microondas",
-  "comfort": 1
- },
- "coffee_machine": {
-  "price": 220.0,
-  "cat": "Cocina y comedor",
-  "name": "Cafetera",
-  "comfort": 1
- },
- "table_small": {
-  "price": 95.0,
-  "cat": "Cocina y comedor",
-  "name": "Mesa chica",
-  "comfort": 1
- },
- "table_dining": {
-  "price": 360.0,
-  "cat": "Cocina y comedor",
-  "name": "Mesa de comedor",
-  "comfort": 3.0
- },
- "table_marble": {
-  "price": 1900.0,
-  "cat": "Cocina y comedor",
-  "name": "Mesa de mármol",
-  "comfort": 6.0
- },
- "chair": {
-  "price": 45.0,
-  "cat": "Cocina y comedor",
-  "name": "Silla",
-  "comfort": 1
- },
- "chair_modern": {
-  "price": 140.0,
-  "cat": "Cocina y comedor",
-  "name": "Silla moderna",
-  "comfort": 1.0
- },
- "stool": {
-  "price": 70.0,
-  "cat": "Cocina y comedor",
-  "name": "Banqueta",
-  "comfort": 1
- },
- "washer": {
-  "price": 420.0,
-  "cat": "Cocina y comedor",
-  "name": "Lavarropas",
-  "comfort": 1
- },
- "shower": {
-  "price": 520.0,
-  "cat": "Baño",
-  "name": "Ducha",
-  "comfort": 2.0
- },
- "bathtub": {
-  "price": 1100.0,
-  "cat": "Baño",
-  "name": "Bañera",
-  "comfort": 6.0
- },
- "toilet": {
-  "price": 180.0,
-  "cat": "Baño",
-  "name": "Inodoro",
-  "comfort": 1
- },
- "sink_bath": {
-  "price": 210.0,
-  "cat": "Baño",
-  "name": "Lavatorio",
-  "comfort": 1
- },
- "mirror": {
-  "price": 120.0,
-  "cat": "Baño",
-  "name": "Espejo",
-  "comfort": 1
- },
- "desk": {
-  "price": 190.0,
-  "cat": "Estudio",
-  "name": "Escritorio",
-  "comfort": 1
- },
- "desk_office": {
-  "price": 560.0,
-  "cat": "Estudio",
-  "name": "Escritorio ejecutivo",
-  "comfort": 3.0
- },
- "computer": {
-  "price": 820.0,
-  "cat": "Estudio",
-  "name": "Computadora",
-  "comfort": 2.0
- },
- "computer_gamer": {
-  "price": 2900.0,
-  "cat": "Estudio",
-  "name": "Computadora gamer",
-  "comfort": 7.0
- },
- "chair_gamer": {
-  "price": 320.0,
-  "cat": "Estudio",
-  "name": "Silla gamer",
-  "comfort": 3.0
- },
- "tv_small": {
-  "price": 260.0,
-  "cat": "Estudio",
-  "name": "TV 32",
-  "comfort": 2.0
- },
- "tv_large": {
-  "price": 1100.0,
-  "cat": "Estudio",
-  "name": "TV 65",
-  "comfort": 5.0
- },
- "tv_wall": {
-  "price": 3200.0,
-  "cat": "Estudio",
-  "name": "Pared de video",
-  "comfort": 9.0
- },
- "speaker": {
-  "price": 340.0,
-  "cat": "Estudio",
-  "name": "Parlantes",
-  "comfort": 3.0
- },
- "lamp_floor": {
-  "price": 85.0,
-  "cat": "Iluminación",
-  "name": "Lámpara de pie",
-  "comfort": 2.0
- },
- "lamp_arc": {
-  "price": 310.0,
-  "cat": "Iluminación",
-  "name": "Lámpara de arco",
-  "comfort": 3.0
- },
- "lamp_table": {
-  "price": 40.0,
-  "cat": "Iluminación",
-  "name": "Velador",
-  "comfort": 1.0
- },
- "lamp_ceiling": {
-  "price": 95.0,
-  "cat": "Iluminación",
-  "name": "Plafón",
-  "comfort": 1.0
- },
- "chandelier": {
-  "price": 2600.0,
-  "cat": "Iluminación",
-  "name": "Araña de cristal",
-  "comfort": 8.0
- },
- "lamp_holo": {
-  "price": 890.0,
-  "cat": "Iluminación",
-  "name": "Lámpara holográfica",
-  "comfort": 5.0
- },
- "led_strip": {
-  "price": 60.0,
-  "cat": "Iluminación",
-  "name": "Tira LED",
-  "comfort": 2.0
- },
- "neon_sign": {
-  "price": 240.0,
-  "cat": "Iluminación",
-  "name": "Cartel de neón",
-  "comfort": 3.0
- },
- "plant_large": {
-  "price": 120.0,
-  "cat": "Decoración",
-  "name": "Planta grande",
-  "comfort": 3.0
- },
- "plant_small": {
-  "price": 35.0,
-  "cat": "Decoración",
-  "name": "Planta chica",
-  "comfort": 1.0
- },
- "plant_neon": {
-  "price": 180.0,
-  "cat": "Decoración",
-  "name": "Planta bioluminiscente",
-  "comfort": 3.0
- },
- "picture_1": {
-  "price": 90.0,
-  "cat": "Decoración",
-  "name": "Cuadro abstracto",
-  "comfort": 1.0
- },
- "picture_2": {
-  "price": 140.0,
-  "cat": "Decoración",
-  "name": "Cuadro urbano",
-  "comfort": 1.0
- },
- "picture_3": {
-  "price": 420.0,
-  "cat": "Decoración",
-  "name": "Obra digital",
-  "comfort": 3.0
- },
- "pool_table": {
-  "price": 2200.0,
-  "cat": "Ocio",
-  "name": "Mesa de pool",
-  "comfort": 7.0
- },
- "arcade": {
-  "price": 1900.0,
-  "cat": "Ocio",
-  "name": "Máquina arcade",
-  "comfort": 6.0
- },
- "treadmill": {
-  "price": 1300.0,
-  "cat": "Ocio",
-  "name": "Cinta de correr",
-  "comfort": 4.0
- },
- "weights": {
-  "price": 620.0,
-  "cat": "Ocio",
-  "name": "Set de pesas",
-  "comfort": 4.0
- },
- "cat_tree": {
-  "price": 130.0,
-  "cat": "Ocio",
-  "name": "Torre para gatos",
-  "comfort": 1
- },
- "litter": {
-  "price": 25.0,
-  "cat": "Ocio",
-  "name": "Bandeja sanitaria",
-  "comfort": 1
- },
- "pet_bowl": {
-  "price": 15.0,
-  "cat": "Ocio",
-  "name": "Comedero",
-  "comfort": 1
- },
- "sunbed": {
-  "price": 210.0,
-  "cat": "Exterior",
-  "name": "Reposera",
-  "comfort": 3.0
- },
- "parasol": {
-  "price": 140.0,
-  "cat": "Exterior",
-  "name": "Sombrilla",
-  "comfort": 2.0
- },
- "bbq": {
-  "price": 480.0,
-  "cat": "Exterior",
-  "name": "Parrilla",
-  "comfort": 4.0
- },
- "jacuzzi": {
-  "price": 7800.0,
-  "cat": "Exterior",
-  "name": "Jacuzzi",
-  "comfort": 14.0
- },
- "fountain": {
-  "price": 3400.0,
-  "cat": "Exterior",
-  "name": "Fuente",
-  "comfort": 7.0
- },
- "sofa_out": {
-  "price": 890.0,
-  "cat": "Exterior",
-  "name": "Sofá de exterior",
-  "comfort": 5.0
- },
- "smart_hub": {
-  "price": 450.0,
-  "cat": "Casa inteligente",
-  "name": "Central domótica",
-  "comfort": 3.0
- },
- "cam_security": {
-  "price": 260.0,
-  "cat": "Casa inteligente",
-  "name": "Cámara de seguridad",
-  "comfort": 1.0
- },
- "alarm_panel": {
-  "price": 380.0,
-  "cat": "Casa inteligente",
-  "name": "Alarma",
-  "comfort": 2.0
- },
- "heater": {
-  "price": 340.0,
-  "cat": "Casa inteligente",
-  "name": "Climatizador",
-  "comfort": 4.0
- },
- "robot": {
-  "price": 690.0,
-  "cat": "Casa inteligente",
-  "name": "Aspiradora robot",
-  "comfort": 4.0
- },
- "ev_charger": {
-  "price": 1600.0,
-  "cat": "Casa inteligente",
-  "name": "Cargador eléctrico",
-  "comfort": 1
- }
+  "bed_single": {"price": 180.0, "cat": "Dormitorio", "name": "Cama simple", "comfort": 4.0},
+  "bed_basic": {"price": 140.0, "cat": "Dormitorio", "name": "Colchón básico", "comfort": 3.0},
+  "bed_double": {"price": 520.0, "cat": "Dormitorio", "name": "Cama doble", "comfort": 7.0},
+  "bed_luxury": {"price": 2800.0, "cat": "Dormitorio", "name": "Cama king de lujo", "comfort": 14.0},
+  "nightstand": {"price": 80.0, "cat": "Dormitorio", "name": "Mesa de luz", "comfort": 1},
+  "wardrobe": {"price": 320.0, "cat": "Dormitorio", "name": "Ropero", "comfort": 2.0},
+  "wardrobe_large": {"price": 980.0, "cat": "Dormitorio", "name": "Vestidor", "comfort": 4.0},
+  "dresser": {"price": 260.0, "cat": "Dormitorio", "name": "Cómoda", "comfort": 1},
+  "pet_bed": {"price": 45.0, "cat": "Dormitorio", "name": "Cucha", "comfort": 1},
+  "sofa_2": {"price": 380.0, "cat": "Living", "name": "Sofá de dos cuerpos", "comfort": 5.0},
+  "sofa_3": {"price": 620.0, "cat": "Living", "name": "Sofá de tres cuerpos", "comfort": 6.0},
+  "sofa_leather": {"price": 1650.0, "cat": "Living", "name": "Sofá de cuero", "comfort": 9.0},
+  "sofa_l": {"price": 2400.0, "cat": "Living", "name": "Sofá esquinero", "comfort": 11.0},
+  "armchair": {"price": 290.0, "cat": "Living", "name": "Sillón", "comfort": 4.0},
+  "table_coffee": {"price": 120.0, "cat": "Living", "name": "Mesa ratona", "comfort": 1},
+  "table_neon": {"price": 540.0, "cat": "Living", "name": "Mesa de neón", "comfort": 3.0},
+  "rug": {"price": 90.0, "cat": "Living", "name": "Alfombra", "comfort": 2.0},
+  "rug_round": {"price": 110.0, "cat": "Living", "name": "Alfombra redonda", "comfort": 2.0},
+  "rug_modern": {"price": 260.0, "cat": "Living", "name": "Alfombra moderna", "comfort": 3.0},
+  "bookcase": {"price": 240.0, "cat": "Living", "name": "Biblioteca", "comfort": 2.0},
+  "shelf_wall": {"price": 60.0, "cat": "Living", "name": "Estante", "comfort": 1},
+  "curtain": {"price": 75.0, "cat": "Living", "name": "Cortinas", "comfort": 1.0},
+  "console": {"price": 160.0, "cat": "Living", "name": "Consola de juegos", "comfort": 4.0},
+  "aquarium": {"price": 680.0, "cat": "Living", "name": "Acuario", "comfort": 5.0},
+  "piano": {"price": 5200.0, "cat": "Living", "name": "Piano", "comfort": 8.0},
+  "fridge": {"price": 640.0, "cat": "Cocina y comedor", "name": "Heladera", "comfort": 1},
+  "fridge_small": {"price": 280.0, "cat": "Cocina y comedor", "name": "Frigobar", "comfort": 1},
+  "stove": {"price": 480.0, "cat": "Cocina y comedor", "name": "Cocina", "comfort": 1},
+  "counter": {"price": 210.0, "cat": "Cocina y comedor", "name": "Mesada", "comfort": 1},
+  "kitchen_sink": {"price": 260.0, "cat": "Cocina y comedor", "name": "Bacha", "comfort": 1},
+  "kitchen_upper": {"price": 180.0, "cat": "Cocina y comedor", "name": "Alacena", "comfort": 1},
+  "hood": {"price": 190.0, "cat": "Cocina y comedor", "name": "Campana", "comfort": 1},
+  "island": {"price": 1400.0, "cat": "Cocina y comedor", "name": "Isla de mármol", "comfort": 5.0},
+  "microwave": {"price": 110.0, "cat": "Cocina y comedor", "name": "Microondas", "comfort": 1},
+  "coffee_machine": {"price": 220.0, "cat": "Cocina y comedor", "name": "Cafetera", "comfort": 1},
+  "table_small": {"price": 95.0, "cat": "Cocina y comedor", "name": "Mesa chica", "comfort": 1},
+  "table_dining": {"price": 360.0, "cat": "Cocina y comedor", "name": "Mesa de comedor", "comfort": 3.0},
+  "table_marble": {"price": 1900.0, "cat": "Cocina y comedor", "name": "Mesa de mármol", "comfort": 6.0},
+  "chair": {"price": 45.0, "cat": "Cocina y comedor", "name": "Silla", "comfort": 1},
+  "chair_modern": {"price": 140.0, "cat": "Cocina y comedor", "name": "Silla moderna", "comfort": 1.0},
+  "stool": {"price": 70.0, "cat": "Cocina y comedor", "name": "Banqueta", "comfort": 1},
+  "washer": {"price": 420.0, "cat": "Cocina y comedor", "name": "Lavarropas", "comfort": 1},
+  "shower": {"price": 520.0, "cat": "Baño", "name": "Ducha", "comfort": 2.0},
+  "bathtub": {"price": 1100.0, "cat": "Baño", "name": "Bañera", "comfort": 6.0},
+  "toilet": {"price": 180.0, "cat": "Baño", "name": "Inodoro", "comfort": 1},
+  "sink_bath": {"price": 210.0, "cat": "Baño", "name": "Lavatorio", "comfort": 1},
+  "mirror": {"price": 120.0, "cat": "Baño", "name": "Espejo", "comfort": 1},
+  "desk": {"price": 190.0, "cat": "Estudio", "name": "Escritorio", "comfort": 1},
+  "desk_office": {"price": 560.0, "cat": "Estudio", "name": "Escritorio ejecutivo", "comfort": 3.0},
+  "computer": {"price": 820.0, "cat": "Estudio", "name": "Computadora", "comfort": 2.0},
+  "computer_gamer": {"price": 2900.0, "cat": "Estudio", "name": "Computadora gamer", "comfort": 7.0},
+  "chair_gamer": {"price": 320.0, "cat": "Estudio", "name": "Silla gamer", "comfort": 3.0},
+  "tv_small": {"price": 260.0, "cat": "Estudio", "name": "TV 32", "comfort": 2.0},
+  "tv_large": {"price": 1100.0, "cat": "Estudio", "name": "TV 65", "comfort": 5.0},
+  "tv_wall": {"price": 3200.0, "cat": "Estudio", "name": "Pared de video", "comfort": 9.0},
+  "speaker": {"price": 340.0, "cat": "Estudio", "name": "Parlantes", "comfort": 3.0},
+  "lamp_floor": {"price": 85.0, "cat": "Iluminación", "name": "Lámpara de pie", "comfort": 2.0},
+  "lamp_arc": {"price": 310.0, "cat": "Iluminación", "name": "Lámpara de arco", "comfort": 3.0},
+  "lamp_table": {"price": 40.0, "cat": "Iluminación", "name": "Velador", "comfort": 1.0},
+  "lamp_ceiling": {"price": 95.0, "cat": "Iluminación", "name": "Plafón", "comfort": 1.0},
+  "chandelier": {"price": 2600.0, "cat": "Iluminación", "name": "Araña de cristal", "comfort": 8.0},
+  "lamp_holo": {"price": 890.0, "cat": "Iluminación", "name": "Lámpara holográfica", "comfort": 5.0},
+  "led_strip": {"price": 60.0, "cat": "Iluminación", "name": "Tira LED", "comfort": 2.0},
+  "neon_sign": {"price": 240.0, "cat": "Iluminación", "name": "Cartel de neón", "comfort": 3.0},
+  "plant_large": {"price": 120.0, "cat": "Decoración", "name": "Planta grande", "comfort": 3.0},
+  "plant_small": {"price": 35.0, "cat": "Decoración", "name": "Planta chica", "comfort": 1.0},
+  "plant_neon": {"price": 180.0, "cat": "Decoración", "name": "Planta bioluminiscente", "comfort": 3.0},
+  "picture_1": {"price": 90.0, "cat": "Decoración", "name": "Cuadro abstracto", "comfort": 1.0},
+  "picture_2": {"price": 140.0, "cat": "Decoración", "name": "Cuadro urbano", "comfort": 1.0},
+  "picture_3": {"price": 420.0, "cat": "Decoración", "name": "Obra digital", "comfort": 3.0},
+  "pool_table": {"price": 2200.0, "cat": "Ocio", "name": "Mesa de pool", "comfort": 7.0},
+  "arcade": {"price": 1900.0, "cat": "Ocio", "name": "Máquina arcade", "comfort": 6.0},
+  "treadmill": {"price": 1300.0, "cat": "Ocio", "name": "Cinta de correr", "comfort": 4.0},
+  "weights": {"price": 620.0, "cat": "Ocio", "name": "Set de pesas", "comfort": 4.0},
+  "cat_tree": {"price": 130.0, "cat": "Ocio", "name": "Torre para gatos", "comfort": 1},
+  "litter": {"price": 25.0, "cat": "Ocio", "name": "Bandeja sanitaria", "comfort": 1},
+  "pet_bowl": {"price": 15.0, "cat": "Ocio", "name": "Comedero", "comfort": 1},
+  "sunbed": {"price": 210.0, "cat": "Exterior", "name": "Reposera", "comfort": 3.0},
+  "parasol": {"price": 140.0, "cat": "Exterior", "name": "Sombrilla", "comfort": 2.0},
+  "bbq": {"price": 480.0, "cat": "Exterior", "name": "Parrilla", "comfort": 4.0},
+  "jacuzzi": {"price": 7800.0, "cat": "Exterior", "name": "Jacuzzi", "comfort": 14.0},
+  "fountain": {"price": 3400.0, "cat": "Exterior", "name": "Fuente", "comfort": 7.0},
+  "sofa_out": {"price": 890.0, "cat": "Exterior", "name": "Sofá de exterior", "comfort": 5.0},
+  "smart_hub": {"price": 450.0, "cat": "Casa inteligente", "name": "Central domótica", "comfort": 3.0},
+  "cam_security": {"price": 260.0, "cat": "Casa inteligente", "name": "Cámara de seguridad", "comfort": 1.0},
+  "alarm_panel": {"price": 380.0, "cat": "Casa inteligente", "name": "Alarma", "comfort": 2.0},
+  "heater": {"price": 340.0, "cat": "Casa inteligente", "name": "Climatizador", "comfort": 4.0},
+  "robot": {"price": 690.0, "cat": "Casa inteligente", "name": "Aspiradora robot", "comfort": 4.0},
+  "ev_charger": {"price": 1600.0, "cat": "Casa inteligente", "name": "Cargador eléctrico", "comfort": 1},
+  "sofa_boucle": {"price": 2200, "cat": "Living", "name": "Sofá bouclé crema", "comfort": 13},
+  "sofa_sage": {"price": 1250, "cat": "Living", "name": "Sofá verde salvia", "comfort": 10},
+  "sofa_modular": {"price": 3400, "cat": "Living", "name": "Sofá modular con chaise", "comfort": 15},
+  "loveseat_velvet": {"price": 1480, "cat": "Living", "name": "Sofá de terciopelo azul", "comfort": 11},
+  "sofa_chester": {"price": 2900, "cat": "Living", "name": "Sofá chesterfield", "comfort": 14},
+  "armchair_wing": {"price": 620, "cat": "Living", "name": "Sillón orejero", "comfort": 7},
+  "armchair_rattan": {"price": 360, "cat": "Living", "name": "Sillón de ratán", "comfort": 6},
+  "armchair_egg": {"price": 1650, "cat": "Living", "name": "Sillón huevo", "comfort": 9},
+  "pouf": {"price": 95, "cat": "Living", "name": "Puf tejido", "comfort": 3},
+  "table_nest": {"price": 780, "cat": "Living", "name": "Mesas ratonas de mármol y latón", "comfort": 6},
+  "table_log": {"price": 420, "cat": "Living", "name": "Mesa ratona de tronco", "comfort": 5},
+  "table_side": {"price": 110, "cat": "Living", "name": "Mesita auxiliar", "comfort": 3},
+  "tv_unit": {"price": 2600, "cat": "Living", "name": "Mueble bajo con TV de 75\"", "comfort": 13},
+  "fireplace": {"price": 1900, "cat": "Living", "name": "Chimenea eléctrica", "comfort": 12},
+  "stove_wood": {"price": 980, "cat": "Living", "name": "Salamandra a leña", "comfort": 10},
+  "bookcase_wide": {"price": 890, "cat": "Living", "name": "Biblioteca grande", "comfort": 8},
+  "shelf_ladder": {"price": 180, "cat": "Living", "name": "Estantería escalera", "comfort": 4},
+  "console_entry": {"price": 340, "cat": "Living", "name": "Recibidor con espejo", "comfort": 5},
+  "coat_rack": {"price": 90, "cat": "Living", "name": "Perchero con abrigos", "comfort": 3},
+  "shoe_rack": {"price": 120, "cat": "Living", "name": "Zapatero", "comfort": 3},
+  "curtain_open": {"price": 130, "cat": "Living", "name": "Cortinas de lino abiertas", "comfort": 4},
+  "blind": {"price": 80, "cat": "Living", "name": "Cortina enrollable", "comfort": 3},
+  "screen_byobu": {"price": 460, "cat": "Living", "name": "Biombo japonés", "comfort": 7},
+  "rug_persian": {"price": 640, "cat": "Living", "name": "Alfombra persa", "comfort": 7},
+  "rug_berber": {"price": 380, "cat": "Living", "name": "Alfombra bereber", "comfort": 6},
+  "rug_geo": {"price": 290, "cat": "Living", "name": "Alfombra geométrica", "comfort": 5},
+  "rug_kids": {"price": 120, "cat": "Living", "name": "Alfombra pista de autos", "comfort": 5},
+  "rug_mandala": {"price": 260, "cat": "Living", "name": "Alfombra redonda mandala", "comfort": 5},
+  "rug_shag": {"price": 340, "cat": "Living", "name": "Alfombra de pelo largo", "comfort": 7},
+  "bed_platform": {"price": 1400, "cat": "Dormitorio", "name": "Cama plataforma japonesa", "comfort": 10},
+  "bed_upholstered": {"price": 1950, "cat": "Dormitorio", "name": "Cama tapizada capitoné", "comfort": 12},
+  "bed_canopy": {"price": 3200, "cat": "Dormitorio", "name": "Cama con dosel", "comfort": 15},
+  "futon": {"price": 220, "cat": "Dormitorio", "name": "Futón japonés", "comfort": 6},
+  "bed_bunk": {"price": 640, "cat": "Dormitorio", "name": "Cama cucheta", "comfort": 6},
+  "bed_kid": {"price": 380, "cat": "Dormitorio", "name": "Cama infantil casita", "comfort": 6},
+  "crib": {"price": 340, "cat": "Dormitorio", "name": "Cuna", "comfort": 6},
+  "changer": {"price": 260, "cat": "Dormitorio", "name": "Cambiador de bebé", "comfort": 4},
+  "toy_chest": {"price": 110, "cat": "Dormitorio", "name": "Baúl de juguetes", "comfort": 4},
+  "teddy": {"price": 45, "cat": "Dormitorio", "name": "Oso de peluche", "comfort": 3},
+  "play_tent": {"price": 150, "cat": "Dormitorio", "name": "Carpa de juegos", "comfort": 5},
+  "kid_table": {"price": 130, "cat": "Dormitorio", "name": "Mesita infantil con sillas", "comfort": 4},
+  "rocking_chair": {"price": 240, "cat": "Dormitorio", "name": "Mecedora", "comfort": 6},
+  "wardrobe_open": {"price": 760, "cat": "Dormitorio", "name": "Vestidor abierto", "comfort": 7},
+  "vanity": {"price": 540, "cat": "Dormitorio", "name": "Tocador con luces", "comfort": 7},
+  "bench_bed": {"price": 190, "cat": "Dormitorio", "name": "Banqueta de pie de cama", "comfort": 4},
+  "nightstand_round": {"price": 160, "cat": "Dormitorio", "name": "Mesa de luz redonda", "comfort": 4},
+  "counter_w": {"price": 240, "cat": "Cocina y comedor", "name": "Mesada blanca", "comfort": 3},
+  "drawers_w": {"price": 260, "cat": "Cocina y comedor", "name": "Cajonera blanca", "comfort": 3},
+  "sink_w": {"price": 320, "cat": "Cocina y comedor", "name": "Bacha blanca", "comfort": 4},
+  "upper_w": {"price": 200, "cat": "Cocina y comedor", "name": "Alacena blanca", "comfort": 3},
+  "tall_w": {"price": 890, "cat": "Cocina y comedor", "name": "Torre con horno blanca", "comfort": 5},
+  "island_w": {"price": 1500, "cat": "Cocina y comedor", "name": "Isla blanca con mesada", "comfort": 8},
+  "counter_n": {"price": 240, "cat": "Cocina y comedor", "name": "Mesada nogal", "comfort": 3},
+  "drawers_n": {"price": 260, "cat": "Cocina y comedor", "name": "Cajonera nogal", "comfort": 3},
+  "sink_n": {"price": 320, "cat": "Cocina y comedor", "name": "Bacha nogal", "comfort": 4},
+  "upper_n": {"price": 200, "cat": "Cocina y comedor", "name": "Alacena nogal", "comfort": 3},
+  "tall_n": {"price": 890, "cat": "Cocina y comedor", "name": "Torre con horno nogal", "comfort": 5},
+  "island_n": {"price": 1500, "cat": "Cocina y comedor", "name": "Isla nogal con mesada", "comfort": 8},
+  "counter_g": {"price": 240, "cat": "Cocina y comedor", "name": "Mesada verde", "comfort": 3},
+  "drawers_g": {"price": 260, "cat": "Cocina y comedor", "name": "Cajonera verde", "comfort": 3},
+  "sink_g": {"price": 320, "cat": "Cocina y comedor", "name": "Bacha verde", "comfort": 4},
+  "upper_g": {"price": 200, "cat": "Cocina y comedor", "name": "Alacena verde", "comfort": 3},
+  "tall_g": {"price": 890, "cat": "Cocina y comedor", "name": "Torre con horno verde", "comfort": 5},
+  "island_g": {"price": 1500, "cat": "Cocina y comedor", "name": "Isla verde con mesada", "comfort": 8},
+  "counter_b": {"price": 240, "cat": "Cocina y comedor", "name": "Mesada azul", "comfort": 3},
+  "drawers_b": {"price": 260, "cat": "Cocina y comedor", "name": "Cajonera azul", "comfort": 3},
+  "sink_b": {"price": 320, "cat": "Cocina y comedor", "name": "Bacha azul", "comfort": 4},
+  "upper_b": {"price": 200, "cat": "Cocina y comedor", "name": "Alacena azul", "comfort": 3},
+  "tall_b": {"price": 890, "cat": "Cocina y comedor", "name": "Torre con horno azul", "comfort": 5},
+  "island_b": {"price": 1500, "cat": "Cocina y comedor", "name": "Isla azul con mesada", "comfort": 8},
+  "range_pro": {"price": 1600, "cat": "Cocina y comedor", "name": "Cocina profesional", "comfort": 7},
+  "hood_box": {"price": 420, "cat": "Cocina y comedor", "name": "Campana de diseño", "comfort": 3},
+  "fridge_double": {"price": 1800, "cat": "Cocina y comedor", "name": "Heladera de dos puertas", "comfort": 7},
+  "fridge_retro": {"price": 1100, "cat": "Cocina y comedor", "name": "Heladera retro", "comfort": 6},
+  "table_round": {"price": 480, "cat": "Cocina y comedor", "name": "Mesa redonda", "comfort": 6},
+  "table_farm": {"price": 980, "cat": "Cocina y comedor", "name": "Mesa rústica para ocho", "comfort": 9},
+  "bench_farm": {"price": 170, "cat": "Cocina y comedor", "name": "Banco largo", "comfort": 3},
+  "table_glass": {"price": 1300, "cat": "Cocina y comedor", "name": "Mesa de vidrio", "comfort": 8},
+  "chair_wishbone": {"price": 210, "cat": "Cocina y comedor", "name": "Silla nórdica de madera", "comfort": 3},
+  "chair_velvet": {"price": 230, "cat": "Cocina y comedor", "name": "Silla de terciopelo", "comfort": 4},
+  "stool_back": {"price": 150, "cat": "Cocina y comedor", "name": "Taburete tapizado", "comfort": 3},
+  "high_chair": {"price": 120, "cat": "Cocina y comedor", "name": "Silla alta para bebé", "comfort": 3},
+  "wine_rack": {"price": 390, "cat": "Cocina y comedor", "name": "Bodega de vinos", "comfort": 5},
+  "bar_cart": {"price": 280, "cat": "Cocina y comedor", "name": "Carrito bar", "comfort": 5},
+  "fruit_bowl": {"price": 35, "cat": "Decoración", "name": "Frutera", "comfort": 2},
+  "toaster": {"price": 90, "cat": "Cocina y comedor", "name": "Tostadora y pava", "comfort": 2},
+  "trash_bin": {"price": 40, "cat": "Cocina y comedor", "name": "Cesto de basura", "comfort": 1},
+  "vanity_oak": {"price": 460, "cat": "Baño", "name": "Vanitory de roble con espejo redondo", "comfort": 5},
+  "vanity_double": {"price": 1400, "cat": "Baño", "name": "Vanitory doble de mármol", "comfort": 8},
+  "bathtub_free": {"price": 1900, "cat": "Baño", "name": "Bañera exenta", "comfort": 11},
+  "ofuro": {"price": 1700, "cat": "Baño", "name": "Tina japonesa de hinoki", "comfort": 11},
+  "shower_glass": {"price": 980, "cat": "Baño", "name": "Ducha a ras de piso", "comfort": 8},
+  "toilet_wall": {"price": 420, "cat": "Baño", "name": "Inodoro suspendido", "comfort": 4},
+  "towel_rack": {"price": 70, "cat": "Baño", "name": "Toallero con toallas", "comfort": 2},
+  "bath_mat": {"price": 25, "cat": "Baño", "name": "Alfombra de baño", "comfort": 1},
+  "laundry_basket": {"price": 45, "cat": "Baño", "name": "Canasto de ropa", "comfort": 1},
+  "bath_cabinet": {"price": 260, "cat": "Baño", "name": "Columna de baño", "comfort": 3},
+  "dryer_stack": {"price": 980, "cat": "Cocina y comedor", "name": "Lavarropas y secarropas", "comfort": 5},
+  "desk_wood": {"price": 520, "cat": "Estudio", "name": "Escritorio de nogal", "comfort": 6},
+  "setup_gamer": {"price": 4900, "cat": "Estudio", "name": "Setup gamer completo", "comfort": 16},
+  "chair_task": {"price": 280, "cat": "Estudio", "name": "Silla ergonómica", "comfort": 5},
+  "guitar": {"price": 380, "cat": "Ocio", "name": "Guitarra", "comfort": 7},
+  "drums": {"price": 1200, "cat": "Ocio", "name": "Batería", "comfort": 8},
+  "dartboard": {"price": 60, "cat": "Ocio", "name": "Tablero de dardos", "comfort": 4},
+  "foosball": {"price": 420, "cat": "Ocio", "name": "Metegol", "comfort": 8},
+  "pingpong": {"price": 390, "cat": "Ocio", "name": "Mesa de ping pong", "comfort": 8},
+  "projector": {"price": 1700, "cat": "Ocio", "name": "Pantalla de cine y proyector", "comfort": 13},
+  "telescope": {"price": 320, "cat": "Ocio", "name": "Telescopio", "comfort": 6},
+  "easel": {"price": 130, "cat": "Ocio", "name": "Atril con pintura", "comfort": 5},
+  "record_player": {"price": 420, "cat": "Ocio", "name": "Tocadiscos con vinilos", "comfort": 7},
+  "yoga_mat": {"price": 35, "cat": "Ocio", "name": "Colchoneta de yoga", "comfort": 3},
+  "dumbbells": {"price": 340, "cat": "Ocio", "name": "Estante de mancuernas", "comfort": 6},
+  "bike_static": {"price": 620, "cat": "Ocio", "name": "Bicicleta fija", "comfort": 7},
+  "punching_bag": {"price": 180, "cat": "Ocio", "name": "Bolsa de boxeo", "comfort": 6},
+  "bench_press": {"price": 380, "cat": "Ocio", "name": "Banco de pesas", "comfort": 6},
+  "massage_chair": {"price": 2400, "cat": "Ocio", "name": "Sillón masajeador", "comfort": 15},
+  "trophy_shelf": {"price": 720, "cat": "Decoración", "name": "Vitrina de colección", "comfort": 9},
+  "art_fuji": {"price": 160, "cat": "Decoración", "name": "Cuadro Monte Fuji", "comfort": 3},
+  "art_wave": {"price": 140, "cat": "Decoración", "name": "Lámina de olas", "comfort": 3},
+  "art_arcs": {"price": 90, "cat": "Decoración", "name": "Lámina arcos", "comfort": 3},
+  "art_leaf": {"price": 80, "cat": "Decoración", "name": "Lámina botánica", "comfort": 3},
+  "art_city": {"price": 320, "cat": "Decoración", "name": "Cuadro ciudad de noche", "comfort": 3},
+  "art_color": {"price": 540, "cat": "Decoración", "name": "Pintura abstracta", "comfort": 3},
+  "art_sakura": {"price": 220, "cat": "Decoración", "name": "Cuadro sakura", "comfort": 3},
+  "art_hills": {"price": 260, "cat": "Decoración", "name": "Cuadro montañas", "comfort": 3},
+  "art_cat": {"price": 85, "cat": "Decoración", "name": "Cuadro gato lunar", "comfort": 3},
+  "art_akai": {"price": 120, "cat": "Decoración", "name": "Póster Akai Yoru", "comfort": 3},
+  "art_stars": {"price": 110, "cat": "Decoración", "name": "Carta estelar", "comfort": 3},
+  "gallery_wall": {"price": 290, "cat": "Decoración", "name": "Pared de cuadros", "comfort": 6},
+  "triptych": {"price": 420, "cat": "Decoración", "name": "Tríptico de montañas", "comfort": 6},
+  "photo_frames": {"price": 45, "cat": "Decoración", "name": "Portarretratos", "comfort": 3},
+  "clock_wall": {"price": 70, "cat": "Decoración", "name": "Reloj de pared", "comfort": 3},
+  "vase_big": {"price": 130, "cat": "Decoración", "name": "Jarrón con pampas", "comfort": 4},
+  "vase_flowers": {"price": 60, "cat": "Decoración", "name": "Florero con flores", "comfort": 4},
+  "statue": {"price": 480, "cat": "Decoración", "name": "Escultura abstracta", "comfort": 6},
+  "bust": {"price": 390, "cat": "Decoración", "name": "Busto clásico", "comfort": 5},
+  "daruma": {"price": 65, "cat": "Decoración", "name": "Daruma y gato de la suerte", "comfort": 4},
+  "katana": {"price": 650, "cat": "Decoración", "name": "Katanas en soporte", "comfort": 7},
+  "andon": {"price": 140, "cat": "Iluminación", "name": "Lámpara andon de papel", "comfort": 5},
+  "lamp_paper": {"price": 95, "cat": "Iluminación", "name": "Farol de papel colgante", "comfort": 4},
+  "pendant_trio": {"price": 260, "cat": "Iluminación", "name": "Trío de colgantes", "comfort": 5},
+  "pendant_globe": {"price": 340, "cat": "Iluminación", "name": "Colgante de globos", "comfort": 6},
+  "chandelier_ring": {"price": 1400, "cat": "Iluminación", "name": "Araña de anillos LED", "comfort": 9},
+  "lamp_tripod": {"price": 170, "cat": "Iluminación", "name": "Lámpara trípode", "comfort": 4},
+  "lamp_desk": {"price": 70, "cat": "Iluminación", "name": "Lámpara de escritorio", "comfort": 3},
+  "sconce": {"price": 85, "cat": "Iluminación", "name": "Aplique de pared", "comfort": 3},
+  "fan_ceiling": {"price": 210, "cat": "Iluminación", "name": "Ventilador de techo", "comfort": 4},
+  "string_lights": {"price": 45, "cat": "Iluminación", "name": "Guirnalda de luces", "comfort": 4},
+  "neon_akai": {"price": 380, "cat": "Iluminación", "name": "Neón Akai Yoru", "comfort": 7},
+  "mirror_full": {"price": 210, "cat": "Decoración", "name": "Espejo de cuerpo entero", "comfort": 4},
+  "books_stack": {"price": 30, "cat": "Decoración", "name": "Libros y vela", "comfort": 2},
+  "globe": {"price": 110, "cat": "Decoración", "name": "Globo terráqueo", "comfort": 3},
+  "noren": {"price": 70, "cat": "Decoración", "name": "Noren de tela", "comfort": 4},
+  "plant_monstera": {"price": 95, "cat": "Decoración", "name": "Monstera", "comfort": 4},
+  "plant_snake": {"price": 60, "cat": "Decoración", "name": "Lengua de suegra", "comfort": 3},
+  "plant_cactus": {"price": 40, "cat": "Decoración", "name": "Cactus", "comfort": 2},
+  "plant_ficus": {"price": 160, "cat": "Decoración", "name": "Ficus grande", "comfort": 5},
+  "plant_hanging": {"price": 50, "cat": "Decoración", "name": "Potus colgante", "comfort": 3},
+  "bonsai": {"price": 190, "cat": "Decoración", "name": "Bonsái", "comfort": 6},
+  "green_wall": {"price": 420, "cat": "Decoración", "name": "Jardín vertical", "comfort": 8},
+  "bamboo": {"price": 140, "cat": "Exterior", "name": "Bambú en macetero", "comfort": 4},
+  "patio_set": {"price": 690, "cat": "Exterior", "name": "Juego de comedor de jardín", "comfort": 8},
+  "hammock": {"price": 240, "cat": "Exterior", "name": "Hamaca", "comfort": 7},
+  "swing_bench": {"price": 420, "cat": "Exterior", "name": "Hamaca de jardín", "comfort": 8},
+  "fire_pit": {"price": 380, "cat": "Exterior", "name": "Fogonero de piedra", "comfort": 8},
+  "stone_lantern": {"price": 220, "cat": "Exterior", "name": "Farol japonés de piedra", "comfort": 5},
+  "koi_pond": {"price": 1300, "cat": "Exterior", "name": "Estanque de peces koi", "comfort": 11},
+  "planter_box": {"price": 90, "cat": "Exterior", "name": "Cantero con flores", "comfort": 4},
+  "kennel": {"price": 160, "cat": "Exterior", "name": "Casita para mascotas", "comfort": 5},
+  "trampoline": {"price": 280, "cat": "Exterior", "name": "Cama elástica", "comfort": 7},
+  "slide": {"price": 320, "cat": "Exterior", "name": "Tobogán", "comfort": 6},
+  "grill_island": {"price": 1600, "cat": "Exterior", "name": "Isla parrillera", "comfort": 10},
+  "umbrella_big": {"price": 260, "cat": "Exterior", "name": "Sombrilla lateral", "comfort": 5},
+  "mailbox": {"price": 35, "cat": "Exterior", "name": "Buzón", "comfort": 1},
+  "fence_wood": {"price": 45, "cat": "Exterior", "name": "Cerco de madera", "comfort": 1},
+  "hedge": {"price": 55, "cat": "Exterior", "name": "Cerco verde", "comfort": 2},
+  "path_light": {"price": 40, "cat": "Exterior", "name": "Luz de jardín", "comfort": 2}
 }

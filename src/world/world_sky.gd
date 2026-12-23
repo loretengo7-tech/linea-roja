@@ -30,6 +30,7 @@ var _street := Color(0.3, 0.25, 0.45)
 var _grade := -1.0
 var night := 0.0
 var indoor := false                  ## bajo techo: no llueve sobre la camara
+var sun_inside := true          ## la casa donde se esta deja entrar el sol
 var indoor_light := 0.0
 var _mat: ShaderMaterial
 var _rain: GPUParticles3D
@@ -71,7 +72,7 @@ func _ready() -> void:
 	env.glow_hdr_threshold = 1.15
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	for k in 7:
-		env.set_glow_level(k, [0.0, 0.5, 0.8, 0.9, 0.7, 0.45, 0.25][k])
+		env.set_glow_level(k, [0.0, 0.5, 0.8, 0.9, 0.75, 0.6, 0.0][k])      # el septimo nivel suma basura si la imagen es muy chica
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.02
 	env.adjustment_saturation = 1.06
@@ -155,7 +156,10 @@ func refresh() -> void:
 	var edge := 1.0 if moon else smoothstep(0.0, 0.06, minf(day, 1.0 - day))
 	sun.light_energy = maxf(e * float(state.sun) * edge, 0.02) if not moon else lerpf(0.25, 0.55, smoothstep(0.6, 1.0, night)) * (1.0 - 0.5 * grey)
 	sun.light_color = (c.call("sun") as Color).lerp(Color(0.85, 0.89, 0.95), grey * 0.7)
-	sun.shadow_enabled = (state.sun > 0.15 or moon) and not (indoor and indoor_light > 0.9)
+	# Adentro de una casa el sol entra por las ventanas (con sombras); en departamentos y locales no llega
+	var beam: bool = sun_inside and GraphicsSettings.profile.splits > 1
+	sun.shadow_enabled = (state.sun > 0.15 or moon) and (beam or not (indoor and indoor_light > 0.9))
+	sun.light_cull_mask = 0xFFFFF if beam or not indoor else 0x0007F if sun_inside else 0x0007D
 	sun.shadow_opacity = (1.0 - grey * 0.45) * (0.7 if moon else 1.0)
 	sun.shadow_blur = 1.0 + grey * 2.0
 	var lum := lerpf(1.0, 0.07, night)
@@ -173,7 +177,7 @@ func refresh() -> void:
 	_mat.set_shader_parameter("stars", (1.0 - grey) * 0.6 * smoothstep(0.7, 1.0, night))
 	_mat.set_shader_parameter("sun_size", 0.99985 if moon else 0.9996)
 	_mat.set_shader_parameter("energy", 1.0 + _flash * 2.0)
-	env.ambient_light_energy = lerpf(lerpf(f.call("ambient"), lerpf(2.2, 1.05, smoothstep(420.0, 20.0, Vector2(maxf(absf(spot.x) - 700.0, 0.0), maxf(maxf(-500.0 - spot.z, spot.z - 400.0), 0.0)).length())), night), 1.0, indoor_light * 0.75) * (1.0 + _flash)
+	env.ambient_light_energy = lerpf(lerpf(f.call("ambient"), lerpf(2.2, 1.05, smoothstep(420.0, 20.0, Vector2(maxf(absf(spot.x) - 700.0, 0.0), maxf(maxf(-500.0 - spot.z, spot.z - 400.0), 0.0)).length())), night), lerpf(0.62, 0.36, night), indoor_light) * (1.0 + _flash)
 	# De dia las calles son canones en sombra: el rebote de fachadas y piso calienta y aclara la luz del cielo
 	var bounce := (1.0 - night) * (1.0 - indoor_light) * (1.0 - open)
 	var here := CityGlow.at(spot)
@@ -186,14 +190,14 @@ func refresh() -> void:
 	env.ambient_light_color = Color(0.80, 0.77, 0.73).lerp(_street, town * (1.0 - indoor_light))
 	env.ambient_light_sky_contribution = lerpf(1.0 - 0.6 * bounce - 0.72 * town, 0.12, indoor_light)      # adentro manda la luz del ambiente, no el cielo azul
 	env.ambient_light_energy *= 1.0 + (0.75 + 1.1 * (1.0 - smoothstep(14.0, 46.0, el)) * float(not moon)) * bounce      # con sol bajo la calle queda en sombra y el ojo se adapta
-	env.tonemap_exposure = lerpf(f.call("exposure"), 1.12, night) * lerpf(1.0, 0.95, grey)
+	env.tonemap_exposure = lerpf(lerpf(f.call("exposure"), 1.12, night) * lerpf(1.0, 0.95, grey), lerpf(0.92, 1.0, night), indoor_light)      # bajo techo la vista se acomoda a las lamparas
 	env.fog_light_color = (c.call("fog") as Color).lerp(over, grey)
 	env.fog_density = float(state.fog) * (1.0 + night * 1.5)
 	env.fog_sun_scatter = 0.2 * (1.0 - grey) * (1.0 - night)
 	env.fog_sky_affect = clampf(float(state.fog) * 95.0, 0.0, 0.85)
 	env.glow_intensity = lerpf(0.40, 0.95, night)
 	env.glow_bloom = lerpf(0.02, 0.035, night)
-	env.glow_hdr_threshold = lerpf(1.25, 0.95, night)
+	env.glow_hdr_threshold = lerpf(lerpf(1.25, 0.95, night), 1.35, indoor_light)
 	var gn := snappedf(night, 0.04)
 	if absf(gn - _grade) > 0.001:
 		_grade = gn

@@ -4,7 +4,8 @@ extends Node3D
 
 const SHOP_IN := 27.0
 const SHOP_OUT := 40.0
-const HOUSE_IN := 46.0
+const HOUSE_IN := 40.0
+const HOUSE_FAR := 300.0
 
 signal built(it: Interior)
 
@@ -21,16 +22,59 @@ var _npc_nodes: Dictionary = {}      ## personaje -> Human
 
 func setup(w: Node3D) -> void:
 	world = w
+	for id: String in Life.s.props:      # muebles de una version anterior: se ordenan antes de compartirlos
+		if Life.s.props[id].get("started", false):
+			Life.estate.records(id)
 	for id: String in CityPlan.properties:
-		var p: Dictionary = CityPlan.properties[id]
-		if p.kind != "house":
+		if CityPlan.properties[id].kind == "house":
+			_house(id)
+	_clear_lots()
+
+
+## Autos que quedaron guardados donde ahora hay una pared: se corren a la entrada de esa casa.
+func free_drive() -> void: _clear_lots()
+
+
+func _clear_lots() -> void:
+	for c: Dictionary in Life.s.cars:
+		if c.garage != "" or c.pos.size() != 3:
 			continue
-		var it := Interior.new()
-		it.name = id
+		var p := Vector3(c.pos[0], c.pos[1], c.pos[2])
+		for id: String in houses:
+			var pr: Dictionary = CityPlan.properties[id]
+			if pr.origin.distance_squared_to(p) > 1600.0:
+				continue
+			var g: HomeGrid = houses[id].get_meta("plan").grid
+			var l := xf_of(pr).affine_inverse() * p
+			if Rect2(g.x0, g.z0, g.nx, g.nz).grow(1.2).has_point(Vector2(l.x, l.z)) and not (l.x > 4.0 and l.x < 9.0 and l.z < 5.5):
+				p = xf_of(pr) * Vector3(6.5, 0.5, -3.4)
+				c.pos = [p.x, p.y, p.z]
+				if c.has("yaw"):
+					c.yaw = float(pr.yaw)
+
+
+## Casa en el mundo. Un terreno sin construir no tiene interior.
+func _house(id: String) -> void:
+	if houses.has(id):
+		houses[id].queue_free()
+		houses.erase(id)
+	var plan := Life.estate.plan(id)
+	if plan.is_empty():
+		return
+	var it := Interior.new()
+	it.name = id
+	it.visible = false
+	it.set_meta("plan", plan)
+	houses[id] = it
+
+
+## Muros y fisica: recien cuando se esta cerca.
+func _raise(id: String, now := false) -> void:
+	var it: Interior = houses[id]
+	if it.plan.is_empty():
 		add_child(it)
-		it.setup(id, InteriorPlans.home(p.template), xf_of(p), Life.estate.rec(id).get("colors", {}))
-		houses[id] = it
-		it.visible = false
+		it.setup(id, it.get_meta("plan"), xf_of(CityPlan.properties[id]), Life.estate.rec(id).get("colors", {}))
+	it.raise_shell(now)
 
 
 static func xf_of(p: Dictionary) -> Transform3D:
@@ -66,9 +110,13 @@ func update(p: Vector3, dt: float) -> void:
 			_drop(v.id)
 	for id: String in houses:
 		var h: Interior = houses[id]
-		var pr: Dictionary = CityPlan.properties[id]
-		var d := p.distance_to(pr.origin)
-		h.visible = d < 420.0
+		var d := p.distance_to(CityPlan.properties[id].origin)
+		h.visible = d < HOUSE_FAR
+		if h.plan.is_empty():
+			if d < HOUSE_FAR:
+				_raise(id)
+				return
+			continue
 		if not h.is_live() and d < HOUSE_IN:
 			furnish_home(id)
 			return
@@ -82,7 +130,8 @@ func _locks() -> void:
 		if CityPlan.venues.has(id):
 			live[id].set_locked(not CityPlan.is_open(CityPlan.venues[id].type, Life.hour()) and at != id)
 	for id: String in houses:
-		houses[id].set_locked(not (Life.estate.has_key(id) or visiting == id) and at != id)
+		if houses[id].is_live():
+			houses[id].set_locked(not (Life.estate.has_key(id) or visiting == id) and at != id)
 
 
 func _locate(p: Vector3) -> void:
@@ -92,7 +141,7 @@ func _locate(p: Vector3) -> void:
 			now = k
 	if now == "":
 		for k: String in houses:
-			if p.distance_squared_to(CityPlan.properties[k].origin) < 1600.0 and houses[k].contains(p):
+			if p.distance_squared_to(CityPlan.properties[k].origin) < 1600.0 and not houses[k].plan.is_empty() and houses[k].contains(p):
 				now = k
 	if now != at:
 		var was := at
@@ -205,22 +254,18 @@ func on_hour() -> void:
 
 # ---------------------------------------------------------------- viviendas
 
-## Muebles guardados; en visita se muestra amoblada por completo.
-func home_records(id: String) -> Array:
-	var plan := InteriorPlans.home(CityPlan.properties[id].template)
-	if not Life.estate.mine(id):
-		return Interior.to_records(plan.base + plan.extra)
-	var r := Life.estate.rec(id)
-	if not r.started:
-		var lux: bool = CityPlan.properties[id].template in ["room", "penthouse", "mansion", "modern_house"]
-		r.furniture = Interior.to_records(plan.base + (plan.extra if lux else []))
-		r.started = true
-	return r.furniture
+func home_records(id: String) -> Array: return Life.estate.records(id)
 
 
-func furnish_home(id: String) -> void:
+func furnish_home(id: String, now := false) -> void:
+	if houses.has(id):
+		_raise(id, true)
 	var it := get_live(id)
+	if it == null:
+		return
 	it.furnish(home_records(id))
+	if now:
+		it.settle()
 	_apply_smart(id)
 	built.emit(it)
 
@@ -254,26 +299,29 @@ func toggle_lamp() -> bool:
 
 func set_colors(id: String, colors: Dictionary) -> void:
 	Life.estate.rec(id).colors = colors
-	if houses.has(id):
-		houses[id].queue_free()
-		var it := Interior.new()
-		add_child(it)
-		it.setup(id, InteriorPlans.home(CityPlan.properties[id].template), xf_of(CityPlan.properties[id]), colors)
-		houses[id] = it
-		furnish_home(id)
+	rebuild(id)
+
+
+## Vuelve a levantar la vivienda (colores, estilo o diseño nuevos).
+func rebuild(id: String) -> void:
+	if CityPlan.properties[id].kind == "house":
+		var near: bool = not houses.has(id) or houses[id].visible
+		_house(id)
+		if houses.has(id) and near:
+			houses[id].visible = true
+			furnish_home(id, true)
 	elif live.has(id):
 		live[id].queue_free()
 		_build_flat(id)
 
 
 func _build_flat(id: String) -> Interior:
-	var p: Dictionary = CityPlan.properties[id]
 	var it := Interior.new()
 	it.name = id
 	add_child(it)
-	it.setup(id, InteriorPlans.home(p.template), xf_of(p), Life.estate.rec(id).get("colors", {}))
+	it.setup(id, Life.estate.plan(id), xf_of(CityPlan.properties[id]), Life.estate.rec(id).get("colors", {}))
 	live[id] = it
-	furnish_home(id)
+	furnish_home(id, true)
 	return it
 
 
@@ -282,7 +330,7 @@ func enter_flat(id: String) -> Vector3:
 	var p: Dictionary = CityPlan.properties[id]
 	_solid(p.building, false)
 	for k: String in live.keys():
-		if CityPlan.venues.has(k):
+		if k != id:
 			_drop(k)
 	var it: Interior = live[id] if live.has(id) else _build_flat(id)
 	at = id
@@ -311,7 +359,7 @@ func _solid(b: int, on: bool) -> void:
 func water_at(p: Vector3) -> float:
 	for id: String in houses:
 		var h: Interior = houses[id]
-		if not h.pool.is_empty() and p.distance_squared_to(h.global_position) < 1600.0:
+		if is_instance_valid(h) and not h.pool.is_empty() and p.distance_squared_to(h.global_position) < 1600.0:
 			var d := h.in_pool(p)
 			if d > -3.0 and d != -1.0:
 				return p.y + d

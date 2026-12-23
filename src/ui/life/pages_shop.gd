@@ -245,33 +245,17 @@ func furniture_shop(a: Dictionary) -> void:
 func _deliver(id: String) -> void:
 	var h: String = Life.s.home
 	var f: Dictionary = Life.data.furniture[id]
-	var plan := InteriorPlans.home(Life.estate.info(h).template)
-	var recs := world.insides.home_records(h)
-	var a := Models.furn(id).get_aabb()
-	for r: Array in plan.rooms:
-		var x: float = r[0] + a.size.x * 0.5 + 0.2
-		while x < r[0] + r[2] - a.size.x * 0.5 - 0.1:
-			var z: float = r[1] + a.size.z * 0.5 + 0.2
-			while z < r[1] + r[3] - a.size.z * 0.5 - 0.1:
-				var e := {"id": id, "x": x, "z": z, "rot": 0.0, "y": 0.0, "tint": "", "bought": true}
-				var box := DecorMode._rect(e).grow(0.12)
-				var ok := true
-				for o: Dictionary in recs:
-					if not String(o.id).begins_with("rug") and DecorMode._rect(o).intersects(box):
-						ok = false
-						break
-				if ok:
-					if Life.bank.pay(f.price, "Mueble: " + f.name):
-						recs.append(e)
-						Life.estate.rec(h)["furniture"] = recs
-						Life.estate.rec(h)["started"] = true
-						Life.deed.emit("furnish", {"id": id})
-						Life.notify("Entregado", f.name + " ya está en tu casa.", "good")
-						Life.save_game()
-					return
-				z += 0.4
-			x += 0.4
-	Life.notify("No hay lugar", "Hacé espacio en tu casa primero.", "bad")
+	var plan := Life.estate.plan(h)
+	var recs := Life.estate.records(h)
+	var e := HomeFurnish.spot(plan.grid, recs, id) if not plan.is_empty() else {}
+	if e.is_empty():
+		Life.notify("No hay lugar", "Hacé espacio en tu casa primero.", "bad")
+	elif Life.bank.pay(f.price, "Mueble: " + f.name):
+		e.bought = true
+		recs.append(e)
+		Life.deed.emit("furnish", {"id": id})
+		Life.notify("Entregado", f.name + " ya está en tu casa.", "good")
+		Life.save_game()
 
 
 func cook(a: Dictionary) -> void:

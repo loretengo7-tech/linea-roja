@@ -133,9 +133,10 @@ func removed(id: String, f: Dictionary) -> void:
 
 ## Lo que viaja de una casa.
 func pack(id: String) -> Dictionary:
+	Life.estate.records(id)
 	var r := Life.estate.rec(id)
 	stamp_all(id)
-	return {"id": id, "owner": d().id if guest(id) else me(), "furniture": r.furniture.duplicate(true), "gone": r.get("gone", {}).duplicate(), "colors": r.colors.duplicate(), "ct": r.get("ct", 0.0),
+	return {"id": id, "owner": d().id if guest(id) else me(), "furniture": r.furniture.duplicate(true), "gone": r.get("gone", {}).duplicate(), "colors": r.colors.duplicate(), "ct": r.get("ct", 0.0), "style": r.get("style", ""), "design": r.get("design", {}).duplicate(true),
 		"fridge": Life.bag.box("fridge_" + id).duplicate(true), "ft": r.get("ft", 0.0)}
 
 
@@ -196,8 +197,14 @@ func merge_home(p: Dictionary) -> Array:
 		var c := {}
 		for k in ["wall", "floor"]:
 			if p.colors.get(k) is String:
-				c[k] = p.colors[k].left(10)
+				c[k] = p.colors[k].left(14)
 		r.colors = c
+		if p.get("style") is String and (p.style == "" or HomeStyles.S.has(p.style)):
+			r["style"] = p.style
+		if p.get("design") is Dictionary and Life.estate.info(id).template == "own":
+			var ds := HomeDesign.clean(p.design)
+			if not ds.is_empty():
+				r["design"] = ds
 		r["ct"] = float(p.ct)
 		out.append("#colors")
 	if p.get("fridge") is Array and p.fridge.size() <= 80 and float(p.get("ft", 0.0)) > float(r.get("ft", 0.0)) and (theirs or gives("fridge")):

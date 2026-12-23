@@ -32,6 +32,101 @@ static func _first(path: String) -> Mesh:
 	return m
 
 
+# ---------------------------------------------------------------- muebles (furniture.bin: cada uno se lee al usarlo)
+
+const FURN := "res://assets/models/furniture.bin"
+static var _furn_at: Dictionary = {}      ## id -> [desde, comprimido, crudo, [[rol, vertices, indices]], aabb]
+static var _furn_base := 0
+static var _furn_mesh: Dictionary = {}
+static var _furn_raw: Dictionary = {}
+static var _lock := Mutex.new()
+
+
+static func _furn_index() -> Dictionary:
+	if _furn_at.is_empty():
+		var f := FileAccess.open(FURN, FileAccess.READ)
+		var n := f.get_32()
+		_furn_at = JSON.parse_string(f.get_buffer(n).get_string_from_utf8())
+		_furn_base = 4 + n
+	return _furn_at
+
+
+## Vertices de un mueble en memoria: [[rol, posiciones, normales, colores, uv, indices], ...]. Se puede llamar desde otro hilo.
+static func furn_data(id: String) -> Array:
+	_lock.lock()
+	if not _furn_raw.has(id):
+		var out := []
+		var over := "res://assets/models/custom/%s.glb" % id
+		if ResourceLoader.exists(over):
+			var m := _first(over)
+			for s in m.get_surface_count():
+				var a := m.surface_get_arrays(s)
+				var k: int = a[Mesh.ARRAY_VERTEX].size()
+				var c := PackedColorArray()
+				var u := PackedVector2Array()
+				c.resize(k)
+				c.fill(Color.WHITE)
+				u.resize(k)
+				out.append([WorldMaterials.role_of(m.surface_get_material(s)), a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_NORMAL], a[Mesh.ARRAY_COLOR] if a[Mesh.ARRAY_COLOR] else c, a[Mesh.ARRAY_TEX_UV] if a[Mesh.ARRAY_TEX_UV] else u, a[Mesh.ARRAY_INDEX]])
+		elif _furn_index().has(id):
+			var e: Array = _furn_at[id]
+			var f := FileAccess.open(FURN, FileAccess.READ)
+			f.seek(_furn_base + int(e[0]))
+			var b := f.get_buffer(int(e[1])).decompress(int(e[2]), FileAccess.COMPRESSION_DEFLATE)
+			var o := 0
+			for s: Array in e[3]:
+				var n := int(s[1])
+				var k := int(s[2])
+				out.append([s[0], b.slice(o, o + n * 12).to_vector3_array(), b.slice(o + n * 12, o + n * 24).to_vector3_array(), b.slice(o + n * 24, o + n * 40).to_color_array(), b.slice(o + n * 40, o + n * 48).to_vector2_array(), b.slice(o + n * 48, o + n * 48 + k * 4).to_int32_array()])
+				o += n * 48 + k * 4
+		_furn_raw[id] = out
+	_lock.unlock()
+	return _furn_raw[id]
+
+
+## Olvida los vertices ya usados (la malla de la placa sigue viva).
+static func furn_trim() -> void:
+	_lock.lock()
+	_furn_raw.clear()
+	_lock.unlock()
+
+
+static func furn_box(id: String) -> AABB:
+	var e: Variant = _furn_index().get(id)
+	if e == null or ResourceLoader.exists("res://assets/models/custom/%s.glb" % id):
+		return furn(id).get_aabb()
+	var a: Array = e[4]
+	return AABB(Vector3(a[0], a[1], a[2]), Vector3(a[3], a[4], a[5]))
+
+
+static func furn(id: String) -> Mesh:
+	if not _furn_mesh.has(id):
+		var d := furn_data(id)
+		if d.is_empty():
+			push_error("Falta el mueble %s" % id)
+			return BoxMesh.new()
+		var m := ArrayMesh.new()
+		var ro := []
+		for s: Array in d:
+			var a := []
+			a.resize(Mesh.ARRAY_MAX)
+			a[Mesh.ARRAY_VERTEX] = s[1]
+			a[Mesh.ARRAY_NORMAL] = s[2]
+			a[Mesh.ARRAY_COLOR] = s[3]
+			a[Mesh.ARRAY_TEX_UV] = s[4]
+			a[Mesh.ARRAY_INDEX] = s[5]
+			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+			m.surface_set_material(m.get_surface_count() - 1, WorldMaterials.get_role(s[0]))
+			ro.append(s[0])
+		_roles[m.get_instance_id()] = ro
+		_furn_mesh[id] = m
+	return _furn_mesh[id]
+
+
+static func has_furn(id: String) -> bool: return _furn_index().has(id) or ResourceLoader.exists("res://assets/models/custom/%s.glb" % id)
+static func furn_ids() -> Array: return _furn_index().keys()
+
+
 static func mesh(file: String, id: String) -> Mesh:
 	var p := pack(file)
 	if not p.has(id):
@@ -46,8 +141,6 @@ static func furn_roles(m: Mesh) -> Array: return _roles.get(m.get_instance_id(),
 
 
 static func street(id: String) -> Mesh: return mesh("street", id)
-static func furn(id: String) -> Mesh: return mesh("furniture", id)
-static func has_furn(id: String) -> bool: return pack("furniture").has(id)
 static func item(id: String) -> Mesh: return mesh("items", id)
 static func craft(id: String) -> Mesh: return mesh("craft", id)
 

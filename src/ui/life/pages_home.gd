@@ -10,20 +10,28 @@ func realty(a: Dictionary) -> void:
 	var tab: String = a.get("tab", "sale")
 	var off := Life.events.discount("property")
 	var b := ui.panel("Inmobiliaria Horizonte", "Índice del mercado: %d %%" % int(Life.s.index.property * 100.0) + ("   ·   Remate de hoy: 8 % menos" if off < 1.0 else ""))
-	ui.tabs(b, [["sale", "Disponibles"], ["mine", "Mis propiedades"], ["cheap", "Hasta $80.000"], ["lux", "Penthouses y mansiones"]], tab, func(t: String) -> void: set_arg("tab", t))
+	ui.tabs(b, [["sale", "Todo"], ["flat", "Departamentos"], ["house", "Casas"], ["lux", "De lujo"], ["own", "Terrenos"], ["mine", "Mis propiedades"]], tab, func(t: String) -> void: set_arg("tab", t))
 	var ids: Array = CityPlan.properties.keys()
 	ids.sort_custom(func(x: String, y: String) -> bool: return CityPlan.properties[x].price < CityPlan.properties[y].price)
 	var n := 0
 	for id: String in ids:
 		var i: Dictionary = CityPlan.properties[id]
 		var mine := Life.estate.mine(id)
-		if tab == "mine" != mine or (tab == "cheap" and i.price > 80000) or (tab == "lux" and i.template not in ["penthouse", "mansion"]):
+		var own: bool = i.template == "own"
+		if tab == "mine" != mine or (tab == "flat" and i.kind != "flat") or (tab == "house" and (i.kind != "house" or own)) or (tab == "own" and not own) or (tab == "lux" and i.template not in ["penthouse", "mansion", "villa", "duplex"]):
 			continue
 		n += 1
 		var s := Life.estate.spec(id)
-		ui.row(b, i.name, "%s · %s · %d m² · %d amb. · %d baños" % [LifeEstate.KIND[i.template], i.district, s[0], s[1], s[2]], [["Ver", func() -> void: set_arg("id", id), true]], null, ("Tuya" if Life.estate.owned(id) else "Alquilada") if mine else Life.money(Life.estate.price(id) * off))
+		ui.row(b, i.name, _about(id, s), [["Ver", func() -> void: set_arg("id", id), true]], null, ("Tuya" if Life.estate.owned(id) else "Alquilada") if mine else Life.money(Life.estate.price(id) * off))
 	if n == 0:
 		ui.note(b, "No hay nada en esta lista.")
+
+
+func _about(id: String, s: Array) -> String:
+	var i: Dictionary = CityPlan.properties[id]
+	if s[0] == 0:
+		return "Terreno de 20 × 16 m · %s · para diseñar tu casa" % i.district
+	return "%s · %s · %s · %d m² · %d amb. · %d baño%s%s" % [LifeEstate.KIND[i.template] if i.template != "own" else "Diseño propio", HomeStyles.get_style(Life.estate.plan(id).style).name, i.district, s[0], s[1], s[2], "" if s[2] == 1 else "s", " · piso %d" % int(i.floor) if i.kind == "flat" else ""]
 
 
 func _prop(a: Dictionary) -> void:
@@ -35,7 +43,7 @@ func _prop(a: Dictionary) -> void:
 	var b := ui.panel(i.name, i.address, 0.55, func() -> void:
 		ui.args.erase("id")
 		ui.refresh())
-	ui.note(b, "%s en %s. %d m², %d ambientes, %d baños, garaje para %d.%s" % [LifeEstate.KIND[i.template], i.district, s[0], s[1], s[2], s[3], " Piso %d con ascensor." % int(i.floor) if i.kind == "flat" else ""], UITheme.TEXT, 23)
+	ui.note(b, _about(id, s) + (". Garaje para %d." % s[3] if s[3] > 0 and s[0] > 0 else "."), UITheme.TEXT, 23)
 	var bt := [["Ir con GPS", func() -> void: go(i.name, Life.estate.door(id))]]
 	if not Life.estate.mine(id):
 		bt.push_front(["Visitar", func() -> void:
@@ -72,7 +80,32 @@ func _prop(a: Dictionary) -> void:
 			ui.row(b, "Comprarla", "", [["Comprar", _own.bind(id, false, off), true]], null, Life.money(p))
 		if world.insides.at == id:
 			bt.push_front(["Decorar", ui.decorate, true])
+		if i.template == "own":
+			bt.push_front(["Construir mi casa" if Life.estate.empty_lot(id) else "Rediseñar la casa", ui.build_home.bind(id), Life.estate.empty_lot(id)])
+		if not Life.estate.empty_lot(id):
+			bt.append(["Cambiar de estilo · " + Life.money(Life.estate.restyle_price(id)), _restyle.bind(id)])
 	ui.buttons(b, bt)
+
+
+func _restyle(id: String) -> void:
+	var o := []
+	var now: String = Life.estate.plan(id).style
+	for k: String in HomeStyles.S:
+		if k != now:
+			o.append([HomeStyles.S[k].name, func() -> void:
+				if Life.bank.pay(Life.estate.restyle_price(id), "Reforma: " + Life.estate.info(id).name):
+					ui.close()
+					await ui.fade(func() -> void:
+						Life.estate.restyle(id, k)
+						world.insides.rebuild(id)
+						if world.insides.at == id:
+							var it := world.insides.current()
+							if it and not it.stand_ok(world.walker.global_position):
+								world.walker.place(it.door_spot(), it.global_rotation.y)
+						world.net.duo.push(), 0.8)
+					Life.notify("Casa redecorada", "Estilo %s. Lo que habías comprado está en el depósito." % HomeStyles.S[k].name.to_lower(), "good")
+					Life.save_game()])
+	ui.choose("Cambiar de estilo", "Renueva pisos, paredes, aberturas y muebles.", o)
 
 
 func _own(id: String, fin: bool, off: float) -> void:
@@ -101,7 +134,7 @@ func _sleep(f: Dictionary, h: float) -> void:
 	var it := world.insides.current()
 	if it and not f.is_empty():
 		var x := it.global_transform * Interior.xf_of(f)
-		var a := Models.furn(f.id).get_aabb()
+		var a := Models.furn_box(f.id)
 		w.pose("sleep", x * Vector3(-0.35 if a.size.x > 1.3 else 0.0, minf(a.size.y, 0.58), 0.0), x.basis.get_euler().y + PI)
 		world.cam.pitch = -0.6
 	await world.get_tree().create_timer(1.4).timeout

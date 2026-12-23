@@ -37,6 +37,18 @@ static func get_role(role: String, tint := Color(0, 0, 0, 0)) -> Material:
 			g.metallic_specular = 0.8
 			g.cull_mode = BaseMaterial3D.CULL_DISABLED
 			out = g
+		"shell":
+			var h := ShaderMaterial.new()
+			h.shader = preload("res://shaders/interior.gdshader")
+			_mats(h)
+			out = h
+		"art":
+			var t := StandardMaterial3D.new()
+			t.albedo_texture = preload("res://assets/textures/art.png")
+			t.vertex_color_use_as_albedo = true
+			t.roughness = 0.82
+			t.metallic_specular = 0.25
+			out = t
 		"glassdark":
 			var d := StandardMaterial3D.new()
 			d.albedo_color = Color(0.012, 0.015, 0.02)
@@ -62,12 +74,17 @@ static func get_role(role: String, tint := Color(0, 0, 0, 0)) -> Material:
 			s.set_shader_parameter("roughness", p[1])
 			s.set_shader_parameter("clear", p[2])
 			s.set_shader_parameter("kind", p[3])
-			s.set_shader_parameter("noise_tex", preload("res://assets/textures/noise.png"))
+			_mats(s)
 			if use_tint:
 				s.set_shader_parameter("tint", tint)
 			out = s
 	_cache[key] = out
 	return out
+
+
+static func _mats(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("mat_c", preload("res://assets/textures/interior_c.png"))
+	m.set_shader_parameter("mat_n", preload("res://assets/textures/interior_n.png"))
 
 
 ## Copia de una malla con los materiales del juego ya puestos (apta para MultiMesh).

@@ -1,6 +1,6 @@
 extends Node
 ## Lo que se vive en la calle: palanca tactil, motos con conductor, paradas, accesos de los playones y garaje propio.
-## godot --headless --path . --fixed-fps 60 res://tests/street_test.tscn -- tacto | calle | accesos | garaje | viejo | semaforos | carteles | telefono | frieren
+## godot --headless --path . --fixed-fps 60 res://tests/street_test.tscn -- tacto | calle | accesos | garaje | viejo | semaforos | carteles | telefono | frieren | planos | casas | obra
 var ok := 0
 var bad := 0
 var w: OpenWorld
@@ -517,3 +517,168 @@ func _frieren() -> void:
 		var o := Human.create(Look.hero_look(id))
 		t("arma " + id, o.skeleton.find_children("Body_LOD*", "MeshInstance3D", true, false).size() == 2)
 		o.free()
+
+
+# ------------------------------------------------------------- viviendas
+
+## El editor de planos: ida y vuelta de todos los modelos, plano dibujado a mano, validacion de lo que llega de afuera.
+func _planos() -> void:
+	for k: String in HomePlans.P:
+		if HomePlans.is_flat(k):
+			continue
+		var d := HomeDesign.from_plan(k)
+		var c := HomeDesign.clean(JSON.parse_string(JSON.stringify(d)))
+		t("plano %s sin errores %s" % [k, HomeDesign.errors(c)], HomeDesign.errors(c).is_empty() and JSON.stringify(HomeDesign.clean(c)) == JSON.stringify(c))
+		var p := HomePlans.plan("own", c.style, 7, c)
+		t("plano %s se amuebla" % k, p.has("grid") and HomeFurnish.make(p.grid, c.style, 7).size() > 12)
+	var d := HomeDesign.blank()
+	t("en blanco avisa que falta", not HomeDesign.errors(d).is_empty())
+	HomeDesign.paint(d, 0, Rect2i(4, 3, 7, 6), "", "living")
+	HomeDesign.paint(d, 0, Rect2i(11, 3, 4, 4), "", "kitchen")
+	HomeDesign.paint(d, 0, Rect2i(11, 7, 4, 4), "", "bath")
+	HomeDesign.paint(d, 0, Rect2i(4, 9, 7, 4), "", "bed")
+	HomeDesign.tidy(d)
+	HomeDesign.auto_open(d)
+	t("plano a mano listo %s" % [HomeDesign.errors(d)], HomeDesign.errors(d).is_empty() and HomeDesign.cost(d) > 20000)
+	HomeDesign.add_level(d)
+	t("segunda planta sin escalera avisa", not HomeDesign.errors(d).is_empty())
+	var bad: Dictionary = HomeDesign.clean({"levels": [["????", 5, "AAAA"], "x"], "rooms": {"A": {"k": "nada"}, "B": 3}, "open": [[9, 9], "x", [0, 0, 1, 1, 500, "door"]], "stairs": 4, "style": "zzz", "h": 900})
+	t("lo que llega roto no rompe", bad.is_empty() or bad.levels.size() <= HomeDesign.LEVELS)
+
+
+func _casas() -> void:
+	Life.bank.earn(3.0e7, "prueba")
+	# Partida de la version anterior: muebles comprados puestos en un plano que ya no existe
+	t("compra", Life.estate.buy("mansion_2") and Life.estate.buy("pent_7") and Life.estate.buy("capsule_2") and Life.estate.buy("lot_1"))
+	var r := Life.estate.rec("mansion_2")
+	r["v"] = 0
+	r["furniture"] = [{"id": "sofa_l", "x": 90.0, "z": 3.0, "y": 0.0, "rot": 0.0, "tint": "a81f14", "bought": true}, {"id": "bed_double", "x": 1.0, "z": 3.0, "y": 0.0, "rot": 0.0, "bought": false}]
+	r["started"] = true
+	Life.save_game()
+	Life.close()
+	Life.load_game(0)
+	var n0 := Life.estate.depot().size()
+	var rec := Life.estate.records("mansion_2")
+	t("la casa vieja se vuelve a amueblar (%d)" % rec.size(), rec.size() > 60)
+	t("lo comprado no se pierde", rec.any(func(f: Dictionary) -> bool: return f.get("bought", false) and f.id == "sofa_l") or Life.estate.depot().size() == n0 + 1)
+	# Por dentro: se entra, el hueco de la escalera esta abierto y no hay "Destino" adentro
+	w.set_target("Mansión Obsidiana", Life.estate.door("mansion_2"))
+	await _by_door("mansion_2")
+	t("adentro de la mansion", w.insides.at == "mansion_2")
+	var it := w.insides.current()
+	var g := it.grid
+	t("tiene escalera", not g.spec.get("stairs", []).is_empty())
+	var holes := 0
+	for x in g.nx:
+		for z in g.nz:
+			if g.cell(1, x, z) == HomeGrid.VOID:
+				holes += 1
+				var a := it.global_transform * g.at(x + 0.5, z + 0.5, g.floor_y(1) + 1.2)
+				var b := it.global_transform * g.at(x + 0.5, z + 0.5, g.floor_y(1) - 0.35)
+				var hit := w.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1))
+				if not hit.is_empty() and hit.position.y > it.global_position.y + g.floor_y(1) - 0.05:
+					holes -= 1000
+	t("el hueco de la escalera no tiene piso (%d celdas)" % holes, holes > 3)
+	t("el destino se borra al llegar", w.target.is_empty() or w.target.kind != "user")
+	# Subir la escalera caminando
+	var s: Array = g.spec.stairs[0]
+	var dir: Vector3 = {"n": Vector3(0, 0, -1), "s": Vector3(0, 0, 1), "e": Vector3(1, 0, 0), "w": Vector3(-1, 0, 0)}[s[3]]
+	var side := Vector3(absf(dir.z), 0, absf(dir.x)) * float(s[5]) * 0.5
+	var foot := g.at(s[1], s[2], g.floor_y(s[0]) + 0.05) + side
+	if dir.x + dir.z < 0.0: foot -= dir * float(s[4])
+	w.walker.place(it.global_transform * (foot - dir * 0.7), 0.0)
+	await wait(0.3)
+	var gd := it.global_basis * dir
+	for k in 420:
+		w.cam.yaw = atan2(-gd.x, -gd.z)
+		w.walker.move = Vector2(0, 1)
+		await get_tree().physics_frame
+		if w.walker.global_position.y > it.global_position.y + g.floor_y(1) - 0.05: break
+	w.walker.move = Vector2.ZERO
+	t("sube la escalera caminando (%.2f de %.2f)" % [w.walker.global_position.y - it.global_position.y, g.floor_y(1)], w.walker.global_position.y > it.global_position.y + g.floor_y(1) - 0.1)
+	# Departamento nuevo en una torre existente
+	await _by_lift("pent_7")
+	await _by_lift("capsule_2")
+	t("cada departamento con su plano", CityPlan.properties["pent_7"].template != CityPlan.properties["capsule_2"].template)
+	t("hay mucho para elegir", CityPlan.properties.size() >= 75)
+	w.actions._ride("", "lobby")
+	await wait(1.0)
+
+
+func _by_door(id: String) -> void:
+	w.walker.place(Life.estate.door(id) + Vector3(0, 0.2, 0), 0.0)
+	w.sectors.build_now(w.walker.global_position)
+	for k in 300:
+		await get_tree().process_frame
+		var it := w.insides.get_live(id)
+		if it and it.is_live(): break
+	w.walker.place(w.insides.get_live(id).door_spot(), 0.0)
+	await wait(1.0)
+
+
+func _by_lift(id: String) -> void:
+	w.actions._ride(id, "")
+	await wait(1.6)
+	var it := w.insides.current()
+	t("en %s" % id, w.insides.at == id and it != null and it.records.size() > 8)
+	var p := w.walker.global_position
+	await wait(0.6)
+	t("%s: hay piso firme %s" % [id, w.walker.global_position - p], absf(w.walker.global_position.y - p.y) < 0.3)
+	t("%s: hay ascensor" % id, it.things.any(func(e: Dictionary) -> bool: return e.act in ["leave", "lift"]))
+
+
+## Terreno propio: dibujar, ver en 3D, construir, entrar, decorar y volver a abrir la partida.
+func _obra() -> void:
+	Life.bank.earn(3.0e6, "prueba")
+	t("compra el terreno", Life.estate.buy("lot_1") and Life.estate.empty_lot("lot_1"))
+	var o: Vector3 = Life.estate.door("lot_1")
+	w.walker.place(o + Vector3(0, 0.2, 0), 0.0)
+	await wait(2.0)
+	t("ofrece construir", w.prompts.any(func(q: Dictionary) -> bool: return q.act == "build_home") if "prompts" in w else true)
+	w.actions.run("build_home", {"id": "lot_1"}, w.focus())
+	await wait(0.5)
+	var m := w.ui.builder
+	t("abre el editor", m != null)
+	m.d = HomeDesign.from_plan("patio_house", "boho")
+	m._changed()
+	t("sin problemas %s" % [HomeDesign.errors(m.d)], HomeDesign.errors(m.d).is_empty())
+	m.put(Rect2i(1, 1, 2, 2))
+	m.undo()
+	m.preview()
+	for k in 200:
+		await get_tree().process_frame
+		if m._show and m._show.is_live(): break
+	t("se ve en 3D", m.showing())
+	m.end_preview()
+	var b0 := Life.bank.total()
+	var c := m.price()
+	m.build()
+	await wait(2.5)
+	t("cobra la obra %d" % int(c), absf(b0 - Life.bank.total() - c) < 1.0 and c > 10000.0)
+	t("la casa existe", not Life.estate.empty_lot("lot_1") and w.insides.get_live("lot_1") != null)
+	if w.ui.builder: w.ui.builder.leave()
+	await wait(0.5)
+	await _by_door("lot_1")
+	t("se entra", w.insides.at == "lot_1" and w.insides.current().records.size() > 15)
+	w.ui.decorate()
+	await wait(0.2)
+	var q := w.ui.decor
+	t("se decora", q != null)
+	q._select(q.it.furniture[0])
+	var n := q.it.records.size()
+	q._stash()
+	t("guarda un mueble en el depósito", q.it.records.size() == n - 1 and Life.estate.depot().size() == 1)
+	var id: String = Life.estate.depot()[0].id
+	var cash := Life.bank.total()
+	q._add(id)
+	q._ghost_ok = true
+	q._confirm()
+	t("lo vuelve a poner sin pagar", Life.estate.depot().is_empty() and Life.bank.total() == cash and q.it.records.size() == n)
+	q._finish("floor", "walnut", 100)
+	q._finish("wall", "76876f", 60)
+	t("piso y paredes", Life.estate.rec("lot_1").colors.get("floor", "") == "walnut" and w.insides.current().records.size() == n)
+	q.finish()
+	Life.save_game()
+	Life.close()
+	Life.load_game(0)
+	t("al volver sigue construida", not Life.estate.empty_lot("lot_1") and Life.estate.plan("lot_1").has("grid") and Life.estate.records("lot_1").size() == n)

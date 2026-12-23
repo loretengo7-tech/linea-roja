@@ -16,7 +16,11 @@ CLIPS = {
     'crouch': ('crouch_idle', 0, 150), 'sit': ('sit_chair_idle_neutral_01', 0, 180), 'sit_relax': ('sit_chair_idle_relaxed_01', 0, 180), 'sit_table': ('sit_table_idle_neutral_01', 0, 180),
     'sit_down': ('sit_down_chair_01', 0, 0), 'stand_up': ('sit_stand_up_chair_01', 0, 0), 'talk': ('gestic_talk_neutral_01', 0, 200), 'talk2': ('gestic_talk_relaxed_01', 0, 200), 'listen': ('gestic_listen_accept_01', 0, 150),
     'wave': ('wave_01', 0, 0), 'phone': ('cell_phone_textmessage', 0, 180), 'call': ('cell_phone_talk_01', 0, 180), 'drink': ('drink_drinking', 0, 0), 'work': ('work_table', 0, 200), 'work_mid': ('work_mid', 0, 200),
-    'dance': ('dancing_cool', 0, 300), 'dance2': ('dancing_neutral', 0, 300), 'clap': ('claphands_01', 0, 90), 'hold': ('hold_bag_idle', 0, 90), 'photo': ('take_picture', 0, 0),
+    'dance': ('dancing_cool', 0, 600), 'dance2': ('dancing_neutral', 0, 600), 'clap': ('claphands_01', 0, 90), 'hold': ('hold_bag_idle', 0, 90), 'photo': ('take_picture', 0, 0),
+    # bailes enteros y gestos (sin cortar: duran lo que dura la toma)
+    'dance3': ('dancing_affective', 0, 600), 'dance4': ('dancing_silly', 0, 600), 'dance5': ('dancing_aggressive', 0, 600),
+    'cheer': ('cheer_01', 0, 0), 'cheer2': ('cheer_03', 0, 0), 'laugh': ('gestic_laugh_loud', 0, 0), 'shrug': ('gestic_shrug_01', 0, 0), 'think': ('gestic_thoughtful_01', 0, 0),
+    'warmup': ('idle_stretch_arms_01', 0, 0), 'knock': ('knock_door', 0, 0), 'groove': ('headphones_idle', 0, 240), 'tale': ('gestic_talk_excited_01', 0, 200), 'umbrella': ('umbrella_idle_01', 0, 150), 'news': ('newspaper_hand_idle', 0, 150),
 }
 CYCLE = {'walk', 'walk_slow', 'walk_fast', 'stroll', 'hurt', 'run', 'run_slow', 'sprint'}
 
@@ -79,7 +83,7 @@ for name, (clip, a, b) in CLIPS.items():
         yaw = Quaternion((0, 0, 1), -math.pi / 2 - math.atan2(d.y, d.x))
         report[name] = round(d.length, 3)
     n = len(frames)
-    if name not in CYCLE and name not in ('yawn', 'sit_down', 'stand_up', 'wave', 'drink', 'photo') and n > 24:
+    if name not in CYCLE and name not in ('yawn', 'sit_down', 'stand_up', 'wave', 'drink', 'photo', 'cheer', 'cheer2', 'laugh', 'shrug', 'think', 'warmup', 'knock') and n > 24:
         k = 10                                    # cierre de bucle: funde el final con el principio
         for i in range(k + 1):
             t = i / k

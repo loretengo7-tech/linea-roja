@@ -53,19 +53,34 @@ const VENUE_LABEL := {"bank": "Banco", "supermarket": "Supermercado", "convenien
 	"cafe": "Café", "bar": "Bar", "club": "Discoteca", "hotel": "Hotel", "gym": "Gimnasio", "realty": "Inmobiliaria", "jobcenter": "Oficina de empleo", "office": "Oficinas", "barber": "Peluquería", "arcade": "Arcade", "restoration": "Restauración", "clinic": "Clínica", "cityhall": "Municipalidad", "business": "Local comercial", "security": "Domótica",
 	"hospital": "Hospital", "dealer_new": "Concesionario", "dealer_lux": "Concesionario de lujo", "used_cars": "Autos usados", "workshop": "Taller", "gas": "Estación de servicio", "marina": "Marina", "airport": "Aeropuerto", "depot": "Centro logístico", "busdepot": "Terminal de colectivos", "heliport": "Helipuerto", "racing": "Club de carreras", "lobby": "Edificio", "carwash": "Lavadero", "parks": "Parques y Jardines", "taxi": "Parada de taxis", "school": "Instituto", "garaje": "Garaje propio"}
 ## Propiedades en edificios: id, nombre, manzana, lado, plantilla, piso, precio
-const FLATS := [
-	["room_start", "Habitación en Pensión Alba", 5, 0, 3, "room", 3, 18000], ["studio_1", "Monoambiente Barrio Norte", 7, 0, 3, "studio", 6, 30000], ["studio_2", "Cápsula Neón", 9, 4, 1, "studio", 9, 38000],
-	["flat_1", "Departamento Este", 11, 3, 1, "flat", 7, 62000], ["flat_2", "Departamento Sur", 4, 7, 2, "flat", 10, 74000], ["loft_1", "Loft Industrial", 9, 5, 1, "loft", 5, 120000], ["loft_2", "Loft Prisma", 10, 3, 1, "loft", 12, 145000],
-	["modern_1", "Departamento Vista Centro", 5, 3, 3, "modern", 24, 210000], ["modern_2", "Residencias Marea", 2, 8, 2, "modern", 14, 240000], ["pent_1", "Penthouse Cénit", 5, 5, 3, "penthouse", -1, 1000000], ["pent_2", "Penthouse Núcleo", 7, 4, 1, "penthouse", -1, 1850000], ["pent_3", "Penthouse Horizonte", 8, 8, 2, "penthouse", -1, 1350000],
+const FLATS := [      ## id, nombre, manzana, lado, distribucion, piso (-1 = ultimo), precio, estilo
+	["room_start", "Habitación en Pensión Alba", 5, 0, 3, "room", 3, 18000, "boho"], ["studio_1", "Monoambiente Barrio Norte", 7, 0, 3, "studio", 6, 30000, "nordic"], ["studio_2", "Cápsula Neón", 9, 4, 1, "capsule", 9, 38000, "neon"],
+	["flat_1", "Departamento Este", 11, 3, 1, "flat", 7, 62000, "nordic"], ["flat_2", "Departamento Sur", 4, 7, 2, "flat", 10, 74000, "japandi"], ["loft_1", "Loft Industrial", 9, 5, 1, "loft", 5, 120000, "industrial"], ["loft_2", "Loft Prisma", 10, 3, 1, "loft", 12, 145000, "neon"],
+	["modern_1", "Departamento Vista Centro", 5, 3, 3, "modern", 24, 210000, "luxe"], ["modern_2", "Residencias Marea", 2, 8, 2, "modern", 14, 240000, "coastal"], ["pent_1", "Penthouse Cénit", 5, 5, 3, "penthouse", -1, 1000000, "luxe"], ["pent_2", "Penthouse Núcleo", 7, 4, 1, "penthouse", -1, 1850000, "neon"], ["pent_3", "Penthouse Horizonte", 8, 8, 2, "penthouse", -1, 1350000, "japandi"],
+	["sakura_1", "Torre Sakura · Estudio", 10, 5, 2, "studio", 6, 45000, "japandi"], ["faro_1", "Edificio Faro · 2 ambientes", 12, 4, 0, "flat", 4, 58000, "coastal"], ["merid_1", "Torre Meridiano · Semipiso", 8, 5, 1, "modern", 18, 255000, "industrial"], ["volt_1", "Residencias Voltaje · Loft", 9, 6, 2, "loft", 9, 165000, "neon"],
 ]
-const HOUSES := {   ## id: nombre, manzana, parcela 0-3, plantilla, precio
-	"house_1": ["Casa Los Tilos", 6, 1, 0, "house", 165000], "house_2": ["Casa del Pasaje", 12, 5, 1, "house", 178000], "house_3": ["Casa Moderna Norte", 8, 0, 2, "modern_house", 250000], "house_4": ["Casa Moderna Arce", 2, 3, 1, "modern_house", 285000],
-	"villa_1": ["Residencia Ámbar", 1, 3, 0, "modern_house", 620000], "mansion_1": ["Mansión del Lago", 0, 4, 3, "mansion", 3000000], "mansion_2": ["Mansión Obsidiana", 1, 5, 2, "mansion", 4200000], "mansion_3": ["Mansión Aurora", 0, 2, 1, "mansion", 3600000],
+## Mas unidades en los mismos edificios (se eligen en el ascensor): id, nombre, unidad vecina, distribucion, piso, precio, estilo
+const UNITS := [
+	["flat_4", "Departamento Alba", "room_start", "flat", 9, 66000, "boho"], ["loft_3", "Loft Alba", "room_start", "loft", 14, 128000, "nordic"], ["studio_3", "Monoambiente Olmo", "studio_1", "studio", 8, 33000, "boho"], ["family_3", "Departamento Olmo", "studio_1", "family", 10, 98000, "classic"],
+	["capsule_2", "Cápsula Sakura", "studio_2", "capsule", 12, 41000, "japandi"], ["duplex_1", "Dúplex Neón", "studio_2", "duplex", 20, 320000, "neon"], ["family_1", "Departamento Familiar Este", "flat_1", "family", 10, 105000, "nordic"], ["duplex_2", "Dúplex del Este", "flat_1", "duplex", 14, 285000, "japandi"],
+	["modern_3", "Departamento Sur Premium", "flat_2", "modern", 14, 228000, "classic"], ["loft_4", "Loft Galería", "loft_1", "loft", 14, 150000, "boho"], ["pent_4", "Penthouse Fundición", "loft_1", "penthouse", -1, 1250000, "industrial"], ["family_2", "Departamento Prisma", "loft_2", "family", 8, 118000, "industrial"], ["pent_5", "Ático Prisma", "loft_2", "penthouse", -1, 1180000, "boho"],
+	["modern_4", "Semipiso Vista Centro", "modern_1", "modern", 20, 205000, "japandi"], ["duplex_3", "Dúplex Vista Centro", "modern_1", "duplex", 26, 390000, "luxe"], ["pent_6", "Penthouse Vista Centro", "modern_1", "penthouse", -1, 1550000, "classic"], ["flat_5", "Departamento Marea", "modern_2", "flat", 8, 92000, "coastal"], ["pent_7", "Penthouse Marea", "modern_2", "penthouse", -1, 1290000, "coastal"],
+	["modern_5", "Residencia Cénit", "pent_1", "modern", 22, 262000, "luxe"], ["duplex_4", "Dúplex Cénit", "pent_1", "duplex", 30, 460000, "classic"], ["modern_6", "Suite Núcleo", "pent_2", "modern", 40, 340000, "neon"], ["duplex_5", "Dúplex Núcleo", "pent_2", "duplex", 55, 720000, "industrial"], ["family_4", "Departamento Costanera", "pent_3", "family", 8, 139000, "coastal"], ["duplex_6", "Dúplex Horizonte", "pent_3", "duplex", 12, 360000, "coastal"],
+	["sakura_2", "Torre Sakura · Familiar", "sakura_1", "family", 11, 132000, "japandi"], ["sakura_3", "Torre Sakura · Penthouse", "sakura_1", "penthouse", -1, 1420000, "japandi"], ["faro_2", "Edificio Faro · Familiar", "faro_1", "family", 6, 99000, "classic"], ["faro_3", "Edificio Faro · Dúplex", "faro_1", "duplex", -1, 268000, "nordic"],
+	["merid_2", "Torre Meridiano · Cápsula", "merid_1", "capsule", 7, 47000, "industrial"], ["merid_3", "Torre Meridiano · Penthouse", "merid_1", "penthouse", -1, 1720000, "luxe"], ["volt_2", "Residencias Voltaje · Cápsula", "volt_1", "capsule", 6, 39000, "neon"], ["volt_3", "Residencias Voltaje · Ático", "volt_1", "penthouse", -1, 1150000, "neon"],
+]
+const HOUSES := {   ## id: nombre, manzana, parcela 0-3, distribucion ("own" = terreno para construir), precio, estilo
+	"house_1": ["Casa Los Tilos", 6, 1, 0, "house", 165000, "classic"], "house_2": ["Casa del Pasaje", 12, 5, 1, "house", 178000, "nordic"], "house_3": ["Casa Moderna Norte", 8, 0, 2, "modern_house", 250000, "luxe"], "house_4": ["Casa Moderna Arce", 2, 3, 1, "modern_house", 285000, "japandi"],
+	"villa_1": ["Residencia Ámbar", 1, 3, 0, "villa", 620000, "luxe"], "mansion_1": ["Mansión del Lago", 0, 4, 3, "mansion", 3000000, "classic"], "mansion_2": ["Mansión Obsidiana", 1, 5, 2, "mansion", 4200000, "luxe"], "mansion_3": ["Mansión Aurora", 0, 2, 1, "mansion", 3600000, "coastal"],
+	"tiny_1": ["Casa Container Olmo", 6, 1, 1, "tiny", 59000, "industrial"], "town_1": ["Casa Dos Plantas Cedro", 6, 1, 3, "townhouse", 214000, "nordic"], "machiya_1": ["Casa Japonesa Hanami", 8, 0, 0, "machiya", 238000, "japandi"], "patio_1": ["Casa del Patio", 8, 0, 3, "patio_house", 196000, "boho"],
+	"town_2": ["Casa Dos Plantas Onda", 12, 5, 0, "townhouse", 226000, "classic"], "patio_2": ["Casa Jardín Interior", 12, 5, 2, "patio_house", 204000, "coastal"], "tiny_2": ["Casa Container Mar", 0, 7, 0, "tiny", 64000, "coastal"], "town_3": ["Casa Esquina Faro", 0, 7, 3, "townhouse", 232000, "industrial"],
+	"machiya_2": ["Casa Japonesa Tsuki", 2, 3, 2, "machiya", 268000, "japandi"], "villa_2": ["Villa Neón", 2, 3, 0, "villa", 690000, "neon"], "villa_3": ["Villa Lago Norte", 1, 4, 1, "villa", 740000, "coastal"], "mansion_4": ["Mansión Kintsugi", 1, 2, 2, "mansion", 3900000, "japandi"],
+	"lot_1": ["Terreno en Calle Olmo", 6, 1, 2, "own", 42000, "nordic"], "lot_2": ["Terreno en Calle Onda", 12, 5, 3, "own", 48000, "nordic"], "lot_3": ["Terreno en Barrio Oeste", 0, 7, 1, "own", 45000, "nordic"], "lot_4": ["Terreno en Altos del Lago", 1, 3, 2, "own", 96000, "luxe"], "lot_5": ["Terreno Mirador del Lago", 0, 3, 3, "own", 120000, "luxe"],
 }
-## Propiedades fuera de la ciudad (posicion libre): id: nombre, x, z, orientacion, plantilla, precio
+## Propiedades fuera de la ciudad (posicion libre): id: nombre, x, z, orientacion, distribucion, precio, estilo
 const RURAL := {
-	"beach_1": ["Casa de Playa Coral", -640.0, 452.0, PI, "beach_house", 390000], "beach_2": ["Casa de Playa Duna", -560.0, 452.0, PI, "beach_house", 420000],
-	"cabin_1": ["Cabaña del Bosque", -260.0, -920.0, 0.4, "cabin", 88000], "cabin_2": ["Cabaña Mirador", 210.0, -1180.0, -2.2, "cabin", 125000],
+	"beach_1": ["Casa de Playa Coral", -640.0, 452.0, PI, "beach_house", 390000, "coastal"], "beach_2": ["Casa de Playa Duna", -560.0, 452.0, PI, "beach_house", 420000, "boho"],
+	"cabin_1": ["Cabaña del Bosque", -260.0, -920.0, 0.4, "cabin", 88000, "cabin"], "cabin_2": ["Cabaña Mirador", 210.0, -1180.0, -2.2, "cabin", 125000, "cabin"],
 }
 
 static var _ready := false
@@ -327,27 +342,33 @@ static func _assign_venues() -> void:
 static func _assign_flats() -> void:
 	for f: Array in FLATS:
 		var b := Vector2i(f[2], f[3])
-		var lobby := _slot(b, f[4], "lobby", f[1], "lobby_" + f[0], 9.0, 8.0)
-		var bd: Dictionary = buildings[lobby.building]
-		var tier: Dictionary = bd.tiers[1]
-		var fl: int = f[6]
-		var y := 5.6 + 3.4 * (fl - 1)
-		if fl < 0:
-			tier = bd.tiers[bd.tiers.size() - 1]
-			y = bd.h - 3.4 * 2.0
-			fl = int((y - 5.6) / 3.4) + 1
-		else:
-			y = minf(y, bd.h - 3.4)
-			fl = int((y - 5.6) / 3.4 + 0.01) + 1
-			for t: Dictionary in bd.tiers:
-				if t.style != 6 and y >= t.c.y - t.s.y * 0.5 - 0.1 and y < t.c.y + t.s.y * 0.5 - 3.0:
-					tier = t
-		# La vivienda se apoya contra la fachada del lado elegido
-		var o := side_dir(f[4])
-		var deep: float = tier.s.z if f[4] % 2 == 0 else tier.s.x
-		var face: Vector3 = tier.c + o * deep * 0.5
-		face.y = y
-		properties[f[0]] = {"id": f[0], "name": f[1], "template": f[5], "price": f[7], "origin": face, "yaw": side_yaw(f[4]), "floor": fl, "building": bd.id, "lobby": lobby.id, "address": address(b, lobby.front), "entry": lobby.out, "district": DISTRICTS[bd.district], "kind": "flat", "span": tier.s.x if f[4] % 2 == 0 else tier.s.z}
+		_unit(f[0], f[1], b, _slot(b, f[4], "lobby", f[1].get_slice(" · ", 0), "lobby_" + f[0], 9.0, 8.0), f[4], f[5], f[6], f[7], f[8])
+	for u: Array in UNITS:
+		var host: Dictionary = properties[u[2]]
+		_unit(u[0], u[1], host.block_id, venues[host.lobby], host.side, u[3], u[4], u[5], u[6])
+
+
+static func _unit(id: String, name: String, b: Vector2i, lobby: Dictionary, side: int, template: String, fl: int, price: int, style: String) -> void:
+	var bd: Dictionary = buildings[lobby.building]
+	var tier: Dictionary = bd.tiers[1]
+	var tall := 3.4 * (2 if HomePlans.P[template].levels.size() > 1 else 1)
+	var y := 5.6 + 3.4 * (fl - 1)
+	if fl < 0:
+		tier = bd.tiers[bd.tiers.size() - 1]
+		y = bd.h - tall - 3.4
+	else:
+		y = minf(y, bd.h - tall)
+	fl = int((y - 5.6) / 3.4 + 0.01) + 1
+	y = 5.6 + 3.4 * (fl - 1)
+	for t: Dictionary in bd.tiers:
+		if t.style != 6 and y >= t.c.y - t.s.y * 0.5 - 0.1 and y < t.c.y + t.s.y * 0.5 - 3.0:
+			tier = t
+	# La vivienda se apoya contra la fachada del lado elegido
+	var deep: float = tier.s.z if side % 2 == 0 else tier.s.x
+	var face: Vector3 = tier.c + side_dir(side) * deep * 0.5
+	face.y = y
+	properties[id] = {"id": id, "name": name, "template": template, "style": style, "price": price, "origin": face, "yaw": side_yaw(side), "floor": fl, "building": bd.id, "lobby": lobby.id, "address": address(b, lobby.front), "entry": lobby.out, "district": DISTRICTS[bd.district], "kind": "flat", "span": tier.s.x if side % 2 == 0 else tier.s.z,
+		"block_id": b, "side": side}
 
 
 static func lot_center(b: Vector2i, q: int) -> Vector3:
@@ -362,7 +383,7 @@ static func _houses() -> void:
 		var yaw := 0.0 if h[3] < 2 else PI
 		var o := Vector3(0, 0, -1).rotated(Vector3.UP, yaw)
 		var front := c + o * 6.0
-		properties[id] = {"id": id, "name": h[0], "template": h[4], "price": h[5], "origin": front, "yaw": yaw, "floor": 0, "building": -1, "address": address(b, c + o * 18.0), "entry": c + o * 15.0, "district": DISTRICTS[MAP[b.y][b.x]], "kind": "house", "block": b, "lot": h[3], "lot_center": c, "span": 20.0}
+		properties[id] = {"id": id, "name": h[0], "template": h[4], "style": h[6], "price": h[5], "origin": front, "yaw": yaw, "floor": 0, "building": -1, "address": address(b, c + o * 18.0), "entry": c + o * 15.0, "district": DISTRICTS[MAP[b.y][b.x]], "kind": "house", "block": b, "lot": h[3], "lot_center": c, "span": 34.0}
 
 
 static func _rural() -> void:
@@ -371,7 +392,7 @@ static func _rural() -> void:
 		var p := Vector3(h[1], 0, h[2])
 		p.y = Terrain.height(p.x, p.z) + 0.25
 		if id.begins_with("beach"): p.y = 0.35
-		properties[id] = {"id": id, "name": h[0], "template": h[4], "price": h[5], "origin": p, "yaw": h[3], "floor": 0, "building": -1, "address": "Sierras del Norte" if p.z < 0 else "Playa Coral", "entry": p + Vector3(0, 0, -3).rotated(Vector3.UP, h[3]), "district": "Sierras del Norte" if p.z < 0 else "Playa Coral", "kind": "house", "span": 14.0}
+		properties[id] = {"id": id, "name": h[0], "template": h[4], "style": h[6], "price": h[5], "origin": p, "yaw": h[3], "floor": 0, "building": -1, "address": "Sierras del Norte" if p.z < 0 else "Playa Coral", "entry": p + Vector3(0, 0, -3).rotated(Vector3.UP, h[3]), "district": "Sierras del Norte" if p.z < 0 else "Playa Coral", "kind": "house", "span": 14.0}
 
 
 static func _landmarks() -> void:

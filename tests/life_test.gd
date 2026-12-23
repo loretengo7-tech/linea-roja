@@ -84,8 +84,10 @@ func _ready() -> void:
 	Life.bank.earn(40000.0, "prueba")
 	t("comprar casa", Life.estate.buy("studio_1") and Life.estate.owned("studio_1") and Life.s.home == "studio_1")
 	t("hipoteca", Life.estate.mine("studio_1"))
-	Life.estate.rec("studio_1").furniture.append({"id": "sofa_3", "x": 1.0, "z": 2.0, "y": 0.0, "rot": 0.0, "bought": true})
-	t("confort", Life.estate.comfort("studio_1") > 3.0)
+	var bare := Life.estate.comfort("studio_1")
+	Life.estate.records("studio_1")
+	t("viene amueblada", Life.estate.rec("studio_1").furniture.size() > 8)
+	t("confort", Life.estate.comfort("studio_1") > bare + 3.0)
 	t("mascota", Life.pets.adopt("dog_beagle", "Toto") and Life.s.pets.size() == 1)
 	Life.bag.add("player", "pet_food", 1)
 	Life.s.pets[0].hunger = 10.0

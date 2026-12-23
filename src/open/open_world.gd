@@ -194,15 +194,18 @@ func _start(at: Vector3) -> void:
 		var it := insides.current()
 		if Life.s.pos.size() == 3:
 			p = Vector3(Life.s.pos[0], Life.s.pos[1] + 0.05, Life.s.pos[2])
-		if Life.s.pos.size() != 3 or not it.contains(p, 0.5):
-			p = it.world(0.2, 0.05, 1.9)
-			yaw = it.global_rotation.y + PI
+		if Life.s.pos.size() != 3 or not it.stand_ok(p):
+			p = it.door_spot()
+			yaw = it.global_rotation.y
 		walker.place(p, yaw)
 	else:
 		if CityPlan.properties.has(ins) and CityPlan.properties[ins].kind == "house":
-			insides.furnish_home(ins)
+			insides.furnish_home(ins, true)
+			var h: Interior = insides.houses.get(ins)
 			if Life.s.pos.size() == 3:
 				at = Vector3(Life.s.pos[0], Life.s.pos[1], Life.s.pos[2])
+			if h and not h.stand_ok(at):      # la casa cambio de distribucion desde que se guardo
+				at = h.door_spot()
 		walker.place(at + Vector3.UP * 0.1, yaw)
 	cam.behind()
 	on_place("", insides.at)
@@ -300,8 +303,10 @@ func _process(dt: float) -> void:
 	if _env_t <= 0.0:
 		_env_t = 0.25
 		_environment(p)
-	var ins := insides.at != ""
+	var here := insides.current()
+	var ins := here != null and here.covered(focus())
 	sky.indoor = ins
+	sky.sun_inside = not ins or insides.houses.has(insides.at)
 	sky.indoor_light = lerpf(sky.indoor_light, 1.0 if ins else 0.0, 1.0 - exp(-dt * 5.0))
 	cam.indoor = ins
 	var c := get_viewport().get_camera_3d()
@@ -383,11 +388,26 @@ func on_place(was: String, now: String) -> void:
 	Life.s.inside = now if CityPlan.properties.has(now) else ""
 	if now != "" and insides.current() and CityPlan.properties.has(now):
 		insides._apply_smart(now)
+	_reached(now)
 	if ui:
 		ui.hud.place_changed(now)
 	Life.touch()
 	jobs.on_place(now)
 	pets.on_place(now)
+
+
+## Entrar al lugar elegido tambien es llegar (en una torre, el hall ya cuenta).
+func _reached(now: String) -> void:
+	if now == "" or target.is_empty() or target.kind != "user":
+		return
+	var door := Vector3.INF
+	if CityPlan.properties.has(now):
+		door = Life.estate.door(now)
+	elif CityPlan.venues.has(now):
+		door = CityPlan.venues[now].out
+	if door.is_finite() and Vector2(target.pos.x - door.x, target.pos.z - door.z).length() < 22.0:
+		clear_target()
+		_auto_target.call_deferred()
 
 
 func _on_hour(_h: int) -> void:
@@ -396,6 +416,9 @@ func _on_hour(_h: int) -> void:
 
 
 func set_target(n: String, pos: Vector3, kind := "user") -> void:
+	if kind == "user" and insides.at != "" and CityPlan.properties.has(insides.at) and Life.estate.door(insides.at).distance_to(pos) < 3.0:
+		Life.notify("Ya estás acá", n)
+		return
 	target = {"name": n, "pos": pos, "kind": kind}
 	_route_t = 0.0
 	route = PackedVector3Array()
@@ -594,9 +617,13 @@ func _find() -> void:
 				_add_prompt(o, {"text": "Hablar", "act": "talk", "data": {"npc": "", "node": k.h, "walk": k}, "pos": k.pos}, k.pos.distance_to(p) + 0.6, 4)
 			for id: String in CityPlan.properties:
 				var pr: Dictionary = CityPlan.properties[id]
-				if pr.kind == "house" and pr.entry.distance_to(p) < 4.5 and not Life.estate.mine(id):
+				if pr.kind != "house" or pr.entry.distance_squared_to(p) > 81.0:
+					continue
+				if Life.estate.has_key(id) and Life.estate.empty_lot(id):
+					_add_prompt(o, {"text": "Construir mi casa", "act": "build_home", "data": {"id": id}, "pos": pr.entry}, 2.0, 7)
+				elif pr.entry.distance_to(p) < 4.5 and not Life.estate.mine(id):
 					_add_prompt(o, {"text": "Ver ficha: " + pr.name, "act": "property", "data": {"id": id}, "pos": pr.entry}, 2.0, 4)
-				elif pr.kind == "house" and Life.estate.has_key(id) and int(Life.estate.spec(id)[3]) > 0 and pr.entry.distance_to(p) < 9.0:
+				elif Life.estate.has_key(id) and int(Life.estate.spec(id)[3]) > 0:
 					_add_prompt(o, {"text": "Garaje de la casa", "act": "home_garage", "data": {"id": id}, "pos": pr.entry}, 5.0, 5)
 	o.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.pri + a.d * 0.8 < b.pri + b.d * 0.8)
 	var seen := {}

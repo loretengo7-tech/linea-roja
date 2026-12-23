@@ -354,7 +354,7 @@ func _d() -> void:
 	await until("entra a su casa", func() -> bool: return w.insides.at == "flat_1")
 	await wait(0.6)
 	it = w.insides.current()
-	w.walker.place(it.world(0, 0.05, float(it.plan.d) - 2.0), 0.0)
+	w.walker.place(it.door_spot(), 0.0)
 	# Decorar
 	w.ui.decorate()
 	var m := w.ui.decor
@@ -366,9 +366,10 @@ func _d() -> void:
 		for k in 400:
 			if m._fits(): break
 			var f: Dictionary = m.sel.get_meta("rec")
-			var r: Array = it.plan.rooms[k % it.plan.rooms.size()]
-			f.x = r[0] + randf() * r[2]
-			f.z = r[1] + randf() * r[3]
+			var cs: Array = it.grid.rooms[k % it.grid.rooms.size()].cells
+			var c: Vector2i = cs[randi() % cs.size()]
+			f.x = it.grid.x0 + c.x + randf()
+			f.z = it.grid.z0 + c.y + randf()
 			m._place()
 		m._confirm()
 	m.finish()

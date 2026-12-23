@@ -2,9 +2,12 @@ class_name LifeEstate
 extends RefCounted
 ## Propiedades: compra, alquiler, llaves, muebles, casa inteligente, facturas y mercado inmobiliario.
 
-const KIND := {"room": "Habitación", "studio": "Monoambiente", "flat": "Departamento", "loft": "Loft", "modern": "Departamento moderno", "penthouse": "Penthouse", "house": "Casa", "modern_house": "Casa moderna", "mansion": "Mansión", "beach_house": "Casa de playa", "cabin": "Cabaña"}
-const SPEC := {   ## superficie, habitaciones, banos, plazas de garaje
-	"room": [16, 1, 1, 0], "studio": [38, 1, 1, 1], "flat": [64, 2, 1, 1], "loft": [92, 1, 1, 2], "modern": [110, 2, 2, 2], "penthouse": [260, 3, 2, 4], "house": [120, 3, 2, 2], "modern_house": [170, 3, 2, 2], "mansion": [620, 6, 4, 8], "beach_house": [140, 3, 2, 2], "cabin": [70, 2, 1, 2]}
+const KIND := {"room": "Habitación", "studio": "Monoambiente", "capsule": "Cápsula", "flat": "Departamento", "family": "Departamento familiar", "loft": "Loft", "modern": "Departamento moderno", "duplex": "Dúplex", "penthouse": "Penthouse", "tiny": "Casa container", "house": "Casa", "townhouse": "Casa de dos plantas", "patio_house": "Casa con patio", "modern_house": "Casa moderna", "villa": "Villa", "machiya": "Casa japonesa", "mansion": "Mansión", "beach_house": "Casa de playa", "cabin": "Cabaña", "own": "Terreno"}
+const BAYS := {"room": 0, "studio": 1, "capsule": 1, "flat": 1, "family": 2, "loft": 2, "modern": 2, "duplex": 3, "penthouse": 4, "tiny": 1, "house": 2, "townhouse": 2, "patio_house": 2, "modern_house": 3, "villa": 4, "machiya": 2, "mansion": 8, "beach_house": 2, "cabin": 2, "own": 2}
+const FURN_V := 2                 ## version de los planos: si cambia, la casa se vuelve a amueblar
+const RESTYLE := 0.012            ## redecorar con otro estilo cuesta esta parte del precio
+
+var _plans: Dictionary = {}       ## id -> [clave, plano]
 
 
 func info(id: String) -> Dictionary: return CityPlan.properties[id]
@@ -12,7 +15,103 @@ func info(id: String) -> Dictionary: return CityPlan.properties[id]
 func door(id: String) -> Vector3:
 	var i := info(id)
 	return CityPlan.venues[i.lobby].out if i.get("lobby") is String and CityPlan.venues.has(i.lobby) else i.entry
-func spec(id: String) -> Array: return SPEC[info(id).template]
+
+## Plano de la propiedad con el estilo (o el diseño propio) vigente. Un terreno sin construir devuelve {}.
+func plan(id: String) -> Dictionary:
+	var i := info(id)
+	var r := rec(id)
+	var own: Dictionary = r.get("design", {}) if i.template == "own" else {}
+	var st: String = r.get("style", "") if r.get("style", "") != "" else i.style
+	if i.template == "own" and own.is_empty():
+		return {}
+	var key := "%s|%s|%d" % [st, i.template, own.hash() if not own.is_empty() else 0]
+	if not _plans.has(id) or _plans[id][0] != key:
+		_plans[id] = [key, HomePlans.plan(i.template, st, hash(id + st) & 0xFFFFFF, own)]
+	return _plans[id][1]
+
+
+func empty_lot(id: String) -> bool: return info(id).template == "own" and rec(id).get("design", {}).is_empty()
+
+
+## Superficie, ambientes, baños y lugares de garaje.
+func spec(id: String) -> Array:
+	var p := plan(id)
+	if p.is_empty():
+		return [0, 0, 0, 0]
+	var g: HomeGrid = p.grid
+	return [g.area(), maxi(1, g.count(["living", "studio", "bed", "kid", "study", "game", "lounge", "gym", "music", "tatami", "dining"])), g.count(["bath"]), BAYS[info(id).template]]
+
+
+## Muebles de una vivienda. La primera vez (o si cambio el plano) queda amueblada por completo segun su estilo.
+func records(id: String) -> Array:
+	if not mine(id):
+		var p := plan(id)
+		if p.is_empty():
+			return []
+		if not p.has("furniture"):
+			p["furniture"] = HomeFurnish.make(p.grid, p.style, p.seed)
+		return p.furniture
+	var r := rec(id)
+	if int(r.get("v", 0)) < FURN_V:
+		var old: Array = r.get("furniture", [])
+		r["v"] = FURN_V
+		if r.get("guest", false):       # la copia buena es la de quien la compro
+			r.furniture = []
+			r["gone"] = {}
+			return r.furniture
+		_store(id, old)
+		r["started"] = false
+	if not r.started and not empty_lot(id):
+		var p := plan(id)
+		r.furniture = HomeFurnish.make(p.grid, p.style, p.seed)
+		r.started = true
+	return r.furniture
+
+
+## Retira muebles de la casa: los comprados pasan al deposito y se pueden volver a colocar gratis.
+func _store(id: String, list: Array) -> void:
+	for f: Dictionary in list:
+		Life.duo.removed(id, f)
+		if f.get("bought", false):
+			depot().append({"id": f.id, "tint": f.get("tint", "")})
+
+
+func depot() -> Array:
+	if not Life.s.has("depot"):
+		Life.s["depot"] = []
+	return Life.s.depot
+
+
+## Cambia el estilo completo: terminaciones y muebles. Lo comprado va al deposito.
+func restyle(id: String, style: String) -> void:
+	var r := rec(id)
+	_store(id, r.furniture)
+	r["style"] = style
+	r["colors"] = {}
+	r["ct"] = LifeDuo.now()
+	r.started = false
+	records(id)
+
+
+func restyle_price(id: String) -> float: return snappedf(maxf(400.0, float(info(id).price) * RESTYLE), 10.0)
+
+
+## Guarda el diseño propio y amuebla lo nuevo.
+func build(id: String, design: Dictionary) -> void:
+	var r := rec(id)
+	_store(id, r.get("furniture", []))
+	r["design"] = design
+	r["style"] = design.get("style", "nordic")
+	r["colors"] = {}
+	r["ct"] = LifeDuo.now()
+	r["v"] = FURN_V
+	r.started = false
+	if design.get("empty", false):
+		r.furniture = []
+		r.started = true
+	records(id)
+
+
 func rec(id: String) -> Dictionary: return Life.s.props.get(id, {})
 func mine(id: String) -> bool: return Life.s.props.has(id)
 func owned(id: String) -> bool: return mine(id) and rec(id).get("owner", false)
@@ -25,7 +124,7 @@ func has_key(id: String) -> bool: return mine(id) and not rec(id).get("let", fal
 func price(id: String) -> float:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([id, Life.day() / 5, Life.s.seed])
-	return snappedf(float(info(id).price) * Life.s.index.property * r.randf_range(0.95, 1.05) * (1.0 - Life.skill("business") * 0.005), 100.0)
+	return snappedf((float(info(id).price) + float(rec(id).get("built", 0.0))) * Life.s.index.property * r.randf_range(0.95, 1.05) * (1.0 - Life.skill("business") * 0.005), 100.0)
 
 
 func sale_price(id: String) -> float:
@@ -39,7 +138,7 @@ func rent_price(id: String) -> float: return snappedf(maxf(70.0, price(id) * 0.0
 
 
 func _new(id: String, owner: bool) -> void:
-	Life.s.props[id] = {"owner": owner, "furniture": [], "started": false, "state": 1.0, "let": false, "locked": true, "colors": {}, "smart": {"light": 1.0, "color": "", "clima": 22, "alarm": false}, "since": Life.day()}
+	Life.s.props[id] = {"owner": owner, "furniture": [], "started": false, "state": 1.0, "let": false, "locked": true, "colors": {}, "smart": {"light": 1.0, "color": "", "clima": 22, "alarm": false}, "since": Life.day(), "v": FURN_V}
 
 
 func grant_rental(id: String) -> void:
@@ -61,10 +160,11 @@ func buy(id: String, finance := false) -> bool:
 	_new(id, true)
 	rec(id).furniture = old
 	rec(id).started = st
-	Life.s.home = id
+	if not empty_lot(id):
+		Life.s.home = id
 	Life.gain("business", 40.0)
 	Life.add_rep(clampf(p / 60000.0, 1.0, 20.0))
-	Life.message("Inmobiliaria Horizonte", "¡Felicitaciones! Ya tenés las llaves de %s. Quedó como tu residencia principal." % info(id).name)
+	Life.message("Inmobiliaria Horizonte", "¡Felicitaciones! Ya tenés las llaves de %s. %s" % [info(id).name, "Quedó como tu residencia principal." if not empty_lot(id) else "Andá al terreno y tocá Construir para diseñar tu casa."])
 	Life.deed.emit("buy_home", {"id": id})
 	if info(id).template in ["penthouse", "mansion"]:
 		Life.deed.emit("luxury_home", {"id": id})
@@ -141,10 +241,10 @@ func let_out(id: String, on: bool) -> void:
 
 
 func comfort(id: String) -> float:
-	var c := 2.0
+	var c := 0.0
 	for e: Dictionary in rec(id).get("furniture", []):
 		c += float(Life.data.furniture.get(e.id, {}).get("comfort", 1)) * 0.35
-	return minf(c, 16.0)
+	return 2.0 + 14.0 * (1.0 - exp(-c / 30.0))
 
 
 func issue_bills() -> void:

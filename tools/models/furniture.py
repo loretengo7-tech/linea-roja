@@ -100,7 +100,7 @@ m = M('table_neon'); m.box(1.2, .012, .65, 0, .388, 0, '#101318', 'glass', .004)
 m = M('desk'); m.box(1.4, .035, .7, 0, .715, 0, OAK, 'wood', .008); m.box(.4, .56, .6, .46, .15, 0, W_, 'matte', .008)
 for i in range(3): m.box(.37, .165, .02, .46, .165 + i * .183, .305, WHT, 'matte', .004); m.box(.12, .012, .015, .46, .24 + i * .183, .322, D, 'metal', .003)
 legs(m, 1.4, .7, .72)
-m = M('desk_office'); m.box(1.7, .03, .8, 0, .72, 0, '#dcdcd8', 'matte', .006); m.box(1.7, .4, .02, 0, .3, .36, '#8a9099', 'matte', .003); m.box(1.7, .38, .03, 0, .75, .4, '#4a5a6a', 'fabric', .01)
+m = M('desk_office'); m.box(1.7, .03, .8, 0, .72, 0, '#dcdcd8', 'matte', .006); m.box(1.7, .4, .02, 0, .3, -.33, '#8a9099', 'matte', .003); m.box(1.7, .3, .025, 0, .75, -.39, '#4a5a6a', 'fabric', .01)
 for s in (-1, 1): m.box(.05, .72, .7, s * .8, 0, 0, STL, 'metal', .005)
 
 
@@ -359,4 +359,13 @@ m = M('elevator_panel'); m.box(.14, .3, .02, 0, 1.0, 0, STL, 'metal', .006); m.p
 m = M('door_int'); m.box(.92, 2.08, .045, .46, 0, 0, WHT, 'gloss', .004); [m.box(.7, .8, .006, .46, .15 + i * .95, s * .024, '#dcdad4', 'gloss', .003) for i in (0, 1) for s in (-1, 1)]; [m.tube([(.85, 1.0, s * .02), (.85, 1.0, s * .06), (.74, 1.0, s * .06)], .01, STL, 'chrome', 8) for s in (-1, 1)]
 m = M('door_out'); m.box(.98, 2.1, .055, .49, 0, 0, '#23262d', 'metal', .005); m.box(.02, 1.7, .06, .2, .2, 0, OR, 'emit', 0); [m.box(.03, .5, .04, .88, .8, s * .05, STL, 'chrome', .008) for s in (-1, 1)]
 m = M('stand_offer'); m.box(.5, 1.2, .03, 0, .3, 0, D, 'gloss', .01, r=(-8, 0, 0)); m.panel(.44, 1.1, 0, .9, .025, OR, 'emit', (-8, 0, 0)); m.box(.5, .03, .4, 0, 0, 0, D, 'metal', .005)
-export(OUT + 'furniture.glb')
+import json, furniture_more
+import os, subprocess, sys, tempfile
+GLB = os.path.join(os.environ.get('GLB_DIR', tempfile.gettempdir()), 'furniture.glb')      # intermedio: el juego lee furniture.bin
+export(GLB)
+subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../bake_furniture.py'), GLB, OUT + 'furniture.bin'], check=True)
+# Catalogo: suma los muebles nuevos sin tocar los que ya estaban
+P = OUT + '../../data/life/furniture.json'
+cat = json.load(open(P))
+for k, (c, n, p, q) in furniture_more.INFO.items(): cat[k] = {'price': p, 'cat': c, 'name': n, 'comfort': q}
+open(P, 'w').write('{\n' + ',\n'.join('  %s: %s' % (json.dumps(k), json.dumps(v, ensure_ascii=False)) for k, v in cat.items()) + '\n}\n')

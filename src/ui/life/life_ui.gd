@@ -16,6 +16,7 @@ var page := ""
 var args := {}
 var mode := "foot"
 var decor: DecorMode
+var builder: BuildMode
 var _mods: Array = []
 var _screen: Control
 var _dialog: Control
@@ -82,7 +83,7 @@ func _pause() -> void:
 		open("menu")
 
 
-func blocked() -> bool: return page != "" or _dialog != null or _game != null or decor != null or _photo
+func blocked() -> bool: return page != "" or _dialog != null or _game != null or decor != null or builder != null or _photo
 
 
 func set_mode(m: String) -> void:
@@ -92,8 +93,9 @@ func set_mode(m: String) -> void:
 
 func _apply() -> void:
 	var b := blocked()
-	foot.mode = "free" if decor or _photo else ("foot" if mode == "foot" else "craft")
-	foot.visible = (mode != "car" and not b) or decor != null or _photo
+	var see := builder != null and builder.showing()
+	foot.mode = "free" if decor or _photo or see else ("foot" if mode == "foot" else "craft")
+	foot.visible = (mode != "car" and not b) or decor != null or _photo or see
 	foot.pad = 196.0 if decor else 0.0
 	foot.layout()
 	car.visible = mode == "car" and not b
@@ -105,7 +107,7 @@ func _apply() -> void:
 		world.fleet.driving.steer = 0.0
 		world.fleet.driving.brake = 0.6
 	world.walker.locked = b
-	hud.visible = not _photo and decor == null
+	hud.visible = not _photo and decor == null and builder == null
 	hud.set_mode(mode, b)
 
 
@@ -454,6 +456,25 @@ func end_decor() -> void:
 		decor.queue_free()
 	decor = null
 	root.move_child(foot, 0)
+	_apply()
+
+
+## Editor de planos: dibuja la casa propia sobre un terreno.
+func build_home(id: String) -> void:
+	close()
+	builder = BuildMode.new()
+	builder.ui = self
+	builder.world = world
+	builder.pid = id
+	root.add_child(builder)
+	builder.begin()
+	_apply()
+
+
+func end_build() -> void:
+	if builder:
+		builder.queue_free()
+	builder = null
 	_apply()
 
 

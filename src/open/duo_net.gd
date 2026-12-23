@@ -22,7 +22,6 @@ var date := {}                    ## {name, pos, venue, t}
 var _t := 0.0
 var _live_t := 0.0
 var _seen := {}
-var _redo := {}
 var _near := 0.0
 
 
@@ -162,6 +161,7 @@ func _preview(home: String, e: Dictionary) -> void:
 	var it: Interior = world.insides.get_live(home)
 	if f.is_empty() or it == null or not it.is_live():
 		return
+	it.edit()
 	for n: Node3D in it.furniture:
 		if is_instance_valid(n) and n.get_meta("rec").get("u", "") == f.u:
 			n.transform = Interior.xf_of(f)
@@ -176,6 +176,7 @@ func _on_home(id: String, units: Array) -> void:
 		world.insides.set_colors(id, Life.estate.rec(id).colors)
 		return
 	var recs := {}
+	it.edit()
 	for f: Dictionary in Life.estate.rec(id).furniture:
 		recs[f.get("u", "")] = f
 	it.records = Life.estate.rec(id).furniture
@@ -196,7 +197,7 @@ func _on_home(id: String, units: Array) -> void:
 			node.set_meta("rec", recs[u])
 			node.transform = Interior.xf_of(recs[u])
 			Interior.tint_piece(node.get_node("M"), recs[u].tint)
-	_redo[id] = 2.0
+	it._uses()
 
 
 # ---------------------------------------------------------------- pedidos y gestos
@@ -408,13 +409,6 @@ func _process(dt: float) -> void:
 		asks[id][1] -= dt
 		if asks[id][1] <= 0.0:
 			asks.erase(id)
-	for id: String in _redo.keys():
-		_redo[id] -= dt
-		if _redo[id] <= 0.0 and world.ui.decor == null and not world.actions.busy:
-			_redo.erase(id)
-			var it: Interior = world.insides.get_live(id)
-			if it and it.is_live() and Life.s.props.has(id):
-				it.furnish(Life.estate.rec(id).furniture)
 	if holding:
 		_follow(dt)
 	if riding:
