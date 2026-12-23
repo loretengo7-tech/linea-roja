@@ -54,6 +54,9 @@ for INTENTO in 1 2 3; do
 	[ $LISTO = 1 ] && break
 	# 80000000 = el sistema cambio sus propios recursos (tema del primer arranque) y reinicio todas las aplicaciones abiertas
 	adb logcat -b events -d | grep "wm_relaunch.*linearoja" && { echo "Android reinicio las aplicaciones por su tema; se abre de nuevo"; sleep 20; continue; }
+	# El primer arranque compila los sombreadores con el procesador (unos 45 s en un solo cuadro) y Android a veces lo corta creyendo que se colgo la
+	# placa de video. La segunda vez ya estan guardados. Cualquier otro cierre cuenta como falla.
+	adb logcat -b events -d | grep "am_anr.*$ID.*stuck fence" && { echo "Android lo corto por lento en el intento $INTENTO; se abre de nuevo"; adb shell am force-stop $ID; sleep 10; continue; }
 	break
 done
 echo "menu listo: $LISTO, a los $T s, intento $INTENTO"
