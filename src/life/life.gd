@@ -21,6 +21,7 @@ const DAYS := ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", 
 const SEASONS := ["Verano", "Otoño", "Invierno", "Primavera"]
 const START_DAY := 60          ## 1 de marzo (meses de 30 dias)
 const START_YEAR := 2041
+const CAPITAL := 10000000.0     ## dinero inicial en el iPhone (ver give_capital)
 
 var s: Dictionary = {}
 var slot := -1
@@ -48,6 +49,7 @@ var _dirty := false
 
 var duo: LifeDuo
 var shared_weather := ""        ## clima de quien abrio la ciudad en red
+var rich := OS.get_name() == "iOS"   ## este telefono arranca con el capital completo
 
 
 func _ready() -> void:
@@ -91,6 +93,10 @@ func new_game(n: int, who: Dictionary, mode: String) -> void:
 	_hour = -1
 	_day = -1
 	garage.refresh_used()
+	garage.give_pack()
+	if rich:
+		give_capital(true)
+	message("Mi garaje", "Tus %d autos ya están guardados en tu garaje, en la plaza a una cuadra de la pensión. Entrá caminando, elegí uno y salí manejando." % LifeGarage.GIFT.size())
 	message("Alba (pensión)", "¡Bienvenid@ a Ciudad Neón! La pieza está paga por una semana. Después son $70 por semana." if not free else "Modo libre: todo desbloqueado. Usá el teléfono para crear vehículos, elegir propiedades, hora y clima.")
 	save_game()
 	loaded.emit()
@@ -105,8 +111,29 @@ func load_game(n: int) -> bool:
 	active = true
 	_hour = -1
 	_day = -1
+	if not s.get("pack", false):      # partidas de versiones anteriores
+		garage.give_pack()
+		message("Mi garaje", "Ahora tenés garaje propio en la plaza del Barrio Residencial, a una cuadra de la pensión, con %d autos listos para usar." % LifeGarage.GIFT.size())
+	if rich:
+		give_capital(false)
 	loaded.emit()
 	return true
+
+
+## Capital inicial, una sola vez por partida. La nueva arranca con el total justo; a la que ya existia se le suma.
+func give_capital(fresh: bool) -> void:
+	if s.get("capital", false):
+		return
+	s["capital"] = true
+	if s.mode == "libre":
+		return              # el modo libre ya trae esa cantidad
+	if fresh:
+		s.cash = 5000.0
+		s.bank = CAPITAL - s.cash
+	else:
+		s.bank += CAPITAL
+	bank.log_move(CAPITAL, "Capital inicial", "bank")
+	message("Banco Neón", "Se acreditó tu capital inicial de %s." % money(CAPITAL))
 
 
 ## Lee la ranura; si el archivo quedo a medias usa la copia anterior.

@@ -5,7 +5,7 @@ extends Control
 signal picked(name: String, pos: Vector3)
 
 const POI := {"bank": ["$", "5fb6ff"], "supermarket": ["S", "7ee08a"], "convenience": ["K", "7ee08a"], "restaurant": ["R", "ffb05c"], "fastfood": ["R", "ffb05c"], "cafe": ["C", "ffb05c"], "hospital": ["H", "ff6a6a"], "pharmacy": ["F", "ff6a6a"],
-	"gas": ["G", "ffd23a"], "workshop": ["T", "c9b6ff"], "dealer_new": ["A", "c9b6ff"], "dealer_lux": ["A", "c9b6ff"], "used_cars": ["U", "c9b6ff"], "jobcenter": ["E", "ffffff"], "realty": ["I", "ff9ad5"], "petshop": ["M", "8ff0d8"], "vet": ["V", "8ff0d8"],
+	"garaje": ["Mi", "ff6a3c"], "gas": ["G", "ffd23a"], "workshop": ["T", "c9b6ff"], "dealer_new": ["A", "c9b6ff"], "dealer_lux": ["A", "c9b6ff"], "used_cars": ["U", "c9b6ff"], "jobcenter": ["E", "ffffff"], "realty": ["I", "ff9ad5"], "petshop": ["M", "8ff0d8"], "vet": ["V", "8ff0d8"],
 	"clothes": ["Ro", "ff9ad5"], "furniture": ["Mu", "ff9ad5"], "gym": ["Gy", "8ff0d8"], "airport": ["Ae", "ffffff"], "marina": ["Ma", "5fb6ff"], "hotel": ["Ho", "ffb05c"], "club": ["Cl", "d77bff"], "bar": ["B", "d77bff"], "depot": ["D", "ffffff"], "busdepot": ["D", "ffffff"]}
 
 var world: OpenWorld
@@ -21,7 +21,8 @@ var _moved := 0.0
 var _zoom0 := 0.0
 
 
-class Base extends Control:
+## Node2D y no Control: un Control se descarta por su rectangulo propio y al girar el mapa mas de 90 grados desaparecia.
+class Base extends Node2D:
 	func _draw() -> void:
 		draw_rect(Rect2(-3000, 412, 6000, 3000), Color("0d2836"))
 		draw_rect(Rect2(-CityPlan.NX * 50.0, CityPlan.Z0 - 0.0, CityPlan.NX * 100.0, CityPlan.COAST_Z - CityPlan.Z0 + 14), Color("20242b"))
@@ -50,7 +51,6 @@ func _ready() -> void:
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE if mini else Control.MOUSE_FILTER_STOP
 	_base = Base.new()
-	_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_base)
 	_over = Over.new()
 	_over.m = self

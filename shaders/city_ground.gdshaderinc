@@ -7,7 +7,7 @@ uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool walk = false;
 varying vec3 wpos;
 varying flat float kind;
-void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; kind = floor(COLOR.r * 4.0 + 0.5); }
+void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; kind = floor(COLOR.r * 16.0 + 0.5); }
 float band(float x, float at, float hw) { float w = fwidth(x) + 0.003; return smoothstep(hw + w, hw - w, abs(x - at)); }
 void city_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float puddle) {
 	vec2 p = wpos.xz;
@@ -51,6 +51,18 @@ void city_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 		alb *= mix(1.0, 0.78, smoothstep(0.62, 0.64, texture(noise_tex, floor(p / vec2(4.1, 6.0)) * 0.137).g));
 		alb *= 0.72 + 0.28 * smoothstep(8.95, 7.6, abs(lat));     // canaleta sucia
 		dip = 0.30 * smoothstep(6.2, 8.8, abs(lat)) * city;
+	} else if (kind > 3.5 && kind < 6.5) {      // playones, accesos y su pintura
+		vec3 a = texture(albedo_tex, p * 0.31).rgb;
+		a = mix(a, texture(albedo_tex, p.yx * 0.083 + 0.37).rgb, 0.42);
+		alb = a * (0.60 + 0.6 * mac.r) * vec3(0.50, 0.51, 0.53);
+		alb *= 1.0 - 0.35 * smoothstep(0.62, 0.8, mid.g);        // manchas de aceite
+		rough = 0.86 - 0.12 * nh.b;
+		if (kind > 4.5) {
+			float worn = 0.55 + 0.45 * smoothstep(0.34, 0.55, mid.b + nh.b * 0.3);
+			alb = mix(alb, (kind < 5.5 ? vec3(0.72) : vec3(0.85, 0.52, 0.08)) * (0.7 + 0.35 * mac.g), worn);
+			rough = 0.5;
+		}
+		dip = 0.12;
 	} else {
 		float edge = min(abs(ad.x - 9.0), abs(ad.y - 9.0));
 		if (ad.x < 9.0 || ad.y < 9.0) { edge = 0.0; }
@@ -61,18 +73,19 @@ void city_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 		alb = mix(vec3(0.20, 0.205, 0.215), vec3(0.27, 0.265, 0.26), tone) * (0.62 + 0.6 * mac.r) * (0.8 + 0.3 * nh.b);
 		alb *= 1.0 - joint * 0.5;
 		rough = 0.8 - 0.1 * tone;
-		float kerb = smoothstep(0.34, 0.30, edge);
+		float kerb = smoothstep(0.34, 0.30, edge) * step(kind, 6.5);
 		alb = mix(alb, vec3(0.34) * (0.6 + 0.5 * mid.r), kerb);
 		float ring = step(edge, 4.6);
-		if (kind > 0.5 && kind < 1.5 && ring < 0.5) {
+		if ((kind > 0.5 && kind < 1.5 && ring < 0.5) || kind > 7.5) {
 			vec3 g = texture(grass_tex, p * 0.22).rgb;
 			alb = mix(vec3(dot(g, vec3(0.33))), g, 1.1) * (0.7 + 0.6 * mac.g) * vec3(0.20, 0.34, 0.26); rough = 0.95; n *= 1.6; joint = 0.0;
-		} else if (kind > 1.5 && kind < 2.5 && ring < 0.5) {   // playon de hormigon
+		} else if ((kind > 1.5 && kind < 2.5 && ring < 0.5) || (kind > 6.5 && kind < 7.5)) {   // playon de hormigon
 			vec2 s = fract(p / 6.0); alb = vec3(0.22) * (0.55 + 0.8 * mac.r) * (1.0 - 0.4 * step(min(s.x, s.y), 0.008)); rough = 0.75;
 			alb *= 1.0 - 0.45 * smoothstep(0.62, 0.8, mid.g);
-		} else if (kind > 2.5 && ring < 0.5) {                 // plaza oscura con guias luminosas
+		} else if (kind > 2.5 && kind < 3.5 && ring < 0.5) {                 // plaza oscura con guias luminosas
 			alb = vec3(0.055, 0.06, 0.07) * (0.7 + 0.6 * tone); rough = 0.35;
 		}
+		alb *= 0.82;
 		dip = 0.05;
 	}
 	float w = wetness;

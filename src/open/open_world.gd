@@ -205,6 +205,8 @@ func _start(at: Vector3) -> void:
 		walker.place(at + Vector3.UP * 0.1, yaw)
 	cam.behind()
 	on_place("", insides.at)
+	if insides.at == "":
+		Life.deed.emit("leave_home", {})      # partidas que quedaron con la primera mision trabada
 	_auto_target()
 
 
@@ -419,7 +421,7 @@ func _rescue(p: Vector3) -> void:
 # ------------------------------------------------------------- lugares
 
 func on_place(was: String, now: String) -> void:
-	if CityPlan.properties.has(was) and now == "":
+	if CityPlan.properties.has(was) and not CityPlan.properties.has(now):      # a la calle o al hall del edificio
 		insides.visiting = ""
 		Life.deed.emit("leave_home", {})
 	if insides.live.has(was) and CityPlan.venues.has(was) and not CityPlan.is_open(CityPlan.venues[was].type, Life.hour()):
@@ -494,11 +496,11 @@ func _fixtures() -> void:
 			add_fixture(p + o * 0.7 + Vector3.UP, "Usar el cajero", "atm")
 		if v.type == "gas":
 			for q in 4:
-				add_fixture(v.pumps + Vector3(-3.6 if q % 2 else 3.6, 1, -3.2 if q > 1 else 3.2), "Cargar combustible", "pump", {"venue": v.id}, 3.6)
+				add_fixture(v.pumps + Vector3(-Lots.PUMP_X if q % 2 else Lots.PUMP_X, 1, -3.2 if q > 1 else 3.2), "Cargar combustible", "pump", {"venue": v.id}, 4.4)
 			var c := CityPlan.center(CityPlan.block_at(v.center))
-			for k in [-1, 1]:
-				add_fixture(c + Vector3(-28.6, 1, -6 + k * 4), "Cargar batería", "charger", {"venue": v.id}, 4.2)
-			add_fixture(c + Vector3(27, 1, 2), "Lavar el auto", "wash", {}, 5.0)
+			for k in 3:
+				add_fixture(c + Vector3(-28.6, 1, -10 + k * 5), "Cargar batería", "charger", {"venue": v.id}, 4.2)
+			add_fixture(c + Lots.WASH + Vector3.UP, "Lavar el auto", "wash", {}, 5.0)
 	var mm := Models.multi(Models.furn("atm"), atm)
 	add_child(mm)
 	for st: Dictionary in Transit.STOPS:
@@ -583,6 +585,8 @@ func _find() -> void:
 		for t: Dictionary in _near_fixtures(p):
 			if t.act in ["pump", "charger", "wash", "race"]:
 				_add_prompt(o, t, 1.0, 1)
+		if fleet.uid != "job" and OwnGarage.at_door(p) and absf(fleet.driving.speed) < 4.0:
+			_add_prompt(o, {"text": "Guardar en el garaje", "act": "store_car", "data": {"uid": fleet.uid}}, 0.0, 0)
 		if fleet.can_leave():
 			_add_prompt(o, {"text": "Bajar", "act": "leave_car"}, 0.0, 5 if o.is_empty() else 9)
 	elif net.duo.riding:

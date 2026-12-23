@@ -15,7 +15,7 @@ const FALL_SAFE := 7.5
 
 var mode := Mode.FOOT
 var human: Human
-var move := Vector2.ZERO
+var move := Vector2.ZERO           ## x derecha, y adelante
 var sprint := false
 var crouched := false
 var want_jump := false

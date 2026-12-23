@@ -1,0 +1,370 @@
+extends Node
+## Lo que se vive en la calle: palanca tactil, motos con conductor, paradas, accesos de los playones y garaje propio.
+## godot --headless --path . --fixed-fps 60 res://tests/street_test.tscn -- tacto | calle | accesos | garaje | viejo
+var ok := 0
+var bad := 0
+var w: OpenWorld
+
+
+func t(n: String, c: bool) -> void:
+	if c: ok += 1
+	else: bad += 1
+	printerr("  ok    " if c else "FALLA ", n)
+
+
+func wait(s: float) -> void: await get_tree().create_timer(s).timeout
+
+
+func _ready() -> void:
+	var part: String = (OS.get_cmdline_user_args() + PackedStringArray(["tacto"]))[0]
+	SaveSystem.path = "user://test_street_%s.json" % part
+	Life.dir = "user://street_%s_" % part
+	Life.new_game(0, {"name": "Ana", "surname": "Paz", "look": Look.default_look()}, "vida")
+	Life.s.minutes = 12.0 * 60.0
+	Life.s.needs_on = false
+	if part == "viejo": _capital()
+	if part == "viejo":      # partida guardada antes de que existiera el garaje, con un auto propio
+		Life.s.erase("pack")
+		Life.s.cars = [Life.garage.make("halcon_82")]
+		Life.save_game()
+		Life.close()
+		t("carga la partida vieja", Life.load_game(0))
+	w = load("res://scenes/open_world.tscn").instantiate()
+	add_child(w)
+	if not w.is_ready_to_show:
+		await w.ready_to_show
+	await call("_" + part)
+	Life.running = false
+	Life.active = false
+	printerr("RESULTADO %s: %d bien, %d mal" % [part, ok, bad])
+	get_tree().quit(1 if bad else 0)
+
+
+# ------------------------------------------------------------- palanca
+
+func touch(p: Vector2, down: bool, i := 0) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = i
+	e.position = p
+	e.pressed = down
+	get_viewport().push_input(e, true)
+
+
+func drag(p: Vector2, rel: Vector2, i := 0) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = i
+	e.position = p
+	e.relative = rel
+	get_viewport().push_input(e, true)
+
+
+## Arrastra el dedo desde el centro de la palanca y devuelve cuanto se movio, visto desde la camara (x derecha, y adelante).
+func push(dir: Vector2) -> Vector2:
+	w.walker.place(Vector3(-200, 0.1, -340), 0.0)
+	w.cam.yaw = 0.7
+	await wait(0.4)
+	var f: FootControls = w.ui.foot
+	var o := f.get_global_transform_with_canvas() * f._origin
+	touch(o, true)
+	drag(o + dir * 80.0, dir * 80.0)
+	var p0 := w.walker.global_position
+	await wait(1.2)
+	var d := w.walker.global_position - p0
+	touch(o + dir * 80.0, false)
+	await wait(0.2)
+	var bs := Basis(Vector3.UP, w.cam.yaw)
+	return Vector2(d.dot(bs.x), d.dot(-bs.z))
+
+
+func _tacto() -> void:
+	w.teleport(Vector3(-200, 0.2, -340), 0.0)
+	w.traffic.enabled = false
+	w.traffic.list.clear()
+	await wait(0.6)
+	for e: Array in [["arriba, se aleja de la camara", Vector2(0, -1), Vector2(0, 1)], ["abajo, viene hacia la camara", Vector2(0, 1), Vector2(0, -1)], ["derecha", Vector2(1, 0), Vector2(1, 0)], ["izquierda", Vector2(-1, 0), Vector2(-1, 0)]]:
+		var m: Vector2 = await push(e[1])
+		t("dedo hacia %s (%.1f, %.1f)" % [e[0], m.x, m.y], m.dot(e[2]) > 1.0 and m.normalized().dot(e[2]) > 0.95)
+	w.cam.mode = 1 if w.cam.get("mode") != null else 0
+	var q: Vector2 = await push(Vector2(0, -1))
+	t("en otra camara, arriba tambien avanza (%.1f, %.1f)" % [q.x, q.y], q.normalized().dot(Vector2(0, 1)) > 0.95)
+	# Nadando en la costa
+	w.walker.place(Vector3(-200, -1.2, 470), 0.0)
+	w.cam.yaw = 0.0
+	await wait(1.0)
+	var o := w.ui.foot.get_global_transform_with_canvas() * w.ui.foot._origin
+	touch(o, true)
+	drag(o + Vector2(0, -80), Vector2(0, -80))
+	var z0 := w.walker.global_position.z
+	await wait(1.5)
+	t("nadando, arriba avanza (%.1f)" % (z0 - w.walker.global_position.z), z0 - w.walker.global_position.z > 0.6)
+	touch(o, false)
+	# Mision inicial: salir por el ascensor al hall cuenta como salir
+	w.teleport(Vector3(-200, 0.2, -340), 0.0)
+	await w.actions._ride("room_start", "")
+	await wait(0.4)
+	var before := Life.missions.done("m1")
+	await w.actions._ride("", "lobby")
+	await wait(0.4)
+	t("salir de la pension cumple la primera mision", not before and Life.missions.done("m1"))
+
+
+# ------------------------------------------------------------- calle
+
+func _calle() -> void:
+	# Motos con conductor
+	w.teleport(Vector3(-200, 0.2, -340), 0.0)
+	await wait(0.5)
+	w.traffic.list.clear()
+	for i in 40:
+		var c := w.traffic._make(Vector2i(5, 1), Vector2i(5, 2), i * 1.7)
+		if c.m == "raya_moto" or i < 3:
+			w.traffic.list.append(c)
+	var k := 0
+	while w.traffic.list.filter(func(c: Dictionary) -> bool: return c.m == "raya_moto").size() < 4 and k < 4000:
+		k += 1
+		var c := w.traffic._make(Vector2i(5, 1), Vector2i(5, 2), fmod(k * 7.0, 60.0))
+		if c.m == "raya_moto":
+			w.traffic.list.append(c)
+	await wait(0.5)
+	var motos := w.traffic.list.filter(func(c: Dictionary) -> bool: return c.m == "raya_moto")
+	var ride := 0
+	for m: Dictionary in motos:
+		for h: Human in w.traffic._riders:
+			if h.visible and h.current == "ride" and h.global_position.distance_to(m.xf.origin) < 0.9:
+				ride += 1
+				break
+	t("todas las motos llevan conductor (%d de %d)" % [ride, motos.size()], motos.size() >= 4 and ride == motos.size())
+	for i in 3000:
+		if w.traffic._make(Vector2i(5, 1), Vector2i(5, 2), 0.0).m == "raya_moto":
+			t("no salen mas motos que conductores", false)
+			break
+	w.traffic.list.clear()
+	await wait(0.2)
+	t("sin motos no quedan conductores sueltos", w.traffic._riders.all(func(h: Human) -> bool: return not h.visible))
+	# Paradas
+	for s: Dictionary in Transit.STOPS:
+		var p: Vector3 = s.pos
+		var ax := Vector2(roundf(p.x / 100.0) * 100.0, roundf(p.z / 100.0) * 100.0)
+		var d := Vector2(p.x - ax.x, p.z - ax.y)
+		var road := Vector3(-signf(d.x), 0, 0) if absf(d.x) < absf(d.y) else Vector3(0, 0, -signf(d.y))
+		var front := Basis(Vector3.UP, float(s.yaw)) * Vector3.BACK
+		var near := minf(absf(d.x), absf(d.y))
+		var hit := ""
+		var c := w.sectors.field.key(p)
+		for dz in range(-1, 2):
+			for dx in range(-1, 2):
+				for e: Array in w.sectors.solids.get(c + Vector2i(dx, dz), []):
+					var q: Vector3 = ((e[1] as Transform3D).origin - p).rotated(Vector3.UP, -float(s.yaw))
+					if absf(q.x) < 3.4 and q.z > -0.6 and q.z < 5.0 and not (absf(q.x) < 2.8 and absf(q.z) < 0.75):
+						hit = str(q)
+		for x: Array in w.sectors.parked:
+			var q: Vector3 = ((x[1] as Transform3D).origin - p).rotated(Vector3.UP, -float(s.yaw))
+			if absf(q.x) < 9.0 and q.z > 0.0 and q.z < 6.0:
+				hit = "auto " + str(q)
+		t("parada %s: mira a la calle, en la vereda y despejada %s" % [s.id, hit], front.dot(road) > 0.99 and near > 9.8 and near < 11.5 and hit == "")
+
+
+# ------------------------------------------------------------- accesos
+
+func _accesos() -> void:
+	var sp := w.get_world_3d().direct_space_state
+	var n := 0
+	var wrong := []
+	for b: Vector2i in CityPlan.blocks:
+		if Lots.drives(b).is_empty():
+			continue
+		w.sectors.build_now(CityPlan.center(b))
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		for d: Array in Lots.drives(b):
+			n += 1
+			var m := Lots.mouth(b, d)
+			var inw: Vector3 = m[1]
+			var last := INF
+			for i in 40:      # piso continuo desde la calle hasta el playon
+				var p: Vector3 = m[0] + inw * (-3.0 + i * 0.3)
+				var r := sp.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 2.0, p + Vector3.DOWN, 1))
+				if r.is_empty() or (last != INF and absf(r.position.y - last) > 0.05):
+					wrong.append([b, d, "escalon", i, r.get("position", Vector3.ZERO).y])
+					break
+				last = r.position.y
+			var q := PhysicsShapeQueryParameters3D.new()
+			var s := BoxShape3D.new()
+			s.size = Vector3(2.1 if d[2] > 3.0 else 1.9, 1.1, 14.0)
+			q.shape = s
+			q.collision_mask = 1
+			q.transform = Transform3D(Basis.looking_at(inw), m[0] + inw * 4.0 + Vector3.UP * 0.95)
+			for h: Dictionary in sp.intersect_shape(q, 4):
+				wrong.append([b, d, "obstaculo", h.collider.name])
+	printerr("    ", wrong.slice(0, 6))
+	t("%d accesos sin escalon ni obstaculos" % n, n > 50 and wrong.is_empty())
+	# Manejar de la calle al surtidor y salir por el lavadero
+	w.traffic.enabled = false
+	w.traffic.list.clear()
+	for id in 4:
+		var g := CityPlan.venue("gas_%d" % id)
+		var c := CityPlan.center(g.block)
+		var car: Vehicle = await _car_at(Vector3(c.x + 9.8, 0.4, c.z + 49.0), 0.0)
+		var hits := [0]
+		car.impact.connect(func(s: float, _a: Vector3, _n: Vector3) -> void: if s > 0.8: hits[0] += 1)
+		await _follow(car, [c + Vector3(12.5, 0, 36), c + Vector3(12.5, 0, 28), c + Vector3(4.6, 0, 19), c + Vector3(4.2, 0, 12.0)])
+		var at := w.prompts.map(func(q: Dictionary) -> String: return q.act)
+		t("%s: entra de la calle al surtidor (%d golpes, %s)" % [g.name, hits[0], str(at) + str(car.global_position - c)], hits[0] == 0 and "pump" in at)
+		w.fleet.place(car, Transform3D(Basis.IDENTITY, c + Vector3(Lots.WASH.x, 0.5, 25)))
+		await wait(0.5)
+		await _follow(car, [c + Lots.WASH + Vector3(0, 0, 4), c + Lots.WASH])
+		at = w.prompts.map(func(q: Dictionary) -> String: return q.act)
+		await _follow(car, [c + Lots.WASH + Vector3(0, 0, -8), c + Vector3(31.0, 0, -12.5), c + Vector3(46.0, 0, -12.5)])
+		var side: bool = Lots.has_street(g.block, 1)
+		t("%s: cruza el lavadero y sale a la calle (%d golpes, %s)" % [g.name, hits[0], at], hits[0] == 0 and "wash" in at and (car.global_position.x > c.x + 41.0 or not side))
+		w.leave_car(true)
+
+
+func _car_at(p: Vector3, yaw: float) -> Vehicle:
+	w.teleport(p + Vector3(3, 0, 0), 0.0)
+	w.traffic.list.clear()
+	w.traffic.enabled = false
+	var c := Life.garage.make("bmw_m4")
+	Life.s.cars.append(c)
+	c.pos = [p.x, p.y, p.z]
+	c.yaw = yaw
+	await wait(0.9)
+	var id := str(int(c.uid))
+	w.fleet.enter(id)
+	w.ui.input.enabled = false
+	await wait(0.3)
+	return w.fleet.driving
+
+
+## Conduce por puntos a paso de hombre.
+func _follow(car: Vehicle, pts: Array) -> void:
+	for p: Vector3 in pts:
+		for k in 600:
+			var l := car.global_transform.affine_inverse() * Vector3(p.x, car.global_position.y, p.z)
+			if Vector2(l.x, l.z).length() < 1.6 or l.z > 0.5 and Vector2(l.x, l.z).length() < 4.0:
+				break
+			car.steer = clampf(atan2(l.x, -l.z) * 2.2, -1.0, 1.0)
+			car.throttle = 0.45 if car.speed < 4.5 else 0.0
+			car.brake = 0.4 if car.speed > 6.0 else 0.0
+			await get_tree().physics_frame
+	car.throttle = 0.0
+	car.steer = 0.0
+	for k in 150:
+		car.brake = 0.8 if absf(car.speed) > 0.4 else 0.0
+		car.handbrake = true
+		await get_tree().physics_frame
+	car.handbrake = false
+	car.brake = 0.0
+	await wait(0.4)
+
+
+# ------------------------------------------------------------- garaje
+
+func _garaje() -> void:
+	var v := CityPlan.venue(OwnGarage.ID)
+	var g: Array = Life.s.cars.filter(func(c: Dictionary) -> bool: return c.garage == OwnGarage.ID)
+	var models: Array = g.map(func(c: Dictionary) -> String: return c.model)
+	t("empieza con los 16 autos guardados", g.size() == 16 and LifeGarage.GIFT.all(func(m: String) -> bool: return m in models))
+	var bays := {}
+	for c: Dictionary in g: bays[int(c.bay)] = true
+	t("cada uno en su lugar", bays.size() == 16)
+	Life.garage.issue_bills()
+	t("los regalados no pagan patente", Life.s.bills.filter(func(b: Dictionary) -> bool: return String(b.get("name", b.get("what", str(b)))).contains("Patente")).is_empty())
+	# Entra caminando
+	w.teleport(v.out + CityPlan.side_dir(v.side) * 6.0 + Vector3.UP * 0.3, 0.0)
+	await wait(1.0)
+	w.cam.yaw = -PI * 0.5
+	for k in 420:
+		w.walker.move = Vector2(0, 1)
+		w.cam.yaw = -PI * 0.5
+		await get_tree().physics_frame
+		if w.walker.global_position.x > v.front.x + 9.5:
+			break
+	w.walker.move = Vector2.ZERO
+	t("entra caminando por el porton", w.insides.at == OwnGarage.ID)
+	for k in 200:
+		if w.fleet.own and w.fleet.own.pending() == 0: break
+		await wait(0.1)
+	var it := w.insides.current()
+	t("se ven los 16", w.fleet.own._shown.size() == 16)
+	var clash := 0
+	var vs: Array = w.fleet.own._shown.values()
+	for i in vs.size():
+		var a: AABB = AABB(vs[i].vis.position - Vector3(vs[i].vis.config.size.x, 0, vs[i].vis.config.size.z) * 0.5, vs[i].vis.config.size)
+		if a.position.x < -17.0 or a.end.x > 17.0 or a.position.z < 0.1 or a.end.z > 19.9: clash += 1
+		for j in range(i + 1, vs.size()):
+			var b: AABB = AABB(vs[j].vis.position - Vector3(vs[j].vis.config.size.x, 0, vs[j].vis.config.size.z) * 0.5, vs[j].vis.config.size)
+			if a.intersects(b): clash += 1
+	t("ninguno encima de otro ni contra la pared", clash == 0)
+	# Sacar, manejar a la calle, volver y guardar
+	for m: String in ["bmw_m4", "veneno", "pampa_pickup"]:
+		var c: Dictionary = Life.s.cars.filter(func(x: Dictionary) -> bool: return x.model == m)[0]
+		var id := str(int(c.uid))
+		var th: Dictionary = w.fleet.own._shown[id].thing
+		w.walker.place(Vector3(th.pos.x, it.global_position.y + 0.05, th.pos.z), 0.0)
+		await wait(0.8)
+		var i := w.prompts.find_custom(func(q: Dictionary) -> bool: return q.act == "take_car" and q.data.uid == id)
+		t("%s: aparece el boton para salir" % m, i >= 0)
+		if i < 0: continue
+		w.use_prompt(i)
+		await wait(2.0)
+		t("%s: sube y queda en el playon" % m, w.fleet.uid == id and w.insides.at == "" and c.garage == "")
+		var car := w.fleet.driving
+		w.ui.input.enabled = false
+		w.traffic.enabled = false
+		w.traffic.list.clear()
+		var hits := [0]
+		car.impact.connect(func(s: float, _a: Vector3, _n: Vector3) -> void: if s > 0.8: hits[0] += 1)
+		await _follow(car, [v.front + Vector3(-15, 0, 0), v.front + Vector3(-25, 0, 0)])
+		t("%s: sale a la calle sin golpes (%d)" % [m, hits[0]], hits[0] == 0 and car.global_position.x < v.front.x - 17.0)
+		w.fleet.place(car, Transform3D(Basis(Vector3.UP, -PI * 0.5), v.front + Vector3(-22, 0.5, 0)))
+		await wait(0.6)
+		await _follow(car, [v.front + Vector3(-12, 0, 0), v.front + Vector3(-7, 0, 0)])
+		await wait(0.5)
+		i = w.prompts.find_custom(func(q: Dictionary) -> bool: return q.act == "store_car")
+		t("%s: aparece guardar" % m, i >= 0)
+		if i >= 0: w.use_prompt(i)
+		await wait(2.0)
+		t("%s: guardado y a pie adentro" % m, c.garage == OwnGarage.ID and w.fleet.driving == null and w.insides.at == OwnGarage.ID)
+		for k in 60:
+			if w.fleet.own._shown.has(id): break
+			await wait(0.1)
+	# Tablero de llaves y telefono
+	w.ui.open("home_garage", {"id": OwnGarage.ID})
+	await wait(0.3)
+	t("tablero con los 16", w.ui._screen.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Salir manejando").size() == 16)
+	w.ui.close()
+	w.ui.open("phone", {"app": "cars"})
+	await wait(0.3)
+	w.ui.close()
+	# Guardar y volver a cargar
+	Life.save_game()
+	Life.load_game(0)
+	t("al recargar siguen siendo 16", Life.s.cars.filter(func(c: Dictionary) -> bool: return c.garage == OwnGarage.ID).size() == 16)
+
+
+## En el iPhone la partida arranca con 10 millones; a una existente se le suman una sola vez.
+func _capital() -> void:
+	var m := Life.bank.total()
+	t("en otros telefonos no cambia", m < 1000.0)
+	Life.save_game()
+	Life.rich = true
+	Life.load_game(0)
+	t("partida existente: suma 10 millones", absf(Life.bank.total() - m - 10000000.0) < 0.01)
+	Life.save_game()
+	Life.load_game(0)
+	t("una sola vez", absf(Life.bank.total() - m - 10000000.0) < 0.01)
+	Life.new_game(1, {"name": "Ana", "look": Look.default_look()}, "vida")
+	t("partida nueva: exactamente 10 millones", absf(Life.bank.total() - 10000000.0) < 0.01)
+	Life.delete_game(1)
+	Life.rich = false
+	Life.new_game(0, {"name": "Ana", "surname": "Paz", "look": Look.default_look()}, "vida")
+	Life.s.minutes = 12.0 * 60.0
+
+
+func _viejo() -> void:
+	t("conserva su auto y suma los 16", Life.s.cars.size() == 17 and Life.s.cars[0].model == "halcon_82" and Life.s.cars[0].garage == "")
+	Life.save_game()
+	Life.load_game(0)
+	t("no se duplican al volver a cargar", Life.s.cars.size() == 17)
+	await wait(0.5)

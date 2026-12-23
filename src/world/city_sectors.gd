@@ -116,6 +116,8 @@ func _streets() -> void:
 				for k in 3:
 					var at := a + f * (16.667 + k * 33.333)
 					for s in [-1, 1]:
+						if Lots.blocked(at + r * s * 9.7, 0.2):
+							continue
 						# El brazo de la farola mira a la calzada
 						_put("lamp", at + r * s * 9.7 + Vector3(0, S, 0), atan2(-(r * s).x, -(r * s).z), 2, 1.0, false)
 						_solid(Vector3(0.25, 4, 0.25), at + r * s * 9.7)
@@ -125,6 +127,8 @@ func _streets() -> void:
 					var veg: String = "palm_a" if a.z > 280 else "broad_b"
 					for k in 3:
 						var u := 25.0 + k * 25.0 + rng.randf_range(-2, 2)
+						if Lots.blocked(a + f * (u + 0.9) + r * s * 10.6, 1.6):
+							continue
 						if rng.randf() < 0.62 and d != "Zona Industrial":
 							_tree(veg, a + f * u + r * s * 10.6 + Vector3(0, S, 0), rng.randf_range(0.42, 0.62) if veg == "broad_b" else 0.8, rng.randf() * TAU)
 							_put("planter", a + f * (u + 1.8) + r * s * 10.4 + Vector3(0, S, 0), atan2(f.x, f.z))
@@ -134,16 +138,18 @@ func _streets() -> void:
 							_solid(Vector3(1.7 if absf(r.z) > 0.5 else 0.6, 0.5, 0.6 if absf(r.z) > 0.5 else 1.7), p)
 							spots.append(["sit", p, atan2((r * s).x, (r * s).z)])
 							_put("bin", p + f * 1.5, 0)
-					if rng.randf() < 0.55:
+					if rng.randf() < 0.55 and not Lots.blocked(a + f * 20.5 + r * s * 9.9):
 						_put("hydrant", a + f * 20.5 + r * s * 9.9 + Vector3(0, S, 0))
 					if rng.randf() < 0.5:
-						_put("vent_steam", a + f * (30 + rng.randf() * 40) + r * s * 12.4 + Vector3(0, S, 0), 0, 1, 1.0, false)
+						var vp: Vector3 = a + f * (30 + rng.randf() * 40) + r * s * 12.4 + Vector3(0, S, 0)
+						if not Lots.blocked(vp, 1.0):
+							_put("vent_steam", vp, 0, 1, 1.0, false)
 				# Estacionamiento sobre el cordon
 				for s in [-1, 1]:
 					if rng.randf() < 0.55:
 						for k in 3:
 							var u := 22.0 + k * 21.0 + rng.randf_range(0, 6)
-							if rng.randf() < 0.55:
+							if rng.randf() < 0.55 and not Lots.blocked(a + f * u + r * s * 7.55, 3.2) and not Lots.blocked(a + f * u + r * s * 9.5, 3.2):
 								_car(a + f * u + r * s * 7.55, atan2(f.x, f.z) + (PI if s > 0 else 0.0), rng)
 			# Semaforos en las esquinas interiores
 			if i > 0 and j > 0 and i < CityPlan.NX and j < CityPlan.NZ and not (a.x > 290 and a.z < -190):
@@ -153,10 +159,38 @@ func _streets() -> void:
 					_put("traffic_pole", a + o, ang + PI, 1)
 					signals.append([a + o, q % 2])
 					_solid(Vector3(0.3, 4, 0.3), a + o)
-	# Paradas de colectivo
+	# Paradas de colectivo: refugio abierto hacia la calzada, banco contra el fondo y poste con el cartel de la linea
 	for st: Dictionary in Transit.STOPS:
-		_put("bus_stop", st.pos + Vector3(0, S, 0), st.yaw)
-		spots.append(["wait", st.pos, st.yaw])
+		var at: Vector3 = st.pos + Vector3(0, S, 0)
+		var bs := Basis(Vector3.UP, float(st.yaw))
+		_put("bus_stop", at, st.yaw)
+		_put("bench", at + bs * Vector3(-0.5, 0, -0.34), st.yaw)
+		field.add("poste_parada", _stop_pole(), Transform3D(bs, at + bs * Vector3(-2.75, 0, 0.45)), 1)
+		_solid(Vector3(4.1, 2.5, 0.1), at + bs * Vector3(0, 0, -0.7), st.yaw)
+		_solid(Vector3(0.14, 2.4, 1.3), at + bs * Vector3(2.05, 0, 0), st.yaw)
+		_solid(Vector3(1.7, 0.5, 0.5), at + bs * Vector3(-0.5, 0, -0.34), st.yaw)
+		_solid(Vector3(0.12, 2.8, 0.12), at + bs * Vector3(-2.75, 0, 0.45), st.yaw)
+		spots.append(["sit", at + bs * Vector3(-0.5, 0, -0.34), st.yaw])
+		spots.append(["wait", at + bs * Vector3(1.1, 0, 0.35), float(st.yaw) + PI])
+
+
+static var _pole: ArrayMesh
+static func _stop_pole() -> ArrayMesh:
+	if _pole == null:
+		var m := MeshBuffer.new()
+		var e := MeshBuffer.new()
+		m.box(Transform3D(Basis.IDENTITY, Vector3(0, 1.45, 0)), Vector3(0.07, 2.9, 0.07), Color(0.10, 0.10, 0.11), true)
+		m.box(Transform3D(Basis.IDENTITY, Vector3(0.36, 2.55, 0)), Vector3(0.66, 0.66, 0.05), Color(0.02, 0.10, 0.22), true)
+		m.box(Transform3D(Basis.IDENTITY, Vector3(0.27, 1.55, 0)), Vector3(0.46, 0.7, 0.03), Color(0.75, 0.76, 0.76), true)
+		for z in [-1.0, 1.0]:      # silueta de un colectivo
+			var bx := func(c: Vector3, s: Vector3, col: Color) -> void: e.box(Transform3D(Basis.IDENTITY, c), s, col, true)
+			bx.call(Vector3(0.36, 2.60, z * 0.028), Vector3(0.46, 0.30, 0.01), Color(0.85, 0.9, 0.95))
+			for k in 3:
+				bx.call(Vector3(0.22 + k * 0.14, 2.655, z * 0.034), Vector3(0.11, 0.11, 0.01), Color(0.02, 0.10, 0.22))
+			for k in 2:
+				bx.call(Vector3(0.25 + k * 0.22, 2.43, z * 0.03), Vector3(0.08, 0.08, 0.01), Color(0.85, 0.9, 0.95))
+		_pole = Models.mesh_from({WorldMaterials.get_role("metal"): m, WorldMaterials.get_role("emit"): e})
+	return _pole
 
 
 func _block(bl: Dictionary) -> void:
@@ -172,6 +206,8 @@ func _block(bl: Dictionary) -> void:
 					var o := CityPlan.side_dir(rng.randi() % 4)
 					var lat := Vector3(-o.z, 0, o.x)
 					var p := c + o * 39.8 + lat * rng.randf_range(-26, 26) + Vector3(0, S, 0)
+					if Lots.blocked(p, 2.4):
+						continue
 					_put(["stall_ramen", "stall_food", "kiosk"][k], p, atan2(o.x, o.z) + PI)
 					_solid(Vector3(2.4, 2.2, 2.4), p)
 					spots.append(["talk", p + o * 2.2, atan2(o.x, o.z)])
@@ -193,16 +229,25 @@ func _block(bl: Dictionary) -> void:
 				_put("playground", c + Vector3(20, S, 12))
 				_solid(Vector3(3, 2, 3), c + Vector3(20, S, 12))
 		"plaza":
+			var home: bool = b == Lots.GARAGE_BLOCK      # comparte la manzana con el garaje del jugador
+			var m := c + (Vector3(11, 0, 17) if home else Vector3.ZERO)
+			var rr := 12.0 if home else 16.0
+			var inside := func(p: Vector3) -> bool: return home and p.x < c.x + 0.5 and p.z < c.z + 3.0
 			for k in 10:
 				var p := c + Vector3(rng.randf_range(-34, 34), S, rng.randf_range(-34, 34))
-				_put("planter", p, rng.randf() * TAU, 1, 1.3)
+				var turn := rng.randf() * TAU
+				if not inside.call(p):
+					_put("planter", p, turn, 1, 1.3)
 			for k in 8:
 				var a := k * TAU / 8
-				_put("bench", c + Vector3(cos(a) * 16, S, sin(a) * 16), -a + PI * 0.5)
-				spots.append(["sit", c + Vector3(cos(a) * 16, S, sin(a) * 16), -a + PI * 0.5])
-				_tree("palm_a" if c.z > 100 else "broad_b", c + Vector3(cos(a + 0.4) * 24, S, sin(a + 0.4) * 24), 0.7)
+				_put("bench", m + Vector3(cos(a) * rr, S, sin(a) * rr), -a + PI * 0.5)
+				spots.append(["sit", m + Vector3(cos(a) * rr, S, sin(a) * rr), -a + PI * 0.5])
+				_tree("palm_a" if c.z > 100 else "broad_b", m + Vector3(cos(a + 0.4) * rr * 1.5, S, sin(a + 0.4) * rr * 1.5), 0.7)
 			for k in 4:
-				_put("lamp_park", c + Vector3(10, S, 0).rotated(Vector3.UP, k * PI * 0.5))
+				_put("lamp_park", m + Vector3(rr * 0.62, S, 0).rotated(Vector3.UP, k * PI * 0.5))
+			if home:
+				for k in 5:
+					_tree("bush_a", c + Vector3(2.0 + k * 8.0, S, -35), 0.6, k)
 		"villas", "houses":
 			for q in 4:
 				_yard(bl, q, rng)
@@ -216,7 +261,8 @@ func _block(bl: Dictionary) -> void:
 			if bl.kind == "port":
 				_put("crane", c + Vector3(24, S, 26), 0, 3)
 			for k in 20:
-				_put("fence_mesh", c + Vector3(-39.5 + k * 3.0, S, 40), 0)
+				if not Lots.blocked(c + Vector3(-39.5 + k * 3.0, S, 40), 1.5):
+					_put("fence_mesh", c + Vector3(-39.5 + k * 3.0, S, 40), 0)
 		"school":
 			_put("hoop", c + Vector3(24, S, 8), PI)
 			_put("goal", c + Vector3(8, S, 30), PI)
@@ -224,29 +270,117 @@ func _block(bl: Dictionary) -> void:
 			for k in 8:
 				_tree("broad_b", c + Vector3(-36 + k * 10, S, 38), 0.6)
 		"gas":
-			var n: Vector3 = c + Vector3(0, S, 9)
-			_put("gas_canopy", n, 0, 2)
-			_put("totem", c + Vector3(-34, S, 34), 0, 2)
-			for k in [-1, 1]:
-				_solid(Vector3(0.6, 4.6, 0.6), n + Vector3(k * 5.5, 0, 0))
-				for z in [-1, 1]:
-					field.add("gas_pump", Models.furn("gas_pump"), Transform3D(Basis(Vector3.UP, PI * 0.5), n + Vector3(k * 3.6, 0.0, z * 3.2)), 1)
-					_solid(Vector3(0.7, 1.8, 1.0), n + Vector3(k * 3.6, 0, z * 3.2))
-				field.add("ev_charger", Models.furn("ev_charger"), Transform3D(Basis(Vector3.UP, PI * 0.5), c + Vector3(-30, S, -6 + k * 4)), 1)
-			# Lavadero: dos porticos
-			for z in 3:
-				var g := c + Vector3(27, S, -4 + z * 6)
-				_put("rail_glass", g + Vector3(-2.6, 0, 0), PI * 0.5)
-				_put("rail_glass", g + Vector3(2.6, 0, 0), PI * 0.5)
+			_gas_station(c, rng)
 		"dealer_new", "dealer_lux", "used_cars", "workshop", "hospital", "marina":
 			for k in 7:
-				if bl.kind != "marina":
-					_tree("palm_a" if bl.kind != "hospital" else "broad_b", c + Vector3(-38 + k * 12.6, S, 39), 0.55)
+				var p := c + Vector3(-38 + k * 12.6, S, 39)
+				if bl.kind != "marina" and not Lots.blocked(p, 1.4):
+					_tree("palm_a" if bl.kind != "hospital" else "broad_b", p, 0.55)
 			if bl.kind == "hospital":
 				_put("helipad", c + Vector3(0, 41.3, -4), 0, 3)
 			if bl.kind == "used_cars":
 				for k in 10:
-					_put("lamp_park", c + Vector3(-36 + k * 8, S, 38), 0)
+					if not Lots.blocked(c + Vector3(-36 + k * 8, S, 38), 0.4):
+						_put("lamp_park", c + Vector3(-36 + k * 8, S, 38), 0)
+			# Autos en los boxes pintados del playon
+			var bays: Array = {"dealer_new": [-21.0, 14, 3.0, 13.9], "dealer_lux": [-21.0, 14, 3.0, 13.9], "hospital": [-18.5, 11, 3.0, 13.9], "used_cars": [-29.45, 19, 3.1, -9.1], "workshop": [-23.5, 3, 3.0, 27.9]}.get(bl.kind, [])
+			if not bays.is_empty():
+				for k: int in bays[1]:
+					var x: float = bays[0] + k * bays[2]
+					if rng.randf() < {"used_cars": 0.7, "workshop": 0.7}.get(bl.kind, 0.5) and not (bl.kind != "used_cars" and absf(x) < 4.6) and not (bl.kind == "used_cars" and absf(x + 24.0) < 3.4):
+						_car(c + Vector3(x, S, bays[3]), PI if rng.randf() < 0.5 else 0.0, rng)
+
+
+## Estacion de servicio: techo sobre dos islas de surtidores, carga electrica, tunel de lavado y jardin alrededor.
+func _gas_station(c: Vector3, rng: RandomNumberGenerator) -> void:
+	var n := c + Vector3(0, S, Lots.PUMP_Z)
+	field.add("gas_canopy", Models.street("gas_canopy"), Transform3D(Basis.from_scale(Vector3(Lots.PUMP_X / 6.0, 1, 1.15)), n), 2)
+	_put("totem", c + Vector3(-34, S, 34), 0, 2)
+	_solid(Vector3(1.7, 6, 0.4), c + Vector3(-34, S, 34))
+	for k in [-1, 1]:
+		var i := n + Vector3(k * Lots.PUMP_X, 0, 0)
+		field.add("isla", _island(), Transform3D(Basis.IDENTITY, i), 1)
+		_solid(Vector3(1.5, 0.16, 12.4), i)
+		_solid(Vector3(0.7, 4.6, 0.7), i)
+		for z in [-1, 1]:
+			field.add("gas_pump", Models.furn("gas_pump"), Transform3D(Basis(Vector3.UP, PI * 0.5), i + Vector3(0, 0.16, z * 3.2)), 1)
+			_solid(Vector3(0.7, 1.9, 1.0), i + Vector3(0, 0, z * 3.2))
+		_put("bin", i + Vector3(0, 0.16, -5.4))
+	for k in 3:
+		field.add("ev_charger", Models.furn("ev_charger"), Transform3D(Basis(Vector3.UP, PI * 0.5), c + Vector3(-30.2, S, -10 + k * 5)), 1)
+		_solid(Vector3(0.4, 1.8, 0.5), c + Vector3(-30.2, S, -10 + k * 5))
+	if rng.randf() < 0.7:
+		_car(c + Vector3(-26.6, S, -10), PI * 0.5, rng)
+	for k in 4:
+		if rng.randf() < 0.4:
+			_car(c + Vector3(-22.55 + k * 2.9, S, 22.5), 0.0, rng)
+	# Lavadero
+	field.add("lavadero", _wash_tunnel(), Transform3D(Basis.IDENTITY, c + Lots.WASH + Vector3(0, S, 0)), 2)
+	for s in [-1, 1]:
+		_solid(Vector3(0.3, 3.4, 13.0), c + Lots.WASH + Vector3(s * 2.75, S, 0))
+	# Jardin y cerco
+	for k in 9:
+		for e: Vector3 in [Vector3(-34 + k * 5.2, S, -34), Vector3(34.5, S, 2 + k * 3.6)]:
+			_tree("bush_a", c + e, rng.randf_range(0.4, 0.55), rng.randf() * TAU)
+	for e: Vector3 in [Vector3(-20, S, -26), Vector3(20, S, -27), Vector3(34, S, -26), Vector3(-34, S, 24), Vector3(0, S, 35)]:
+		_tree("broad_b", c + e, rng.randf_range(0.55, 0.75), rng.randf() * TAU)
+
+
+static var _isl: ArrayMesh
+static func _island() -> ArrayMesh:
+	if _isl == null:
+		var m := MeshBuffer.new()
+		m.box(Transform3D(Basis.IDENTITY, Vector3(0, 0.08, 0)), Vector3(1.5, 0.16, 12.4), Color(0.34, 0.34, 0.33))
+		for z in [-1.0, 1.0]:      # topes amarillos y bolardos
+			m.box(Transform3D(Basis.IDENTITY, Vector3(0, 0.085, z * 6.05)), Vector3(1.54, 0.17, 0.4), Color(0.80, 0.50, 0.04))
+			for x in [-0.5, 0.5]:
+				m.box(Transform3D(Basis.IDENTITY, Vector3(x, 0.62, z * 5.95)), Vector3(0.13, 0.95, 0.13), Color(0.80, 0.50, 0.04))
+				m.box(Transform3D(Basis.IDENTITY, Vector3(x, 0.80, z * 5.95)), Vector3(0.135, 0.16, 0.135), Color(0.02, 0.02, 0.02))
+		_isl = Models.mesh_from({WorldMaterials.get_role("matte"): m})
+	return _isl
+
+
+## Tunel de lavado: porticos, cepillos verticales, rodillo de techo, paredes de vidrio y cartel.
+static var _tun: ArrayMesh
+static func _wash_tunnel() -> ArrayMesh:
+	if _tun != null:
+		return _tun
+	var m := MeshBuffer.new()
+	var g := MeshBuffer.new()
+	var e := MeshBuffer.new()
+	var f := MeshBuffer.new()
+	var bx := func(b: MeshBuffer, p: Vector3, s: Vector3, col: Color) -> void: b.box(Transform3D(Basis.IDENTITY, p), s, col, true)
+	var dark := Color(0.035, 0.037, 0.042)
+	bx.call(m, Vector3(0, 3.62, 0), Vector3(6.4, 0.42, 13.6), dark)
+	for s in [-1.0, 1.0]:
+		bx.call(m, Vector3(s * 2.75, 0.45, 0), Vector3(0.3, 0.9, 13.0), Color(0.30, 0.31, 0.32))
+		bx.call(g, Vector3(s * 2.75, 2.15, 0), Vector3(0.05, 2.5, 13.0), Color.WHITE)
+		for k in 5:
+			bx.call(m, Vector3(s * 2.75, 1.75, -6.4 + k * 3.2), Vector3(0.26, 3.5, 0.26), dark)
+		bx.call(e, Vector3(s * 3.21, 3.62, 0), Vector3(0.03, 0.10, 13.4), Color(0.1, 0.75, 1.0))
+		bx.call(m, Vector3(s * 1.45, 0.05, 0), Vector3(0.12, 0.1, 12.6), Color(0.45, 0.46, 0.47))      # guias de rueda
+		for k in 2:      # cepillos verticales
+			var o := Vector3(s * 2.05, 1.65, -2.6 + k * 4.2)
+			for q in 14:
+				var a := q * TAU / 14.0
+				f.box(Transform3D(Basis(Vector3.UP, a), o), Vector3(1.05, 2.5, 0.09), Color(0.03, 0.22, 0.55) if q % 2 else Color(0.05, 0.42, 0.72))
+			bx.call(m, o, Vector3(0.16, 3.3, 0.16), Color(0.5, 0.5, 0.52))
+	for q in 14:      # rodillo de techo
+		f.box(Transform3D(Basis(Vector3.RIGHT, q * TAU / 14.0), Vector3(0, 2.95, 4.2)), Vector3(3.6, 0.95, 0.08), Color(0.55, 0.06, 0.10) if q % 2 else Color(0.75, 0.75, 0.76))
+	for z in [-5.2, 5.9]:      # arcos de agua y secado
+		bx.call(m, Vector3(0, 3.2, z), Vector3(5.2, 0.24, 0.3), Color(0.55, 0.56, 0.58))
+		for s in [-1.0, 1.0]:
+			bx.call(m, Vector3(s * 2.45, 1.7, z), Vector3(0.22, 3.0, 0.3), Color(0.55, 0.56, 0.58))
+		for k in 5:
+			bx.call(e, Vector3(-1.8 + k * 0.9, 3.05, z), Vector3(0.14, 0.05, 0.14), Color(0.5, 0.9, 1.0))
+	for z in [-1.0, 1.0]:      # cartel con gotas
+		bx.call(m, Vector3(0, 4.45, z * 6.6), Vector3(4.6, 1.25, 0.22), dark)
+		bx.call(e, Vector3(0, 4.02, z * 6.73), Vector3(4.2, 0.07, 0.03), Color(0.1, 0.75, 1.0))
+		bx.call(e, Vector3(0, 4.92, z * 6.73), Vector3(4.2, 0.07, 0.03), Color(0.1, 0.75, 1.0))
+		for k in 5:
+			e.box(Transform3D(Basis(Vector3.BACK, PI * 0.25), Vector3(-1.5 + k * 0.75, 4.44, z * 6.73)), Vector3(0.30, 0.30, 0.03), Color(0.25, 0.85, 1.0) if k % 2 == 0 else Color(0.9, 0.95, 1.0), true)
+	_tun = Models.mesh_from({WorldMaterials.get_role("metal"): m, WorldMaterials.get_role("glass"): g, WorldMaterials.get_role("emit"): e, WorldMaterials.get_role("fabric"): f})
+	return _tun
 
 
 ## Remates de azotea, equipos de aire y balcones reales en los pisos bajos.
@@ -317,7 +451,7 @@ func _yard(bl: Dictionary, q: int, rng: RandomNumberGenerator) -> void:
 			_solid(e[0], c + bs * (e[1] as Vector3) + Vector3(0, S, 0), yaw)
 	for k in 7:        # Frente: seto, buzon y arboles
 		var x := -17.0 + k * 5.5
-		if absf(x - 6.5) > 4.0 and absf(x) > 2.0:
+		if absf(x - 6.5) > 3.4 and absf(x) > 2.0:
 			_tree("bush_a", c + bs * Vector3(x, 0, -21.5) + Vector3(0, S, 0), 0.42, rng.randf() * TAU)
 	for k in 3:
 		_tree("broad_a" if rng.randf() < 0.5 else "broad_b", c + bs * Vector3(rng.randf_range(-17, 17), 0, 19.0) + Vector3(0, S, 0), rng.randf_range(0.6, 0.85), rng.randf() * TAU)

@@ -20,6 +20,7 @@ var lights := false
 var auto_lights := true
 var turn := 0
 var rider: Human
+var own: OwnGarage                   ## garaje del jugador, mientras esta armado
 var shows: Dictionary = {}           ## local -> [VehicleVisual]
 var km_acc := 0.0
 var _hours := 0.0
@@ -265,6 +266,7 @@ func enter(id: String) -> void:
 		driving.visual.add_child(rider)
 		rider.position = Vector3(0, driving.config.size.y * 0.30, 0.22)
 		rider.play("ride")
+		rider.wear_helmet(Color(0.6, 0.04, 0.03))
 	_apply(c, driving)
 	if not engine_on:
 		Life.notify("No arranca", "Sin combustible." if float(c.fuel) <= 0.0 else "Batería agotada.", "bad")
@@ -484,10 +486,56 @@ func bring(id: String, cost: float, why: String) -> bool:
 		return false
 	_free(id)
 	c.garage = ""
+	c.erase("bay")
 	c.pos = []
+	_refresh_own()
 	_park_new(c)
 	_scan = 0.0
 	return true
+
+
+## Saca un auto del garaje propio, lo deja en el playon y sube al jugador.
+func take_out(id: String) -> bool:
+	var c := Life.garage.car(id)
+	if c.is_empty() or driving or c.garage != OwnGarage.ID:
+		return false
+	var l := VehicleRegistry.config(c.model).size.z
+	for xf: Transform3D in OwnGarage.exits():
+		if _clear(xf.origin, l - 1.4):
+			c.garage = ""
+			c.erase("bay")
+			c.pos = [xf.origin.x, xf.origin.y, xf.origin.z]
+			c.yaw = xf.basis.get_euler().y
+			_refresh_own()
+			_spawn(c, xf)
+			enter(id)
+			Life.touch()
+			return true
+	Life.notify("Playón ocupado", "Mové alguno de los autos que dejaste en la puerta.", "warn")
+	return false
+
+
+## Guarda en el garaje propio un auto que esta en la puerta.
+func put_away(id: String) -> bool:
+	var c := Life.garage.car(id)
+	var b := Life.garage.free_bay()
+	if c.is_empty() or b < 0 or VehicleRegistry.config(c.model).size.z > 6.2:
+		Life.notify("No entra", "El garaje está lleno." if b < 0 else "Ese vehículo es demasiado largo para el garaje.", "bad")
+		return false
+	if uid == id:
+		world.leave_car(true)
+	_free(id)
+	c.garage = OwnGarage.ID
+	c["bay"] = b
+	c.pos = []
+	_refresh_own()
+	Life.touch()
+	return true
+
+
+func _refresh_own() -> void:
+	if is_instance_valid(own):
+		own.refresh()
 
 
 ## Grua hasta un lugar puntual (taller).
@@ -497,7 +545,9 @@ func place_near(id: String, p: Vector3) -> void:
 		return
 	_free(id)
 	c.garage = ""
+	c.erase("bay")
 	c.pos = []
+	_refresh_own()
 	var xf := street_spot(p, VehicleRegistry.config(c.model).size.z)
 	c.pos = [xf.origin.x, xf.origin.y, xf.origin.z]
 	c.yaw = xf.basis.get_euler().y
@@ -517,6 +567,10 @@ func refresh_visual(id: String) -> void:
 
 ## Autos en exposicion dentro y fuera de los concesionarios.
 func show_room(it: Interior) -> void:
+	if it.id == OwnGarage.ID:
+		own = OwnGarage.new()
+		own.setup(it, self)
+		return
 	if not CityPlan.venues.has(it.id) or shows.has(it.id):
 		return
 	var v: Dictionary = CityPlan.venues[it.id]

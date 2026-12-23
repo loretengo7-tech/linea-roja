@@ -50,6 +50,7 @@ func _ready() -> void:
 		return
 	var id: int = n.friends.keys()[0]
 	t("modelo del otro", n.friends[id].node.look.get("hero", "") == ("toji" if host else "scarlet"))
+	await _money(id)
 	var home := "pent_1" if host else ""
 	if host:
 		Life.estate.buy(home)
@@ -111,6 +112,24 @@ func _ready() -> void:
 		await until("llega la venta", func() -> bool: return rec.furniture.size() == count and rec.get("gone", {}).size() == 1)
 		var it := w.insides.get_live(home)
 		await until("la escena coincide", func() -> bool: return it.furniture.filter(func(x: Variant) -> bool: return is_instance_valid(x) and not x.is_queued_for_deletion()).size() == count)
+	# Transferencia de una persona conectada a otra
+	var a0 := Life.bank.total()
+	if host:
+		w.ui.open("phone", {"app": "friends", "pay": id})
+		var box: Array[Node] = w.ui._screen.find_children("*", "LineEdit", true, false).filter(func(x: LineEdit) -> bool: return x.placeholder_text == "Otro monto")
+		t("campo para el monto", box.size() == 1)
+		box[0].text = "2.500.000"
+		box[0].text_changed.emit(box[0].text)
+		var go := w.ui._screen.find_children("*", "Button", true, false).filter(func(x: Button) -> bool: return x.text == "Enviar $2.500.000" and not x.disabled)
+		t("boton con el monto", go.size() == 1)
+		go[0].pressed.emit()
+		w.ui.close()
+		t("sale de su cuenta", absf(a0 - Life.bank.total() - 2500000.0) < 0.01 and n._sent.size() == 1)
+		await until("el otro confirma", func() -> bool: return n._sent.is_empty(), 5.0)
+		t("no manda lo que no tiene ni montos raros", not n.send_money(id, 9.0e8) and not n.send_money(id, -5.0) and not n.send_money(id, NAN) and not n.send_money(999, 5.0) and absf(a0 - Life.bank.total() - 2500000.0) < 0.01)
+	else:
+		await until("le llega la transferencia", func() -> bool: return absf(Life.bank.total() - a0 - 2500000.0) < 0.01)
+		t("queda en el banco y avisa por mensaje", Life.s.log.any(func(e: Dictionary) -> bool: return e.why.begins_with("Transferencia de") and e.v == 2500000.0) and Life.s.msgs.any(func(e: Dictionary) -> bool: return "2.500.000" in str(e)))
 	# Cuenta conjunta
 	var m0 := Life.bank.total()
 	if host:
@@ -184,6 +203,36 @@ func _ready() -> void:
 
 
 ## Segunda tanda: autos prestados, viajar juntos, bailar y una salida.
+## Transferencias entre conectados, sin ser pareja: por la pantalla del telefono y por codigo.
+func _money(id: int) -> void:
+	var n := w.net
+	var m := Life.bank.total()
+	if role == "host":
+		t("no manda lo que no tiene", not n.send_money(id, m + 10.0) and absf(Life.bank.total() - m) < 0.01)
+		t("no manda montos raros", not n.send_money(id, -5.0) and not n.send_money(id, NAN) and not n.send_money(99, 5.0))
+		w.ui.open("phone", {"app": "friends", "pay": id})
+		await get_tree().create_timer(0.3).timeout
+		var e: LineEdit = w.ui._screen.find_children("*", "LineEdit", true, false).filter(func(x: LineEdit) -> bool: return x.placeholder_text == "Otro monto")[0]
+		e.text = "2.500.000"
+		e.text_changed.emit(e.text)
+		var b: Array = w.ui._screen.find_children("*", "Button", true, false).filter(func(x: Button) -> bool: return x.text == "Enviar $2.500.000")
+		t("boton con el monto escrito", b.size() == 1 and not b[0].disabled)
+		if b.size() == 1: b[0].pressed.emit()
+		await until("sale de la cuenta y el otro confirma", func() -> bool: return m - Life.bank.total() > 2300000.0 and n._sent.is_empty())
+		await until("vuelve una parte", func() -> bool: return absf(m - 2400000.0 - Life.bank.total()) < 0.01)
+		w.ui.close()
+		await get_tree().create_timer(0.5).timeout
+	else:
+		await until("llegan 2.500.000", func() -> bool: return absf(Life.bank.total() - m - 2500000.0) < 0.01)
+		t("queda guardado", absf(float(Life._read(1).bank) - Life.s.bank) < 0.01)
+		t("manda de vuelta", n.send_money(id, 100000.0))
+		await until("confirmado", func() -> bool: return n._sent.is_empty())
+		n._sent[77] = [id, 50.0, "x"]          # corte antes de la confirmacion
+		m = Life.bank.total()
+		n.refund(id)
+		t("se devuelve al cortarse", n._sent.is_empty() and absf(Life.bank.total() - m - 50.0) < 0.01)
+
+
 func _outings(id: int) -> void:
 	var host := role == "host"
 	var n := w.net
@@ -221,12 +270,12 @@ func _outings(id: int) -> void:
 	await get_tree().create_timer(2.0).timeout
 	# Prestamo
 	if not host:
-		await until("ve los autos compartidos", func() -> bool: return L.d().cars.size() == 1)
+		await until("ve los autos compartidos", func() -> bool: return L.d().cars.size() == LifeGarage.GIFT.size() + 1)
 		w.teleport(Vector3(-104, 0.3, -230), 0.0)
 		await get_tree().create_timer(1.0).timeout
 		q.borrow(0)
 		await until("auto prestado", func() -> bool: return w.fleet.cars.has("job") and w.fleet.borrowed_why == "duo", 5.0)
-		t("no queda como propio", Life.s.cars.is_empty())
+		t("no queda como propio", Life.s.cars.all(func(c: Dictionary) -> bool: return c.get("gift", false)))
 	# Salida
 	var v := CityPlan.venue("restaurant_0")
 	if host: q.plan_date("restaurant_0")

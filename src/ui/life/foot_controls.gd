@@ -103,7 +103,7 @@ func _process(_dt: float) -> void:
 	lift = float("up" in on or Input.is_physical_key_pressed(KEY_SPACE)) - float("down" in on or Input.is_physical_key_pressed(KEY_CTRL))
 	match mode:
 		"foot":
-			world.walker.move = stick
+			world.walker.move = Vector2(stick.x, -stick.y)      # en pantalla arriba es -y; para el personaje, adelante es +y
 			if k != Vector2.ZERO:
 				world.walker.sprint = Input.is_physical_key_pressed(KEY_SHIFT)
 		"craft": world.craft.input = Vector3(stick.x, lift, -stick.y)

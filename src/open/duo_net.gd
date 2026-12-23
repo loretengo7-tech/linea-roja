@@ -329,26 +329,18 @@ func gift_item(index: int) -> void:
 		return
 	var id: String = b[index].id
 	if Life.bag.remove("player", id, 1):
-		_got.rpc_id(partner(), id, 0.0)
+		_got.rpc_id(partner(), id)
 		Life.notify("Le regalaste " + Life.data.items[id].name, "", "good")
 		Life.duo.bond(4.0 if id == "flowers" else 1.0)
 		Life.save_game()
 
 
-func gift_money(a: float) -> void:
-	if online() and a > 0.0 and Life.bank.pay(a, "Para " + Life.duo.d().name):
-		_got.rpc_id(partner(), "", a)
-		Life.save_game()
-
-
 @rpc("any_peer", "reliable")
-func _got(id: String, a: float) -> void:
-	if _from() == 0 or not is_finite(a) or a < 0.0 or a > 1e8:
+func _got(id: String) -> void:
+	if _from() == 0:
 		return
 	var n: String = Life.duo.d().name
-	if a > 0.0:
-		Life.bank.earn(a, "De " + n)
-	elif Life.data.items.has(id):
+	if Life.data.items.has(id):
 		if not Life.bag.add("player", id, 1):
 			Life.bag.add("home", id, 1)
 		Life.notify("%s te regaló %s" % [n, Life.data.items[id].name], "", "good")

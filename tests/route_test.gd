@@ -50,6 +50,14 @@ func press_row(label: String, txt: String) -> bool:
 	return false
 
 
+## El auto comprado durante el recorrido (los del garaje vienen de regalo).
+func bought() -> Dictionary:
+	for c: Dictionary in Life.s.cars:
+		if not c.get("gift", false):
+			return c
+	return {}
+
+
 func at(p: Vector3) -> void:
 	w.teleport(p + Vector3.UP * 0.2, 0.0)
 	await wait(1.2)
@@ -234,13 +242,13 @@ func _b() -> void:
 		press("Comprar", w.ui._screen, true)
 	await wait(0.6)
 	if w.ui._dialog: press("Sí", w.ui._dialog, true)
-	if Life.s.cars.is_empty():
+	if bought().is_empty():
 		printerr("    botones: ", w.ui._screen.find_children("*", "Button", true, false).map(func(b: Node) -> String: return b.text))
-	t("compra un auto", Life.s.cars.size() == 1)
+	t("compra un auto", not bought().is_empty() and Life.s.cars.size() == LifeGarage.GIFT.size() + 1)
 	w.ui.close()
-	if Life.s.cars.is_empty():
+	if bought().is_empty():
 		return
-	var uid := str(int(Life.s.cars[0].uid))
+	var uid := str(int(bought().uid))
 	await until("el auto aparece", func() -> bool: return w.fleet.cars.has(uid) or _go_car())
 	if not w.fleet.cars.has(uid): await wait(1.0)
 	var car: Vehicle = w.fleet.cars[uid]
@@ -262,26 +270,26 @@ func _b() -> void:
 	car.throttle = 0.0
 	# Cargar combustible
 	var gas := CityPlan.venue("gas_0")
-	Life.s.cars[0].fuel = 6.0
-	w.fleet.place(car, Transform3D(Basis.IDENTITY, gas.pumps + Vector3(-1.4, 0.4, 3.2)))
+	bought().fuel = 6.0
+	w.fleet.place(car, Transform3D(Basis.IDENTITY, gas.pumps + Vector3(-Lots.PUMP_X + 2.2, 0.4, 3.2)))
 	await wait(2.0)
 	t("surtidor desde el auto", await use("Cargar") or await use("Usar"))
 	await until("baja del auto", func() -> bool: return w.fleet.driving == null, 4.0)
-	w.walker.place(gas.pumps + Vector3(-3.0, 0.2, 4.6), 0.0)
+	w.walker.place(gas.pumps + Vector3(-Lots.PUMP_X + 0.6, 0.2, 5.0), 0.0)
 	await wait(0.6)
 	t("toma la manguera", await use("Cargar") or await use("Usar"))
 	await wait(0.4)
 	var q := press_row("Llenar", "Cargar")
 	if not q: printerr("    botones: ", w.ui._screen.find_children("*", "Button", true, false).map(func(b: Node) -> String: return b.text) if w.ui._screen else [])
 	await wait(8.0)
-	t("tanque cargado", float(Life.s.cars[0].fuel) > 20.0)
+	t("tanque cargado", float(bought().fuel) > 20.0)
 	w.ui.close()
 
 
 func _c() -> void:
 	var c0 := 0.0
 	# Taller: el usado barato se pone a punto antes de correr
-	var mine: Dictionary = Life.s.cars[0]
+	var mine: Dictionary = bought()
 	for part: String in ["engine", "tyres", "brakes", "susp"]:
 		fund(Life.garage.repair_cost(mine, part) + 50.0)
 		if float(mine[part]) < 99.0:
@@ -292,12 +300,12 @@ func _c() -> void:
 	t("largada", await use("Carrera"))
 	await wait(0.3)
 	c0 = Life.bank.total()
-	t("se inscribe", press("Correr", w.ui._screen))
+	t("se inscribe", press_row(Life.garage.title(bought()), "Correr"))
 	while not (get_tree().current_scene and get_tree().current_scene.has_method("settle_life") and get_tree().current_scene.get("manager") != null and get_tree().current_scene.player):
 		await get_tree().process_frame
 	var race: Node3D = get_tree().current_scene
 	await wait(0.5)
-	t("corre con su auto", race.player.config.id == Life.s.cars[0].model)
+	t("corre con su auto", race.player.config.id == bought().model)
 	race._intro = 0.01
 	race.input.enabled = false
 	var ai := AIDriver.new()
@@ -306,7 +314,7 @@ func _c() -> void:
 	ai.rivals = race.cars
 	await until("termina la carrera", func() -> bool: return race.manager.player.finished, 420.0)
 	await wait(4.0)
-	var own: Dictionary = Life.s.cars[0]
+	var own: Dictionary = bought()
 	printerr("    auto ", own.model, " motor %.0f cubiertas %.0f frenos %.0f susp %.0f carroceria %.0f" % [own.engine, own.tyres, own.brakes, own.susp, own.body], " clima ", Game.race_config.weather, " daño %.2f" % race._damage)
 	for e: Entrant in race.manager.ranking(): printerr("      %s %s vueltas %d %s pot %.2f agarre %.2f" % [e.position, e.vehicle.config.id, e.lap, Game.format_time(e.total_time), e.vehicle.power_scale, e.vehicle.grip_scale])
 	printerr("    puesto ", race.manager.player.position, " premio ", race.life_result)
@@ -388,7 +396,7 @@ func _d() -> void:
 	# Guardar, salir y volver
 	w.ui.open("menu", {})
 	await wait(0.2)
-	var before := [Life.s.cash, Life.s.bank, Life.s.cars[0].model, Life.s.pets[0].name, Life.estate.rec("flat_1").furniture.size(), Life.s.job.id, Life.s.look.h_top, int(Life.s.stats.get("races", 0))]
+	var before := [Life.s.cash, Life.s.bank, bought().model, Life.s.pets[0].name, Life.estate.rec("flat_1").furniture.size(), Life.s.job.id, Life.s.look.h_top, int(Life.s.stats.get("races", 0))]
 	t("guardar y salir", press("Guardar y salir al menú"))
 	await wait(1.5)
 	before[0] = Life.s.get("cash", before[0])
@@ -397,7 +405,7 @@ func _d() -> void:
 	await wait(0.3)
 	t("abre la ultima partida", press("Continuar"))
 	await world_ready()
-	var after := [Life.s.cash, Life.s.bank, Life.s.cars[0].model, Life.s.pets[0].name, Life.estate.rec("flat_1").furniture.size(), Life.s.job.id, Life.s.look.h_top, int(Life.s.stats.get("races", 0))]
+	var after := [Life.s.cash, Life.s.bank, bought().model, Life.s.pets[0].name, Life.estate.rec("flat_1").furniture.size(), Life.s.job.id, Life.s.look.h_top, int(Life.s.stats.get("races", 0))]
 	t("todo sigue ahi", str(before) == str(after))
 	if str(before) != str(after): printerr("    ", before, "\n    ", after)
 
@@ -408,7 +416,7 @@ func _open_jobs() -> bool:
 
 
 func _go_car() -> bool:
-	w.teleport(w.fleet.position_of(Life.s.cars[0]) + Vector3(2, 0.2, 2), 0.0)
+	w.teleport(w.fleet.position_of(bought()) + Vector3(2, 0.2, 2), 0.0)
 	return false
 
 

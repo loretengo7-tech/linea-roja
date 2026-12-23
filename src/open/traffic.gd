@@ -76,6 +76,8 @@ func _pick_next(a: Vector2i, b: Vector2i) -> Vector2i:
 
 func _make(a: Vector2i, b: Vector2i, u: float) -> Dictionary:
 	var m: String = MIX[_rng.randi() % MIX.size()]
+	if m == "raya_moto" and list.filter(func(c: Dictionary) -> bool: return c.m == m).size() >= RIDERS:
+		m = "nimbo_hatch"      # nunca mas motos que conductores
 	var i := TrafficKit.info(m)
 	var paint: Color = TrafficKit.PAINTS[_rng.randi() % TrafficKit.PAINTS.size()]
 	if m == "taxi_neo":
@@ -251,12 +253,34 @@ func _drive(c: Dictionary, dt: float, obs: Array) -> void:
 	c.xf = _pose(c, c.u)
 
 
+## Quien maneja cada moto: una persona de verdad en pose de manejo, con casco.
+const RIDERS := 4
+var _riders: Array[Human] = []
+func _draw_riders(motos: Array) -> void:
+	for i in maxi(motos.size(), _riders.size()):
+		if i >= motos.size():
+			_riders[i].visible = false
+			_riders[i].process_mode = Node.PROCESS_MODE_DISABLED
+			continue
+		if i >= _riders.size():
+			var h := Human.create(Look.random_look(_rng), true)
+			add_child(h)
+			h.wear_helmet([Color(0.6, 0.04, 0.03), Color(0.02, 0.02, 0.025), Color(0.75, 0.75, 0.75), Color(0.03, 0.16, 0.5)][i % 4])
+			h.play("ride")
+			_riders.append(h)
+		_riders[i].visible = true
+		_riders[i].process_mode = Node.PROCESS_MODE_INHERIT
+		_riders[i].global_transform = (motos[i].xf as Transform3D) * Transform3D(Basis.IDENTITY, SEAT)
+
+
+const SEAT := Vector3(0, 0.36, 0.22)      ## igual que el jugador en su moto (Fleet.enter)
 func _draw_all() -> void:
 	var by := {}
 	for c: Dictionary in list:
 		if not by.has(c.m):
 			by[c.m] = []
 		by[c.m].append(c)
+	_draw_riders(by.get("raya_moto", []))
 	var lit := 1.0 if world.sky.dark() else 0.0
 	for m: String in by:
 		if not _mm.has(m):

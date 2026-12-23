@@ -48,10 +48,10 @@ const VENUES := [
 ]
 const HOURS := {"bank": [8, 17], "supermarket": [8, 22], "convenience": [0, 24], "clothes": [9, 21], "furniture": [9, 20], "electronics": [9, 21], "pharmacy": [8, 23], "hardware": [8, 19], "petshop": [9, 20], "vet": [8, 20], "fastfood": [0, 24], "restaurant": [11, 24],
 	"cafe": [6, 22], "bar": [18, 28], "club": [20, 30], "hotel": [0, 24], "gym": [6, 23], "realty": [9, 18], "jobcenter": [8, 18], "office": [7, 20], "barber": [9, 20], "arcade": [10, 26], "restoration": [9, 19], "clinic": [0, 24], "cityhall": [8, 17], "business": [0, 24], "security": [9, 19],
-	"hospital": [0, 24], "dealer_new": [9, 20], "dealer_lux": [9, 20], "used_cars": [9, 20], "workshop": [9, 19], "gas": [0, 24], "marina": [7, 21], "airport": [0, 24], "depot": [6, 22], "busdepot": [5, 24], "heliport": [7, 22], "racing": [0, 24], "lobby": [0, 24], "carwash": [0, 24], "parks": [7, 19], "taxi": [0, 24], "school": [8, 22]}
+	"hospital": [0, 24], "dealer_new": [9, 20], "dealer_lux": [9, 20], "used_cars": [9, 20], "workshop": [9, 19], "gas": [0, 24], "marina": [7, 21], "airport": [0, 24], "depot": [6, 22], "busdepot": [5, 24], "heliport": [7, 22], "racing": [0, 24], "lobby": [0, 24], "carwash": [0, 24], "parks": [7, 19], "taxi": [0, 24], "school": [8, 22], "garaje": [0, 24]}
 const VENUE_LABEL := {"bank": "Banco", "supermarket": "Supermercado", "convenience": "Kiosco 24 h", "clothes": "Ropa", "furniture": "Mueblería", "electronics": "Electrónica", "pharmacy": "Farmacia", "hardware": "Ferretería", "petshop": "Mascotas", "vet": "Veterinaria", "fastfood": "Comida rápida", "restaurant": "Restaurante",
 	"cafe": "Café", "bar": "Bar", "club": "Discoteca", "hotel": "Hotel", "gym": "Gimnasio", "realty": "Inmobiliaria", "jobcenter": "Oficina de empleo", "office": "Oficinas", "barber": "Peluquería", "arcade": "Arcade", "restoration": "Restauración", "clinic": "Clínica", "cityhall": "Municipalidad", "business": "Local comercial", "security": "Domótica",
-	"hospital": "Hospital", "dealer_new": "Concesionario", "dealer_lux": "Concesionario de lujo", "used_cars": "Autos usados", "workshop": "Taller", "gas": "Estación de servicio", "marina": "Marina", "airport": "Aeropuerto", "depot": "Centro logístico", "busdepot": "Terminal de colectivos", "heliport": "Helipuerto", "racing": "Club de carreras", "lobby": "Edificio", "carwash": "Lavadero", "parks": "Parques y Jardines", "taxi": "Parada de taxis", "school": "Instituto"}
+	"hospital": "Hospital", "dealer_new": "Concesionario", "dealer_lux": "Concesionario de lujo", "used_cars": "Autos usados", "workshop": "Taller", "gas": "Estación de servicio", "marina": "Marina", "airport": "Aeropuerto", "depot": "Centro logístico", "busdepot": "Terminal de colectivos", "heliport": "Helipuerto", "racing": "Club de carreras", "lobby": "Edificio", "carwash": "Lavadero", "parks": "Parques y Jardines", "taxi": "Parada de taxis", "school": "Instituto", "garaje": "Garaje propio"}
 ## Propiedades en edificios: id, nombre, manzana, lado, plantilla, piso, precio
 const FLATS := [
 	["room_start", "Habitación en Pensión Alba", 5, 0, 3, "room", 3, 18000], ["studio_1", "Monoambiente Barrio Norte", 7, 0, 3, "studio", 6, 30000], ["studio_2", "Cápsula Neón", 9, 4, 1, "studio", 9, 38000],
@@ -316,8 +316,11 @@ static func _assign_venues() -> void:
 		if SPECIAL[b] == "gas":
 			var c := center(b)
 			var front := c + Vector3(0, 0, -12.0)
-			venues["gas_%d" % n] = {"id": "gas_%d" % n, "type": "gas", "name": ["Energía Uno", "Energía Oeste", "Energía Este", "Energía Norte"][n], "block": b, "building": -1, "side": 2, "yaw": PI, "front": front, "w": 16.0, "d": 10.0, "h": 4.4, "center": front - Vector3(0, 0, 5), "out": front + Vector3(0, 0, 2.4), "pumps": c + Vector3(0, 0, 9), "wash": c + Vector3(27, 0, 4)}
+			venues["gas_%d" % n] = {"id": "gas_%d" % n, "type": "gas", "name": ["Energía Uno", "Energía Oeste", "Energía Este", "Energía Norte"][n], "block": b, "building": -1, "side": 2, "yaw": PI, "front": front, "w": 16.0, "d": 10.0, "h": 4.4, "center": front - Vector3(0, 0, 5), "out": front + Vector3(0, 0, 2.4), "pumps": c + Vector3(0, 0, Lots.PUMP_Z), "wash": c + Lots.WASH}
 			n += 1
+	# Garaje del jugador, a una cuadra de la pension
+	var gf := center(Lots.GARAGE_BLOCK) + Lots.GARAGE_AT
+	venues["garaje_0"] = {"id": "garaje_0", "type": "garaje", "name": "Mi garaje", "block": Lots.GARAGE_BLOCK, "building": -1, "side": 3, "yaw": side_yaw(3), "front": gf, "w": 34.0, "d": 20.0, "h": 5.0, "center": gf + Vector3(10.0, 0, 0), "out": gf + Vector3(-2.4, 0, 0)}
 	venues["airport_0"] = {"id": "airport_0", "type": "airport", "name": "Aeropuerto Internacional Neón", "block": Vector2i(10, 2), "building": -1, "side": 3, "yaw": PI / 2.0, "front": Vector3(336, 0, -260), "w": 60.0, "d": 24.0, "h": 9.0, "center": Vector3(348, 0, -260), "out": Vector3(333, 0, -260)}
 
 

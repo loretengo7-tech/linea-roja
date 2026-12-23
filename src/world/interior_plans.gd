@@ -203,6 +203,10 @@ static func shop(v: Dictionary) -> Dictionary:
 			f += _row("tool_cabinet", -x + 0.5, d - 5.0, 3, 1.3, 90) + [["tyre_rack", x - 0.5, d - 2.2, -90], ["tyre_rack", x - 0.5, d - 4.6, -90], ["shop_counter", x - 2.2, 2.6, 180]]
 			clerk.call(x - 2.2, 3.4, 180, "Construction_Male_02")
 			act.append(["shop", x - 2.2, 1.9, "Repuestos"])
+		"garaje":
+			floor_ = "concrete"; fcol = "a3a6aa"; wall = "9b9ea4"; led = "ff4a1c"
+			f = _row("tool_cabinet", x - 0.5, 8.2, 3, 1.3, -90) + [["tyre_rack", x - 0.5, 12.4, -90], ["sofa_leather", -x + 0.9, 9.2, 90], ["table_neon", -x + 2.3, 9.2, 90], ["fridge_small", -x + 0.5, 11.2, 90], ["neon_sign", -x + 0.12, 9.2, 90], ["speaker", -x + 0.6, 12.4, 90], ["plant_large", -x + 0.8, 7.2, 0]]
+			act = [["my_garage", 3.0, 8.6, "Tablero de llaves"], ["shop", x - 1.6, 9.5, "Repuestos y herramientas"]]
 		"dealer_new", "dealer_lux", "used_cars":
 			floor_ = "marble"; fcol = "77797c" if v.type != "dealer_lux" else "26262a"; wall = "a5a8ab" if v.type != "dealer_lux" else "2b2c31"; led = "ff4a1c" if v.type == "dealer_lux" else "bfe8ff"
 			f = [["reception", 0, d - 3.2, 180], ["sofa_leather", -x + 1.0, d - 2.4, 90], ["plant_large", x - 0.9, 0.9, 0], ["plant_large", -x + 0.9, 0.9, 0], ["desk_office", x - 2.6, d - 2.2, 180], ["computer", x - 2.6, d - 2.15, 180, 0.75], ["chair_modern", x - 2.6, d - 3.2, 0]]
@@ -260,7 +264,9 @@ static func shop(v: Dictionary) -> Dictionary:
 			li.append([-x + w * (i + 0.5) / (3 if many else 2), h - 0.7, d * (0.27 + j * 0.46), 1.3 if not many else 2.4, led if v.type in ["club", "bar", "arcade"] else "fff0dc", 14.0 if many else 8.0])
 	var door := w * 0.5
 	var walls := [[-x, 0, x, 0, [[door, 2.2 if w < 20 else 3.2, "slide"]]], [-x, 0, -x, d, []], [x, 0, x, d, []], [-x, d, x, d, []]]
-	if v.type in ["workshop"]:
+	if v.type == "garaje":
+		walls[0] = [-x, 0, x, 0, [[(x - 2.7) * 0.5 + 0.2, x - 3.1, "glass"], [x, 5.0, "garage"], [w - (x - 2.7) * 0.5 - 0.2, x - 3.1, "glass"]]]
+	elif v.type in ["workshop"]:
 		walls[0] = [-x, 0, x, 0, [[7.0, 4.6, "garage"], [16.5, 4.6, "garage"], [26.0, 4.6, "garage"], [33.0, 1.6, "gap"]]]
 	else:
 		walls[0][4] = [[(door - 1.2) * 0.5, door - 1.4, "glass"], [door, 2.2, "slide"], [w - (door - 1.2) * 0.5, door - 1.4, "glass"]] if w < 20 else [[(door - 1.8) * 0.5, door - 2.2, "glass"], [door, 3.2, "slide"], [w - (door - 1.8) * 0.5, door - 2.2, "glass"]]

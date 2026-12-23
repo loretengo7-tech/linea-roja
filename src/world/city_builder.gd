@@ -95,6 +95,7 @@ func _ground() -> void:
 			"park", "villas", "houses", "school": kind = 1.0
 			"towers": kind = 0.0
 			"plaza": kind = 3.0
+			"gas", "workshop", "dealer_new", "dealer_lux", "used_cars", "hospital": kind = 1.0      # el playon va aparte; alrededor, jardin
 			_: kind = 2.0
 		var c: Vector3 = bl.center
 		var s := Vector3(82, WALK_Y, 82)
@@ -103,7 +104,10 @@ func _ground() -> void:
 			s.z = 182
 		elif b == Vector2i(3, 5):
 			continue
-		_slab(w, c, s, kind)
+		if Lots.drives(b).is_empty():
+			_slab(w, c, s, kind)
+		else:
+			Lots.build(w, body, b, kind)
 	# Vereda perimetral y rambla
 	_slab(w, Vector3(-711.5, 0, -50), Vector3(5, WALK_Y, 882), 0)
 	_slab(w, Vector3(711.5, 0, 105), Vector3(5, WALK_Y, 572), 0)
@@ -112,11 +116,12 @@ func _ground() -> void:
 	_slab(w, Vector3(0, 0, 414.5), Vector3(1428, WALK_Y, 11), 3)
 	# Aeropuerto: losa unica
 	_slab(w, Vector3(513, 0, -362), Vector3(402, 0.05, 300), 2)
+	Lots.bus_bays(w)
 	_mesh(w, walk_mat, "Veredas")
 
 
 func _slab(b: MeshBuffer, c: Vector3, s: Vector3, kind: float) -> void:
-	b.box(Transform3D(Basis.IDENTITY, Vector3(c.x, s.y * 0.5, c.z)), s, Color(kind / 4.0, 0, 0))
+	b.box(Transform3D(Basis.IDENTITY, Vector3(c.x, s.y * 0.5, c.z)), s, Color(kind / 16.0, 0, 0))
 	Models.box_shape(body, Vector3(s.x, 1.0, s.z), Transform3D(Basis.IDENTITY, Vector3(c.x, s.y - 0.5, c.z)))
 
 

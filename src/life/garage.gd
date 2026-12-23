@@ -295,6 +295,8 @@ func issue_bills() -> void:
 	for c: Dictionary in Life.s.cars:
 		if c.insured:
 			Life.bank.bill("Seguro · " + title(c), insurance_cost(c))
+		if c.get("gift", false):
+			continue
 		Life.bank.bill("Patente · " + title(c), 3.0 + float(spec(c.model).price) * 0.00025)
 
 
@@ -307,8 +309,41 @@ func on_day(d: int) -> void:
 func custom(c: Dictionary) -> Dictionary: return c.custom
 
 
+## Autos que el jugador tiene desde el principio: los cinco modelos que trajo y los once de sus packs.
+const GIFT := ["bmw_m4", "lexus_lc500", "amg_gt3", "laferrari", "veneno", "rayo_gt", "centella_coupe", "duna_4x4", "nimbo_hatch", "aurora_sedan", "brisa_hatch", "aurora_wagon", "nido_van", "pampa_pickup", "kodiak_suv", "taxi_neo"]
+
+
+## Llena el garaje propio una sola vez por partida. Los regalados no pagan patente.
+func give_pack() -> void:
+	if Life.s.get("pack", false):
+		return
+	Life.s["pack"] = true
+	for m: String in GIFT:
+		var c := make(m)
+		c["gift"] = true
+		c.fuel = float(spec(m).tank)
+		c.garage = OwnGarage.ID
+		c["bay"] = free_bay()
+		Life.s.cars.append(c)
+	if Life.s.car == "":
+		Life.s.car = str(int(Life.s.cars[0].uid))
+
+
+func free_bay() -> int:
+	var used: Array = Life.s.cars.filter(func(c: Dictionary) -> bool: return c.garage == OwnGarage.ID).map(func(c: Dictionary) -> int: return int(c.get("bay", -1)))
+	for i in OwnGarage.BAYS:
+		if not used.has(i):
+			return i
+	return -1
+
+
+## Nombre del lugar donde esta guardado un auto.
+func where(c: Dictionary) -> String:
+	return "" if c.garage == "" else "Mi garaje" if c.garage == OwnGarage.ID else String(Life.estate.info(c.garage).name)
+
+
 func slots_free(prop: String) -> int:
-	var n := int(Life.estate.spec(prop)[3])
+	var n := OwnGarage.BAYS if prop == OwnGarage.ID else int(Life.estate.spec(prop)[3])
 	for c: Dictionary in Life.s.cars:
 		if c.garage == prop:
 			n -= 1

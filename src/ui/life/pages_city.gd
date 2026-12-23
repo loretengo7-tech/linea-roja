@@ -65,6 +65,8 @@ func bank(a: Dictionary) -> void:
 			for l: Dictionary in Life.s.loans:
 				ui.row(b, l.kind, "Cuota %d de %d · %s%s" % [int(l.paid) + 1, int(l.n), Life.money(l.quota), " · atrasada" if int(l.late) > 0 else ""], [["Pagar cuota", act(func() -> void: Life.bank.pay_quota(l))], ["Cancelar todo", act(func() -> void: Life.bank.pay_quota(l, true))]])
 		"send":
+			for id: int in world.net.friends:
+				ui.row(b, world.net.friends[id].name, "Conectado a tu ciudad", [["Mandar dinero", func() -> void: ui.open("phone", {"app": "friends", "pay": id}), true]])
 			for id: String in Life.data.npcs:
 				if Life.social.rec(id).met:
 					ui.row(b, Life.data.npcs[id].name, Life.social.stage(id), [["$20", act(func() -> void: Life.bank.transfer(id, 20.0))], ["$100", act(func() -> void: Life.bank.transfer(id, 100.0))]])

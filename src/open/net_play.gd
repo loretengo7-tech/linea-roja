@@ -8,6 +8,7 @@ signal changed
 const PORT := 24570
 const BEACON := 24571
 const MAX := 4
+const SEND_MAX := 1.0e9
 static var extra := PackedStringArray()      ## redes que agregan las pruebas
 static var HOLA := "LINEAROJA?".to_utf8_buffer()
 
@@ -23,6 +24,8 @@ var _t := 0.0
 var _ask := 0
 var _ask_t := 0.0
 var _search_t := 0.0
+var _sent := {}                   ## envio -> [par, monto, nombre], hasta que el otro confirma
+var _sent_n := 0
 
 
 func setup(w: OpenWorld) -> void:
@@ -43,7 +46,8 @@ func setup(w: OpenWorld) -> void:
 	multiplayer.connected_to_server.connect(func() -> void:
 		state = "guest"
 		Life.notify("Conectado", "Ya estás en la ciudad con tus amigos.", "good")
-		changed.emit())
+		changed.emit()
+		_check_version(multiplayer.multiplayer_peer))
 	multiplayer.connection_failed.connect(func() -> void:
 		stop()
 		Life.notify("No se pudo conectar", "Revisá que ambos usen el mismo Wi-Fi.", "bad"))
@@ -137,6 +141,14 @@ func stop() -> void:
 	changed.emit()
 
 
+## Si el otro no se presenta es porque su juego es de otra version y no se entienden.
+func _check_version(p: MultiplayerPeer) -> void:
+	await get_tree().create_timer(8.0).timeout
+	if state == "guest" and friends.is_empty() and multiplayer.multiplayer_peer == p:
+		stop()
+		Life.notify("Tienen versiones distintas del juego", "Instalen la misma versión en los dos teléfonos.", "bad")
+
+
 @rpc("any_peer", "reliable")
 func _bye() -> void:
 	var id := multiplayer.get_remote_sender_id()
@@ -152,6 +164,7 @@ func _exit_tree() -> void:
 
 func _gone(id: int) -> void:
 	duo.gone(id)
+	refund(id)
 	if friends.has(id):
 		Life.notify(friends[id].name + " salió de la ciudad", "")
 		for k in ["node", "car"]:
@@ -226,6 +239,52 @@ func emote(k: String) -> void:
 	world.walker.act(k, 2.6)
 	if state in ["host", "guest"]:
 		_emote.rpc(k)
+
+
+# ------------------------------------------------------------- dinero
+
+## Manda dinero a cualquiera que este conectado. Sale de la cuenta al enviar y vuelve si el otro no llega a recibirlo.
+func send_money(id: int, a: float) -> bool:
+	a = floorf(a * 100.0) / 100.0
+	if not friends.has(id) or not is_finite(a) or a <= 0.0 or a > SEND_MAX:
+		return false
+	var who: String = friends[id].name
+	if not Life.bank.pay(a, "Transferencia a " + who):
+		return false
+	_sent_n += 1
+	_sent[_sent_n] = [id, a, who]
+	_money.rpc_id(id, _sent_n, a)
+	return true
+
+
+## Se corto antes de que el otro confirmara: vuelve a la cuenta.
+func refund(id: int) -> void:
+	for k: int in _sent.keys():
+		if _sent[k][0] == id:
+			Life.bank.earn(_sent[k][1], "Transferencia devuelta")
+			Life.notify("La transferencia no llegó", "%s volvieron a tu cuenta." % Life.money(_sent[k][1]), "warn")
+			_sent.erase(k)
+
+
+@rpc("any_peer", "reliable")
+func _money(n: int, a: float) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if not friends.has(id) or not is_finite(a) or a <= 0.0 or a > SEND_MAX:
+		return
+	var who: String = friends[id].name
+	Life.bank.earn(a, "Transferencia de " + who)
+	Life.notify("%s te mandó %s" % [who, Life.money(a)], "Ya están en tu cuenta del banco.", "good")
+	Life.message(who, "Te transferí %s." % Life.money(a))
+	Life.save_game()
+	_money_ok.rpc_id(id, n)
+
+
+@rpc("any_peer", "reliable")
+func _money_ok(n: int) -> void:
+	if _sent.has(n) and _sent[n][0] == multiplayer.get_remote_sender_id():
+		Life.notify("Transferencia enviada", "%s recibió %s." % [_sent[n][2], Life.money(_sent[n][1])], "good")
+		_sent.erase(n)
+		Life.save_game()
 
 
 func _process(dt: float) -> void:

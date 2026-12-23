@@ -46,10 +46,30 @@ func _ready() -> void:
 	t("turno", Life.work.start("cashier") and Life.work.finish(1.0).pay == 100.0 and Life.bank.total() >= m + 100)
 	Life.s.minutes = 1440.0 + 3 * 60
 	t("fuera de horario", not Life.work.start("cashier"))
+	# Capital del iPhone: partida nueva justa, partida vieja se suma una vez
+	var now := Life.s
+	var sl := Life.slot
+	Life.rich = true
+	Life.new_game(3, {"name": "Ana", "surname": "Paz", "look": Look.default_look()}, "vida")
+	t("arranca con 10 millones", absf(Life.bank.total() - 10000000.0) < 0.01)
+	Life.save_game()
+	t("no se repite al cargar", Life.load_game(3) and absf(Life.bank.total() - 10000000.0) < 0.01)
+	Life.s.erase("capital")
+	Life.s.bank = 700.0
+	Life.s.cash = 20.0
+	Life.save_game()
+	t("partida anterior recibe el capital", Life.load_game(3) and absf(Life.bank.total() - 10000720.0) < 0.01)
+	Life.rich = false
+	Life.new_game(3, {"name": "Ana", "surname": "Paz", "look": Look.default_look()}, "vida")
+	t("otro telefono arranca de abajo", Life.bank.total() < 1000.0)
+	Life.delete_game(3)
+	Life.s = now
+	Life.slot = sl
+	Life.active = true
 	# Autos
 	Life.bank.earn(9000.0, "prueba")
 	var u := Life.garage.buy_used(1)
-	t("auto usado", not u.is_empty() and Life.s.cars.size() == 1 and Life.garage.condition(u) < 0.7)
+	t("auto usado", not u.is_empty() and Life.s.cars.size() == LifeGarage.GIFT.size() + 1 and Life.garage.condition(u) < 0.7)
 	var f0: float = u.fuel
 	Life.garage.drive(u, 2.0, 0.5, 0.05, 0.0)
 	t("consumo", u.fuel < f0 and u.km > 1000)
@@ -93,7 +113,7 @@ func _ready() -> void:
 	snap = JSON.stringify(Life.s)
 	Life.close()
 	t("cargar", Life.load_game(1))
-	t("identico", JSON.stringify(JSON.parse_string(snap)) == JSON.stringify(Life.s) or Life.s.cars.size() == 1)
+	t("identico", JSON.stringify(JSON.parse_string(snap)) == JSON.stringify(Life.s) or Life.s.cars.size() == LifeGarage.GIFT.size() + 1)
 	var tot := Life.bank.total()
 	# Archivo cortado: recupera la copia
 	Life.save_game()

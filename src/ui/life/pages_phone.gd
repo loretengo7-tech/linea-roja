@@ -161,9 +161,13 @@ func _cars(b: VBoxContainer, _a: Dictionary) -> void:
 	for c: Dictionary in Life.s.cars:
 		var id := str(int(c.uid))
 		var p := world.fleet.position_of(c)
-		ui.row(b, "%s  ·  %s" % [Life.garage.title(c), c.plate], "Estado %d %%  ·  tanque %d %%  ·  %d km  ·  suciedad %d %%  ·  %s" % [int(Life.garage.condition(c) * 100.0), int(float(c.fuel) / float(Life.garage.spec(c.model).tank) * 100.0), int(c.km), int(float(c.dirt) * 100.0), "asegurado" if c.insured else "sin seguro"],
+		ui.row(b, "%s  ·  %s" % [Life.garage.title(c), c.plate], "Estado %d %%  ·  tanque %d %%  ·  %d km  ·  suciedad %d %%  ·  %s" % [int(Life.garage.condition(c) * 100.0), int(float(c.fuel) / float(Life.garage.spec(c.model).tank) * 100.0), int(c.km), int(float(c.dirt) * 100.0), "en " + Life.garage.where(c).to_lower() if c.garage != "" else "en la calle"],
 			[["Ubicar", func() -> void:
-				if p.is_finite():
+				if c.garage == OwnGarage.ID:
+					go("Mi garaje", CityPlan.venues[OwnGarage.ID].out)
+				elif c.garage != "":
+					go(Life.garage.where(c), Life.estate.door(c.garage))
+				elif p.is_finite():
 					go(Life.garage.title(c), p), true], ["Traer · $35", act(func() -> void: world.fleet.bring(id, 35.0, "Traslado de vehículo"))], ["Destrabar" if c.locked else "Trabar", act(func() -> void:
 				c.locked = not c.locked
 				AudioManager.ui("lock", -4.0))], ["Quitar seguro" if c.insured else "Asegurar", act(func() -> void: Life.garage.insure(c, not c.insured))]])
@@ -311,12 +315,42 @@ func _friends(b: VBoxContainer, a: Dictionary) -> void:
 				ui.row(b, n.found[ip], ip, [["Entrar", func() -> void: n.join(ip), true]])
 			ui.field(b, a.get("ip", ""), "192.168.0.12", func(t: String) -> void: ui.args["ip"] = t, 15)
 			ui.buttons(b, [["Entrar con dirección", func() -> void: n.join(String(ui.args.get("ip", "")).strip_edges())]])
-	for f: Dictionary in n.friends.values():
-		ui.row(b, f.name, "manejando" if f.car else "a pie", [["Ir", func() -> void:
+	for id: int in n.friends:
+		var f: Dictionary = n.friends[id]
+		ui.row(b, f.name, "manejando" if f.car else "a pie", [["Mandar dinero", func() -> void: set_arg("pay", 0 if a.get("pay", 0) == id else id), a.get("pay", 0) == id], ["Ir", func() -> void:
 			if f.to != Vector3.INF:
 				go(f.name, f.to)]])
+		if a.get("pay", 0) == id:
+			pay_box(b, id)
 	if n.state in ["host", "guest"]:
 		ui.buttons(b, [["Saludar", func() -> void: _emote("wave")], ["Bailar", func() -> void: _emote("dance")], ["Aplaudir", func() -> void: _emote("clap")]])
+
+
+## Montos rapidos y uno a eleccion para alguien conectado.
+func pay_box(b: VBoxContainer, id: int) -> void:
+	ui.note(b, "Para %s. Tenés %s." % [world.net.friends[id].name, Life.money(Life.bank.total())], UITheme.TEXT)
+	ui.buttons(b, [1000.0, 10000.0, 100000.0, 1000000.0].map(func(v: float) -> Array: return [Life.money(v), act(func() -> void: world.net.send_money(id, v))]))
+	var send: Array[Button] = []
+	var e := ui.field(b, String(ui.args.get("sum", "")), "Otro monto", func(t: String) -> void:
+		ui.args["sum"] = t
+		send[0].text = "Enviar " + Life.money(amount(t))
+		send[0].disabled = amount(t) <= 0.0, 13)
+	e.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+	var v0 := amount(e.text)
+	var h := ui.buttons(b, [["Enviar " + Life.money(v0), act(func() -> void:
+		if world.net.send_money(id, amount(String(ui.args.get("sum", "")))):
+			ui.args["sum"] = ""), true]])
+	send.append(h.get_child(0))
+	send[0].disabled = v0 <= 0.0
+
+
+## "1.500.000" o "1500000" -> 1500000. Los centavos despues de la coma no cuentan.
+static func amount(t: String) -> float:
+	var o := ""
+	for c in t.get_slice(",", 0):
+		if c.is_valid_int():
+			o += c
+	return minf(float(o), NetPlay.SEND_MAX) if o != "" else 0.0
 
 
 func _emote(k: String) -> void:
@@ -411,7 +445,7 @@ func _duo(b: VBoxContainer, a: Dictionary) -> void:
 				var it: Dictionary = Life.data.items[box[i].id]
 				ui.row(b, it.name, "×%d" % int(box[i].n), [["Regalar", act(func() -> void: q.gift_item(i)), box[i].id == "flowers"]], ui.icons.rect("item", it.mesh, 52))
 			ui.title(b, "Mandar dinero")
-			ui.buttons(b, [["$50", act(func() -> void: q.gift_money(50.0))], ["$200", act(func() -> void: q.gift_money(200.0))], ["$1.000", act(func() -> void: q.gift_money(1000.0))]])
+			pay_box(b, q.partner())
 		"cars":
 			if not l.can("cars"):
 				ui.note(b, "%s todavía no te dio permiso para manejar sus vehículos." % d.name)

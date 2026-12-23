@@ -70,6 +70,9 @@ func run(act: String, d: Dictionary, pos := Vector3.ZERO) -> void:
 				Life.notify("Acercá tu auto al lavadero", "", "warn")
 			else:
 				ui.choose("Lavadero", "¿Qué lavado querés para %s?" % Life.garage.title(c), [["Básico · $10", _wash.bind(c, false)], ["Premium · $28", _wash.bind(c, true)]])
+		"my_garage": ui.open("home_garage", {"id": OwnGarage.ID})
+		"take_car": _take_car(d.uid)
+		"store_car": _store_car(d.uid)
 		"home_garage": ui.open("home_garage", {"id": d.id})
 		"lift_down": lift_down(d.b)
 		"stand": w.walker.stand()
@@ -311,13 +314,14 @@ func _ride(id: String, how: String) -> void:
 	busy = true
 	AudioManager.at(world, "lift", world.walker.global_position, -6.0)
 	await world.ui.fade(func() -> void:
+		var from: String = world.insides.at
 		if how == "lobby":
 			var v := world.insides.leave_flat()
 			world.sectors.build_now(v.out)
 			var it := world.insides.get_live(v.id)
 			world.walker.place(it.world(0.0, 0.05, float(v.d) - 1.9), it.global_rotation.y + PI * 0.0)
 			world.insides.at = v.id
-			world.on_place(id, v.id)
+			world.on_place(from, v.id)
 		elif how == "roof":
 			if world.insides.is_flat():
 				world.insides.leave_flat()
@@ -325,14 +329,14 @@ func _ride(id: String, how: String) -> void:
 			var top: Dictionary = bd.tiers[bd.tiers.size() - 1]
 			world.insides.at = ""
 			world.walker.place(Vector3(top.c.x, float(bd.h) + 0.3, top.c.z), 0.0)
-			world.on_place("x", "")
+			world.on_place(from, "")
 			world.add_fixture(Vector3(top.c.x, float(bd.h) + 1.0, top.c.z), "Bajar en ascensor", "lift_down", {"b": int(id)}, 4.0)
 			Life.deed.emit("viewpoint", {})
 		else:
 			world.insides.visiting = id if how == "visit" else ""
 			var p := world.insides.enter_flat(id)
 			world.walker.place(p, world.insides.current().global_rotation.y)
-			world.on_place("", id)
+			world.on_place(from if from != id else "", id)
 			if how == "visit":
 				Life.notify("Visita guiada", "%s · %s" % [CityPlan.properties[id].name, Life.money(Life.estate.price(id))])
 		world.cam.behind(), 0.5)
@@ -390,6 +394,26 @@ func _refuel(act: String, d: Dictionary, pos: Vector3) -> void:
 	world.walker.facing = atan2(-(pos.x - world.walker.global_position.x), -(pos.z - world.walker.global_position.z))
 	world.walker.human.hold_mesh(Models.item("nozzle"), Transform3D(Basis.IDENTITY, Vector3(0.06, 0, 0)))
 	world.ui.open("fuel", {"car": c, "ev": ev, "venue": d.venue})
+
+
+func _take_car(uid: String) -> void:
+	busy = true
+	AudioManager.at(world, "lock", world.focus(), -4.0)
+	await world.ui.fade(func() -> void:
+		if world.fleet.take_out(uid):
+			world.walker.place(world.fleet.driving.global_position, 0.0), 0.5)
+	busy = false
+
+
+func _store_car(uid: String) -> void:
+	busy = true
+	await world.ui.fade(func() -> void:
+		var v: Dictionary = CityPlan.venues[OwnGarage.ID]
+		if world.fleet.put_away(uid):
+			world.walker.place((v.front as Vector3) - CityPlan.side_dir(v.side) * 8.0 + Vector3(0, 0.25, 0), CityPlan.side_yaw(v.side) + PI)
+			world.cam.behind()
+			Life.notify("Auto guardado", Life.garage.title(Life.garage.car(uid)), "good"), 0.5)
+	busy = false
 
 
 func _wash(c: Dictionary, premium: bool) -> void:

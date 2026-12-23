@@ -322,6 +322,41 @@ func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 		mi.set_surface_override_material(s, WorldMaterials.for_slot(mi.mesh.surface_get_material(s), tint))
 
 
+## Casco de moto pegado a la cabeza: calota, mentonera y visor.
+static var _helm: Dictionary = {}
+func wear_helmet(col: Color) -> void:
+	var key := col.to_html(false)
+	if not _helm.has(key):
+		var g := MeshBuffer.new()
+		var d := MeshBuffer.new()
+		const N := 18
+		const M := 11
+		for part in 2:      # 0 calota, 1 visor
+			var b: MeshBuffer = d if part else g
+			var base := b.v.size()
+			for j in M + 1:
+				for i in N + 1:
+					var a := TAU * i / N
+					var e := lerpf(-0.95, PI * 0.5, float(j) / M) if part == 0 else lerpf(-0.22, 0.42, float(j) / M)
+					if part:
+						a = lerpf(-1.15, 1.15, float(i) / N) + PI * 0.5
+					var r := Vector3(0.143, 0.158, 0.168) * (1.012 if part else 1.0)
+					var n := Vector3(cos(a) * cos(e), sin(e), sin(a) * cos(e))
+					var chin := maxf(0.0, n.z) * maxf(0.0, -n.y) * 0.05      # la mentonera sale hacia adelante
+					b.vert(n * r + Vector3(0, 0, chin), n, Vector2(float(i) / N, float(j) / M), Color(0.012, 0.014, 0.018) if part else (col if absf(n.x) > 0.16 or n.y < 0.2 else col.lerp(Color(0.85, 0.85, 0.85), 0.8)))
+			for j in M:
+				for i in N:
+					var p := base + j * (N + 1) + i
+					b.quad(p + 1, p, p + N + 1, p + N + 2)
+		_helm[key] = Models.mesh_from({WorldMaterials.get_role("gloss"): g, WorldMaterials.get_role("glassdark"): d})
+	var mi := MeshInstance3D.new()
+	mi.mesh = _helm[key]
+	mi.layers = 2
+	var rest := skeleton.get_bone_global_rest(skeleton.find_bone("Bip01 Head"))
+	mi.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY, Vector3(0, _eye.x + 0.035, -_eye.y - 0.085))
+	attach("Bip01 Head").add_child(mi)
+
+
 func attach(bone: String) -> BoneAttachment3D:
 	var att := BoneAttachment3D.new()
 	skeleton.add_child(att)

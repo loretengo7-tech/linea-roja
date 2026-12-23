@@ -83,6 +83,18 @@ func step(s: String) -> void:
 			Life.estate.buy(p[1])
 			w.actions._ride(p[1], "")
 			await get_tree().create_timer(2.5).timeout
+		"moto":      # una moto del trafico delante de la camara, quieta
+			w.traffic.list.clear()
+			var c: Dictionary = w.traffic._make(Vector2i(5, 1), Vector2i(5, 2), 20.0)
+			while c.m != "raya_moto":
+				c = w.traffic._make(Vector2i(5, 1), Vector2i(5, 2), 20.0)
+			c.xf = Transform3D(Basis(Vector3.UP, deg_to_rad(float(p[1]))), w.walker.global_position + Basis(Vector3.UP, w.cam.yaw) * Vector3(0.9, 0, -2.6))
+			w.traffic.set_physics_process(false)
+			w.traffic.set_process(false)
+			w.traffic.enabled = false
+			w.traffic.list = [c] as Array[Dictionary]
+			w.traffic._draw_all()
+		"take": w.fleet.take_out(str(int(Life.s.cars[int(p[1])].uid)))
 		"cash": Life.bank.earn(float(p[1]), "prueba")
 		"cam": w.car_cam.set_mode(int(p[1]))
 		"decor": w.ui.decorate()

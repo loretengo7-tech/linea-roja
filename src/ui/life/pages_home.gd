@@ -149,11 +149,15 @@ func smart(a: Dictionary) -> void:
 
 func home_garage(a: Dictionary) -> void:
 	var id: String = a.id
-	var b := ui.panel("Garaje", "%s · lugares libres: %d" % [Life.estate.info(id).name, Life.garage.slots_free(id)])
+	var own: bool = id == OwnGarage.ID
+	var b := ui.panel("Garaje", "%s · lugares libres: %d" % ["Mi garaje" if own else String(Life.estate.info(id).name), Life.garage.slots_free(id)])
 	for c: Dictionary in Life.s.cars:
 		var u := str(int(c.uid))
 		var here: bool = c.garage == id
-		ui.row(b, Life.garage.title(c), "Guardado acá" if here else ("En la calle" if c.garage == "" else "Guardado en " + Life.estate.info(c.garage).name), [["Sacar", act(func() -> void:
+		ui.row(b, Life.garage.title(c), "Guardado acá" if here else ("En la calle" if c.garage == "" else "Guardado en " + Life.garage.where(c)), [["Salir manejando" if own else "Sacar", act(func() -> void:
+			if own:
+				world.actions.run("take_car", {"uid": u}, world.focus())
+				return
 			c.garage = ""
 			world.fleet.bring(u, 0.0, "")), true] if here else ["Guardar", act(func() -> void:
 			if Life.garage.slots_free(id) <= 0:
@@ -165,6 +169,9 @@ func home_garage(a: Dictionary) -> void:
 				return
 			if world.fleet.uid == u:
 				world.leave_car(true)
+			if own:
+				world.fleet.put_away(u)
+				return
 			world.fleet._free(u)
 			c.garage = id
 			Life.touch())]])
