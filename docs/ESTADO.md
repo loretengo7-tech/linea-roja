@@ -28,6 +28,7 @@
 | Tele: canales, volumen, luz, GIF propios, noticiero con datos de la partida y los cinco videos de licencia libre | 42/42 |
 | Dos partidas: mirar la misma tele y pasarse un GIF | 14 + 17, sin fallas |
 | Actualización desde el juego: bajar, cortar y seguir, firma falsa, clave vencida, pasarla por Wi-Fi, volver atrás si no arranca | 17/17, contra un servidor de prueba |
+| Primera actualización publicada (1.2.1, 62 MB): firma válida y huella igual a la del paquete publicado | Comprobado en Releases |
 | Actualización con el juego de tamaño real (491 MB): el paquete de un cambio chico pesó 2 KB y la app lo tomó al reiniciar | Hecha en Linux |
 | Menús y táctil del juego de carreras | 47/47 y 29/29 |
 | Reglas de carrera, guardado, física | 13/13, 7/7, 15/15 |
@@ -36,7 +37,7 @@
 
 La red se probó con dos partidas en la misma computadora, no con dos teléfonos. El toque se probó con eventos simulados y las imágenes con un renderizador por software. La versión 1.0 se jugó en un iPhone y en un Android, conectados entre sí; de ahí salieron los arreglos de esta. **La 1.1 todavía no se abrió en ningún teléfono.**
 
-El Android emulado no muestra Vulkan de Godot (un proyecto vacío también queda en negro), así que la prueba usa OpenGL en la calidad mínima. Sirve para saber que el juego se instala, abre, carga, llega al menú y sale bien; no dice nada de Vulkan ni de velocidad.
+El Android emulado no muestra Vulkan de Godot (un proyecto vacío también queda en negro), así que la prueba usa OpenGL en la calidad mínima. El primer arranque compila los sombreadores con el procesador y a veces Android lo corta por lento; en ese caso la prueba lo abre de nuevo. Sirve para saber que el juego se instala, abre, carga, llega al menú y sale bien; no dice nada de Vulkan ni de velocidad.
 
 ## Rendimiento: qué cambió en la 1.1
 
