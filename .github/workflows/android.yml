@@ -6,9 +6,9 @@ on:
       desde:
         description: "Numero de una corrida anterior: prueba su APK en el emulador sin volver a compilar"
         default: ""
-      gpu:
-        description: "Modos graficos del emulador (lista JSON)"
-        default: '["swiftshader_indirect"]'
+      casos:
+        description: "Que probar en el emulador (lista JSON): opengl, vulkan, control"
+        default: '["opengl", "vulkan", "control"]'
   push:
     branches: [main]
     paths-ignore: ["**.md", "docs/**"]
@@ -124,7 +124,13 @@ jobs:
           export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$(cat "$RUNNER_TEMP/clave")"
           echo "::add-mask::$GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD"
           ~/godot/godot --headless --path . --export-release "Android" "build/android/$APK"
-          ~/godot/godot --headless --path . --export-release "Android prueba" build/android/prueba-x86_64.apk
+          mkdir -p build/pruebas
+          ~/godot/godot --headless --path . --export-release "Android prueba" build/pruebas/vulkan.apk
+          sed -i 's/^command_line.extra_args=.*/command_line\/extra_args="--verbose --rendering-method gl_compatibility"/' export_presets.cfg
+          ~/godot/godot --headless --path . --export-release "Android prueba" build/pruebas/opengl.apk
+          ~/godot/godot --headless --path tools/ci/control --import
+          ~/godot/godot --headless --path tools/ci/control --export-release "Android" "$PWD/build/pruebas/control.apk"
+          ls -la build/pruebas
           ls -la build/android
 
       - name: Verificar el APK
@@ -152,7 +158,7 @@ jobs:
         if: github.event_name != 'schedule'
         with:
           name: prueba-x86_64
-          path: build/android/prueba-x86_64.apk
+          path: build/pruebas/*.apk
           compression-level: 0
           retention-days: 1
 
@@ -165,7 +171,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        gpu: ${{ fromJSON(inputs.gpu || '["swiftshader_indirect"]') }}
+        caso: ${{ fromJSON(inputs.casos || '["opengl", "vulkan", "control"]') }}
     env:
       ANDROID_USER_HOME: /home/runner/.android
       ANDROID_AVD_HOME: /home/runner/.android/avd
@@ -188,11 +194,11 @@ jobs:
           "$SM/sdkmanager" --install "platform-tools" "emulator" "system-images;android-34;google_apis;x86_64" > /dev/null
           echo no | "$SM/avdmanager" create avd -n prueba -k "system-images;android-34;google_apis;x86_64" -d pixel_6 --force
       - name: Abrir el juego
-        run: bash tools/ci/emulador.sh prueba-x86_64.apk "${{ matrix.gpu }}"
+        run: bash tools/ci/emulador.sh "${{ matrix.caso }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: captura-android-${{ matrix.gpu }}
+          name: captura-android-${{ matrix.caso }}
           path: |
             captura_*.png
             logcat.txt

@@ -9,6 +9,8 @@ var screens: MenuScreens
 
 
 func _ready() -> void:
+	if OS.has_feature("prueba"):
+		_heartbeat()
 	stage = GarageStage.new()
 	add_child(stage)
 	stage.show_car(Game.race_config.car)
@@ -28,6 +30,13 @@ func _ready() -> void:
 	ready_to_show.emit()
 	if OS.has_feature("prueba"):
 		_self_shot()
+
+
+## Solo en el APK de prueba: cuanto tarda cada uno de los primeros cuadros.
+func _heartbeat() -> void:
+	for i in 40:
+		print("CUADRO ", i, " a los ", Time.get_ticks_msec(), " ms")
+		await get_tree().process_frame
 
 
 ## Solo en el APK de prueba: el emulador no puede mostrar Vulkan, asi que el juego manda su propia imagen al registro.

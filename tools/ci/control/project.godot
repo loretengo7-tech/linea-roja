@@ -1,0 +1,13 @@
+; Proyecto minimo de control: si esto tampoco se ve en el emulador, el problema es del emulador y no del juego.
+config_version=5
+
+[application]
+
+config/name="Control"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "Mobile")
+
+[rendering]
+
+renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true

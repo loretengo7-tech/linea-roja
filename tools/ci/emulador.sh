@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Abre el juego en un Android emulado, espera a que llegue al menu y prueba el boton atras.
-# Uso: emulador.sh prueba.apk modo_gpu
+# Uso: emulador.sh opengl | vulkan | control     (instala <caso>.apk; control es un proyecto minimo para comparar)
 # El emulador dibuja con el procesador: sirve para saber si abre y se ve, no para medir velocidad.
 set -uo pipefail
-APK=$1; GPU=${2:-swiftshader_indirect}; ID=com.linearoja.juego
+CASO=$1; APK=$CASO.apk; ID=com.linearoja.juego; [ "$CASO" = control ] && ID=com.linearoja.control
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 # Menos pixeles (aca no hay placa de video). Se fija antes de arrancar: cambiarlo despues reinicia las aplicaciones abiertas
 INI="$ANDROID_AVD_HOME/prueba.avd/config.ini"
 sed -i -E '/^hw\.lcd\.(width|height|density)|^skin\./d' "$INI"; printf 'hw.lcd.width=576\nhw.lcd.height=1280\nhw.lcd.density=240\n' >> "$INI"
-emulator -avd prueba -no-window -no-audio -no-snapshot -no-boot-anim -gpu "$GPU" -memory 4096 -cores 4 > emulador.log 2>&1 &
+emulator -avd prueba -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 4096 -cores 4 > emulador.log 2>&1 &
 timeout 180 adb wait-for-device || { echo "El emulador no arranco:"; tail -60 emulador.log; exit 1; }
 for i in $(seq 1 100); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
 grep -iE "gpu|vulkan|renderer" emulador.log | head -12
@@ -44,25 +44,28 @@ P
 echo 0 > colores
 for INTENTO in 1 2 3; do
 	adb logcat -b all -c; adb shell am start -n "$ACT"; T=0; LISTO=0
-	while [ $T -lt 280 ]; do
+	while [ $T -lt 420 ]; do
 		sleep 10; T=$((T + 10))
 		adb shell pidof $ID > /dev/null || break
-		adb logcat -d -s godot | grep -q "FOTO FIN" && { LISTO=1; break; }
+		adb logcat -d -s godot | grep -q "FOTO FIN\|CUADRO 100 " && { LISTO=1; break; }
 	done
 	[ $LISTO = 1 ] && break
 	# 80000000 = el sistema cambio sus propios recursos (tema del primer arranque) y reinicio todas las aplicaciones abiertas
-	adb logcat -b events -d | grep "wm_relaunch.*linearoja.*80000000" && { echo "Android reinicio las aplicaciones por su tema; se abre de nuevo"; sleep 20; continue; }
+	adb logcat -b events -d | grep "wm_relaunch.*linearoja" && { echo "Android reinicio las aplicaciones por su tema; se abre de nuevo"; sleep 20; continue; }
 	break
 done
 echo "menu listo: $LISTO, a los $T s, intento $INTENTO"
+echo "--- uso de procesador"; adb shell top -b -n 1 -m 6 | tail -7 | cut -c1-150
 foto pantalla
 adb shell input keyevent KEYCODE_BACK; sleep 8
 PID=$(adb shell pidof $ID | tr -d '\r'); echo "proceso despues de atras: $PID"
 adb logcat -d > logcat.txt
 echo "--- eventos de la actividad"; adb logcat -b events -d | grep -E "wm_relaunch|am_proc|am_crash|am_anr" | grep linearoja | cut -c1-200 | head -20
-echo "--- registro del juego"; grep -E " godot  *:| [EF] (AndroidRuntime|libc|DEBUG|vulkan)" logcat.txt | grep -v "FOTO" | cut -c1-260 | sort -u -k7 | head -60
+echo "--- lo que informa"; grep -hE "CUADRO|AKAI YORU|MainLoop|SetupCompleted|ERROR" logcat.txt | grep -E " [Gg]odot " | cut -c1-220 | head -70
+echo "--- registro del juego"; grep -E " godot  *:| [EF] (AndroidRuntime|libc|DEBUG|vulkan)" logcat.txt | grep -v "FOTO" | cut -c1-260 | awk '!s[substr($0, index($0, "godot"))]++' | head -150
 echo "MINIATURA_juego:$(grep "FOTO:" logcat.txt | sed 's/.*FOTO://' | tr -d '\r\n')"
 if grep -qE "SCRIPT ERROR|SHADER ERROR|FATAL EXCEPTION" logcat.txt; then echo "MAL: errores en el registro"; exit 1; fi
+[ "$CASO" = control ] && { echo "CONTROL: listo $LISTO, colores en pantalla $(cat colores)"; exit 0; }
 [ -n "$PID" ] || { echo "MAL: el juego se cerro"; exit 1; }
 [ $LISTO = 1 ] || { echo "MAL: no llego al menu"; exit 1; }
-echo "BIEN: el juego abre en Android, dibuja el menu con Vulkan y el boton atras no lo cierra"
+echo "BIEN: el juego abre en Android, dibuja el menu con $CASO y el boton atras no lo cierra"
