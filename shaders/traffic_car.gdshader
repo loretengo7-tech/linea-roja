@@ -1,10 +1,11 @@
 shader_type spatial;
-// Trafico en MultiMesh: UV.x = rol. COLOR de instancia = pintura; INSTANCE_CUSTOM = (freno, luces, giro izq/der -1..1, suciedad).
+// Trafico en MultiMesh: UV.x = rol, UV2.y = rueda. COLOR de instancia = pintura; INSTANCE_CUSTOM = (freno, luces y volante, giro izq/der -1..1, suciedad).
 render_mode specular_schlick_ggx;
 #include "res://shaders/city.gdshaderinc"
 #include "res://shaders/grow.gdshaderinc"
-varying flat vec4 st; varying flat vec3 paint; varying vec3 wp; varying vec3 vc; varying float lx;
-void vertex() { st = INSTANCE_CUSTOM; if (st.w > 2.0) { VERTEX *= grow(st.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX); st.w = 0.2; } paint = INSTANCE_ID >= 0 ? COLOR.rgb : vec3(0.5); vc = COLOR.rgb; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; lx = VERTEX.x; }
+#include "res://shaders/wheels.gdshaderinc"
+varying flat vec4 st; varying flat vec3 paint; varying vec3 wp; varying float lx;
+void vertex() { st = INSTANCE_CUSTOM; roll(VERTEX, NORMAL, UV2.y, COLOR.a, st.y); st.y = step(0.5, st.y); if (st.w > 2.0) { VERTEX *= grow(st.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX); st.w = 0.2; } paint = INSTANCE_ID >= 0 ? COLOR.rgb : vec3(0.5); wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; lx = VERTEX.x; }
 void fragment() {
 	int r = int(UV.x);
 	vec3 a = vec3(0.03); float ro = 0.4; float me = 0.0; vec3 e = vec3(0.0); float cc = 0.0;
@@ -17,6 +18,7 @@ void fragment() {
 	else if (r == 6) { a = vec3(0.018); ro = 0.9; }
 	else if (r == 7) { a = vec3(0.10); ro = 0.75; }
 	else if (r == 8) { a = vec3(0.9, 0.7, 0.2); e = vec3(1.0, 0.72, 0.2) * (0.6 + 2.0 * st.y); }
+	else if (r == 10) { a = UV.y * mix(vec3(1.0), vec3(1.0, 0.70, 0.48), UV2.x); ro = 0.7; }
 	else { a = vec3(0.6); e = vec3(0.4, 0.8, 1.0) * (0.8 + 2.0 * st.y); }
 	if (abs(st.z) > 0.3 && (r == 3 || r == 4) && lx * st.z > 0.0) { e += vec3(1.0, 0.36, 0.0) * 6.0 * step(0.5, fract(TIME * 1.4)); }
 	a = mix(a, vec3(0.12, 0.10, 0.08), st.w * 0.4 * float(r == 0));

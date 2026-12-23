@@ -287,6 +287,23 @@ func _weather(b: VBoxContainer, _a: Dictionary) -> void:
 		for k: int in [2, 4, 6]:
 			o.append("%s: %s" % [["mañana", "tarde", "noche"][(k - 2) / 2], LifeUI.WEATHER_NAMES[Life.forecast(Life.day() + d, k)].to_lower()])
 		ui.row(b, Life.date_text(Life.day() + d), "   ".join(o))
+	ui.note(b, "Cielo de noche", UITheme.TEXT, 28)
+	for d in 4:
+		ui.row(b, Life.date_text(Life.day() + d), _tonight(Life.day() + d))
+	ui.note(b, "En el centro las luces tapan casi todas las estrellas. Para ver la Vía Láctea o una galaxia hay que alejarse: la costa, las afueras o el campo, con cielo despejado.")
+
+
+## Luna y rarezas de la noche que empieza ese dia.
+static func _tonight(d: int) -> String:
+	var n := WorldSky.night_of(d)
+	var o := [WorldSky.moon_name(d + 0.92)]
+	if Life.forecast(d, 7) not in ["clear", "partly", "wind"]:
+		o.append("cielo tapado")
+	else:
+		if n.galaxy: o.append("se ve una galaxia")
+		if n.meteors: o.append("lluvia de estrellas")
+		if n.milky > 1.0: o.append("Vía Láctea muy brillante")
+	return " · ".join(o)
 
 
 func _calendar(b: VBoxContainer, _a: Dictionary) -> void:

@@ -55,6 +55,7 @@ func _ready() -> void:
 	streets = StreetGraph.new()
 	sky = WorldSky.new()
 	add_child(sky)
+	sky.days = Life.s.minutes / 1440.0
 	sky.snap(Life.hour(), Life.weather())
 	city = CityBuilder.new()
 	city.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -359,6 +360,7 @@ func _process(dt: float) -> void:
 	if _env_t <= 0.0:
 		_env_t = 0.25
 		_environment(p)
+	_fade_lamps(dt)
 	var here := insides.current()
 	var ins := here != null and here.covered(focus())
 	sky.indoor = ins
@@ -383,6 +385,7 @@ func _process(dt: float) -> void:
 
 func _environment(p: Vector3) -> void:
 	sky.hour = Life.hour()
+	sky.days = Life.s.minutes / 1440.0
 	sky.kind = Life.weather()
 	var rain: float = sky.state.get("rain", 0.0)
 	var inside := insides.at != "" or fleet.driving != null
@@ -408,19 +411,41 @@ func _environment(p: Vector3) -> void:
 
 
 ## Las farolas iluminan personas y autos cercanos; el piso ya las calcula en su material.
+## Los faroles mas cercanos alumbran de verdad. Cada luz se queda con su farol y se apaga de a poco antes de pasar a otro.
+var _lamp_at: Array = []             ## [lugar, brillo buscado] de cada luz
+
 func _street_lights(p: Vector3) -> void:
-	var n: int = GraphicsSettings.profile.lights
+	var n: int = mini(GraphicsSettings.profile.lights, _lights.size())
+	if _lamp_at.size() != _lights.size():
+		_lamp_at = _lights.map(func(_l: OmniLight3D) -> Array: return [Vector3.INF, 0.0])
 	var near: Array = []
 	if sky.dark() and insides.at == "" and n > 0:
 		near = sectors.field.near("lamp", p, 1)
 		near.sort_custom(func(a: Transform3D, b: Transform3D) -> bool: return a.origin.distance_squared_to(p) < b.origin.distance_squared_to(p))
+	# El brillo llega a cero justo a la distancia del primero que se queda sin luz: al cambiar de farol no hay saltos
+	var end := minf(near[n].origin.distance_to(p) if near.size() > n else 55.0, 55.0)
+	var want: Array = []
+	for x: Transform3D in near.slice(0, n):
+		want.append([x.origin + x.basis * Vector3(0, 7.2, 2.0), 5.0 * smoothstep(end, end * 0.35, x.origin.distance_to(p))])
+	for e: Array in _lamp_at:
+		var k := want.find_custom(func(w: Array) -> bool: return (w[0] as Vector3).distance_squared_to(e[0]) < 0.5) if e[0] != Vector3.INF else -1
+		e[1] = want[k][1] if k >= 0 else 0.0
+		if k >= 0:
+			want.remove_at(k)
 	for i in _lights.size():
-		var on := i < n and i < near.size()
-		_lights[i].visible = on
-		if on:
-			var x: Transform3D = near[i]
-			_lights[i].global_position = x.origin + x.basis * Vector3(0, 7.2, 2.0)
-			_lights[i].light_energy = 5.0 * clampf(1.0 - x.origin.distance_to(p) / 55.0, 0.0, 1.0)
+		if want.is_empty():
+			break
+		if _lamp_at[i][1] == 0.0 and (_lights[i].light_energy < 0.05 or not _lights[i].visible):
+			_lamp_at[i] = want.pop_front()
+			_lights[i].global_position = _lamp_at[i][0]
+			_lights[i].light_energy = 0.0
+
+
+func _fade_lamps(dt: float) -> void:
+	for i in _lamp_at.size():
+		var l := _lights[i]
+		l.light_energy = lerpf(l.light_energy, _lamp_at[i][1], 1.0 - exp(-dt * 7.0))
+		l.visible = l.light_energy > 0.02 or _lamp_at[i][1] > 0.0
 
 
 ## Si algo sale mal (caida al vacio) vuelve a un lugar seguro.

@@ -148,7 +148,12 @@ static func extras(lib: AnimationLibrary, skeleton: Skeleton3D) -> void:
 		for s in [["L", 1.0, L], ["R", -1.0, R]]:
 			k.reach(s[0], false, c + Vector3(s[1] * 0.21, -0.20 + 0.008 * sin(u * TAU + s[1]), 0.42), s[2])
 			k.point_hand(s[0], Vector3(-s[1] * 0.4, 0.15, 0.9))
-	b.bake(lib, "sit_table", "drive", 3.0, 8, true, mount)
+	b.bake(lib, "sit_table", "drive", 3.0, 8, true, func(k: PoseBaker, u: float) -> void:      # en auto: respaldo inclinado y piernas estiradas hacia los pedales
+		k.turn("Spine", Vector3(-0.16, 0, 0))
+		k.turn("Neck", Vector3(0.14, 0, 0))
+		for e in [["L", 1.0], ["R", -1.0]]:
+			k.reach(e[0], true, k.at("Pelvis") + Vector3(e[1] * 0.11, -0.27, 0.70), Vector3(e[1] * 0.15, 1.0, 0.35))
+		mount.call(k, u))
 	b.bake(lib, "sit_table", "ride", 3.0, 8, true, func(k: PoseBaker, u: float) -> void:
 		k.turn("Spine", Vector3(0.42, 0, 0))
 		k.turn("Neck", Vector3(-0.35, 0, 0))

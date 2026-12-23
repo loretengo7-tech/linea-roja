@@ -79,8 +79,16 @@ func setup(time: String, weather: String, theme: String) -> void:
 	sky_mat.set_shader_parameter("coverage", w.cover)
 	sky_mat.set_shader_parameter("cirrus", w.cirrus)
 	sky_mat.set_shader_parameter("haze", t.haze * (1.0 - grey))
-	sky_mat.set_shader_parameter("stars", (1.0 - grey) * (0.35 if theme == "city" else 1.6) if is_night else 0.0)
-	sky_mat.set_shader_parameter("sun_size", 0.99985 if is_night else 0.9996)
+	sky_mat.set_shader_parameter("stars", (1.0 - grey) * 1.0 if is_night else 0.0)
+	sky_mat.set_shader_parameter("sun_size", 2.0 if is_night else 0.9996)
+	sky_mat.set_shader_parameter("dark", 0.12 if theme == "city" else 1.0)
+	if is_night:      # luna casi llena donde sale la luz
+		var md := sun.basis.z
+		sky_mat.set_shader_parameter("moon_dir", md)
+		sky_mat.set_shader_parameter("moon_sun", WorldSky.moon_light(md, md.cross(Vector3.UP), 0.42))
+		sky_mat.set_shader_parameter("moon_k", 1.0 - grey)
+		sky_mat.set_shader_parameter("moon_lit", 0.94)
+		sky_mat.set_shader_parameter("milky", 0.0 if theme == "city" else 1.0)
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	sky.radiance_size = Sky.RADIANCE_SIZE_128

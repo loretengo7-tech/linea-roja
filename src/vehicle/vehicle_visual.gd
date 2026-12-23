@@ -48,6 +48,7 @@ func setup(cfg: VehicleConfig, custom: Dictionary = {}) -> void:
 	else:
 		_setup_raw(body, model)
 	model.queue_free()
+	_add_cabin(body)
 	_add_contact_shadow()
 	apply_custom(custom)
 
@@ -197,19 +198,16 @@ static func _static_material(role: String) -> Material:
 		"rubber": m = _part(Color(0.018, 0.018, 0.019), 0.0, 0.86)
 		"paint2": m = _part(Color(0.006, 0.006, 0.007), 0.0, 0.12, 1.0)
 		"metal": m = _part(Color.WHITE, 0.9, 0.33)
-		"glass", "lightglass":
+		"glass":
+			var g := ShaderMaterial.new()
+			g.shader = preload("res://shaders/car_glass.gdshader")
+			m = g
+		"lightglass":
 			var s := StandardMaterial3D.new()
-			match role:
-				"glass":
-					s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-					s.albedo_color = Color(0.012, 0.014, 0.016, 0.62)
-					s.roughness = 0.03
-					s.metallic_specular = 0.75
-				"lightglass":
-					s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-					s.albedo_color = Color(0.75, 0.78, 0.8, 0.12)
-					s.roughness = 0.02
-					s.metallic_specular = 0.8
+			s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			s.albedo_color = Color(0.75, 0.78, 0.8, 0.12)
+			s.roughness = 0.02
+			s.metallic_specular = 0.8
 			m = s
 		_: m = _part(Color.WHITE, 0.0, 0.62)
 	_shared[role] = m
@@ -289,6 +287,54 @@ func set_wear(dirt: float, damage: float) -> void:
 	else:
 		paint_mat.set_shader_parameter("dirt", dirt)
 		paint_mat.set_shader_parameter("damage", damage)
+
+
+## Asientos, tablero y volante de los modelos que venian huecos (tools/car_cabins.py).
+var _column: Node3D
+var _axis := Vector3.BACK
+func _add_cabin(body: Node3D) -> void:
+	var id := config.model_path.get_base_dir().get_file()
+	var m := TrafficKit.cabin(id)
+	if m == null:
+		return
+	var at: Array = TrafficKit.info(id).volante
+	for q: Mesh in [m, TrafficKit.cabin(id + "_volante")]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		mi.layers = 2
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = 60.0
+		mi.set_surface_override_material(0, _static_material("trim"))
+		body.add_child(mi)
+		_column = mi
+	_column.position = Vector3(at[0], at[1], at[2])
+	_axis = Vector3.BACK.rotated(Vector3.RIGHT, deg_to_rad(at[3]))
+
+
+## Sienta a una persona al volante. La saca quien la puso.
+var driver: Human
+func seat_driver(h: Human) -> void:
+	driver = h
+	add_child(h)
+	h.transform = seat_for(h)
+	h.play("ride" if config.two_wheels else "drive")
+
+
+## Lugar del conductor (o del acompañante) respecto del auto, para esa persona.
+func seat_for(h: Human, mate := false) -> Transform3D:
+	if config.two_wheels:
+		return Transform3D(Basis.IDENTITY, Vector3(0, config.size.y * 0.30, 0.22 + (0.42 if mate else 0.0)))
+	var at: Variant = TrafficKit.seat(config.model_path.get_base_dir().get_file())
+	if at == null:      # deportivos: se deduce de los ojos
+		var e := config.cockpit_camera
+		var k := clampf((e.y - 0.17) / 0.885, 0.78, 1.0)
+		at = TrafficKit.at_seat(Vector3(e.x, e.y - 0.885 * k, e.z + 0.10), k)
+	var t: Transform3D = at
+	if mate:
+		t.origin.x = -t.origin.x
+	elif h._sex == "f":
+		t.origin += Vector3(0, -0.03, -0.12) * t.basis.get_scale().y
+	return t
 
 
 func _add_contact_shadow() -> void:
@@ -373,6 +419,8 @@ func sync(v: Vehicle, _dt: float) -> void:
 	for k in 4:
 		var w := v.wheels[k]
 		pose_wheel(k, w.offset, v.steer_angle if w.front else 0.0, w.spin)
+	if _column:
+		_column.basis = Basis(_axis, clampf(-v.steer_angle * 5.0, -2.6, 2.6))
 	set_brake(v.brake_light)
 	if config.two_wheels:   # La moto se inclina hacia el interior de la curva
 		var lean := clampf(-v.steer_angle * v.speed * v.speed / config.wheelbase() / 9.81, -0.75, 0.75)
@@ -403,8 +451,9 @@ func turn_wheels(v: float, dt: float) -> void:
 
 
 func set_interior_view(on: bool) -> void:
-	var g := _static_material("glass") as StandardMaterial3D
-	g.albedo_color.a = 0.16 if on else 0.62
+	(_static_material("glass") as ShaderMaterial).set_shader_parameter("base", 0.08 if on else 0.30)
+	if is_instance_valid(driver):
+		driver.visible = not on
 	if on and _cabin == null:   # Luz tenue de cabina: sin ella el tablero queda en negro
 		_cabin = OmniLight3D.new()
 		_cabin.omni_range = 2.2

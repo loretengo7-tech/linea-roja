@@ -261,11 +261,9 @@ func enter(id: String) -> void:
 	_audio = driving.get_node("Audio")
 	var one: Array[Vehicle] = [driving]
 	_skid._vehicles = one
+	rider = Human.create(Life.s.look)
+	driving.visual.seat_driver(rider)
 	if driving.config.two_wheels:
-		rider = Human.create(Life.s.look)
-		driving.visual.add_child(rider)
-		rider.position = Vector3(0, driving.config.size.y * 0.30, 0.22)
-		rider.play("ride")
 		rider.wear_helmet(Color(0.6, 0.04, 0.03))
 	_apply(c, driving)
 	if not engine_on:

@@ -52,6 +52,7 @@ func setup(w: Node3D) -> void:
 	for m: String in MIX:
 		if not _mm.has(m):
 			_mm[m] = [_multi(m, true), _multi(m, false)]
+			_seats[m] = TrafficKit.seat(m)
 	for i in RIDERS:
 		_rider(i)
 
@@ -100,7 +101,7 @@ func _make(a: Vector2i, b: Vector2i, u: float) -> Dictionary:
 		paint = Color(0.75, 0.42, 0.02)
 	elif m == "metro_bus":
 		paint = Color(0.02, 0.18, 0.32)
-	return {"m": m, "a": a, "b": b, "n": _pick_next(a, b), "u": u, "v": LIMIT * 0.7, "len": float(i.L), "w": float(i.W), "h": float(i.H), "col": paint, "xf": Transform3D.IDENTITY, "brake": 0.0, "turn": 0.0, "stun": 0.0, "limit": LIMIT * _rng.randf_range(0.85, 1.12) * (0.8 if m in ["metro_bus", "titan_truck"] else 1.0), "dirt": _rng.randf() * 0.5, "wait": 0.0}
+	return {"m": m, "a": a, "b": b, "n": _pick_next(a, b), "u": u, "v": LIMIT * 0.7, "len": float(i.L), "w": float(i.W), "h": float(i.H), "r": float(i.r), "roll": _rng.randf(), "steer": 0.0, "who": _rng.randi() % TrafficKit.DRIVERS, "col": paint, "xf": Transform3D.IDENTITY, "brake": 0.0, "turn": 0.0, "stun": 0.0, "limit": LIMIT * _rng.randf_range(0.85, 1.12) * (0.8 if m in ["metro_bus", "titan_truck"] else 1.0), "dirt": _rng.randf() * 0.5, "wait": 0.0}
 
 
 ## Largo total: recta hasta la linea y curva del cruce.
@@ -272,7 +273,7 @@ func _drive(c: Dictionary, dt: float) -> void:
 		c.stun -= dt
 		c.v = move_toward(c.v, 0.0, dt * 9.0)
 		c.u += c.v * dt
-		c.xf = _pose(c, c.u)
+		_place(c, dt)
 		return
 	var want: float = c.want
 	var stop: float = c.stop
@@ -288,7 +289,18 @@ func _drive(c: Dictionary, dt: float) -> void:
 			c.brake = 1.0
 	c.u += c.v * dt
 	_advance(c)
+	_place(c, dt)
+
+
+## Lo ubica y hace rodar las ruedas lo que avanzo; las delanteras doblan lo que pide la curva.
+func _place(c: Dictionary, dt: float) -> void:
+	var was: Vector3 = c.xf.basis.z
 	c.xf = _pose(c, c.u)
+	var ds: float = c.v * dt
+	if ds > 0.002:
+		c.roll = fposmod(c.roll + ds / (TAU * c.r), 1.0)
+		var yaw := asin(clampf(was.cross(c.xf.basis.z).y, -1.0, 1.0))
+		c.steer = lerpf(c.steer, clampf(atan(yaw * c.len * 0.6 / ds), -0.6, 0.6), minf(dt * 9.0, 1.0))
 
 
 ## Pasa al tramo siguiente al terminar el actual.
@@ -339,10 +351,13 @@ func _draw_all() -> void:
 	var cam := get_viewport().get_camera_3d()
 	var eye: Vector3 = cam.global_position if cam else world.focus()
 	var look := -cam.global_basis.z if cam else Vector3.ZERO
-	var shade: float = minf(GraphicsSettings.profile.shadow_dist, 80.0)
+	var shade: float = GraphicsSettings.profile.shadow_dist
+	var crew: Array = [[], [], [], []]
+	var reach := 26.0 if GraphicsSettings.level == 0 else 42.0
 	for m: String in by:
 		if not _mm.has(m):
 			_mm[m] = [_multi(m, true), _multi(m, false)]
+			_seats[m] = TrafficKit.seat(m)
 		# Cerca con sombra, lejos sin sombra; lo que quedo atras de la camara no se dibuja
 		var near: Array = []
 		var far: Array = []
@@ -352,12 +367,43 @@ func _draw_all() -> void:
 			if d > 26.0 and v.dot(look) < -c.len:
 				continue
 			(near if d < shade else far).append(c)
+			if d < reach and _seats.get(m) != null:
+				crew[c.who].append((c.xf as Transform3D) * (_seats[m] as Transform3D))
 		_put(_mm[m][0], near, lit)
 		_put(_mm[m][1], far, lit)
+	_draw_crew(crew)
 	for m: String in _mm:
 		if not by.has(m):
 			_mm[m][0].visible = false
 			_mm[m][1].visible = false
+
+
+## Conductores: cuatro personas repartidas entre los autos cercanos.
+var _seats: Dictionary = {}
+var _crew: Array[MultiMeshInstance3D] = []
+func _draw_crew(crew: Array) -> void:
+	if _crew.is_empty():
+		for k in TrafficKit.DRIVERS:
+			var mi := Models.multi(TrafficKit.driver(k), [Transform3D.IDENTITY])
+			mi.multimesh.instance_count = 0
+			mi.multimesh.instance_count = 12
+			mi.layers = 2
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+			add_child(mi)
+			_crew.append(mi)
+	for k in TrafficKit.DRIVERS:
+		var n := mini(crew[k].size(), 12)
+		_crew[k].visible = n > 0
+		if n == 0:
+			continue
+		var mm := _crew[k].multimesh
+		mm.visible_instance_count = n
+		var box := AABB(crew[k][0].origin, Vector3.ZERO)
+		for i in n:
+			mm.set_instance_transform(i, crew[k][i])
+			box = box.expand(crew[k][i].origin)
+		mm.custom_aabb = box.grow(1.6)
 
 
 func _multi(m: String, near: bool) -> MultiMeshInstance3D:
@@ -383,8 +429,8 @@ func _put(mi: MultiMeshInstance3D, cars: Array, lit: float) -> void:
 	for i in n:
 		var c: Dictionary = cars[i]
 		mm.set_instance_transform(i, c.xf)
-		mm.set_instance_color(i, c.col)
-		mm.set_instance_custom_data(i, Color(c.brake, lit, c.turn if c.stun <= 0.0 else (1.0 if fmod(clock, 0.8) < 0.4 else -1.0), c.dirt))
+		mm.set_instance_color(i, Color(c.col, c.roll))
+		mm.set_instance_custom_data(i, Color(c.brake, lit + 0.4 * c.steer, c.turn if c.stun <= 0.0 else (1.0 if fmod(clock, 0.8) < 0.4 else -1.0), c.dirt))
 		box = box.expand(c.xf.origin)
 	mm.custom_aabb = box.grow(9.0)      # ajustada: sirve para descartar el grupo y para elegir el nivel de detalle
 

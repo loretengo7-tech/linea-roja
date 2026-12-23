@@ -3,8 +3,8 @@ extends Node3D
 ## Cielo, sol, niebla y lluvia del mundo abierto con transiciones continuas de hora y clima.
 
 const KINDS := {
-	"clear": {"name": "Despejado", "cover": 0.22, "cirrus": 0.6, "sun": 1.0, "grey": 0.0, "fog": 0.0005, "wet": 0.0, "rain": 0.0, "wind": 0.15},
-	"partly": {"name": "Parcialmente nublado", "cover": 0.5, "cirrus": 0.4, "sun": 0.85, "grey": 0.12, "fog": 0.0006, "wet": 0.0, "rain": 0.0, "wind": 0.25},
+	"clear": {"name": "Despejado", "cover": 0.36, "cirrus": 0.35, "sun": 1.0, "grey": 0.0, "fog": 0.0005, "wet": 0.0, "rain": 0.0, "wind": 0.15},
+	"partly": {"name": "Parcialmente nublado", "cover": 0.54, "cirrus": 0.4, "sun": 0.85, "grey": 0.12, "fog": 0.0006, "wet": 0.0, "rain": 0.0, "wind": 0.25},
 	"cloudy": {"name": "Nublado", "cover": 0.85, "cirrus": 0.0, "sun": 0.32, "grey": 0.55, "fog": 0.0009, "wet": 0.0, "rain": 0.0, "wind": 0.3},
 	"drizzle": {"name": "Lluvia ligera", "cover": 0.95, "cirrus": 0.0, "sun": 0.2, "grey": 0.7, "fog": 0.0018, "wet": 0.75, "rain": 0.4, "wind": 0.3},
 	"rain": {"name": "Lluvia intensa", "cover": 1.0, "cirrus": 0.0, "sun": 0.1, "grey": 0.85, "fog": 0.0028, "wet": 1.0, "rain": 1.0, "wind": 0.5},
@@ -15,7 +15,10 @@ const KINDS := {
 const KEYS := [[0.0, "night"], [5.2, "night"], [6.6, "sunset"], [8.6, "day"], [17.4, "day"], [19.3, "sunset"], [20.8, "night"], [24.0, "night"]]
 
 ## Noche de ciudad encendida: el cielo devuelve el color de los edificios en vez de quedar negro
-const NIGHT := {"zenith": Color(0.020, 0.022, 0.075), "horizon": Color(0.27, 0.15, 0.27), "lit": Color(0.40, 0.24, 0.34), "dark": Color(0.075, 0.055, 0.115), "fog": Color(0.20, 0.11, 0.22), "ground": Color(0.05, 0.03, 0.06), "sun": Color(0.60, 0.66, 1.0)}
+const NIGHT := {"zenith": Color(0.020, 0.022, 0.075), "horizon": Color(0.25, 0.16, 0.29), "lit": Color(0.46, 0.27, 0.40), "dark": Color(0.15, 0.09, 0.19), "fog": Color(0.20, 0.11, 0.22), "ground": Color(0.05, 0.03, 0.06), "sun": Color(0.60, 0.66, 1.0)}
+
+## Noche lejos de la ciudad: azul profundo, sin el resplandor de los carteles
+const FIELD := {"zenith": Color(0.050, 0.078, 0.190), "horizon": Color(0.130, 0.185, 0.310), "lit": Color(0.19, 0.23, 0.34), "dark": Color(0.060, 0.075, 0.130), "fog": Color(0.045, 0.055, 0.09)}
 
 signal thunder(distance: float)
 
@@ -29,6 +32,14 @@ var spot := Vector3.ZERO             ## donde esta el jugador: la luz ambiente n
 var _street := Color(0.3, 0.25, 0.45)
 var _grade := -1.0
 var night := 0.0
+var days := 0.0                      ## dias de juego (con fraccion): fase de la luna y que se ve cada noche
+var pollution := 1.0                 ## luz que tapa las estrellas: 1 centro encendido, 0 campo
+var moon_dir := Vector3.DOWN
+var _px := 0.0
+var _met := 12.0                     ## segundos hasta la proxima estrella fugaz
+var _met_t := -1.0
+var _met_a := Vector3.ZERO
+var _met_b := Vector3.ZERO
 var indoor := false                  ## bajo techo: no llueve sobre la camara
 var sun_inside := true          ## la casa donde se esta deja entrar el sol
 var indoor_light := 0.0
@@ -48,8 +59,9 @@ var open := 0.0              ## 1 = campo abierto (sin edificios que reboten luz
 func _ready() -> void:
 	sun = DirectionalLight3D.new()
 	sun.light_angular_distance = 0.5
-	sun.shadow_bias = 0.04
-	sun.shadow_normal_bias = 1.2
+	sun.shadow_bias = 0.05
+	sun.shadow_normal_bias = 1.8      # menos deja puntos y rayas con el sol bajo
+	sun.directional_shadow_fade_start = 0.68
 	add_child(sun)
 	_mat = ShaderMaterial.new()
 	_mat.shader = preload("res://shaders/sky.gdshader")
@@ -87,6 +99,33 @@ func _ready() -> void:
 	refresh()
 
 
+const MOON_DAYS := 14.0              ## ciclo completo: dos dias por fase
+const MOON_NAMES := ["Luna nueva", "Creciente", "Cuarto creciente", "Gibosa creciente", "Luna llena", "Gibosa menguante", "Cuarto menguante", "Menguante"]
+
+## 0 nueva, 0,5 llena. La primera noche es creciente.
+static func moon_phase(d: float) -> float: return fposmod((d + 3.0) / MOON_DAYS, 1.0)
+static func moon_name(d: float) -> String: return MOON_NAMES[int(roundf(moon_phase(d) * 8.0)) % 8]
+
+
+## Que tiene de especial la noche que empieza el dia `d`: {milky, galaxy, meteors}
+static func night_of(d: int) -> Dictionary:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([d, "cielo"])
+	return {"milky": 1.0 if d == 0 else [0.45, 0.8, 1.15][r.randi() % 3], "galaxy": d % 4 == 2 or r.randf() < 0.12, "meteors": d % 5 == 3, "at": r.randf()}
+
+
+## De donde le llega el sol a la luna, orientado hacia donde esta el sol en el cielo.
+static func moon_light(m: Vector3, to_sun: Vector3, phase: float) -> Vector3:
+	var side := to_sun - m * to_sun.dot(m)
+	side = side.normalized() if side.length() > 0.02 else m.cross(Vector3.UP).normalized()
+	return (side * absf(sin(phase * TAU)) + m * cos(phase * TAU)).normalized()
+
+
+## Recorrido por el cielo: u de 0 (sale) a 1 (se pone).
+static func _arc(u: float, top: float) -> Vector3:
+	return Basis.from_euler(Vector3(deg_to_rad(-sin(u * PI) * top), deg_to_rad(lerpf(100.0, -95.0, u)), 0)).z
+
+
 func snap(h: float, k: String) -> void:
 	hour = h
 	kind = k
@@ -99,6 +138,7 @@ func apply_quality() -> void:
 	var p := GraphicsSettings.profile
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if p.splits > 1 else DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_split_1 = 0.22
+	sun.directional_shadow_blend_splits = p.splits > 1
 	sun.directional_shadow_max_distance = p.shadow_dist
 	env.glow_enabled = GraphicsSettings.bloom_enabled()
 	_rain.amount_ratio = clampf(p.particles / 1.4, 0.2, 1.0)
@@ -118,10 +158,56 @@ func _process(dt: float) -> void:
 			_flash = 1.0
 			thunder.emit(randf_range(0.3, 3.0))
 	_flash = maxf(_flash - dt * 2.4, 0.0)
+	_sky_t = fmod(_sky_t + dt * (1.0 + 2.5 * float(state.wind)), 36000.0)
+	RenderingServer.global_shader_parameter_set("sky_t", _sky_t)
+	_meteor(dt)
 	_t -= dt
 	if _t <= 0.0 or _flash > 0.0:
 		_t = 0.25
 		refresh()
+
+
+var _sky_t := randf() * 3000.0
+
+
+## Estrellas fugaces: una cada tanto donde esta oscuro, seguidas las noches de lluvia de estrellas.
+func _meteor(dt: float) -> void:
+	if _met_t >= 0.0:
+		_met_t += dt * 1.7
+		var k := clampf(_met_t, 0.0, 1.0)
+		_mat.set_shader_parameter("meteor_a", Vector4(_met_a.x, _met_a.y, _met_a.z, 0.0) if _met_t >= 1.0 else _v4(_met_a.slerp(_met_b, clampf(k * 1.3 - 0.35, 0.0, 1.0)), sin(k * PI)))
+		_mat.set_shader_parameter("meteor_b", _met_a.slerp(_met_b, k))
+		if _met_t >= 1.0:
+			_met_t = -1.0
+		return
+	if night < 0.95 or float(state.grey) > 0.3 or pollution > 0.8 or indoor:
+		return
+	_met -= dt
+	if _met <= 0.0:
+		_met = randf_range(1.5, 6.0) if night_of(int(days - 0.4)).meteors else randf_range(25.0, 80.0)
+		var c := get_viewport().get_camera_3d()
+		var az := (c.global_rotation.y if c else 0.0) + randf_range(-0.7, 0.7)
+		_met_a = Basis.from_euler(Vector3(randf_range(0.45, 0.95), az, 0)) * Vector3.FORWARD
+		_met_b = Basis.from_euler(Vector3(randf_range(0.12, 0.4), az + randf_range(0.15, 0.45) * (1.0 if randf() < 0.5 else -1.0), 0)) * Vector3.FORWARD
+		_met_t = 0.0
+
+
+var galaxy_dir := Vector3.UP
+
+## Del mundo a las estrellas. A medianoche el centro de la Via Lactea queda sobre el horizonte y la banda cruza el cielo.
+static func star_turn(d: int, h: float) -> Basis:
+	const P := Vector3(0.4364, 0.2182, 0.8729)
+	const A := Vector3(0.8944, 0.0, -0.4472)
+	const B := Vector3(-0.0976, 0.9759, -0.1952)
+	var l := 0.19 * TAU
+	var c := A * cos(l) + B * sin(l)
+	var cw := Basis.from_euler(Vector3(0.52, float(night_of(d).at) * TAU, 0)) * Vector3.FORWARD
+	var bw := (Vector3.UP - cw * cw.y).normalized().rotated(cw, 0.45)
+	var stars_ := Basis(c, (B * cos(l) - A * sin(l)), P)
+	return stars_ * Basis(cw, bw, cw.cross(bw)).transposed() * Basis(Vector3(0.0, 0.62, 0.78).normalized(), (wrapf(h, -12.0, 12.0) - 0.5) / 24.0 * TAU * 0.8)
+
+
+static func _v4(v: Vector3, w: float) -> Vector4: return Vector4(v.x, v.y, v.z, w)
 
 
 static func _mix_time(h: float) -> Array:
@@ -136,7 +222,16 @@ func refresh() -> void:
 	var a: Dictionary = WeatherSystem.TIME[m[0]]
 	var b: Dictionary = WeatherSystem.TIME[m[1]]
 	var u: float = m[2]
-	var pick := func(d: Dictionary, k: String) -> Color: return NIGHT[k] if d == WeatherSystem.TIME.night and NIGHT.has(k) else d[k]
+	# Resplandor de la ciudad: fuerte en las avenidas, menos en plazas y barrios, nada lejos
+	var out := Vector2(maxf(absf(spot.x) - 700.0, 0.0), maxf(maxf(-500.0 - spot.z, spot.z - 400.0), 0.0)).length()
+	var here := CityGlow.at(spot)
+	var peak := maxf(maxf(here.r, here.g), maxf(here.b, 0.05))
+	var pol := smoothstep(520.0, 0.0, out) * lerpf(0.62, 1.0, smoothstep(0.05, 0.55, peak))
+	if spot.x > 3000.0:
+		pol = 1.0
+	pollution = pol if _px == 0.0 else lerpf(pollution, pol, 0.12)
+	var veil := smoothstep(0.0, 0.62, pollution)
+	var pick := func(d: Dictionary, k: String) -> Color: return (FIELD.get(k, d[k]) as Color).lerp(NIGHT[k], veil) if d == WeatherSystem.TIME.night and NIGHT.has(k) else d[k]
 	var c := func(k: String) -> Color: return (pick.call(a, k) as Color).lerp(pick.call(b, k), u)
 	var f := func(k: String) -> float: return lerpf(a[k], b[k], u)
 	var n0 := 1.0 if m[0] == "night" else (0.45 if m[0] == "sunset" else 0.0)
@@ -148,44 +243,76 @@ func refresh() -> void:
 	var day := (hour - 5.8) / 14.4
 	var moon := day < 0.0 or day > 1.0
 	var el := sin(clampf(day, 0.0, 1.0) * PI) * 58.0
+	# La luna sale y se pone segun su fase: llena toda la noche, creciente apenas despues del atardecer
+	var ph := moon_phase(days)
+	var lit_part := 0.5 - 0.5 * cos(ph * TAU)
+	var mu := fposmod(hour - 5.8 - ph * 24.0, 24.0) / 12.6
+	moon_dir = _arc(mu, 52.0) if mu <= 1.0 else Vector3(0, -1, 0)
+	var mh := rad_to_deg(asin(clampf(moon_dir.y, -1.0, 1.0)))
+	var by_moon := mh > 4.0 and lit_part > 0.12
 	if moon:
-		sun.rotation_degrees = Vector3(-48, 205, 0)
+		if by_moon:
+			sun.basis = Basis.looking_at(-moon_dir, Vector3.UP)
+		else:
+			sun.rotation_degrees = Vector3(-48, 205, 0)
 	else:
 		sun.rotation_degrees = Vector3(-maxf(el, 3.5), lerpf(100.0, -95.0, day), 0)
 	var e: float = f.call("energy") * lerpf(1.0, 0.75, float(not moon) * 0.0)
 	var edge := 1.0 if moon else smoothstep(0.0, 0.06, minf(day, 1.0 - day))
 	sun.light_energy = maxf(e * float(state.sun) * edge, 0.02) if not moon else lerpf(0.25, 0.55, smoothstep(0.6, 1.0, night)) * (1.0 - 0.5 * grey)
+	if moon:      # sin luna alta queda la claridad del cielo; en el cambio la luz pasa por cero y no saltan las sombras
+		sun.light_energy *= lerpf(0.55, 1.0, lit_part) * smoothstep(4.0, 14.0, mh) if by_moon else 0.5 * smoothstep(4.0, -2.0, mh if lit_part > 0.12 else -90.0)
 	sun.light_color = (c.call("sun") as Color).lerp(Color(0.85, 0.89, 0.95), grey * 0.7)
 	# Adentro de una casa el sol entra por las ventanas (con sombras); en departamentos y locales no llega
 	var beam: bool = sun_inside and GraphicsSettings.profile.splits > 1
 	sun.shadow_enabled = (state.sun > 0.15 or moon) and (beam or not (indoor and indoor_light > 0.9))
+	InstanceField.sun = sun.basis.z if sun.shadow_enabled else Vector3.ZERO
 	sun.light_cull_mask = 0xFFFFF if beam or not indoor else 0x0007F if sun_inside else 0x0007D
 	sun.shadow_opacity = (1.0 - grey * 0.45) * (0.7 if moon else 1.0)
 	sun.shadow_blur = 1.0 + grey * 2.0
 	var lum := lerpf(1.0, 0.07, night)
-	var over := (Color(0.60, 0.65, 0.71) * lum).lerp(Color(0.17, 0.10, 0.17), night * 0.85)      # nubes bajas teñidas por la ciudad
+	var over := (Color(0.60, 0.65, 0.71) * lum).lerp(Color(0.17, 0.10, 0.17) * lerpf(0.22, 1.0, veil), night * 0.85)      # nubes bajas teñidas por la ciudad
 	_mat.set_shader_parameter("zenith", (c.call("zenith") as Color).lerp(over * 0.75, grey))
 	_mat.set_shader_parameter("horizon", (c.call("horizon") as Color).lerp(over, grey))
 	_mat.set_shader_parameter("ground_c", c.call("ground"))
 	_mat.set_shader_parameter("sun_c", (c.call("sun_c") as Color) * (1.0 - grey * 0.92))
 	_mat.set_shader_parameter("cloud_lit", (c.call("lit") as Color).lerp(over * 1.05, grey))
 	_mat.set_shader_parameter("cloud_dark", (c.call("dark") as Color).lerp(over * 0.62, grey) + Color(0.6, 0.65, 0.8) * _flash)
-	_mat.set_shader_parameter("glow_c", (c.call("glow") as Color).lerp(Color(0.30, 0.12, 0.24), night))
+	_mat.set_shader_parameter("glow_c", (c.call("glow") as Color).lerp(Color(0.02, 0.018, 0.03).lerp(Color(0.30, 0.12, 0.24), veil), night))
 	_mat.set_shader_parameter("coverage", state.cover)
 	_mat.set_shader_parameter("cirrus", state.cirrus)
 	_mat.set_shader_parameter("haze", f.call("haze") * (1.0 - grey))
-	_mat.set_shader_parameter("stars", (1.0 - grey) * 0.6 * smoothstep(0.7, 1.0, night))
-	_mat.set_shader_parameter("sun_size", 0.99985 if moon else 0.9996)
+	# De noche: cuantas estrellas, Via Lactea y galaxia dejan ver las luces, las nubes y la luna
+	var u_night := smoothstep(0.62, 1.0, night)
+	var open_sky := 1.0 - smoothstep(0.1, 0.6, grey)
+	var glare := lit_part * smoothstep(-4.0, 20.0, mh)
+	var dark_k := clampf((1.0 - pollution) * (1.0 - 0.42 * glare), 0.0, 1.0)
+	var tonight := night_of(int(days - 0.4))
+	_mat.set_shader_parameter("stars", u_night * open_sky * lerpf(0.75, 1.25, dark_k))
+	_mat.set_shader_parameter("dark", dark_k)
+	_mat.set_shader_parameter("coverage", maxf(float(state.cover) - 0.15 * dark_k * u_night * open_sky, 0.0))      # lejos de la ciudad las noches son mas limpias
+	_mat.set_shader_parameter("milky", smoothstep(0.42, 0.95, dark_k) * float(tonight.milky))
+	var az := float(tonight.at) * TAU
+	var spin := star_turn(int(days - 0.4), 0.5)
+	galaxy_dir = Basis.from_euler(Vector3(0.75, az + PI + float(tonight.at) - 0.5, 0)) * Vector3.FORWARD
+	_mat.set_shader_parameter("galaxy", _v4(spin * galaxy_dir, smoothstep(0.35, 0.8, dark_k) if tonight.galaxy else 0.0))
+	_mat.set_shader_parameter("turn", star_turn(int(days - 0.4), hour))
+	_mat.set_shader_parameter("sun_dir", _arc(fposmod(hour - 5.8, 24.0) / 14.4, 58.0) if not moon else Vector3(0.0, -1.0, 0.0))
+	_mat.set_shader_parameter("moon_dir", moon_dir)
+	_mat.set_shader_parameter("moon_sun", moon_light(moon_dir, _arc(day, 58.0) if not moon else Vector3(1.0 if ph > 0.5 else -1.0, -0.6, 0.0), ph))
+	_mat.set_shader_parameter("moon_k", (0.30 + 0.70 * u_night) * open_sky * smoothstep(-1.5, 2.0, mh))
+	_mat.set_shader_parameter("moon_lit", lit_part * u_night)
+	_mat.set_shader_parameter("sun_size", 2.0 if moon else 0.9996)
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	_px = 2.0 * tan(deg_to_rad((cam.fov if cam else 60.0) * 0.5)) / maxf(get_viewport().get_visible_rect().size.y if not is_inside_tree() else float(get_window().size.y) * get_viewport().scaling_3d_scale, 200.0)
+	_mat.set_shader_parameter("px", _px)
 	_mat.set_shader_parameter("energy", 1.0 + _flash * 2.0)
 	env.ambient_light_energy = lerpf(lerpf(f.call("ambient"), lerpf(2.2, 1.05, smoothstep(420.0, 20.0, Vector2(maxf(absf(spot.x) - 700.0, 0.0), maxf(maxf(-500.0 - spot.z, spot.z - 400.0), 0.0)).length())), night), lerpf(0.62, 0.36, night), indoor_light) * (1.0 + _flash)
 	# De dia las calles son canones en sombra: el rebote de fachadas y piso calienta y aclara la luz del cielo
 	var bounce := (1.0 - night) * (1.0 - indoor_light) * (1.0 - open)
-	var here := CityGlow.at(spot)
-	var peak := maxf(maxf(here.r, here.g), maxf(here.b, 0.05))
 	here = Color(here.r / peak, here.g / peak, here.b / peak).lerp(Color(0.80, 0.78, 0.92), 0.68) * clampf(0.45 + peak * 0.55, 0.45, 1.25)
 	_street = _street.lerp(here, 0.35)
 	# Sobre la costa y los bordes todavia llega el resplandor; se pierde unos cientos de metros afuera
-	var out := Vector2(maxf(absf(spot.x) - 700.0, 0.0), maxf(maxf(-500.0 - spot.z, spot.z - 400.0), 0.0)).length()
 	var town := night * smoothstep(420.0, 20.0, out)
 	env.ambient_light_color = Color(0.80, 0.77, 0.73).lerp(_street, town * (1.0 - indoor_light))
 	env.ambient_light_sky_contribution = lerpf(1.0 - 0.6 * bounce - 0.72 * town, 0.12, indoor_light)      # adentro manda la luz del ambiente, no el cielo azul

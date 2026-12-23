@@ -1,5 +1,7 @@
 shader_type sky;
-// Cielo: dispersion aproximada, disco solar, nubes a dos capas iluminadas por el sol, estrellas y luna.
+// Cielo: dispersion aproximada, disco solar, nubes en tres escalas iluminadas por el sol o la luna, estrellas segun la luz del lugar,
+// Via Lactea, galaxia, estrellas fugaces y luna con fases.
+global uniform float sky_t;          // segundos: mueve las nubes y hace titilar las estrellas
 uniform sampler2D cloud_tex : filter_linear_mipmap, repeat_enable;
 uniform vec3 zenith : source_color = vec3(0.07, 0.2, 0.5);
 uniform vec3 horizon : source_color = vec3(0.55, 0.7, 0.85);
@@ -13,10 +15,98 @@ uniform float coverage : hint_range(0, 1) = 0.4;
 uniform float cirrus : hint_range(0, 1) = 0.3;
 uniform float sun_size = 0.9996;
 uniform float haze = 0.25;
-uniform float stars = 0.0;
+uniform float stars = 0.0;           // brillo (0 de dia o nublado)
+uniform float dark = 0.25;           // 0 centro iluminado: pocas estrellas; 1 campo oscuro: todas
+uniform float milky = 0.0;
+uniform vec4 galaxy = vec4(0.0, 1.0, 0.0, 0.0);      // direccion entre las estrellas y brillo
+uniform mat3 turn = mat3(1.0);       // giro del cielo durante la noche
+uniform vec3 sun_dir = vec3(0.0);    // en cero usa la luz principal
+uniform vec3 moon_dir = vec3(0.0, -1.0, 0.0);
+uniform vec3 moon_sun = vec3(0.0, 1.0, 0.0);         // de donde le pega el sol a la luna: da la fase
+uniform float moon_k = 0.0;
+uniform float moon_lit = 0.0;        // parte iluminada
+uniform vec4 meteor_a = vec4(0.0);
+uniform vec3 meteor_b = vec3(0.0);
+uniform float px = 0.0016;           // radianes por pixel: ninguna estrella es mas chica que eso
+uniform vec2 wind = vec2(0.0011, 0.0004);
+const float MOON_R = 0.025;
+
+uvec3 hash3(uvec3 v) {
+	v = v * 1664525u + 1013904223u;
+	v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+	v ^= v >> uvec3(16u);
+	v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+	return v;
+}
+
+// Una estrella por celda sobre las caras de un cubo. `fill`: que parte de las celdas tiene una visible.
+vec3 star_field(vec3 d, float n, float fill, float full, float size, float bright) {
+	vec3 a = abs(d);
+	float f; vec2 u;
+	if (a.x >= a.y && a.x >= a.z) { f = d.x > 0.0 ? 0.0 : 1.0; u = d.yz / a.x; }
+	else if (a.y >= a.z) { f = d.y > 0.0 ? 2.0 : 3.0; u = d.xz / a.y; }
+	else { f = d.z > 0.0 ? 4.0 : 5.0; u = d.xy / a.z; }
+	vec2 c = floor((u * 0.5 + 0.5) * n);
+	uvec3 q = hash3(uvec3(uint(c.x), uint(c.y), uint(f) + uint(n) * 7u));
+	vec3 h = vec3(q & uvec3(65535u)) / 65535.0;
+	if (h.x > fill) return vec3(0.0);
+	vec3 k = vec3((q >> uvec3(16u)) & uvec3(65535u)) / 65535.0;
+	vec2 p = (c + 0.2 + 0.6 * h.yz) / n * 2.0 - 1.0;
+	vec3 s = f < 1.5 ? vec3(f < 0.5 ? 1.0 : -1.0, p) : f < 3.5 ? vec3(p.x, f < 2.5 ? 1.0 : -1.0, p.y) : vec3(p, f < 4.5 ? 1.0 : -1.0);
+	vec3 o = d - normalize(s);
+	float m = h.x / full;
+	float real = size * mix(1.35, 0.7, m);
+	float r = max(real, px * 0.85);
+	float e = bright * mix(1.15, 0.10, sqrt(m)) * smoothstep(fill, fill * 0.75, h.x) * min(real * real / (r * r) * 1.6, 1.0);
+	e *= 1.0 + 0.32 * sin(sky_t * (1.5 + 4.0 * k.x) + k.y * 40.0);
+	vec3 tone = k.z < 0.55 ? mix(vec3(0.72, 0.82, 1.0), vec3(1.0), k.z * 1.8) : mix(vec3(1.0), vec3(1.0, 0.76, 0.52), (k.z - 0.55) * 2.0);
+	return tone * e * exp(-dot(o, o) / (r * r) * 2.2);
+}
+
+vec3 night_sky(vec3 d) {
+	vec3 s = turn * d;
+	vec3 col = vec3(0.0);
+	float band = 0.0;
+	if (milky > 0.01) {
+		const vec3 P = vec3(0.4364, 0.2182, 0.8729);
+		const vec3 A = vec3(0.8944, 0.0, -0.4472);
+		const vec3 B = vec3(-0.0976, 0.9759, -0.1952);
+		float b = dot(s, P);
+		float l = atan(dot(s, B), dot(s, A)) / 6.2831853;
+		vec3 n1 = textureLod(cloud_tex, vec2(l * 3.0, b * 0.8), 0.0).rgb;
+		vec3 n2 = textureLod(cloud_tex, vec2(l * 11.0 + 0.3, b * 2.6), 0.0).rgb;
+		float w = b + (n1.g - 0.5) * 0.10;
+		float core = exp(-(l - 0.19) * (l - 0.19) * 70.0);
+		band = exp(-w * w * mix(34.0, 15.0, core)) * clamp(0.25 + (n1.r - 0.30) * 1.9 + (n2.r - 0.5) * 0.9, 0.0, 1.6);
+		float lane = exp(-(w + (n1.r - 0.5) * 0.16) * (w + (n1.r - 0.5) * 0.16) * 420.0) * smoothstep(0.36, 0.62, n2.g + core * 0.12);
+		band *= 1.0 - 0.82 * lane;
+		col += (mix(vec3(0.30, 0.38, 0.66), vec3(0.85, 0.62, 0.52), clamp(core * 1.1 + (n2.b - 0.5), 0.0, 1.0)) * band * (0.17 + 0.17 * core)
+			+ vec3(0.75, 0.22, 0.42) * smoothstep(0.66, 0.9, n2.r) * band * 0.14) * milky;
+	}
+	if (galaxy.w > 0.01) {
+		vec3 t = normalize(cross(galaxy.xyz, vec3(0.31, 0.85, 0.42)));
+		vec3 k = cross(t, galaxy.xyz);
+		vec2 q = vec2(dot(s, t), dot(s, k)) / 0.23;
+		if (dot(q, q) < 4.0 && dot(s, galaxy.xyz) > 0.0) {
+			q = vec2(q.x * 0.88 + q.y * 0.47, (q.y * 0.88 - q.x * 0.47) * 2.1);
+			float r = length(q);
+			float arm = 0.5 + 0.5 * cos(2.0 * atan(q.y, q.x) - log(r + 0.03) * 5.2);
+			vec3 n = textureLod(cloud_tex, q * 0.42, 0.0).rgb;
+			float disc = exp(-r * 3.1) * (0.30 + 1.25 * arm * arm * smoothstep(0.04, 0.35, r)) * (0.55 + n.g * 0.9);
+			float hot = exp(-r * r * 46.0);
+			col += (mix(vec3(1.0, 0.80, 0.58), mix(vec3(0.42, 0.58, 1.0), vec3(0.95, 0.42, 0.72), smoothstep(0.55, 0.8, n.r)), smoothstep(0.05, 0.42, r)) * disc * 1.1 + vec3(1.0, 0.88, 0.70) * hot * 0.9) * galaxy.w;
+		}
+	}
+	float f = 1.0 + band * 0.9;
+	col += star_field(s, 24.0, mix(0.03, 0.34, dark), 0.40, 0.0019, 2.6);
+	if (dark > 0.10) col += star_field(s, 62.0, 0.36 * smoothstep(0.08, 0.9, dark) * f, 0.70, 0.0013, 1.15);
+	if (dark > 0.35) col += star_field(s, 128.0, 0.42 * smoothstep(0.33, 1.0, dark) * f, 0.85, 0.0010, 0.62);
+	return col;
+}
+
 void sky() {
 	vec3 d = EYEDIR;
-	vec3 s = LIGHT0_ENABLED ? LIGHT0_DIRECTION : vec3(0.0, 1.0, 0.0);
+	vec3 s = dot(sun_dir, sun_dir) > 0.1 ? sun_dir : LIGHT0_ENABLED ? LIGHT0_DIRECTION : vec3(0.0, 1.0, 0.0);
 	float mu = dot(d, s);
 	float y = max(d.y, 0.0);
 	vec3 col = mix(horizon, zenith, 1.0 - exp(-y * 3.6));
@@ -24,33 +114,65 @@ void sky() {
 	float mie = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * mu, 1.5) * 0.08;
 	col += sun_c * mie * haze * (0.35 + 0.65 * exp(-y * 4.0));
 	col += glow_c * exp(-y * 5.5);
-	if (stars > 0.0 && d.y > 0.0) {
-		vec3 q = floor(d * 190.0);
-		float h = fract(sin(dot(q, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-		vec3 f = fract(d * 190.0) - 0.5;
-		col += vec3(0.8, 0.88, 1.0) * step(0.9965, h) * smoothstep(0.42, 0.0, length(f)) * stars * smoothstep(0.02, 0.3, d.y) * fract(h * 713.0);
+	float mc = dot(d, moon_dir);
+	float halo = moon_k * moon_lit;
+	vec3 beyond = vec3(0.0);
+	if (d.y > -0.01 && !AT_CUBEMAP_PASS) {
+		float disk = 0.0;
+		if (moon_k > 0.0 && mc > 0.9992) {
+			vec3 o = (d - moon_dir * mc) / MOON_R;
+			float r = length(o);
+			disk = smoothstep(1.0 + px / MOON_R, 1.0 - px / MOON_R, r);
+			vec3 rt = normalize(cross(moon_dir, vec3(0.0, 1.0, 0.0)));
+			vec2 q = vec2(dot(o, rt), dot(o, cross(rt, moon_dir)));
+			vec3 n = o - moon_dir * sqrt(max(1.0 - r * r, 0.0));
+			vec3 t = textureLod(cloud_tex, q * 0.085 + vec2(0.62, 0.24), 0.0).rgb;
+			vec3 t2 = textureLod(cloud_tex, q * 0.31 + 0.4, 0.0).rgb;
+			float rock = mix(1.0, 0.64, smoothstep(0.42, 0.62, t.r + (t2.r - 0.5) * 0.35)) * (0.82 + 0.36 * t2.g);
+			float day = smoothstep(-0.08, 0.22, dot(n, moon_sun));
+			beyond += vec3(1.0, 0.97, 0.90) * rock * (day * 0.80 + 0.012) * disk * moon_k;
+		}
+		if (stars > 0.0) beyond += night_sky(d) * stars * (1.0 - disk) * smoothstep(0.0, 0.22, d.y + 0.03);
 	}
-	float disc = smoothstep(sun_size, sun_size + (1.0 - sun_size) * 0.35, mu);
+	beyond += vec3(0.62, 0.70, 0.92) * halo * (0.10 * exp((mc - 1.0) * 1900.0) + 0.030 * exp((mc - 1.0) * 60.0));
+	if (meteor_a.w > 0.0) {
+		vec3 ba = meteor_b - meteor_a.xyz;
+		vec3 pa = d - meteor_a.xyz;
+		float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+		vec3 o = pa - ba * h;
+		float r = max(0.0014, px) * (0.35 + 0.65 * h);
+		beyond += vec3(0.85, 0.94, 1.0) * h * h * 2.4 * exp(-dot(o, o) / (r * r)) * meteor_a.w;
+	}
+	float disc = sun_size < 1.0 ? smoothstep(sun_size, sun_size + (1.0 - sun_size) * 0.35, mu) : 0.0;
 	float cover = 0.0;
 	if (d.y > 0.01) {
 		vec2 uv = d.xz / (d.y + 0.13);
-		vec3 c1 = textureLod(cloud_tex, uv * 0.045 + 0.13, 0.0).rgb;
-		vec3 c2 = textureLod(cloud_tex, uv * 0.19, 0.0).rgb;
-		float dens = c1.r + (c2.r - 0.5) * 0.30 + (c2.g - 0.5) * 0.09;
-		float th = mix(0.74, 0.26, coverage);
-		float a = smoothstep(th, th + 0.24, dens);
-		// Densidad hacia el sol: da volumen y bordes brillantes
-		vec2 su = normalize(s.xz + 0.0001) * 0.030;
-		float toward = textureLod(cloud_tex, uv * 0.045 + 0.13 + su, 0.0).r + (textureLod(cloud_tex, uv * 0.19 + su * 2.0, 0.0).r - 0.5) * 0.30;
-		float light = clamp(0.62 + (dens - toward) * 3.6 - (dens - th) * 0.9, 0.0, 1.0);
+		vec2 go = wind * sky_t;
+		vec2 u1 = uv * 0.15 + 0.13 + go;
+		vec2 u2 = uv * 0.61 + go * 4.4;
+		float base = textureLod(cloud_tex, u1, 0.0).r;
+		float puff = textureLod(cloud_tex, u2, 0.0).g;
+		float fine = AT_CUBEMAP_PASS ? 0.5 : textureLod(cloud_tex, uv * 2.3 + go * 18.0, 0.0).g;
+		float dens = base + (puff - 0.5) * 0.27 + (fine - 0.5) * 0.10;
+		float th = mix(0.80, 0.22, coverage);
+		float a = smoothstep(th, th + 0.16, dens);
+		// Cuanta nube hay entre este punto y la luz: da volumen, panzas grises y bordes brillantes
+		vec3 li = halo > 0.02 && sun_dir.y < 0.0 ? moon_dir : s;
+		vec2 su = li.xz / (length(li.xz) + 0.25);
+		float t1 = textureLod(cloud_tex, u1 + su * 0.011, 0.0).r + (textureLod(cloud_tex, u2 + su * 0.030, 0.0).g - 0.5) * 0.27;
+		float t2 = textureLod(cloud_tex, u1 + su * 0.036, 0.0).r;
+		float thick = max(t1 - th, 0.0) * 1.5 + max(t2 - th, 0.0) * 1.1 + max(dens - th, 0.0) * 1.0;
+		float light = clamp(exp(-thick * 2.7) * 1.15 + (dens - t1) * 1.6, 0.0, 1.0);
 		vec3 cc = mix(cloud_dark, cloud_lit, light);
 		cc += sun_c * pow(max(mu, 0.0), 8.0) * (1.0 - a * 0.75) * 0.9 * haze * 2.0;
-		float ci = smoothstep(0.5, 0.95, textureLod(cloud_tex, uv * vec2(0.025, 0.06) + 0.5, 0.0).b) * cirrus;
+		cc += vec3(0.50, 0.58, 0.80) * halo * light * (0.05 + 0.34 * pow(max(mc, 0.0), 40.0) * (1.0 - a * 0.6));
+		float ci = smoothstep(0.52, 0.98, textureLod(cloud_tex, uv * vec2(0.09, 0.13) + 0.5 + go * 0.6, 0.0).b) * cirrus;
 		float fade = smoothstep(0.01, 0.16, d.y);
-		col = mix(col, cloud_lit, ci * 0.55 * fade);
-		col = mix(col, cc, a * fade);
 		cover = a * fade;
-	}
+		col += beyond * (1.0 - cover) * (1.0 - ci * 0.6 * fade);
+		col = mix(col, cloud_lit, ci * 0.55 * fade);
+		col = mix(col, cc, cover);
+	} else col += beyond;
 	if (!AT_CUBEMAP_PASS) {
 		col += sun_c * disc * 14.0 * (1.0 - cover);
 	}

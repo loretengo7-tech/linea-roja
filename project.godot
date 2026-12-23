@@ -110,6 +110,10 @@ rain_amount={
 "type": "float",
 "value": 0.0
 }
+sky_t={
+"type": "float",
+"value": 0.0
+}
 shib_light={
 "type": "sampler2D",
 "value": ""

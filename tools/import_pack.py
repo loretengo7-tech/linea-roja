@@ -138,4 +138,4 @@ for bn, (tex, base, wt, defs) in CARS.items():
         t = TPL
         for k, v in S.items(): t, n = re.subn(rf'(?m)^{k} = .*$', lambda m: f'{k} = {v}', t); t = t if n else t.rstrip() + f'\n{k} = {v}\n'
         open(folder + 'vehicle.tres', 'w').write(t); print('OK', vid, 'L%.2f W%.2f H%.2f' % (Ln, W, H), 'ruedas', [round(float(x), 2) for x in (ws[0][0], ws[0][1], ws[2][1], rf, rr)], 'luces', np.round(hl, 2), 'caras', len(fs))
-export(traffic, ROOT + 'assets/models/traffic_pack.glb'); json.dump(info, open(ROOT + 'assets/models/traffic.json', 'w'), default=float)
+export(traffic, ROOT + 'tools/models/fuente/traffic_pack.glb'); json.dump(info, open(ROOT + 'assets/models/traffic.json', 'w'), default=float)

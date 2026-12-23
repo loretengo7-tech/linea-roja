@@ -383,11 +383,10 @@ func _process(dt: float) -> void:
 				f.fleet[f.uid].pos = f.to
 				f.fleet[f.uid].q = f.quat
 			f.car.turn_wheels(f.v, dt)
-			if f.car.config.two_wheels:           # en moto se lo ve manejando
-				f.node.visible = true
-				f.node.global_transform = f.car.global_transform * Transform3D(Basis.IDENTITY, Vector3(0, f.car.config.size.y * 0.30, 0.22))
-				f.node.prop("")
-				f.node.play("ride")
+			f.node.visible = true                 # se lo ve manejando
+			f.node.global_transform = f.car.global_transform * f.car.seat_for(f.node)
+			f.node.prop("")
+			f.node.play("ride" if f.car.config.two_wheels else "drive")
 			var dark: bool = world.sky.dark()
 			if f.car.headlights_on != dark:
 				f.car.set_headlights(dark, false)

@@ -878,7 +878,7 @@ func _rooms_light(l: Vector3) -> void:
 	var inside_ := contains(global_transform * l)
 	for i in lights.size():
 		var o := lights[i].position - l
-		lights[i].visible = lit and (absf(o.y) < 4.6 and Vector2(o.x, o.z).length() < (12.0 if inside_ else 26.0))
+		lights[i].visible = lit and (absf(o.y) < 4.6 and Vector2(o.x, o.z).length() < (22.0 if inside_ else 26.0))
 		lights[i].shadow_enabled = gr >= 0 and int(plan.lights[i][6]) == gr and GraphicsSettings.profile.get("lamp_shadows", false)
 	_probe_age += 1
 	if _probe_age == 3 and is_instance_valid(_probe):

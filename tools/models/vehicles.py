@@ -69,6 +69,10 @@ def car(n, L=4.7, W=1.84, H=1.45, wb=2.8, r=.335, belt=.93, hood=.80, nose=.62, 
         rings.append([(-q[0], q[1], z) for q in p[1:-1]][::-1] + [(0, p[0][1], z)] + [(q[0], q[1], z) for q in p[1:-1]] + [(0, p[-1][1], z)])
     i0 = len(m.f); m.loft([q[::-1] for q in rings], WHITE, 'paint')
     carve(m, i0, [(s * hw, r + .02, z, r + .065, .62) for s in (-1, 1) for z in (axf, axr)])
+    # hueco de la cabina: la chapa de arriba no tapa los asientos
+    def lid(f): q = [m.v[k] for k in f]; return all(v[1] > belt - .07 and abs(v[0]) < hw * .83 and ws[0] - .02 < v[2] < (rs[1] if not van else ws[1] + 1.3) + .06 for v in q)
+    keep = [i for i in range(len(m.f)) if i < i0 or not lid(m.f[i])]
+    for k in ('f', 'c', 'r', 'sm', 'uv'): setattr(m, k, [getattr(m, k)[i] for i in keep])
     # --- cabina
     yr = H; z0, z1 = ws; z2, z3 = rs; wb_, wr = hw * .90, hw * lean; yb0, yb1 = belt - .005, belt + .015
     if bed: yb1 = belt + .01
@@ -98,12 +102,7 @@ def car(n, L=4.7, W=1.84, H=1.45, wb=2.8, r=.335, belt=.93, hood=.80, nose=.62, 
     else: m.loft([cross(z3, yb1, wb_ * .95, .02, .05), cross(z2, yr - .035, wr, .03, .02)], '#ffffff', glass, closed=False, caps=False)
     K = 6; m.loft([cross(z1 - .03 + (z2 - z1 + .06) * k / K, yr - .035 + .03 * math.sin(math.pi * (.12 + .76 * k / K)), wr + .012, .035) for k in range(K + 1)][::-1], roof_col or WHITE, 'paint2' if roof_col else 'paint', closed=False, caps=False)
     m.loft([cross(z1 + (z2 - z1) * k / 2, yr - .05, wr, .02) for k in range(3)], '#8d8a84', 'matte', closed=False, caps=False)
-    # --- interior
-    m.box(W * .8, .03, z3 - z0 - .2, 0, ride + .1, (z0 + z3) / 2 + .1, '#17181b', 'matte', 0); m.box(W * .82, .2, .34, 0, belt - .17, z0 + .12, '#17181b', 'matte', .05, 2)
-    rows = 1 if bed == 'single' else seats
-    for q in range(rows):
-        for s in (-1, 1): m.cushion(.5, .15, .5, s * .38, .36, -.02 + q * .85, '#2b2d32', 'matte', .5); m.cushion(.5, .62, .13, s * .38, .44, .24 + q * .85, '#2b2d32', 'matte', .5, (-14, 0, 0)); m.cushion(.26, .17, .09, s * .38, 1.02, .34 + q * .85, '#2b2d32', 'matte', .7)
-    with m.at(-.38, belt + .0, z0 + .42, (-22, 0, 0)): m.tube([(.18 * math.cos(a), .18 * math.sin(a), 0) for a in [2 * math.pi * i / 20 for i in range(20)]], .014, '#101113', 'matte', 6, closed=True); m.box(.3, .05, .02, 0, 0, 0, '#101113', 'matte', .005, base=False); m.box(.05, .16, .02, 0, -.09, 0, '#101113', 'matte', .005, base=False)
+    # (el interior lo agrega tools/car_cabins.py, igual que a los autos importados)
     # --- detalles: juntas de puertas, manijas, espejos, paragolpes, luces, chapa
     for s in (-1, 1):
         for zd in ([zb_[0] + .06, zb_[1], min(zb_[2] - .02, axr - r - .1 if not bed else 9)] if seats > 1 else [zb_[0] + .06, zb_[1] + .1]):
@@ -183,23 +182,46 @@ def boxy(n, L, W, H, r, wh, front, col=WHITE):
 
 # Camion con caja
 m = M('titan_truck'); L, W = 7.6, 2.4; r = .5
-m.loft([[(x * W / 2, y, z) for x, y in ((-.92, y0), (-1, y0 + .12), (-1, y1 - .25), (-.86, y1), (.86, y1), (1, y1 - .25), (1, y0 + .12), (.92, y0))] for z, y0, y1 in ((-1.72, .55, 2.55), (-1.95, .55, 2.62), (-3.3, .5, 2.55), (-3.72, .5, 1.45), (-3.8, .55, 1.2))][::-1] if 0 else [[(x * W / 2, y, z) for x, y in ((-.92, y0), (-1, y0 + .12), (-1, y1 - .25), (-.86, y1), (.86, y1), (1, y1 - .25), (1, y0 + .12), (.92, y0))] for z, y0, y1 in ((-1.72, .55, 2.55), (-1.95, .55, 2.62), (-3.3, .5, 2.55), (-3.72, .5, 1.45), (-3.8, .55, 1.2))], WHITE, 'paint'); m.recalc = True
-m.box(2.05, .95, .03, 0, 1.52, -3.60, BLK, 'glass', .02, r=(-20, 0, 0))
-for s in (-1, 1): m.box(.02, .75, .95, s * 1.2, 1.5, -2.72, BLK, 'glass', 0); m.box(.12, .42, .2, s * 1.36, 1.55, -3.35, BLK, 'matte', .03); m.box(.35, .18, .08, s * .88, .85, -3.80, '#ffffff', 'headlight', .02); m.box(.3, .14, .05, s * .95, .62, 3.79, '#ffffff', 'taillight', .01); m.box(.05, .5, 2.4, s * 1.15, .5, .1, D, 'metal', .01)
+def slab(z0_, z1_, y0, y1, a, b, col=WHITE, role='paint', t0=0, t1=0):   # pared entre dos x, con el frente inclinado
+    m.box(b - a, y1 - y0, z1_ - z0_, (a + b) / 2, y0, (z0_ + z1_) / 2, col, role, .012)
+def ring8(y, x, za, zb, c=.10): return [(-x, y, zb), (-x, y, za + c), (-x + c, y, za), (x - c, y, za), (x, y, za + c), (x, y, zb)]
+m.loft([ring8(.52, 1.12, -3.74, -1.74), ring8(.62, 1.18, -3.80, -1.74), ring8(1.48, 1.18, -3.76, -1.74)][::-1], WHITE, 'paint', caps=False)
+m.loft([ring8(2.36, 1.10, -3.42, -1.74), ring8(2.52, 1.09, -3.36, -1.74), ring8(2.64, .98, -3.20, -1.78)][::-1], WHITE, 'paint', caps=False); m.box(1.96, .02, 1.42, 0, 2.625, -2.49, WHITE, 'paint', 0)
+m.box(2.3, 2.1, .05, 0, .52, -1.76, WHITE, 'paint', .01); m.box(2.24, .05, 2.0, 0, .55, -2.74, D, 'matte', 0)
+for s in (-1, 1):
+    m.tube([(s * 1.10, 1.46, -3.70), (s * 1.04, 2.38, -3.38)], .05, WHITE, 'paint', 6); m.box(.05, .94, .32, s * 1.13, 1.45, -1.92, WHITE, 'paint', .01, r=(0, 0, s * 3))
+    a = [(s * 1.165, 1.48, -3.58), (s * 1.085, 2.38, -3.30)]; b_ = [(s * 1.165, 1.48, -2.06), (s * 1.085, 2.38, -2.06)]; m.loft([a, b_] if s > 0 else [b_, a], '#ffffff', 'glass', closed=False, caps=False)
+m.loft([[(x * 1.02, 2.38, -3.40 - .04 * (1 - x * x)) for x in (-1, -.4, .4, 1)], [(x * 1.09, 1.48, -3.72 - .06 * (1 - x * x)) for x in (-1, -.4, .4, 1)]], '#ffffff', 'glass', closed=False, caps=False)
+for s in (-1, 1): m.box(.12, .42, .2, s * 1.36, 1.55, -3.35, BLK, 'matte', .03); m.box(.35, .18, .08, s * .88, .85, -3.80, '#ffffff', 'headlight', .02); m.box(.3, .14, .05, s * .95, .62, 3.79, '#ffffff', 'taillight', .01); m.box(.05, .5, 2.4, s * 1.15, .5, .1, D, 'metal', .01)
 m.box(W, 2.55, 5.3, 0, 1.0, 1.15, '#e9e9e6', 'matte', .03); m.box(W + .02, .5, 4.6, 0, 2.2, 1.2, '#ff4a1c', 'matte', .005); m.box(W * .9, .2, 7.2, 0, .72, .1, D, 'metal', .01); m.box(2.2, 2.4, .02, 0, 1.05, 3.805, '#d5d6d6', 'matte', .01); m.box(.02, 2.3, .03, 0, 1.1, 3.82, D, 'metal', 0); m.box(1.4, .5, .05, 0, .75, -3.82, D, 'metal', .02)
 wh = [(s * (W / 2 - .17), r, z) for z in (-2.75, 2.3) for s in (-1, 1)]; collect(m, wh, r, .3, 6, True); CFG['titan_truck'] = (dict(L=L, W=W, H=3.55), wh, r)
 # Colectivo
 m = M('metro_bus'); L, W, H = 11.5, 2.5, 3.1; r = .48
 def rrs(w, y0, y1, z, c=.22): return [(x, y, z) for x, y in ((-w / 2 + .06, y0), (-w / 2, y0 + .1), (-w / 2, y1 - c), (-w / 2 + c * .4, y1 - c * .35), (-w / 2 + c * 1.2, y1), (w / 2 - c * 1.2, y1), (w / 2 - c * .4, y1 - c * .35), (w / 2, y1 - c), (w / 2, y0 + .1), (w / 2 - .06, y0))]
-i0 = 0; m.loft([rrs(W, .34, H, 5.75), rrs(W, .32, H, 5.4), rrs(W, .32, H, -5.3), rrs(W * .97, .32, H - .06, -5.6), rrs(W * .93, .38, H - .25, -5.75)], WHITE, 'paint', smooth=False); m.recalc = True
+def low(z, w, y1=1.30): return [(-w / 2, y1, z), (-w / 2, .44, z), (-w / 2 + .06, .33, z), (w / 2 - .06, .33, z), (w / 2, .44, z), (w / 2, y1, z)]
+def high(z, w, h=H, c=.20): return [(w / 2, 2.44, z), (w / 2, h - c, z), (w / 2 - c * .4, h - c * .35, z), (w / 2 - c * 1.2, h, z), (-w / 2 + c * 1.2, h, z), (-w / 2 + c * .4, h - c * .35, z), (-w / 2, h - c, z), (-w / 2, 2.44, z)]
+m.loft([low(5.75, W), low(-5.3, W), low(-5.62, W * .97), low(-5.75, W * .93)][::-1], WHITE, 'paint', closed=False, caps=False, smooth=False)
+m.loft([high(5.75, W), high(-5.3, W), high(-5.55, W * .97, H - .05), high(-5.72, W * .93, H - .18)][::-1], WHITE, 'paint', closed=False, caps=False, smooth=False)
+m.box(W - .02, H - .5, .05, 0, .36, 5.74, WHITE, 'paint', .01); m.box(1.7, .7, .03, 0, 1.55, 5.772, BLK, 'paint2', .02); m.box(W * .93, .92, .05, 0, .36, -5.74, WHITE, 'paint', .02); m.box(W * .93, .34, .05, 0, 2.52, -5.71, BLK, 'paint2', .02)
+m.box(W - .08, .06, 11.3, 0, .36, .05, '#3a3d42', 'matte', 0); m.box(W - .1, .03, 11.2, 0, 2.72, .05, '#d9dbd8', 'matte', 0)
 for s in (-1, 1):
-    m.box(.02, 1.05, 10.2, s * (W / 2 + .002), 1.35, .1, BLK, 'glass', 0); m.box(.022, .10, 11.0, s * (W / 2 + .002), 1.18, 0, '#00e5ff', 'emit', 0)
-    for k in range(7): m.box(.03, 1.05, .06, s * (W / 2 + .004), 1.35, -4.2 + k * 1.45, '#1c1e23', 'paint2', 0)
-    m.box(.45, .16, .06, s * .85, .62, -5.74, '#ffffff', 'headlight', .02); m.box(.16, .5, .05, s * 1.05, .9, 5.76, '#ffffff', 'taillight', .01); m.box(.1, .4, .18, s * 1.38, 2.0, -5.5, BLK, 'matte', .03)
+    X = s * W / 2
+    for z in [5.62, -5.32] + [-4.05 + k * 1.38 for k in range(7)]: m.box(.05, 1.16, .10 if abs(z) < 5 else .26, s * (W / 2 - .025), 1.29, z, BLK, 'paint2', .006)
+    m.box(.03, 1.12, .14, s * (W / 2 * .955), 1.30, -5.64, BLK, 'paint2', .006)
+    a, b_ = [(X * .997, 1.30, -5.45), (X * .997, 2.45, -5.45)], [(X * .997, 1.30, 5.50), (X * .997, 2.45, 5.50)]; m.loft([a, b_] if s > 0 else [b_, a], '#ffffff', 'glass', closed=False, caps=False)
+    m.box(.012, .82, 11.0, s * (W / 2 - .03), .46, .1, '#c9ccc8', 'matte', 0); m.box(.022, .10, 11.0, s * (W / 2 + .002), 1.18, 0, '#00e5ff', 'emit', 0)
+    m.box(.06, .03, 10.4, s * .72, 2.66, .2, '#fff4d8', 'taxi', 0)
+    m.box(.45, .16, .06, s * .85, .62, -5.76, '#ffffff', 'headlight', .02); m.box(.16, .5, .05, s * 1.05, .9, 5.77, '#ffffff', 'taillight', .01); m.box(.1, .4, .18, s * 1.38, 2.0, -5.5, BLK, 'matte', .03)
     for z in (-3.6, 3.0): m.cyl(r + .08, .03, s * (W / 2 + .003), r, z, '#0b0c0e', 'matte', 26, rot=(0, 0, 90), base=False)
-for z in (-4.75, .2): m.box(.03, 2.1, 1.25, W / 2 + .012, .42, z, '#10141a', 'glass', 0); m.box(.035, 2.1, .04, W / 2 + .015, .42, z, STL, 'metal', 0)
-m.box(2.2, 1.45, .04, 0, 1.12, -5.75, BLK, 'glass', .03); m.box(1.9, .24, .05, 0, 2.66, -5.68, '#ffb020', 'emit', .01); m.box(1.7, .2, 3.0, 0, H - .02, 1.5, '#d5d6d6', 'matte', .04); m.box(2.3, .3, .1, 0, .36, -5.76, D, 'matte', .02)
-wh = [(s * (W / 2 - .15), r, z) for z in (-3.6, 3.0) for s in (-1, 1)]; collect(m, wh, r, .3, 6, True); CFG['metro_bus'] = (dict(L=L, W=W, H=H), wh, r)
+    for k in range(6):
+        z = -2.6 + k * 1.38
+        if s > 0 and k in (1, 2): continue
+        for dx in (.30, .76): m.box(.42, .07, .42, s * dx + s * .14, .82, z, '#1d4a78', 'matte', .02); m.box(.42, .62, .07, s * dx + s * .14, .84, z + .22, '#1d4a78', 'matte', .02, r=(-8, 0, 0))
+        m.box(.80, .40, .06, s * .67, .42, z, '#26282c', 'matte', 0); m.tube([(s * .28, .42, z + .24), (s * .28, 2.70, z + .24)], .017, '#ffc21a', 'metal', 5)
+for z in (-4.72, .15): m.box(.03, .92, 1.22, W / 2 + .006, .40, z, '#10141a', 'paint2', 0); m.box(.035, 2.0, .04, W / 2 + .010, .42, z, STL, 'metal', 0)
+m.loft([[(x * W * .455, 2.54, -5.70 - .04 * (1 - x * x)) for x in (-1, -.5, 0, .5, 1)], [(x * W * .462, 1.27, -5.76 - .05 * (1 - x * x)) for x in (-1, -.5, 0, .5, 1)]], '#ffffff', 'glass', closed=False, caps=False)
+m.box(1.9, .24, .05, 0, 2.57, -5.75, '#ffb020', 'emit', .01); m.box(1.7, .2, 3.0, 0, H - .02, 1.5, '#d5d6d6', 'matte', .04); m.box(2.3, .3, .1, 0, .36, -5.76, D, 'matte', .02)
+wh = [(s * (W / 2 - .13), r, z) for z in (-3.6, 3.0) for s in (-1, 1)]; collect(m, wh, r, .3, 6, True); CFG['metro_bus'] = (dict(L=L, W=W, H=H), wh, r)
 # Moto
 m = M('raya_moto'); r = .32
 m.loft([[(w * math.sin(a), y + h * math.cos(a), z) for a in [2 * math.pi * i / 14 for i in range(14)]] for z, y, w, h in ((-.62, .86, .05, .06), (-.48, .88, .13, .15), (-.25, .86, .17, .19), (.0, .84, .16, .17), (.2, .80, .11, .10), (.55, .88, .10, .06), (.82, .98, .07, .04), (.92, 1.02, .03, .02))][::-1], WHITE, 'paint')
@@ -207,9 +229,11 @@ m.box(.24, .34, .5, 0, .38, -.05, '#2a2c30', 'metal', .04, 2); m.box(.2, .1, .44
 for s in (-1, 1): m.tube([(s * .1, r, -.70), (s * .1, .98, -.46)], .024, STL, 'metal', 8); m.tube([(0, 1.0, -.46), (s * .2, 1.02, -.44), (s * .34, .98, -.36)], .013, D, 'metal', 6); m.tube([(s * .26, 1.0, -.41), (s * .35, .975, -.35)], .019, '#101113', 'rubber', 8); m.tube([(s * .12, .42, .1), (s * .1, r, .66)], .03, '#2a2c30', 'metal', 6); m.box(.14, .02, .04, s * .22, .32, .22, STL, 'metal', .005)
 m.loft([[(x * .15, y, z) for x in (-1, -.5, 0, .5, 1)] for y, z in ((.98, -.60), (1.10, -.52), (1.2, -.40))], '#ffffff', 'glass', closed=False, caps=False); m.tube([(.14, .35, .1), (.16, .4, .4), (.17, .52, .72)], [.03, .045, .05], STL, 'metal', 10); m.box(.02, .02, .9, 0, .36, .02, '#00e5ff', 'emit', .003)
 wh = [(0, r, -.72), (0, r, .68)]; collect(m, wh, r, .15, 6); CFG['raya_moto'] = (dict(L=2.1, W=.7, H=1.2), wh, r)
+PROPIOS = ('cargo_van', 'halcon_82', 'metro_bus', 'raya_moto', 'titan_truck', 'volta_ev')      # los demas son del paquete importado (tools/import_pack.py)
 order = list(TRAF); flats = [flat(*t) for t in order]
 # --- modelos jugables
 for (name, m, wh, r, w, style, truck) in order:
+    if name not in PROPIOS: continue
     M.all[:] = [m]
     tags = ['fl', 'fr', 'rl', 'rr'] if len(wh) == 4 else ['f', 'r']
     for (x, y, z), t in zip(wh, tags):
@@ -223,5 +247,8 @@ for (name, m, wh, r, w, style, truck) in order:
         if mt.name.startswith('W_'): mt.name = 'LR_' + mt.name[2:]
     bpy.ops.export_scene.gltf(filepath=d + '/model.glb', export_format='GLB', export_animations=False, export_yup=True, export_vertex_color='ACTIVE', export_tangents=False)
     print('EXPORT', name, sum(len(q.f) for q in M.all))
-reset(); M.all[:] = flats; export(ROOT + 'assets/models/traffic.glb')
-json.dump({k: dict(L=v[0]['L'], W=v[0]['W'], H=v[0]['H'], wheels=v[1], r=v[2]) for k, v in CFG.items()}, open(ROOT + 'assets/models/traffic.json', 'w'))
+os.makedirs(ROOT + 'tools/models/fuente', exist_ok=True); reset(); M.all[:] = [q for q in flats if q.name[:-2] in PROPIOS]; export(ROOT + 'tools/models/fuente/traffic.glb')
+info = json.load(open(ROOT + 'assets/models/traffic.json'))
+for k, v in CFG.items():
+    if k in PROPIOS: info[k] = dict(L=v[0]['L'], W=v[0]['W'], H=v[0]['H'], wheels=v[1], r=v[2])
+json.dump(info, open(ROOT + 'assets/models/traffic.json', 'w'), default=float)

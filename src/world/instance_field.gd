@@ -8,6 +8,9 @@ const REACH := [90.0, 150.0, 260.0, 380.0, 480.0, 600.0]      ## alcance en metr
 const PARTS := 5                 ## cuadros en los que se reparte una actualizacion
 const MARGIN := deg_to_rad(15.0) ## lo que se arma de mas a cada lado de la vista, para poder girar mientras tanto
 
+## Hacia donde esta la luz que da sombra (cero si no hay): lo que queda fuera de cuadro pero tapa el sol tambien se arma
+static var sun := Vector3.ZERO
+
 var cell := 50.0
 var _items: Dictionary = {}      ## modelo -> {mesh, reach, cells: {Vector2i: PackedFloat32Array}, xf, n, tinted, shadow, near, far}
 var _keys: Array = []
@@ -127,19 +130,25 @@ func _choose() -> void:
 				if d < _far + cell:
 					_ring.append([Vector2i(dx, dz), d])
 		_ring.sort_custom(func(a: Array, b: Array) -> bool: return a[1] < b[1])
-	_shade = clampf(GraphicsSettings.profile.shadow_dist, 40.0, 100.0)
+	_shade = clampf(GraphicsSettings.profile.shadow_dist, 40.0, 150.0)
 	_cells = []
 	var k := key(_o)
 	var rad := cell * 0.7072
 	var dir := Vector2(sin(_yaw), cos(_yaw))
 	var ox := _o.x - CityPlan.X0 - (k.x + 0.5) * cell
 	var oz := _o.z - CityPlan.Z0 - (k.y + 0.5) * cell
+	# Sombra de algo de 9 m: por eso se corre cada celda antes de decidir que no se ve
+	var flat := Vector2(sun.x, sun.z)
+	var cast := -flat.normalized() * clampf(9.0 * flat.length() / maxf(sun.y, 0.08), 0.0, 45.0) if sun.y > 0.02 else Vector2.ZERO
 	for e: Array in _ring:
 		var q: Vector2i = e[0]
 		var v := Vector2(q.x * cell - ox, q.y * cell - oz)
 		var d := v.length()
 		if d > rad + 14.0 and _half < PI and absf(dir.angle_to(v)) > _half + asin(minf(rad / d, 1.0)):
-			continue
+			var w := v + cast
+			var dw := w.length()
+			if cast == Vector2.ZERO or d - rad > _shade or dw > rad and absf(dir.angle_to(w)) > _half + asin(minf(rad / dw, 1.0)):
+				continue
 		_cells.append([k + q, maxf(d - rad, 0.0)])
 
 

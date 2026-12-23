@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://1mmy2ynot3r5"
-path="res://.godot/imported/traffic_pack.glb-f8655c222bb8724d7cc00b4fec208dcc.scn"
+uid="uid://c2htjxqniqj2k"
+path="res://.godot/imported/traffic_cars.glb-7b7d4ad6105c7c9a53e5dc23df839baa.scn"
 
 [deps]
 
-source_file="res://assets/models/traffic_pack.glb"
-dest_files=["res://.godot/imported/traffic_pack.glb-f8655c222bb8724d7cc00b4fec208dcc.scn"]
+source_file="res://assets/models/traffic_cars.glb"
+dest_files=["res://.godot/imported/traffic_cars.glb-7b7d4ad6105c7c9a53e5dc23df839baa.scn"]
 
 [params]
 
@@ -23,14 +23,14 @@ nodes/root_scale=1.0
 nodes/import_as_skeleton_bones=false
 nodes/use_name_suffixes=true
 nodes/use_node_type_suffixes=true
-meshes/ensure_tangents=false
+meshes/ensure_tangents=true
 meshes/generate_lods=true
 meshes/create_shadow_meshes=true
 meshes/light_baking=1
 meshes/lightmap_texel_size=0.2
 meshes/force_disable_compression=false
 skins/use_named_skins=true
-animation/import=false
+animation/import=true
 animation/fps=30
 animation/trimming=false
 animation/remove_immutable_tracks=true
