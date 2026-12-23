@@ -39,8 +39,9 @@ open("colores", "w").write(str(n))
 P
 }
 
-# El emulador no logra presentar cuadros Vulkan de Godot ("Couldn't present"), asi que la pantalla queda negra aunque el juego dibuje.
-# Por eso la prueba se guia por lo que el juego informa: que llego al menu, su propia imagen y que sigue vivo despues de "atras".
+# Este emulador no logra presentar cuadros Vulkan de Godot ("Couldn't present"): el proyecto vacio de control tambien queda negro y se traba en el
+# cuadro 2. Con OpenGL el juego corre, pero el emulador no compila los sombreadores 3D propios de Godot (limite de 261 vectores): se ve la interfaz.
+# Por eso la prueba se guia por lo que el juego informa: que llego al menu, su propia imagen y que sale sin errores con "atras".
 echo 0 > colores
 for INTENTO in 1 2 3; do
 	adb logcat -b all -c; adb shell am start -n "$ACT"; T=0; LISTO=0
@@ -57,15 +58,23 @@ done
 echo "menu listo: $LISTO, a los $T s, intento $INTENTO"
 echo "--- uso de procesador"; adb shell top -b -n 1 -m 6 | tail -7 | cut -c1-150
 foto pantalla
-adb shell input keyevent KEYCODE_BACK; sleep 8
-PID=$(adb shell pidof $ID | tr -d '\r'); echo "proceso despues de atras: $PID"
+PID=$(adb shell pidof $ID | tr -d '\r'); echo "proceso en el menu: $PID"
+adb shell input keyevent KEYCODE_BACK; sleep 10      # en el menu principal, "atras" guarda y sale del juego
+echo "proceso despues de atras (tiene que haber salido): $(adb shell pidof $ID | tr -d '\r')"
 adb logcat -d > logcat.txt
 echo "--- eventos de la actividad"; adb logcat -b events -d | grep -E "wm_relaunch|am_proc|am_crash|am_anr" | grep linearoja | cut -c1-200 | head -20
 echo "--- lo que informa"; grep -hE "CUADRO|AKAI YORU|MainLoop|SetupCompleted|ERROR" logcat.txt | grep -E " [Gg]odot " | cut -c1-220 | head -70
 echo "--- registro del juego"; grep -E " godot  *:| [EF] (AndroidRuntime|libc|DEBUG|vulkan)" logcat.txt | grep -v "FOTO" | cut -c1-260 | awk '!s[substr($0, index($0, "godot"))]++' | head -150
-echo "MINIATURA_juego:$(grep "FOTO:" logcat.txt | sed 's/.*FOTO://' | tr -d '\r\n')"
-if grep -qE "SCRIPT ERROR|SHADER ERROR|FATAL EXCEPTION" logcat.txt; then echo "MAL: errores en el registro"; exit 1; fi
+echo "--- ultimas lineas del proceso"; P=$(adb logcat -b events -d | grep -m1 "am_proc_start.*$ID" | cut -d, -f2)
+grep -E "^[0-9-]+ [0-9:.]+ +$P " logcat.txt | grep -v "FOTO" | tail -45 | cut -c1-230
+echo "--- cierres"; adb logcat -b crash -d | tail -60 | cut -c1-200
+grep "FOTO:" logcat.txt | sed 's/.*FOTO://' | tr -d '\r\n' > foto.b64; echo "MINIATURA_juego:$(cat foto.b64)"
+VISTO=$(python3 -c "
+import base64, io; from PIL import Image
+print(len(Image.open(io.BytesIO(base64.b64decode(open('foto.b64').read()))).convert('RGB').resize((160, 72)).getcolors(20000)))" 2>/dev/null || echo 0); echo "imagen del juego: $VISTO colores"
+if grep -qE "SCRIPT ERROR|SHADER ERROR|FATAL EXCEPTION|Fatal signal.*$PID" logcat.txt; then echo "MAL: errores en el registro"; exit 1; fi
 [ "$CASO" = control ] && { echo "CONTROL: listo $LISTO, colores en pantalla $(cat colores)"; exit 0; }
 [ -n "$PID" ] || { echo "MAL: el juego se cerro"; exit 1; }
 [ $LISTO = 1 ] || { echo "MAL: no llego al menu"; exit 1; }
-echo "BIEN: el juego abre en Android, dibuja el menu con $CASO y el boton atras no lo cierra"
+[ "$VISTO" -gt 100 ] || { echo "MAL: el juego dibuja una imagen vacia"; exit 1; }
+echo "BIEN: el juego abre en Android, llega al menu con $CASO y sale sin errores con el boton atras"

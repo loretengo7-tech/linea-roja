@@ -7,7 +7,7 @@ El APK sale **listo para instalar**: no hace falta computadora, cuenta ni firma 
 3. Abrilo desde **Archivos**. Android pide permiso para "instalar apps desconocidas": aceptalo solo para esa app.
 4. Si Play Protect avisa que no conoce la aplicación, tocá **Más detalles → Instalar de todas formas**. Avisa porque no viene de la tienda.
 
-**Requisitos:** Android 7 o posterior, 64 bits y Vulkan. Recomendado: 4 GB de memoria o más.
+**Requisitos:** Android 7 o posterior y 64 bits. Recomendado: Vulkan y 4 GB de memoria o más. Sin Vulkan, el juego usa OpenGL: se ve la misma ciudad, con más contraste y bordes menos suaves.
 
 ## Actualizar
 
@@ -28,4 +28,4 @@ La firma no está en el repositorio. La crea el servidor de GitHub la primera ve
 |---|---|
 | No aparece la ciudad del otro | Algunos Wi-Fi públicos aíslan los teléfonos entre sí: usá internet compartido |
 | Va lento o calienta | La calidad Automática baja sola en unos segundos. También podés fijar Bajo y 30 FPS |
-| Pantalla negra al abrir | El teléfono no tiene Vulkan o el controlador es muy viejo: actualizá Android |
+| Pantalla negra al abrir | El controlador de video es muy viejo: actualizá Android |

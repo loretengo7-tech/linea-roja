@@ -41,6 +41,7 @@ func _heartbeat() -> void:
 
 ## Solo en el APK de prueba: el emulador no puede mostrar Vulkan, asi que el juego manda su propia imagen al registro.
 func _self_shot() -> void:
+	await get_tree().create_timer(5.0).timeout      # el menu aparece de a poco desde negro
 	for i in 6:
 		await RenderingServer.frame_post_draw
 	var im := get_viewport().get_texture().get_image()

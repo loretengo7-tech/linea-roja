@@ -4,14 +4,15 @@
 
 | Prueba | Resultado |
 |---|---|
-| Compilación de scripts | 142 archivos, 0 errores |
-| Recorrido completo: crear personaje, comprar, comer, trabajar, auto, nafta, carrera, casa, decorar, dormir, mascota, taller, guardar y volver a abrir | 61/61 |
+| Compilación de scripts | 143 archivos y 42 sombreadores, 0 errores |
+| Recorrido completo: crear personaje, comprar, comer, trabajar, auto, nafta, carrera, casa, decorar, dormir, mascota, taller, guardar y volver a abrir | 71/71 |
 | Reglas de la vida (banco, negocios, pareja, capital inicial, etc.) | 58/58 |
 | Palanca táctil, motos con conductor, paradas y accesos | 28/28 |
 | Garaje propio con los 16 autos, y partida vieja que lo recibe | 30/30 |
 | Semáforos: cuatro por cruce, bien ubicados y con la misma luz que obedecen los autos | 5/5 |
 | Carteles: todos los locales con nombre en japonés y traducción | 3/3 |
 | Calidad automática y botón atrás de Android | 13/13 |
+| APK firmado, instalado y abierto en un Android 14 emulado, con OpenGL | Ver la última corrida de **APK de Android** en Actions |
 | Frieren: piezas del armario, bastón que se guarda al sentarse, guardado, y los demás personajes | 15/15 |
 | 10 empleos en la calle, de inicio a cobro (cajero y piloto se prueban en el recorrido) | 30/30 |
 | Lanchas, yate, helicóptero, colectivo y clases | 20/20 |
@@ -24,6 +25,8 @@
 | Obstáculos dentro de las pistas de ciudad | 0 |
 
 La red se probó con dos partidas en la misma computadora, no con dos teléfonos. El toque se probó con eventos simulados y las imágenes con un renderizador por software. La versión anterior se jugó en un iPhone y de ahí salieron los arreglos de la palanca, las motos, las estaciones, las paradas y los semáforos. **Esta versión todavía no se abrió en ningún teléfono.**
+
+En el Android emulado no se puede ver el 3D: ese emulador no muestra Vulkan de Godot (un proyecto vacío también queda en negro) y su OpenGL no acepta los sombreadores del motor. Sirve para saber que el juego se instala, abre, carga, llega al menú y sale bien.
 
 ## Pendiente de probar en los teléfonos
 

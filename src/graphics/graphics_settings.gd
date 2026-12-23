@@ -131,6 +131,8 @@ func _apply_aa() -> void:
 	var vp := get_tree().root
 	var depth := not _depth_users.is_empty()
 	vp.msaa_3d = Viewport.MSAA_DISABLED if depth else profile.msaa as Viewport.MSAA
+	if RenderingServer.get_rendering_device() == null:      # OpenGL, el modo de reserva de Android: no tiene suavizado por imagen
+		return
 	if profile.fxaa:
 		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 	else:

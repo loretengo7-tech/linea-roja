@@ -8,7 +8,7 @@ on:
         default: ""
       casos:
         description: "Que probar en el emulador (lista JSON): opengl, vulkan, control"
-        default: '["opengl", "vulkan", "control"]'
+        default: '["opengl"]'
   push:
     branches: [main]
     paths-ignore: ["**.md", "docs/**"]
@@ -163,7 +163,7 @@ jobs:
           retention-days: 1
 
   emulador:
-    # Abre el juego en un Android de verdad (emulado) y comprueba que el menu se vea
+    # Abre el juego en un Android emulado. Con OpenGL: ahi Vulkan no se puede mostrar, ni siquiera con un proyecto vacio (caso "control")
     needs: apk
     if: ${{ !cancelled() && github.event_name != 'schedule' && (needs.apk.result == 'success' || inputs.desde) }}
     runs-on: ubuntu-latest
@@ -171,7 +171,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        caso: ${{ fromJSON(inputs.casos || '["opengl", "vulkan", "control"]') }}
+        caso: ${{ fromJSON(inputs.casos || '["opengl"]') }}
     env:
       ANDROID_USER_HOME: /home/runner/.android
       ANDROID_AVD_HOME: /home/runner/.android/avd
