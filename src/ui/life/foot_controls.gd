@@ -6,6 +6,7 @@ var world: OpenWorld
 var mode := "foot"            ## foot | craft | free
 var stick := Vector2.ZERO
 var lift := 0.0
+var pad := 0.0                ## alto ocupado abajo (catalogo de decoracion)
 var _fingers: Dictionary = {}
 var _zones: Dictionary = {}
 var _origin := Vector2.ZERO
@@ -29,7 +30,7 @@ func layout() -> void:
 	var k: float = SaveSystem.setting("touch_scale")
 	var swap: bool = SaveSystem.setting("swap_sides")
 	var x := func(v: float) -> float: return (m.x + v) if swap else (size.x - m.z - v)
-	var by := size.y - m.w
+	var by := size.y - m.w - pad
 	_origin = Vector2((size.x - m.z - 170 * k) if swap else (m.x + 170 * k), by - 150 * k)
 	_zones = {}
 	if mode == "foot":

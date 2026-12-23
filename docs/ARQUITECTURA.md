@@ -12,6 +12,10 @@
 
 | Carpeta | Responsabilidad |
 |---|---|
+| `life` | Reglas y datos de la vida: banco, necesidades, empleos, propiedades, negocios, mascotas, pareja y guardado (`Life`). No dibuja nada |
+| `open` | Mundo abierto en marcha: caminar, vehículos, tráfico, peatones, interiores, trabajos, red (`OpenWorld` conecta todo) |
+| `world` | Construcción de la ciudad: plano, sectores que se cargan por cercanía, interiores, cielo y afueras |
+| `people` | Personajes, ropa y animación |
 | `core` | `Game` (navegación y opciones de carrera), `SaveSystem` (JSON local), vibración |
 | `vehicle` | Ficha, registro, física (`vehicle`, `wheel`, `drivetrain`) y aspecto (`vehicle_visual`) |
 | `track` | Datos y carga de pistas; `bake/` las construye fuera del juego |
@@ -20,6 +24,12 @@
 | `input`, `camera` | Táctil/teclado/inclinación y cámaras |
 | `weather`, `graphics`, `audio` | Clima, calidad, efectos y sonido |
 | `ui` | Menús, HUD y controles en pantalla |
+
+`data/life/*.json` tiene los precios, empleos, misiones, muebles y demás datos: se editan sin tocar código.
+
+La ciudad sale siempre igual: `CityPlan` la genera con semillas fijas y el guardado solo anota lo que cambió. El teléfono y las tiendas son páginas de `LifeUI`; los eventos pasan por señales de `Life`.
+
+La red es directa entre teléfonos (ENet, puertos UDP 24570 y 24571), sin servidores. Para encontrar partidas se pregunta dirección por dirección, porque iOS exige un permiso especial para difundir a toda la red.
 
 La física corre a paso fijo y no depende de la parte visual: la IA maneja el mismo `Vehicle` que el jugador, con acelerador, freno y volante.
 
@@ -53,4 +63,4 @@ Godot no expone el trazado de rayos de Metal, así que no se usa.
 
 ## Sonidos
 
-Todos están en `assets/audio`. Para cambiar uno, reemplazalo por otro **con el mismo nombre y formato**. Los motores son bucles `engine_<voz>_<rpm>_<on|off>.wav`, uno por régimen, con y sin acelerador. `tools/gen_audio.py` regenera los originales.
+Todos están en `assets/audio`. Para cambiar uno, reemplazalo por otro **con el mismo nombre y formato**. Los motores son bucles `engine_<voz>_<rpm>_<on|off>.wav`, uno por régimen, con y sin acelerador. `tools/gen_audio.py` y `tools/gen_audio_world.py` regeneran los originales.

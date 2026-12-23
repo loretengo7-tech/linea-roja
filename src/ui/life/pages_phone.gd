@@ -305,6 +305,8 @@ func _friends(b: VBoxContainer, a: Dictionary) -> void:
 			ui.row(b, "Conectado" if n.state == "guest" else "Conectando…", "", [["Salir", n.stop]])
 		_:
 			ui.buttons(b, [["Abrir mi ciudad", n.host, true]])
+			if n.found.is_empty():
+				ui.note(b, "Buscando ciudades abiertas cerca… Si no aparece ninguna, escribí la dirección que muestra el otro teléfono.")
 			for ip: String in n.found:
 				ui.row(b, n.found[ip], ip, [["Entrar", func() -> void: n.join(ip), true]])
 			ui.field(b, a.get("ip", ""), "192.168.0.12", func(t: String) -> void: ui.args["ip"] = t, 15)

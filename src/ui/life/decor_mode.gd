@@ -54,6 +54,8 @@ func begin() -> bool:
 	add_child(top)
 	_name = UITheme.label("Tocá un mueble para moverlo o elegí uno del catálogo.", 22)
 	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_name.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_name.add_theme_constant_override("outline_size", 8)
 	top.add_child(_name)
 	top.add_child(UITheme.button("Paredes", _walls))
 	top.add_child(UITheme.button("Listo", finish, true))

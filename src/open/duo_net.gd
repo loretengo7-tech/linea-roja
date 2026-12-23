@@ -421,7 +421,7 @@ func _process(dt: float) -> void:
 		if _redo[id] <= 0.0 and world.ui.decor == null and not world.actions.busy:
 			_redo.erase(id)
 			var it: Interior = world.insides.get_live(id)
-			if it and it.is_live():
+			if it and it.is_live() and Life.s.props.has(id):
 				it.furnish(Life.estate.rec(id).furniture)
 	if holding:
 		_follow(dt)

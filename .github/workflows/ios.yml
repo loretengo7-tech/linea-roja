@@ -102,7 +102,7 @@ jobs:
           A="build/check/Payload/$APP.app"
           lipo -archs "$A/$APP" | grep -qx arm64
           otool -l "$A/$APP" | grep -A3 LC_BUILD_VERSION | head -4
-          for k in CFBundleIdentifier CFBundleShortVersionString MinimumOSVersion CFBundleExecutable; do
+          for k in CFBundleIdentifier CFBundleShortVersionString MinimumOSVersion CFBundleExecutable NSLocalNetworkUsageDescription UIFileSharingEnabled LSSupportsOpeningDocumentsInPlace; do
             echo "$k = $(/usr/libexec/PlistBuddy -c "Print :$k" "$A/Info.plist")"
           done
           test -s "$A/$APP.pck"

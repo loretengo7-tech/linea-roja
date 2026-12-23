@@ -94,6 +94,7 @@ func _apply() -> void:
 	var b := blocked()
 	foot.mode = "free" if decor or _photo else ("foot" if mode == "foot" else "craft")
 	foot.visible = (mode != "car" and not b) or decor != null or _photo
+	foot.pad = 196.0 if decor else 0.0
 	foot.layout()
 	car.visible = mode == "car" and not b
 	car.release_all()

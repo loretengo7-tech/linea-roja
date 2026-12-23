@@ -85,6 +85,11 @@ func step(s: String) -> void:
 			await get_tree().create_timer(2.5).timeout
 		"cash": Life.bank.earn(float(p[1]), "prueba")
 		"cam": w.car_cam.set_mode(int(p[1]))
+		"decor": w.ui.decorate()
+		"photo": w.ui.photo_mode()
+		"game": w.ui.game(p[1], {"title": "Prueba", "rounds": 5}, func(_s: float) -> void: pass)
+		"lamps": print("LUCES ", w.insides.current().lit, " ", w.insides.current().lights.map(func(l: OmniLight3D) -> Array: return [l.visible, l.light_energy, l.global_position, l.light_cull_mask]), " yo ", w.walker.global_position)
+		"at": w.walker.place(w.insides.current().world(float(p[1]), 0.1, float(p[2])), deg_to_rad(float(p[3])))
 		"print":
 			var e := Expression.new()
 			e.parse(s.substr(6), ["w", "Life", "CityPlan"])

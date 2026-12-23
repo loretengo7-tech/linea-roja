@@ -4,23 +4,19 @@
 
 | Prueba | Resultado |
 |---|---|
-| Compilación de scripts | 58 archivos, 0 errores |
-| Menús, garaje, ajustes, selección de auto y pista | 45/45 |
-| Táctil: multitoque, tres tipos de dirección, disposición en 4 tamaños de pantalla, pausa | 29/29 |
-| Reglas: checkpoints, sanciones, vueltas inválidas, final | 13/13 |
-| Guardado | 7/7 |
-| Carrera completa → resultados → repetición → reinicio | 19/19 |
-| Contrarreloj con fantasma y modo libre | 4/4 y 3/3 |
-| Física por auto y superficie | 15/15 |
-| Carreras de IA | 16, en las 5 pistas y 3 dificultades: terminaron los 6 autos en todas |
-| Paquete exportado para iOS | Carga las 5 pistas y vuelve al menú |
-| Proyecto de Xcode | Se genera sin errores |
-| Workflow "Pruebas" en GitHub | Correcto |
-| Workflow "IPA sin firmar" en GitHub (macOS) | Correcto: compila y publica un IPA de 113 MB, arm64, iOS 15 o posterior |
+| Compilación de scripts | 133 archivos, 0 errores |
+| Recorrido completo: crear personaje, comprar, comer, trabajar, auto, nafta, carrera, casa, decorar, dormir, mascota, guardar y volver a abrir | 61/61 |
+| Reglas de la vida (banco, negocios, pareja, etc.) | 54/54 |
+| 10 empleos en la calle, de inicio a cobro (cajero y piloto se prueban en el recorrido) | 30/30 |
+| Lanchas, yate, helicóptero, colectivo y clases | 20/20 |
+| Dos partidas conectadas: encontrarse, vivir juntos, permisos, decorar a la vez, cuenta | 26 + 29, sin fallas |
+| Dos partidas: viajar juntos, auto prestado, bailar y salida | 8 + 17, sin fallas |
+| Menús y táctil del juego de carreras | 45/45 y 29/29 |
+| Reglas de carrera, guardado, física | 13/13, 7/7, 15/15 |
+| Carrera completa, contrarreloj, modo libre | 19/19, 4/4, 3/3 |
+| Carreras de IA en las 7 pistas | Terminaron los 6 autos en todas |
 
-El workflow abre el IPA y comprueba arquitectura, identificador y contenido. **Nadie lo firmó, instaló ni abrió todavía en un iPhone.**
-
-El toque se probó con eventos simulados. Las imágenes se revisaron con un renderizador por software.
+La red se probó con dos partidas en la misma computadora, no con dos teléfonos. El toque se probó con eventos simulados y las imágenes con un renderizador por software. **Nadie firmó, instaló ni abrió el juego todavía en un iPhone.**
 
 ## Pendiente de probar en el iPhone
 
@@ -28,8 +24,14 @@ El toque se probó con eventos simulados. Las imágenes se revisaron con un rend
 - Aspecto con Metal, MetalFX, temperatura, batería y memoria.
 - Sensación táctil, inclinación, vibración, zonas seguras y sonido.
 
+- Dos iPhone reales en la misma red y con internet compartido.
+
 ## Límites conocidos
 
+- El modo de a dos es solo en la misma red Wi-Fi o con internet compartido; no funciona a distancia por internet.
+- Los destinos del aeropuerto son viajes con efecto en la partida, no ciudades para recorrer.
+- La ropa de los 4 personajes prediseñados cambia de color, no de prenda.
+- Las fotos se guardan en la carpeta del juego (app Archivos), no en Fotos.
 - Sin trazado de rayos: Godot no lo ofrece en iOS.
 - iOS no informa el estado térmico a Godot. El control reduce la resolución cuando bajan los cuadros, no por temperatura.
 - El LC 500 no tiene interior modelado: su cámara interior usa la del capó.

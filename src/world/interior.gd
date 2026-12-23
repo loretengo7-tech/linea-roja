@@ -305,7 +305,7 @@ func _corridor(get: Callable, h: float) -> void:
 	var w: float = maxf(plan.w, 7.0)
 	var d: float = plan.d
 	var c := Color("6a6258").srgb_to_linear()
-	_floor(get, [-w * 0.5, d + 0.09, w, 2.5], "carpet", Color("3a2028").srgb_to_linear(), 0.0, 0)
+	_floor(get, [-w * 0.5, d + 0.09, w, 2.5], "carpet", Color("5c4247").srgb_to_linear(), 0.0, 0)
 	_wall(get, [-w * 0.5, d + 2.6, w * 0.5, d + 2.6, []], 0.0, h, c, false)
 	_wall(get, [-w * 0.5, d + 0.1, -w * 0.5, d + 2.6, []], 0.0, h, c, false)
 	_wall(get, [w * 0.5, d + 0.1, w * 0.5, d + 2.6, []], 0.0, h, c, false)
@@ -497,6 +497,14 @@ func furnish(recs: Array) -> void:
 		l.shadow_enabled = false
 		_furn_root.add_child(l)
 		lights.append(l)
+	if plan.get("flat", false):
+		var hall := OmniLight3D.new()
+		hall.position = Vector3(0, float(plan.h) - 0.7, float(plan.d) + 1.3)
+		hall.omni_range = 5.0
+		hall.light_energy = 1.6
+		hall.light_color = Color(1.0, 0.88, 0.72)
+		hall.light_specular = 0.3
+		_furn_root.add_child(hall)
 	set_lights(lit)
 	if GraphicsSettings.profile.get("probes", true):
 		var pr := ReflectionProbe.new()

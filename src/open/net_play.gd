@@ -8,6 +8,8 @@ signal changed
 const PORT := 24570
 const BEACON := 24571
 const MAX := 4
+static var extra := PackedStringArray()      ## redes que agregan las pruebas
+static var HOLA := "LINEAROJA?".to_utf8_buffer()
 
 var world: OpenWorld
 var friends: Dictionary = {}      ## par -> {name, look, node, car, model, to, yaw, anim, v}
@@ -18,7 +20,9 @@ var _udp: PacketPeerUDP
 var _clock_t := 0.0
 var _listen: PacketPeerUDP
 var _t := 0.0
-var _b := 0.0
+var _ask := 0
+var _ask_t := 0.0
+var _search_t := 0.0
 
 
 func setup(w: OpenWorld) -> void:
@@ -48,11 +52,19 @@ func setup(w: OpenWorld) -> void:
 		Life.notify("La partida en red terminó", ""))
 
 
+## Direcciones de red local, primero las de Wi-Fi o internet compartido (la de datos moviles suele ser 10.x).
+static func addresses() -> PackedStringArray:
+	var o := extra.duplicate()
+	for pre in ["192.168.", "172.", "10."]:
+		for a: String in IP.get_local_addresses():
+			if a.begins_with(pre) and (pre != "172." or int(a.get_slice(".", 1)) in range(16, 32)):
+				o.append(a)
+	return o
+
+
 static func address() -> String:
-	for a: String in IP.get_local_addresses():
-		if a.begins_with("192.168.") or a.begins_with("10.") or a.begins_with("172."):
-			return a
-	return "sin red"
+	var l := addresses()
+	return "sin red" if l.is_empty() else "  o  ".join(l)
 
 
 func host() -> bool:
@@ -64,17 +76,36 @@ func host() -> bool:
 	multiplayer.multiplayer_peer = p
 	state = "host"
 	_udp = PacketPeerUDP.new()
-	_udp.set_broadcast_enabled(true)
-	_udp.set_dest_address("255.255.255.255", BEACON)
+	if _udp.bind(BEACON) != OK:
+		_udp = null
 	changed.emit()
 	return true
 
 
+## Pregunta direccion por direccion en la red local: iOS no deja difundir a todos sin un permiso especial de Apple.
 func search() -> void:
 	if _listen == null:
 		_listen = PacketPeerUDP.new()
-		if _listen.bind(BEACON) != OK:
+		if _listen.bind(0) != OK:
 			_listen = null
+	_search_t = 20.0
+
+
+func _probe(dt: float) -> void:
+	_search_t -= dt
+	_ask_t -= dt
+	if _ask_t > 0.0 or state != "":
+		return
+	_ask_t = 0.05
+	var nets := addresses()
+	if nets.is_empty():
+		return
+	for i in 8:
+		var a := nets[(_ask / 254) % nets.size()]
+		var ip := a.substr(0, a.rfind(".") + 1) + str(_ask % 254 + 1)
+		_ask += 1
+		_listen.set_dest_address(ip, BEACON)
+		_listen.put_packet(HOLA)
 
 
 func join(ip: String) -> bool:
@@ -204,13 +235,18 @@ func _process(dt: float) -> void:
 		while _listen.get_available_packet_count() > 0:
 			var t := _listen.get_packet().get_string_from_utf8()
 			if t.begins_with("LINEAROJA|"):
-				found[_listen.get_packet_ip()] = t.get_slice("|", 1).left(24)
-				changed.emit()
+				var ip := _listen.get_packet_ip()
+				var who := t.get_slice("|", 1).left(24)
+				if found.get(ip, "") != who:
+					found[ip] = who
+					changed.emit()
+		if _search_t > 0.0:
+			_probe(dt)
 	if _udp:
-		_b -= dt
-		if _b < 0.0:
-			_b = 1.5
-			_udp.put_packet(("LINEAROJA|" + Life.full_name()).to_utf8_buffer())
+		while _udp.get_available_packet_count() > 0:
+			if _udp.get_packet() == HOLA:
+				_udp.set_dest_address(_udp.get_packet_ip(), _udp.get_packet_port())
+				_udp.put_packet(("LINEAROJA|" + Life.full_name()).to_utf8_buffer())
 	if state == "host" and not friends.is_empty():
 		_clock_t -= dt
 		if _clock_t <= 0.0:

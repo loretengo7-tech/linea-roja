@@ -16,6 +16,25 @@ Se redujeron triángulos, se separaron ruedas y se reemplazaron materiales.
 
 CC BY 4.0: https://creativecommons.org/licenses/by/4.0/. No cubre las marcas ni la decoración del AMG. Antes de compartir el juego habría que aclarar las dos licencias desconocidas.
 
+## Personajes y aula (aportados por el dueño del repositorio, modificados)
+
+Se redujeron triángulos, se unieron texturas y se adaptaron al esqueleto del juego. Los personajes pertenecen a sus creadores; la licencia del modelo no cubre esos derechos.
+
+| Recurso | Autor y fuente | Licencia |
+|---|---|---|
+| Toji | Godfrey, https://sketchfab.com/3d-models/toji-fushiguro-e47a9f9a6dd8480eb4998c651957bbde | CC BY 4.0 |
+| Scarlet | agra_aoe, https://sketchfab.com/3d-models/scarlet-stylized-anime-girl-3d-character-58749ac0e661480282cf64a982914a11 | CC BY 4.0 |
+| Chica de ropa casual | agra_aoe, https://sketchfab.com/3d-models/anime-girl-casual-outfit-stylized-3d-character-c9e4a8b3ebdc4677b8ef25a7d59cf038 | CC BY 4.0 |
+| Gura | Archivo aportado sin datos de autor | Desconocida: solo uso privado |
+| Aula de la escuela | Archivo aportado sin datos de autor | Desconocida: solo uso privado |
+
+## Autos de la ciudad (aportados por el dueño del repositorio, modificados)
+
+| Recurso | Archivo | Licencia |
+|---|---|---|
+| Autos de calle | "Generic passenger car pack", sin datos de autor | Desconocida: solo uso privado |
+| Tránsito | "54 vehicle pack", sin datos de autor | Desconocida: solo uso privado |
+
 ## Otros recursos de terceros
 
 | Recurso | Fuente | Licencia |
@@ -24,6 +43,7 @@ CC BY 4.0: https://creativecommons.org/licenses/by/4.0/. No cubre las marcas ni 
 | Texturas base de terreno | cc0textures.com, vía demo de hterrain | CC0 |
 | Iluminación del garaje (ferndale_studio_04) | Poly Haven | CC0 |
 | Normales del agua | three.js | MIT |
+| Peatones, perros y captura de movimiento | Microsoft Rocketbox | MIT |
 | Tipografía Barlow | Jeremy Tribby | SIL OFL 1.1 (`assets/fonts/OFL-Barlow.txt`) |
 | Carteles japoneses (dibujados con Dela Gothic One) | Google Fonts | SIL OFL 1.1 |
 | Motor Godot | godotengine.org | MIT |
@@ -31,4 +51,4 @@ CC BY 4.0: https://creativecommons.org/licenses/by/4.0/. No cubre las marcas ni 
 
 ## Original de este proyecto
 
-Código, shaders, circuitos, edificios, vegetación, carteles con marcas ficticias, iconos y todos los sonidos y músicas (sintetizados con `tools/gen_audio.py`).
+Código, shaders, circuitos, Ciudad Neón, edificios, interiores, muebles, objetos, embarcaciones, helicóptero, gato, conejo, ave, pez, vegetación, carteles con marcas ficticias, iconos y todos los sonidos y músicas (sintetizados con `tools/gen_audio.py` y `tools/gen_audio_world.py`).

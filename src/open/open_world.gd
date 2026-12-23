@@ -697,6 +697,24 @@ func _on_enter(v: Vehicle) -> void:
 	ui.set_mode("car")
 
 
+## Estacionar en las zonas centricas se paga de 8 a 20 h con parquimetro automatico.
+func _meter(v: Vehicle) -> void:
+	var c := Life.garage.car(fleet.uid) if fleet.uid != "job" else {}
+	var h := Life.hour()
+	if Life.free_mode() or v == null or h < 8.0 or h >= 20.0 or not CityPlan.in_city(v.global_position) or not CityPlan.district_at(v.global_position) in ["Núcleo", "Centro", "Distrito Neón"]:
+		return
+	if c.is_empty() or int(c.get("meter", -1)) == Life.day():
+		return
+	if Life.bank.can(4.0):
+		Life.bank.pay(4.0, "Parquímetro")
+		c["meter"] = Life.day()
+		Life.notify("Parquímetro pagado", "$4 por todo el día en zona céntrica.")
+	elif SaveSystem.setting("fines"):
+		c["meter"] = Life.day()
+		Life.bank.bill("Multa por estacionar", 35.0)
+		Life.notify("Multa por estacionar", "No te alcanzó para el parquímetro.", "bad")
+
+
 func _on_exit(_v: Vehicle) -> void:
 	cam.current = true
 	post.camera = cam
@@ -706,6 +724,9 @@ func _on_exit(_v: Vehicle) -> void:
 
 
 func leave_car(force := false) -> bool:
+	var parked := fleet.driving
+	if parked and not force and fleet.can_leave():
+		_meter(parked)
 	var p := fleet.leave(force)
 	if not p.is_finite():
 		return false

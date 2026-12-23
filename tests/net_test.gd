@@ -40,7 +40,10 @@ func _ready() -> void:
 		t("abrir", n.host())
 	else:
 		await get_tree().create_timer(1.5).timeout
-		t("entrar", n.join("127.0.0.1"))
+		NetPlay.extra = ["127.0.0.1"]
+		n.search()
+		await until("encuentra la partida sola", func() -> bool: return not n.found.is_empty(), 12.0)
+		t("entrar", n.join("127.0.0.1" if n.found.is_empty() else String(n.found.keys()[0])))
 	await until("se ven", func() -> bool: return n.friends.size() == 1 and q.peers.size() == 1)
 	if n.friends.is_empty():
 		_end()
@@ -57,6 +60,10 @@ func _ready() -> void:
 		await until("llega la propuesta", func() -> bool: return q.asks.has(id))
 		q.accept(id)
 	await until("pareja", func() -> bool: return L.couple() and q.online())
+	if OS.get_cmdline_user_args().size() > 1:
+		await _outings(id)
+		_end()
+		return
 	if host:
 		L.share(home, true)
 		L.give("enter", true)
@@ -174,6 +181,66 @@ func _ready() -> void:
 		await until("se entera", func() -> bool: return not L.on())
 		t("la casa sigue siendo suya", Life.estate.owned(home))
 	_end()
+
+
+## Segunda tanda: autos prestados, viajar juntos, bailar y una salida.
+func _outings(id: int) -> void:
+	var host := role == "host"
+	var n := w.net
+	var q := n.duo
+	var L := Life.duo
+	var road := Vector3(-196, 0.4, -215)
+	w.teleport(road + Vector3(4.0 if host else 6.0, 0, 3), 0.0)
+	if host:
+		var c := Life.garage.spawn_free("aurora_sedan")
+		L.give("cars", true)
+		q.push()
+		await get_tree().create_timer(1.0).timeout
+		w.fleet.bring(str(int(c.uid)), 0.0, "")
+		await get_tree().create_timer(1.0).timeout
+		w.fleet.enter(str(int(c.uid)))
+		await until("maneja", func() -> bool: return w.fleet.driving != null)
+		w.fleet.place(w.fleet.driving, Transform3D(Basis.IDENTITY, road))
+		await get_tree().create_timer(6.0).timeout
+		w.ui.input.enabled = false
+		w.fleet.driving.throttle = 0.5
+		await get_tree().create_timer(4.0).timeout
+		w.fleet.driving.throttle = 0.0
+		w.ui.input.enabled = true
+		await get_tree().create_timer(4.0).timeout
+		w.leave_car(true)
+	else:
+		await until("ve el auto del otro", func() -> bool: return n.friends[id].car != null)
+		await get_tree().create_timer(2.0).timeout
+		w.walker.place(n.friends[id].car.global_position + Vector3(2.4, 0.2, 0), 0.0)
+		await until("puede subir", func() -> bool: return w.prompts.any(func(x: Dictionary) -> bool: return x.act == "net" and x.data.get("do", "") == "ride"), 5.0)
+		q.get_on(id)
+		var p0 := w.walker.global_position
+		await until("viaja en el auto", func() -> bool: return q.riding == id and w.walker.global_position.distance_to(p0) > 8.0, 14.0)
+		await until("se baja al terminar", func() -> bool: return q.riding == 0 and w.walker.visible, 14.0)
+	await get_tree().create_timer(2.0).timeout
+	# Prestamo
+	if not host:
+		await until("ve los autos compartidos", func() -> bool: return L.d().cars.size() == 1)
+		w.teleport(Vector3(-104, 0.3, -230), 0.0)
+		await get_tree().create_timer(1.0).timeout
+		q.borrow(0)
+		await until("auto prestado", func() -> bool: return w.fleet.cars.has("job") and w.fleet.borrowed_why == "duo", 5.0)
+		t("no queda como propio", Life.s.cars.is_empty())
+	# Salida
+	var v := CityPlan.venue("restaurant_0")
+	if host: q.plan_date("restaurant_0")
+	await until("salida marcada", func() -> bool: return not q.date.is_empty())
+	w.teleport(v.out + Vector3(0.5 if host else -0.8, 0.2, 0), 0.0)
+	await get_tree().create_timer(1.5).timeout
+	if host:
+		q.ask(id, "dance")
+	else:
+		await until("invitación a bailar", func() -> bool: return q.asks.has(id))
+		q.accept(id)
+	await until("bailan", func() -> bool: return String(w.walker.human.current).begins_with("dance"))
+	await until("la salida cuenta", func() -> bool: return int(L.d().dates) == 1, 34.0)
+	await get_tree().create_timer(1.5).timeout
 
 
 func _end() -> void:

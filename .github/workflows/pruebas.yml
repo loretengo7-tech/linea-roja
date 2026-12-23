@@ -35,3 +35,9 @@ jobs:
         run: godot --headless --path . res://tests/check_scripts.tscn
       - name: Casos funcionales
         run: bash tests/run.sh
+      - name: Vida y recorrido completo
+        run: |
+          timeout 900 godot --headless --path . --fixed-fps 60 res://tests/life_test.tscn | tee vida.log | tail -15
+          grep -qE "VIDA ([0-9]+)/\1$" vida.log
+          timeout 900 godot --headless --path . --fixed-fps 60 res://tests/route_test.tscn -- todo | tee ruta.log | tail -15
+          grep -qE "RECORRIDO: [0-9]+ bien, 0 mal" ruta.log

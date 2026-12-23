@@ -23,6 +23,12 @@ El IPA sale **sin firmar**. iOS no instala aplicaciones sin firma, así que hay 
 - Hasta 3 aplicaciones instaladas de esta forma por dispositivo.
 - Estas herramientas son de terceros. Si preferís no usar tu Apple ID principal, creá uno aparte.
 
+## Para jugar de a dos
+
+1. Los dos en el mismo Wi-Fi, o uno conectado al internet compartido del otro.
+2. La primera vez, iOS pregunta por la red local: tocá **Permitir**. Si dijiste que no, se cambia en **Ajustes → Privacidad y seguridad → Red local**.
+3. En el juego: **Teléfono → Amigos**. Uno toca **Abrir mi ciudad** y el otro entra.
+
 ## Si algo falla
 
 | Síntoma | Qué hacer |
