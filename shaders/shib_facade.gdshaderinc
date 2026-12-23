@@ -69,7 +69,7 @@ void fragment() {
 		vec2 e = smoothstep(lo - fw, lo + fw, f) * smoothstep(hi + fw, hi - fw, f);
 		if (hi.x > 0.995) { e.x = 1.0; }
 		float win = e.x * e.y; float h = h3(vec3(id, seed.x * 91.0)); float h2 = h3(vec3(id.yx + 7.0, seed.z * 53.0));
-		float far = clamp(max(fw.x, fw.y) * 1.8 - 0.45, 0.0, 1.0);
+		float far = clamp(max(fw.x, fw.y) * 1.8 - 0.60, 0.0, 1.0);
 		float blank = 0.0;
 		if (!shop) {
 			if (st == 5) { blank = step(0.42, h3(vec3(floor(id.y / 2.0), 3.0, seed.x * 13.0))) * step(h3(vec3(id.x, 1.0, seed.x)), 0.86); }
@@ -135,7 +135,10 @@ void fragment() {
 		rough = mix(mix(rough, 0.35, wetness * 0.6), 0.06, win * (1.0 - far)); sp = mix(sp, 0.9, win); metal = mix(metal, cur * 0.4, win);
 		float pw = shop ? 0.85 + 0.35 * h2 : 0.20 + 0.75 * h3(vec3(id.y, id.x, 5.0));
 		vec3 avg = mix(vec3(0.34, 0.31, 0.27), warm * 0.3, 0.4) * (shop ? 1.6 : litp * (0.5 + seed.z) * 0.62) * (1.0 - blank) * (hi.x - lo.x) * (hi.y - lo.y) * 1.5;
-		emi += mix(inside * win * pw, avg * step(0.01, win + far), far) * mix(shop ? 0.20 : 0.035, 1.0, night);
+		// De lejos una ventana mide menos que un pixel: se agrupan en manzanas de 2, 4, 8... para que la fachada siga titilando y no quede de un solo color
+		if (far > 0.01 && !shop) { vec2 grp = exp2(ceil(log2(max(fw, vec2(0.5)) * 1.3))); float gh = h3(vec3(floor(g / grp) + 0.5, seed.x * 37.0)); float gh2 = h3(vec3(floor(g / grp).yx + 3.5, seed.z * 23.0)); float g3 = gh * gh * gh; avg *= 0.13 + 6.4 * g3 * g3 * gh * (1.0 - 0.7 * (1.0 - far) * (1.0 - e.y)); avg *= mix(vec3(1.25, 0.95, 0.66), vec3(0.80, 1.0, 1.22), step(0.55, gh2)); }
+		float reach = 1.0 + 1.5 * smoothstep(50.0, 260.0, length(vdir)) * night;      // la vista desde lo alto se expone para las luces, como una foto nocturna
+		emi += mix(inside * win * pw, avg * step(0.01, win + far), far) * mix(shop ? 0.20 : 0.035, 1.0, night) * reach;
 		if (dims.y > 70.0) {      // corona y balizas de las torres
 			emi += mix(acc.rgb, vec3(1.0), 0.5) * ln(pm.y, dims.y - 1.4, 0.22) * 1.6 * night * step(0.35, seed.x);
 			emi += vec3(3.2, 0.06, 0.03) * step(dims.y - 0.7, pm.y) * step(abs(f.x - 0.5), 0.12) * step(0.8, h) * (0.5 + 0.5 * sin(TIME * 2.0 + seed.x * 6.0)) * night;

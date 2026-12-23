@@ -10,6 +10,7 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ALBEDO = alb; ROUGHNESS = r; METALLIC = 0.0; SPECULAR = mix(0.35, 0.5, wetness);
 	vec3 li = city_light(wpos, n);
+	li *= 1.0 + 4.2 * smoothstep(22.0, 130.0, CAMERA_POSITION_WORLD.y - wpos.y);      // desde un piso alto las calles se ven encendidas
 	EMISSION = li * alb;
 	// Reflejos de la ciudad en el piso. De noche el asfalto queda siempre algo humedo, como en las avenidas recien regadas.
 	vec3 mir = vec3(0.0);

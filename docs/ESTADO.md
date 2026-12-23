@@ -4,7 +4,7 @@
 
 | Prueba | Resultado |
 |---|---|
-| Compilación de scripts | 197 archivos y 59 sombreadores, 0 errores |
+| Compilación de scripts | 205 archivos y 64 sombreadores, 0 errores |
 | Recorrido completo: crear personaje, comprar, comer, trabajar, auto, nafta, carrera, casa, decorar, dormir, mascota, taller, guardar y volver a abrir | 71/71 |
 | Reglas de la vida (banco, negocios, pareja, capital inicial, etc.) | 59/59 |
 | Palanca táctil, motos con conductor, paradas y accesos | 28/28 |
@@ -30,12 +30,17 @@
 | Actualización desde el juego: bajar, cortar y seguir, firma falsa, clave vencida, pasarla por Wi-Fi, volver atrás si no arranca | 17/17, contra un servidor de prueba |
 | Primera actualización publicada (1.2.1, 62 MB): firma válida y huella igual a la del paquete publicado | Comprobado en Releases |
 | Actualización con el juego de tamaño real (491 MB): el paquete de un cambio chico pesó 2 KB y la app lo tomó al reiniciar | Hecha en Linux |
+| Shibuya: llegar y volver, entrar a los 122 locales, usar puestos, máquinas y juegos | 33/33, 3/3 y 21/21 |
+| Shibuya: 78 departamentos y 10 casas (compra, ascensor, entrar, ventanas) | 46/46 y 21/21 |
+| Shibuya: manejar, trabajos, pedido por teléfono y carrera nocturna | 10/10, 16/16 y 9/9 |
+| Pista de Shibuya: nada la bloquea, y los rivales la terminan en las tres dificultades | 507 puntos sin obstáculos, 6 de 6 autos cada vez |
+| Paquete de la 1.3 encima de la app 1.2 publicada: abre Shibuya y corre la carrera sin reinstalar | Hecha en Linux |
 | Menús y táctil del juego de carreras | 47/47 y 29/29 |
 | Reglas de carrera, guardado, física | 13/13, 7/7, 15/15 |
 | Carrera completa, contrarreloj, modo libre | 19/19, 4/4, 3/3 |
 | APK firmado, instalado y abierto en un Android 14 emulado, con OpenGL | Ver la última corrida de **APK de Android** en Actions |
 
-La red se probó con dos partidas en la misma computadora, no con dos teléfonos. El toque se probó con eventos simulados y las imágenes con un renderizador por software. La versión 1.0 se jugó en un iPhone y en un Android, conectados entre sí; de ahí salieron los arreglos de esta. **La 1.1 todavía no se abrió en ningún teléfono.**
+La red se probó con dos partidas en la misma computadora, no con dos teléfonos. El toque se probó con eventos simulados y las imágenes con un renderizador por software. La versión 1.0 se jugó en un iPhone y en un Android, conectados entre sí; de ahí salieron los arreglos de esta. **La 1.3 todavía no se abrió en ningún teléfono.**
 
 El Android emulado no muestra Vulkan de Godot (un proyecto vacío también queda en negro), así que la prueba usa OpenGL en la calidad mínima. El primer arranque compila los sombreadores con el procesador y a veces Android lo corta por lento; en ese caso la prueba lo abre de nuevo. Sirve para saber que el juego se instala, abre, carga, llega al menú y sale bien; no dice nada de Vulkan ni de velocidad.
 
@@ -59,6 +64,7 @@ Dibujar la mitad ayuda, pero **no dice cuántos FPS da un teléfono**. Para sabe
 - Sensación táctil, inclinación, vibración, zonas seguras y sonido.
 - La actualización desde el juego en un iPhone y en un Android de verdad: hasta ahora se probó en una computadora.
 - El video de la tele (Theora, decodificado por el procesador): se ve bien en las pruebas, pero no se midió cuánto consume en un teléfono.
+- Shibuya entero: aspecto, fluidez y memoria. Tiene más gente y carteles que la ciudad, así que es la zona a mirar primero con **Mostrar FPS**.
 - Las novedades de a dos (mano, dormir, mascotas, hijos, autos a la vista) entre un iPhone y un Android de verdad.
 
 ## Límites conocidos
