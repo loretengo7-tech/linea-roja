@@ -10,6 +10,7 @@ var sel: Node3D
 var fresh := false              ## el seleccionado todavia no se pago
 var grid := true
 var _old := {}
+var _kids: Array = []           ## lo que esta apoyado en el mueble elegido: [nodo, lugar relativo, registro como estaba]
 var _bar: HBoxContainer
 var _cat: HBoxContainer
 var _name: Label
@@ -208,6 +209,13 @@ func _height_of(id: String) -> float:
 func _select(n: Node3D) -> void:
 	sel = n
 	_old = (n.get_meta("rec") as Dictionary).duplicate() if n else {}
+	_kids = []
+	if n and not fresh:
+		var inv := Interior.xf_of(_old).affine_inverse()
+		var on := HomeSets.riders(n.get_meta("rec"), it.records)
+		for q: Node3D in it.furniture:
+			if is_instance_valid(q) and q != n and q.get_meta("rec") in on:
+				_kids.append([q, inv * Interior.xf_of(q.get_meta("rec")), (q.get_meta("rec") as Dictionary).duplicate()])
 	for c in _bar.get_children():
 		c.queue_free()
 	if n == null:
@@ -240,6 +248,17 @@ func _stash() -> void:
 
 
 func _take_away(f: Dictionary) -> void:
+	for e: Array in _kids:      # lo que tenia encima va al deposito
+		if is_instance_valid(e[0]):
+			var q: Dictionary = e[0].get_meta("rec")
+			Life.estate.depot().append({"id": q.id, "tint": q.get("tint", ""), "bought": q.get("bought", false)})
+			it.records.erase(q)
+			world.net.duo.erased(pid, q)
+			it.furniture.erase(e[0])
+			e[0].queue_free()
+	if not _kids.is_empty():
+		_kids = []
+		_catalog()
 	it.records.erase(f)
 	world.net.duo.erased(pid, f)
 	it.furniture.erase(sel)
@@ -250,12 +269,23 @@ func _take_away(f: Dictionary) -> void:
 
 func _select_keep() -> void:
 	var o := _old
+	var k := _kids
 	_select(sel)
 	_old = o
+	_kids = k
 
 
 func _place() -> void:
 	sel.transform = Interior.xf_of(sel.get_meta("rec"))
+	for e: Array in _kids:
+		if is_instance_valid(e[0]):
+			var x: Transform3D = sel.transform * (e[1] as Transform3D)
+			var q: Dictionary = e[0].get_meta("rec")
+			q.x = snappedf(x.origin.x, 0.001)
+			q.y = snappedf(x.origin.y, 0.001)
+			q.z = snappedf(x.origin.z, 0.001)
+			q.rot = snappedf(rad_to_deg(x.basis.get_euler().y), 0.1)
+			e[0].transform = Interior.xf_of(q)
 	if not fresh:
 		world.net.duo.piece(pid, sel.get_meta("rec"), true)
 	_update_box()
@@ -296,7 +326,9 @@ func _fits() -> bool:
 		if n == sel or not is_instance_valid(n):
 			continue
 		var o: Dictionary = n.get_meta("rec")
-		if Models.furn_box(o.id).size.y < 0.06 or not Life.data.furniture.has(o.id):
+		if Models.furn_box(o.id).size.y < 0.06 or not Life.data.furniture.has(o.id) or _kids.any(func(e: Array) -> bool: return e[0] == n):
+			continue
+		if not HomeSets.riders(o, [f]).is_empty():      # apoyado en un estante o una mesa
 			continue
 		if _rect(o).intersects(b):
 			return false
@@ -337,6 +369,9 @@ func _confirm() -> void:
 		Life.gain("style", 5.0)
 	AudioManager.ui("ui_tap", -4.0)
 	world.net.duo.piece(pid, f)
+	for e: Array in _kids:
+		if is_instance_valid(e[0]) and e[0].get_meta("rec") != e[2]:
+			world.net.duo.piece(pid, e[0].get_meta("rec"))
 	_save()
 	_select(null)
 
@@ -363,12 +398,17 @@ func _restore() -> void:
 		f[k] = _old[k]
 	sel.transform = Interior.xf_of(f)
 	Interior.tint_piece(sel.get_node("M"), String(f.tint))
+	for e: Array in _kids:
+		if is_instance_valid(e[0]):
+			(e[0].get_meta("rec") as Dictionary).merge(e[2], true)
+			e[0].transform = Interior.xf_of(e[2])
 	world.net.duo.piece(pid, f, true)
 
 
 ## Se lo llevo la otra persona mientras estaba elegido.
 func lost() -> void:
 	sel = null
+	_kids = []
 	fresh = false
 	_select(null)
 

@@ -211,7 +211,7 @@ class M:
                 row.append((xx + sx, y + th + (lump * (1 - edge * .7)) - fall, (z0 + z1) / 2 + zz + sz))
             rows.append(row)
         self.loft(rows, col, role, closed=False, caps=False)
-        hem = [[(p[0], p[1] - th * .9, p[2] + .004) for p in rows[0]], rows[0]]      # espesor a la vista en el borde de la cabecera
+        hem = [[(p[0] * .985, p[1] - th * 1.5, p[2] + .03) for p in rows[0]], [(p[0], p[1] - th * .75, p[2] - .008) for p in rows[0]], rows[0]]      # espesor a la vista en el borde de la cabecera
         self.loft(hem, col, role, closed=False, caps=False)
 
     # --- construccion

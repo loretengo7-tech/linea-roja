@@ -116,6 +116,7 @@ func _begin(r: Dictionary) -> void:
 	cur = r
 	y = g.floor_y(r.l)
 	boxes = []
+	_laid = []
 	keep = []
 	rugs = []
 	lamps = []
@@ -530,6 +531,7 @@ func _dress(from: int) -> void:
 
 ## Una hilera de objetos distintos sobre una superficie, sin que se toquen ni sobresalgan.
 var _full: Dictionary = {}        ## [id, x, z, altura] -> tramos ya ocupados
+var _laid: Array = []           ## lo apoyado hasta ahora: [rect, desde, hasta]
 func _row(e: Dictionary, t: Array, pool: Array, n: int, used: Dictionary, left: Array, side := false) -> void:
 	var key := [e.x, e.z, t[0], t[1]]
 	var a0: float = t[1]
@@ -587,8 +589,14 @@ func _atop(e: Dictionary, id: String, x: float, z: float, h: float, turn := 0.0)
 	var lo := float(e.y) + h - y
 	var mine := rect(e.id, e.x, e.z, e.rot)
 	for b: Array in boxes:
-		if b[1] < lo + a.size.y and b[2] > lo + 0.02 and (b[0] as Rect2).intersects(rc) and not (b[0] as Rect2).is_equal_approx(mine):
+		if b[1] < lo + a.size.y and b[2] > lo + 0.02 and (b[0] as Rect2).intersects(rc) and (b[0] as Rect2).position.distance_to(mine.position) > 0.02:
 			return false
+	for b: Array in _laid:
+		if b[1] < lo + a.size.y - 0.01 and b[2] > lo + 0.01:
+			var q := (b[0] as Rect2).intersection(rc)
+			if q.size.x > 0.008 and q.size.y > 0.008:
+				return false
+	_laid.append([rc, lo, lo + a.size.y])
 	out.append({"id": id, "x": px, "z": pz, "rot": rot, "y": snappedf(float(e.y) + h, 0.001), "tint": "", "bought": false})
 	return true
 
@@ -693,7 +701,9 @@ func _around(sofa: Dictionary, area: int) -> void:
 	var side: float = -0.35 if deep else 0.0
 	var cid: String = pick("coffee")
 	var cb := box_of(cid)
-	_by(sofa, pick("rug"), side, front + 0.75)
+	for e: Array in [[pick("rug"), 0.75], [pick("rug"), 0.5], ["rug_geo", 0.6], ["rug", 0.55], ["rug", 0.8]]:
+		if _by(sofa, e[0], side, front + float(e[1])):
+			break
 	var cz := front + 0.40 + cb.size.z * 0.5
 	if not _tag("coffee", _by(sofa, cid, side, cz)):
 		for o: String in s.coffee + ["ph_mesa_te"]:

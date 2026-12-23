@@ -74,6 +74,8 @@ const F := {
 	"kitchen_sink": ["drink", "dishes"], "sink_w": ["drink", "dishes"], "sink_n": ["drink", "dishes"], "sink_g": ["drink", "dishes"], "sink_b": ["drink", "dishes"], "bar_cart": ["toast"], "wine_rack": ["toast"], "washer": ["laundry"], "dryer_stack": ["laundry"], "laundry_basket": ["fold"],
 	"plant_large": ["water"], "plant_small": ["water"], "plant_monstera": ["water"], "plant_snake": ["water"], "plant_ficus": ["water"], "bonsai": ["water"], "green_wall": ["water"], "planter_box": ["water", "garden"],
 	"bookcase": ["read"], "bookcase_wide": ["read"], "shelf_ladder": ["read"], "books_stack": ["read"], "tv_small": ["tv"], "tv_large": ["tv"], "tv_wall": ["tv"], "tv_unit": ["tv"], "projector": ["tv"], "aquarium": ["fish"], "koi_pond": ["fish"], "fireplace": ["warm"], "stove_wood": ["warm"], "fire_pit": ["warm"],
+	"ph_mecedora": ["rock"], "ph_biblioteca": ["read"], "ph_estanteria_1": ["read"], "ph_estante_simple": ["read"], "ph_exhibidor": ["read"], "ph_enciclopedia": ["read"], "jp_estante_manga": ["read"], "ph_estufa_ceramica": ["warm"], "ph_salamandra": ["warm"], "jp_irori": ["warm"], "ph_fogon": ["warm"], "ph_tele_retro": ["tv"], "ph_tele_chica": ["tv"],
+	"ph_planta_1": ["water"], "ph_planta_2": ["water"], "ph_calatea": ["water"], "ph_helecho": ["water"], "ph_anturio": ["water"], "jp_ikebana": ["water"], "jp_karaoke": ["sing"], "jp_taiko": ["drums"], "ph_vitrina": ["toast"], "ph_carro_industrial": ["toast"], "ph_espejo": ["comb"], "ph_dardos": ["darts"],
 	"sunbed": ["sun"], "jacuzzi": ["soak"], "massage_chair": ["massage"], "hammock": ["hammock"], "swing_bench": ["swing"], "rocking_chair": ["rock"], "trampoline": ["bounce"], "slide": ["slide"], "play_tent": ["tent"], "daruma": ["wish"], "fountain": ["coin"], "stone_lantern": ["wish"],
 }
 ## Asientos: altura del almohadon, avance y lugares a lo ancho.
@@ -81,9 +83,13 @@ const SEATS := {
 	"sofa_2": [0.44, 0.12, [-0.38, 0.38]], "sofa_3": [0.46, 0.12, [0.0, -0.66, 0.66]], "sofa_leather": [0.46, 0.12, [0.0, -0.66, 0.66]], "sofa_l": [0.46, 0.12, [0.0, -0.75]], "sofa_out": [0.34, 0.12, [0.0, -0.55, 0.55]], "sofa_boucle": [0.42, 0.14, [0.0, -0.7, 0.7]], "sofa_sage": [0.41, 0.12, [0.0, -0.6, 0.6]],
 	"sofa_modular": [0.44, 0.08, [0.0, -0.75]], "loveseat_velvet": [0.42, 0.12, [-0.38, 0.38]], "sofa_chester": [0.48, 0.12, [0.0, -0.62, 0.62]], "armchair": [0.46, 0.16, [0.0]], "armchair_wing": [0.49, 0.12, [0.0]], "armchair_rattan": [0.46, 0.12, [0.0]], "armchair_egg": [0.53, 0.10, [0.0]], "pouf": [0.35, 0.05, [0.0]],
 	"chair": [0.47, 0.08, [0.0]], "chair_modern": [0.50, 0.08, [0.0]], "chair_wishbone": [0.47, 0.08, [0.0]], "chair_velvet": [0.51, 0.08, [0.0]], "chair_gamer": [0.55, 0.10, [0.0]], "chair_task": [0.51, 0.08, [0.0]], "stool": [0.76, 0.02, [0.0]], "stool_back": [0.74, 0.05, [0.0]],
+	"ph_sofa_clasico": [0.38, 0.03, [-0.36, 0.36]], "ph_sofa_cuero": [0.56, 0.19, [0.0, -0.66, 0.66]], "ph_sofa_tela": [0.41, 0.05, [0.0, -0.45, 0.45]], "ph_sofa_pintado": [0.49, -0.05, [0.0, -0.6, 0.6]], "ph_sofa_chino": [0.48, 0.0, [0.0, -0.7, 0.7]], "ph_divan": [0.52, -0.04, [0.0, -0.5, 0.5]],
+	"ph_sillon_lounge": [0.46, 0.14, [0.0]], "ph_sillon_madera": [0.49, -0.02, [0.0]], "ph_sillon_moderno": [0.54, 0.12, [0.0]], "ph_sillon_pintado": [0.46, -0.02, [0.0]], "ph_sillon_chino": [0.48, -0.03, [0.0]], "ph_silla_verde": [0.46, 0.0, [0.0]], "ph_silla_campo": [0.46, -0.05, [0.0]], "ph_silla_comedor": [0.47, 0.08, [0.0]],
+	"ph_silla_pintada": [0.44, 0.0, [0.0]], "ph_silla_plastica": [0.46, 0.02, [0.0]], "ph_silla_escolar": [0.50, 0.06, [0.0]], "ph_otomana": [0.60, 0.05, [0.0]], "ph_banqueta_metal": [0.70, 0.0, [0.0]], "ph_banqueta": [0.69, 0.03, [0.0]], "ph_taburete": [0.44, 0.02, [0.0]], "ph_taburete_bajo": [0.46, 0.0, [0.0]], "ph_banquito_pintado": [0.57, 0.0, [0.0]],
+	"jp_silla_rosa": [0.54, 0.08, [0.0]], "jp_zabuton": [0.11, 0.0, [0.0]], "jp_zaisu": [0.13, 0.05, [0.0]],
 	"bench_bed": [0.47, 0.02, [0.0, -0.4, 0.4]], "bench_farm": [0.47, 0.02, [0.0, -0.55, 0.55]],
 }
-const SOFT := ["sofa_2", "sofa_3", "sofa_leather", "sofa_l", "sofa_out", "sofa_boucle", "sofa_sage", "sofa_modular", "loveseat_velvet", "sofa_chester", "armchair", "armchair_wing", "armchair_rattan", "armchair_egg", "chair_gamer"]
+const SOFT := ["sofa_2", "sofa_3", "sofa_leather", "sofa_l", "sofa_out", "sofa_boucle", "sofa_sage", "sofa_modular", "loveseat_velvet", "sofa_chester", "armchair", "armchair_wing", "armchair_rattan", "armchair_egg", "chair_gamer", "ph_sofa_clasico", "ph_sofa_cuero", "ph_sofa_tela", "ph_divan", "ph_sillon_lounge", "ph_sillon_madera", "ph_sillon_moderno", "ph_otomana"]
 const SEAT_Y := 0.46             ## altura para la que estan hechas las poses de sentado
 ## Gestos y bailes del menu: [nombre, animacion, objeto]. Los bailes y las poses siguen hasta que te movés.
 const MOVES := {
@@ -94,7 +100,7 @@ const MOVES := {
 }
 const DANCES := ["dance", "dance2", "dance3", "dance4", "dance5", "step_dance", "wave_dance", "robot", "spin", "clap_dance", "groove"]
 ## Altura del colchon.
-const BEDS := {"bed_single": 0.58, "bed_basic": 0.58, "bed_double": 0.58, "bed_luxury": 0.58, "bed_platform": 0.51, "bed_upholstered": 0.61, "bed_canopy": 0.59, "futon": 0.22, "bed_bunk": 0.54, "bed_kid": 0.45}
+const BEDS := {"bed_single": 0.58, "bed_basic": 0.58, "bed_double": 0.58, "bed_luxury": 0.57, "bed_platform": 0.49, "bed_upholstered": 0.59, "bed_canopy": 0.59, "futon": 0.16, "bed_bunk": 0.54, "bed_kid": 0.45, "ph_cama_gotica": 0.47, "jp_cama_otaku": 0.56}
 
 var world: OpenWorld
 var key := ""

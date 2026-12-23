@@ -12,10 +12,10 @@ base_c = Image.open(B + '/interior_c.png').convert('RGB'); base_n = Image.open(B
 lin = lambda a: np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4)
 srgb = lambda a: np.where(a <= .0031308, a * 12.92, 1.055 * np.maximum(a, 1e-6) ** (1 / 2.4) - .055)
 # capa: textura, giro (0/90), color medio buscado o None = tenible, contraste, relieve, desaturar, mosaico (x, y), aspereza (min, max)
-P = {0: ('painted_plaster_wall', 0, None, .22, .5, 1, (1, 1), (.72, .92)), 1: ('laminate_floor_02', 0, 'b8946a', 1.15, .8, 0, (1, 1), (.34, .62)), 2: ('wood_floor', 1, '6b4630', 1.2, .8, 0, (1, 1), (.32, .6)),
+P = {0: ('painted_plaster_wall', 0, None, .22, .5, 1, (1, 1), (.72, .92)), 1: ('laminate_floor_02', 0, 'b39672', 1.15, .8, 0, (1, 1), (.34, .62)), 2: ('wood_floor', 1, '66493a', 1.2, .8, 0, (1, 1), (.32, .6)),
      3: ('herringbone_parquet', 0, 'a27a50', 1.1, .8, 0, (1, 1), (.3, .58)), 6: ('granite_tile_04', 0, 'a9a6a1', .75, .7, .85, (1, 1), (.3, .6)), 9: ('brushed_concrete', 0, '908e8a', .8, .7, .8, (1, 1), (.42, .8)),
-     10: ('red_brick', 0, '8a5a4a', 1.05, 1.1, .38, (1, 1), (.7, .95)), 11: ('curly_teddy_natural', 0, None, .85, 1.1, 1, (1, 1), (.88, 1.)), 15: ('floral_jacquard', 0, None, 1.5, .8, 1, (3, 2), (.5, .85)),
-     16: ('castle_wall_slates', 0, '7f776b', 1., 1.1, .35, (1, 1), (.6, .95)), 17: ('oak_veneer_01', 1, None, 1.25, .5, .35, (1, 1), (.34, .62)), 18: ('rough_linen', 0, None, 1.1, 1.1, 1, (1, 1), (.82, 1.)),
+     10: ('red_brick', 0, '80594b', 1.0, 1.1, .55, (1, 1), (.7, .95)), 11: ('curly_teddy_natural', 0, None, .85, 1.1, 1, (1, 1), (.88, 1.)), 15: ('floral_jacquard', 0, None, 1.5, .8, 1, (3, 2), (.5, .85)),
+     16: ('castle_wall_slates', 0, '7f776b', 1., 1.1, .35, (1, 1), (.6, .95)), 17: ('oak_veneer_01', 1, None, .62, .5, .35, (1, 1), (.34, .62)), 18: ('rough_linen', 0, None, 1.1, 1.1, 1, (1, 1), (.82, 1.)),
      19: ('brown_leather', 0, None, .8, 1.2, .6, (1, 1), (.3, .55)), 20: ('hinoki_planks', 0, None, .75, 1., .5, (1, 1), (.45, .75)), 21: ('white_stucco_02', 0, None, .6, 1., 1, (1, 1), (.75, .98)), 22: ('roof_slates_02', 0, None, .9, 1.1, .7, (1, 1), (.65, .95))}
 hexc = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)])
 out_c = np.zeros((6 * C, 4 * C, 3)); out_n = np.zeros((6 * N, 4 * N, 3))

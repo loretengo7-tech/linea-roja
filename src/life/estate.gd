@@ -4,7 +4,7 @@ extends RefCounted
 
 const KIND := {"room": "Habitación", "studio": "Monoambiente", "capsule": "Cápsula", "flat": "Departamento", "family": "Departamento familiar", "loft": "Loft", "modern": "Departamento moderno", "duplex": "Dúplex", "penthouse": "Penthouse", "tiny": "Casa container", "house": "Casa", "townhouse": "Casa de dos plantas", "patio_house": "Casa con patio", "modern_house": "Casa moderna", "villa": "Villa", "machiya": "Casa japonesa", "mansion": "Mansión", "beach_house": "Casa de playa", "cabin": "Cabaña", "own": "Terreno"}
 const BAYS := {"room": 0, "studio": 1, "capsule": 1, "flat": 1, "family": 2, "loft": 2, "modern": 2, "duplex": 3, "penthouse": 4, "tiny": 1, "house": 2, "townhouse": 2, "patio_house": 2, "modern_house": 3, "villa": 4, "machiya": 2, "mansion": 8, "beach_house": 2, "cabin": 2, "own": 2}
-const FURN_V := 2                 ## version de los planos: si cambia, la casa se vuelve a amueblar
+const FURN_V := 3                 ## version de los planos: si cambia, la casa se vuelve a amueblar
 const RESTYLE := 0.012            ## redecorar con otro estilo cuesta esta parte del precio
 
 var _plans: Dictionary = {}       ## id -> [clave, plano]
