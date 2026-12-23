@@ -54,7 +54,7 @@ func _refresh() -> void:
 		c.queue_free()
 	match _tab:
 		0:
-			_choice("Calidad", "quality", [["Bajo", 0], ["Medio", 1], ["Alto", 2], ["Ultra", 3]], "Resolución, sombras, reflejos y densidad de escena")
+			_choice("Calidad", "quality", [["Automática", -1], ["Bajo", 0], ["Medio", 1], ["Alto", 2], ["Ultra", 3]], "Automática elige según el teléfono (acá: %s) y baja sola si no llega" % GraphicsSettings.NAMES[GraphicsSettings.auto_level()])
 			_choice("Cuadros por segundo", "fps", [["30", 30], ["60", 60]], "30 calienta menos el teléfono y gasta menos batería")
 			_toggle("Resolución dinámica", "dynamic_resolution", "Baja la resolución 3D cuando el teléfono no llega o se calienta")
 			_toggle("Desenfoque de movimiento", "motion_blur", "Solo en calidad Alto y Ultra")

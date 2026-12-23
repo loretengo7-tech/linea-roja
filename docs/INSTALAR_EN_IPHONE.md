@@ -25,6 +25,8 @@ El IPA sale **sin firmar**. iOS no instala aplicaciones sin firma, así que hay 
 
 ## Para jugar de a dos
 
+Sirve igual si el otro teléfono es Android ([cómo instalarlo](INSTALAR_EN_ANDROID.md)). Los dos necesitan **la misma versión** del juego.
+
 1. Los dos en el mismo Wi-Fi, o uno conectado al internet compartido del otro.
 2. La primera vez, iOS pregunta por la red local: tocá **Permitir**. Si dijiste que no, se cambia en **Ajustes → Privacidad y seguridad → Red local**.
 3. En el juego: **Teléfono → Amigos**. Uno toca **Abrir mi ciudad** y el otro entra.
@@ -36,6 +38,6 @@ El IPA sale **sin firmar**. iOS no instala aplicaciones sin firma, así que hay 
 | "No se puede verificar la app" | Falta el paso 5, o la firma venció |
 | La app no abre y pide modo desarrollador | Paso 6 |
 | El identificador ya está en uso | En Sideloadly, Advanced options, cambiá el bundle ID |
-| Se calienta o va lento | Ajustes → calidad Medio o Bajo, y 30 FPS |
+| Se calienta o va lento | La calidad Automática baja sola. También podés fijar Medio o Bajo, y 30 FPS |
 
 Nunca subas al repositorio certificados, perfiles `.mobileprovision`, claves `.p12` ni contraseñas. El workflow no los necesita.

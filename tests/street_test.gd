@@ -1,6 +1,6 @@
 extends Node
 ## Lo que se vive en la calle: palanca tactil, motos con conductor, paradas, accesos de los playones y garaje propio.
-## godot --headless --path . --fixed-fps 60 res://tests/street_test.tscn -- tacto | calle | accesos | garaje | viejo
+## godot --headless --path . --fixed-fps 60 res://tests/street_test.tscn -- tacto | calle | accesos | garaje | viejo | semaforos | carteles | telefono
 var ok := 0
 var bad := 0
 var w: OpenWorld
@@ -368,3 +368,115 @@ func _viejo() -> void:
 	Life.load_game(0)
 	t("no se duplican al volver a cargar", Life.s.cars.size() == 17)
 	await wait(0.5)
+
+
+# ------------------------------------------------------------- semaforos
+
+func _semaforos() -> void:
+	var by := {}
+	for e: Array in w.sectors.signals:
+		var n := Vector2i(roundi((e[0].x + 700.0) / 100.0), roundi((e[0].z + 500.0) / 100.0))
+		by[n] = by.get(n, []) + [e]
+	var lit := 0
+	var four := true
+	var side := true
+	var same := true
+	var free := true
+	for i in CityPlan.NX + 1:
+		for j in CityPlan.NZ + 1:
+			var n := Vector2i(i, j)
+			if not StreetGraph.has_light(n):
+				four = four and not by.has(n)
+				continue
+			lit += 1
+			four = four and by.get(n, []).size() == 4
+			for e: Array in by.get(n, []):
+				var f: Vector3 = e[1]
+				var d: Vector3 = e[0] - CityPlan.node(i, j)
+				var r := Vector3(-f.z, 0, f.x)
+				side = side and d.dot(f) > 9.3 and d.dot(r) > 9.3 and d.dot(f) < 13.0      # del otro lado del cruce, a la derecha y sobre la vereda
+				# Misma cuenta que hace el shader
+				var basis := SignalKit.place(CityPlan.node(i, j), f, 0.0).basis
+				var off := (i * 7 + j * 11) % 5 * 2.0
+				for k in 44:
+					var ph := fposmod(k * 0.5 + 0.1 + off + (0.0 if absf(basis.z.x) > 0.5 else 11.0), 22.0)
+					var s := 2 if ph < 8.0 else 1 if ph < 9.6 else 0
+					same = same and s == StreetGraph.light(n, 0 if absf(f.x) > 0.5 else 1, k * 0.5 + 0.1)
+				for st: Dictionary in Transit.STOPS:
+					free = free and Vector2(st.pos.x - e[0].x, st.pos.z - e[0].z).length() > 3.2
+				free = free and not Lots.blocked(e[0], 0.2)
+	t("cada cruce regulado tiene sus cuatro semáforos (%d cruces)" % lit, four and lit > 40)
+	t("el poste queda del otro lado del cruce, a la derecha y fuera de la calzada", side)
+	t("la luz que se ve es la que obedecen los autos", same)
+	t("ningún poste tapa una parada ni la entrada de un playón", free)
+	var a: float = SignalKit.material().get_shader_parameter("clock")
+	await wait(1.0)
+	t("las luces avanzan con el reloj del tránsito", SignalKit.material().get_shader_parameter("clock") > a)
+
+
+# ------------------------------------------------------------- carteles
+
+func _carteles() -> void:
+	var font: Font = load("res://assets/fonts/noto-sans-jp-rotulos.otf")
+	var missing := []
+	var kana := RegEx.create_from_string("[\\x{3040}-\\x{30ff}\\x{4e00}-\\x{9fff}]")
+	for v: Dictionary in CityPlan.venues.values():
+		if v.type == "lobby":
+			continue
+		var jp: String = CityBuilder.SIGNS.get(v.name, "")
+		if kana.search(jp) == null:
+			missing.append(v.name)
+			continue
+		for c in jp:
+			if not font.has_char(c.unicode_at(0)):
+				missing.append("%s: falta %s" % [v.name, c])
+	t("todos los locales tienen su nombre en japonés y la fuente lo dibuja %s" % str(missing), missing.is_empty())
+	var big := 0
+	var small := 0
+	var ratio := true
+	for l: Label3D in w.city.find_children("*", "Label3D", false, false):
+		if kana.search(l.text): big += 1
+		else: small += 1
+		ratio = ratio and l.pixel_size * l.font_size < 1.0
+	t("cada rótulo japonés lleva su traducción (%d y %d)" % [big, small], big == small and big > 50 and ratio)
+	var fronts := CityPlan.venues.values().filter(func(v: Dictionary) -> bool: return v.type != "lobby").size()
+	t("hay un rótulo por local", big == fronts)
+
+
+# ------------------------------------------------------------- telefonos: calidad automatica y boton atras
+
+func _telefono() -> void:
+	var lv := func(s: String, m: String, g: String, r: float) -> int: return GraphicsSettings.level_for(s, m, g, r)
+	t("iPhone 12 usa calidad alta", lv.call("iOS", "iPhone13,2", "Apple A14 GPU", 4.0) == 2)
+	t("un iPhone más viejo usa media y uno muy nuevo ultra", lv.call("iOS", "iPhone12,1", "", 4.0) == 1 and lv.call("iOS", "iPhone17,1", "", 8.0) == 3)
+	t("Android de gama baja", lv.call("Android", "", "Mali-G52", 4.0) == 0 and lv.call("Android", "", "Adreno (TM) 610", 4.0) == 0 and lv.call("Android", "", "PowerVR Rogue GE8320", 3.0) == 0)
+	t("Android de gama media", lv.call("Android", "", "Adreno (TM) 619", 6.0) == 1 and lv.call("Android", "", "Mali-G68", 6.0) == 1 and lv.call("Android", "", "Adreno (TM) 642L", 6.0) == 1)
+	t("Android de gama alta", lv.call("Android", "", "Adreno (TM) 740", 8.0) == 2 and lv.call("Android", "", "Mali-G78", 8.0) == 2 and lv.call("Android", "", "Samsung Xclipse 940", 8.0) == 2)
+	t("poca memoria manda", lv.call("Android", "", "Adreno (TM) 650", 3.0) == 0)
+	# Baja solo cuando no llega
+	SaveSystem.set_setting("quality", -1)
+	var g := GraphicsSettings
+	var from: int = g.level
+	g.adaptive = true
+	for i in 1400:
+		g._process(0.045)
+	t("si el teléfono no llega baja la calidad y termina en 30 parejos", from == 2 and g.level == 0 and g.target_fps() == 30)
+	SaveSystem.set_setting("quality", 2)
+	t("elegirla a mano la deja fija", g.level == 2 and g.target_fps() == 60)
+	for i in 600:
+		g._process(0.045)
+	t("a mano solo cede la resolución", g.level == 2 and is_equal_approx(g.scale, g.profile.min_scale))
+	SaveSystem.set_setting("quality", -1)
+	# Boton atras
+	w.ui.open("phone")
+	await wait(0.3)
+	Game.go_back()
+	await wait(0.3)
+	t("atrás cierra el teléfono del juego", w.ui.page == "")
+	Game.go_back()
+	await wait(0.3)
+	t("atrás en la calle abre el menú", w.ui.page == "menu")
+	Game.go_back()
+	await wait(0.3)
+	t("y otra vez atrás vuelve al juego", w.ui.page == "")
+	t("el juego sigue abierto", not ProjectSettings.get_setting("application/config/quit_on_go_back"))

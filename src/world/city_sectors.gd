@@ -7,7 +7,7 @@ var field: InstanceField
 var solids: Dictionary = {}             ## celda -> [[forma, transform]]: colisiones que se crean cerca del jugador
 var _bodies: Dictionary = {}
 var _at := Vector2i(9999, 0)
-var signals: Array = []                 ## [posicion, eje] de cada semaforo, para el trafico y las luces
+var signals: Array = []                 ## [posicion, rumbo de los autos que atiende] de cada semaforo
 var parked: Array = []                  ## autos estacionados [modelo, transform, color]
 var spots: Array = []                   ## asientos y puntos de charla para peatones
 
@@ -121,6 +121,7 @@ func _streets() -> void:
 						# El brazo de la farola mira a la calzada
 						_put("lamp", at + r * s * 9.7 + Vector3(0, S, 0), atan2(-(r * s).x, -(r * s).z), 2, 1.0, false)
 						_solid(Vector3(0.25, 4, 0.25), at + r * s * 9.7)
+						field.add("halo", _halo(), Transform3D(Basis(Vector3.UP, atan2(-(r * s).x, -(r * s).z)), at + r * s * 9.7 + Vector3(0, S, 0)), 2, Color(0, 0, 0, 0), false)
 				# Arboles, bancos y tachos en la vereda
 				var d := CityPlan.district_at(a + f * 50 + r * 20)
 				for s in [-1, 1]:
@@ -153,12 +154,11 @@ func _streets() -> void:
 								_car(a + f * u + r * s * 7.55, atan2(f.x, f.z) + (PI if s > 0 else 0.0), rng)
 			# Semaforos en las esquinas interiores
 			if i > 0 and j > 0 and i < CityPlan.NX and j < CityPlan.NZ and not (a.x > 290 and a.z < -190):
-				for q in 4:
-					var ang := q * PI * 0.5
-					var o := Vector3(9.9, S, 9.9).rotated(Vector3.UP, ang)
-					_put("traffic_pole", a + o, ang + PI, 1)
-					signals.append([a + o, q % 2])
-					_solid(Vector3(0.3, 4, 0.3), a + o)
+				for f: Vector3 in [Vector3.FORWARD, Vector3.RIGHT, Vector3.BACK, Vector3.LEFT]:
+					var xf := SignalKit.place(a, f, S)
+					field.add("semaforo", SignalKit.mesh(), xf, 2)
+					signals.append([xf.origin, f])
+					_solid(Vector3(0.3, 4, 0.3), xf.origin)
 	# Paradas de colectivo: refugio abierto hacia la calzada, banco contra el fondo y poste con el cartel de la linea
 	for st: Dictionary in Transit.STOPS:
 		var at: Vector3 = st.pos + Vector3(0, S, 0)
@@ -166,12 +166,34 @@ func _streets() -> void:
 		_put("bus_stop", at, st.yaw)
 		_put("bench", at + bs * Vector3(-0.5, 0, -0.34), st.yaw)
 		field.add("poste_parada", _stop_pole(), Transform3D(bs, at + bs * Vector3(-2.75, 0, 0.45)), 1)
+		for sd in [0.0, PI]:
+			CityBuilder.sign_pair(self, "バス停", "PARADA", at + bs * Vector3(-2.48, 1.66, 0.45 + (0.022 if sd == 0.0 else -0.022)), float(st.yaw) + sd, 0.40, 0.15, Color(0.02, 0.08, 0.2), Color(0.05, 0.05, 0.06), 40.0)
 		_solid(Vector3(4.1, 2.5, 0.1), at + bs * Vector3(0, 0, -0.7), st.yaw)
 		_solid(Vector3(0.14, 2.4, 1.3), at + bs * Vector3(2.05, 0, 0), st.yaw)
 		_solid(Vector3(1.7, 0.5, 0.5), at + bs * Vector3(-0.5, 0, -0.34), st.yaw)
 		_solid(Vector3(0.12, 2.8, 0.12), at + bs * Vector3(-2.75, 0, 0.45), st.yaw)
 		spots.append(["sit", at + bs * Vector3(-0.5, 0, -0.34), st.yaw])
 		spots.append(["wait", at + bs * Vector3(1.1, 0, 0.35), float(st.yaw) + PI])
+
+
+static var _halo_mesh: ArrayMesh
+## Halo de la farola y haz de luz hasta el piso (ver lamp_halo.gdshader).
+static func _halo() -> ArrayMesh:
+	if _halo_mesh == null:
+		var b := MeshBuffer.new()
+		var at := Vector3(0, 7.42, 2.0)
+		for e: Array in [[1.0, 2.9, -7.3, 0.0], [0.0, 1.5, -1.5, 1.5]]:
+			var i := b.vert(at, Vector3.UP, Vector2(0, 1), Color(e[0], 0, 0), Vector2(-e[1], e[2]))
+			b.vert(at, Vector3.UP, Vector2(1, 1), Color(e[0], 0, 0), Vector2(e[1], e[2]))
+			b.vert(at, Vector3.UP, Vector2(1, 0), Color(e[0], 0, 0), Vector2(e[1], e[3]))
+			b.vert(at, Vector3.UP, Vector2(0, 0), Color(e[0], 0, 0), Vector2(-e[1], e[3]))
+			b.quad(i, i + 1, i + 2, i + 3)
+		_halo_mesh = ArrayMesh.new()
+		_halo_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b.arrays())
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/lamp_halo.gdshader")
+		_halo_mesh.surface_set_material(0, m)
+	return _halo_mesh
 
 
 static var _pole: ArrayMesh

@@ -56,10 +56,26 @@ Necesita un renderizador real: con `--headless` se pierden árboles y edificios,
 | Oclusión ambiental | Horneada por vértice más sombra de contacto |
 | Desenfoque de fondo | `dof.gdshader`, en menú y repetición |
 | Desenfoque de movimiento, calor, lluvia en cámara | `post_fx` |
+| Nitidez, aberración de lente, viñeta, grano y rayos de sol | `post.gdshader`, desde calidad Medio (rayos y lente desde Alto) |
+| Corrección de color | Tabla 3D por hora del día, `color_grade.gd` |
+| Fachadas de LED | 8 programas en `city_led.gdshaderinc`; cada torre elige el suyo en `CityGlow.led_of` |
+| Luz y reflejos nocturnos de la calle | `CityGlow` hornea al cargar dos mapas chicos (brillo y color de fachada) que leen piso, personas, autos, árboles y agua. No usa luces reales |
+| Farolas | Halo y haz en `lamp_halo.gdshader`; la luz sobre el piso se calcula en `city.gdshaderinc` |
+| Semáforos | `signal_kit.gd`: la fase la calcula el shader con la misma fórmula que obedecen los autos |
+| Drones y reflectores | `night_show.gd`; figuras en `data/life/drones.json` (`tools/gen_drones.py`) |
 | Antialiasing | MSAA; cambia a SMAA cuando un efecto necesita la profundidad |
 | Resolución | Dinámica según el tiempo de cuadro |
+| Calidad Automática | `GraphicsSettings.level_for`: modelo de iPhone, o GPU y memoria en Android. Si no llega, baja un escalón; en el último, fija 30 FPS |
 
 Godot no expone el trazado de rayos de Metal, así que no se usa.
+
+## Carteles
+
+Todos salen de `tools/gen_signs.py`: texto grande en japonés y traducción chica al español. Los nombres de los locales están en `data/life/signs.json`; si agregás uno, corré el script para que la fuente recortada incluya sus caracteres.
+
+## Android
+
+El mismo proyecto se exporta con los perfiles `Android` (arm64) y `Android prueba` (x86_64, para el emulador). El botón atrás lo maneja `Game.go_back`. `.github/workflows/android.yml` compila, firma, verifica el APK y lo abre en un emulador.
 
 ## Sonidos
 

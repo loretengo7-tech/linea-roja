@@ -42,6 +42,13 @@ jobs:
             timeout 300 godot --headless --path . --fixed-fps 60 res://tests/dev/track_probe.tscn -- $t 2>&1 | tee pista.log | tail -20
             grep -qE "PISTA $t .*trabas=0$" pista.log
           done
+      - name: Calle, garaje, semáforos, carteles y teléfonos
+        run: |
+          for p in tacto calle accesos garaje viejo semaforos carteles telefono; do
+            timeout 300 godot --headless --path . --fixed-fps 60 res://tests/street_test.tscn -- $p > calle.log 2>&1 || true
+            grep -E "FALLA|RESULTADO" calle.log
+            grep -qE "RESULTADO $p: [0-9]+ bien, 0 mal" calle.log
+          done
       - name: Vida y recorrido completo
         run: |
           timeout 900 godot --headless --path . --fixed-fps 60 res://tests/life_test.tscn 2>&1 | tee vida.log | tail -15

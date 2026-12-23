@@ -5,7 +5,7 @@ const PATH := "user://linea_roja.json"
 
 const DEFAULTS := {
 	"settings": {
-		"quality": 2, "fps": 60, "dynamic_resolution": true, "motion_blur": true, "bloom": true, "show_fps": false,
+		"quality": -1, "fps": 60, "dynamic_resolution": true, "motion_blur": true, "bloom": true, "show_fps": false,
 		"steering": "buttons", "sensitivity": 1.0, "tilt_deadzone": 0.03, "steer_assist": true, "traction_control": true, "abs": true,
 		"auto_accelerate": false, "haptics": true, "camera": 0, "units": "kmh", "swap_sides": false,
 		"vol_master": 1.0, "vol_engine": 0.85, "vol_fx": 0.9, "vol_ambient": 0.8, "vol_music": 0.55, "music_race": true, "music_menu": true,
@@ -35,6 +35,10 @@ func load_all() -> void:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if parsed is Dictionary:
 		_merge(data, parsed)
+		# Antes "Alto" venia de fabrica: quien no lo cambio pasa a la calidad automatica (una sola vez)
+		if not (parsed as Dictionary).has("auto_quality") and int(data.settings.quality) == 2:
+			data.settings.quality = -1
+	data["auto_quality"] = true
 
 
 ## Mezcla lo guardado sobre los valores por defecto: una version nueva puede sumar claves sin romper partidas viejas.

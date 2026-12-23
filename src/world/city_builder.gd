@@ -29,16 +29,28 @@ func build() -> void:
 	_signs()
 	_holograms()
 	_skyline()
+	CityGlow.build()
 	apply_quality()
 	GraphicsSettings.profile_changed.connect(apply_quality)
 
 
 func _exit_tree() -> void:
 	GraphicsSettings.use_depth("ssr", false)
+	RenderingServer.global_shader_parameter_set("city_k", 0.0)
+
+
+var _wet := false
+## El trazado de reflejos lee la profundidad y eso obliga a apagar el suavizado: solo vale la pena con el piso mojado.
+func wet(w: float) -> void:
+	var on := w > 0.10 if not _wet else w > 0.04
+	if on != _wet:
+		_wet = on
+		apply_quality()
 
 
 func apply_quality() -> void:
-	var ssr: bool = GraphicsSettings.profile.ssr > 0
+	facade_mat.shader = load("res://shaders/city_facade.gdshader") if GraphicsSettings.level > 0 else load("res://shaders/city_facade_lite.gdshader")
+	var ssr: bool = GraphicsSettings.profile.ssr > 0 and _wet
 	var s: Shader = load("res://shaders/city_ground_ssr.gdshader") if ssr else load("res://shaders/city_ground.gdshader")
 	for m: ShaderMaterial in [ground_mat, walk_mat]:
 		m.shader = s
@@ -53,6 +65,7 @@ func _materials() -> void:
 	facade_mat.set_shader_parameter("concrete_tex", load("res://assets/textures/concrete_albedo.png"))
 	facade_mat.set_shader_parameter("greeble_tex", load("res://assets/textures/greeble.png"))
 	facade_mat.set_shader_parameter("noise_tex", load("res://assets/textures/noise.png"))
+	facade_mat.set_shader_parameter("ads_tex", load("res://assets/textures/ads.png"))
 	ground_mat = ShaderMaterial.new()
 	ground_mat.shader = load("res://shaders/city_ground.gdshader")
 	for k: Array in [["albedo_tex", "asphalt_albedo"], ["nh_tex", "asphalt_nh"], ["noise_tex", "noise"], ["grass_tex", "grass_albedo"]]:
@@ -139,7 +152,8 @@ static func seed_of(bd: Dictionary) -> Color:
 
 
 static func accent_of(bd: Dictionary) -> Color:
-	return ACCENTS[int(bd.hue * 5.99)]
+	var l := CityGlow.led_of(bd)
+	return CityGlow.pack(l[0], l[2], l[4])
 
 
 func _buildings() -> void:
@@ -182,7 +196,7 @@ func _buildings() -> void:
 			var fs := Vector3(v.w, v.h, 0.3) if v.side % 2 == 0 else Vector3(0.3, v.h, v.w)
 			_front_idx[v.id] = [fronts.size(), Transform3D(Basis.from_scale(fs), v.front - o * 0.15 + Vector3(0, v.h * 0.5 + 0.1, 0))]
 			fronts.append(_front_idx[v.id][1])
-			fcol.append(ACCENTS[hash(v.id) % 6])
+			fcol.append(CityGlow.pack(ACCENTS[hash(v.id) % 6], CityGlow.Led.PLAIN, 0))
 			fcus.append(Color(0.3, 6 / 8.0, 0.6, 0.4))
 	for key: Vector2i in groups:
 		var n := Models.multi(_cube, groups[key][0], groups[key][1], groups[key][2])
@@ -237,7 +251,7 @@ func _shells() -> void:
 	add_child(sb)
 	var put := func(c: Vector3, s: Vector3, style: int, acc: int, sd: float, solid := true) -> void:
 		xf.append(Transform3D(Basis.from_scale(s), c))
-		col.append(ACCENTS[acc % 6])
+		col.append(CityGlow.pack(ACCENTS[acc % 6], CityGlow.Led.CROWN if s.y > 8.0 else CityGlow.Led.PLAIN, (acc + 1) % 8))
 		cus.append(Color(sd, style / 8.0, fposmod(sd * 7.3, 1.0), fposmod(sd * 3.1, 1.0)))
 		if solid:
 			Models.box_shape(sb, s, Transform3D(Basis.IDENTITY, c))
@@ -306,6 +320,7 @@ func _signs() -> void:
 		g[key][0].append(Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(s.x, s.y, 1)), c))
 		g[key][1].append(par)
 		g[key][2].append(cut)
+	var fronts: Array = CityPlan.venues.values().map(func(v: Dictionary) -> Array: return [v.front * Vector3(1, 0, 1), v.w])
 	for bd: Dictionary in CityPlan.buildings:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 991 + bd.id * 31
@@ -325,6 +340,9 @@ func _signs() -> void:
 					add.call("n", face + lat * (-along * 0.5 + 4.0 + k * 11.0 + rng.randf() * 4.0) + o * (hh * 0.125 + 0.35) + Vector3(0, 6.6 + hh * 0.5 + rng.randf() * 7.0, 0), yaw + PI * 0.5, Vector2(hh * 0.25, hh), Color((u % 16) / 16.0, 0.5 + (u / 16) * 0.25, 1 / 16.0, 0.25), Color(0, rng.randf(), 0, 1.0 if rng.randf() < 0.15 else 0.0))
 				if rng.randf() < dens * 0.5:
 					var u := rng.randi() % 32
+					var spot := face + lat * (-along * 0.5 + 5.5 + k * 11.0)
+					if fronts.any(func(q: Array) -> bool: return q[0].distance_to(spot) < q[1] * 0.5 + 2.6):
+						continue      # ahi va el rotulo del local
 					add.call("n", face + lat * (-along * 0.5 + 5.5 + k * 11.0) + o * 0.12 + Vector3(0, 4.95, 0), yaw, Vector2(4.6, 1.15), Color((u % 4) / 4.0, (u / 4) / 16.0, 0.25, 1 / 16.0), Color(0, rng.randf(), 0, 1.0 if rng.randf() < 0.1 else 0.0))
 			# Pantallas gigantes sobre el basamento
 			if along > 26.0 and rng.randf() < dens * 0.75 and bd.h > 40.0:
@@ -343,20 +361,33 @@ func _signs() -> void:
 	for v: Dictionary in CityPlan.venues.values():
 		if v.type == "lobby":
 			continue
-		var l := Label3D.new()
-		l.text = String(v.name).to_upper()
-		l.font = UITheme.font("cond")
-		l.font_size = 96
-		l.outline_size = 0
-		l.pixel_size = minf(0.0085, (v.w - 1.0) / maxf(l.text.length() * 46.0, 1.0))
-		l.modulate = (ACCENTS[hash(v.id) % 6] as Color).lerp(Color.WHITE, 0.45) * 2.2
-		l.shaded = false
-		l.position = v.front + CityPlan.side_dir(v.side) * 0.2 + Vector3(0, minf(v.h, 4.4) + 0.62, 0)
+		var tint := (ACCENTS[hash(v.id) % 6] as Color).lerp(Color.WHITE, 0.45)
+		var at: Vector3 = v.front + CityPlan.side_dir(v.side) * 0.2 + Vector3(0, minf(v.h, 4.4) + 0.80, 0)
 		if v.building < 0:
-			l.position += CityPlan.side_dir(v.side) * 1.5 + Vector3(0, v.h - 4.0, 0)
-		l.rotation.y = v.yaw + PI
-		l.visibility_range_end = 110.0
-		add_child(l)
+			at += CityPlan.side_dir(v.side) * 1.5 + Vector3(0, v.h - 4.0, 0)
+		sign_pair(self, SIGNS.get(v.name, v.name), String(v.name).to_upper(), at, v.yaw + PI, v.w - 1.0, 0.85, tint * 2.2, Color(1.7, 1.65, 1.55), 120.0)
+
+
+static var SIGNS: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/life/signs.json"))
+static var _jp: Font
+## Rotulo en japones con la traduccion chica abajo. `wide` es el ancho disponible y `high` el alto del texto grande, en metros.
+static func sign_pair(to: Node, jp: String, es: String, at: Vector3, yaw: float, wide: float, high: float, tint: Color, small: Color, reach: float) -> void:
+	if _jp == null:
+		_jp = load("res://assets/fonts/noto-sans-jp-rotulos.otf")
+	for k in 2:
+		var l := Label3D.new()
+		l.text = jp if k == 0 else es
+		l.font = _jp if k == 0 else UITheme.font("cond")
+		l.font_size = 96 if k == 0 else 48
+		l.outline_size = 0
+		var px := l.font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size).x
+		l.pixel_size = minf(high * (1.0 if k == 0 else 0.40) / l.font_size, wide / maxf(px, 1.0))
+		l.modulate = tint if k == 0 else small
+		l.shaded = false
+		l.position = at - Vector3(0, high * 0.68 * k, 0)
+		l.rotation.y = yaw
+		l.visibility_range_end = reach if k == 0 else reach * 0.55
+		to.add_child(l)
 
 
 func _holo_mat(tint: Color, cut := Color(0, 0, 0, 0)) -> ShaderMaterial:
@@ -436,14 +467,14 @@ func _skyline() -> void:
 		for k in 2:
 			var z := rng.randf_range(-24, 24)
 			xf.append(Transform3D(Basis.from_scale(Vector3(44, 4.2, 4.4)), Vector3((a.x + b.x) * 0.5, 12.6 + k * 13.6, a.z + z)))
-			col.append(ACCENTS[rng.randi() % 6])
+			col.append(CityGlow.pack(CityGlow.PAL[rng.randi() % 8], CityGlow.Led.WAVE, rng.randi() % 8))
 			cus.append(Color(rng.randf(), 0, rng.randf(), rng.randf()))
 	# Ciudad que sigue al este y al oeste, del otro lado de la bahia
 	for k in 70:
 		var x := rng.randf_range(-1900, 1900)
 		var h := rng.randf_range(60, 260) * (0.5 + 0.5 * exp(-absf(x) / 1500.0))
 		xf.append(Transform3D(Basis.from_scale(Vector3(rng.randf_range(24, 50), h, rng.randf_range(24, 50))), Vector3(x, h * 0.5 - 8, rng.randf_range(1650, 1950))))
-		col.append(ACCENTS[rng.randi() % 6])
+		col.append(CityGlow.pack(CityGlow.PAL[rng.randi() % 8], [CityGlow.Led.CASCADE, CityGlow.Led.WAVE, CityGlow.Led.SCREEN, CityGlow.Led.EQUALIZER, CityGlow.Led.GOLD][rng.randi() % 5], rng.randi() % 8))
 		cus.append(Color(rng.randf(), [0, 3, 5][rng.randi() % 3] / 8.0, rng.randf(), rng.randf()))
 	var n := Models.multi(_cube, xf, col, cus)
 	n.material_override = facade_mat

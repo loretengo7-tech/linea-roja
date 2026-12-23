@@ -1,0 +1,96 @@
+class_name CityGlow
+extends RefCounted
+## Luz de la ciudad horneada al cargar: dos mapas chicos que leen piso, fachadas, autos y personas.
+## `city_face`: color con el que brilla cada edificio y su altura (para los reflejos en la calle). `city_glow`: ese brillo ya esparcido.
+
+const X0 := -760.0
+const Z0 := -560.0
+const W := 380
+const H := 256
+const CELL := 4.0
+
+## Programas de iluminacion de fachada (los dibuja city_led.gdshaderinc)
+enum Led { CASCADE, WAVE, EQUALIZER, GOLD, SCREEN, CROWN, DIAMOND, PLAIN }
+const PAL := [Color(1.0, 0.58, 0.16), Color(0.04, 0.72, 1.0), Color(1.0, 0.10, 0.52), Color(1.0, 0.09, 0.05), Color(0.10, 0.26, 1.0), Color(1.0, 0.80, 0.55), Color(0.46, 0.18, 1.0), Color(0.06, 1.0, 0.58)]
+const PAIRS := {0: [3, 5], 1: [4, 6, 2], 2: [6, 1, 4], 3: [0, 0, 5], 4: [1, 6], 5: [0], 6: [2, 4, 1], 7: [1, 0]}
+
+static var glow_img: Image
+
+
+## [color 1, color 2, programa] de un edificio, siempre igual para la misma semilla.
+static func led_of(bd: Dictionary) -> Array:
+	var r := RandomNumberGenerator.new()
+	r.seed = int(float(bd.seed) * 1e6) + 17
+	var gold: float = {"H": 0.55, "R": 0.45, "L": 0.5, "C": 0.2, "D": 0.25, "N": 0.15}.get(bd.district, 0.3)
+	var a := 0 if r.randf() < gold else 1 + r.randi() % 7
+	var b: int = PAIRS[a][r.randi() % PAIRS[a].size()]
+	var tall: bool = bd.h > 60.0
+	var p: int
+	if tall:
+		p = [Led.CASCADE, Led.WAVE, Led.EQUALIZER, Led.SCREEN, Led.CROWN, Led.DIAMOND, Led.CASCADE, Led.WAVE, Led.GOLD][r.randi() % 9]
+	elif bd.district == "I":
+		p = Led.PLAIN
+	else:
+		p = [Led.GOLD, Led.GOLD, Led.CROWN, Led.WAVE, Led.DIAMOND, Led.CASCADE][r.randi() % 6]
+	if a == 0 and p == Led.EQUALIZER:
+		p = Led.GOLD
+	return [PAL[a], PAL[b], p, a, b]
+
+
+## Color de instancia: acento + (programa, segundo color) en el alfa.
+static func pack(a: Color, prog: int, second: int) -> Color:
+	return Color(a.r, a.g, a.b, (prog * 8 + second + 0.5) / 64.0)
+
+
+static func _splat(f: PackedFloat32Array, x0: float, z0: float, x1: float, z1: float, c: Color, e: float) -> void:
+	for j in range(maxi(int((z0 - Z0) / CELL), 0), mini(int((z1 - Z0) / CELL) + 1, H)):
+		for i in range(maxi(int((x0 - X0) / CELL), 0), mini(int((x1 - X0) / CELL) + 1, W)):
+			var k := (j * W + i) * 3
+			f[k] += c.r * e
+			f[k + 1] += c.g * e
+			f[k + 2] += c.b * e
+
+
+static func build() -> void:
+	var face := Image.create(W, H, false, Image.FORMAT_RGBA8)
+	var src := PackedFloat32Array()
+	src.resize(W * H * 3)
+	for bd: Dictionary in CityPlan.buildings:
+		var l := led_of(bd)
+		var m: Color = (l[0] as Color).lerp(l[1], 0.4)
+		if l[2] == Led.PLAIN:
+			m = Color(0.35, 0.28, 0.2)
+		var x0: float = bd.c.x - bd.w * 0.5
+		var z0: float = bd.c.z - bd.d * 0.5
+		face.fill_rect(Rect2i(int((x0 - X0) / CELL), int((z0 - Z0) / CELL), ceili(bd.w / CELL), ceili(bd.d / CELL)), Color(m.r, m.g, m.b, minf(bd.h / 340.0, 1.0)))
+		# Lo que llega a la calle crece con la altura, pero lo de arriba se pierde
+		_splat(src, x0 - 6.0, z0 - 6.0, x0 + bd.w + 6.0, z0 + bd.d + 6.0, m, 0.55 + 0.75 * (1.0 - exp(-float(bd.h) / 60.0)))
+	for v: Dictionary in CityPlan.venues.values():      # vidrieras y playones iluminados
+		_splat(src, v.out.x - 8.0, v.out.z - 8.0, v.out.x + 8.0, v.out.z + 8.0, Color(1.0, 0.82, 0.6), 0.5)
+	var g := Image.create_from_data(W, H, false, Image.FORMAT_RGBF, src.to_byte_array())
+	# Esparcido barato: bajar y subir de resolucion suma tres radios de dispersion
+	var near := g.duplicate() as Image
+	near.resize(W / 4, H / 4, Image.INTERPOLATE_LANCZOS)
+	near.resize(W, H, Image.INTERPOLATE_CUBIC)
+	var wide := g.duplicate() as Image
+	wide.resize(W / 16, H / 16, Image.INTERPOLATE_LANCZOS)
+	wide.resize(W, H, Image.INTERPOLATE_CUBIC)
+	var a := near.get_data().to_float32_array()
+	var b := wide.get_data().to_float32_array()
+	for i in a.size():
+		a[i] = maxf(a[i] * 0.55 + b[i] * 0.45, 0.0)
+	glow_img = Image.create_from_data(W, H, false, Image.FORMAT_RGBF, a.to_byte_array())
+	var half := glow_img.duplicate() as Image
+	half.resize(W / 2, H / 2, Image.INTERPOLATE_BILINEAR)
+	half.convert(Image.FORMAT_RGBH)
+	RenderingServer.global_shader_parameter_set("city_k", 1.0)
+	RenderingServer.global_shader_parameter_set("city_glow", ImageTexture.create_from_image(half))
+	RenderingServer.global_shader_parameter_set("city_face", ImageTexture.create_from_image(face))
+
+
+## Color de la luz ambiente nocturna en un punto (lo usa el cielo para teñir a personas y autos).
+static func at(p: Vector3) -> Color:
+	if glow_img == null:
+		return Color(0.25, 0.2, 0.35)
+	var c := glow_img.get_pixel(clampi(int((clampf(p.x, -690.0, 690.0) - X0) / CELL), 0, W - 1), clampi(int((clampf(p.z, -490.0, 366.0) - Z0) / CELL), 0, H - 1))
+	return Color(c.r, c.g, c.b)

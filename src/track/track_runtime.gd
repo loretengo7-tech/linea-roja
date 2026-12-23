@@ -42,6 +42,7 @@ func _build_city() -> void:
 	var b := CityBuilder.new()
 	add_child(b)
 	b.build()
+	b.wet(1.0 if Game.race_config.weather in ["rain", "fog"] else 0.0)
 	_city = CitySectors.new()
 	add_child(_city)
 	_city.build()
@@ -160,6 +161,7 @@ func _make_probes() -> void:
 func follow(p: Vector3, dt: float) -> void:
 	if _city:
 		_city.update(p)
+		SignalKit.material().set_shader_parameter("clock", Time.get_ticks_msec() * 0.001)
 	if _live and _live.visible:
 		_live.global_position = p + Vector3.UP * 1.6
 	_t -= dt

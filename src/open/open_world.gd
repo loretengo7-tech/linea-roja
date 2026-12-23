@@ -13,6 +13,7 @@ var city: CityBuilder
 var sectors: CitySectors
 var outskirts: Outskirts
 var sky: WorldSky
+var show: NightShow
 var streets: StreetGraph
 var insides: Insides
 var fleet: Fleet
@@ -39,8 +40,6 @@ var _route_t := 0.0
 var _amb := ""
 var _place_t := 0.0
 var _lights: Array[OmniLight3D] = []
-var _signals: MultiMesh
-var _sig: Array = []
 var _busy_faint := false
 
 
@@ -72,6 +71,8 @@ func _ready() -> void:
 	add_child(outskirts)
 	outskirts.build_now(at)
 	await get_tree().process_frame
+	show = NightShow.new()
+	add_child(show)
 	insides = Insides.new()
 	add_child(insides)
 	insides.setup(self)
@@ -91,6 +92,7 @@ func _ready() -> void:
 	post = PostFX.new()
 	add_child(post)
 	post.camera = cam
+	post.sun = sky.sun
 	post.target = walker
 	post.car_size = Vector3(0.6, 1.8, 0.6)
 	traffic = Traffic.new()
@@ -119,7 +121,6 @@ func _ready() -> void:
 	add_child(net)
 	net.setup(self)
 	_fixtures()
-	_signal_lights()
 	for i in 6:
 		var l := OmniLight3D.new()
 		l.light_cull_mask = 2
@@ -315,7 +316,7 @@ func _process(dt: float) -> void:
 	if _route_t <= 0.0 and not target.is_empty():
 		_route_t = 1.2
 		_reroute(p)
-	_draw_signals()
+	SignalKit.material().set_shader_parameter("clock", traffic.clock)
 	_rescue(p)
 
 
@@ -337,6 +338,10 @@ func _environment(p: Vector3) -> void:
 		_amb = a
 		AudioManager.play_ambient(a, -9.0 if a != "city" else -12.0)
 	var low: bool = CityPlan.blocks.get(CityPlan.block_at(p), {}).get("kind", "") in ["park", "school", "houses", "villas", "plaza"]
+	sky.spot = p
+	show.refresh(sky.hour, sky.state, 0.25)
+	city.wet(sky.wetness)
+	post.sun_power = clampf(sky.sun.light_energy / 3.0, 0.0, 1.0) * (1.0 - sky.night) * float(sky.sun.shadow_enabled)
 	sky.open = move_toward(sky.open, 1.0 if not CityPlan.in_city(p) or p.z > 375.0 else 0.75 if low else 0.0, 0.05 if ready_t > 1.0 else 1.0)
 	_street_lights(p)
 
@@ -355,57 +360,6 @@ func _street_lights(p: Vector3) -> void:
 			var x: Transform3D = near[i]
 			_lights[i].global_position = x.origin + x.basis * Vector3(0, 7.2, 2.0)
 			_lights[i].light_energy = 5.0 * clampf(1.0 - x.origin.distance_to(p) / 55.0, 0.0, 1.0)
-
-
-func _signal_lights() -> void:
-	var m := MeshInstance3D.new()
-	var q := SphereMesh.new()
-	q.radius = 0.13
-	q.height = 0.26
-	q.radial_segments = 8
-	q.rings = 4
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.vertex_color_use_as_albedo = true
-	q.material = mat
-	m.free()
-	var xf: Array = []
-	var col: Array = []
-	for e: Array in sectors.signals:
-		var n := Vector2i(roundi((e[0].x - CityPlan.X0) / 100.0), roundi((e[0].z - CityPlan.Z0) / 100.0))
-		_sig.append([e[0], n])
-		xf.append(Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3(0, -50, 0)))
-		col.append(Color.RED)
-	if xf.is_empty():
-		return
-	var mm := Models.multi(q, xf, col)
-	mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mm.custom_aabb = AABB(Vector3(-800, 0, -600), Vector3(1600, 20, 1100))
-	add_child(mm)
-	_signals = mm.multimesh
-
-
-var _sig_t := 0
-func _draw_signals() -> void:
-	if _signals == null:
-		return
-	_sig_t += 1
-	if _sig_t % 12 != 0:
-		return
-	var p := focus()
-	for i in _sig.size():
-		var s: Vector3 = _sig[i][0]
-		if s.distance_squared_to(p) > 40000.0:
-			continue
-		var c := CityPlan.node(_sig[i][1].x, _sig[i][1].y)
-		var o := s - c
-		# Cada poste atiende a los autos que llegan de frente a su brazo
-		var k := roundi(atan2(o.x, o.z) / (PI * 0.5) - 0.5)
-		var arm := Basis(Vector3.UP, k * PI * 0.5 + PI) * Vector3(0, 0, 1)
-		var axis := 1 if absf(arm.x) > 0.5 else 0
-		var l := StreetGraph.light(_sig[i][1], axis, traffic.clock)
-		_signals.set_instance_transform(i, Transform3D(Basis.IDENTITY, s + arm * 4.6 + Vector3(0, [6.15, 5.85, 5.55][l], 0)))
-		_signals.set_instance_color(i, [Color(1, 0.05, 0.03), Color(1, 0.6, 0.05), Color(0.1, 1, 0.35)][l] * 2.0)
 
 
 ## Si algo sale mal (caida al vacio) vuelve a un lugar seguro.
@@ -722,6 +676,7 @@ func _meter(v: Vehicle) -> void:
 func _on_exit(_v: Vehicle) -> void:
 	cam.current = true
 	post.camera = cam
+	post.sun = sky.sun
 	post.target = walker
 	post.car_size = Vector3(0.6, 1.8, 0.6)
 	ui.set_mode("foot")

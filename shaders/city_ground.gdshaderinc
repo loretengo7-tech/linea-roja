@@ -88,7 +88,7 @@ void city_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 		alb *= 0.82;
 		dip = 0.05;
 	}
-	float w = wetness;
+	float w = max(wetness, (walk ? 0.22 : 0.40) * night);      // de noche las calles quedan regadas y espejan la ciudad
 	float h = nh.b * 0.35 + mac.g * 0.75 + mid.r * 0.3 - dip;
 	puddle = smoothstep(0.62, 0.42, h + (1.0 - w) * 0.8) * w;
 	alb *= mix(1.0, 0.42, w);

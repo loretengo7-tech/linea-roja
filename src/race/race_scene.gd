@@ -58,6 +58,8 @@ func _ready() -> void:
 	add_child(post)
 	post.camera = camera
 	post.target = player
+	post.sun = weather.sun
+	post.sun_power = 0.0 if weather.is_night or weather.rain_amount > 0.0 or cfg.weather != "clear" else 1.0
 	post.car_size = player.config.size
 	post.heat = 1.0 if theme == "desert" and cfg.time != "night" and cfg.weather == "clear" else 0.0
 	var skid := SkidMarks.new()

@@ -1,7 +1,11 @@
-// Luz de la ciudad compartida por piso, fachadas y objetos: farolas en posiciones periodicas (coinciden con CityBuilder) y derrame de neon.
+// Luz de la ciudad compartida por piso, fachadas y objetos: farolas en posiciones periodicas (coinciden con CityBuilder)
+// y el brillo de los edificios horneado por CityGlow.
 global uniform float wetness;
 global uniform float night;
 global uniform float rain_amount;
+global uniform float city_k;       // 1 solo cuando la escena es la ciudad
+global uniform sampler2D city_glow : filter_linear, repeat_disable;
+global uniform sampler2D city_face : filter_nearest, repeat_disable;
 const vec2 CITY0 = vec2(-700.0, -500.0);
 const float CPITCH = 100.0;
 const float LAMP_STEP = 33.3333;
@@ -9,29 +13,61 @@ float chash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 
 float in_city(vec2 p) {
 	vec2 a = step(CITY0 - 16.0, p) * step(p, vec2(716.0, 416.0));
 	float air = step(312.0, p.x) * step(p.y, -212.0);
-	return a.x * a.y * (1.0 - air);
+	return a.x * a.y * (1.0 - air) * city_k;
 }
-vec3 neon_tint(vec2 p) {
-	float h = chash(floor((p - CITY0) / 50.0));
-	return h < 0.28 ? vec3(1.0, 0.10, 0.55) : (h < 0.56 ? vec3(0.05, 0.65, 1.0) : (h < 0.72 ? vec3(0.45, 0.2, 1.0) : (h < 0.86 ? vec3(1.0, 0.42, 0.1) : vec3(0.1, 0.95, 0.6))));
-}
+vec2 map_uv(vec2 p) { return (p - vec2(-760.0, -560.0)) / vec2(1520.0, 1024.0); }
+vec3 glow_at(vec2 p) { return textureLod(city_glow, map_uv(p), 0.0).rgb; }
 vec3 one_lamp(vec3 d, vec3 n) { float l2 = dot(d, d) + 1.0; return vec3(max(dot(n, d) * inversesqrt(l2), 0.0) / l2); }
 // Irradiancia nocturna en un punto de la ciudad
 vec3 city_light(vec3 p, vec3 n) {
-	float k = in_city(p.xz) * night;
-	if (k < 0.01) { return vec3(0.0); }
+	if (night * city_k < 0.01) { return vec3(0.0); }
+	// El brillo de los edificios llega de costado y de arriba: se muestrea corrido hacia donde mira la superficie
+	vec2 in_q = clamp(p.xz, vec2(-690.0, -490.0), vec2(690.0, 366.0)); vec2 off = in_q - p.xz; float far = length(off);
+	float side = far > 1.0 ? 0.55 + 0.45 * dot(n.xz, off / far) + 0.25 * n.y : 0.70 + 0.30 * n.y;      // afuera, la luz viene del frente de edificios
+	vec3 g = glow_at(in_q + n.xz * 9.0 * step(far, 1.0)) * side * exp(-max(p.y, 0.0) * 0.012 - far * 0.010) * (far > 1.0 ? 1.8 : 1.0);
+	float k = in_city(p.xz);
+	if (k < 0.5 || p.y > 24.0) { return g * night; }
 	vec2 q = p.xz - CITY0;
 	vec2 ax = round(q / CPITCH) * CPITCH;
 	vec2 lz = (floor(q / LAMP_STEP) + 0.5) * LAMP_STEP;
-	vec2 lz2 = lz + sign(q - lz) * LAMP_STEP;
 	vec3 e = vec3(0.0);
 	for (int s = -1; s <= 1; s += 2) {
 		float o = float(s) * 7.6;
-		e += one_lamp(vec3(ax.x + o - q.x, 7.8 - p.y, lz.y - q.y), n) + one_lamp(vec3(ax.x + o - q.x, 7.8 - p.y, lz2.y - q.y), n);
-		e += one_lamp(vec3(lz.x - q.x, 7.8 - p.y, ax.y + o - q.y), n) + one_lamp(vec3(lz2.x - q.x, 7.8 - p.y, ax.y + o - q.y), n);
+		e += one_lamp(vec3(ax.x + o - q.x, 7.6 - p.y, lz.y - q.y), n);
+		e += one_lamp(vec3(lz.x - q.x, 7.6 - p.y, ax.y + o - q.y), n);
 	}
-	vec2 dd = abs(q - ax);
-	float face = min(abs(dd.x - 13.5), abs(dd.y - 13.5));
-	vec3 neon = neon_tint(p.xz) * (0.20 * exp(-face * 0.22) + 0.05) * exp(-max(p.y, 0.0) * 0.045);
-	return (vec3(1.0, 0.72, 0.46) * e * 34.0 + neon * 1.3) * k;
+	return (vec3(1.0, 0.74, 0.48) * e * 92.0 + g) * night;
+}
+// Reflejo de la calle iluminada sin trazar la pantalla: la ciudad es una grilla, asi que el rayo choca contra la linea de
+// edificacion de la cuadra y ahi se lee el color y la altura del edificio que esta en ese lugar.
+vec3 city_reflect(vec3 p, vec3 r) {
+	if (r.y < 0.01) { return vec3(0.0); }
+	vec2 q = p.xz - CITY0;
+	vec2 d = q - round(q / CPITCH) * CPITCH;
+	vec2 sg = vec2(r.x < 0.0 ? -1.0 : 1.0, r.z < 0.0 ? -1.0 : 1.0);
+	vec2 inv = 1.0 / max(abs(r.xz), vec2(1e-4));
+	const float L = 14.2;
+	vec2 to = L - d * sg;                         // hasta el frente de la cuadra propia
+	to += step(to, vec2(0.05)) * CPITCH;         // ya lo paso: el de la cuadra siguiente
+	vec2 t = to * inv;
+	vec2 hx = vec2(q.x + r.x * t.x, q.y + r.z * t.x);
+	vec2 hz = vec2(q.x + r.x * t.y, q.y + r.z * t.y);
+	float gx = abs(hx.y - round(hx.y / CPITCH) * CPITCH);      // cayo en la bocacalle y no en una pared
+	float gz = abs(hz.x - round(hz.x / CPITCH) * CPITCH);
+	float tx = gx < L ? 1e4 : t.x; float tz = gz < L ? 1e4 : t.y;
+	float tm = min(tx, tz);
+	if (tm > 900.0) { return glow_at(p.xz + r.xz * 60.0) * 0.10; }
+	vec2 h = q + r.xz * tm;
+	float y = p.y + r.y * tm;
+	vec2 inw = tx < tz ? vec2(sg.x, 0.0) : vec2(0.0, sg.y);
+	vec4 f = textureLod(city_face, map_uv(h + CITY0 + inw * 6.0), 0.0);
+	float al = tx < tz ? h.y : h.x;
+	float w = clamp(fwidth(al) * 0.35, 0.0, 1.0);
+	float col = mix(chash(vec2(floor(al / 1.7), f.a * 61.0)), 0.5, w);
+	float seg = chash(vec2(floor(al / 5.2), 3.0));
+	float sn = chash(vec2(floor(al / 5.2) + 1.0, 3.0)); float sf = smoothstep(0.1, 0.9, fract(al / 5.2)); seg = mix(seg, sn, sf);
+	vec3 shop = mix(vec3(1.0, 0.72, 0.44), vec3(0.72, 0.80, 0.95), smoothstep(0.45, 0.8, seg)) * (0.10 + 0.55 * seg);
+	vec3 up = f.rgb * (0.18 + 1.0 * col * col) * smoothstep(f.a * 340.0 + 4.0, f.a * 340.0 - 8.0, y);
+	up += f.rgb * 1.3 * smoothstep(1.2, 0.0, abs(y - 5.6));         // dintel luminoso
+	return mix(up, shop, smoothstep(6.0, 3.6, y)) * step(0.001, f.a) * exp(-tm * 0.006);
 }

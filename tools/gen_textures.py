@@ -235,66 +235,6 @@ def text(d, s, box, vert, fill):
         d.text((cx, cy), ch, font=f, fill=fill, anchor='mm')
 
 
-def signs():
-    """Atlas de carteles: 8 verticales (fila superior) y 8 horizontales. Textos inventados y genericos."""
-    n = 2048
-    im = Image.new('RGB', (n, n), (0, 0, 0))
-    glow = Image.new('RGB', (n, n), (0, 0, 0))
-    pal = [(255, 60, 90), (60, 220, 255), (255, 190, 60), (120, 255, 170), (255, 90, 220), (255, 255, 245), (90, 130, 255), (255, 120, 40)]
-    V = ['夜の街', '高速', '居酒屋', '未来都市', 'ラーメン', '薬局', '純喫茶', 'カラオケ']
-    H = ['ネオン横丁', '東京夜景', '寿司', '電気街', '営業中', 'ゲーム', '首都高速', '赤線']
-    d, g = ImageDraw.Draw(im), ImageDraw.Draw(glow)
-    for i, s in enumerate(V):
-        b = (i * 256 + 12, 12, i * 256 + 244, 1012)
-        c = pal[i]
-        solid = i in (2, 5)
-        d.rounded_rectangle(b, 18, fill=tuple(int(v * .82) for v in c) if solid else tuple(int(v * .06) for v in c), outline=c, width=9)
-        text(d, s, (b[0] + 18, b[1] + 26, b[2] - 18, b[3] - 26), True, (20, 14, 12) if solid else tuple(min(255, int(v * .5 + 140)) for v in c))
-        text(g, s, (b[0] + 18, b[1] + 26, b[2] - 18, b[3] - 26), True, (0, 0, 0) if solid else c)
-    for i, s in enumerate(H):
-        x, y = (i % 2) * 1024, 1024 + (i // 2) * 256
-        b = (x + 12, y + 12, x + 1012, y + 244)
-        c = pal[(i * 3 + 1) % 8]
-        solid = i in (1, 4, 6)
-        d.rounded_rectangle(b, 18, fill=tuple(int(v * .82) for v in c) if solid else tuple(int(v * .06) for v in c), outline=c, width=9)
-        text(d, s, (b[0] + 24, b[1] + 14, b[2] - 24, b[3] - 14), False, (20, 14, 12) if solid else tuple(min(255, int(v * .5 + 140)) for v in c))
-        text(g, s, (b[0] + 24, b[1] + 14, b[2] - 24, b[3] - 14), False, (0, 0, 0) if solid else c)
-    gl = np.asarray(glow.filter(ImageFilter.GaussianBlur(14)), np.float32) / 255
-    save('signs.png', np.asarray(im, np.float32) / 255 + gl * .8)
-
-
-def boards():
-    """Publicidad ficticia y senales de pista: 8 filas x 2 columnas."""
-    im = Image.new('RGB', (1024, 1024))
-    d = ImageDraw.Draw(im)
-    from fontTools.ttLib import TTFont
-    src = os.path.join(O, '..', 'fonts', 'barlow-condensed-latin-700-italic.woff2')
-    t = TTFont(src); t.flavor = None; t.save('/tmp/_bc.ttf')
-    items = [('LINEA ROJA', (196, 34, 18), (250, 246, 240)), ('ANDES OIL', (18, 40, 74), (255, 196, 40)), ('KURO TIRES', (16, 16, 18), (240, 240, 240)), ('PAMPA RACING', (236, 236, 230), (20, 60, 120)),
-             ('VOLT', (246, 206, 20), (20, 20, 20)), ('NORTE BRAKES', (240, 240, 240), (190, 24, 20)), ('SOL FUEL', (232, 98, 18), (255, 255, 255)), ('AXIS', (22, 88, 70), (240, 240, 230)),
-             ('LINEA ROJA', (240, 240, 236), (196, 34, 18)), ('MAR AZUL', (14, 92, 140), (255, 255, 255)), ('RUTA 9', (30, 30, 34), (255, 120, 30)), ('CONDOR', (120, 20, 34), (240, 224, 200))]
-    f = ImageFont.truetype('/tmp/_bc.ttf', 100)
-    for i, (s, bg, fg) in enumerate(items):
-        x, y = (i % 2) * 512, (i // 2) * 128
-        d.rectangle([x, y, x + 511, y + 127], fill=bg)
-        d.text((x + 256, y + 62), s, font=f, fill=fg, anchor='mm')
-        d.rectangle([x, y + 118, x + 511, y + 127], fill=fg)
-    # Fila 6: flechas de curva; fila 7: bandera a cuadros y distancias
-    for k in range(2):
-        d.rectangle([k * 512, 768, k * 512 + 511, 895], fill=(235, 235, 230) if k else (190, 24, 20))
-        for j in range(4):
-            x = k * 512 + 20 + j * 124
-            d.polygon([(x, 780), (x + 46, 780), (x + 100, 831), (x + 46, 884), (x, 884), (x + 52, 831)], fill=(190, 24, 20) if k else (240, 240, 236))
-    for i in range(16):
-        for j in range(4):
-            d.rectangle([i * 32, 896 + j * 32, i * 32 + 31, 896 + j * 32 + 31], fill=(240, 240, 240) if (i + j) % 2 else (14, 14, 16))
-    for j, s in enumerate(['150', '100', '50', 'P']):
-        x = 512 + j * 128
-        d.rectangle([x, 896, x + 127, 1023], fill=(238, 238, 234) if s != 'P' else (20, 70, 160))
-        d.text((x + 64, 958), s, font=ImageFont.truetype('/tmp/_bc.ttf', 72), fill=(16, 16, 18) if s != 'P' else (255, 255, 255), anchor='mm')
-    im.save(os.path.join(O, 'boards.png'))
-
-
 asphalt(); macro(); concrete(); bark(); fx()
 H = A + '/godot_hterrain_demo-master/addons/zylann.hterrain_demo/textures/ground/src'
 T = A + '/Terrain3D-main/project/demo/assets/textures'
@@ -307,4 +247,3 @@ ground('gravel', H + '/rocks07/Rocks07_col.png', H + '/rocks07/Rocks07_nrm.jpg',
 Image.open(A + '/three/examples/textures/waternormals.jpg').resize((512, 512), Image.LANCZOS).save(O + '/water_normal.png')
 leafcard('leaf_pine.png', 1024, pine); leafcard('leaf_broad.png', 1024, broad); leafcard('leaf_palm.png', 512, palm)
 leafcard('leaf_grass.png', 512, grass); leafcard('leaf_dry.png', 512, lambda d, n: grass(d, n, True))
-signs(); boards()

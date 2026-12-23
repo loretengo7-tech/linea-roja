@@ -483,9 +483,6 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		KEY_P: _toggle("phone")
 		KEY_I, KEY_TAB: _toggle("inventory")
 		KEY_V: world.cam.next()
-		KEY_ESCAPE:
-			if mode != "car":
-				_pause()
 		KEY_SPACE:
 			if mode == "foot" and not blocked():
 				world.walker.want_jump = true

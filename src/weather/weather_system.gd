@@ -40,6 +40,8 @@ func setup(time: String, weather: String, theme: String) -> void:
 	var t: Dictionary = TIME[time]
 	var w: Dictionary = WEATHER[weather]
 	is_night = time == "night"
+	if theme == "city" and is_night:      # la ciudad encendida, igual que en el mundo abierto
+		t = t.merged(WorldSky.NIGHT, true).merged({"ambient": 1.5, "exposure": 1.2}, true)
 	needs_headlights = is_night or weather in ["rain", "fog"] or time == "sunset"
 	wetness = w.wet
 	rain_amount = w.rain
@@ -71,7 +73,7 @@ func setup(time: String, weather: String, theme: String) -> void:
 	sky_mat.set_shader_parameter("cloud_dark", (t.dark as Color).lerp(overcast * 0.62, grey))
 	var glow: Color = t.glow
 	if theme == "city" and is_night:
-		glow = Color(0.16, 0.075, 0.10)   # Contaminacion luminica
+		glow = Color(0.30, 0.12, 0.24)   # Contaminacion luminica
 	sky_mat.set_shader_parameter("glow_c", glow)
 	sky_mat.set_shader_parameter("coverage", w.cover)
 	sky_mat.set_shader_parameter("cirrus", w.cirrus)
@@ -116,8 +118,9 @@ func setup(time: String, weather: String, theme: String) -> void:
 	env.set_glow_level(3, 0.7)
 	env.set_glow_level(4, 0.35)
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.05
-	env.adjustment_saturation = 1.16 if theme != "mountain" else 1.05
+	env.adjustment_contrast = 1.02
+	env.adjustment_color_correction = ColorGrade.texture(float(time == "day"), float(time == "sunset"), float(is_night))
+	env.adjustment_saturation = 1.08 if theme != "mountain" else 1.05
 	world = WorldEnvironment.new()
 	world.environment = env
 	add_child(world)

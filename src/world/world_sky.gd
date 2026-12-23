@@ -14,6 +14,9 @@ const KINDS := {
 }
 const KEYS := [[0.0, "night"], [5.2, "night"], [6.6, "sunset"], [8.6, "day"], [17.4, "day"], [19.3, "sunset"], [20.8, "night"], [24.0, "night"]]
 
+## Noche de ciudad encendida: el cielo devuelve el color de los edificios en vez de quedar negro
+const NIGHT := {"zenith": Color(0.020, 0.022, 0.075), "horizon": Color(0.27, 0.15, 0.27), "lit": Color(0.40, 0.24, 0.34), "dark": Color(0.075, 0.055, 0.115), "fog": Color(0.20, 0.11, 0.22), "ground": Color(0.05, 0.03, 0.06), "sun": Color(0.60, 0.66, 1.0)}
+
 signal thunder(distance: float)
 
 var env: Environment
@@ -22,6 +25,9 @@ var hour := 12.0
 var kind := "clear"
 var state: Dictionary = {}           ## valores suavizados del clima
 var wetness := 0.0
+var spot := Vector3.ZERO             ## donde esta el jugador: la luz ambiente nocturna toma el color de esa cuadra
+var _street := Color(0.3, 0.25, 0.45)
+var _grade := -1.0
 var night := 0.0
 var indoor := false                  ## bajo techo: no llueve sobre la camara
 var indoor_light := 0.0
@@ -64,11 +70,11 @@ func _ready() -> void:
 	env.glow_bloom = 0.03
 	env.glow_hdr_threshold = 1.15
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
-	for k in 5:
-		env.set_glow_level(k, [0.0, 0.5, 0.9, 0.8, 0.5][k])
+	for k in 7:
+		env.set_glow_level(k, [0.0, 0.5, 0.8, 0.9, 0.7, 0.45, 0.25][k])
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.06
-	env.adjustment_saturation = 1.14
+	env.adjustment_contrast = 1.02
+	env.adjustment_saturation = 1.06
 	var w := WorldEnvironment.new()
 	w.environment = env
 	add_child(w)
@@ -129,7 +135,8 @@ func refresh() -> void:
 	var a: Dictionary = WeatherSystem.TIME[m[0]]
 	var b: Dictionary = WeatherSystem.TIME[m[1]]
 	var u: float = m[2]
-	var c := func(k: String) -> Color: return (a[k] as Color).lerp(b[k], u)
+	var pick := func(d: Dictionary, k: String) -> Color: return NIGHT[k] if d == WeatherSystem.TIME.night and NIGHT.has(k) else d[k]
+	var c := func(k: String) -> Color: return (pick.call(a, k) as Color).lerp(pick.call(b, k), u)
 	var f := func(k: String) -> float: return lerpf(a[k], b[k], u)
 	var n0 := 1.0 if m[0] == "night" else (0.45 if m[0] == "sunset" else 0.0)
 	var n1 := 1.0 if m[1] == "night" else (0.45 if m[1] == "sunset" else 0.0)
@@ -146,38 +153,53 @@ func refresh() -> void:
 		sun.rotation_degrees = Vector3(-maxf(el, 3.5), lerpf(100.0, -95.0, day), 0)
 	var e: float = f.call("energy") * lerpf(1.0, 0.75, float(not moon) * 0.0)
 	var edge := 1.0 if moon else smoothstep(0.0, 0.06, minf(day, 1.0 - day))
-	sun.light_energy = maxf(e * float(state.sun) * edge, 0.02)
+	sun.light_energy = maxf(e * float(state.sun) * edge, 0.02) if not moon else lerpf(0.25, 0.55, smoothstep(0.6, 1.0, night)) * (1.0 - 0.5 * grey)
 	sun.light_color = (c.call("sun") as Color).lerp(Color(0.85, 0.89, 0.95), grey * 0.7)
-	sun.shadow_enabled = not moon and state.sun > 0.15 and not (indoor and indoor_light > 0.9)
-	sun.shadow_opacity = 1.0 - grey * 0.45
+	sun.shadow_enabled = (state.sun > 0.15 or moon) and not (indoor and indoor_light > 0.9)
+	sun.shadow_opacity = (1.0 - grey * 0.45) * (0.7 if moon else 1.0)
 	sun.shadow_blur = 1.0 + grey * 2.0
 	var lum := lerpf(1.0, 0.07, night)
-	var over := Color(0.60, 0.65, 0.71) * lum
+	var over := (Color(0.60, 0.65, 0.71) * lum).lerp(Color(0.17, 0.10, 0.17), night * 0.85)      # nubes bajas teñidas por la ciudad
 	_mat.set_shader_parameter("zenith", (c.call("zenith") as Color).lerp(over * 0.75, grey))
 	_mat.set_shader_parameter("horizon", (c.call("horizon") as Color).lerp(over, grey))
 	_mat.set_shader_parameter("ground_c", c.call("ground"))
 	_mat.set_shader_parameter("sun_c", (c.call("sun_c") as Color) * (1.0 - grey * 0.92))
 	_mat.set_shader_parameter("cloud_lit", (c.call("lit") as Color).lerp(over * 1.05, grey))
 	_mat.set_shader_parameter("cloud_dark", (c.call("dark") as Color).lerp(over * 0.62, grey) + Color(0.6, 0.65, 0.8) * _flash)
-	_mat.set_shader_parameter("glow_c", (c.call("glow") as Color).lerp(Color(0.20, 0.07, 0.17), night))
+	_mat.set_shader_parameter("glow_c", (c.call("glow") as Color).lerp(Color(0.30, 0.12, 0.24), night))
 	_mat.set_shader_parameter("coverage", state.cover)
 	_mat.set_shader_parameter("cirrus", state.cirrus)
 	_mat.set_shader_parameter("haze", f.call("haze") * (1.0 - grey))
 	_mat.set_shader_parameter("stars", (1.0 - grey) * 0.6 * smoothstep(0.7, 1.0, night))
 	_mat.set_shader_parameter("sun_size", 0.99985 if moon else 0.9996)
 	_mat.set_shader_parameter("energy", 1.0 + _flash * 2.0)
-	env.ambient_light_energy = lerpf(lerpf(f.call("ambient"), 2.6, night * 0.5), 1.0, indoor_light * 0.75) * (1.0 + _flash)
+	env.ambient_light_energy = lerpf(lerpf(f.call("ambient"), lerpf(2.2, 1.05, smoothstep(420.0, 20.0, Vector2(maxf(absf(spot.x) - 700.0, 0.0), maxf(maxf(-500.0 - spot.z, spot.z - 400.0), 0.0)).length())), night), 1.0, indoor_light * 0.75) * (1.0 + _flash)
 	# De dia las calles son canones en sombra: el rebote de fachadas y piso calienta y aclara la luz del cielo
 	var bounce := (1.0 - night) * (1.0 - indoor_light) * (1.0 - open)
-	env.ambient_light_color = Color(0.80, 0.77, 0.73)
-	env.ambient_light_sky_contribution = lerpf(1.0 - 0.6 * bounce, 0.12, indoor_light)      # adentro manda la luz del ambiente, no el cielo azul
+	var here := CityGlow.at(spot)
+	var peak := maxf(maxf(here.r, here.g), maxf(here.b, 0.05))
+	here = Color(here.r / peak, here.g / peak, here.b / peak).lerp(Color(0.80, 0.78, 0.92), 0.68) * clampf(0.45 + peak * 0.55, 0.45, 1.25)
+	_street = _street.lerp(here, 0.35)
+	# Sobre la costa y los bordes todavia llega el resplandor; se pierde unos cientos de metros afuera
+	var out := Vector2(maxf(absf(spot.x) - 700.0, 0.0), maxf(maxf(-500.0 - spot.z, spot.z - 400.0), 0.0)).length()
+	var town := night * smoothstep(420.0, 20.0, out)
+	env.ambient_light_color = Color(0.80, 0.77, 0.73).lerp(_street, town * (1.0 - indoor_light))
+	env.ambient_light_sky_contribution = lerpf(1.0 - 0.6 * bounce - 0.72 * town, 0.12, indoor_light)      # adentro manda la luz del ambiente, no el cielo azul
 	env.ambient_light_energy *= 1.0 + (0.75 + 1.1 * (1.0 - smoothstep(14.0, 46.0, el)) * float(not moon)) * bounce      # con sol bajo la calle queda en sombra y el ojo se adapta
-	env.tonemap_exposure = f.call("exposure") * lerpf(1.0, 0.95, grey)
-	env.fog_light_color = (c.call("fog") as Color).lerp(over, grey).lerp(Color(0.10, 0.045, 0.11), night * 0.6)
-	env.fog_density = float(state.fog) * (1.0 + night * 0.8)
+	env.tonemap_exposure = lerpf(f.call("exposure"), 1.12, night) * lerpf(1.0, 0.95, grey)
+	env.fog_light_color = (c.call("fog") as Color).lerp(over, grey)
+	env.fog_density = float(state.fog) * (1.0 + night * 1.5)
 	env.fog_sun_scatter = 0.2 * (1.0 - grey) * (1.0 - night)
 	env.fog_sky_affect = clampf(float(state.fog) * 95.0, 0.0, 0.85)
-	env.glow_intensity = lerpf(0.35, 0.75, night)
+	env.glow_intensity = lerpf(0.40, 0.95, night)
+	env.glow_bloom = lerpf(0.02, 0.035, night)
+	env.glow_hdr_threshold = lerpf(1.25, 0.95, night)
+	var gn := snappedf(night, 0.04)
+	if absf(gn - _grade) > 0.001:
+		_grade = gn
+		var dusk := 1.0 - absf(gn - 0.45) / 0.45 if gn < 0.9 else 0.0
+		dusk = clampf(dusk, 0.0, 1.0)
+		env.adjustment_color_correction = ColorGrade.texture((1.0 - dusk) * float(gn < 0.45), dusk, (1.0 - dusk) * float(gn >= 0.45))
 	RenderingServer.global_shader_parameter_set("wetness", wetness)
 	RenderingServer.global_shader_parameter_set("night", lit)
 	RenderingServer.global_shader_parameter_set("rain_amount", state.rain)

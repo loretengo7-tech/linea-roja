@@ -1,6 +1,6 @@
 # Línea Roja
 
-Mundo abierto de vida y carreras 3D para iPhone, en horizontal, con controles táctiles y sin conexión. Hecho con Godot 4.7.2 (licencia MIT), renderizador Mobile sobre Metal y física Jolt. Proyecto personal: **mantené este repositorio privado**, porque incluye modelos de autos y personajes de terceros.
+Mundo abierto de vida y carreras 3D para iPhone y Android, en horizontal, con controles táctiles y sin conexión. Hecho con Godot 4.7.2 (licencia MIT), renderizador Mobile (Metal en iPhone, Vulkan en Android) y física Jolt. Proyecto personal: **mantené este repositorio privado**, porque incluye modelos de autos y personajes de terceros.
 
 ![Professional Raceway](docs/captura_circuito.png)
 ![Tokyo Night](docs/captura_tokyo.png)
@@ -10,12 +10,16 @@ Mundo abierto de vida y carreras 3D para iPhone, en horizontal, con controles t�
 **Ciudad Neón (mundo abierto)**
 
 - Ciudad de rascacielos con distritos, sierras, costa, marina y aeropuerto. Día y noche, clima y tránsito.
+- De noche las torres se encienden con fachadas de LED animadas, las calles las reflejan y hay show de drones sobre la bahía.
+- Todos los carteles en japonés, con la traducción chica al español.
+- Garaje propio desde el inicio, con los 16 autos del pack.
 - Creador de personaje o 4 personajes prediseñados, con ropa y colores.
 - Necesidades, banco, 12 empleos jugables, 11 tipos de negocio, 28 misiones, cocina, mascotas y escuela.
 - Casas, departamentos y penthouses para comprar y decorar con 89 muebles.
 - 22 vehículos con combustible, desgaste y taller, más lanchas, yate y helicóptero.
 - Modo vida (con economía) y modo libre (sin límites).
-- De a dos o hasta cuatro en la misma red Wi-Fi: vivir juntos, permisos, decorar a la vez, cuenta conjunta, autos prestados y salidas.
+- De a dos o hasta cuatro en la misma red Wi-Fi, mezclando iPhone y Android: vivir juntos, permisos, decorar a la vez, cuenta conjunta, transferencias de dinero, autos prestados y salidas.
+- En iPhone la partida arranca con $10.000.000.
 
 **Carreras** (en la ciudad o desde el menú)
 
@@ -26,7 +30,12 @@ Mundo abierto de vida y carreras 3D para iPhone, en horizontal, con controles t�
 - Día, atardecer o noche, con cielo despejado, nublado, lluvia o niebla.
 - Garaje 3D, ajustes, estadísticas y repetición cinematográfica.
 
-## Obtener el IPA
+## Obtener el APK (Android)
+
+1. En GitHub, abrí **Actions → APK de Android** y entrá a la última corrida.
+2. Bajá el artefacto `LineaRoja-APK-Android` y seguí [docs/INSTALAR_EN_ANDROID.md](docs/INSTALAR_EN_ANDROID.md).
+
+## Obtener el IPA (iPhone)
 
 1. En GitHub, abrí **Actions → IPA sin firmar → Run workflow** (también corre con cada push a `main`).
 2. Al terminar, bajá el artefacto `LineaRoja-IPA-sin-firmar`. Es un zip que contiene `LineaRoja-sin-firmar.ipa`.
@@ -43,6 +52,7 @@ Mundo abierto de vida y carreras 3D para iPhone, en horizontal, con controles t�
 | Archivo | Contenido |
 |---|---|
 | [docs/INSTALAR_EN_IPHONE.md](docs/INSTALAR_EN_IPHONE.md) | Firma e instalación sin Mac ni cuenta paga |
+| [docs/INSTALAR_EN_ANDROID.md](docs/INSTALAR_EN_ANDROID.md) | Instalación en Android y juego entre los dos sistemas |
 | [docs/IMPORTAR_AUTOS.md](docs/IMPORTAR_AUTOS.md) | Agregar autos propios |
 | [docs/IMPORTAR_MODELOS.md](docs/IMPORTAR_MODELOS.md) | Agregar o cambiar personajes, muebles, edificios y escenarios |
 | [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | Módulos, pistas, gráficos y sonidos |
@@ -61,6 +71,10 @@ godot --headless --path . --fixed-fps 60 res://tests/life_test.tscn
 
 ```bash
 godot --headless --path . --fixed-fps 60 res://tests/route_test.tscn -- todo
+```
+
+```bash
+for p in tacto calle accesos garaje viejo semaforos carteles telefono; do godot --headless --path . --fixed-fps 60 res://tests/street_test.tscn -- $p; done
 ```
 
 ```bash

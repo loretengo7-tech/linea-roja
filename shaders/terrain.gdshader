@@ -1,7 +1,7 @@
 shader_type spatial;
 // Sierras, pradera, playa y ruta: mezcla por pendiente, altura y distancia a la ruta (COLOR.r = ruta, COLOR.g = senda, COLOR.b = arena).
 render_mode specular_schlick_ggx;
-global uniform float wetness; global uniform float night;
+#include "res://shaders/city.gdshaderinc"
 uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D forest_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D rock_tex : source_color, filter_linear_mipmap, repeat_enable;
@@ -32,4 +32,7 @@ void fragment() {
 		a = mix(a, vec3(0.7), ln * (0.5 + 0.5 * m2.r)); c = mix(c, a, step(0.5, COLOR.r)); ro = mix(ro, 0.85, step(0.5, COLOR.r));
 	}
 	c *= mix(1.0, 0.55, wetness); ALBEDO = c; ROUGHNESS = mix(ro, 0.4, wetness * 0.8); SPECULAR = 0.3;
+	if (night * city_k > 0.02) {      // el frente encendido de la ciudad alumbra la playa y los primeros campos
+		EMISSION = c * city_light(wp, normalize(wn)) * 1.25;
+	}
 }

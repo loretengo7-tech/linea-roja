@@ -15,6 +15,6 @@ void fragment() {
 	vec3 c = texture(atlas, cut.xy + clamp(u, 0.004, 0.996) * cut.zw).rgb;
 	float fl = 1.0 - par.a * step(0.93, fract(sin(floor(t * 11.0) * 78.233) * 4375.5)) * 0.8;
 	c *= c; float k = mix(0.6, 1.9, night);
-	if (par.r > 0.5) { c *= 0.75 + 0.25 * step(0.3, fract(u.y * 90.0)); c *= 0.9 + 0.35 * exp(-pow((fract(t * 0.16) * 1.4 - 0.2 - u.y) * 14.0, 2.0)); k = mix(0.85, 1.25, night); }
+	if (par.r > 0.5) { c *= 0.75 + 0.25 * step(0.3, fract(u.y * 90.0)); c *= 0.9 + 0.35 * exp(-pow((fract(t * 0.16) * 1.4 - 0.2 - u.y) * 14.0, 2.0)); k = mix(0.85, 0.95, night); }
 	ALBEDO = c * k * fl + vec3(0.006);
 }

@@ -1,0 +1,194 @@
+name: APK de Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+  schedule:
+    - cron: "17 9 */5 * *"      # solo mantiene viva la firma guardada (ver docs/INSTALAR_EN_ANDROID.md)
+
+concurrency:
+  group: android-${{ github.event_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: 4.7.2
+  APK: LineaRoja-android.apk
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      # La firma nunca esta en el repositorio. Si existe el secreto se usa ese; si no, se crea una al azar en el servidor y queda
+      # en la cache privada de Actions: asi cada version nueva se instala encima de la anterior sin perder la partida.
+      - name: Firma guardada
+        id: firma
+        uses: actions/cache@v4
+        with:
+          path: ~/firma
+          key: firma-android-v1
+
+      - name: Crear la firma si falta
+        env:
+          B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          CLAVE: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077; mkdir -p ~/firma
+          if [ -n "$B64" ] && [ -n "$CLAVE" ]; then
+            printf %s "$B64" | base64 -d > "$RUNNER_TEMP/firma.keystore"; printf %s "$CLAVE" > "$RUNNER_TEMP/clave"
+          else
+            if [ ! -s ~/firma/firma.keystore ]; then
+              openssl rand -hex 24 | tr -d '\n' > ~/firma/clave
+              keytool -genkeypair -keystore ~/firma/firma.keystore -storetype PKCS12 -alias linearoja -keyalg RSA -keysize 2048 -validity 12000 \
+                -storepass:file ~/firma/clave -keypass:file ~/firma/clave -dname "CN=Linea Roja"
+              echo "::notice::Firma nueva: si ya habia una version instalada con otra firma hay que desinstalarla."
+            fi
+            cp ~/firma/firma.keystore "$RUNNER_TEMP/firma.keystore"; cp ~/firma/clave "$RUNNER_TEMP/clave"
+          fi
+          test -s "$RUNNER_TEMP/firma.keystore"
+
+      - uses: actions/checkout@v4
+        if: github.event_name != 'schedule'
+
+      - name: Cache de Godot
+        if: github.event_name != 'schedule'
+        id: godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-android-v1
+
+      - name: Descargar Godot y las plantillas de Android
+        if: github.event_name != 'schedule' && steps.godot.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          BASE="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          mkdir -p ~/godot && cd ~/godot
+          for f in "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" SHA512-SUMS.txt; do
+            curl -fL --retry 4 --retry-delay 5 -O "$BASE/$f"
+          done
+          grep -E "  Godot_v${GODOT_VERSION}-stable_(linux\.x86_64\.zip|export_templates\.tpz)$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" && mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+          DEST="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$DEST"
+          unzip -q -j "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" templates/android_release.apk templates/android_debug.apk templates/version.txt -d "$DEST"
+          rm -f ./*.zip ./*.tpz
+          ls -la "$DEST"
+
+      - uses: actions/cache@v4
+        if: github.event_name != 'schedule'
+        with:
+          path: .godot/imported
+          key: import-linux-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'vehicles/**') }}
+          restore-keys: import-linux-${{ env.GODOT_VERSION }}-
+
+      - name: Importar recursos y comprobar scripts
+        if: github.event_name != 'schedule'
+        run: |
+          set -euo pipefail
+          ~/godot/godot --headless --path . --import
+          ~/godot/godot --headless --path . res://tests/check_scripts.tscn
+
+      - name: Exportar los APK
+        if: github.event_name != 'schedule'
+        run: |
+          set -euo pipefail
+          mkdir -p build/android ~/.config/godot && touch build/.gdignore
+          V=$(echo "$GODOT_VERSION" | cut -d. -f1,2)
+          cat > ~/.config/godot/editor_settings-$V.tres <<FIN
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME_17_X64"
+          FIN
+          sed -i "s#^version/code=.*#version/code=${{ github.run_number }}#" export_presets.cfg
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/firma.keystore" GODOT_ANDROID_KEYSTORE_RELEASE_USER=linearoja
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$(cat "$RUNNER_TEMP/clave")"
+          echo "::add-mask::$GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD"
+          ~/godot/godot --headless --path . --export-release "Android" "build/android/$APK"
+          ~/godot/godot --headless --path . --export-release "Android prueba" build/android/prueba-x86_64.apk
+          ls -la build/android
+
+      - name: Verificar el APK
+        if: github.event_name != 'schedule'
+        run: |
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$BT/apksigner" verify --verbose --print-certs "build/android/$APK" | grep -E "Verified|SHA-256 digest" 
+          "$BT/aapt2" dump badging "build/android/$APK" | grep -E "^package|dkVersion|native-code|application-label:|uses-permission" | tee datos.txt
+          grep -q "com.linearoja.juego" datos.txt && grep -q "arm64-v8a" datos.txt && grep -q "android.permission.INTERNET" datos.txt
+          unzip -l "build/android/$APK" > lista.txt
+          for f in assets/project.binary assets/data/life/signs.json lib/arm64-v8a/libgodot_android.so; do grep -q "$f" lista.txt; done
+          du -h "build/android/$APK"
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'schedule'
+        with:
+          name: LineaRoja-APK-Android
+          path: build/android/LineaRoja-android.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'schedule'
+        with:
+          name: prueba-x86_64
+          path: build/android/prueba-x86_64.apk
+          compression-level: 0
+          retention-days: 1
+
+  emulador:
+    # Abre el juego en un Android de verdad (emulado) y saca una captura del menu
+    needs: apk
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: prueba-x86_64
+      - name: Preparar el emulador
+        run: |
+          set -euo pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          SM="$ANDROID_HOME/cmdline-tools/latest/bin"
+          yes | "$SM/sdkmanager" --licenses > /dev/null || true
+          "$SM/sdkmanager" --install "platform-tools" "emulator" "system-images;android-34;google_apis;x86_64" > /dev/null
+          echo no | "$SM/avdmanager" create avd -n prueba -k "system-images;android-34;google_apis;x86_64" -d pixel_6 --force
+      - name: Instalar y abrir el juego
+        run: |
+          set -uo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          emulator -avd prueba -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 4096 -cores 4 > emulador.log 2>&1 &
+          timeout 300 adb wait-for-device
+          for i in $(seq 1 100); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
+          adb install -r prueba-x86_64.apk
+          adb logcat -c
+          adb shell monkey -p com.linearoja.juego -c android.intent.category.LAUNCHER 1
+          for i in $(seq 1 12); do sleep 10; adb exec-out screencap -p > captura.png; adb shell pidof com.linearoja.juego > /dev/null || break; done
+          adb logcat -d > logcat.txt
+          grep -iE "godot|vulkan|FATAL|SCRIPT ERROR" logcat.txt | tail -60
+          PID=$(adb shell pidof com.linearoja.juego | tr -d '\r'); echo "proceso: $PID"
+          adb shell input keyevent KEYCODE_BACK; sleep 6
+          ! grep -qE "SCRIPT ERROR|FATAL EXCEPTION" logcat.txt && test -n "$PID"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captura-android
+          path: |
+            captura.png
+            logcat.txt
+            emulador.log
+          if-no-files-found: ignore
+          retention-days: 7

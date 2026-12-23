@@ -23,13 +23,15 @@ uniform vec3 bottom_ref = vec3(0.2);
 uniform vec4 bottom : source_color = vec4(0.0);
 uniform vec3 shoes_ref = vec3(0.2);
 uniform vec4 shoes : source_color = vec4(0.0);
-global uniform float wetness;
+#include "res://shaders/city.gdshaderinc"
+varying vec3 wp;
 varying float scalp;
 varying float ridge;
 void vertex() {
 	scalp = COLOR.r;
 	ridge = COLOR.g;
 	VERTEX += NORMAL * (scalp * volume + ridge * crest);
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 vec3 dye(vec3 c, vec3 ref, vec3 to, float strength) {
 	float l = dot(c, vec3(0.3, 0.59, 0.11)) / max(dot(ref, vec3(0.3, 0.59, 0.11)), 0.012);
@@ -77,4 +79,8 @@ void fragment() {
 	SPECULAR = spec;
 	// Luz de borde calida en la piel: imita la dispersion bajo la superficie
 	EMISSION = c * sk * vec3(1.0, 0.35, 0.22) * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * 0.05;
+	if (night > 0.02) {      // farolas y carteles: relleno segun hacia donde mira y contraluz del color de la cuadra
+		vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); vec3 li = city_light(wp, wn);
+		EMISSION += li * (ALBEDO * 0.55 + 0.10 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0));
+	}
 }
