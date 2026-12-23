@@ -15,6 +15,7 @@ var _cam: Camera3D
 var _opts: VBoxContainer
 var _tab := "Personaje"
 var _drag := false
+var _lamps: Array[OmniLight3D] = []
 var _own := {}                 ## lo elegido en cada personaje, para ir y volver sin perderlo
 
 const HERO_COLORS := ["e8e4dc", "2a2b30", "b3261a", "d4622a", "d9a93a", "3f8f55", "2a8f98", "2f5fb0", "6a45b8", "c45a94", "8a5f3c", "8b9097"]
@@ -115,7 +116,8 @@ func _stage() -> void:
 		var o := OmniLight3D.new()
 		o.omni_range = 7.0
 		o.light_color = l[1]
-		o.light_energy = l[2]
+		o.set_meta("e", l[2])
+		_lamps.append(o)
 		_vp.add_child(o)
 		o.position = l[0]
 	var fl := MeshInstance3D.new()
@@ -141,9 +143,13 @@ func _stage() -> void:
 
 
 func _frame(now := false) -> void:
+	for o in _lamps:          # los personajes prediseñados reciben la luz plena: con la misma potencia se queman los blancos
+		o.light_energy = float(o.get_meta("e")) * (0.3 if Look.hero(look) != "" else 1.0)
+	var eye := _human.skeleton.global_transform * _human.skeleton.get_bone_global_rest(_human.skeleton.find_bone("Bip01 Head")).origin
+	var fy: float = eye.y + 0.09 if Look.hero(look) != "" else 1.62
 	var face := _tab in ["Rostro", "Pelo"]
-	var to := Vector3(0, 1.62, -1.35) if face else Vector3(0, 1.1, -4.4)
-	var at := Vector3(0, 1.62, 0) if face else Vector3(0, 0.92, 0)
+	var to := Vector3(0, fy, -1.35) if face else Vector3(0, 1.1, -4.4)
+	var at := Vector3(0, fy, 0) if face else Vector3(0, 0.92, 0)
 	var x := Transform3D(Basis.IDENTITY, to).looking_at(at)
 	if now:
 		_cam.transform = x
@@ -153,6 +159,7 @@ func _frame(now := false) -> void:
 
 func _apply(redo := true) -> void:
 	_human.apply(look)
+	_frame(true)
 	if redo:
 		_fill()
 
@@ -213,7 +220,7 @@ func _fill() -> void:
 				_note("Personaje propio: elegí cuerpo, rostro, pelo y ropa en las otras pestañas.")
 			else:
 				_slide("Altura", "height", 0.92, 1.08)
-				_note("%s viene con su propia ropa. En Ropa y Pelo podés cambiarle los colores por partes%s y sumarle accesorios." % [Look.HEROES[hid].name, (", sacarle " + {"Bolso": "el bolso", "Espada": "la espada"}[Look.HEROES[hid].extra]) if Look.HEROES[hid].extra != "" else ""])
+				_note("%s viene con su propia ropa. En Ropa y Pelo podés cambiarle los colores por partes%s y sumarle accesorios." % [Look.HEROES[hid].name, "" if Look.pieces(hid).is_empty() else ", ponerle o sacarle " + _list(Look.pieces(hid).map(func(p: Array) -> String: return String(p[1]).to_lower()))])
 		"Cuerpo":
 			_chips("Cuerpo", [["Masculino", "m"], ["Femenino", "f"]], "sex", func(v: String) -> void:
 				look.sex = v
@@ -255,6 +262,10 @@ func _fill() -> void:
 				_note(k[2])
 
 
+func _list(a: Array) -> String:
+	return a[0] if a.size() == 1 else ", ".join(a.slice(0, -1)) + " y " + String(a[-1])
+
+
 func _note(t: String) -> void:
 	var l := UITheme.label(t, 20, UITheme.MUTED)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -270,7 +281,7 @@ func _hero_page(id: String) -> void:
 		if not Look.pieces(id).is_empty():
 			_title("Piezas")
 			var g := _flow()
-			for p: Array in Look.pieces(id):
+			for p: Array in Look.pieces(id, look):
 				g.add_child(Chip.make(p[1], Look.wears(look, p[0]), func() -> void:
 					Look.toggle_piece(look, p[0])
 					_apply(), 0))

@@ -64,6 +64,11 @@ func step(s: String) -> void:
 			Life.s.look = Look.hero_look(p[1])
 			Life.look_changed.emit()
 		"close": w.ui.close()
+		"press":
+			for c: BaseButton in w.ui.find_children("*", "BaseButton", true, false):
+				if c.is_visible_in_tree() and "text" in c and c.text == s.substr(6):
+					c.pressed.emit()
+					break
 		"car":
 			var c := Life.garage.spawn_free(p[1])
 			w.fleet.bring(str(int(c.uid)), 0.0, "")

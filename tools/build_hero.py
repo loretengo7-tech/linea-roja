@@ -19,7 +19,7 @@ HEROES = {
  'toji': dict(sex='m', h=1.86, tris=26000, rig=True, skip=['OH_Outline_Material'],
               mats={'Hair': HAIR, 'eyebrows': HAIR, 'shirt.001': TOP, 'shirt.002': TOP, 'pants.001': BOTTOM, 'pants.002': BOTTOM, 'belts.001': NONE, 'belts.002': NONE, 'shoes.001': SHOES, 'shoes.002': SHOES, 'shoes.003': SHOES},
               hair='zone', extra=['sword.']),
- 'frieren': dict(sex='f', h=1.58, tris=60000, prep=True, cx=0.0, slope=True, pel=.555, neck=.822, head=.848, sh=(.066, .785), el=(.178, .69), wr=(.29, .60), hip=(.046, .52), kn=(.050, .272), an=(.047, .05),
+ 'frieren': dict(sex='f', h=1.58, tris=60000, prep=True, open=(13, 8), cx=0.0, slope=True, pel=.555, neck=.822, head=.848, sh=(.066, .785), el=(.178, .69), wr=(.29, .60), hip=(.046, .52), kn=(.050, .272), an=(.047, .05),
               mats={'piel': NONE, 'ojo': NONE, 'esclera': NONE, 'pelo': HAIR, 'vestido': TOP, 'cuello': TOP, 'capa': TOP, 'gema': NONE, 'capa_gema': NONE, 'calzas': BOTTOM, 'botas': SHOES, 'baston': NONE, 'baston_rojo': NONE, 'pijama': NONE, 'pijama_borde': NONE},
               hair='zone', white=['vestido', 'cuello', 'capa'], parts={'Extra': ['baston'], 'Cape': ['capa'], 'Dress': ['vestido', 'cuello', 'gema', 'calzas', 'botas'], 'Home': ['pijama']},
               low={'Body': 3600, 'Dress': 3000, 'Cape': 800, 'Extra': 500, 'Home': 1500},
@@ -74,7 +74,7 @@ def pajama(co):
     rg = []
     for z in zs:
         q = slab(trunk if z < 1.24 else np.abs(co[:, 0]) < .075, z); c = np.array([0, (q[:, 1].min() + q[:, 1].max()) / 2, z])
-        rg.append((c, X, Y, q, .030 if z < .9 else .022 if z < 1.2 else .012))
+        rg.append((c, X, Y, q, .026 if z < .9 else .016 if z < 1.15 else .010))
     # cintura recta: ningun anillo mas angosto que el promedio de los vecinos
     tube(rg, .95, [.02 + (z - .8) / .95 for z in zs], (len(zs) - 2,))
     for sg in (1, -1):
@@ -293,6 +293,14 @@ def main():
             R[b] = R[par[b]]; S[b] = S[par[b]]
             if b not in J:
                 J[b] = J[par[b]] + R[b] @ (P[b] - P[par[b]]) * S[b]
+    # brazos mas abiertos que en el esqueleto comun: con pollera o ropa suelta las manos se meterian adentro
+    up, fo = H.get('open', (0, 0))
+    for a, sg in (('L', 1), ('R', -1)):
+        for b in order:
+            if not b.startswith(a + ' ') or not (up or fo): continue
+            g = up if b == a + ' UpperArm' else fo if any(k in b for k in ('Forearm', 'Hand', 'Finger')) else 0
+            t = -math.radians(g) * sg; E = np.array([[math.cos(t), 0, math.sin(t)], [0, 1, 0], [-math.sin(t), 0, math.cos(t)]])
+            R[b] = R[b] @ E.T
     for a in 'LR':   # el pie conserva su orientacion salvo el giro horizontal
         R[a + ' Toe0'] = np.eye(3)
 

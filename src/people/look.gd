@@ -29,10 +29,10 @@ static func hero_look(id: String) -> Dictionary:
 
 
 ## Piezas opcionales de un personaje: [clave del aspecto, nombre]. Con el pijama puesto no van ni la capa ni lo que lleva encima.
-static func pieces(id: String) -> Array:
+static func pieces(id: String, l := {}) -> Array:
 	var o := []
 	for k: Array in [["home", "h_home"], ["cape", "h_cape"], ["extra", "h_extra"]]:
-		if HEROES[id].get(k[0], "") != "":
+		if HEROES[id].get(k[0], "") != "" and (k[0] == "home" or not l.get("h_home", false)):
 			o.append([k[1], HEROES[id][k[0]]])
 	return o
 

@@ -156,6 +156,15 @@ func _a() -> void:
 	await wait(0.4)
 	var cp: CreatorPanel = get_tree().root.find_children("*", "CreatorPanel", true, false)[0]
 	cp.who = {"name": "Ana", "surname": "Paz"}
+	for id: String in Look.HEROES:
+		var n: String = Look.HEROES[id].name
+		press(n, cp)
+		await wait(0.1)
+		t("creador: " + n, cp.look.hero == id and cp.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text.begins_with(n + " viene con")))
+	press("Ropa", cp)
+	await wait(0.1)
+	t("creador: pijama de Frieren", press("Pijama", cp) if press("Personaje", cp) and press("Frieren", cp) and press("Ropa", cp) else false)
+	press("Personaje", cp)
 	t("elige personaje", press("Scarlet", cp))
 	await wait(0.2)
 	t("pestaña ropa", press("Ropa", cp))
