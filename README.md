@@ -14,11 +14,16 @@ Mundo abierto de vida y carreras 3D para iPhone y Android, en horizontal, con co
 - Todos los carteles en japonés, con la traducción chica al español.
 - Garaje propio desde el inicio, con los 16 autos del pack.
 - Creador de personaje o 5 personajes prediseñados, con ropa y colores (Frieren además con capa, bastón y pijama).
-- Necesidades, banco, 12 empleos jugables, 11 tipos de negocio, 28 misiones, cocina, mascotas y escuela.
-- Casas, departamentos y penthouses para comprar y decorar con 89 muebles.
+- Necesidades, banco, 27 empleos jugables, 11 tipos de negocio, 28 misiones, cocina, mascotas y escuela.
+- Lo que pedís por el teléfono lo trae un repartidor en moto hasta la puerta.
+- Animaciones al usar las cosas (beber, comer, ducharse, entrenar, cocinar, tocar instrumentos) y bailes largos.
+- Mapa y minimapa con iconos por tipo de lugar, filtros y referencias.
+- 19 tipos de vivienda en 9 estilos: casas, departamentos en edificios, lofts, dúplex, penthouses y mansiones, para decorar con 266 muebles.
+- Terrenos para construir la casa propia desde cero: ambientes, puertas, ventanas, pisos, materiales, techo y vista 3D.
+- Familia: adoptar, criar y cuidar hijos, que crecen y van a la escuela.
 - 22 vehículos con combustible, desgaste y taller, más lanchas, yate y helicóptero.
 - Modo vida (con economía) y modo libre (sin límites).
-- De a dos o hasta cuatro en la misma red Wi-Fi, mezclando iPhone y Android: vivir juntos, permisos, decorar a la vez, cuenta conjunta, transferencias de dinero, autos prestados y salidas.
+- De a dos o hasta cuatro en la misma red Wi-Fi, mezclando iPhone y Android: vivir juntos, permisos, decorar a la vez, cuenta conjunta, transferencias de dinero, autos prestados, salidas, caminar de la mano, contactos con llamadas y mensajes, y mascotas e hijos compartidos. Para pasar la noche tienen que dormir los dos.
 - En iPhone la partida arranca con $10.000.000.
 
 **Carreras** (en la ciudad o desde el menú)
@@ -74,9 +79,13 @@ godot --headless --path . --fixed-fps 60 res://tests/route_test.tscn -- todo
 ```
 
 ```bash
-for p in tacto calle accesos garaje viejo semaforos carteles telefono; do godot --headless --path . --fixed-fps 60 res://tests/street_test.tscn -- $p; done
+for p in tacto calle accesos garaje viejo semaforos carteles telefono frieren planos casas obra usar usar2 hijos delivery manejo mapa; do godot --headless --path . --fixed-fps 60 res://tests/street_test.tscn -- $p; done
 ```
 
 ```bash
-bash tests/net.sh
+for p in empleos1 empleos2 empleos3 empleos4 empleos5 vehiculos; do godot --headless --path . --fixed-fps 60 res://tests/systems_test.tscn -- $p; done
+```
+
+```bash
+for p in "" salidas juntos familia; do bash tests/net.sh $p; done
 ```

@@ -29,9 +29,17 @@
 
 La ciudad sale siempre igual: `CityPlan` la genera con semillas fijas y el guardado solo anota lo que cambió. El teléfono y las tiendas son páginas de `LifeUI`; los eventos pasan por señales de `Life`.
 
+Las viviendas se arman sobre una grilla de 1 m: `HomePlans` tiene los planos, `HomeFurnish` los amuebla, `HomeStyles` da los materiales y `HomeShell` levanta muros, escaleras y techo. La casa construida por el jugador (`HomeDesign`) usa el mismo camino, así que todo lo que funciona en una funciona en la otra.
+
 La red es directa entre teléfonos (ENet, puertos UDP 24570 y 24571), sin servidores. Para encontrar partidas se pregunta dirección por dirección, porque iOS exige un permiso especial para difundir a toda la red.
 
 La física corre a paso fijo y no depende de la parte visual: la IA maneja el mismo `Vehicle` que el jugador, con acelerador, freno y volante.
+
+## Carga de la ciudad
+
+`InstanceField` reparte el mobiliario en celdas de 50 m y dibuja solo las que la cámara puede ver: cerca con sombra y lejos sin ella. Lo que aparece en el borde del alcance crece de a poco (`grow.gdshaderinc`). Los conjuntos que cambian de contenido **no usan interpolación física**: al mezclar dos zonas, los objetos se deslizaban por la pantalla. Las colisiones y los interiores se arman de a uno por cuadro.
+
+Para ver cuánto cuesta cada parte: `tests/dev/cpu.tscn` (tiempo de guiones al manejar) y el paso `prims` de `tests/dev/world.gd` (triángulos por grupo).
 
 ## Física
 
@@ -65,7 +73,7 @@ Necesita un renderizador real: con `--headless` se pierden árboles y edificios,
 | Drones y reflectores | `night_show.gd`; figuras en `data/life/drones.json` (`tools/gen_drones.py`) |
 | Antialiasing | MSAA; cambia a SMAA cuando un efecto necesita la profundidad |
 | Resolución | Dinámica según el tiempo de cuadro |
-| Calidad Automática | `GraphicsSettings.level_for`: modelo de iPhone, o GPU y memoria en Android. Si no llega, baja un escalón; en el último, fija 30 FPS |
+| Calidad Automática | `GraphicsSettings.level_for`: modelo de iPhone, o GPU y memoria en Android. Si no llega, baja un escalón y lo recuerda para la próxima vez; en el último, fija 30 FPS. En Android hay además un tope de píxeles por nivel (`BUDGET`), según la pantalla |
 
 Godot no expone el trazado de rayos de Metal, así que no se usa.
 

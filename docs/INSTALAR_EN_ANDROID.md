@@ -27,5 +27,5 @@ La firma no está en el repositorio. La crea el servidor de GitHub la primera ve
 | Síntoma | Qué hacer |
 |---|---|
 | No aparece la ciudad del otro | Algunos Wi-Fi públicos aíslan los teléfonos entre sí: usá internet compartido |
-| Va lento o calienta | La calidad Automática baja sola en unos segundos. También podés fijar Bajo y 30 FPS |
+| Va lento o calienta | La calidad Automática baja sola en unos segundos y lo recuerda. También podés fijar Bajo y 30 FPS. Para saber qué está pasando, activá **Ajustes → Mostrar FPS**: abajo a la izquierda salen los cuadros, la calidad en uso y el chip gráfico |
 | Pantalla negra al abrir | El controlador de video es muy viejo: actualizá Android |

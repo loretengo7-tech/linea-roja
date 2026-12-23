@@ -4,29 +4,47 @@
 
 | Prueba | Resultado |
 |---|---|
-| Compilación de scripts | 143 archivos y 42 sombreadores, 0 errores |
+| Compilación de scripts | 168 archivos y 44 sombreadores, 0 errores |
 | Recorrido completo: crear personaje, comprar, comer, trabajar, auto, nafta, carrera, casa, decorar, dormir, mascota, taller, guardar y volver a abrir | 71/71 |
-| Reglas de la vida (banco, negocios, pareja, capital inicial, etc.) | 58/58 |
+| Reglas de la vida (banco, negocios, pareja, capital inicial, etc.) | 59/59 |
 | Palanca táctil, motos con conductor, paradas y accesos | 28/28 |
 | Garaje propio con los 16 autos, y partida vieja que lo recibe | 30/30 |
-| Semáforos: cuatro por cruce, bien ubicados y con la misma luz que obedecen los autos | 5/5 |
-| Carteles: todos los locales con nombre en japonés y traducción | 3/3 |
-| Calidad automática y botón atrás de Android | 13/13 |
-| APK firmado, instalado y abierto en un Android 14 emulado, con OpenGL | Ver la última corrida de **APK de Android** en Actions |
-| Frieren: piezas del armario, bastón que se guarda al sentarse, guardado, y los demás personajes | 15/15 |
-| 10 empleos en la calle, de inicio a cobro (cajero y piloto se prueban en el recorrido) | 30/30 |
+| Semáforos y carteles | 5/5 y 3/3 |
+| Calidad automática, medidor de FPS y botón atrás de Android | 17/17 |
+| Manejar por la ciudad: nada falta, aparece ni desaparece a la vista | 6/6, sobre unos 16.000 objetos revisados |
+| Iconos del mapa: todos dibujados, filtros y destino | 5/5 |
+| Viviendas: planos, compra, venta, muebles y terminaciones | 24/24 y 16/16 |
+| Construir la casa propia: dibujar, avisos, entrar, vivir | 13/13 |
+| Animaciones al usar cosas y bailes | 9/9 y 9/9 |
+| Hijos: adoptar, cuidar, crecer, escuela, guardado | 18/18 |
+| Pedido por teléfono: pago, viaje de la moto por la calle, entrega | 20/20 |
+| Frieren: piezas del armario, bastón, guardado, y los demás personajes | 15/15 |
+| 25 empleos en la calle, de inicio a cobro (cajero y piloto se prueban en el recorrido) | 79/79 |
 | Lanchas, yate, helicóptero, colectivo y clases | 20/20 |
 | Dos partidas conectadas: encontrarse, vivir juntos, permisos, decorar a la vez, cuenta, transferencias | 36 + 36, sin fallas |
 | Dos partidas: viajar juntos, auto prestado, bailar y salida | 13 + 22, sin fallas |
+| Dos partidas: ver el auto del otro, caminar de la mano, dormir los dos, contactos | 25 + 31, sin fallas |
+| Dos partidas: mascotas e hijos compartidos | 18 + 26, sin fallas |
 | Menús y táctil del juego de carreras | 45/45 y 29/29 |
 | Reglas de carrera, guardado, física | 13/13, 7/7, 15/15 |
 | Carrera completa, contrarreloj, modo libre | 19/19, 4/4, 3/3 |
-| Carreras de IA en las 7 pistas | Terminaron los 6 autos en todas |
-| Obstáculos dentro de las pistas de ciudad | 0 |
+| APK firmado, instalado y abierto en un Android 14 emulado, con OpenGL | Ver la última corrida de **APK de Android** en Actions |
 
-La red se probó con dos partidas en la misma computadora, no con dos teléfonos. El toque se probó con eventos simulados y las imágenes con un renderizador por software. La versión anterior se jugó en un iPhone y de ahí salieron los arreglos de la palanca, las motos, las estaciones, las paradas y los semáforos. **Esta versión todavía no se abrió en ningún teléfono.**
+La red se probó con dos partidas en la misma computadora, no con dos teléfonos. El toque se probó con eventos simulados y las imágenes con un renderizador por software. La versión 1.0 se jugó en un iPhone y en un Android, conectados entre sí; de ahí salieron los arreglos de esta. **La 1.1 todavía no se abrió en ningún teléfono.**
 
 El Android emulado no muestra Vulkan de Godot (un proyecto vacío también queda en negro), así que la prueba usa OpenGL en la calidad mínima. Sirve para saber que el juego se instala, abre, carga, llega al menú y sale bien; no dice nada de Vulkan ni de velocidad.
+
+## Rendimiento: qué cambió en la 1.1
+
+Medido en una computadora, con la misma vista de la ciudad de día en calidad Alto:
+
+| | Antes de rehacer la carga | Después |
+|---|---|---|
+| Triángulos dibujados, con sombras | 819.000 | 393.000 |
+| Tandas de dibujo | 429 | 245 |
+| Peor cuadro de guiones al manejar | 13 a 14 ms | cerca de 5 ms; hasta 12 ms el cuadro en que se arma un local |
+
+Dibujar la mitad ayuda, pero **no dice cuántos FPS da un teléfono**. Para saberlo: **Ajustes → Mostrar FPS**.
 
 ## Pendiente de probar en los teléfonos
 
@@ -34,7 +52,7 @@ El Android emulado no muestra Vulkan de Godot (un proyecto vacío también queda
 - Aspecto con Metal y MetalFX (iPhone) y con Vulkan de cada marca (Android), temperatura, batería y memoria.
 - La ciudad nocturna nueva: las capturas de control se hicieron con un renderizador por software.
 - Sensación táctil, inclinación, vibración, zonas seguras y sonido.
-- Un iPhone y un Android reales en la misma red y con internet compartido.
+- Las novedades de a dos (mano, dormir, mascotas, hijos, autos a la vista) entre un iPhone y un Android de verdad.
 
 ## Límites conocidos
 

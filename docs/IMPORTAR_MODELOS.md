@@ -35,7 +35,9 @@ Si el modelo trae la ropa en objetos separados, se puede poner y sacar por pieza
 
 ## Muebles, objetos y calle
 
-Son piezas con nombre dentro de `assets/models/furniture.glb`, `items.glb`, `street.glb` y `props.glb`. Para reemplazar una, abrí el GLB en Blender y conservá **el mismo nombre, el origen en el piso y las medidas en metros**. Las originales se generan con `tools/models/*.py`.
+Para reemplazar una pieza, dejá tu modelo en `assets/models/custom/<nombre>.glb`: tiene prioridad sobre el original. Conservá **el mismo nombre, el origen en el piso y las medidas en metros**. Los nombres de los muebles son las claves de `data/life/furniture.json`.
+
+Los muebles originales están empaquetados en `assets/models/furniture.bin`; los objetos y la calle, en `items.glb`, `street.glb` y `props.glb`. Se generan con `tools/models/*.py`.
 
 Un mueble nuevo necesita además su ficha (nombre, precio, categoría) en `data/life/furniture.json`, con el mismo nombre que la pieza.
 

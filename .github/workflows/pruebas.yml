@@ -15,7 +15,7 @@ env:
 jobs:
   pruebas:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Descargar Godot
@@ -52,6 +52,24 @@ jobs:
             timeout 300 godot --headless --path . --fixed-fps 60 res://tests/street_test.tscn -- $p > calle.log 2>&1 || true
             grep -E "FALLA|RESULTADO" calle.log
             grep -qE "RESULTADO $p: [0-9]+ bien, 0 mal" calle.log
+          done
+      - name: Empleos y vehículos
+        run: |
+          for p in empleos1 empleos2 empleos3 empleos4 empleos5 vehiculos; do
+            timeout 300 godot --headless --path . --fixed-fps 60 res://tests/systems_test.tscn -- $p > empleos.log 2>&1 || true
+            grep -E "FALLA|SISTEMAS|SCRIPT ERROR" empleos.log
+            grep -qE "SISTEMAS $p: [0-9]+ bien, 0 mal" empleos.log
+          done
+      - name: Dos partidas conectadas
+        run: |
+          # Corre en tiempo real y depende de la velocidad de la máquina: cada parte tiene un segundo intento
+          for p in "" salidas juntos familia; do
+            for k in 1 2; do
+              bash tests/net.sh $p | tee red.log
+              n=$(grep -cE "^RED (host|guest): [0-9]+ bien, 0 mal" red.log || true)
+              [ "$n" = 2 ] && break
+            done
+            [ "$n" = 2 ]
           done
       - name: Vida y recorrido completo
         run: |
