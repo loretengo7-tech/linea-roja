@@ -1,0 +1,41 @@
+// Calles de Shibuya: el material sale del tipo de suelo que trae cada vertice en UV.x.
+#include "res://shaders/city.gdshaderinc"
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D nh_tex : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
+varying vec3 wpos;
+varying flat float kind;
+void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; kind = UV.x; }
+vec3 pave(vec2 p, vec2 s, vec3 a, vec3 b, float j) {      // baldosas trabadas
+	vec2 t = p / s; t.x += 0.5 * step(1.0, mod(t.y, 2.0)); vec2 f = fract(t); vec2 w = fwidth(t); float jn = max(1.0 - smoothstep(0.0, j / s.x + w.x, min(f.x, 1.0 - f.x)), 1.0 - smoothstep(0.0, j / s.y + w.y, min(f.y, 1.0 - f.y)));
+	float fade = 1.0 - clamp(max(w.x, w.y) * 1.5, 0.0, 1.0); return mix(a, b, mix(0.5, chash(floor(t)), fade)) * (1.0 - 0.45 * jn * fade);
+}
+void shib_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float puddle) {
+	vec2 p = wpos.xz; int k = int(kind + 0.5);
+	vec4 mac = texture(noise_tex, p * 0.017); vec4 mid = texture(noise_tex, p * 0.11); vec3 nh = texture(nh_tex, p * 0.31).rgb;
+	n = vec3(nh.x * 2.0 - 1.0, 0.0, nh.y * 2.0 - 1.0); float dip = 0.0;
+	vec3 a = texture(albedo_tex, p * 0.31).rgb; a = mix(a, texture(albedo_tex, p.yx * 0.083 + 0.37).rgb, 0.42);
+	if (k == 0 || k == 1 || k == 7 || k == 8) {
+		alb = a * (0.55 + 0.6 * mac.r) * (k == 1 ? vec3(0.62, 0.62, 0.64) : vec3(0.46, 0.47, 0.50)); rough = 0.88 - 0.12 * nh.b;
+		alb *= mix(1.0, 0.80, smoothstep(0.62, 0.64, texture(noise_tex, floor(p / vec2(4.1, 6.0)) * 0.137).g));
+		if (k >= 7) { float worn = 0.62 + 0.38 * smoothstep(0.34, 0.55, mid.b + nh.b * 0.3); alb = mix(alb, k == 7 ? vec3(0.56) : vec3(0.62, 0.38, 0.07), worn); rough = 0.5; }
+		dip = 0.10;
+	} else if (k == 2) { alb = pave(p, vec2(0.60, 0.30), vec3(0.17, 0.167, 0.16), vec3(0.245, 0.235, 0.22), 0.012) * (0.62 + 0.6 * mac.r); rough = 0.78; dip = 0.04; }
+	else if (k == 10) { vec2 q = mat2(vec2(0.77, 0.64), vec2(-0.64, 0.77)) * p; float st = step(0.86, fract(q.y / 5.0)); alb = mix(pave(q, vec2(0.30, 0.15), vec3(0.19, 0.135, 0.115), vec3(0.27, 0.205, 0.17), 0.010), vec3(0.28, 0.272, 0.25), st * 0.8) * (0.62 + 0.6 * mac.r); rough = 0.74; dip = 0.06; }
+	else if (k == 9) { vec2 f = fract(p / 0.10) - 0.5; float d = smoothstep(0.32, 0.22, length(f)) * (1.0 - clamp(fwidth(p.x) * 14.0, 0.0, 1.0)); alb = vec3(0.52, 0.35, 0.05) * (0.6 + 0.4 * mac.r) * (0.85 + 0.25 * d); n.xz += f * d * 2.0; rough = 0.7; }
+	else if (k == 3) { vec2 s = fract(p / 4.0); alb = vec3(0.17, 0.168, 0.163) * (0.55 + 0.8 * mac.r) * (1.0 - 0.4 * step(min(s.x, s.y), 0.008)) * (1.0 - 0.35 * smoothstep(0.62, 0.8, mid.g)); rough = 0.8; }
+	else if (k == 4) { vec3 g = texture(grass_tex, p * 0.22).rgb; alb = mix(vec3(dot(g, vec3(0.33))), g, 1.1) * (0.7 + 0.6 * mac.g) * vec3(0.22, 0.36, 0.24); rough = 0.95; n *= 1.6; }
+	else if (k == 11) { alb = vec3(0.17, 0.172, 0.175) * (0.55 + 0.8 * mac.r); rough = 0.9; }
+	else { alb = vec3(0.26, 0.256, 0.25) * (0.6 + 0.5 * mid.r); rough = 0.8; }
+	float w = max(wetness, (k == 0 || k == 1 || k >= 7 ? 0.34 : 0.2) * night);
+	float h = nh.b * 0.35 + mac.g * 0.75 + mid.r * 0.3 - dip; puddle = smoothstep(0.62, 0.42, h + (1.0 - w) * 0.8) * w * step(0.9, wn.y);
+	alb *= mix(1.0, 0.46, w); rough = mix(mix(rough, 0.32, w), 0.04, puddle); n *= mix(1.0, 0.4, w) * (1.0 - puddle);
+	if (rain_amount > 0.01 && puddle > 0.05) {
+		vec2 g = p * 2.3; vec2 c = floor(g); float r0 = chash(c); float tt = fract(TIME * 1.4 + r0);
+		vec2 dd = fract(g) - 0.5 - (vec2(r0, fract(r0 * 7.31)) - 0.5) * 0.5; float r = length(dd);
+		n.xz += dd / max(r, 0.01) * sin((r - tt * 0.45) * 60.0) * exp(-abs(r - tt * 0.45) * 26.0) * (1.0 - tt) * 0.7 * puddle * rain_amount;
+	}
+	alb *= (k == 2 || k == 3 || k == 10) ? 0.62 : (k == 11 ? 0.8 : 0.85);
+	n = normalize(wn + vec3(n.x, 0.0, n.z) * 0.5);
+}

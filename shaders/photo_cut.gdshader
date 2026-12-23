@@ -1,0 +1,7 @@
+shader_type spatial;
+render_mode specular_schlick_ggx, cull_disabled;
+uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+void fragment() {
+	vec4 c = texture(tex, UV); ALBEDO = c.rgb; ALPHA = c.a; ALPHA_SCISSOR_THRESHOLD = 0.42;
+	ROUGHNESS = 0.6; BACKLIGHT = c.rgb * 0.35; if (!FRONT_FACING) { NORMAL = -NORMAL; }
+}

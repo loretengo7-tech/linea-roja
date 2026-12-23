@@ -18,8 +18,20 @@ float in_city(vec2 p) {
 vec2 map_uv(vec2 p) { return (p - vec2(-760.0, -560.0)) / vec2(1520.0, 1024.0); }
 vec3 glow_at(vec2 p) { return textureLod(city_glow, map_uv(p), 0.0).rgb; }
 vec3 one_lamp(vec3 d, vec3 n) { float l2 = dot(d, d) + 1.0; return vec3(max(dot(n, d) * inversesqrt(l2), 0.0) / l2); }
+// Zona Shibuya: vive en x = 6000 y trae su propio mapa de luz (RGB = raiz de la irradiancia / 2, A = altura del suelo)
+global uniform sampler2D shib_light : filter_linear, repeat_disable;
+const vec2 SHIB0 = vec2(5456.0, -512.0);
+vec4 shib_map(vec2 p) { vec4 c = textureLod(shib_light, clamp((p - SHIB0) / 1024.0, 0.001, 0.999), 0.0); return vec4(c.rgb * c.rgb * 4.0, c.a * 64.0 - 24.0); }
+vec3 shib_irr(vec3 p, vec3 n) {
+	if (night < 0.01) { return vec3(0.0); }
+	vec4 a = shib_map(p.xz + n.xz * 2.6);
+	float h = max(p.y - a.a, 0.0);
+	float up = 0.62 + 0.38 * n.y;                      // las luces quedan a la altura de los ojos: piso y paredes reciben, el techo casi nada
+	return a.rgb * up * (exp(-h * 0.14) * 0.50 + exp(-h * 0.026) * 0.14) * night;
+}
 // Irradiancia nocturna en un punto de la ciudad
 vec3 city_light(vec3 p, vec3 n) {
+	if (p.x > 5000.0) { return shib_irr(p, n); }
 	if (night * city_k < 0.01) { return vec3(0.0); }
 	// El brillo de los edificios llega de costado y de arriba: se muestrea corrido hacia donde mira la superficie
 	vec2 in_q = clamp(p.xz, vec2(-690.0, -490.0), vec2(690.0, 366.0)); vec2 off = in_q - p.xz; float far = length(off);
@@ -42,6 +54,11 @@ vec3 city_light(vec3 p, vec3 n) {
 // edificacion de la cuadra y ahi se lee el color y la altura del edificio que esta en ese lugar.
 vec3 city_reflect(vec3 p, vec3 r) {
 	if (r.y < 0.01) { return vec3(0.0); }
+	if (p.x > 5000.0) {      // el barrio no es una grilla: se lee la luz de los frentes a dos distancias
+		vec4 a = shib_map(p.xz + r.xz * 7.0); vec4 b = shib_map(p.xz + r.xz * 17.0);
+		float ya = p.y + r.y * 7.0 - a.a; float yb = p.y + r.y * 17.0 - b.a;
+		return (a.rgb * smoothstep(9.0, 1.0, ya) * 0.10 + b.rgb * smoothstep(16.0, 2.0, yb) * 0.09) * night;
+	}
 	vec2 q = p.xz - CITY0;
 	vec2 d = q - round(q / CPITCH) * CPITCH;
 	vec2 sg = vec2(r.x < 0.0 ? -1.0 : 1.0, r.z < 0.0 ? -1.0 : 1.0);

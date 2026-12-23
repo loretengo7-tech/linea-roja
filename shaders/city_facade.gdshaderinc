@@ -1,5 +1,6 @@
 #include "res://shaders/city.gdshaderinc"
 #include "res://shaders/city_led.gdshaderinc"
+#include "res://shaders/vidriera.gdshaderinc"
 uniform sampler2D concrete_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D greeble_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
@@ -64,31 +65,33 @@ void fragment() {
 		litp = min(litp * 1.35, 0.9);
 		float lit = step(1.0 - litp * (0.6 + 0.8 * seed.z), cur > 0.4 ? mix(h, h3(vec3(id.y, 3.0, seed.w * 77.0)), 0.45) : h);
 		vec3 warm = h2 < 0.45 ? vec3(1.0, 0.62, 0.30) : (h2 < 0.80 ? vec3(0.62, 0.84, 1.0) : (h2 < 0.92 ? accent * 0.9 + 0.1 : vec3(0.85, 0.35, 1.0)));
+		vec2 rub = vec2(h3(vec3(floor(id.x / 2.0), seed.x * 47.0, 11.0)), h3(vec3(id.x, seed.z * 29.0, 3.0))); float mpp = max(fwidth(pm.x), fwidth(pm.y));
+		float near_lamp = 1.0 - smoothstep(0.03, 0.11, max(fw.x, fw.y));      // de lejos los tubos del cielorraso titilan: se funden en el brillo medio
 #ifdef LITE
 		vec3 room = mix(vec3(0.42, 0.38, 0.34), vec3(0.28, 0.33, 0.38), h2) * (0.45 + 0.75 * f.y);
-		if (shop) { room *= 0.55 + 0.6 * h3(vec3(floor(pm * vec2(5.0, 2.6)), h)) * step(f.y, 0.5) + step(0.5, f.y) * 0.5; }
+		if (shop) { room = shop_wall(rub.y > 0.5 ? f.x : 1.0 - f.x, f.y * cs.y * 0.80, rub.x, mpp); }
 #else
 		vec3 d = normalize(vdir);
-		vec3 rm = vec3(cs, shop ? 7.0 : 4.2); vec3 o = vec3(f * cs, 0.0);
+		vec3 rm = vec3(cs, shop ? 3.4 : 4.2); vec3 o = vec3(f * cs, 0.0);
 		vec3 inv = 1.0 / (d + vec3(equal(d, vec3(0.0))) * 1e-4);
 		vec3 tt = (step(vec3(0.0), d) * rm - o) * inv;
-		float tm = min(tt.x, min(tt.y, tt.z)); vec3 hp = o + d * tm;
+		bool hy = tt.y <= tt.x && tt.y <= tt.z; bool hz = !hy && tt.z <= tt.x; float tm = hy ? tt.y : (hz ? tt.z : tt.x); vec3 hp = o + d * tm;
 		vec3 room = mix(vec3(0.5, 0.46, 0.42), vec3(0.34, 0.4, 0.46), h2);
-		if (tm == tt.y) { room *= d.y > 0.0 ? 1.1 : 0.42; }
+		if (hy) { room *= d.y > 0.0 ? 1.1 : 0.42; }
 		room *= 0.30 + 0.90 * smoothstep(0.0, rm.y, hp.y);
-		if (tm == tt.y && d.y > 0.0) { room += vec3(1.7) * step(abs(fract(hp.x * 0.55) - 0.5), 0.07) * step(abs(fract(hp.z * 0.5) - 0.5), 0.36); }
-		if (tm != tt.y) {
-			vec2 wu = vec2(tm == tt.z ? hp.x : hp.z + 7.0, hp.y); vec2 fu = floor(wu * vec2(2.2, 2.6)); float fh = h3(vec3(fu.x, h * 57.0, h2 * 9.0));
-			if (shop) { vec2 pu = floor(wu * vec2(7.0, 2.6)); vec3 pc = vec3(h3(vec3(pu, h)), h3(vec3(pu.yx, h2)), h3(vec3(pu, h2 + 3.0))); pc = mix(vec3(dot(pc, vec3(0.33))), pc, 0.55) * 0.55; float gon = step(hp.y, 2.3) * step(0.24, fract(hp.y * 2.6)) * step(fract(hp.y * 2.6), 0.35 + 0.6 * h3(vec3(pu, 1.0))); room = mix(room * mix(1.0, 0.25, step(hp.y, 2.4)), pc, gon * step(0.25, h2)); }
+		if (hy && d.y > 0.0) { room += vec3(1.7) * near_lamp * step(abs(fract(hp.x * 0.55) - 0.5), 0.07) * step(abs(fract(hp.z * 0.5) - 0.5), 0.36); }
+		if (!hy) {
+			vec2 wu = vec2(hz ? hp.x : hp.z + 7.0, hp.y); vec2 fu = floor(wu * vec2(2.2, 2.6)); float fh = h3(vec3(fu.x, h * 57.0, h2 * 9.0));
+			if (shop) { float u = hp.x / cs.x; room = hz ? shop_wall(rub.y > 0.5 ? u : 1.0 - u, hp.y * 0.80, rub.x, mpp * 1.3) : shop_mean(rub.x, hp.y * 0.27) * (0.62 + 0.25 * step(0.06, fract(hp.z * 0.9))); }
 			else { room *= mix(1.0, 0.18 + 0.4 * fh, step(hp.y, 0.7 + 1.3 * fh)); room += accent * 0.9 * step(0.93, fh) * step(abs(hp.y - 1.7), 0.35); }
 		}
 #endif
 		float blind = step(0.66, h2) * step(1.0 - fract(h2 * 7.0) * 0.8, (f.y - lo.y) / (hi.y - lo.y)) * float(!shop);
 		room = mix(room, vec3(0.55, 0.52, 0.46) * (0.7 + 0.3 * step(0.35, fract(pm.y * 9.0))), blind);
-		vec3 inside = room * warm * lit;
+		vec3 inside = room * (shop ? mix(vec3(1.0), warm, 0.22) : warm) * lit;
 		// Muro
 		wall *= con * 1.6;
-		if (st == 2 || st == 3 || service > 0.5) { wall *= 0.45 + 0.95 * gr.r; metal = st == 3 ? 0.55 : 0.2; rough = 0.62 - 0.25 * gr.r; emi += accent * gr.b * 2.2 * night * (1.0 - win); }
+		if (st == 2 || st == 3 || service > 0.5) { wall *= 0.45 + 0.95 * gr.r; metal = st == 3 ? 0.55 : 0.2; rough = 0.62 - 0.25 * gr.r; emi += accent * gr.b * 0.35 * night * (1.0 - win) * (1.0 - far); }
 		wall *= mix(1.0, 0.55, smoothstep(0.50, 0.80, texture(noise_tex, vec2(pm.x * 0.05, pm.y * 0.016) + seed.x).b) * (st == 0 ? 0.1 : 0.35));   // chorreaduras
 		wall *= 0.65 + 0.35 * smoothstep(0.0, 9.0, wpos.y);
 		if (st == 1 || st == 4) {   // Losa de balcon con baranda
@@ -99,12 +102,12 @@ void fragment() {
 			float rk = clamp(rail, 0.0, 1.0) * bal * (1.0 - far); inside *= 1.0 - rk; room *= 1.0 - rk; wall = mix(wall, vec3(0.03), rk * 0.8);
 		}
 		vec3 glass = mix(vec3(0.012, 0.018, 0.024), vec3(0.03, 0.045, 0.055), seed.w);
-		alb = mix(wall, glass + room * 0.10 * (1.0 - night), win);
+		alb = mix(wall, glass + room * (shop ? 0.42 : 0.10) * (1.0 - night), win);
 		rough = mix(mix(rough, 0.35, wetness * 0.7), 0.06, win * (1.0 - far));
 		sp = mix(0.35, 0.9, win); metal = mix(metal, cur * 0.45, win);
-		float pw = 0.25 + 1.1 * h3(vec3(id.y, id.x, 5.0)); if (shop) { pw = 0.34 + 0.3 * h2; }
+		float pw = 0.25 + 1.1 * h3(vec3(id.y, id.x, 5.0)); if (shop) { pw = 0.62 + 0.25 * h2; }
 		vec3 avg = mix(vec3(0.30, 0.25, 0.2), warm * 0.25, 0.4) * litp * (0.5 + seed.z) * 0.55 * (1.0 - service);
-		emi += mix(inside * win * pw, avg, far) * mix(0.06, 1.0, night);
+		emi += mix(inside * win * pw, avg, far) * mix(shop ? 0.22 : 0.06, 1.0, night);
 		// Iluminacion LED de la fachada (de dia queda apenas prendida la pantalla)
 		float on = smoothstep(0.12, 0.55, night);
 		int pk = int(code * 64.0); int pr = pk / 8; vec3 acc2 = LED_PAL[pk % 8];

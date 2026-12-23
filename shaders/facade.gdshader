@@ -7,6 +7,7 @@ global uniform float wetness;
 uniform sampler2D concrete_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 #include "res://shaders/city_led.gdshaderinc"
+#include "res://shaders/vidriera.gdshaderinc"
 varying vec2 pm;
 varying flat vec4 seed;
 varying flat vec2 dims;
@@ -57,39 +58,39 @@ void fragment() {
 		vec3 warm = mix(vec3(1.0, 0.58, 0.26), vec3(0.70, 0.86, 1.0), step(curtain ? 0.3 : 0.78, h2));
 		// Interseccion del rayo con la habitacion
 		vec3 d = normalize(vdir);
-		vec3 rm = vec3(cs, 4.2);
+		vec3 rm = vec3(cs, shop ? 3.4 : 4.2);
 		vec3 o = vec3(f * cs, 0.0);
 		vec3 inv = 1.0 / (d + vec3(equal(d, vec3(0.0))) * 1e-4);
 		vec3 tt = (step(vec3(0.0), d) * rm - o) * inv;
-		float tm = min(tt.x, min(tt.y, tt.z));
+		bool hy = tt.y <= tt.x && tt.y <= tt.z; bool hz = !hy && tt.z <= tt.x; float tm = hy ? tt.y : (hz ? tt.z : tt.x);
 		vec3 hp = o + d * tm;
 		vec3 room = mix(vec3(0.55, 0.5, 0.45), vec3(0.4, 0.45, 0.5), h2);
-		if (tm == tt.y) { room *= d.y > 0.0 ? 1.15 : 0.45; } else if (tm == tt.z) { room *= 0.8 + 0.3 * step(0.5, hash(vec3(floor(hp.xy * 1.6), h * 31.0))); }
+		if (hy) { room *= d.y > 0.0 ? 1.15 : 0.45; } else if (hz) { room *= 0.8 + 0.3 * step(0.5, hash(vec3(floor(hp.xy * 1.6), h * 31.0))); }
 		room *= 0.30 + 0.90 * smoothstep(0.0, rm.y, hp.y);
-		if (tm == tt.y && d.y > 0.0) { room += vec3(1.6) * step(abs(fract(hp.x * 0.55) - 0.5), 0.07) * step(abs(fract(hp.z * 0.5) - 0.5), 0.36); }
-		if (tm != tt.y) {
-			vec2 wu = vec2(tm == tt.z ? hp.x : hp.z + 7.0, hp.y);
+		if (hy && d.y > 0.0) { room += vec3(1.6) * (1.0 - smoothstep(0.03, 0.11, max(fw.x, fw.y))) * step(abs(fract(hp.x * 0.55) - 0.5), 0.07) * step(abs(fract(hp.z * 0.5) - 0.5), 0.36); }
+		if (!hy) {
+			vec2 wu = vec2(hz ? hp.x : hp.z + 7.0, hp.y);
 			vec2 fu = floor(wu * vec2(2.2, 2.6));
 			float fh = hash(vec3(fu.x, h * 57.0, h2 * 9.0));
 			room *= mix(1.0, 0.18 + 0.4 * fh, step(hp.y, 0.7 + 1.3 * fh) * float(!shop));
-			if (shop) {   // Gondolas con productos
-				vec3 pc = 0.35 + 0.65 * vec3(hash(vec3(fu, h)), hash(vec3(fu.yx, h2)), hash(vec3(fu, h2 + 3.0)));
-				room = mix(room, pc * 0.7, step(hp.y, 2.4) * step(0.16, fract(hp.y * 2.6)));
+			if (shop) {
+				float rub = hash(vec3(floor(id.x / 2.0), seed.x * 47.0, 11.0)); float u = hp.x / cs.x; float mpp = max(fwidth(pm.x), fwidth(pm.y));
+				room = hz ? shop_wall(h2 > 0.5 ? u : 1.0 - u, hp.y * 0.88, rub, mpp * 1.3) : shop_mean(rub, hp.y * 0.28) * 0.75;
 			}
 		}
-		float blind = step(0.62, h2) * step(1.0 - fract(h2 * 7.0) * 0.8, (f.y - lo.y) / (hi.y - lo.y));
+		float blind = float(!shop) * step(0.62, h2) * step(1.0 - fract(h2 * 7.0) * 0.8, (f.y - lo.y) / (hi.y - lo.y));
 		room = mix(room, vec3(0.6, 0.57, 0.5), blind);
-		vec3 inside = room * warm * lit;
+		vec3 inside = room * (shop ? mix(vec3(1.0), warm, 0.22) : warm) * lit;
 		vec3 glass = mix(vec3(0.02, 0.026, 0.03), vec3(0.05, 0.07, 0.075), seed.w);
 		wall *= con * 1.5 * (0.8 + 0.2 * smoothstep(0.0, 6.0, pm.y));
 		wall *= mix(1.0, 0.7, smoothstep(0.05, 0.0, f.y) * float(!curtain));
-		ALBEDO = mix(wall, glass + room * 0.10 * (1.0 - night), win);
+		ALBEDO = mix(wall, glass + room * (shop ? 0.42 : 0.10) * (1.0 - night), win);
 		ROUGHNESS = mix(mix(0.85, 0.5, wetness), 0.07, win * (1.0 - far));
 		SPECULAR = mix(0.3, 0.9, win);
 		METALLIC = curtain ? 0.35 * win : 0.0;
 		float pw = (0.25 + 1.0 * hash(vec3(id.y, id.x, 5.0))) * (shop ? 1.25 : 1.0);
 		vec3 avg = vec3(0.30, 0.25, 0.2) * 0.38 * (0.5 + seed.z) * 0.5;
-		EMISSION = mix(inside * win * pw, avg, far) * mix(0.05, 1.0, night);
+		EMISSION = mix(inside * win * pw, avg, far) * mix(shop ? 0.22 : 0.05, 1.0, night);
 		// Resplandor de la calle en la base de las fachadas
 		EMISSION += wall * vec3(1.0, 0.55, 0.45) * exp(-pm.y / 10.0) * 1.5 * night * step(wy, 60.0) * (1.0 - win);
 		// Torres iluminadas: el mismo repertorio de LED que la ciudad abierta

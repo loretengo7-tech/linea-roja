@@ -65,6 +65,7 @@ func _materials() -> void:
 	facade_mat.set_shader_parameter("concrete_tex", load("res://assets/textures/concrete_albedo.png"))
 	facade_mat.set_shader_parameter("greeble_tex", load("res://assets/textures/greeble.png"))
 	facade_mat.set_shader_parameter("noise_tex", load("res://assets/textures/noise.png"))
+	facade_mat.set_shader_parameter("shop_tex", load("res://assets/textures/vidrieras.webp"))
 	facade_mat.set_shader_parameter("ads_tex", load("res://assets/textures/ads.png"))
 	ground_mat = ShaderMaterial.new()
 	ground_mat.shader = load("res://shaders/city_ground.gdshader")

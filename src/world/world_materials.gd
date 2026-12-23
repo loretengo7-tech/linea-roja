@@ -49,6 +49,26 @@ static func get_role(role: String, tint := Color(0, 0, 0, 0)) -> Material:
 			t.roughness = 0.82
 			t.metallic_specular = 0.25
 			out = t
+		"photo", "photocut":      # modelos fotorrealistas: textura de un atlas comun, rugosidad y metal en el color del vertice
+			var q := ShaderMaterial.new()
+			q.shader = load("res://shaders/photo.gdshader") if role == "photo" else load("res://shaders/photo_cut.gdshader")
+			q.set_shader_parameter("tex", load("res://assets/textures/photo.webp" if role == "photo" else "res://assets/textures/photocut.png"))
+			out = q
+		"japan":
+			var j := StandardMaterial3D.new()
+			j.albedo_texture = load("res://assets/textures/art_jp.webp")
+			j.vertex_color_use_as_albedo = true
+			j.roughness = 0.7
+			j.metallic_specular = 0.3
+			out = j
+		"japanlit":      # el mismo dibujo con luz propia: faroles, cartas luminosas, pantallas
+			var l := StandardMaterial3D.new()
+			l.albedo_texture = load("res://assets/textures/art_jp.webp")
+			l.vertex_color_use_as_albedo = true
+			l.emission_enabled = true
+			l.emission_texture = load("res://assets/textures/art_jp.webp")
+			l.emission_energy_multiplier = 1.0
+			out = l
 		"glassdark":
 			var d := StandardMaterial3D.new()
 			d.albedo_color = Color(0.012, 0.015, 0.02)

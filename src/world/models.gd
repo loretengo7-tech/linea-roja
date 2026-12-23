@@ -34,9 +34,9 @@ static func _first(path: String) -> Mesh:
 
 # ---------------------------------------------------------------- muebles (furniture.bin: cada uno se lee al usarlo)
 
-const FURN := "res://assets/models/furniture.bin"
-static var _furn_at: Dictionary = {}      ## id -> [desde, comprimido, crudo, [[rol, vertices, indices]], aabb]
-static var _furn_base := 0
+## Muebles propios, modelos de dominio publico (tools/import_libs.py) y tanda japonesa (tools/models/furniture_japan.py)
+const FURN := ["res://assets/models/furniture.bin", "res://assets/models/furniture_libs.bin", "res://assets/models/furniture_japan.bin"]
+static var _furn_at: Dictionary = {}      ## id -> [desde, comprimido, crudo, [[rol, vertices, indices]], aabb, archivo]
 static var _furn_mesh: Dictionary = {}
 static var _furn_raw: Dictionary = {}
 static var _lock := Mutex.new()
@@ -44,10 +44,18 @@ static var _lock := Mutex.new()
 
 static func _furn_index() -> Dictionary:
 	if _furn_at.is_empty():
-		var f := FileAccess.open(FURN, FileAccess.READ)
-		var n := f.get_32()
-		_furn_at = JSON.parse_string(f.get_buffer(n).get_string_from_utf8())
-		_furn_base = 4 + n
+		var all := {}
+		for k in FURN.size():
+			var f := FileAccess.open(FURN[k], FileAccess.READ)
+			if f == null:
+				continue
+			var n := f.get_32()
+			var d: Dictionary = JSON.parse_string(f.get_buffer(n).get_string_from_utf8())
+			for id: String in d:
+				d[id][0] = int(d[id][0]) + 4 + n
+				d[id].append(k)
+				all[id] = d[id]
+		_furn_at = all
 	return _furn_at
 
 
@@ -70,8 +78,8 @@ static func furn_data(id: String) -> Array:
 				out.append([WorldMaterials.role_of(m.surface_get_material(s)), a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_NORMAL], a[Mesh.ARRAY_COLOR] if a[Mesh.ARRAY_COLOR] else c, a[Mesh.ARRAY_TEX_UV] if a[Mesh.ARRAY_TEX_UV] else u, a[Mesh.ARRAY_INDEX]])
 		elif _furn_index().has(id):
 			var e: Array = _furn_at[id]
-			var f := FileAccess.open(FURN, FileAccess.READ)
-			f.seek(_furn_base + int(e[0]))
+			var f := FileAccess.open(FURN[e[5]], FileAccess.READ)
+			f.seek(int(e[0]))
 			var b := f.get_buffer(int(e[1])).decompress(int(e[2]), FileAccess.COMPRESSION_DEFLATE)
 			var o := 0
 			for s: Array in e[3]:

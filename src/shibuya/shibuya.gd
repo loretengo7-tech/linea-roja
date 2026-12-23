@@ -1,0 +1,106 @@
+class_name Shibuya
+extends Node3D
+## Barrio de Shibuya con los volumenes reales de PLATEAU: calles, edificios, carteles, pantallas, horizonte y colisiones.
+## Es autonomo: lo usan el mundo abierto y la carrera nocturna. Vive en ShibuyaPlan.ORIGIN.
+
+var pack: ShibPack
+var facade: ShaderMaterial
+var ground: ShaderMaterial
+var sign_mat: ShaderMaterial
+var _shade: StandardMaterial3D
+var body: StaticBody3D
+var _wet := false
+var _solids: Dictionary = {}      ## celda -> CollisionShape3D
+var _at := Vector2i(-99, -99)
+
+
+func build() -> void:
+	name = "Shibuya"
+	position = ShibuyaPlan.ORIGIN
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	ShibuyaPlan.ensure()
+	RenderingServer.global_shader_parameter_set("shib_light", load("res://assets/shibuya/luz.png"))
+	pack = load("res://assets/shibuya/mallas.res")
+	_materials()
+	for k: String in pack.parts:
+		var kind := k.get_slice("_", 0)
+		if kind == "solido":
+			continue
+		var m := MeshInstance3D.new()
+		m.name = k
+		m.mesh = pack.parts[k]
+		m.material_override = {"edif": facade, "lejos": facade, "cartel": sign_mat, "suelo": ground, "campo": ground}[kind]
+		m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if kind == "cartel":
+			m.visibility_range_end = 330.0
+		add_child(m)
+		if kind == "edif":      # la sombra la dan las caras de atras: las de adelante se rayaban a si mismas
+			var h := MeshInstance3D.new()
+			h.name = k + "_sombra"
+			h.mesh = m.mesh
+			h.material_override = _shade
+			h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			h.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			add_child(h)
+	body = StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	add_child(body)
+	apply_quality()
+	if not GraphicsSettings.profile_changed.is_connected(apply_quality):
+		GraphicsSettings.profile_changed.connect(apply_quality)
+
+
+func _materials() -> void:
+	facade = ShaderMaterial.new()
+	facade.shader = load("res://shaders/shib_facade.gdshader")
+	for k: Array in [["concrete_tex", "concrete_albedo"], ["greeble_tex", "greeble"], ["noise_tex", "noise"]]:
+		facade.set_shader_parameter(k[0], load("res://assets/textures/%s.png" % k[1]))
+	facade.set_shader_parameter("shop_tex", load("res://assets/textures/vidrieras.webp"))
+	_shade = StandardMaterial3D.new()
+	_shade.cull_mode = BaseMaterial3D.CULL_FRONT
+	ground = ShaderMaterial.new()
+	ground.shader = load("res://shaders/shib_ground.gdshader")
+	for k: Array in [["albedo_tex", "asphalt_albedo"], ["nh_tex", "asphalt_nh"], ["noise_tex", "noise"], ["grass_tex", "grass_albedo"]]:
+		ground.set_shader_parameter(k[0], load("res://assets/textures/%s.png" % k[1]))
+	sign_mat = ShaderMaterial.new()
+	sign_mat.shader = load("res://shaders/shib_sign.gdshader")
+	sign_mat.set_shader_parameter("atlas", load("res://assets/shibuya/carteles.png"))
+
+
+func wet(w: float) -> void:
+	var on := w > 0.05
+	if on != _wet:
+		_wet = on
+		apply_quality()
+
+
+func apply_quality() -> void:
+	facade.shader = load("res://shaders/shib_facade.gdshader") if GraphicsSettings.level > 0 else load("res://shaders/shib_facade_lite.gdshader")
+	var ssr: bool = GraphicsSettings.profile.ssr > 0 and _wet
+	ground.shader = load("res://shaders/shib_ground_ssr.gdshader") if ssr else load("res://shaders/shib_ground.gdshader")
+	if ssr:
+		ground.set_shader_parameter("steps", GraphicsSettings.profile.ssr)
+
+
+## Colisiones de las celdas alrededor de un punto del mundo. Con `all` carga todo de una vez (pantalla de carga).
+func update(p: Vector3, all := false) -> void:
+	var c := ShibuyaPlan.cell(p)
+	if c == _at and not all:
+		return
+	_at = c
+	var want := {}
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			want[c + Vector2i(dx, dz)] = true
+	for k: Vector2i in _solids.keys():
+		if not want.has(k):
+			_solids[k].queue_free()
+			_solids.erase(k)
+	for k: Vector2i in want:
+		if not _solids.has(k) and pack.parts.has("solido_%d_%d" % [k.x, k.y]):
+			var s := CollisionShape3D.new()
+			s.shape = pack.parts["solido_%d_%d" % [k.x, k.y]]
+			body.add_child(s)
+			_solids[k] = s
