@@ -2,7 +2,7 @@ extends Node
 ## Buses, musica, ambiente e interfaz. Los archivos estan en assets/audio y se reemplazan por otro con el mismo nombre.
 
 const DIR := "res://assets/audio/"
-const BUSES := {"Engine": "vol_engine", "FX": "vol_fx", "Ambient": "vol_ambient", "Music": "vol_music"}
+const BUSES := {"Engine": "vol_engine", "FX": "vol_fx", "Ambient": "vol_ambient", "Music": "vol_music", "Voice": "vol_voice"}
 
 var _music: AudioStreamPlayer
 var _ambient: AudioStreamPlayer
@@ -141,7 +141,7 @@ func at(parent: Node, name: String, p: Vector3, db := 0.0, pitch := 1.0, dist :=
 		return
 	var a := AudioStreamPlayer3D.new()
 	a.stream = sound(name)
-	a.bus = "FX"
+	a.bus = "Voice" if name in ["dog", "cat", "bird", "gasp"] or name.begins_with("voice_") else "FX"
 	a.volume_db = db
 	a.pitch_scale = pitch * randf_range(0.95, 1.05)
 	a.max_distance = dist

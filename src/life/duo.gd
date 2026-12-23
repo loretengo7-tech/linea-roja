@@ -140,7 +140,7 @@ func pack(id: String) -> Dictionary:
 
 
 static func _piece(e: Variant) -> Dictionary:
-	if not e is Dictionary or not e.get("id") is String or not Life.data.furniture.has(e.id) and Models.furn(e.id) == null:
+	if not e is Dictionary or not e.get("id") is String or not Models.has_furn(e.id):
 		return {}
 	var o := {"id": e.id, "u": String(e.get("u", "")).left(16), "tint": String(e.get("tint", "")).left(9), "bought": e.get("bought", false) == true}
 	for k in ["x", "y", "z", "rot", "t"]:

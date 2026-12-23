@@ -17,6 +17,7 @@ void fragment() {
 	vec2 p = wp.xz; vec4 m = texture(noise_tex, p * 0.009); vec4 m2 = texture(noise_tex, p * 0.06);
 	vec3 g = mix(texture(grass_tex, p * 0.16).rgb, texture(forest_tex, p * 0.13).rgb, smoothstep(0.42, 0.6, m.r));
 	g = mix(g, texture(grass_tex, p.yx * 0.031).rgb, 0.4) * season;
+	g *= vec3(0.30, 0.46, 0.38);        // la foto de pasto viene muy clara para el sol del mediodia
 	vec3 r = mix(texture(rock_tex, vec2(p.x + p.y, wp.y) * 0.10).rgb, texture(rock_tex, p * 0.07).rgb, 0.4);
 	float sl = 1.0 - normalize(wn).y;
 	vec3 c = mix(g, r, smoothstep(0.16, 0.30, sl + (m2.r - 0.5) * 0.12)); float ro = 0.95;
@@ -26,7 +27,7 @@ void fragment() {
 	c *= 0.75 + 0.5 * m2.b; c *= c * 0.35 + 0.65;
 	if (COLOR.g > 0.01) { c = mix(c, vec3(0.16, 0.12, 0.085) * (0.6 + 0.9 * m2.g), COLOR.g); }
 	if (COLOR.r > 0.01) {
-		vec3 a = texture(asphalt_tex, p * 0.31).rgb; a = a * a * (0.5 + 0.8 * m.r);
+		vec3 a = texture(asphalt_tex, p * 0.31).rgb; a *= 0.40 * (0.5 + 0.8 * m.r);
 		float x = UV.x; float ln = max(band(abs(x), 4.05, 0.07), band(abs(x), 0.0, 0.07) * step(fract(UV.y / 9.0), 0.5));
 		a = mix(a, vec3(0.7), ln * (0.5 + 0.5 * m2.r)); c = mix(c, a, step(0.5, COLOR.r)); ro = mix(ro, 0.85, step(0.5, COLOR.r));
 	}

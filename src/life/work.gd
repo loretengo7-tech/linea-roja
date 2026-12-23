@@ -14,6 +14,11 @@ func rec(id: String) -> Dictionary:
 	return Life.s.jobs[id]
 
 
+func hours(id: String) -> String:
+	var h: Array = info(id).hours
+	return "las 24 h" if int(h[1]) - int(h[0]) >= 24 else "%02d a %02d h" % [int(h[0]), int(h[1]) % 24]
+
+
 func level(id: String) -> int: return int(Life.s.jobs[id].level) if Life.s.jobs.has(id) else 1
 func salary(id: String) -> float: return snappedf(float(info(id).pay) * (1.0 + 0.16 * (level(id) - 1)), 1.0)
 func rank(id: String) -> String: return ["Aprendiz", "Junior", "Titular", "Senior", "Encargad@", "Jefe/a de turno"][clampi(level(id) - 1, 0, 5)]

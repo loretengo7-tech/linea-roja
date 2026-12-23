@@ -47,6 +47,7 @@ static func furn_roles(m: Mesh) -> Array: return _roles.get(m.get_instance_id(),
 
 static func street(id: String) -> Mesh: return mesh("street", id)
 static func furn(id: String) -> Mesh: return mesh("furniture", id)
+static func has_furn(id: String) -> bool: return pack("furniture").has(id)
 static func item(id: String) -> Mesh: return mesh("items", id)
 static func craft(id: String) -> Mesh: return mesh("craft", id)
 

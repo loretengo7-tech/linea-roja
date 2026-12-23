@@ -171,7 +171,7 @@ func refresh() -> void:
 	var bounce := (1.0 - night) * (1.0 - indoor_light) * (1.0 - open)
 	env.ambient_light_color = Color(0.80, 0.77, 0.73)
 	env.ambient_light_sky_contribution = lerpf(1.0 - 0.6 * bounce, 0.12, indoor_light)      # adentro manda la luz del ambiente, no el cielo azul
-	env.ambient_light_energy *= 1.0 + 0.75 * bounce
+	env.ambient_light_energy *= 1.0 + (0.75 + 1.1 * (1.0 - smoothstep(14.0, 46.0, el)) * float(not moon)) * bounce      # con sol bajo la calle queda en sombra y el ojo se adapta
 	env.tonemap_exposure = f.call("exposure") * lerpf(1.0, 0.95, grey)
 	env.fog_light_color = (c.call("fog") as Color).lerp(over, grey).lerp(Color(0.10, 0.045, 0.11), night * 0.6)
 	env.fog_density = float(state.fog) * (1.0 + night * 0.8)

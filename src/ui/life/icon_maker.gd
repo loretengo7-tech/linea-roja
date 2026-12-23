@@ -12,7 +12,7 @@ var _cam: Camera3D
 func _ready() -> void:
 	size = Vector2i(160, 160)
 	own_world_3d = true
-	transparent_bg = true
+	transparent_bg = false
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
 	msaa_3d = Viewport.MSAA_4X
 	_mi = MeshInstance3D.new()
@@ -22,7 +22,7 @@ func _ready() -> void:
 	add_child(_cam)
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0, 0, 0, 0)
+	e.background_color = Color(0.022, 0.026, 0.030)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.75, 0.8, 0.9)
 	e.ambient_light_energy = 0.7

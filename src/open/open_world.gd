@@ -372,7 +372,7 @@ func _signal_lights() -> void:
 	for e: Array in sectors.signals:
 		var n := Vector2i(roundi((e[0].x - CityPlan.X0) / 100.0), roundi((e[0].z - CityPlan.Z0) / 100.0))
 		_sig.append([e[0], n])
-		xf.append(Transform3D.IDENTITY)
+		xf.append(Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3(0, -50, 0)))
 		col.append(Color.RED)
 	if xf.is_empty():
 		return

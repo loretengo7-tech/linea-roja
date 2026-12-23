@@ -155,7 +155,7 @@ func _ready() -> void:
 	if not host: n.stop()
 	await until("desconectado", func() -> bool: return n.friends.is_empty())
 	rec = Life.estate.rec(home)
-	var f: Dictionary = {"id": "vase" if host else "lamp_arc", "x": 0.0, "z": 1.0, "y": 0.0, "rot": 0.0, "tint": "", "bought": true}
+	var f: Dictionary = {"id": "plant_small" if host else "lamp_arc", "x": 0.0, "z": 1.0, "y": 0.0, "rot": 0.0, "tint": "", "bought": true}
 	rec.furniture.append(f)
 	q.piece(home, f)
 	w.remember()
@@ -164,7 +164,7 @@ func _ready() -> void:
 	if not host:
 		await get_tree().create_timer(6.0).timeout
 		n.join("127.0.0.1")
-	await until("se une lo de los dos", func() -> bool: return rec.furniture.any(func(e: Dictionary) -> bool: return e.id == "vase") and rec.furniture.any(func(e: Dictionary) -> bool: return e.id == "lamp_arc") and rec.furniture.size() == count + 2)
+	await until("se une lo de los dos", func() -> bool: return rec.furniture.any(func(e: Dictionary) -> bool: return e.id == "plant_small") and rec.furniture.any(func(e: Dictionary) -> bool: return e.id == "lamp_arc") and rec.furniture.size() == count + 2)
 	await get_tree().create_timer(1.5).timeout
 	if not host:
 		q.leave()

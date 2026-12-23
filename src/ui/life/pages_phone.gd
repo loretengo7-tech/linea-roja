@@ -217,7 +217,7 @@ func _calendar(b: VBoxContainer, _a: Dictionary) -> void:
 		ui.row(b, e[0], "%s  %02d a %02d h" % [e[4], int(e[2]), int(e[3]) % 24], [["Ir", func() -> void: go(e[0], Life.events.position(id)), true]] if e[1] != "" else [])
 	if not Life.s.job.is_empty():
 		var j := Life.work.info(Life.s.job.id)
-		ui.row(b, "Trabajo: " + j.name, "Turnos de %02d a %02d h" % [int(j.hours[0]), int(j.hours[1]) % 24])
+		ui.row(b, "Trabajo: " + j.name, "Turnos: " + Life.work.hours(Life.s.job.id))
 	for e: Dictionary in Life.s.bills:
 		ui.row(b, e.kind, "Vence " + Life.date_text(int(e.due)), [], null, Life.money(e.v))
 	for l: Dictionary in Life.s.loans:

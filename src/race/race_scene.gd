@@ -94,6 +94,14 @@ func _spawn_cars() -> void:
 	var base := VehicleRegistry.config(cfg.car)
 	var pool := Array(VehicleRegistry.ids())
 	pool.erase(cfg.car)
+	if not life.is_empty():
+		# En el mundo se corre contra autos de la misma categoria que el propio
+		var ratio := func(id: String) -> float:
+			var q := VehicleRegistry.config(id)
+			return absf(log((q.power_kw / q.mass) / (base.power_kw / base.mass)))
+		pool = Life.data.vehicles.keys().filter(func(id: String) -> bool: return id != cfg.car and VehicleRegistry.has(id) and not Life.garage.spec(id).get("work", false) and Life.garage.spec(id).fuel != "eléctrico")
+		pool.sort_custom(func(x: String, y: String) -> bool: return ratio.call(x) < ratio.call(y))
+		pool.resize(mini(pool.size(), maxi(n, 7)))
 	pool.shuffle()
 	var names := PILOTS.duplicate()
 	names.shuffle()
@@ -108,7 +116,7 @@ func _spawn_cars() -> void:
 		v.display_name = names[i]
 		# Balance de rendimiento: acerca potencia/peso y agarre a los del auto del jugador, para que haya carrera
 		var pw := (base.power_kw / base.mass) / (c.power_kw / c.mass)
-		v.power_scale = lerpf(1.0, pw, 0.85) * [0.90, 0.97, 1.0][cfg.difficulty]
+		v.power_scale = lerpf(1.0, pw, 0.85 if life.is_empty() else 0.95) * [0.90, 0.97, 1.0][cfg.difficulty]
 		v.grip_scale = lerpf(1.0, (base.grip + base.downforce * 0.06) / (c.grip + c.downforce * 0.06), 0.85)
 		var ai := AIDriver.new()
 		v.add_child(ai)

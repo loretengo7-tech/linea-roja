@@ -7,7 +7,8 @@ void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz;
 	vec3 v = normalize(CAMERA_POSITION_WORLD - o);
 	vec3 r = normalize(cross(up, v));
-	vec3 w = o + r * VERTEX.x + up * VERTEX.y;
+	float near = smoothstep(1.2, 3.0, distance(CAMERA_POSITION_WORLD, o));     // sin gotas gigantes pegadas a la camara
+	vec3 w = o + (r * VERTEX.x + up * VERTEX.y) * near;
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(w, 1.0);
 }
 void fragment() {

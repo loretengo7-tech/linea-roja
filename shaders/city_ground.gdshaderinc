@@ -23,7 +23,7 @@ void city_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 	if (!walk) {
 		vec3 a = texture(albedo_tex, p * 0.31).rgb;
 		a = mix(a, texture(albedo_tex, p.yx * 0.083 + 0.37).rgb, 0.42);
-		alb = a * a * (0.55 + 0.75 * mac.r) * 0.9;
+		alb = a * (0.55 + 0.6 * mac.r) * vec3(0.44, 0.45, 0.48);
 		rough = 0.88 - 0.12 * nh.b;
 		bool vert = ad.x < ad.y;           // tramo de calle norte-sur
 		float lat = vert ? d.x : d.y;
@@ -66,7 +66,7 @@ void city_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 		float ring = step(edge, 4.6);
 		if (kind > 0.5 && kind < 1.5 && ring < 0.5) {
 			vec3 g = texture(grass_tex, p * 0.22).rgb;
-			alb = g * g * (0.7 + 0.8 * mac.g) * vec3(0.9, 1.05, 0.8); rough = 0.95; n *= 1.6; joint = 0.0;
+			alb = mix(vec3(dot(g, vec3(0.33))), g, 1.1) * (0.7 + 0.6 * mac.g) * vec3(0.20, 0.34, 0.26); rough = 0.95; n *= 1.6; joint = 0.0;
 		} else if (kind > 1.5 && kind < 2.5 && ring < 0.5) {   // playon de hormigon
 			vec2 s = fract(p / 6.0); alb = vec3(0.22) * (0.55 + 0.8 * mac.r) * (1.0 - 0.4 * step(min(s.x, s.y), 0.008)); rough = 0.75;
 			alb *= 1.0 - 0.45 * smoothstep(0.62, 0.8, mid.g);

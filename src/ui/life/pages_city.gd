@@ -97,7 +97,7 @@ func jobs(a: Dictionary) -> void:
 					world.set_target(j.company, pl.out)), true])
 		bt.append(["Ir", func() -> void: go(j.company, pl.out)])
 		var r: Dictionary = Life.s.jobs.get(id, {})
-		ui.row(b, "%s · %s" % [j.name, j.company], "%s\n%02d a %02d h%s%s" % [j.desc, int(j.hours[0]), int(j.hours[1]) % 24, "   ·   " + Life.work.rank(id) + " · %d turnos" % int(r.shifts) if not r.is_empty() else "", "   ·   requiere " + miss if miss != "" else ""], bt, null, Life.money(Life.work.salary(id)))
+		ui.row(b, "%s · %s" % [j.name, j.company], "%s\n%s%s%s" % [j.desc, Life.work.hours(id), "   ·   " + Life.work.rank(id) + " · %d turnos" % int(r.shifts) if not r.is_empty() else "", "   ·   requiere " + miss if miss != "" else ""], bt, null, Life.money(Life.work.salary(id)))
 
 
 func job_done(a: Dictionary) -> void:
