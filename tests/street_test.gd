@@ -508,9 +508,10 @@ func _carteles() -> void:
 	var font: Font = load("res://assets/fonts/noto-sans-jp-rotulos.otf")
 	var missing := []
 	var kana := RegEx.create_from_string("[\\x{3040}-\\x{30ff}\\x{4e00}-\\x{9fff}]")
-	for v: Dictionary in CityPlan.venues.values():
-		if v.type == "lobby":
-			continue
+	var own := CityPlan.venues.values().filter(func(v: Dictionary) -> bool: return v.type != "lobby" and v.get("zone", "") == "")
+	var far := CityPlan.venues.values().filter(func(v: Dictionary) -> bool: return v.type != "lobby" and v.get("zone", "") == "shibuya")
+	t("los de Shibuya llevan el suyo en la placa de carteles (%d)" % far.size(), far.size() > 100 and far.all(func(v: Dictionary) -> bool: return String(v.raw.jp) != ""))
+	for v: Dictionary in own:
 		var jp: String = CityBuilder.SIGNS.get(v.name, "")
 		if kana.search(jp) == null:
 			missing.append(v.name)
@@ -527,8 +528,7 @@ func _carteles() -> void:
 		else: small += 1
 		ratio = ratio and l.pixel_size * l.font_size < 1.0
 	t("cada rótulo japonés lleva su traducción (%d y %d)" % [big, small], big == small and big > 50 and ratio)
-	var fronts := CityPlan.venues.values().filter(func(v: Dictionary) -> bool: return v.type != "lobby").size()
-	t("hay un rótulo por local", big == fronts)
+	t("hay un rótulo por local", big == own.size())
 
 
 # ------------------------------------------------------------- telefonos: calidad automatica y boton atras

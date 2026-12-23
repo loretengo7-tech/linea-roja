@@ -28,10 +28,18 @@ Mundo abierto de vida y carreras 3D para iPhone y Android, en horizontal, con co
 - De a dos o hasta cuatro en la misma red Wi-Fi, mezclando iPhone y Android: vivir juntos, permisos, decorar a la vez, cuenta conjunta, transferencias de dinero, autos prestados, salidas, caminar de la mano, contactos con llamadas y mensajes, y mascotas e hijos compartidos. Para pasar la noche tienen que dormir los dos.
 - En iPhone la partida arranca con $10.000.000.
 
+**Shibuya** (se llega en tren desde la estación, en taxi o en auto)
+
+- El barrio de verdad, con los edificios, las calles y el relieve del modelo 3D de Tokio (Project PLATEAU): el gran cruce, Center-gai, la 246 con la autopista elevada y los trenes.
+- 122 locales para entrar, cada uno con su decoración: ramen de varios estilos, sushi, izakaya, animé, figuras, manga, cartas, arcade, garras, karaoke, maid café, café de gatos, sento, kimono, discos, templo de la electrónica y más. Los nombres son inventados.
+- 53 puestos de ramen, takoyaki y oden en la calle, y 150 máquinas expendedoras.
+- 78 departamentos en 16 edificios, hasta el último piso (el más alto, en el 62), con vista real por las ventanas; 10 casas japonesas y un terreno.
+- Multitud que cruza con el semáforo, tránsito por la izquierda, mapa propio y trabajos dentro del barrio.
+
 **Carreras** (en la ciudad o desde el menú)
 
-- 9 competencias en la ciudad, con inscripción y premios.
-- 5 circuitos: Coastal Highway, Tokyo Night, Mountain Pass, Desert Circuit y Professional Raceway.
+- 10 competencias en el mundo abierto, con inscripción y premios.
+- 6 circuitos: Coastal Highway, Tokyo Night, Mountain Pass, Desert Circuit, Professional Raceway y Shibuya Night Loop.
 - 5 deportivos: AMG GT3 Evo, M4 Competition, LaFerrari, LC 500 y Veneno.
 - Modos: carrera contra IA (1 a 5 rivales, 3 dificultades), contrarreloj con fantasma y modo libre.
 - Día, atardecer o noche, con cielo despejado, nublado, lluvia o niebla.

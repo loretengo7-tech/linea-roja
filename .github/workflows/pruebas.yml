@@ -42,7 +42,7 @@ jobs:
       - name: Pistas de ciudad sin obstáculos
         run: |
           set -o pipefail
-          for t in city_neon city_core; do
+          for t in city_neon city_core shibuya_loop; do
             timeout 300 godot --headless --path . --fixed-fps 60 res://tests/dev/track_probe.tscn -- $t 2>&1 | tee pista.log | tail -20
             grep -qE "PISTA $t .*trabas=0$" pista.log
           done
@@ -52,6 +52,13 @@ jobs:
             timeout 300 godot --headless --path . --fixed-fps 60 res://tests/street_test.tscn -- $p > calle.log 2>&1 || true
             grep -E "FALLA|RESULTADO" calle.log
             grep -qE "RESULTADO $p: [0-9]+ bien, 0 mal" calle.log
+          done
+      - name: Shibuya
+        run: |
+          for p in viaje locales0 locales1 locales2 usos0 usos1 torres0 torres1 torres2 casas trabajos manejo carrera; do
+            timeout 300 godot --headless --path . --fixed-fps 60 res://tests/shibuya_test.tscn -- $p > shibuya.log 2>&1 || true
+            grep -E "FALLA|RESULTADO" shibuya.log
+            grep -qE "RESULTADO shibuya $p: [0-9]+ bien, 0 mal" shibuya.log
           done
       - name: Empleos y vehículos
         run: |

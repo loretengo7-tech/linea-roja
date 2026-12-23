@@ -66,7 +66,7 @@ Dibujar la mitad ayuda, pero **no dice cuántos FPS da un teléfono**. Para sabe
 - Actualizar desde el juego no cambia el motor ni los permisos del teléfono: para eso hay que instalar la app de nuevo. En iPhone con cuenta gratuita, la firma de 7 días de Apple sigue igual.
 - La tele no trae One Piece ni otras series comerciales completas. Trae animé con licencia libre o de dominio público, cortos originales y lo que cada uno cargue en "Mis GIF".
 - iOS no le da a Godot un selector de archivos: los GIF se pasan por la app Archivos o pegando un enlace.
-- Shibuya está en desarrollo y no se puede visitar todavía.
+- En Shibuya los locales, sus nombres y sus interiores son inventados: del barrio real salen los edificios, las calles y el relieve. Los que no tienen puerta marcada no se pueden visitar.
 - El modo de a dos es solo en la misma red Wi-Fi o con internet compartido; no funciona a distancia por internet.
 - Los destinos del aeropuerto son viajes con efecto en la partida, no ciudades para recorrer.
 - La ropa de los personajes prediseñados cambia de color, no de prenda. Frieren además tiene capa, bastón y pijama que se ponen y se sacan.
