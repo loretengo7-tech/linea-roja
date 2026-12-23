@@ -62,7 +62,7 @@ func _setup_standard(body: Node3D, names: Dictionary) -> void:
 		var mi := _take(src, body)
 		mi.name = "Body_LOD%d" % lod
 		mi.visibility_range_begin = [0.0, LOD_NEAR, LOD_FAR][lod]
-		mi.visibility_range_end = [LOD_NEAR, LOD_FAR, 0.0][lod]
+		mi.visibility_range_end = [LOD_NEAR + 0.4, LOD_FAR + 0.8, 0.0][lod]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if lod == 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if lod == 1:   # De cerca la sombra la proyecta esta malla liviana, no la de 100 mil triangulos
 			_shadow_proxy(src, body, LOD_NEAR)
@@ -86,7 +86,7 @@ func _setup_standard(body: Node3D, names: Dictionary) -> void:
 			if side > 0.0:
 				w.rotation.y = PI
 			w.visibility_range_begin = 9.0 if lod else 0.0
-			w.visibility_range_end = 90.0 if lod else 9.0
+			w.visibility_range_end = 90.0 if lod else 9.2
 			if lod:
 				_shadow_proxy(src, _spinners[k], 9.0)
 			else:

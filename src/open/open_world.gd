@@ -179,6 +179,14 @@ func _connect() -> void:
 		AudioManager.at(self, "thunder", cam.global_position + Vector3(0, 20, 0), 4.0 - d * 2.0, randf_range(0.8, 1.1), 500.0))
 	fleet.entered.connect(_on_enter)
 	fleet.exited.connect(_on_exit)
+	var fx := StepFX.new()
+	add_child(fx)
+	walker.dusty.connect(func(k: float) -> void:
+		if not cam.indoor and walker.depth_here() < 0.1:
+			fx.puff(walker.global_position, k, walker.surface, sky.wetness))
+	walker.landed.connect(func(v: float) -> void: cam.kick = clampf(v * 0.014, 0.0, 0.14))
+	for sex in ["m", "f"]:
+		Human.warm(sex)
 	walker.stepped.connect(func(surf: String) -> void:
 		AudioManager.at(walker, "step_soft" if surf in ["grass", "sand", "dirt"] else "step", walker.global_position, -19.0 + walker.speed * 1.4, 1.0, 16.0))
 

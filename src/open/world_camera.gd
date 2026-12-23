@@ -27,6 +27,7 @@ var _ready_pos := false
 var _q := PhysicsRayQueryParameters3D.new()
 var _ball := SphereShape3D.new()
 var _keep := 0
+var kick := 0.0                         ## hundimiento al caer: vuelve solo
 
 
 func _init_params() -> void:
@@ -111,7 +112,8 @@ func _process(dt: float) -> void:
 	want_d += clampf(target.speed - 3.0, 0.0, 3.0) * 0.12
 	if ride > 0.0:
 		want_d = ride
-	var piv := t + Vector3.UP * h
+	kick = lerpf(kick, 0.0, 1.0 - exp(-dt * 7.0))
+	var piv := t + Vector3.UP * (h - kick)
 	var sh := 0.42 if not far_ else 0.25
 	if not _ready_pos:
 		_pos = piv

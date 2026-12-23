@@ -108,6 +108,91 @@ func _tacto() -> void:
 	t("salir de la pension cumple la primera mision", not before and Life.missions.done("m1"))
 
 
+# ------------------------------------------------------------- movimiento y frentes
+
+## Junta las animaciones que van saliendo mientras pasa el tiempo.
+func _watch(sec: float) -> Array:
+	var seen: Array = []
+	for i in int(sec * 60.0):
+		await get_tree().physics_frame
+		var c: String = w.walker.human.current
+		if seen.is_empty() or seen[-1] != c:
+			seen.append(c)
+	return seen
+
+
+func _movimiento() -> void:
+	var q := w.walker
+	w.ui.foot.set_process(false)
+	w.traffic.enabled = false
+	w.traffic.list.clear()
+	w.teleport(Vector3(-240, 0.2, -300), 0.0)
+	await wait(0.6)
+	q.view_yaw = 0.0
+	w.cam.yaw = 0.0
+	var y0 := q.global_position.y
+	q.want_jump = true
+	var s: Array = await _watch(1.5)
+	t("salto parado: impulso, caida y aterrizaje %s" % [s], s.find("jump_up") >= 0 and s.find("fall") > s.find("jump_up") and s.find("land") > s.find("fall") and s[-1] == "idle" and absf(q.global_position.y - y0) < 0.1)
+	q.move = Vector2(0, 1)
+	s = await _watch(1.2)
+	t("corre %s" % [s], s[-1] == "a_run")
+	q.want_jump = true
+	s = await _watch(1.1)
+	t("salta corriendo y sigue %s" % [s], "jump_run" in s and "land_run" in s and s[-1] == "a_run")
+	q.move = Vector2.ZERO
+	s = await _watch(0.9)
+	t("frena derrapando %s" % [s], "skid" in s and s[-1] == "idle" and q.speed < 0.05)
+	q.sprint = true
+	q.move = Vector2(0, -1)
+	s = await _watch(1.6)
+	var fast := q.speed
+	q.move = Vector2(0, 1)
+	s += await _watch(0.8)
+	t("a fondo (%.1f m/s) pega la media vuelta %s" % [fast, s], fast > 5.0 and "a_sprint" in s and "pivot" in s)
+	q.move = Vector2.ZERO
+	s = await _watch(1.0)
+	t("frenada fuerte %s" % [s], "skid_fast" in s and s[-1] == "idle")
+	t("queda derecho", q.human.rotation.x == 0.0 and q.human.rotation.z == 0.0 or Vector2(q.human.rotation.x, q.human.rotation.z).length() < 0.01)
+	# Caidas altas
+	q.sprint = false
+	q.place(q.global_position + Vector3(0, 2.2, 0), 0.0)
+	s = await _watch(2.2)
+	t("caida alta quieto: tres apoyos %s" % [s], "land_hard" in s and s[-1] == "idle")
+	q.move = Vector2(0, 1)
+	await wait(0.8)
+	var g := q.global_position
+	q.global_position.y += 2.2
+	s = await _watch(2.2)
+	t("caida alta corriendo: rueda y sigue %s" % [s], "roll" in s and s[-1] == "a_run" and g.distance_to(q.global_position) > 4.0)
+	q.move = Vector2.ZERO
+	await wait(0.6)
+	# Salto apretado un instante antes de tocar el piso
+	q.want_jump = true
+	var ups := 0
+	for i in 110:
+		await get_tree().physics_frame
+		if q._air > 0.4 and q.velocity.y < -3.9 and ups == 0:
+			ups = 1
+			q.want_jump = true
+		elif ups == 1 and q.velocity.y > 3.0:
+			ups = 2
+	t("el salto adelantado cuenta", ups == 2)
+	# Los frentes simulados frenan
+	var hits := 0
+	var tried := 0
+	for id: String in w.city._front_idx:
+		var v: Dictionary = CityPlan.venues[id]
+		if w.insides.get_live(id) or v.has("zone"):
+			continue
+		var o := CityPlan.side_dir(v.side)
+		tried += 1
+		var r := w.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(v.front + o + Vector3(0, 1.2, 0), v.front - o * 0.6 + Vector3(0, 1.2, 0), 1))
+		if not r.is_empty():
+			hits += 1
+	t("los frentes de los locales no se atraviesan (%d de %d)" % [hits, tried], tried > 40 and hits == tried)
+
+
 # ------------------------------------------------------------- calle
 
 func _calle() -> void:

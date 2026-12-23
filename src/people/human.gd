@@ -96,13 +96,27 @@ static func _make_extra(lib: AnimationLibrary, sex: String) -> void:
 func knows(n: String) -> bool:
 	if anim.has_animation(n):
 		return true
-	if not PoseMore.has(n):
+	if not PoseMore.has(n) and not PoseMove.has(n):
 		return false
-	var sex: String = _sex
-	var m := _scene("Male_Adult_09" if sex == "m" else "Female_Adult_08").instantiate()
-	PoseMore.bake(_libs[sex], m.find_children("*", "Skeleton3D", true, false)[0], n)
-	m.free()
+	_bake(_sex, n)
 	return anim.has_animation(n)
+
+
+static func _bake(sex: String, n: String) -> void:
+	var m := _scene("Male_Adult_09" if sex == "m" else "Female_Adult_08").instantiate()
+	var sk: Skeleton3D = m.find_children("*", "Skeleton3D", true, false)[0]
+	if PoseMove.has(n):
+		PoseMove.bake(_library(sex), sk, n, sex == "f")
+	else:
+		PoseMore.bake(_library(sex), sk, n)
+	m.free()
+
+
+## Hornea todo el movimiento de una vez, durante la carga: asi el primer salto no traba.
+static func warm(sex: String) -> void:
+	for n: String in PoseMove.P:
+		if not _library(sex).has_animation(n):
+			_bake(sex, n)
 
 
 func apply(l: Dictionary) -> void:
@@ -330,7 +344,7 @@ func _dress(n: MeshInstance3D, m: Material) -> void:
 	n.layers = 2
 	var far := String(n.name).ends_with("LOD1")
 	n.visibility_range_begin = LOD1 if far else 0.0
-	n.visibility_range_end = (FAR if npc else 400.0) if far else LOD1
+	n.visibility_range_end = (FAR if npc else 400.0) if far else LOD1 + 0.35      # se pisan un poco: si no, justo en el limite no se ve ninguno
 	n.extra_cull_margin = 0.5
 
 
@@ -480,9 +494,9 @@ func locomote(v: float, crouched := false, loaded := false) -> void:
 	elif v < 1.75:
 		play("walk", v / gait.walk / h)
 	elif v < 4.0:
-		play("run", v / gait.run / h)
+		play("a_run", v / gait.run / h)
 	else:
-		play("sprint", v / gait.sprint / h)
+		play("a_sprint", v / gait.sprint / h)
 
 
 func set_shadow(on: bool) -> void:

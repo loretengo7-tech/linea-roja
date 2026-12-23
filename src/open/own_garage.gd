@@ -108,9 +108,9 @@ func _lighten(vis: VehicleVisual) -> void:
 			m.queue_free()
 			continue
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if is_equal_approx(m.visibility_range_end, VehicleVisual.LOD_NEAR) or is_equal_approx(m.visibility_range_end, 9.0):
-			m.visibility_range_end = 3.6
-		elif is_equal_approx(m.visibility_range_begin, VehicleVisual.LOD_NEAR) or is_equal_approx(m.visibility_range_begin, 9.0):
+		if m.visibility_range_end > 8.9 and m.visibility_range_end < 10.6:
+			m.visibility_range_end = 3.75
+		elif m.visibility_range_begin > 8.9 and m.visibility_range_begin < 10.6:
 			m.visibility_range_begin = 3.6
 		elif is_equal_approx(m.visibility_range_end, 22.0):
 			m.visibility_range_end = 5.0

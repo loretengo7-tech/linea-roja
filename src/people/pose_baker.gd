@@ -104,6 +104,20 @@ func reach(side: String, leg: bool, target: Vector3, pole: Vector3) -> void:
 	_apply(b, Quaternion((_g[c].origin - _g[b].origin).normalized(), (pa + d * ln - _g[b].origin).normalized()))
 
 
+## Giro actual de un hueso, para devolverselo despues de mover lo que lo sostiene (pies apoyados).
+func spin(b: String) -> Quaternion: return _g[id(b)].basis.get_rotation_quaternion()
+func set_spin(b: String, q: Quaternion) -> void: _apply(id(b), q * spin(b).inverse())
+
+
+## Si algo quedo bajo el piso, sube todo el cuerpo.
+func clear_floor(m := 0.02) -> void:
+	var low := 9.0
+	for t in _g:
+		low = minf(low, t.origin.y)
+	if low < m:
+		move_root(Vector3(0, m - low, 0))
+
+
 ## Orienta la palma/los dedos hacia una direccion.
 func point_hand(side: String, dir: Vector3) -> void:
 	var h := id(side + " Hand")

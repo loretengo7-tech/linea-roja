@@ -5,6 +5,7 @@ extends CharacterBody3D
 
 signal landed(speed: float)
 signal stepped(surface: String)
+signal dusty(k: float)          ## levanta polvo (o agua si llovio): salto, caida, derrape
 
 enum Mode { FOOT, SWIM, POSE, HIDDEN }
 const WALK := 1.55
@@ -43,6 +44,13 @@ var _stride := 0.0
 var _act_t := 0.0
 var _act_done := Callable()
 var _visual_y := 0.0
+var _mv := ""                    ## movimiento de una sola vez en curso (PoseMove.ONCE)
+var _mv_t := 0.0
+var _buf := 0.0                  ## el salto se recuerda un instante: apretarlo justo antes de tocar el piso vale
+var _lean := Vector2.ZERO        ## x hacia adelante, y hacia adentro de la curva
+var _yaw0 := 0.0
+var _v0 := 0.0
+var _pushed := false
 
 
 func _ready() -> void:
@@ -76,8 +84,12 @@ func place(p: Vector3, yaw := 0.0) -> void:
 	velocity = Vector3.ZERO
 	_fall = 0.0
 	_visual_y = 0.0
+	_mv_t = 0.0
+	_yaw0 = yaw
+	_v0 = 0.0
+	_lean = Vector2.ZERO
 	if human:
-		human.rotation.y = yaw
+		human.rotation = Vector3(0, yaw, 0)
 		human.position.y = 0.0
 	reset_physics_interpolation()
 
@@ -143,6 +155,7 @@ func _process(dt: float) -> void:
 
 func _physics_process(dt: float) -> void:
 	if mode == Mode.HIDDEN or mode == Mode.POSE:
+		_straight()
 		Life.needs.effort = 0.0
 		return
 	var m := move.limit_length(1.0) if not locked and _act_t <= 0.0 else Vector2.ZERO
@@ -166,23 +179,40 @@ func _physics_process(dt: float) -> void:
 	var top := (1.1 if crouched else WALK if loaded or human.carry else 2.1 if hand_in_hand else SPRINT if run else lerpf(WALK, RUN, smoothstep(0.62, 0.95, m.length()))) * vig
 	var want := dir.normalized() * top * clampf(m.length() * 1.3, 0.0, 1.0) if m.length() > 0.08 else Vector3.ZERO
 	var flat := Vector3(velocity.x, 0, velocity.z)
-	flat = flat.move_toward(want, dt * (14.0 if is_on_floor() else 3.5))
+	_mv_t -= dt
+	var floor_ := is_on_floor()
+	var pushing := want != Vector3.ZERO
+	if floor_ and _act_t <= 0.0 and not crouched and not loaded and not hand_in_hand and not human.carry:
+		if _pushed and not pushing and speed > 2.7:
+			_do("skid_fast" if speed > 4.5 else "skid", 0.56 if speed > 4.5 else 0.40)
+		elif pushing and speed > 2.7 and flat.normalized().dot(want.normalized()) < -0.35 and _mv != "pivot":
+			_do("pivot", 0.30)
+	_pushed = pushing
+	if _mv_t > 0.0 and _mv == "roll":            # la rodada lleva su propio envion
+		want = Vector3(-sin(facing), 0, -cos(facing)) * 4.4
+	elif _mv_t > 0.35 and _mv == "land_hard":
+		want = Vector3.ZERO
+	flat = flat.move_toward(want, dt * ((11.0 if _mv == "skid_fast" and _mv_t > 0.0 else 14.0) if floor_ else 3.5))
 	velocity.x = flat.x
 	velocity.z = flat.z
-	if is_on_floor():
+	_buf = 0.13 if want_jump else _buf - dt
+	var can := floor_ or (_air < 0.10 and velocity.y <= 0.0)      # recien salido de un borde todavia vale saltar
+	if floor_:
 		if _air > 0.12:
-			_land()
+			_land(m.length())
 		_air = 0.0
 		velocity.y = -0.4
-		if want_jump and not locked and _act_t <= 0.0 and not crouched and not loaded:
-			velocity.y = 4.6 * lerpf(0.9, 1.0, vig)
-			_air = 0.2
-			human.play("jump")
-			Life.needs.add("stamina", -5.0)
 	else:
 		_air += dt
 		velocity.y -= 12.5 * dt
 		_fall = maxf(_fall, -velocity.y)
+	if can and _buf > 0.0 and not locked and _act_t <= 0.0 and not crouched and not loaded and not (_mv_t > 0.1 and _mv in ["roll", "land_hard"]):
+		_buf = 0.0
+		velocity.y = 4.6 * lerpf(0.9, 1.0, vig)
+		_air = 0.2
+		_do("jump_run" if flat.length() > 2.4 else "jump_up", 0.44)
+		dusty.emit(0.5)
+		Life.needs.add("stamina", -5.0)
 	want_jump = false
 	var hot := 0.0
 	if run and flat.length() > 3.6:
@@ -201,7 +231,15 @@ func _physics_process(dt: float) -> void:
 	if ground:
 		surface = ground.surface_at(global_position)
 	_turn(dt, flat, m.length())
-	if _act_t <= 0.0 and _air < 0.18:
+	_tilt(dt, flat)
+	if _mv_t > 0.12 and pushing and _mv in ["skid", "skid_fast", "land"]:      # si arranca de nuevo, no espera
+		_mv_t = 0.0
+	if _act_t > 0.0 or (_mv_t > 0.0 and not (_air > 0.0 and velocity.y < -1.2)):
+		pass
+	elif _air >= 0.18:
+		if velocity.y < -1.2:
+			human.play("fall", 1.0, 0.25)
+	else:
 		if stance != "" and speed < 0.12 and not crouched and not loaded:
 			human.play(stance)
 		else:
@@ -241,8 +279,55 @@ func _climb(motion: Vector3) -> void:
 			_visual_y -= rise
 
 
-func _land() -> void:
+## Movimiento de una sola vez: mientras dura, manda sobre el ciclo de caminar.
+func _do(n: String, t: float) -> void:
+	if _act_t > 0.0:
+		return
+	_mv = n
+	_mv_t = t
+	if n in ["skid", "skid_fast", "pivot", "roll", "land_hard"]:
+		dusty.emit(1.0)
+	elif n in ["land", "land_run"]:
+		dusty.emit(0.6)
+	human.play(n, 1.0, 0.09)
+
+
+## El cuerpo acompaña: se inclina al acelerar y hacia adentro de la curva.
+func _tilt(dt: float, flat: Vector3) -> void:
+	var v := flat.length()
+	var turn := wrapf(facing - _yaw0, -PI, PI) / maxf(dt, 0.001)
+	var gain := (v - _v0) / maxf(dt, 0.001)
+	_yaw0 = facing
+	_v0 = v
+	var on := is_on_floor() and v > 1.8 and not first_person and (_mv_t <= 0.0 or _mv == "land_run")
+	var goal := Vector2(clampf(gain * 0.010, -0.09, 0.13), clampf(turn * v * 0.016, -0.20, 0.20)) if on else Vector2.ZERO
+	_lean = _lean.lerp(goal, 1.0 - exp(-dt * 7.0))
+	human.rotation.x = -_lean.x
+	human.rotation.z = _lean.y
+
+
+func _straight() -> void:
+	_mv_t = 0.0
+	_pushed = false
+	if _lean != Vector2.ZERO:
+		_lean = Vector2.ZERO
+		human.rotation.x = 0.0
+		human.rotation.z = 0.0
+
+
+func _land(push: float) -> void:
 	landed.emit(_fall)
+	if _act_t <= 0.0 and depth_here() < 0.5:
+		var v := Vector2(velocity.x, velocity.z).length()
+		if _fall > 6.0 and not loaded and not human.carry:
+			if push > 0.3 and v > 1.8:
+				_do("roll", 0.62)
+			else:
+				_do("land_hard", 0.86)
+		elif push > 0.1 and v > 1.2:
+			_do("land_run", 0.22)
+		else:
+			_do("land", 0.40)
 	AudioManager.at(self, "land", global_position, -10.0 + minf(_fall, 8.0))
 	if _fall > FALL_SAFE and depth_here() < 0.5:
 		var d := (_fall - FALL_SAFE) * 9.0
@@ -258,6 +343,7 @@ func _swim(dt: float, dir: Vector3, m: Vector2) -> void:
 	var fast := sprint and _stamina() > 2.0
 	var v := dir * (2.1 if fast else 1.35)
 	var flat := Vector3(velocity.x, 0, velocity.z).lerp(v, 1.0 - exp(-dt * 3.0))
+	_straight()
 	var goal := water - 1.42
 	velocity = Vector3(flat.x, clampf((goal - global_position.y) * 3.0, -2.0, 1.6), flat.z)
 	move_and_slide()

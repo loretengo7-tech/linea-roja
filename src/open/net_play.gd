@@ -394,7 +394,7 @@ func _process(dt: float) -> void:
 			f.node.carry = f.anim.begins_with("cradle")
 			f.node.hand = f.anim.right(1) if f.anim in ["idle_L", "idle_R", "walk_L", "walk_R"] else ""
 			f.node.prop(f.prop)
-			if absf(f.v) < 0.12 and f.anim != "" and f.node.knows(f.anim):
+			if f.anim != "" and (absf(f.v) < 0.12 or f.anim in PoseMove.ONCE) and f.node.knows(f.anim):
 				f.node.play(f.anim)
 			else:
 				f.node.locomote(f.v, f.anim == "walk_slow", f.anim.begins_with("lift"))

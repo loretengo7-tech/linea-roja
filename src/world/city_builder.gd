@@ -210,6 +210,7 @@ func _buildings() -> void:
 	f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fronts = f.multimesh
 	add_child(f)
+	_front_shapes()
 
 
 func _volume(g: Array, bd: Dictionary, c: Vector3, s: Vector3, style: int) -> void:
@@ -237,10 +238,27 @@ func _cells(bd: Dictionary) -> Array:
 	return list
 
 
-## Muestra u oculta el frente simulado de un local (se oculta cuando su interior real esta armado).
+## Muestra u oculta el frente simulado de un local (se oculta cuando su interior real esta armado). Mientras se ve, frena.
+var _front_body: Dictionary = {}
+func _front_shapes() -> void:
+	var sb := StaticBody3D.new()
+	sb.name = "Frentes"
+	add_child(sb)
+	for id: String in _front_idx:
+		var xf: Transform3D = _front_idx[id][1]
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = xf.basis.get_scale()
+		cs.shape = box
+		cs.position = xf.origin
+		sb.add_child(cs)
+		_front_body[id] = cs
+
+
 func set_front(id: String, on: bool) -> void:
 	if _front_idx.has(id):
 		var e: Array = _front_idx[id]
+		(_front_body[id] as CollisionShape3D).set_deferred("disabled", not on)
 		_fronts.set_instance_transform(e[0], e[1] if on else Transform3D(Basis.from_scale(Vector3(0.001, 0.001, 0.001)), e[1].origin - Vector3.UP * 50.0))
 
 
