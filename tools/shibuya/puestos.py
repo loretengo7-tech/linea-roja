@@ -16,7 +16,9 @@ doors = unary_union([Polygon([(v['x'] + v['oz'] * s * (v['w'] / 2 + .3) + v['ox'
                     [Point(h['out'][0], -h['out'][1]).buffer(3.5) for h in J['houses']])
 curb = unary_union([Point(c[i], -c[i + 1]).buffer(4.5) for c in J['cross'] for i in (0, 2)])
 free = free.difference(doors).difference(curb)
+wall = unary_union([walk, d['alley']]).buffer(.05).difference(foot.buffer(.12)).difference(doors).difference(main)      # contra las paredes
 used = []
+[shapely.prepare(g) for g in (free, wall, foot)]
 
 
 def rect(x, y, a, w, dd):
@@ -26,13 +28,33 @@ def rect(x, y, a, w, dd):
 
 
 def fits(g, gap=.35):
-    b = g.buffer(gap); return free.contains(b) and not any(b.intersects(u) for u in used)
+    b = g.buffer(gap); return not any(b.intersects(u) for u in used) and free.contains(b)
 
 
 ground = foot.boundary
+_seg = np.array([LineString([p, q]) for g in getattr(ground, 'geoms', [ground]) for p, q in zip(list(g.coords)[:-1], list(g.coords)[1:]) if p != q]); _tree = shapely.STRtree(_seg)
 def face(x, y):
     """Da la espalda al edificio mas cercano."""
-    p = Point(x, y); q = ground.interpolate(ground.project(p)); return math.atan2(y - q.y, x - q.x), p.distance(q)
+    p = Point(x, y); l = _seg[_tree.nearest(p)]; q = l.interpolate(l.project(p)); return math.atan2(y - q.y, x - q.x), p.distance(q)
+
+
+# Red peatonal: nada puede partirla. Un objeto se acepta solo si lo que queda separado son, como mucho, 3 nodos sueltos
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+P = np.array(d['pedN']); E = np.array([(int(i), int(j)) for i, j, _ in d['pedE']]); EL = np.array([LineString([P[i], P[j]]) for i, j in E]); ET = shapely.STRtree(EL); on = np.ones(len(E), bool)
+def comps(m): return connected_components(coo_matrix((np.ones(m.sum()), (E[m, 0], E[m, 1])), shape=(len(P), len(P))), directed=False)[1]
+lab = comps(on)
+def place(g):
+    """Ocupa el lugar y apaga los tramos que pasan por debajo; False si cortaria el paso."""
+    global lab
+    hit = ET.query(g.buffer(.3), 'intersects'); hit = hit[on[hit]]
+    if len(hit):
+        m = on.copy(); m[hit] = False; l = comps(m)
+        for c in np.unique(lab[E[hit, 0]]):
+            n = np.bincount(l[lab == c])
+            if n.sum() - n.max() > 3: return False
+        on[:] = m; lab = l
+    used.append(g); return True
 
 
 yatai, vend, extra = [], [], []
@@ -47,11 +69,10 @@ for sx, sy, r, n in spots:
         a, dist = face(x, y)
         if dist > 14: a = rng.uniform(0, 2 * math.pi)
         g = rect(x + math.cos(a) * .7, y + math.sin(a) * .7, a, 3.3, 4.4)          # el puesto y la gente sentada adelante
-        if not fits(g, .2): continue
-        used.append(g); yatai.append([round(x, 2), round(-y, 2), round(-a, 3), len(yatai) % 3]); got += 1
+        if not fits(g, .2) or not place(g): continue
+        yatai.append([round(x, 2), round(-y, 2), round(-a, 3), len(yatai) % 3]); got += 1
 # Expendedoras: pegadas a las paredes, de a una a tres
 L = [g for g in getattr(ground, 'geoms', [ground])]
-near = unary_union([Point(q[0], -q[1]).buffer(1) for q in []]) if False else None
 segs = []
 for g in L:
     c = np.array(g.coords)
@@ -63,11 +84,11 @@ for p, q in segs:
     m = p + (q - p) * rng.uniform(.3, .7); t = (q - p) / np.linalg.norm(q - p); nr = np.array([-t[1], t[0]])
     if not (-440 < m[0] < 370 and -385 < m[1] < 385): continue
     if foot.contains(Point(*(m + nr * .5))): nr = -nr
+    if min([1e9] + [math.dist(m, (v[0], -v[1])) for v in vend]) < 16: continue
     a = math.atan2(nr[1], nr[0]); k = int(rng.integers(1, 4)); r = np.array([-nr[1], nr[0]])
     cs = [m + nr * .72 + r * (i - (k - 1) / 2) * 1.12 for i in range(k)]
     g = rect(*(m + nr * .8), a, k * 1.12, .8)
-    if not unary_union([walk, d['alley']]).buffer(.05).difference(foot.buffer(.12)).difference(doors).difference(main).contains(g) or any(g.buffer(1.0).intersects(u) for u in used) or min([1e9] + [math.dist(m, (v[0], -v[1])) for v in vend]) < 16: continue
-    used.append(g)
+    if any(g.buffer(1.0).intersects(u) for u in used) or not wall.contains(g) or not place(g): continue
     for c in cs: vend.append([round(float(c[0]), 2), round(float(-c[1]), 2), round(-a, 3), int(rng.integers(3))])
 # Objetos con lugar propio: santuarios de esquina, buzones, estatua del perro
 for kind, w, dd, n, r in (('jp_santuario', 2.8, 2.6, 6, 0), ('jp_buzon', .7, .7, 14, 0), ('jp_perro', 2.2, 2.2, 1, 1), ('jp_piedras', 1.6, 1.4, 10, 0), ('jp_reciclaje', 1.2, .8, 16, 0)):
@@ -78,11 +99,8 @@ for kind, w, dd, n, r in (('jp_santuario', 2.8, 2.6, 6, 0), ('jp_buzon', .7, .7,
         a, dist = face(x, y)
         if not r and dist > dd / 2 + 1.0: continue
         g = rect(x, y, a, w, dd)
-        if fits(g, .1) and min([1e9] + [math.dist((x, y), (e[1], -e[2])) for e in extra if e[0] == kind]) > 45: used.append(g); extra.append([kind, round(x, 2), round(-y, 2), round(-a, 3)]); got += 1
-# Red peatonal: se apagan los tramos que pasan por encima
-B = unary_union([u.buffer(.3) for u in used]); P = np.array(d['pedN']); keep = []
-for i, j, c in d['pedE']:
-    if not LineString([P[i], P[j]]).intersects(B): keep += [int(i), int(j), int(c)]
+        if fits(g, .1) and min([1e9] + [math.dist((x, y), (e[1], -e[2])) for e in extra if e[0] == kind]) > 45 and place(g): extra.append([kind, round(x, 2), round(-y, 2), round(-a, 3)]); got += 1
+B = unary_union([u.buffer(.3) for u in used]); keep = [int(v) for k, e in enumerate(d['pedE']) if on[k] for v in e]
 pr = {}
 for k, l in d['props'].items():
     q = [p for p in l if not B.contains(Point(p[0], p[1]))] if k != 'pole' else l       # los postes llevan los cables: no se mueven
