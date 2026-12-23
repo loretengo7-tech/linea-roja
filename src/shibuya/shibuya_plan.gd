@@ -47,6 +47,7 @@ static func cell(p: Vector3) -> Vector2i:
 # ---------------------------------------------------------------- locales y viviendas
 
 ## tema -> tipo de lugar (horario, etiqueta e icono del mapa). Lo que no figura usa el tipo del catalogo.
+const MAP_RECT := Rect2(-500, -450, 960, 910)      ## lo que cubre mapa.png, en metros desde ORIGIN
 const TYPE := {
 	"yokocho": "izakaya", "whisky": "izakaya", "discobar": "izakaya", "nabe": "restaurant", "takoyaki": "dulces", "crepes": "dulces", "taiyaki": "dulces", "perlas": "dulces", "helados": "dulces", "dulces": "dulces", "donas": "dulces", "panaderia": "dulces", "wagashi": "dulces",
 	"manga": "anime", "mandala": "anime", "shonen": "anime", "idols": "anime", "figuras": "anime", "robots": "anime", "monstruos": "anime", "juguetes": "anime", "consolas": "anime", "retro": "anime", "cartas": "anime", "gacha": "anime", "cosplay": "anime",
@@ -211,4 +212,17 @@ const STATION := Vector3(52.0, 0, 6.0)          ## salida Hachiko de la estacion
 const HACHIKO := Vector3(33.0, 0, 9.0)
 
 
+## Puertas del barrio: locales, torres y casas, para repartos y pasajeros.
+static func doors() -> Array:
+	if _doors.is_empty():
+		for v: Dictionary in CityPlan.venues.values():
+			if v.get("zone", "") == "shibuya":
+				_doors.append(v.out)
+		for p: Dictionary in CityPlan.properties.values():
+			if p.get("zone", "") == "shibuya" and p.kind == "house":
+				_doors.append(p.entry)
+	return _doors
+
+
+static var _doors: Array = []
 static func arrival() -> Vector3: return at(STATION.x, STATION.z, 0.2)

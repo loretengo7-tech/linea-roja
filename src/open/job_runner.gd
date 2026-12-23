@@ -241,11 +241,14 @@ func _arrived_drive() -> void:
 ## Puertas de clientes: entradas de edificios y casas repartidas por la ciudad.
 func _doors(n: int, lo: float, hi: float, from: Vector3) -> Array:
 	var all: Array = []
-	for b: Dictionary in CityPlan.buildings:
+	var jp := ShibuyaPlan.here(from)
+	if jp:
+		all = ShibuyaPlan.doors()
+	for b: Dictionary in CityPlan.buildings if not jp else []:
 		var o := CityPlan.side_dir(b.streets[0])
 		all.append(b.c + o * ((b.d if b.streets[0] % 2 == 0 else b.w) * 0.5 + 1.6))
 	for k: String in CityPlan.properties:
-		if CityPlan.properties[k].kind == "house" and CityPlan.in_city(CityPlan.properties[k].entry):
+		if not jp and CityPlan.properties[k].kind == "house" and CityPlan.in_city(CityPlan.properties[k].entry):
 			all.append(CityPlan.properties[k].entry)
 	var out: Array = []
 	var at := from
@@ -259,7 +262,7 @@ func _doors(n: int, lo: float, hi: float, from: Vector3) -> Array:
 				break
 			if best == Vector3.INF or absf(d - lo) < absf(best.distance_to(at) - lo):
 				best = q
-		best.y = 0.15
+		best.y = ShibuyaPlan.height(best.x, best.z) + 0.05 if jp else 0.15
 		out.append(best)
 		at = best
 	return out
@@ -326,8 +329,17 @@ func _make_passenger(at: Vector3) -> void:
 	var c := CityPlan.block_at(at)
 	var to := (CityPlan.center(c) - at)
 	to.y = 0
-	var dir := Vector3(signf(to.x), 0, 0) if absf(fposmod(at.x - CityPlan.X0 + 50.0, 100.0) - 50.0) < 9.0 else Vector3(0, 0, signf(to.z))
+	var dir := Vector3.ZERO
+	if ShibuyaPlan.here(at):      # hacia la vereda: el lado que no es calzada
+		for i in 16:
+			var q := Vector3(cos(i * TAU / 16.0), 0, sin(i * TAU / 16.0))
+			if ShibuyaPlan.surface(at + q * 2.7) == "sidewalk" and (dir == Vector3.ZERO or ShibuyaPlan.surface(at + q * 4.5) == "sidewalk"):
+				dir = q
+	else:
+		dir = Vector3(signf(to.x), 0, 0) if absf(fposmod(at.x - CityPlan.X0 + 50.0, 100.0) - 50.0) < 9.0 else Vector3(0, 0, signf(to.z))
 	passenger.global_position = at + dir * 2.7 + Vector3(0, 0.14, 0)
+	if ShibuyaPlan.here(at):
+		passenger.global_position.y = ShibuyaPlan.height(passenger.global_position.x, passenger.global_position.z) + 0.02
 	passenger.rotation.y = atan2(dir.x, dir.z)
 	passenger.play("wave")
 
@@ -579,7 +591,7 @@ func _realtor_start() -> void:
 	var ids := []
 	for k: String in CityPlan.properties:
 		var p: Dictionary = CityPlan.properties[k]
-		if p.kind == "house" and not Life.estate.mine(k) and CityPlan.in_city(p.entry):
+		if p.kind == "house" and not Life.estate.mine(k) and (ShibuyaPlan.here(p.entry) if world.in_shibuya() else CityPlan.in_city(p.entry)):
 			ids.append(k)
 	ids.shuffle()
 	_points = ids.slice(0, total)

@@ -329,7 +329,9 @@ func _dogs_start() -> void:
 	var b: Vector2i = v.block
 	var c := CityPlan.center(b)
 	r._points = []
-	for i in r.total - 1:                       # vuelta a la manzana, por la vereda
+	if ShibuyaPlan.here(p):
+		r._points = r._doors(r.total - 1, 35.0, 90.0, p)
+	for i in (r.total - 1 if not ShibuyaPlan.here(p) else 0):                       # vuelta a la manzana, por la vereda
 		var o := CityPlan.side_dir((int(v.side) + i + 1) % 4) * 37.7
 		r._points.append(c + o + Vector3(0, 0.15, 0))
 	r._points.append(v.out)

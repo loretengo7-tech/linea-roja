@@ -414,6 +414,8 @@ func _process(dt: float) -> void:
 	ready_t += dt
 	safe_t = maxf(0.0, safe_t - dt)
 	var p := focus()
+	if ShibuyaPlan.here(p) != in_shibuya():      # llego de acompañante en el auto de la pareja
+		_load_around(p)
 	sectors.update(p)
 	if in_shibuya():
 		var car := fleet.driving

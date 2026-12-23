@@ -131,7 +131,11 @@ func _start(o: Dictionary) -> void:
 		return
 	_curb = world.fleet.street_spot(_at, 2.4)
 	var kinds := ["restaurant", "supermarket", "fastfood", "cafe"]
-	var from: Vector3 = CityPlan.nearest_venue(_at + Vector3(_rng.randf_range(-250, 250), 0, _rng.randf_range(-250, 250)), kinds.pick_random()).out
+	var near_ := _at + Vector3(_rng.randf_range(-250, 250), 0, _rng.randf_range(-250, 250))
+	var shop := CityPlan.venue_here(near_, [kinds.pick_random()])
+	if shop.is_empty():
+		shop = CityPlan.venue_here(near_, kinds + ["ramen", "sushi", "convenience"])
+	var from: Vector3 = shop.out
 	_path = lane(world.streets.route(from, _curb.origin), _curb.origin)
 	var l := StreetGraph.length(_path)
 	while l > 210.0 and _path.size() > 3:           # arranca fuera de la vista, no en la otra punta de la ciudad

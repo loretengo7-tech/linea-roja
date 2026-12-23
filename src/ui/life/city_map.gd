@@ -5,7 +5,7 @@ extends Control
 signal picked(name: String, pos: Vector3)
 
 ## Celdas de assets/ui/map_icons.png, en el orden de tools/ui/map_icons.py.
-const ICONS := ["garage", "home", "forsale", "car", "luxcar", "tag", "moto", "truck", "bank", "cart", "bag", "fork", "burger", "cup", "cross", "pill", "fuel", "wrench", "case", "paw", "vet", "shirt", "sofa", "gym", "plane", "anchor", "bed", "note", "glass", "box", "bus", "scissors", "joystick", "bolt", "hammer", "hall", "office", "flag", "heart", "person", "pin", "cap", "heli", "drop", "star", "taxi", "boat", "baby", "tree", "key"]
+const ICONS := ["garage", "home", "forsale", "car", "luxcar", "tag", "moto", "truck", "bank", "cart", "bag", "fork", "burger", "cup", "cross", "pill", "fuel", "wrench", "case", "paw", "vet", "shirt", "sofa", "gym", "plane", "anchor", "bed", "note", "glass", "box", "bus", "scissors", "joystick", "bolt", "hammer", "hall", "office", "flag", "heart", "person", "pin", "cap", "heli", "drop", "star", "taxi", "boat", "baby", "tree", "key", "bowl", "sushi", "lantern", "sweet", "robot", "mic", "film", "book", "onsen", "disc", "gift", "flower", "badge", "train"]
 const SHEET := preload("res://assets/ui/map_icons.png")
 ## tipo de lugar -> [icono, color, nombre en las referencias]. El orden es la prioridad cuando no entran todos.
 const POI := {
@@ -15,10 +15,16 @@ const POI := {
 	"clothes": ["shirt", "ff9ad5", "Ropa"], "furniture": ["sofa", "ffb98a", "Muebles"], "petshop": ["paw", "8ff0d8", "Mascotas"], "vet": ["vet", "8ff0d8", "Veterinaria"], "restaurant": ["fork", "ffb05c", "Restaurante"], "fastfood": ["burger", "ffb05c", "Comida rápida"],
 	"cafe": ["cup", "e8c8a0", "Café"], "convenience": ["bag", "8fd8ff", "Kiosco"], "pharmacy": ["pill", "ff8a8a", "Farmacia"], "clinic": ["cross", "ff8a8a", "Clínica"], "gym": ["gym", "8ff0d8", "Gimnasio"], "club": ["note", "d77bff", "Club"], "bar": ["glass", "d77bff", "Bar"],
 	"arcade": ["joystick", "d77bff", "Arcade"], "electronics": ["bolt", "ffe27a", "Electrónica"], "hardware": ["hammer", "d0c0a0", "Ferretería"], "barber": ["scissors", "ff9ad5", "Peluquería"], "hotel": ["bed", "ffb05c", "Hotel"], "school": ["cap", "ffffff", "Escuela"],
-	"restoration": ["star", "c9b6ff", "Restauración"], "depot": ["truck", "ffffff", "Depósito"], "busdepot": ["bus", "ffffff", "Terminal"], "business": ["office", "c0ccd8", "Negocios"], "office": ["office", "c0ccd8", "Oficinas"]}
+	"restoration": ["star", "c9b6ff", "Restauración"], "depot": ["truck", "ffffff", "Depósito"], "busdepot": ["bus", "ffffff", "Terminal"], "ramen": ["bowl", "ff8a4a", "Ramen"], "sushi": ["sushi", "ff9a8a", "Sushi"], "izakaya": ["lantern", "ff5a4a", "Izakaya"], "anime": ["robot", "7ad8ff", "Animé y figuras"], "karaoke": ["mic", "ff6fc8", "Karaoke"], "sento": ["onsen", "ff8a8a", "Baño público"],
+	"cine": ["film", "ffe27a", "Cine"], "mangacafe": ["book", "c9b6ff", "Café manga"], "dulces": ["sweet", "ff9ad5", "Dulces"], "zakka": ["gift", "ffd98a", "Variedades"], "discos": ["disc", "d77bff", "Discos e instrumentos"], "libros": ["book", "8fd8ff", "Librería"],
+	"flores": ["flower", "8ff0a8", "Florería"], "koban": ["badge", "6fb8ff", "Comisaría de barrio"], "juku": ["cap", "ffe27a", "Academia"],
+	"business": ["office", "c0ccd8", "Negocios"], "office": ["office", "c0ccd8", "Oficinas"]}
 ## Lo que no es un local: [icono, color, nombre].
-const OWN := {"home": ["home", "6fe08a", "Tu casa"], "forsale": ["forsale", "ffffff", "En venta o alquiler"], "car": ["car", "ffffff", "Tu vehículo"], "race": ["flag", "ff7a45", "Carrera"], "stop": ["bus", "3ac0d8", "Parada"], "courier": ["box", "ffd23a", "Tu pedido"],
+const OWN := {"yatai": ["bowl", "ffb05c", "Puesto de comida"], "train": ["train", "8ff0a8", "Tren entre ciudades"], "home": ["home", "6fe08a", "Tu casa"], "forsale": ["forsale", "ffffff", "En venta o alquiler"], "car": ["car", "ffffff", "Tu vehículo"], "race": ["flag", "ff7a45", "Carrera"], "stop": ["bus", "3ac0d8", "Parada"], "courier": ["box", "ffd23a", "Tu pedido"],
 	"love": ["heart", "ff6fa8", "Tu pareja"], "friend": ["person", "3aff9a", "Otro jugador"], "pet": ["paw", "ffd98a", "Tu mascota"], "kid": ["baby", "ffd98a", "Tu familia"], "heli": ["heli", "ffffff", "Helicóptero"], "boat": ["boat", "6fb8ff", "Barco"], "target": ["pin", "ff4a1c", "Destino"]}
+
+const CITY := [["Núcleo", 50, 0], ["Distrito Neón", 300, 60], ["Barrio Residencial", -200, -350], ["Altos del Lago", -550, -100], ["Zona Industrial", -500, 250], ["Distrito Automotor", -280, -440], ["Costanera", -100, 430], ["Aeropuerto", 500, -300], ["Sierras", 0, -1150], ["Lago Espejo", -420, -900]]
+const SHIBUYA := [["Cruce de Shibuya", 6000, -8], ["Center-gai", 5930, -72], ["Dogenzaka", 5820, 60], ["Maruyamacho", 5650, 20], ["Udagawa-cho", 5800, -230], ["Shoto", 5560, -160], ["Miyamasuzaka", 6250, -60], ["Sakuragaoka", 6060, 330], ["Hikarie", 6250, 40], ["Cat Street", 6330, -300], ["Miyashita Park", 6110, -300], ["Ruta 246", 6180, 165]]
 
 var world: OpenWorld
 var mini := true
@@ -39,7 +45,11 @@ static var _list: Array = []
 ## Node2D y no Control: un Control se descarta por su rectangulo propio y al girar el mapa mas de 90 grados desaparecia.
 class Base extends Node2D:
 	func _draw() -> void:
-		draw_rect(Rect2(-3000, 412, 6000, 3000), Color("0d2836"))
+		var a := ShibuyaPlan.MAP_RECT      # el barrio, visto de arriba (tools/shibuya/mapa.py)
+		var o := ShibuyaPlan.ORIGIN
+		draw_rect(Rect2(o.x - 3000, -3000, 6000, 6000), Color("20242b"))
+		draw_texture_rect(preload("res://assets/shibuya/mapa.png"), Rect2(o.x + a.position.x, a.position.y, a.size.x, a.size.y), false)
+		draw_rect(Rect2(-3000, 412, 5900, 3000), Color("0d2836"))
 		draw_rect(Rect2(-CityPlan.NX * 50.0, CityPlan.Z0 - 0.0, CityPlan.NX * 100.0, CityPlan.COAST_Z - CityPlan.Z0 + 14), Color("20242b"))
 		for b: Vector2i in CityPlan.blocks:
 			var c := CityPlan.center(b)
@@ -66,12 +76,22 @@ func _ready() -> void:
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE if mini else Control.MOUSE_FILTER_STOP
 	_base = Base.new()
+	_base.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(_base)
 	_over = Over.new()
 	_over.m = self
 	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_over.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_over)
+
+
+## El mapa esta mostrando el barrio de Shibuya (y no la ciudad principal).
+func shibuya() -> bool: return center.x > ShibuyaPlan.ORIGIN.x * 0.5
+
+
+## Pasa a mirar la otra ciudad.
+func other() -> void:
+	center = Vector2(CityPlan.X0 + 700.0, 0) if shibuya() else Vector2(ShibuyaPlan.ORIGIN.x, 0)
 
 
 func to_px(p: Vector3) -> Vector2:
@@ -168,6 +188,12 @@ func _draw_over(o: Control) -> void:
 	for v: Dictionary in _places():
 		if _shown(v.type) and (scale_px > 0.3 or filter != ""):
 			_mark(o, v.out, POI[v.type], r, mini and v.type == "garaje")
+	var there := shibuya()
+	if there and (filter == "" or filter == "ramen"):
+		for e: Array in ShibuyaPlan.data.yatai:
+			_mark(o, ShibuyaPlan.at(e[0], e[1]), OWN.yatai, r * 0.72)
+	if filter in ["", "bus"]:
+		_mark(o, ShibuyaPlan.arrival() if there else Transit.TRAIN, OWN.train, r, false, not mini)
 	if not mini:
 		if filter in ["", "race"]:
 			for id: String in LifeEvents.RACE_AT:
@@ -193,7 +219,7 @@ func _draw_over(o: Control) -> void:
 	o.draw_colored_polygon(t, Color.WHITE)
 	if not mini:
 		var f := UITheme.font("num")
-		for lb: Array in [["Núcleo", 50, 0], ["Distrito Neón", 300, 60], ["Barrio Residencial", -200, -350], ["Altos del Lago", -550, -100], ["Zona Industrial", -500, 250], ["Distrito Automotor", -280, -440], ["Costanera", -100, 430], ["Aeropuerto", 500, -300], ["Sierras", 0, -1150], ["Lago Espejo", -420, -900]]:
+		for lb: Array in SHIBUYA if there else CITY:
 			var q := to_px(Vector3(lb[1], 0, lb[2]))
 			o.draw_string_outline(f, q, lb[0], HORIZONTAL_ALIGNMENT_CENTER, -1, 20, 6, Color(0, 0, 0, 0.7))
 			o.draw_string(f, q, lb[0], HORIZONTAL_ALIGNMENT_CENTER, -1, 20, Color(1, 1, 1, 0.75))
@@ -203,15 +229,16 @@ static func _vehicle_icon(model: String) -> String:
 	return "moto" if "moto" in model else "truck" if model in ["titan_truck", "cargo_van"] else "bus" if "bus" in model else "taxi" if "taxi" in model else "car"
 
 
-## Locales con icono, en orden de prioridad. Se arma una sola vez.
-static func _places() -> Array:
+## Locales con icono de la ciudad que se esta mirando, en orden de prioridad. Se arma una sola vez.
+func _places() -> Array:
 	if _list.is_empty():
 		CityPlan.ensure()
+		_list = [[], []]
 		for t: String in POI:
 			for v: Dictionary in CityPlan.venues.values():
 				if v.type == t:
-					_list.append(v)
-	return _list
+					_list[int(v.get("zone", "") == "shibuya")].append(v)
+	return _list[int(shibuya())]
 
 
 func zoom(k: float) -> void:
@@ -242,7 +269,10 @@ func _gui_input(e: InputEvent) -> void:
 			_touch[e.index] = e.position
 			zoom(clampf(_touch[k[0]].distance_to(_touch[k[1]]) / maxf(d0, 20.0), 0.8, 1.25))
 		_touch[e.index] = e.position
-		center = center.clamp(Vector2(-1500, -1750), Vector2(1500, 1100))
+		if shibuya():
+			center = center.clamp(Vector2(ShibuyaPlan.ORIGIN.x - 560, -520), Vector2(ShibuyaPlan.ORIGIN.x + 520, 520))
+		else:
+			center = center.clamp(Vector2(-1500, -1750), Vector2(1500, 1100))
 		accept_event()
 
 
@@ -254,6 +284,10 @@ func _pick(q: Vector2) -> void:
 	if filter in ["", "race"]:
 		for id: String in LifeEvents.RACE_AT:
 			o.append([Life.data.races[id].name, LifeEvents.RACE_AT[id]])
+	if shibuya():
+		for e: Array in ShibuyaPlan.data.yatai:
+			o.append([["Puesto de ramen", "Puesto de takoyaki", "Puesto de oden y sake"][int(e[3])], ShibuyaPlan.at(e[0], e[1])])
+	o.append(["Tren a " + ("Ciudad Neón" if shibuya() else "Shibuya"), ShibuyaPlan.arrival() if shibuya() else Transit.TRAIN])
 	if filter == "bus":
 		for s: Dictionary in Transit.STOPS:
 			o.append(["Parada " + s.name, s.pos])
@@ -277,5 +311,9 @@ func _pick(q: Vector2) -> void:
 			at = e[1]
 	if nm == "":
 		at = to_world(q)
-		nm = CityPlan.address(CityPlan.block_at(at), at) if CityPlan.in_city(at) else "Punto marcado"
+		if shibuya():
+			at.y = ShibuyaPlan.height(at.x, at.z)
+			nm = ShibuyaPlan.address(at)
+		else:
+			nm = CityPlan.address(CityPlan.block_at(at), at) if CityPlan.in_city(at) else "Punto marcado"
 	picked.emit(nm, at)

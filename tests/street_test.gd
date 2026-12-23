@@ -1169,7 +1169,7 @@ func _mapa() -> void:
 	for v: Dictionary in CityPlan.venues.values(): types[v.type] = true
 	var none := types.keys().filter(func(k: String) -> bool: return not CityMap.POI.has(k) and not k in ["lobby", "security"])
 	t("no queda ningún local sin icono %s" % [none], none.is_empty())
-	t("el minimapa y el mapa usan la misma lista", CityMap._places().size() > 55)
+	t("el minimapa y el mapa usan la misma lista", (w.ui.hud.map as CityMap)._places().size() > 55)
 	w.ui.open("map", {"zoom": 1.3, "center": Vector2(0, -100)})
 	await wait(0.3)
 	var m: CityMap = w.ui._screen.find_children("*", "CityMap", true, false)[0] if not w.ui._screen.find_children("*", "CityMap", true, false).is_empty() else w.ui._screen.get_children().filter(func(n: Node) -> bool: return n is CityMap)[0]

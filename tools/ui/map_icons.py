@@ -3,6 +3,7 @@ Uso: python3 tools/ui/map_icons.py   -> assets/ui/map_icons.png  (el orden de NA
 import math, os
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 C, S = 64, 8
+TAU = math.tau
 N = C * S                       # se dibuja a 512 y se reduce
 W, K = 255, 0
 NAMES = ["garage", "home", "forsale", "car", "luxcar", "tag", "moto", "truck",
@@ -11,7 +12,8 @@ NAMES = ["garage", "home", "forsale", "car", "luxcar", "tag", "moto", "truck",
          "plane", "anchor", "bed", "note", "glass", "box", "bus", "scissors",
          "joystick", "bolt", "hammer", "hall", "office", "flag", "heart", "person",
          "pin", "cap", "heli", "drop", "star", "taxi", "boat", "baby",
-         "tree", "key"]
+         "tree", "key", "bowl", "sushi", "lantern", "sweet", "robot", "mic",
+         "film", "book", "onsen", "disc", "gift", "flower", "badge", "train"]
 
 
 class P:
@@ -131,6 +133,38 @@ def draw(n, p):
     elif n == "baby": p.circ(50, 44, 30); p.circ(39, 42, 4, K); p.circ(61, 42, 4, K); p.arc(50, 48, 11, 20, 160, 4, K); p.d.pieslice([.18 * N, .68 * N, .82 * N, 1.2 * N], 180, 360, fill=W); p.arc(50, 14, 7, 90, 330, 5)
     elif n == "tree": p.circ(50, 32, 24); p.circ(32, 48, 19); p.circ(68, 48, 19); p.rect(44, 56, 12, 36)
     elif n == "key": p.circ(30, 34, 22); p.circ(30, 34, 9, K); p.line([(45, 49), (84, 88)], 10); p.line([(70, 74), (80, 64)], 9); p.line([(58, 62), (67, 53)], 9)
+    elif n == "bowl":
+        p.d.pieslice([.08 * N, .10 * N, .92 * N, .94 * N], 0, 180, fill=W); p.rect(34, 86, 32, 8, r=2); p.rect(6, 47, 88, 8, r=3); p.rect(8, 57, 84, 4, K)
+        p.line([(56, 46), (88, 8)], 5); p.line([(68, 46), (96, 14)], 5)
+        for x in (24, 36, 48): p.arc(x, 40, 6, 180, 360, 5)
+    elif n == "sushi":
+        p.rect(10, 52, 80, 32, r=15); p.poly([(8, 50), (24, 26), (78, 22), (94, 46), (84, 56), (14, 58)]); p.line([(12, 57), (88, 55)], 4, K)
+        for x in (34, 50, 66): p.line([(x - 5, 48), (x + 5, 30)], 4.5, K)
+    elif n == "lantern":
+        p.rect(34, 8, 32, 9, r=2); p.ell(50, 48, 31, 33); p.rect(34, 79, 32, 9, r=2); p.line([(50, 86), (50, 97)], 4)
+        for y in (32, 48, 64): p.line([(18, y), (82, y)], 3.5, K)
+    elif n == "sweet":
+        p.line([(50, 8), (50, 96)], 5)
+        for y in (24, 47, 70): p.circ(50, y, 15); p.arc(50, y, 15.5, 0, 360, 2.5, K)
+    elif n == "robot":
+        p.rect(20, 30, 60, 48, r=9); p.poly([(50, 32), (14, 8), (22, 22)]); p.poly([(50, 32), (86, 8), (78, 22)]); p.poly([(28, 46), (46, 52), (44, 60), (28, 56)], K); p.poly([(72, 46), (54, 52), (56, 60), (72, 56)], K); p.rect(38, 68, 24, 5, K); p.rect(8, 46, 9, 20, r=3); p.rect(83, 46, 9, 20, r=3); p.poly([(34, 80), (66, 80), (58, 92), (42, 92)])
+    elif n == "mic": p.circ(66, 30, 22); p.poly([(48, 40), (58, 52), (22, 90), (10, 78)]); p.line([(50, 30), (68, 50)], 4, K); p.line([(58, 18), (82, 42)], 3, K)
+    elif n == "film":
+        p.rect(8, 34, 84, 52, r=5); p.poly([(8, 30), (88, 10), (91, 24), (11, 44)])
+        for x in (22, 44, 66): p.poly([(x, 28 - x * .25), (x + 10, 25.5 - x * .25), (x + 14, 38 - x * .25), (x + 4, 40.5 - x * .25)], K)
+        p.poly([(42, 50), (42, 76), (64, 63)], K)
+    elif n == "book": p.poly([(6, 20), (30, 16), (50, 26), (70, 16), (94, 20), (94, 82), (70, 78), (50, 88), (30, 78), (6, 82)]); p.line([(50, 28), (50, 84)], 4, K); [p.line([(a, y), (a + 22, y + b)], 3.5, K) for y in (36, 48, 60) for a, b in ((16, 2), (62, -2))]
+    elif n == "onsen":
+        p.arc(50, 58, 36, -20, 200, 10)
+        for x in (30, 50, 70): p.line([(x, 62), (x - 6, 50), (x + 5, 36), (x - 4, 22), (x + 2, 12)], 7.5)
+    elif n == "disc": p.circ(50, 50, 42); p.arc(50, 50, 32, -70, -20, 3, K); p.arc(50, 50, 32, 110, 160, 3, K); p.arc(50, 50, 24, -70, -20, 3, K); p.arc(50, 50, 24, 110, 160, 3, K); p.circ(50, 50, 13, K); p.circ(50, 50, 9); p.circ(50, 50, 3, K)
+    elif n == "gift": p.rect(14, 46, 72, 44, r=3); p.rect(8, 30, 84, 18, r=3); p.rect(45, 30, 10, 60, K); p.rect(8, 47, 84, 4, K); p.arc(36, 20, 11, 0, 360, 6); p.arc(64, 20, 11, 0, 360, 6)
+    elif n == "flower":
+        p.line([(50, 50), (50, 94)], 6); p.poly([(50, 86), (72, 66), (78, 78)])
+        for i in range(5): p.circ(50 + 19 * math.sin(i * TAU / 5), 34 - 19 * math.cos(i * TAU / 5), 13.5)
+        p.circ(50, 34, 8, K)
+    elif n == "badge": p.poly([(50, 6), (88, 18), (86, 56), (50, 94), (14, 56), (12, 18)]); p.poly([(50 + (20 if i % 2 == 0 else 8.5) * math.sin(i * math.pi / 5), 44 - (20 if i % 2 == 0 else 8.5) * math.cos(i * math.pi / 5)) for i in range(10)], K)
+    elif n == "train": p.rect(20, 8, 60, 66, r=14); p.rect(27, 24, 46, 24, K, r=3); p.rect(38, 13, 24, 6, K, r=2); p.circ(33, 60, 5, K); p.circ(67, 60, 5, K); p.line([(30, 76), (16, 94)], 6); p.line([(70, 76), (84, 94)], 6); p.line([(24, 86), (76, 86)], 5)
 
 
 def star(p, x, y, r): p.poly([(x + (r if i % 2 == 0 else r * .42) * math.sin(i * math.pi / 5), y - (r if i % 2 == 0 else r * .42) * math.cos(i * math.pi / 5)) for i in range(10)])

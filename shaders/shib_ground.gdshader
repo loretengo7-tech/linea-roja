@@ -18,11 +18,11 @@ void fragment() {
 		float fr = 0.035 + 0.965 * pow(1.0 - clamp(dot(VIEW, NORMAL), 0.0, 1.0), 5.0);
 		vec3 wv = (INV_VIEW_MATRIX * vec4(-VIEW, 0.0)).xyz;
 		vec3 rr = reflect(wv, normalize(mix(wn, n, 0.18 * (1.0 - pd))));
-		mir = min(city_reflect(wpos, rr), vec3(1.6)) * min(fr * mix(0.55, 1.5, max(pd, wetness * 0.6)) * 1.5, 0.9) * damp;
+		mir = min(city_reflect(wpos, rr), vec3(0.9)) * min(fr * mix(0.55, 1.5, max(pd, wetness * 0.6)) * 1.5, 0.9) * damp;
 	}
 	// Reflejo aproximado de neones sobre piso humedo (aun sin trazado)
 	float fres = 0.03 + 0.97 * pow(1.0 - clamp(dot(VIEW, NORMAL), 0.0, 1.0), 5.0);
 	float gloss = mix(0.12, 1.0, pd) * wetness;
-	EMISSION += li * fres * gloss * 0.25 + mir;
+	EMISSION += li * fres * gloss * 0.12 + mir;
 
 }

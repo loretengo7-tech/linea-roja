@@ -441,6 +441,19 @@ static func venue(id: String) -> Dictionary:
 
 
 ## El mas cercano de un tipo. Se prefiere el de la ciudad donde se esta; si ahi no hay, el de la otra.
+## Local mas cercano de alguno de esos tipos en la misma ciudad que `p` (vacio si no hay).
+static func venue_here(p: Vector3, types: Array) -> Dictionary:
+	ensure()
+	var best := {}
+	var bd := INF
+	var jp := ShibuyaPlan.here(p)
+	for v: Dictionary in venues.values():
+		if v.type in types and (v.get("zone", "") == "shibuya") == jp and p.distance_squared_to(v.out) < bd:
+			bd = p.distance_squared_to(v.out)
+			best = v
+	return best
+
+
 static func nearest_venue(p: Vector3, type: String) -> Dictionary:
 	ensure()
 	var best := {}

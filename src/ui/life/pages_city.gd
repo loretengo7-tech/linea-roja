@@ -471,7 +471,10 @@ func map(a: Dictionary) -> void:
 	top.add_child(s)
 	var h := HBoxContainer.new()
 	s.add_child(h)
-	for e: Array in [["", "Todo"], ["supermarket", "Súper"], ["restaurant", "Restaurantes"], ["gas", "Nafta"], ["bank", "Bancos"], ["workshop", "Talleres"], ["used_cars", "Usados"], ["dealer_new", "Autos 0 km"], ["clothes", "Ropa"], ["furniture", "Muebles"], ["petshop", "Mascotas"], ["hospital", "Hospital"], ["jobcenter", "Empleo"], ["realty", "Inmobiliaria"], ["forsale", "Casas"], ["race", "Carreras"], ["bus", "Colectivos"]]:
+	var filters := [["", "Todo"], ["supermarket", "Súper"], ["restaurant", "Restaurantes"], ["gas", "Nafta"], ["bank", "Bancos"], ["workshop", "Talleres"], ["used_cars", "Usados"], ["dealer_new", "Autos 0 km"], ["clothes", "Ropa"], ["furniture", "Muebles"], ["petshop", "Mascotas"], ["hospital", "Hospital"], ["jobcenter", "Empleo"], ["realty", "Inmobiliaria"], ["forsale", "Casas"], ["race", "Carreras"], ["bus", "Colectivos"]]
+	if c.shibuya():
+		filters = [["", "Todo"], ["ramen", "Ramen"], ["sushi", "Sushi"], ["izakaya", "Izakayas"], ["restaurant", "Restaurantes"], ["dulces", "Dulces"], ["cafe", "Cafés"], ["anime", "Animé"], ["arcade", "Arcades"], ["karaoke", "Karaoke"], ["cine", "Cines"], ["clothes", "Ropa"], ["zakka", "Variedades"], ["discos", "Discos"], ["libros", "Libros"], ["mangacafe", "Café manga"], ["sento", "Baños"], ["hotel", "Hoteles"], ["convenience", "Konbini"], ["bank", "Bancos"], ["realty", "Inmobiliaria"], ["forsale", "Casas"]]
+	for e: Array in filters:
 		var q := Chip.make(e[1], c.filter == e[0], func() -> void:
 			ui.args["zoom"] = c.scale_px
 			ui.args["center"] = c.center
@@ -481,7 +484,16 @@ func map(a: Dictionary) -> void:
 			q.icon = CityMap.icon(CityMap.POI[e[0]][0] if CityMap.POI.has(e[0]) else CityMap.OWN["stop" if e[0] == "bus" else e[0]][0])
 			q.add_theme_constant_override("icon_max_width", 28)
 		h.add_child(q)
-	for e: Array in [["−", func() -> void: c.zoom(0.75)], ["+", func() -> void: c.zoom(1.33)], ["Yo", func() -> void: c.center = Vector2(world.focus().x, world.focus().z)], ["Referencias", Callable()], ["Cerrar", ui.close]]:
+	for e: Array in [["−", func() -> void: c.zoom(0.75)], ["+", func() -> void: c.zoom(1.33)], ["Ver Ciudad Neón" if c.shibuya() else "Ver Shibuya", func() -> void:
+		c.other()
+		ui.args["zoom"] = c.scale_px
+		ui.args["center"] = c.center
+		set_arg("filter", "")], ["Yo", func() -> void:
+		var was := c.shibuya()
+		c.center = Vector2(world.focus().x, world.focus().z)
+		if was != c.shibuya():
+			ui.args["center"] = c.center
+			set_arg("filter", "")], ["Referencias", Callable()], ["Cerrar", ui.close]]:
 		if e[0] == "Referencias":
 			top.add_child(Chip.make(e[0], a.get("legend", false), func() -> void:
 				ui.args["zoom"] = c.scale_px
