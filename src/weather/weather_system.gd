@@ -33,6 +33,7 @@ var _splash: GPUParticles3D
 var _theme := ""
 var _sheltered := 0.0
 var _ambient := 1.0
+var sky_light := Color.BLACK      ## lo que da el cielo a una superficie que mira hacia arriba
 
 
 func setup(time: String, weather: String, theme: String) -> void:
@@ -90,6 +91,7 @@ func setup(time: String, weather: String, theme: String) -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = t.ambient
 	_ambient = t.ambient
+	sky_light = (t.zenith as Color).lerp(overcast * 0.75, grey).lerp((t.horizon as Color).lerp(overcast, grey), 0.45)
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = t.exposure

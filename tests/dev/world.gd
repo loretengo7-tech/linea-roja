@@ -126,6 +126,7 @@ func step(s: String) -> void:
 				var g: Vector3 = w.jobs.goal.pos
 				w.teleport(g + Vector3(float(p[2]), 0.2, float(p[3])), atan2(float(p[2]), float(p[3])))
 				await get_tree().create_timer(1.0).timeout
+		"fps": SaveSystem.set_setting("show_fps", true)
 		"quality":
 			SaveSystem.set_setting("quality", int(p[1]))
 			await get_tree().create_timer(0.2).timeout

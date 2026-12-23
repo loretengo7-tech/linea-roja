@@ -46,6 +46,8 @@ func _ready() -> void:
 	add_child(track)
 	var theme: String = JSON.parse_string(FileAccess.get_file_as_string("res://tracks/%s/layout.json" % cfg.track)).theme if FileAccess.file_exists("res://tracks/%s/layout.json" % cfg.track) else info.get("theme", "")
 	weather.setup(cfg.time, cfg.weather, theme)
+	track.sky_light = weather.sky_light
+	track.sky_energy = weather.env.ambient_light_energy
 	track.setup(cfg.track, weather.is_night)
 	manager = RaceManager.new()
 	add_child(manager)

@@ -10,6 +10,8 @@ var _lamp_pos := PackedVector3Array()
 var _lights: Array[OmniLight3D] = []
 var _probes: Array[ReflectionProbe] = []
 var _live: ReflectionProbe
+var sky_light := Color.BLACK
+var sky_energy := 0.0
 var _road_base: Shader = preload("res://shaders/road.gdshader")
 var _road_ssr: Shader = preload("res://shaders/road_ssr.gdshader")
 var _road_mat: ShaderMaterial
@@ -114,6 +116,7 @@ func apply_quality() -> void:
 		_live.enable_shadows = false
 		_live.mesh_lod_threshold = 6.0
 		_live.blend_distance = 3.0
+		_sky_on(_live)
 		add_child(_live)
 	if _live:
 		_live.visible = p.live_probe
@@ -149,12 +152,23 @@ func _make_probes() -> void:
 			pr.ambient_mode = ReflectionProbe.AMBIENT_COLOR
 			pr.ambient_color = Color(1.0, 0.78, 0.55)
 			pr.ambient_color_energy = 0.35
+		else:
+			_sky_on(pr)
 		add_child(pr)
 		var xf := data.transform_at(k * TrackData.STEP, 0.0, 2.2)
 		var f := data.forward(k)
 		f.y = 0
 		pr.global_transform = Transform3D(Basis.looking_at(f.normalized()), xf.origin)
 		_probes.append(pr)
+
+
+## Al aire libre la sonda da reflejos y la luz ambiente es la del cielo: con la que captura sola, la sombra quedaba negra.
+func _sky_on(pr: ReflectionProbe) -> void:
+	if _city or sky_energy <= 0.0:
+		return
+	pr.ambient_mode = ReflectionProbe.AMBIENT_COLOR
+	pr.ambient_color = sky_light
+	pr.ambient_color_energy = sky_energy
 
 
 ## Lleva las pocas luces reales a las luminarias mas cercanas al auto seguido.
