@@ -244,16 +244,25 @@ func _collect() -> void:
 
 func _water() -> void:
 	var b := MeshBuffer.new()
-	var xs := [-3000.0, -1000.0, 1000.0, 3000.0]
-	var zs := [408.0, 440.0, 520.0, 3200.0]
-	var shore := [1.0, 0.75, 0.15, 0.0]
-	for j in 4:
-		for i in 4:
-			b.vert(Vector3(xs[i], CityPlan.WATER_Y, zs[j]), Vector3.UP, Vector2.ZERO, Color(shore[j], 0, 0))
-	for j in 3:
-		for i in 3:
-			var a := j * 4 + i
-			b.idx.append_array([a, a + 1, a + 4, a + 1, a + 5, a + 4])
+	# Fina junto a la playa, para que las olas levanten; gruesa hasta el horizonte
+	var xs: Array = [-3000.0, -1400.0]
+	for k in 81:
+		xs.append(-800.0 + k * 20.0)
+	xs.append_array([1400.0, 3000.0])
+	var zs: Array = []
+	for k in 32:
+		zs.append(436.0 + k * 2.75)
+	zs.append_array([ 534.0, 548.0, 566.0, 590.0, 630.0, 720.0, 1000.0, 3200.0])
+	for z: float in zs:
+		for x: float in xs:
+			var depth := CityPlan.WATER_Y - Terrain.height(x, z)
+			var near := smoothstep(1000.0, 780.0, absf(x)) * smoothstep(610.0, 540.0, z)
+			b.vert(Vector3(x, CityPlan.WATER_Y, z), Vector3.UP, Vector2.ZERO, Color(clampf(1.0 - depth / 4.0, 0.0, 1.0), clampf(0.3 + depth * 0.5, 0.0, 1.0) * near, 0))
+	var nx := xs.size()
+	for j in zs.size() - 1:
+		for i in nx - 1:
+			var a := j * nx + i
+			b.idx.append_array([a, a + 1, a + nx, a + 1, a + nx + 1, a + nx])
 	var l := b.v.size()      # Lago
 	b.vert(Vector3(-420, 25.4, -900), Vector3.UP, Vector2.ZERO, Color(0.1, 0, 0))
 	for k in 33:

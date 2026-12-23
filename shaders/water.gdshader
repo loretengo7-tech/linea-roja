@@ -1,28 +1,73 @@
 shader_type spatial;
+// Mar, lago y costa de las carreras.
 render_mode specular_schlick_ggx, cull_disabled;
 #include "res://shaders/city.gdshaderinc"
 uniform sampler2D n_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform vec3 deep : source_color = vec3(0.01, 0.055, 0.085);
 uniform vec3 shallow : source_color = vec3(0.04, 0.22, 0.22);
-varying vec3 wp;
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+uniform vec3 sand : source_color = vec3(0.62, 0.52, 0.38);
+varying vec3 wp; varying float crest;
+// COLOR.r = cercania de la orilla (1 = borde), COLOR.g = cuanto se levanta la malla (0 en las mallas gruesas)
+// Oleaje: cuatro trenes de olas. Devuelve la pendiente (xy) y la altura (z), en metros.
+vec3 swell(vec2 p, float near) {
+	vec3 o = vec3(0.0);
+	const vec2 D[4] = { vec2(0.10, -0.995), vec2(-0.42, -0.907), vec2(0.62, -0.785), vec2(0.93, -0.36) };
+	const float L[4] = { 19.0, 11.3, 6.7, 3.9 }; const float A[4] = { 0.17, 0.10, 0.052, 0.028 };
+	for (int i = 0; i < 4; i++) {
+		float k = TAU / L[i]; float f = dot(D[i], p) * k - sqrt(9.8 * k) * TIME * 0.8 + float(i) * 1.7; float a = A[i] * (i < 2 ? near : 1.0);
+		float s = sin(f); o.z += a * s; o.xy += D[i] * (a * k * cos(f) * (1.0 + 0.5 * s));      // cresta mas filosa que el valle
+	}
+	return o;
+}
+float cell(vec2 p) {      // distancia al borde entre celdas que se mueven: la red de luz del fondo
+	vec2 g = floor(p); vec2 f = p - g; float a = 9.0; float b = 9.0;
+	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+		vec2 o = vec2(float(x), float(y)); vec2 h = fract(sin(vec2(dot(g + o, vec2(127.1, 311.7)), dot(g + o, vec2(269.5, 183.3)))) * 43758.5453);
+		vec2 d = o + 0.5 + 0.42 * sin(TIME * 0.9 + TAU * h) - f; float l = dot(d, d); if (l < a) { b = a; a = l; } else if (l < b) { b = l; }
+	}
+	return sqrt(b) - sqrt(a);
+}
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; crest = 0.0;
+	if (COLOR.g > 0.01) { crest = swell(wp.xz, 1.0).z * COLOR.g; VERTEX.y += crest; wp.y += crest; }
+}
 void fragment() {
-	vec2 p = wp.xz;
+	vec2 p = wp.xz; float shore = COLOR.r;
+	float far = -VERTEX.z; float dist = clamp(far / 900.0, 0.0, 1.0);
+	float edge = smoothstep(0.62, 0.98, shore);                       // donde el agua es una lamina sobre la arena
+	vec3 sw = swell(p, 1.0 - 0.7 * edge) * (1.0 - smoothstep(120.0, 620.0, far));
 	vec3 a = texture(n_tex, p * 0.021 + TIME * vec2(0.010, 0.006)).rgb;
 	vec3 b = texture(n_tex, p.yx * 0.0067 - TIME * vec2(0.004, 0.0055)).rgb;
 	vec3 c = texture(n_tex, p * 0.093 + TIME * vec2(-0.02, 0.013)).rgb;
-	float dist = clamp(-VERTEX.z / 900.0, 0.0, 1.0);
-	vec2 n = (a.rg + b.rg * 1.4 + c.rg * 0.6 - 1.5) * mix(0.55, 0.16, dist);
-	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(n.x, 0.0, n.y, 0.0)).xyz);
-	float shore = COLOR.r;
-	float wave = sin(shore * 26.0 - TIME * 0.9 + texture(noise_tex, p * 0.008).r * 9.0);
-	float foam = smoothstep(0.55, 1.0, shore) * smoothstep(0.35, 0.95, wave) * smoothstep(0.42, 0.62, texture(noise_tex, p * 0.06 + TIME * 0.01).b);
-	foam += smoothstep(0.80, 0.9, a.b * 0.5 + b.b * 0.5) * 0.0;
-	ALBEDO = mix(mix(deep, shallow, shore * 0.8), vec3(0.85), foam);
-	ROUGHNESS = mix(0.09 + dist * 0.16, 0.8, foam);
-	SPECULAR = 0.55;
+	vec3 d = texture(n_tex, p.yx * 0.31 + TIME * vec2(0.035, -0.028)).rgb;
+	float close = 1.0 - smoothstep(8.0, 60.0, far);
+	vec2 n = (a.rg + b.rg * 1.4 + c.rg * 0.6 - 1.5) * mix(0.42, 0.16, dist) + (d.rg - 0.5) * 0.34 * close - sw.xy * 1.25;
+	vec3 nb = NORMAL;
+	NORMAL = normalize(nb + (VIEW_MATRIX * vec4(n.x, 0.0, n.y, 0.0)).xyz);
+	float nv = clamp(dot(VIEW, NORMAL), 0.0, 1.0);
+	// Cuerpo del agua: mas claro donde es baja, mirando hacia abajo y en la cresta, que deja pasar la luz
+	float lit = 1.0 - 0.85 * night;
+	vec3 body = mix(deep, shallow, clamp(shore * 0.85 + 0.20 * nv, 0.0, 1.0));
+	body += shallow * clamp(sw.z * 2.2 + 0.12, 0.0, 0.7) * (0.45 + 0.55 * (1.0 - nv)) * lit * (1.0 - smoothstep(60.0, 300.0, far));
+	// Orilla: se ve la arena con la red de luz moviendose
+	if (edge > 0.01 && far < 160.0) {
+		vec2 q = p + n * 0.9; float w = smoothstep(0.11, 0.0, cell(q * 0.62)) + 0.5 * smoothstep(0.09, 0.0, cell(q * 1.13 + 4.0));
+		vec3 bed = sand * (0.42 + 0.10 * texture(noise_tex, p * 0.11).r) * vec3(0.72, 0.95, 0.90) + vec3(0.20, 0.23, 0.18) * w * lit * close;
+		body = mix(body, bed, edge * (0.35 + 0.5 * nv));
+	}
+	// Espuma: tres lineas que avanzan a la orilla y se deshilachan, y penachos sueltos mar adentro
+	float lace = texture(noise_tex, p * 0.16 + n * 0.10 + TIME * 0.012).b; float lump = texture(noise_tex, p * 0.021 - TIME * 0.004).r;
+	float roll = fract(shore * 3.4 - TIME * 0.055 + lump * 0.55); float line = smoothstep(0.62, 0.97, roll) * (1.0 - smoothstep(0.985, 1.0, roll));
+	float foam = smoothstep(0.52, 0.90, shore) * line * smoothstep(0.62 - 0.40 * line, 0.72, lace + 0.25 * line);
+	foam += smoothstep(0.955, 0.995, shore) * smoothstep(0.38, 0.60, lace) * 0.8;
+	foam += smoothstep(0.17, 0.27, sw.z) * smoothstep(0.56, 0.68, lace) * smoothstep(0.52, 0.66, lump) * 0.55 * (1.0 - edge);
+	foam = clamp(foam, 0.0, 1.0) * (1.0 - dist);
+	ALBEDO = mix(body, vec3(0.82, 0.86, 0.87), foam);
+	ROUGHNESS = mix(0.05 + 0.05 * (1.0 - close) + dist * 0.18 + 0.10 * rain_amount, 0.85, foam);
+	SPECULAR = 0.5;
 	METALLIC = 0.0;
+	EMISSION = body * 0.05 * lit;
 	if (night * city_k > 0.02) {      // la costa encendida se estira sobre el agua en columnas de color
 		vec3 r = reflect((INV_VIEW_MATRIX * vec4(-VIEW, 0.0)).xyz, normalize(vec3(n.x * 0.35, 1.0, n.y * 0.35)));
 		r.y = max(r.y, 0.004); vec3 e = vec3(0.0);
@@ -38,6 +83,6 @@ void fragment() {
 			e = pc * (1.0 - 0.9 * rain_amount) * smoothstep(60.0 + 190.0 * hh, 20.0, y) * step(0.35, chash(vec2(id, 9.0))) * 0.40 * edge * (0.6 + 0.8 * chash(vec2(floor(t / 9.0), id)));
 		}
 		float fr = 0.03 + 0.97 * pow(1.0 - clamp(dot(VIEW, NORMAL), 0.0, 1.0), 4.0);
-		EMISSION = (e * fr * 1.5 + glow_at(wp.xz) * 0.02) * night * (1.0 - foam);
+		EMISSION += (e * fr * 1.5 + glow_at(wp.xz) * 0.02) * night * (1.0 - foam);
 	}
 }

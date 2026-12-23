@@ -3,8 +3,8 @@ extends Node3D
 ## Cielo, sol, niebla y lluvia del mundo abierto con transiciones continuas de hora y clima.
 
 const KINDS := {
-	"clear": {"name": "Despejado", "cover": 0.36, "cirrus": 0.35, "sun": 1.0, "grey": 0.0, "fog": 0.0005, "wet": 0.0, "rain": 0.0, "wind": 0.15},
-	"partly": {"name": "Parcialmente nublado", "cover": 0.54, "cirrus": 0.4, "sun": 0.85, "grey": 0.12, "fog": 0.0006, "wet": 0.0, "rain": 0.0, "wind": 0.25},
+	"clear": {"name": "Despejado", "cover": 0.44, "cirrus": 0.35, "sun": 1.0, "grey": 0.0, "fog": 0.0005, "wet": 0.0, "rain": 0.0, "wind": 0.15},
+	"partly": {"name": "Parcialmente nublado", "cover": 0.62, "cirrus": 0.4, "sun": 0.85, "grey": 0.12, "fog": 0.0006, "wet": 0.0, "rain": 0.0, "wind": 0.25},
 	"cloudy": {"name": "Nublado", "cover": 0.85, "cirrus": 0.0, "sun": 0.32, "grey": 0.55, "fog": 0.0009, "wet": 0.0, "rain": 0.0, "wind": 0.3},
 	"drizzle": {"name": "Lluvia ligera", "cover": 0.95, "cirrus": 0.0, "sun": 0.2, "grey": 0.7, "fog": 0.0018, "wet": 0.75, "rain": 0.4, "wind": 0.3},
 	"rain": {"name": "Lluvia intensa", "cover": 1.0, "cirrus": 0.0, "sun": 0.1, "grey": 0.85, "fog": 0.0028, "wet": 1.0, "rain": 1.0, "wind": 0.5},

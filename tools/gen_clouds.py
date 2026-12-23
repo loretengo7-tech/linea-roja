@@ -31,9 +31,10 @@ def norm(a, s=.17):
 
 
 big = fbm(1.5, 6, 1.0)
-puff = .60 * worley(9) + .28 * worley(19) + .12 * worley(41)
+puff = .72 * worley(7) + .28 * worley(15)
 puff = (puff - puff.mean()) / puff.std()
-base = big * .78 + puff * .62 + fbm(6, 40, 2.0) * .10
-edge = .5 * worley(23) + .3 * worley(51) + .2 * worley(103)
+base = big * .80 + puff * .50 + fbm(5, 200, 1.75) * .34
+lump = .62 * worley(10) + .38 * worley(21)
+edge = (lump - lump.mean()) / lump.std() * .62 + fbm(8, 420, 1.55) * .62
 cir = fbm(2, 200, 1.55, .35, 1.6) + .5 * fbm(2, 60, 1.3)
 Image.fromarray((np.dstack([norm(base), norm(edge), norm(cir)]) * 255 + .5).astype(np.uint8)).save(__import__('os').path.join(__import__('os').path.dirname(__file__), '..', 'assets', 'textures', 'clouds.png'))

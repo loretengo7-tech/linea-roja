@@ -151,11 +151,11 @@ void sky() {
 		vec2 u1 = uv * 0.15 + 0.13 + go;
 		vec2 u2 = uv * 0.61 + go * 4.4;
 		float base = textureLod(cloud_tex, u1, 0.0).r;
-		float puff = textureLod(cloud_tex, u2, 0.0).g;
-		float fine = AT_CUBEMAP_PASS ? 0.5 : textureLod(cloud_tex, uv * 2.3 + go * 18.0, 0.0).g;
-		float dens = base + (puff - 0.5) * 0.27 + (fine - 0.5) * 0.10;
+		float puff = textureLod(cloud_tex, u2, 1.6).g;
+		float fine = AT_CUBEMAP_PASS ? 0.5 : textureLod(cloud_tex, uv * 1.7 + (base - 0.5) * 0.35 + go * 14.0, 1.8).g;
+		float dens = base + (puff - 0.5) * 0.25 + (fine - 0.5) * 0.085;
 		float th = mix(0.80, 0.22, coverage);
-		float a = smoothstep(th, th + 0.16, dens);
+		float a = smoothstep(th - 0.02, th + 0.23, dens);
 		// Cuanta nube hay entre este punto y la luz: da volumen, panzas grises y bordes brillantes
 		vec3 li = halo > 0.02 && sun_dir.y < 0.0 ? moon_dir : s;
 		vec2 su = li.xz / (length(li.xz) + 0.25);

@@ -76,11 +76,9 @@ static func get_role(role: String, tint := Color(0, 0, 0, 0)) -> Material:
 			d.metallic_specular = 0.8
 			out = d
 		"water":
-			var w := StandardMaterial3D.new()
-			w.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			w.albedo_color = Color(0.05, 0.42, 0.52, 0.55)
-			w.roughness = 0.03
-			w.metallic_specular = 0.7
+			var w := ShaderMaterial.new()
+			w.shader = preload("res://shaders/pool.gdshader")
+			w.set_shader_parameter("n_tex", preload("res://assets/textures/water_normal.png"))
 			out = w
 		_:
 			var s := ShaderMaterial.new()
