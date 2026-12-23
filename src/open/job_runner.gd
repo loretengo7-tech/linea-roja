@@ -272,7 +272,7 @@ func _doors(n: int, lo: float, hi: float, from: Vector3) -> Array:
 
 func _deliver_start() -> void:
 	var v: Dictionary = CityPlan.nearest_venue(world.focus(), info().venue)
-	_points = _doors(total, 90, 280, v.out)
+	_points = _doors(total, 90, 280, v.out if ShibuyaPlan.here(v.out) == world.in_shibuya() else world.focus())
 	_van(info().vehicle, info().get("paint", "d86a10"))
 	_deliver_next()
 

@@ -136,5 +136,21 @@
   "rep": 1,
   "diff": 0,
   "target": 220
+ },
+ "shibuya": {
+  "name": "Noche de Shibuya",
+  "type": "race",
+  "fee": 300,
+  "prize": [
+   5200,
+   2500,
+   1100
+  ],
+  "track": "shibuya_loop",
+  "laps": 2,
+  "rivals": 5,
+  "rep": 0,
+  "diff": 1,
+  "time": "night"
  }
 }

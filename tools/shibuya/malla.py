@@ -73,6 +73,22 @@ def style_of(o):
     return 1 if r < .42 else (0 if r < .62 else (2 if r < .82 else 4))
 
 
+# Edificios que cruzan la calle por arriba: se les abre un pasaje de cinco metros de alto en lugar de taparla
+from shapely.geometry import LineString
+CORR, passages = [], {}
+for e in d['edges']:
+    c = LineString([q[:2] for q in e['p']]); CORR.append((c.buffer(max(1.5, min(e['w'] / 2 - 1, e.get('lanes', 1) * e.get('lw', 3.0) + .2)), cap_style='flat'), c.buffer(e['w'] / 2), c.buffer(e['w'] / 2 + 2.6)))
+road_in, walk_in = [], []
+for bi, o in enumerate(all_b):
+    hit = [c for c in CORR if c[0].intersects(o.f) and c[0].intersection(o.f).area > 2]
+    if not hit: continue
+    way = unary_union([c[2] for c in hit]).simplify(.3); full = o.f.union(o.f.buffer(6.5).buffer(-6.5)).buffer(0)      # incluye los puentes entre dos bloques, que no figuran en la planta
+    K = way.intersection(full); K = max(suelo.parts(K), key=lambda q: q.area)
+    xy = np.array(K.exterior.segmentize(3).coords); passages[bi] = (K, float(ht(xy[:, 0], xy[:, 1]).max()) + 5.0, way, full)
+    r = unary_union([c[1] for c in hit]).intersection(K); road_in.append(r); walk_in.append(K.difference(r))
+    print('pasaje bajo', o.i, 'm2', round(K.area), 'techo', round(passages[bi][1], 1), 'edificio hasta', round(o.top, 1))
+
+
 for bi, o in enumerate(all_b):
     st = style_of(o); seed, seed2, hue = rng.random(), rng.random(), rng.random()
     acc = PAL[rng.integers(len(PAL))]; near = np.hypot(*(o.c - A)); shopz = o.use in SHOP_USE and near < 470
@@ -106,12 +122,18 @@ for bi, o in enumerate(all_b):
         goff = np.clip((g - ref + 8) / 16, 0, 1)
         holes = [np.column_stack((h[:, 0], h[:, 1], h[:, 2] - BASE)) for h in hs]
         cut = by_wall.get((bi, wi), [])
+        open_ = []
+        if bi in passages and P3[:, 2].min() < passages[bi][1]:
+            x = LineString(m2).intersection(passages[bi][2].buffer(.1))
+            for q in getattr(x, 'geoms', [x]):
+                if q.length > .05: v = np.array(q.coords) @ t; open_.append((v.min(), v.max()))
         f2 = lambda Q: np.column_stack((Q[:, :2] @ t, Q[:, 2]))
         pg = Polygon(f2(P3), [f2(h) for h in holes])
         if not pg.is_valid: pg = pg.buffer(0)
         for s in cut:
             top = s['y'] + (3.62 if s['w'] < 5 else 4.32)
             pg = pg.difference(box(s['u'] - s['w'] / 2, s['y'] - 3, s['u'] + s['w'] / 2, top))
+        for a0, a1 in open_: pg = pg.difference(box(a0, -99, a1, passages[bi][1]))
         org = P3[0]; hz = org[:2] @ t; k0 = org[:2] - t * hz
         for q in suelo.parts(pg):
             if q.area < .01: continue
@@ -126,6 +148,15 @@ for bi, o in enumerate(all_b):
         if flag:
             k = max(1, int(L / 3))
             for j in range(k): p = m2[0] + (m2[1] - m2[0]) * (j + .5) / k + nn * 1.2; glow.append((*p, acc * .9 + .1, .55 * min(L / k / 3, 1), 3.2))
+    if bi in passages:       # techo y costados del pasaje
+        K, zc, _, full = passages[bi]; ex = np.array(K.exterior.coords)[:-1]; ix = tri(ex, []); Q = np.column_stack((ex, np.full(len(ex), zc)))
+        face('edif', c0, Q, ix, np.array([0, 0, -1.]), Q[:, :2], (30, 5), (*acc, .5), (seed, 7 / 32, seed2, hue))
+        ring_ = np.array(K.exterior.coords); ccw = K.exterior.is_ccw; edge_ = full.boundary
+        for a, b in zip(ring_[:-1], ring_[1:]):
+            m = (a + b) / 2; ln = np.hypot(*(b - a))
+            if ln < .05 or edge_.distance(Point(m)) < .25: continue          # el borde del propio edificio queda abierto a la calle
+            nn = np.array([-(b - a)[1], (b - a)[0]]) / ln * (1 if ccw else -1); nb, ne = float(ht(*a)) - .7, float(ht(*b)) - .7      # normal hacia adentro del pasaje
+            q4 = np.array([(*a, nb), (*b, ne), (*b, zc), (*a, zc)]); face('edif', c0, q4, np.array([[0, 1, 2], [0, 2, 3]]), np.array([*nn, 0.]), [(0, 0), (ln, 0), (ln, 5), (0, 5)], (ln, 5), (*acc, .5), (seed, 7 / 32, seed2, hue))
     # equipos en la azotea
     if o.h > 7 and o.area > 45 and st != 8:
         tops = [q for q in o.faces if q[2][2] > .98 and Polygon(q[0][:, :2]).area > 25]
@@ -262,6 +293,9 @@ free = unary_union([suelo.poly(*b['foot'][0]) for b in gone]).buffer(.4) if gone
 plots = unary_union([l['poly'] for l in E['lotsH']])
 lots = unary_union([d['lots'], free.difference(unary_union([asphalt, walk, foot]))]).difference(plots.buffer(.02))
 x0, y0 = V[0], V[1]
+if road_in:              # el piso de los pasajes
+    known = unary_union([asphalt, walk, foot, d['island']]); r = unary_union(road_in); lots = lots.difference(unary_union(road_in + walk_in))
+    asphalt = asphalt.union(r.difference(unary_union([asphalt, walk, d['island']]))); walk = walk.union(unary_union(walk_in).difference(unary_union([asphalt, walk, d['island']])))
 near_c = Polygon(np.vstack(([(-20, 6), (-26, 26)], [(-120, 100), (-215, 178), (-235, 165), (-150, 82), (-40, 14)]))).buffer(8)
 pave = alley.intersection(near_c)
 KIND = {'asphalt': 0, 'alley': 1, 'walk': 2, 'lots': 3, 'island': 4, 'kerb': 5, 'side': 6, 'white': 7, 'yellow': 8, 'tact': 9, 'pave': 10}
@@ -404,7 +438,10 @@ venues = [dict(s['v'], cel=i, x=round(s['x'], 3), z=round(-s['n'], 3), y=round(s
 homes = [dict(torre=h['torre'], slot=h['slot'], h=round(h['h'], 1), pisos=[dict(tipo=q['tipo'], piso=q['piso'], ultimo=q['ultimo'], x=round(q['x'], 3), y=round(q['y'], 3), z=round(-q['n'], 3), ox=round(q['nx'], 5), oz=round(-q['nn'], 5)) for q in h['pisos']]) for h in E['homes']]
 houses = [dict(kind=l['kind'], w=l['w'], d=l['d'], x=round(l['x'], 3), z=round(-l['n'], 3), y=round(l['y'], 3), street=round(l['street'], 3), ox=round(l['nx'], 5), oz=round(-l['nn'], 5), out=R((l['out'][0], -l['out'][1]))) for l in E['lotsH']]
 names = list(d['nodes']); ni = {k: i for i, k in enumerate(names)}
-edges = [dict(a=ni[e['a']], b=ni[e['b']], p=[R((q[0], -q[1])) for q in e['p']], w=round(e['w'], 1), main=bool(e['main']), ini=e['ini'], fin=e['fin'], lanes=e.get('lanes', 1), lw=round(e.get('lw', 3.0), 2), l=R(e['l'], 1), r=R(e['r'], 1)) for e in d['edges']]
+MED = {frozenset('MU'), frozenset('UK')}      # la 246 con la autopista por el medio: se circula por las calzadas laterales
+for e in d['edges']:
+    if frozenset((e['a'], e['b'])) in MED: e['med'] = 9.3; e['lanes'] = 2
+edges = [dict(a=ni[e['a']], b=ni[e['b']], p=[R((q[0], -q[1])) for q in e['p']], w=round(e['w'], 1), main=bool(e['main']), ini=e['ini'], fin=e['fin'], lanes=e.get('lanes', 1), lw=round(e.get('lw', 3.0), 2), l=R(e['l'], 1), r=R(e['r'], 1), med=e.get('med', 0)) for e in d['edges']]
 json.dump(dict(venues=venues, homes=homes, houses=houses, screens=[{k: v for k, v in s.items() if k not in ('p0', 'n0')} for s in SCR], names=names, nodes=[R((d['nodes'][k][0], -d['nodes'][k][1])) for k in names], edges=edges,
      cross=[[*R((a[0], -a[1])), *R((b[0], -b[1])), round(w, 1), ni[n], g] for a, b, w, n, g in d['cross_list']], signals=[[*R((s[0], -s[1])), round(-s[2], 3), ni[s[3]], s[4], round(s[5], 1)] for s in d['signals']],
      ped=[v for q in d['pedN'] for v in R((q[0], -q[1]))], pede=[v for q in d['pedE'] for v in q], pedw=''.join('1' if q else '0' for q in shapely.contains_xy(walk.buffer(.05), np.array(d['pedN'])[:, 0], np.array(d['pedN'])[:, 1])), props={k: [v for q in L for v in (*R((q[0], -q[1])), round(-q[2], 3), round(q[3], 2))] for k, L in d['props'].items()}, wires=d['wires'],

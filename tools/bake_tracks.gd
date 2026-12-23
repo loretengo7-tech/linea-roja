@@ -13,7 +13,9 @@ func _run() -> void:
 		return
 	var ids := OS.get_cmdline_user_args()
 	if ids.is_empty():
-		ids = TrackRegistry.ids()
+		for id in TrackRegistry.ids():
+			if not TrackRegistry.info(id).has("zone"):      # los de un barrio usan sus calles: no tienen escena propia
+				ids.append(id)
 	for id in ids:
 		var t0 := Time.get_ticks_msec()
 		var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tracks/%s/layout.json" % id))

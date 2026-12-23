@@ -154,7 +154,7 @@ func path(e: int, s: int, k: int) -> Dictionary:
 	if i1 - i0 < 3:
 		i0 = maxi(0, mini(i0, n - 5))
 		i1 = mini(n - 1, i0 + 4)
-	var off := (k + 0.5) * float(d.lw)
+	var off := float(d.get("med", 0.0)) + (k + 0.5) * float(d.lw)      # `med`: la autopista ocupa el medio y se circula por las calzadas laterales
 	var pts := PackedVector3Array()
 	for i in range(i0, i1 + 1):
 		var a: Array = q[maxi(i - 2, 0)]

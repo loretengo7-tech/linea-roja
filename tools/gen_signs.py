@@ -10,6 +10,9 @@ N = '/usr/share/fonts/opentype/noto/'
 COL = [(255, 60, 170), (0, 214, 255), (255, 96, 36), (255, 204, 60), (90, 255, 140), (160, 104, 255), (255, 48, 60), (244, 246, 255)]
 _c = {}
 
+# Letras que se usan fuera de los rotulos: el arco de la carrera de Shibuya y la atribucion de PLATEAU
+EXTRA = '渋谷ナイトループゴールスタート「」3D都市モデル（Project PLATEAU）渋谷区（2025年度）国土交通省（https://www.mlit.go.jp/plateau/）を加工して作成赤い夜'
+
 
 def jp(s, serif=False):
     k = ('j', s, serif)
@@ -161,7 +164,7 @@ def boards():
 def font():
     """Recorta Noto Sans CJK JP a los caracteres de los rotulos de locales (data/life/signs.json)."""
     t = ''.join(sorted(set(''.join(json.load(open(R + '/data/life/signs.json')).values()) + 'バス停ー')))
-    subprocess.run(['pyftsubset', N + 'NotoSansCJK-Bold.ttc', '--font-number=0', '--text=' + t, '--output-file=' + R + '/assets/fonts/noto-sans-jp-rotulos.otf', '--no-hinting', '--desubroutinize'], check=True)
+    subprocess.run(['pyftsubset', N + 'NotoSansCJK-Bold.ttc', '--font-number=0', '--text=' + t + EXTRA, '--output-file=' + R + '/assets/fonts/noto-sans-jp-rotulos.otf', '--no-hinting', '--desubroutinize'], check=True)
 
 
 if __name__ == '__main__':

@@ -231,7 +231,7 @@ func _shop_fronts() -> void:
 		col.append(Color(String(v.color)).srgb_to_linear())
 		cus.append(Color(ShibKit.sight({"type": ShibuyaPlan.TYPE.get(v.tema, v.tipo), "raw": v}), 1.0, float(int(v.cel) * 37 % 100) / 100.0, 0.0))
 	_fronts = _many(ShibKit.front_mesh(), xf, cus, 0.0, col).multimesh
-	on_hour()
+	world_hour(Life.hour() if Life.active else 21.0)
 
 
 ## Muestra u oculta el frente simulado de un local (se oculta cuando su interior esta armado).

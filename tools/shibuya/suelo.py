@@ -25,6 +25,23 @@ def parts(g):
     return [x for y in getattr(g, 'geoms', []) for x in parts(y)]
 
 
+# Eje de la ruta 246 al oeste de la estacion (este, norte): encima va la autopista y su tablero figura como calzada
+R246 = np.array([(-330, -378), (-255, -352), (-200, -333), (-150, -314), (-116, -300), (-75, -284), (-40, -268), (0, -248), (28, -236)], float)
+
+
+def _under(P, raw):
+    """Saca los puntos que son del tablero de la autopista: el suelo lo marcan las calzadas laterales."""
+    l = LineString(R246)
+    def at(p):
+        q = shapely.points(p[:, :2]); u = shapely.line_locate_point(l, q); return u, shapely.distance(l, q)
+    u, v = at(raw); side = (v > 14) & (v < 28) & (u > 1) & (u < l.length - 1); u, z = u[side], raw[side, 2]
+    b = np.arange(0, l.length + 1, 8.0); g = np.array([np.percentile(z[abs(u - c) < 9], 20) if (abs(u - c) < 9).sum() > 5 else np.nan for c in b])
+    ok = ~np.isnan(g); g = np.interp(b, b[ok], g[ok])
+    g = np.convolve(np.pad(g, 2, 'edge'), [.1, .2, .4, .2, .1], 'valid')
+    u, v = at(P); off = (v < 28) & (u > 1) & (u < l.length - 1) & (P[:, 2] > np.interp(u, b, g) + 1.1)
+    return P[~off]
+
+
 def relief(road):
     """Altura del terreno a partir de las calles que estan a nivel del suelo."""
     pts = np.vstack([r for lod, f, q in road if lod == 3 for r, _ in q])
@@ -40,7 +57,7 @@ def relief(road):
     P = np.vstack([k[1] for k in low])
     c = np.round(P[:, :2] / 2).astype(int)
     _, i = np.unique(c, axis=0, return_index=True)
-    P = P[i]
+    P = _under(P[i], P)
     nx, ny = int((V[2] - V[0]) / G) + 1, int((V[3] - V[1]) / G) + 1
     X, Y = np.meshgrid(V[0] + np.arange(nx) * G, V[1] + np.arange(ny) * G)
     for _ in range(3):           # descarta lo que quede colgado (rampas de autopista)

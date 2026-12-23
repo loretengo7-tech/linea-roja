@@ -5,5 +5,6 @@
  {"id": "desert_circuit", "name": "Desert Circuit", "place": "Cañón rojo", "time": "day", "weather": "clear", "laps": 2, "ambient": "desert", "description": "Rectas larguísimas entre mesetas de roca. El calor deforma el horizonte y la arena no perdona."},
  {"id": "pro_raceway", "name": "Professional Raceway", "place": "Autódromo internacional", "time": "day", "weather": "cloudy", "laps": 3, "ambient": "crowd", "description": "Recta principal con boxes y gradas, frenada fuerte en la uno y un sector medio muy técnico."},
  {"id": "city_neon", "name": "Circuito Neón", "place": "Ciudad Neón", "time": "night", "weather": "clear", "laps": 2, "ambient": "city", "city": true, "description": "Dos kilómetros por las avenidas de la ciudad, entre autos estacionados y torres."},
- {"id": "city_core", "name": "Vuelta al Núcleo", "place": "Ciudad Neón", "time": "night", "weather": "clear", "laps": 2, "ambient": "city", "city": true, "description": "El centro de la ciudad cerrado para la carrera."}
+ {"id": "city_core", "name": "Vuelta al Núcleo", "place": "Ciudad Neón", "time": "night", "weather": "clear", "laps": 2, "ambient": "city", "city": true, "description": "El centro de la ciudad cerrado para la carrera."},
+ {"id": "shibuya_loop", "name": "Shibuya Night Loop", "place": "Shibuya, Tokio", "time": "night", "weather": "rain", "laps": 2, "ambient": "city", "zone": "shibuya", "description": "Del gran cruce a la 246, abajo de la autopista elevada y por el viaducto del tren. Muros a los dos lados y la gente mirando desde la vereda."}
 ]}

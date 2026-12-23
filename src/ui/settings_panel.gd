@@ -7,7 +7,7 @@ var _body: VBoxContainer
 var _tab := 0
 var _msg := ""
 static var first := 0           ## pestaña con la que abre la proxima vez
-const TABS := ["Gráficos", "Controles", "Ayudas", "Mundo", "Sonido", "Actualizar"]
+const TABS := ["Gráficos", "Controles", "Ayudas", "Mundo", "Sonido", "Actualizar", "Créditos"]
 
 
 func build(on_close: Callable) -> void:
@@ -97,6 +97,11 @@ func _refresh() -> void:
 			_toggle("Música en el menú", "music_menu", "")
 			_toggle("Música en carrera", "music_race", "")
 		5: _update()
+		6:
+			for e: Array in Credits.LIST:
+				_body.add_child(UITheme.label(e[0], 26, UITheme.TEXT, true))
+				for t: String in e[1]:
+					_text(t)
 
 
 # ------------------------------------------------------------- actualizar sin reinstalar
@@ -107,6 +112,8 @@ func _btn(h: Container, text: String, f: Callable, main := false) -> void:
 
 func _text(t: String, c := UITheme.MUTED) -> void:
 	var l := UITheme.label(t, 20, c)
+	if t.unicode_at(0) > 0x2fff:      # japones
+		l.add_theme_font_override("font", load("res://assets/fonts/noto-sans-jp-rotulos.otf"))
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.add_child(l)
 

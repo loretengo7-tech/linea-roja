@@ -18,12 +18,15 @@ var _road_mat: ShaderMaterial
 var _night := false
 var _t := 0.0
 var _city: CitySectors
+var _shib: ShibZone
 
 
 func setup(id: String, night: bool) -> void:
 	_night = night
 	data = TrackRegistry.data(id)
-	if TrackRegistry.info(id).get("city", false):
+	if TrackRegistry.info(id).get("zone", "") == "shibuya":
+		_build_shibuya()
+	elif TrackRegistry.info(id).get("city", false):
 		_build_city()
 	else:
 		scene = (load(TrackRegistry.scene_path(id)) as PackedScene).instantiate()
@@ -76,8 +79,130 @@ func _build_city() -> void:
 		add_child(Models.multi(Models.mesh_from({WorldMaterials.get_role("matte"): w, WorldMaterials.get_role("emit"): l}), xf))
 
 
+## Shibuya cerrada al transito: el mismo barrio del mundo abierto, con muros a los dos lados y la gente mirando desde la vereda.
+func _build_shibuya() -> void:
+	CityPlan.ensure()
+	_shib = ShibZone.new()
+	add_child(_shib)
+	_shib.build(self, false)
+	_shib.map.hold_all()      # los rivales tambien corren lejos del jugador
+	RenderingServer.global_shader_parameter_set("city_k", 1.0)      # faroles y carteles alumbran autos y arboles, como en el mundo abierto
+	_shib.wet(1.0 if Game.race_config.weather in ["rain", "fog"] else 0.0)
+	_city = _shib.street
+	var free := PackedFloat32Array()
+	for i in data.count:
+		free.append(data.half_width[i] + maxf(data.shoulder_l[i], data.shoulder_r[i]) + 0.9)
+	_city.clear_path(data.pos, free)
+	_city.build_now(data.pos[0])
+	_shib.folk.watch(data.pos, free)
+	_shib.folk.prime(data.pos[0], 1.0 if Game.race_config.weather == "rain" else 0.0)
+	if _night:
+		var l: Array = ShibuyaPlan.data.props.lamp
+		for i in range(0, l.size(), 4):
+			_lamp_pos.append(ShibuyaPlan.at(l[i], l[i + 1], 5.0))
+	_walls()
+
+
+## Muros a cada lado de la pista: chapa continua que choca y modulos de hormigon con linea de luz; flechas en las curvas.
+func _walls() -> void:
+	var n := data.count
+	var faces := PackedVector3Array()
+	var xf: Array = []           ## por tramos de pista, para no dibujar los que no se ven
+	var arrows: Array = []
+	for i in range(0, n, 40):
+		xf.append([])
+	for i in n:
+		var j := (i + 1) % n
+		for s: float in [-1.0, 1.0]:
+			var a := data.pos[i] + data.right[i] * s * (data.half_width[i] + (data.shoulder_l[i] if s < 0.0 else data.shoulder_r[i]))
+			var b := data.pos[j] + data.right[j] * s * (data.half_width[j] + (data.shoulder_l[j] if s < 0.0 else data.shoulder_r[j]))
+			var lo := Vector3.DOWN * 0.8
+			var hi := Vector3.UP * 1.9
+			faces.append_array([a + lo, b + lo, b + hi, a + lo, b + hi, a + hi])
+			var out := data.right[i] * s * 0.18
+			var d := b - a
+			if d.length() < 0.3:
+				continue
+			xf[i / 40].append(Transform3D(Basis.looking_at(d.normalized()) * Basis.from_scale(Vector3(1, 1, d.length() / TrackData.STEP + 0.02)), (a + b) * 0.5 + out))
+			var c := data.curvature[i]
+			if absf(c) > 0.018 and signf(c) == -s and i % 2 == 0:      # del lado de afuera de la curva
+				var u := -data.right[i] * s
+				arrows.append(Transform3D(Basis(data.forward(i) * (1.0 if s < 0.0 else -1.0), Vector3.UP, u).orthonormalized(), (a + b) * 0.5 + Vector3.UP * 1.42 + u * 0.05))
+	var body := StaticBody3D.new()
+	body.set_meta("muro", true)
+	var shape := CollisionShape3D.new()
+	var tri := ConcavePolygonShape3D.new()
+	tri.backface_collision = true
+	tri.set_faces(faces)
+	shape.shape = tri
+	body.add_child(shape)
+	add_child(body)
+	var w := MeshBuffer.new()
+	w.box(Transform3D(Basis.IDENTITY, Vector3(0, 0.32, 0)), Vector3(0.34, 1.0, TrackData.STEP), Color(0.62, 0.61, 0.60))
+	w.box(Transform3D(Basis.IDENTITY, Vector3(0, 0.02, 0)), Vector3(0.52, 0.40, TrackData.STEP), Color(0.40, 0.40, 0.41))
+	var l := MeshBuffer.new()
+	l.box(Transform3D(Basis.IDENTITY, Vector3(0, 0.66, 0)), Vector3(0.37, 0.07, TrackData.STEP), Color(0.75, 0.07, 0.035))
+	l.box(Transform3D(Basis.IDENTITY, Vector3(0, 0.84, 0)), Vector3(0.36, 0.03, TrackData.STEP), Color(0.26, 0.27, 0.30))
+	var mesh := Models.mesh_from({WorldMaterials.get_role("matte"): w, WorldMaterials.get_role("emit"): l})
+	for part: Array in xf:
+		if not part.is_empty():
+			var m := Models.multi(mesh, part)
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+			add_child(m)
+	if not arrows.is_empty():
+		var e := MeshBuffer.new()
+		var back := MeshBuffer.new()
+		back.box(Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.04)), Vector3(2.2, 1.0, 0.05), Color(0.02, 0.02, 0.03))
+		for k in 2:
+			for q: float in [-1.0, 1.0]:
+				e.box(Transform3D(Basis(Vector3.BACK, -q * 0.72), Vector3(-0.42 + k * 0.85, q * 0.21, 0.0)), Vector3(0.62, 0.17, 0.03), Color(1.0, 0.75, 0.1))
+		var m := Models.multi(Models.mesh_from({WorldMaterials.get_role("matte"): back, WorldMaterials.get_role("emit"): e}), arrows)
+		m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		add_child(m)
+	_gantry()
+
+
+## Arco de largada.
+func _gantry() -> void:
+	var w := data.half_width[0] + data.shoulder_l[0] + 0.5
+	var b := MeshBuffer.new()
+	var e := MeshBuffer.new()
+	for s: float in [-1.0, 1.0]:
+		b.box(Transform3D(Basis.IDENTITY, Vector3(s * w, 2.9, 0)), Vector3(0.35, 6.2, 0.35), Color(0.05, 0.05, 0.06))
+	b.box(Transform3D(Basis.IDENTITY, Vector3(0, 6.1, 0)), Vector3(w * 2.0 + 0.35, 1.5, 0.4), Color(0.03, 0.03, 0.04))
+	for k in 2:
+		e.box(Transform3D(Basis.IDENTITY, Vector3(0, 5.42 + k * 1.36, 0)), Vector3(w * 2.0 + 0.4, 0.06, 0.46), Color(1.0, 0.10, 0.05))
+	for k in int(w * 2.0 / 0.5):
+		for j in 2:
+			b.box(Transform3D(Basis.IDENTITY, Vector3(-w + 0.4 + k * 0.5, 5.1 + j * 0.25, 0)), Vector3(0.5, 0.25, 0.1), Color(0.9, 0.9, 0.9) if (k + j) % 2 else Color(0.02, 0.02, 0.02))
+	var m := MeshInstance3D.new()
+	m.mesh = Models.mesh_from({WorldMaterials.get_role("matte"): b, WorldMaterials.get_role("emit"): e})
+	var f := data.forward(0)
+	f.y = 0.0
+	m.transform = Transform3D(Basis.looking_at(f.normalized()), data.pos[0])
+	add_child(m)
+	for s: float in [-1.0, 1.0]:
+		var t := Label3D.new()
+		t.text = "渋谷ナイトループ" if s > 0.0 else "ゴール"
+		t.font = load("res://assets/fonts/noto-sans-jp-rotulos.otf")
+		t.font_size = 110
+		t.outline_size = 0
+		t.pixel_size = 0.0075
+		t.modulate = Color(1.0, 0.93, 0.85)
+		t.shaded = false
+		t.double_sided = false
+		t.position = Vector3(0, 6.1, s * 0.23)
+		t.rotation.y = 0.0 if s > 0.0 else PI
+		m.add_child(t)
+
+
 func apply_quality() -> void:
 	var p := GraphicsSettings.profile
+	if _shib:
+		_quality_city(p)
+		_lamps(p.lights)
+		return
 	if _city:
 		_quality_city(p)
 		return
@@ -91,18 +216,7 @@ func apply_quality() -> void:
 		g.visible = p.grass
 	for g in get_tree().get_nodes_in_group("crowd"):
 		g.visible = p.crowd
-	while _lights.size() < p.lights and not _lamp_pos.is_empty():
-		var l := OmniLight3D.new()
-		l.omni_range = 15.0
-		l.light_energy = 0.0
-		l.light_color = Color(1.0, 0.76, 0.5)
-		l.shadow_enabled = false
-		l.light_cull_mask = 2      # Solo autos: el piso ya calcula las luminarias en su shader
-		l.light_specular = 1.4
-		add_child(l)
-		_lights.append(l)
-	for i in _lights.size():
-		_lights[i].visible = i < p.lights
+	_lamps(p.lights)
 	if p.probes and _probes.is_empty():
 		_make_probes()
 	for pr in _probes:
@@ -120,6 +234,21 @@ func apply_quality() -> void:
 		add_child(_live)
 	if _live:
 		_live.visible = p.live_probe
+
+
+func _lamps(count: int) -> void:
+	while _lights.size() < count and not _lamp_pos.is_empty():
+		var l := OmniLight3D.new()
+		l.omni_range = 15.0
+		l.light_energy = 0.0
+		l.light_color = Color(1.0, 0.76, 0.5)
+		l.shadow_enabled = false
+		l.light_cull_mask = 2      # Solo autos: el piso ya calcula las luminarias en su shader
+		l.light_specular = 1.4
+		add_child(l)
+		_lights.append(l)
+	for i in _lights.size():
+		_lights[i].visible = i < count
 
 
 func _quality_city(p: Dictionary) -> void:
@@ -173,7 +302,10 @@ func _sky_on(pr: ReflectionProbe) -> void:
 
 ## Lleva las pocas luces reales a las luminarias mas cercanas al auto seguido.
 func follow(p: Vector3, dt: float) -> void:
-	if _city:
+	if _shib:
+		_city.update(p)
+		_shib.tick(dt, Time.get_ticks_msec() * 0.001, p, 1.0 if Game.race_config.weather == "rain" else 0.0)
+	elif _city:
 		_city.update(p)
 		SignalKit.material().set_shader_parameter("clock", Time.get_ticks_msec() * 0.001)
 	if _live and _live.visible:

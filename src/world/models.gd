@@ -89,8 +89,9 @@ static func furn_data(id: String) -> Array:
 				out.append([s[0], b.slice(o, o + n * 12).to_vector3_array(), b.slice(o + n * 12, o + n * 24).to_vector3_array(), b.slice(o + n * 24, o + n * 40).to_color_array(), b.slice(o + n * 40, o + n * 48).to_vector2_array(), b.slice(o + n * 48, o + n * 48 + k * 4).to_int32_array()])
 				o += n * 48 + k * 4
 		_furn_raw[id] = out
+	var r: Array = _furn_raw[id]      # se lee con el cerrojo puesto: otro hilo puede estar vaciando la lista
 	_lock.unlock()
-	return _furn_raw[id]
+	return r
 
 
 ## Olvida los vertices ya usados (la malla de la placa sigue viva).

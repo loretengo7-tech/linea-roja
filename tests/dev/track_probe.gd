@@ -28,6 +28,8 @@ func _ready() -> void:
 			q.transform = Transform3D(Basis(d.right[i], d.up[i], -f).orthonormalized(), d.pos[i] + d.right[i] * lat + d.up[i] * 0.72 + f * TrackData.STEP * 0.5)
 			for h: Dictionary in sp.intersect_shape(q, 6):
 				var c: Node3D = h.collider
+				if c.has_meta("muro"):      # el muro de la propia pista
+					continue
 				var own := c.shape_owner_get_owner(c.shape_find_owner(h.shape)) as Node3D
 				var key := "%d/%d" % [h.collider_id, h.shape]
 				if not seen.has(key):

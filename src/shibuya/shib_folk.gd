@@ -76,6 +76,25 @@ func setup(g: ShibGraph) -> void:
 		GraphicsSettings.profile_changed.connect(apply_quality)
 
 
+## Calle cerrada por una carrera: nadie cruza ni pisa la pista, y cerca de ella se paran a mirar.
+var _off := PackedByteArray()          ## por punto: 1 si esta sobre la pista, 2 si la tiene al lado
+var _look := PackedVector2Array()
+func watch(path: PackedVector3Array, free: PackedFloat32Array) -> void:
+	_off.resize(graph.ped.size())
+	_off.fill(0)
+	_look.resize(graph.ped.size())
+	for j in graph.ped.size():
+		var q := graph.ped[j]
+		var best := INF
+		for i in path.size():
+			var v := Vector2(path[i].x - ShibuyaPlan.ORIGIN.x, path[i].z)
+			var d := v.distance_to(q) - free[i]
+			if d < best:
+				best = d
+				_look[j] = v
+		_off[j] = 1 if best < 1.1 else 2 if best < 9.0 else 0
+
+
 func _multi(mesh: Mesh, mat: Material) -> MultiMeshInstance3D:
 	var n := MultiMeshInstance3D.new()
 	var mm := MultiMesh.new()
@@ -110,7 +129,7 @@ func apply_quality() -> void:
 
 
 func wanted(rain: float) -> int:
-	var h := Life.hour()
+	var h := Life.hour() if Life.active and _off.is_empty() else 21.0      # una carrera junta publico a cualquier hora
 	var k := 0.22 if h < 5.0 else 0.6 if h < 7.5 else 1.0 if h < 23.5 else 0.6
 	return int(most() * k * (0.75 if rain > 0.3 else 1.0) * density)
 
@@ -152,6 +171,8 @@ func _place(o: One, p: Vector3, far_only: bool) -> void:
 	for i in 90:
 		var j := _rng.randi() % graph.ped.size()
 		var d := graph.ped[j].distance_to(q)
+		if not _off.is_empty() and _off[j] == 1:
+			continue
 		if d > r * 0.97 or d < (r * 0.45 if far_only else 2.5) or _rng.randf() > lerpf(1.0, 0.3, clampf(graph.hub[j] / 260.0, 0.0, 1.0)):
 			continue
 		if far_only and d < r * 0.86 and cam and cam.is_position_in_frustum(graph.spot(j) + Vector3.UP):
@@ -205,6 +226,12 @@ func _choose(o: One) -> void:
 		_stand(o, _rng.randf_range(6.0, 20.0), 5 if _rng.randf() < 0.2 else 7 if _rng.randf() < 0.3 else 3)
 		return
 	var n := graph.wander(o.i, o.prev, _rng, 0.55 if _rng.randf() < 0.6 else -0.1)
+	if not _off.is_empty() and (n[1] >= 0 or _off[n[0]] == 1 or (_off[o.i] == 2 and _rng.randf() < 0.55)):
+		var d := _look[o.i] - graph.ped[o.i]
+		_stand(o, _rng.randf_range(9.0, 30.0), 5 if _rng.randf() < 0.45 else 7 if _rng.randf() < 0.35 else 2, atan2(-d.x, -d.y) + _rng.randf_range(-0.3, 0.3))
+		o.prev = -1
+		o.cr = -1
+		return
 	o.next = n[0]
 	o.cr = n[1]
 	if o.cr >= 0:

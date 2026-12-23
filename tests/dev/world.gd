@@ -59,6 +59,9 @@ func step(s: String) -> void:
 		"look":
 			w.cam.yaw = deg_to_rad(float(p[1]))
 			w.cam.pitch = deg_to_rad(float(p[2]))
+		"inlook":      # mirar respecto de la vivienda: 0 = hacia la fachada
+			w.cam.yaw = w.insides.current().global_rotation.y + deg_to_rad(float(p[1]))
+			w.cam.pitch = deg_to_rad(float(p[2]))
 		"page": w.ui.open(p[1], js)
 		"act": w.actions.run(p[1], js, w.focus())
 		"hero":

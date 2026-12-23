@@ -22,6 +22,7 @@ var _v := 0.0
 var _t := 0.0
 var _at := Vector3.ZERO        ## donde entrega
 var _curb := Transform3D.IDENTITY
+var _from := Vector3.ZERO      ## local del que salio
 var _yaw := 0.0
 var _inside := false           ## sube al departamento
 var _rng := RandomNumberGenerator.new()
@@ -136,6 +137,7 @@ func _start(o: Dictionary) -> void:
 	if shop.is_empty():
 		shop = CityPlan.venue_here(near_, kinds + ["ramen", "sushi", "convenience"])
 	var from: Vector3 = shop.out
+	_from = from
 	_path = lane(world.streets.route(from, _curb.origin), _curb.origin)
 	var l := StreetGraph.length(_path)
 	while l > 210.0 and _path.size() > 3:           # arranca fuera de la vista, no en la otra punta de la ciudad
@@ -153,20 +155,26 @@ func _start(o: Dictionary) -> void:
 	changed.emit()
 
 
-## Mano derecha de la calle y esquinas redondeadas.
+## Altura de la calle: la ciudad es plana, Shibuya no.
+static func ground(p: Vector3) -> Vector3: return Vector3(p.x, 0.05 + (ShibuyaPlan.height(p.x, p.z) if ShibuyaPlan.here(p) else 0.0), p.z)
+
+
+## Mano derecha de la calle (izquierda en Shibuya) y esquinas redondeadas.
 static func lane(r: PackedVector3Array, end: Vector3) -> PackedVector3Array:
+	var jp := ShibuyaPlan.here(end)
+	var off := -2.2 if jp else 4.6
 	var a := PackedVector3Array()
 	for i in range(1, r.size() - 1):          # el primero y el ultimo son la puerta y el cordon
 		if a.is_empty() or a[-1].distance_to(r[i]) > 1.0:
-			a.append(Vector3(r[i].x, 0.05, r[i].z))
+			a.append(ground(r[i]))
 	if a.size() < 2:
 		return PackedVector3Array([end + Vector3(0, 0, 0.1), end])
 	var o := PackedVector3Array()
 	for i in a.size():
 		var f0 := (a[i] - a[i - 1]).normalized() if i > 0 else Vector3.ZERO
 		var f1 := (a[i + 1] - a[i]).normalized() if i < a.size() - 1 else Vector3.ZERO
-		var r0 := Vector3(-f0.z, 0, f0.x) * 4.6
-		var r1 := Vector3(-f1.z, 0, f1.x) * 4.6
+		var r0 := Vector3(-f0.z, 0, f0.x) * off
+		var r1 := Vector3(-f1.z, 0, f1.x) * off
 		if i == 0 or i == a.size() - 1 or f0.dot(f1) > 0.95:
 			o.append(a[i] + (r1 if i == 0 else r0))
 		elif f0.dot(f1) < -0.9:
@@ -184,13 +192,13 @@ static func lane(r: PackedVector3Array, end: Vector3) -> PackedVector3Array:
 		var mid := a[-1] - end
 		mid.y = 0.0
 		mid = mid.normalized()
-		var same := Vector3(-d.z, 0, d.x).dot(mid) < 0.0
+		var same := Vector3(-d.z, 0, d.x).dot(mid) * off < 0.0
 		var from := o[-2]
 		o.remove_at(o.size() - 1)
 		for e: Array in [[8.0, 1.0]] if same else [[17.0, -1.0], [5.0, 1.0]]:
-			var q := end - d * float(e[0]) + mid * (2.6 if e[1] > 0.0 else 12.0)
+			var q := end - d * float(e[0]) + mid * (2.6 if e[1] > 0.0 else 5.0 if jp else 12.0)
 			if (q - from).dot(d) > 1.0:
-				o.append(Vector3(q.x, 0.05, q.z))
+				o.append(ground(q))
 	o.append(end)
 	return o
 
@@ -277,7 +285,9 @@ func _ride(dt: float) -> void:
 	var to := atan2(-f.x, -f.z)
 	var turn := angle_difference(_yaw, to)
 	_yaw = to if dt <= 0.0 else lerp_angle(_yaw, to, 1.0 - exp(-dt * 7.0))
-	moto.global_transform = Transform3D(Basis(Vector3.UP, _yaw) * Basis(Vector3.BACK, clampf(turn * _v * 0.10, -0.42, 0.42)), Vector3(p.x, 0.05, p.z))
+	var n := f.normalized() * 0.8
+	var pitch := atan2(ground(p + n).y - ground(p - n).y, 1.6)
+	moto.global_transform = Transform3D(Basis(Vector3.UP, _yaw) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, clampf(turn * _v * 0.10, -0.42, 0.42)), ground(p))
 	man.global_transform = moto.global_transform * Transform3D(Basis.IDENTITY, SEAT)
 	man.play("ride")
 
@@ -334,6 +344,8 @@ func _move(dt: float, o: Dictionary) -> void:
 			elif _t > 1.2 and (_go(moto.global_position + moto.global_basis.x * _side() * 0.8, 1.7, dt) or _t > 40.0):
 				var f := -moto.global_basis.z
 				_path = PackedVector3Array([moto.global_position, moto.global_position + f * 12.0 - moto.global_basis.x * 2.6, moto.global_position + f * 80.0 - moto.global_basis.x * 2.6])
+				if ShibuyaPlan.here(moto.global_position):      # las calles no son rectas: vuelve por donde vino
+					_path = lane(world.streets.route(moto.global_position, _from), _from)
 				_i = 0
 				_u = 0.0
 				_v = 0.0

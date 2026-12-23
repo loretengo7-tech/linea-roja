@@ -33,7 +33,7 @@ static func build(j: Dictionary) -> TrackData:
 		var r := (flat_r - Vector3.UP * bank).normalized()
 		t.right.append(r)
 		t.up.append(r.cross(f).normalized())
-		t.half_width.append(hw)
+		t.half_width.append(_width(j.points, pts[i]) if j.points[0].size() > 3 else hw)
 		t.shoulder_l.append(j.shoulder[0])
 		t.shoulder_r.append(j.shoulder[1])
 		t.kind.append(0)
@@ -125,6 +125,21 @@ static func _blur(a: PackedFloat32Array, r: int) -> PackedFloat32Array:
 			s += a[(i + k + n) % n]
 		out.append(s / (2 * r + 1))
 	return out
+
+
+## Ancho propio de cada punto de control (cuarto valor): el del tramo mas cercano.
+static func _width(c: Array, p: Vector3) -> float:
+	var best := INF
+	var w := 5.0
+	for i in c.size():
+		var a := Vector2(c[i][0], c[i][1])
+		var b := Vector2(c[(i + 1) % c.size()][0], c[(i + 1) % c.size()][1])
+		var q := Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), a, b)
+		var d := q.distance_squared_to(Vector2(p.x, p.z))
+		if d < best:
+			best = d
+			w = lerpf(c[i][3], c[(i + 1) % c.size()][3], a.distance_to(q) / maxf(a.distance_to(b), 0.01))
+	return w
 
 
 static func _mark(t: TrackData, spans: Array, kind: int) -> void:

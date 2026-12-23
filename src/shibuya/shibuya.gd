@@ -106,8 +106,24 @@ func apply_quality() -> void:
 		ground.set_shader_parameter("steps", GraphicsSettings.profile.ssr)
 
 
+## Deja puestas las colisiones de todas las celdas: en una carrera los rivales corren lejos del jugador.
+var _held := false
+func hold_all() -> void:
+	_held = true
+	for k: String in pack.parts:
+		if k.begins_with("solido_"):
+			var c := Vector2i(int(k.get_slice("_", 1)), int(k.get_slice("_", 2)))
+			if not _solids.has(c):
+				var s := CollisionShape3D.new()
+				s.shape = pack.parts[k]
+				body.add_child(s)
+				_solids[c] = s
+
+
 ## Colisiones de las celdas alrededor de un punto del mundo. Con `all` carga todo de una vez (pantalla de carga).
 func update(p: Vector3, all := false) -> void:
+	if _held:
+		return
 	var c := ShibuyaPlan.cell(p)
 	if c == _at and not all:
 		return

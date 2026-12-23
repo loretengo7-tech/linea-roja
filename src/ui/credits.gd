@@ -1,0 +1,12 @@
+class_name Credits
+## Atribuciones que piden las licencias de lo que no es original del juego. El detalle completo esta en LICENCIAS.md.
+
+const LIST := [
+	["Shibuya", ["「3D都市モデル（Project PLATEAU）渋谷区（2025年度）」（国土交通省）（https://www.mlit.go.jp/plateau/）を加工して作成",
+		"Edificios, calles y relieve hechos a partir de los modelos 3D de ciudad del Project PLATEAU, distrito de Shibuya, Ministerio de Tierra, Infraestructura, Transporte y Turismo de Japón. Modificados. CC BY 4.0. Los locales, los carteles, los interiores y los nombres son inventados."]],
+	["Autos", ["LaFerrari: SC. AMG GT3 Evo: vecarz. Veneno: Jonrss. Sketchfab, modificados, CC BY 4.0."]],
+	["Personajes", ["Toji: Godfrey. Scarlet y chica de ropa casual: agra_aoe. Sketchfab, modificados, CC BY 4.0.", "Peatones, perros y captura de movimiento: Microsoft Rocketbox, MIT."]],
+	["Objetos y texturas", ["Poly Haven, Kenney, ambientCG y cc0textures.com, CC0. Normales del agua: three.js, MIT."]],
+	["Letras", ["Barlow, de Jeremy Tribby. Noto Sans y Noto Serif CJK JP, de Google y Adobe. SIL OFL 1.1."]],
+	["Motor", ["Godot Engine, MIT. MoltenVK, Apache 2.0."]],
+	["Licencias", ["CC BY 4.0: https://creativecommons.org/licenses/by/4.0/", "Los videos de la tele muestran su autor y su licencia en el control remoto."]]]

@@ -151,7 +151,7 @@ func start_race(id: String, uid: String) -> void:
 	var c := Life.garage.car(uid)
 	var h := Life.hour()
 	Game.race_config = {"mode": {"time_trial": "time_trial", "drift": "time_trial"}.get(r.type, "race"), "track": r.track, "car": c.model, "laps": int(r.laps), "difficulty": int(r.diff), "rivals": int(r.get("rivals", 0)),
-		"time": "night" if r.type == "night" or h < 6.0 or h > 20.0 else "sunset" if h > 18.0 or h < 7.5 else "day", "weather": {"rain": "rain", "storm": "rain", "drizzle": "rain", "fog": "fog", "cloudy": "cloudy", "wind": "cloudy"}.get(Life.weather(), "clear")}
+		"time": "night" if r.get("time", "") == "night" or h < 6.0 or h > 20.0 else "sunset" if h > 18.0 or h < 7.5 else "day", "weather": {"rain": "rain", "storm": "rain", "drizzle": "rain", "fog": "fog", "cloudy": "cloudy", "wind": "cloudy"}.get(Life.weather(), "clear")}
 	ui.close()
 	Game.start_race()
 

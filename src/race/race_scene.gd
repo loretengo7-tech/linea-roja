@@ -403,6 +403,7 @@ func _exit_tree() -> void:
 	RenderingServer.global_shader_parameter_set("wetness", 0.0)
 	RenderingServer.global_shader_parameter_set("rain_amount", 0.0)
 	RenderingServer.global_shader_parameter_set("night", 0.0)
+	RenderingServer.global_shader_parameter_set("city_k", 0.0)
 
 
 func _notification(what: int) -> void:
