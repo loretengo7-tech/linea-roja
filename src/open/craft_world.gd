@@ -219,8 +219,8 @@ func _physics_process(dt: float) -> void:
 		var mesh := piloting.get_child(1) as Node3D
 		mesh.rotation = Vector3(clampf(sp / float(r.top), 0, 1) * 0.07 + sin(_t * 1.7) * 0.012, 0, -input.x * clampf(sp / 12.0, 0, 1) * 0.16)
 		if absf(sp) > 5.0:
-			Life.deed.emit("sail", {}) if _dist > 120.0 and _dist < 9000.0 else null
-			if _dist > 120.0:
+			if _dist > 120.0 and _dist < 9000.0:
+				Life.deed.emit("sail", {})
 				_dist = 10000.0
 	else:
 		var want := f * input.z * float(r.top) + Vector3.UP * input.y * 9.0
