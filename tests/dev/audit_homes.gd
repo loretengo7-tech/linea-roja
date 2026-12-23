@@ -30,7 +30,7 @@ func _ready() -> void:
 					for alt: Array in NEED.get(r.k, []):
 						if not ids.any(func(i: String) -> bool: return alt.any(func(a: String) -> bool: return a in i)):
 							_add(fails, "%s/%s sin %s" % [t, r.k, alt[0]], st)
-					if r.cells.size() >= 12 and not r.k in ["garage", "hall", "closet"] and used / r.cells.size() < 0.13:
+					if r.cells.size() >= 12 and not r.k in ["garage", "hall", "closet", "dojo"] and used / r.cells.size() < 0.13:
 						_add(fails, "%s/%s vacio (%d m2, %d%%)" % [t, r.k, r.cells.size(), int(100 * used / r.cells.size())], st)
 	var keys := fails.keys()
 	keys.sort()

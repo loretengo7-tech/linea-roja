@@ -215,6 +215,72 @@ func bus(a: Dictionary) -> void:
 				trip(s.pos + Vector3(0, 0.2, 0), m + Transit.next_bus(Life.s.minutes), s.name, "bus_door"), true]])
 
 
+## Tren, taxi o auto entre la ciudad y Shibuya.
+func travel(_a: Dictionary) -> void:
+	var back := world.in_shibuya()
+	var to := "la ciudad" if back else "Shibuya"
+	var b := ui.panel("Viajar a " + to, "Núcleo de Akai Yoru" if back else "Tokio: el cruce, 138 locales, templos, trenes y departamentos con vista", 0.56)
+	var p := Transit.TRAIN + Vector3.UP * 0.1 if back else ShibuyaPlan.arrival()
+	ui.row(b, "Tren directo", "%d minutos · sale cada pocos minutos, todo el día" % int(Transit.TRAIN_MIN), [["Viajar", func() -> void:
+		if world.fleet.driving or world.jobs.active():
+			Life.notify("Ahora no podés tomar el tren", "Bajá del vehículo o terminá el turno.", "warn")
+		elif Life.bank.pay(Transit.TRAIN_FARE, "Tren a " + to):
+			trip(p, Transit.TRAIN_MIN, to, "bus_door"), true]], null, Life.money(Transit.TRAIN_FARE))
+	ui.row(b, "Taxi", "Te deja en %s" % ("la parada de Núcleo" if back else "la estación, a metros del cruce"), [["Pedir", func() -> void: taxi({"name": to, "pos": p})]], null, Life.money(fare(p)))
+	ui.row(b, "En tu auto", "Por la autopista 246: 18 minutos. La salida está en el mapa, al este de la ciudad." if not back else "Por la autopista 246: 18 minutos. Salí por cualquiera de las calles que dejan el barrio.", [["Marcar", func() -> void:
+		var out := Transit.HIGHWAY
+		if back:
+			for e: Array in ShibuyaPlan.exits():
+				if not ShibuyaPlan.here(out) or e[0].distance_to(world.focus()) < out.distance_to(world.focus()):
+					out = e[0]
+		ui.close()
+		world.set_target("Autopista 246", out)]])
+
+
+## Album de cartas: abrir sobres y ver la coleccion.
+func cards(a: Dictionary) -> void:
+	var al := ShibActs.album()
+	var b := ui.panel("Cartas Akai", "%d de %d cartas distintas" % [al.size(), ShibActs.CARDS.size()], 0.56)
+	ui.buttons(b, [["Abrir un sobre ($5)", func() -> void:
+		if Life.bank.pay(5.0, "Sobre de cartas"):
+			AudioManager.ui("shutter", -8.0)
+			ui.args["new"] = ShibActs.open_pack()
+			if al.size() == ShibActs.CARDS.size() and not Life.s.get("album_full", false):
+				Life.s["album_full"] = true
+				Life.bank.earn(2500.0, "Álbum completo")
+				Life.notify("¡Álbum completo!", "El local te premia con $2.500.", "good")
+			ui.refresh()], ["Vender repetidas", func() -> void:
+		var v := 0.0
+		for k: String in al:
+			v += (int(al[k]) - 1) * [0.4, 2.0, 9.0, 60.0][ShibActs.CARDS[int(k)][1]]
+			al[k] = 1
+		if v > 0.0:
+			Life.bank.earn(v, "Cartas repetidas")
+			Life.notify("Vendiste las repetidas", Life.money(v), "good")
+		ui.refresh()]])
+	var fresh: Array = a.get("new", [])
+	if not fresh.is_empty():
+		ui.title(b, "En este sobre")
+		_card_row(b, fresh, al, true)
+	ui.title(b, "Tu álbum")
+	_card_row(b, range(ShibActs.CARDS.size()), al, false)
+
+
+func _card_row(b: VBoxContainer, l: Array, al: Dictionary, all: bool) -> void:
+	var f := HFlowContainer.new()
+	f.add_theme_constant_override("h_separation", 12)
+	f.add_theme_constant_override("v_separation", 12)
+	b.add_child(f)
+	for i: int in l:
+		var c: Array = ShibActs.CARDS[i]
+		var have := all or al.has(str(i))
+		var p := Control.new()
+		p.custom_minimum_size = Vector2(118, 164)
+		p.mouse_filter = Control.MOUSE_FILTER_PASS
+		p.draw.connect(CardArt.paint.bind(p, i, c, have, int(al.get(str(i), 0))))
+		f.add_child(p)
+
+
 func trip(p: Vector3, minutes: float, name_: String, snd: String) -> void:
 	ui.close()
 	AudioManager.ui(snd, -4.0)
@@ -445,6 +511,7 @@ func map(a: Dictionary) -> void:
 		world.clear_target()
 		foot.text = "Tocá un lugar para marcar el destino."))
 	bt.add_child(UITheme.button("Taxi hasta el destino", func() -> void: taxi(world.target)))
+	bt.add_child(UITheme.button("Viajar a " + ("la ciudad" if world.in_shibuya() else "Shibuya"), func() -> void: ui.open("travel", {})))
 	c.picked.connect(func(n: String, at: Vector3) -> void:
 		world.set_target(n, at)
 		AudioManager.ui("ui_tap", -6.0)
@@ -452,6 +519,8 @@ func map(a: Dictionary) -> void:
 
 
 func fare(p: Vector3) -> float:
+	if ShibuyaPlan.here(p) != ShibuyaPlan.here(world.focus()):
+		return 62.0
 	return snappedf(4.0 + StreetGraph.length(world.streets.route(world.focus(), p)) / 100.0 * 1.6, 0.5)
 
 
@@ -463,7 +532,9 @@ func taxi(t: Dictionary) -> void:
 		Life.notify("Ahora no podés tomar un taxi", "Bajá del vehículo o terminá el turno.", "warn")
 		return
 	var p: Vector3 = t.pos
-	if not CityPlan.in_city(p) and p.z > 400.0:
+	if ShibuyaPlan.here(p):
+		p.y = ShibuyaPlan.height(p.x, p.z)
+	elif not CityPlan.in_city(p) and p.z > 400.0:
 		p = CityPlan.landmarks["Muelle"] + Vector3(0, 0.2, -30)
 	var f := fare(p)
 	ui.choose("RadioTaxi Neón", "Viaje a %s: %s." % [t.name, Life.money(f)], [["Viajar", func() -> void:
@@ -473,6 +544,9 @@ func taxi(t: Dictionary) -> void:
 
 ## Punto de vereda junto al destino.
 func _side(p: Vector3) -> Vector3:
+	if ShibuyaPlan.here(p):
+		var g := ShibGraph.new() if world.shib == null else world.shib.graph
+		return p + Vector3.UP * 0.2 if ShibuyaPlan.surface(p) != "asphalt" else g.spot(g.nearest_ped(p)) + Vector3.UP * 0.2
 	if CityPlan.in_city(p) and world.surface_at(p) == "asphalt":
 		var c := CityPlan.center(CityPlan.block_at(p))
 		p += (c - p).normalized() * 12.0

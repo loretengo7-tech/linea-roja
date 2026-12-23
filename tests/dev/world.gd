@@ -41,6 +41,7 @@ func step(s: String) -> void:
 			get_viewport().disable_3d = false
 			for i in 3:
 				await get_tree().process_frame
+			print("#%s mem %d MB, video %d MB (texturas %d, buferes %d)" % [p[1], OS.get_static_memory_usage() >> 20, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) >> 20, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) >> 20, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) >> 20])
 			print("#%s draws %d prim %d objs %d" % [p[1], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
 			get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, p[1]])
 			get_viewport().disable_3d = true

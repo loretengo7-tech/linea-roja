@@ -184,7 +184,7 @@ func _where() -> Interior:
 			if d < best and CityPlan.properties.has(h.id) and state(h.id).on:
 				best = d
 				it = h
-	return it if it and CityPlan.properties.has(it.id) else null
+	return it if it and (CityPlan.properties.has(it.id) or CityPlan.venues[it.id].type == "cine") else null      # en el cine, la pantalla es la misma tele en grande
 
 
 func _scan() -> void:

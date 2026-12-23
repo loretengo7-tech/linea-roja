@@ -13,6 +13,7 @@ func _init() -> void:
 		var n := int(e.v)
 		if e.t == "solido":
 			var s := ConcavePolygonShape3D.new()
+			s.backface_collision = true      # las caras miran como las de dibujo: sin esto se atraviesa el piso
 			s.set_faces(b.to_vector3_array())
 			pack.parts[e.n] = s
 			continue

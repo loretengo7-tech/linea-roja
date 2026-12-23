@@ -104,6 +104,8 @@ func _park_new(c: Dictionary) -> void:
 
 ## Lugar libre junto al cordon, cerca de `p`, en el sentido de circulacion.
 func street_spot(p: Vector3, length := 4.8) -> Transform3D:
+	if ShibuyaPlan.here(p):
+		return _shibuya_spot(p, length)
 	if not CityPlan.in_city(p, 30.0) or p.z < CityPlan.Z0 - 14.0:
 		return road_spot(p)
 	var best := Transform3D.IDENTITY
@@ -124,6 +126,26 @@ func street_spot(p: Vector3, length := 4.8) -> Transform3D:
 					best = Transform3D(Basis(Vector3.UP, atan2(-face.x, -face.z)), at + Vector3.UP * 0.05)
 				u += 3.0
 	return best if score < INF else Transform3D(Basis.IDENTITY, p)
+
+
+## En Shibuya las calles son curvas: se busca sobre el cordon de cada tramo, lejos de esquinas y sendas, por la izquierda.
+func _shibuya_spot(p: Vector3, length: float) -> Transform3D:
+	ShibuyaPlan._streets()
+	var best := Transform3D(Basis.IDENTITY, p)
+	var score := INF
+	for s: Dictionary in ShibuyaPlan.streets:
+		var q: PackedVector3Array = s.pts
+		if float(s.w) < 7.5 or q[q.size() / 2].distance_to(p) > 260.0:
+			continue
+		for i in range(8, q.size() - 9, 2):
+			var f := (q[i + 1] - q[i - 1]).normalized()
+			for k: float in [-1.0, 1.0]:
+				var at := q[i] + Vector3(-f.z, 0, f.x).normalized() * k * (float(s.w) * 0.5 - 1.25)
+				var d := at.distance_to(p)
+				if d < score and ShibuyaPlan.inside(at, 6.0) and not ShibuyaPlan.on_crossing(at, 4.0) and _clear(at, length):
+					score = d
+					best = Transform3D(Basis.looking_at(f * -k, Vector3.UP), at + Vector3.UP * 0.05)
+	return best
 
 
 func _clear(at: Vector3, length: float) -> bool:
@@ -404,7 +426,7 @@ func _physics_process(dt: float) -> void:
 	if _flip > 2.2:
 		_flip = 0.0
 		upright()
-	if v.global_position.y < CityPlan.WATER_Y - 1.2 and v.global_position.z > 410.0:
+	if v.global_position.y < CityPlan.WATER_Y - 1.2 and v.global_position.z > 410.0 and not ShibuyaPlan.here(v.global_position):
 		Life.notify("El auto cayó al agua", "La grúa lo sacó por $90.", "bad")
 		Life.bank.pay(minf(90.0, Life.bank.total()), "Grúa")
 		Life.garage.crash(c, 1.2)

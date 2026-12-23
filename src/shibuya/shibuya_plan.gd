@@ -2,7 +2,7 @@ class_name ShibuyaPlan
 extends RefCounted
 ## Datos del barrio: relieve, calles, senderos, locales, viviendas. Coordenadas locales en metros (x = este, z = sur) y ORIGIN en el mundo.
 
-const LIVE := false      ## todavia no se puede ir: sin esto sus locales y viviendas aparecerian en el mapa y el telefono
+const LIVE := true
 const ORIGIN := Vector3(6000, 0, 0)
 
 static var data: Dictionary = {}
@@ -60,7 +60,7 @@ const PRICE := {"tatami": 58000, "otaku": 64000, "modern": 180000, "loft": 13500
 const FLAT_NAME := {"tatami": "Tatami", "otaku": "Cuarto otaku", "modern": "Semipiso", "loft": "Loft", "family": "Familiar", "galeria": "Galería", "penthouse": "Penthouse", "cielo": "Residencia Cielo"}
 const FLAT_STYLE := {"tatami": ["washitsu", "showa"], "otaku": ["otaku", "kawaii"], "modern": ["neon", "luxe", "japandi"], "loft": ["industrial", "showa", "otaku"], "family": ["japandi", "nordic", "kawaii"], "galeria": ["washitsu", "neon", "luxe"], "penthouse": ["luxe", "washitsu", "neon", "japandi"], "cielo": ["luxe"]}
 const LOTS := {   ## diseño -> [plantilla, nombres, precio, estilos]
-	"machiya": ["machiya", ["Machiya Fuji", "Machiya Suzume", "Machiya Hana"], 285000, ["washitsu", "showa", "japandi"]], "minka": ["minka", ["Minka del Bosque", "Minka Kawa", "Minka Yama"], 460000, ["washitsu", "showa", "washitsu"]],
+	"machiya": ["kyomachiya", ["Machiya Fuji", "Machiya Suzume", "Machiya Hana"], 285000, ["washitsu", "showa", "japandi"]], "minka": ["minka", ["Minka del Bosque", "Minka Kawa", "Minka Yama"], 460000, ["washitsu", "showa", "washitsu"]],
 	"angosta": ["angosta", ["Casa Angosta Neko", "Casa Angosta Mori", "Casa Angosta Sora"], 198000, ["kawaii", "japandi", "otaku"]], "dojo": ["dojo", ["Dōjō Ryū"], 690000, ["washitsu"]], "terreno": ["own", ["Terreno en Shoto"], 96000, ["washitsu"]],
 }
 
@@ -157,6 +157,48 @@ static func street_name(p: Vector3) -> String:
 
 static func address(p: Vector3) -> String:
 	return "%s %d, Shibuya" % [street_name(p), 1 + absi(int(p.x * 0.5) + int(p.z * 0.3)) % 40]
+
+
+## Que se pisa: calzada, callejon o vereda. Lo consultan el jugador y las ruedas.
+static var _asphalt := {}
+static func surface(p: Vector3) -> String:
+	_streets()
+	if p.y > height(p.x, p.z) + 0.6:
+		return "sidewalk"
+	if _asphalt.is_empty():      # baldosas de 2 m cubiertas por las calzadas: medir contra las curvas en cada paso era caro
+		for s: Dictionary in streets:
+			var r := float(s.w) * 0.5
+			for i in s.pts.size():
+				var q: Vector3 = s.pts[i]
+				for dz in range(-int(r / 2.0) - 1, int(r / 2.0) + 2):
+					for dx in range(-int(r / 2.0) - 1, int(r / 2.0) + 2):
+						if Vector2(dx, dz).length() * 2.0 <= r + 0.6:
+							_asphalt[Vector2i(floori(q.x / 2.0) + dx, floori(q.z / 2.0) + dz)] = true
+	return "asphalt" if _asphalt.has(Vector2i(floori(p.x / 2.0), floori(p.z / 2.0))) else "sidewalk"
+
+
+static func on_crossing(p: Vector3, m := 0.0) -> bool:
+	var q := Vector2(p.x - ORIGIN.x, p.z)
+	for c: Array in data.cross:
+		var a := Vector2(c[0], c[1])
+		if Geometry2D.get_closest_point_to_segment(q, a, Vector2(c[2], c[3])).distance_to(q) < float(c[4]) * 0.5 + m:
+			return true
+	return false
+
+
+## Donde cada calle llega al borde del barrio: [punto, nombre de la calle, rumbo hacia adentro].
+static func exits() -> Array:
+	_streets()
+	var o := []
+	for i in data.edges.size():
+		var s: Dictionary = streets[i]
+		if not String(data.names[s.b]).begins_with("e_"):
+			continue
+		for k in range(s.pts.size() - 2, 1, -1):
+			if inside(s.pts[k], 9.0):
+				o.append([s.pts[k], s.name, (s.pts[k - 1] - s.pts[k + 1] as Vector3).normalized(), i])
+				break
+	return o
 
 
 ## Adentro de la zona jugable, con `m` metros de margen.

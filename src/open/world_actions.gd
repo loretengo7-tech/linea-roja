@@ -2,6 +2,7 @@ class_name WorldActions
 extends Node
 ## Lo que pasa al tocar el boton de accion. Une el mundo con los sistemas de Life y abre pantallas cuando hace falta.
 
+var shib: ShibActs
 var world: OpenWorld
 var busy := false
 var pumping := {}          ## {kind, liters, pump}
@@ -36,15 +37,26 @@ func _playing(key: String, d: Dictionary, kind: String, a: Dictionary, done: Cal
 		done.call(s))
 
 
+func _menu(v: Dictionary, d: Dictionary, eat: bool) -> Dictionary:
+	var o := {"type": v.get("type", "convenience"), "name": v.get("name", "Tienda"), "eat": eat}
+	if d.has("stock"):      # los locales de Shibuya tienen carta propia
+		o["stock"] = d.stock
+	return o
+
+
 func _piece_kind(d: Dictionary) -> Dictionary: return d.get("piece", {})
 
 
 func run(act: String, d: Dictionary, pos := Vector3.ZERO) -> void:
 	var w := world
+	if shib == null:
+		shib = ShibActs.new(self, w)
 	var ui := w.ui
 	var at: String = w.insides.at
 	var v: Dictionary = CityPlan.venues.get(at, {})
 	var f := _piece_kind(d)
+	if shib.run(act, d, v):
+		return
 	if act.begins_with("do:"):
 		w.doing.use(act.substr(3), d)
 		return
@@ -105,16 +117,16 @@ func run(act: String, d: Dictionary, pos := Vector3.ZERO) -> void:
 		"stall": ui.open("shop", {"type": "fastfood", "name": "Puesto callejero", "stock": ["ramen", "burger", "pizza_slice", "water", "cola", "beer"]})
 		"event": _event(d.id)
 		# ------------------------------------------------ comercios
-		"shop": ui.open("shop", {"type": v.get("type", "convenience"), "name": v.get("name", "Tienda")})
-		"food": ui.open("shop", {"type": v.type, "name": v.name, "eat": true})
+		"shop": ui.open("shop", _menu(v, d, false))
+		"food": ui.open("shop", _menu(v, d, true))
 		"clothes": ui.open("clothes", {"name": v.name})
-		"furniture": ui.open("furniture_shop", {"name": v.name})
+		"furniture": ui.open("furniture_shop", {"name": v.name, "goods": d.get("goods", [])})
 		"bank": ui.open("bank", {"full": true})
 		"atm": ui.open("atm", {})
 		"vending": ui.open("shop", {"type": "vending", "name": "Máquina expendedora", "stock": ["water", "cola", "juice", "energy", "snack", "chocolate"]})
 		"hotel": ui.open("hotel", {"name": v.name})
 		"gym": _gym(pos)
-		"realty": ui.open("realty", {})
+		"realty": ui.open("realty", {"zone": d.zone} if d.has("zone") else {})
 		"property": ui.open("realty", {"id": d.id})
 		"jobs": ui.open("jobs", {})
 		"job_office":

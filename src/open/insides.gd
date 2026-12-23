@@ -194,7 +194,7 @@ func _shop(v: Dictionary) -> void:
 	it.setup(v.id, InteriorPlans.shop(v), Transform3D(Basis(Vector3.UP, v.yaw), v.front + Vector3(0, 0.15, 0)))
 	it.furnish(Interior.to_records(it.plan.base))
 	live[v.id] = it
-	world.city.set_front(v.id, false)
+	world.town().set_front(v.id, false)
 	var open := CityPlan.is_open(v.type, Life.hour())
 	it.set_lights(open or v.type == "lobby")
 	people[v.id] = []
@@ -270,7 +270,7 @@ func _drop(id: String) -> void:
 	live.erase(id)
 	people.erase(id)
 	if CityPlan.venues.has(id):
-		world.city.set_front(id, true)
+		world.town().set_front(id, true)
 
 
 ## Al abrir o cerrar un local cambia la gente y la luz.
@@ -395,7 +395,7 @@ func _tower() -> void:
 		return
 	if _open != "":
 		_solid(CityPlan.properties[_open].building, true)
-		world.city.open_facade(-1)
+		world.town().open_facade(-1)
 		if live.has(_open) and at != _open:
 			_drop(_open)
 	_open = want
@@ -405,13 +405,19 @@ func _tower() -> void:
 		var it := get_live(_open)
 		if it and it.grid:
 			var g := it.grid
-			world.city.open_facade(p.building, it.global_transform, Vector3(g.x0 + 0.02, 0.0, -1.0), Vector3(g.x0 + g.nx - 0.02, g.step * g.levels() - 0.05, float(it.plan.d) + 2.6))
+			world.town().open_facade(p.building, it.global_transform, Vector3(g.x0 + 0.02, 0.0, -1.0), Vector3(g.x0 + g.nx - 0.02, g.step * g.levels() - 0.05, float(it.plan.d) + 2.6))
 
 
 func _solid(b: int, on: bool) -> void:
-	var sb: Variant = world.city.building_bodies.get(b)
-	if is_instance_valid(sb):
-		(sb as StaticBody3D).collision_layer = 1 if on else 0
+	world.town().tower_solid(b, on)
+
+
+## Desarma los locales abiertos (al cambiar de ciudad).
+func empty() -> void:
+	at = ""
+	_tower()
+	for id: String in live.keys():
+		_drop(id)
 
 
 ## Pileta en el lugar: altura de la superficie o -1000.

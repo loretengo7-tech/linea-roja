@@ -48,6 +48,13 @@ func partner() -> int:
 func online() -> bool: return partner() != 0
 
 
+## Donde esta la pareja, o muy abajo si no esta conectada.
+func partner_at() -> Vector3:
+	var k := partner()
+	var to: Vector3 = net.friends[k].to if k != 0 and net.friends.has(k) else Vector3.INF
+	return to if to.is_finite() else Vector3(0, -99, 0)
+
+
 func hello(id: int) -> void: _me.rpc_id(id, Life.duo.me(), LifeDuo.adult(Life.s.look))
 
 

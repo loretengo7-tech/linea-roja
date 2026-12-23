@@ -229,7 +229,11 @@ func _dye(k: String, c: String) -> void:
 
 func furniture_shop(a: Dictionary) -> void:
 	var b := ui.panel(a.name, "Los muebles se colocan en tu casa con el modo Decorar")
+	var goods: Array = a.get("goods", [])
+	var own := func(id: String) -> bool: return goods.any(func(g: String) -> bool: return id == g or id.begins_with(g) and id.trim_prefix(g).is_valid_int())
 	var cats := {}
+	if not goods.is_empty():
+		cats["De este local"] = true
 	for f: Dictionary in Life.data.furniture.values():
 		cats[f.cat] = true
 	var cat: String = a.get("cat", cats.keys()[0])
@@ -237,7 +241,7 @@ func furniture_shop(a: Dictionary) -> void:
 	ui.note(b, "Encargá acá y lo recibís en %s. Después entrá a tu casa y elegí Decorar en el menú." % (Life.estate.info(Life.s.home).name if Life.s.home != "" else "tu casa (todavía no tenés)"))
 	for id: String in Life.data.furniture:
 		var f: Dictionary = Life.data.furniture[id]
-		if f.cat == cat:
+		if f.cat == cat or cat == "De este local" and own.call(id):
 			ui.row(b, f.name, "Comodidad +%d" % int(f.comfort), [["Encargar", act(func() -> void: _deliver(id)), true, Life.s.home == ""]], ui.icons.rect("furn", id, 76), Life.money(f.price))
 
 

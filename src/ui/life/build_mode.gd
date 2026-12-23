@@ -2,7 +2,7 @@ class_name BuildMode
 extends Control
 ## Editor de la casa propia: se dibuja el plano con el dedo sobre una grilla de 1 m, se ve en 3D sobre el terreno y se construye.
 
-const HUE := {"living": "c98f4e", "lounge": "b98556", "dining": "b8763f", "kitchen": "4f8f83", "bed": "5b76a8", "kid": "7c8fd0", "bath": "4a9fb8", "hall": "7d7a74", "study": "7f6aa6", "laundry": "5f8a96", "closet": "8d6f86", "gym": "a35d4c", "game": "8a4f9e", "tatami": "8b9a55", "garage": "5d6268", "music": "a04f6e"}
+const HUE := {"living": "c98f4e", "lounge": "b98556", "dining": "b8763f", "kitchen": "4f8f83", "bed": "5b76a8", "kid": "7c8fd0", "bath": "4a9fb8", "hall": "7d7a74", "study": "7f6aa6", "laundry": "5f8a96", "closet": "8d6f86", "gym": "a35d4c", "game": "8a4f9e", "tatami": "8b9a55", "garage": "5d6268", "music": "a04f6e", "otaku": "b0578f", "dojo": "9a7b45"}
 const HOLES := {"front": "Entrada", "door": "Puerta", "double": "Puerta doble", "arch": "Arco", "none": "Sin pared", "win": "Ventana", "glass": "Ventanal", "patio": "Puerta al jardín", "high": "Ventana alta", "garage": "Portón", "shoji": "Shoji"}
 const BEGIN := {"tiny": "Container", "house": "Clásica", "townhouse": "Dos plantas", "patio_house": "Con patio", "modern_house": "Moderna", "machiya": "Japonesa", "villa": "Villa", "cabin": "Cabaña", "beach_house": "Playa", "mansion": "Mansión"}
 

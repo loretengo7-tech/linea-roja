@@ -13,7 +13,7 @@ const T := 0.14               ## espesor de muro
 const SLAB := 0.22
 ## Tipos de ambiente: nombre, piso, pared y color por defecto
 const KINDS := {"living": "Living", "kitchen": "Cocina", "dining": "Comedor", "bed": "Dormitorio", "kid": "Cuarto infantil", "bath": "Baño", "hall": "Pasillo", "study": "Estudio", "laundry": "Lavadero",
-	"gym": "Gimnasio", "game": "Sala de juegos", "closet": "Vestidor", "tatami": "Sala tatami", "garage": "Garaje", "lounge": "Salón", "music": "Sala de música"}
+	"gym": "Gimnasio", "game": "Sala de juegos", "closet": "Vestidor", "tatami": "Sala tatami", "garage": "Garaje", "lounge": "Salón", "music": "Sala de música", "otaku": "Cuarto otaku", "dojo": "Dōjō"}
 ## Aberturas: margen lateral, base y altura (0 = hasta casi el techo)
 const HOLES := {"door": [0.06, 0.0, 2.08], "double": [0.14, 0.0, 2.08], "front": [0.03, 0.0, 2.14], "gap": [0.07, 0.0, 2.4], "arch": [0.10, 0.0, 2.45], "win": [0.10, 0.92, 2.32], "high": [0.18, 1.55, 2.2], "glass": [0.04, 0.04, 0.0], "patio": [0.04, 0.0, 0.0],
 	"shoji": [0.03, 0.0, 2.08], "garage": [0.10, 0.0, 2.5], "pass": [0.05, 1.06, 2.2]}

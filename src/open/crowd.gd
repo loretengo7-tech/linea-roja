@@ -54,6 +54,19 @@ func grow() -> bool:
 	return true
 
 
+## Pasa sus personas a otro grupo (al viajar entre la ciudad y Shibuya son los mismos cuerpos).
+func lend(to: Crowd) -> void:
+	if to == self:
+		return
+	for k in folk:
+		_hide(k)
+		remove_child(k.h)
+		to.add_child(k.h)
+		to.folk.append(k)
+	folk.clear()
+	_spots.clear()
+
+
 func wanted() -> int:
 	if not enabled or world.insides.is_flat():
 		return 0

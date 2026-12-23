@@ -836,7 +836,7 @@ func _bed() -> void:
 	var area: int = cur.cells.size()
 	var bid: String = pick("bed")
 	if cur.get("floor", "") == "tatami":
-		bid = "bed_platform" if area > 14 else "futon"
+		bid = "bed_platform" if area > 14 and not "futon" in s.bed else "futon"
 	if area < 12 and box_of(bid).size.x > 2.3 or minf(cur.rect.size.x, cur.rect.size.y) < 3.5 and box_of(bid).size.x > 2.0:
 		bid = "bed_double"
 	var bed := _wall(bid, "mid", {"tall": true, "side": 0.5})
@@ -848,8 +848,9 @@ func _bed() -> void:
 		var nt: String = pick("night")
 		_tag("night", _beside(bed, nt, 1.0))
 		_tag("night", _beside(bed, nt, -1.0))
-		_by(bed, pick("rug"), 0.0, float(bed.dep) * 0.42)
-		if area > 13:
+		if bid != "futon":
+			_by(bed, pick("rug"), 0.0, float(bed.dep) * 0.42)
+		if area > 13 and bid != "futon":
 			_by(bed, "bench_bed", 0.0, float(bed.dep) * 0.5 + 0.3)
 		_hang(pick("art"), bed, 0.12)
 	_wall(pick("ward"), "corner", {"tall": true})
@@ -1007,6 +1008,25 @@ func _table(big: bool) -> bool:
 
 func _dining() -> void:
 	var m := _mid()
+	if cur.get("irori", false):      # fogon hundido con almohadones alrededor, como en las casas de campo
+		for k in 10:
+			var c: Vector2i = cur.cells[rng.randi() % cur.cells.size()]
+			var p := m if k == 0 else Vector2(g.x0 + c.x + 0.5, g.z0 + c.y + 0.5)
+			if _put("jp_irori", p.x, p.y, 0.0):
+				for e: Array in [[0.0, 1.0, 180.0], [0.0, -1.0, 0.0], [1.0, 0.0, -90.0], [-1.0, 0.0, 90.0]]:
+					_put("jp_zabuton", p.x + e[0], p.y + e[1], e[2])
+				break
+		_table(false)
+		_wall("jp_tansu", "mid", {"glass": true})
+		_wall(pick("buffet"), "any", {"tall": true})
+		_wall("ph_mueble_chino", "any", {"tall": true})
+		_wall("jp_barriles_sake", "corner", {"glass": true})
+		_wall("jp_lampara_shoji", "corner", {"glass": true})
+		_corners(2)
+		_arts(3)
+		_hang("jp_noren%d" % (rng.randi() % 8))
+		_curtains()
+		return
 	if cur.cells.size() >= 16:
 		_put(pick("rug"), m.x, m.y, 0.0 if cur.rect.size.x >= cur.rect.size.y else 90.0)
 	_table(true)
@@ -1103,11 +1123,16 @@ func _hall() -> void:
 	var area: int = cur.cells.size()
 	var wide := mini(cur.rect.size.x, cur.rect.size.y)
 	if wide >= 2:
+		var jp: bool = String(s.deco) in ["washitsu", "showa", "japandi"]
+		if jp:      # recibidor: zapatero y paraguero
+			var gk := _wall("jp_getabako", "any")
+			_beside(gk, "jp_paraguero", 1.0) or _beside(gk, "jp_paraguero", -1.0)
 		var c := _wall(pick("console"), "mid")
 		_hang("ph_espejo" if rng.randf() < 0.5 else pick("art"), c, 0.05)
 		if c.is_empty() or area > 10:
 			_wall("coat_rack", "corner")
-		_wall("shoe_rack", "any")
+		if not jp:
+			_wall("shoe_rack", "any")
 		_corners(1 if area < 16 else 2)
 		if area >= 20:
 			var m := _mid()
@@ -1251,19 +1276,110 @@ func _music() -> void:
 	_ceil(pick("hang"))
 
 
+## Sala de tatami: mesa baja o kotatsu con almohadones, tele, tokonoma, biombo y lamparas de papel.
 func _tatami() -> void:
+	var area: int = cur.cells.size()
+	var tv := _wall("tv_small" if area < 18 else "tv_unit", "mid", {"tall": true}) if area >= 14 else {}
 	var m := _mid()
-	_put("table_log", m.x, m.y, 0.0 if cur.rect.size.x >= cur.rect.size.y else 90.0)
-	for e: Array in [[0.0, -0.85], [0.0, 0.85], [-1.0, 0.0], [1.0, 0.0]]:
-		_put("pouf", m.x + e[0], m.y + e[1], 0.0)
-	_wall("screen_byobu", "corner", {"tall": true})
+	var set_ := func(low: String, p: Vector2, rot: float) -> bool:
+		if not _put(low, p.x, p.y, rot):
+			return false
+		var b := box_of(low).size * 0.5
+		var n := 0
+		for e: Array in [[0.0, b.z + 0.38, 180.0], [0.0, -b.z - 0.38, 0.0], [b.x + 0.38, 0.0, -90.0], [-b.x - 0.38, 0.0, 90.0]]:
+			var q := Vector2(e[0], e[1]).rotated(-deg_to_rad(rot))
+			n += int(_put("jp_zaisu" if n == 0 and area >= 14 else "jp_zabuton", p.x + q.x, p.y + q.y, rot + float(e[2])))
+		return true
+	var done := false
+	for low: String in (["jp_kotatsu", "jp_chabudai"] if rng.randf() < 0.6 and area > 10 else ["jp_chabudai"]):
+		for k in 16:
+			if done:
+				break
+			var c: Vector2i = cur.cells[rng.randi() % area]
+			done = set_.call(low, m if k < 2 else Vector2(g.x0 + c.x + 0.5, g.z0 + c.y + 0.5), 90.0 * (k % 2))
+	if area >= 12:
+		if _wall("jp_tokonoma", "mid", {"tall": true}).is_empty():
+			_wall("jp_ikebana", "corner", {"glass": true})
+	_wall("screen_byobu" if rng.randf() < 0.5 else "ph_biombo", "corner", {"tall": true})
+	_wall("jp_lampara_shoji", "corner", {"glass": true})
 	_wall("andon", "corner", {"glass": true})
-	_wall("andon", "corner", {"glass": true})
-	_wall("jp_tansu", "corner", {"glass": true})
-	_wall("katana", "any", {"y": 0.0})
+	var t := _wall("jp_tansu", "any", {"glass": true})
+	if tv.is_empty():
+		_hang("jp_katanas", t, 0.1)
+	if area >= 18:
+		_wall("jp_armadura" if rng.randf() < 0.5 else "jp_taiko", "corner", {"glass": true})
+		_wall("ph_mueble_chino", "any", {"tall": true})
+	if area >= 26:
+		_wall("bonsai", "corner", {"glass": true})
+		_wall("jp_kimono", "corner", {"tall": true})
+	_wall("bamboo", "corner", {"glass": true})
+	for a: String in ["jp_rollo%d" % (rng.randi() % 7), "art_fuji", "jp_abanico"]:
+		_hang(a)
+	_ceil("lamp_paper")
+
+
+## Cuarto otaku: cama con acolchado de anime, escritorio de tres pantallas, manga, figuras, consolas y neones.
+func _otaku() -> void:
+	var area: int = cur.cells.size()
+	var bed := _wall("jp_cama_otaku" if area >= 14 else "futon", "corner", {"tall": true, "side": 0.4})
+	_tag("night", _beside(bed, pick("night"), 1.0) or _beside(bed, pick("night"), -1.0))
+	_hang("jp_tapiz", bed, 0.1)
+	var d := _wall("jp_escritorio_otaku", "mid", {"tall": true})
+	if d.is_empty():
+		d = _wall("jp_escritorio_otaku", "any")
+	if not d.is_empty():
+		_by(d, "jp_silla_rosa", 0.0, box_of(d.id).end.z + 0.04 + box_of("jp_silla_rosa").size.z * 0.5, 180.0)
+	_wall("jp_estante_manga", "corner", {"tall": true})
+	_wall("jp_vitrina_figuras", "corner", {"tall": true})
+	var tv := _wall("tv_small", "mid") if area >= 18 else {}
+	var m := _mid()
+	if area >= 22:      # kotatsu frente a la tele, o en el medio
+		var ok := false
+		for q: float in [2.2, 1.9, 2.5]:
+			ok = ok or not tv.is_empty() and _by(tv, "jp_kotatsu", 0.0, q)
+		if not ok:
+			ok = _put("jp_kotatsu", m.x, m.y, 0.0) or _put("jp_kotatsu", m.x + 0.8, m.y, 0.0) or _put("jp_kotatsu", m.x - 0.8, m.y, 0.0)
+	var rg := "jp_alfombra%d" % (rng.randi() % 3)
+	if not _put(rg, m.x, m.y, 0.0):
+		for q: Vector2 in [Vector2(1.8, 0), Vector2(-1.8, 0), Vector2(0, 1.4), Vector2(0, -1.4)]:
+			if _put(rg, m.x + q.x, m.y + q.y, 0.0):
+				break
+	_wall(["jp_candy0", "jp_candy1", "jp_gachas"][rng.randi() % 3], "corner", {"tall": true})
+	_wall("jp_mecha_grande", "corner", {"glass": true})
+	_wall("jp_estante_cubos", "any", {"tall": true})
+	if area >= 20:
+		_wall("jp_peluche_gigante", "corner", {"glass": true})
+		_wall("jp_estante_manga", "any", {"tall": true})
+	if area >= 30:
+		_wall("jp_garra%d" % (rng.randi() % 2), "corner", {"tall": true})
+		_wall("jp_vitrina_figuras", "any", {"tall": true})
+		_wall("wardrobe", "any", {"tall": true})
+	elif area >= 14:
+		_wall("wardrobe", "corner", {"tall": true})
+	_wall("jp_peluches", "corner", {"glass": true})
+	for a: String in ["jp_neon_gato", "jp_afiches", "jp_afiche%d" % (rng.randi() % 8), "jp_neon_estrella", "jp_afiche%d" % (rng.randi() % 8)]:
+		_hang(a)
+	_curtains()
+	_ceil(pick("hang"))
+
+
+## Dojo: piso libre para entrenar, armas en la pared, tambor, armadura y el rollo con el lema.
+func _dojo() -> void:
+	_wall("jp_tokonoma", "mid", {"tall": true})
+	_wall("jp_taiko", "corner", {"glass": true})
+	_wall("jp_armadura", "corner", {"glass": true})
+	_wall("jp_armadura", "corner", {"glass": true})
+	_wall("jp_katanas", "any")
+	_wall("katana", "any")
+	_wall("punching_bag", "corner", {"tall": true})
+	_wall("dumbbells", "any")
+	_wall("shelf_ladder", "corner", {"tall": true})
+	for i in 4:
+		_wall("jp_zabuton", "any", {"glass": true})
 	_wall("bonsai", "corner", {"glass": true})
-	_hang("art_fuji")
-	_hang("art_sakura")
+	_wall("andon", "corner", {"glass": true})
+	for a: String in ["jp_rollo3", "jp_rollo0", "jp_abanico", "jp_rollo2"]:
+		_hang(a)
 	_ceil("lamp_paper")
 
 

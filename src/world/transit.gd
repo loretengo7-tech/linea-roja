@@ -3,6 +3,10 @@ extends RefCounted
 ## Red de transporte publico: paradas de colectivo (una linea circular), monorriel, taxis, aeropuerto.
 
 const LINE_FARE := 2.0
+const TRAIN_FARE := 6.0
+const TRAIN_MIN := 24.0
+const TRAIN := Vector3(37.5, 0.15, -106.5)          ## anden del tren directo a Shibuya, junto a la parada de Nucleo
+const HIGHWAY := Vector3(697.0, 0.0, 250.0)         ## subida a la autopista, en la avenida del este
 ## `yaw`: el frente abierto del refugio (+Z local) mira a la calzada. Van entre farol y farol (a 37,5 m de una esquina).
 const STOPS := [
 	{"id": "norte", "name": "Barrio Norte", "pos": Vector3(-162.5, 0, -410.4), "yaw": 0.0},

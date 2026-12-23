@@ -440,6 +440,7 @@ static func venue(id: String) -> Dictionary:
 	return venues.get(id, {})
 
 
+## El mas cercano de un tipo. Se prefiere el de la ciudad donde se esta; si ahi no hay, el de la otra.
 static func nearest_venue(p: Vector3, type: String) -> Dictionary:
 	ensure()
 	var best := {}

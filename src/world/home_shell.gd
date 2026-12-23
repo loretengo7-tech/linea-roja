@@ -12,6 +12,9 @@ var st: Dictionary
 var own: Dictionary = {}
 
 
+var _pitched := false
+
+
 func _init(i: Interior, grid: HomeGrid, style: String, colors: Dictionary) -> void:
 	it = i
 	g = grid
@@ -47,13 +50,18 @@ func outside_data() -> Array:
 	var wm := mat(ext[0])
 	var wc := lin(ext[1])
 	var trim := lin(st.frame)
+	var plaster: Array = st.get("plaster", []) if not own.get("out") is Array and not g.flat else []
+	if not plaster.is_empty() and g.spec.has("plaster"):
+		plaster = g.spec.plaster
 	var is_out := func(l: int, x: int, z: int) -> bool: return g.cell(l, x, z) in [HomeGrid.OUT, HomeGrid.TERR] and (not g.flat or g.cell(l, x, z) == HomeGrid.TERR)
+	_pitched = not g.flat and _roof_kind() != "flat"
 	for l in g.levels():
 		var y := g.floor_y(l)
 		for r: Dictionary in g.runs(l, is_out):
 			var c := g.cut(r, g.h)
 			var n := HomeGrid.normal(r.o)
 			var a: Vector3 = r.a + n * T * 0.5
+			var up := 0.04 if _under_gable(l, r.a + r.d * 0.5 - n * 0.5) else HomeGrid.SLAB      # mas alto asoma por encima de las tejas
 			var run := [float(r.len), r.left, r.right, 99.0, l == 0]
 			for q: Array in c[0]:
 				var lo: float = q[2] + y
@@ -61,13 +69,28 @@ func outside_data() -> Array:
 				if q[2] <= 0.0:
 					lo -= 0.32 if l == 0 else HomeGrid.SLAB
 				if q[3] >= g.h - 0.001:
-					hi += HomeGrid.SLAB
-				b.wall(a, r.d, q[0], q[1], lo, hi, wm, wc, run)
+					hi += up
+				if plaster.is_empty():
+					b.wall(a, r.d, q[0], q[1], lo, hi, wm, wc, run)
+					continue
+				var cut := y + 1.02 if l == 0 else -99.0      # zocalo de tablas y revoque claro arriba
+				if lo < cut:
+					b.wall(a, r.d, q[0], q[1], lo, minf(cut, hi), wm, wc, run)
+				if hi > cut:
+					b.wall(a, r.d, q[0], q[1], maxf(cut, lo), hi, mat(plaster[0]), lin(plaster[1]), run)
+			if not plaster.is_empty():      # vigas a la vista
+				for q: Array in c[0]:
+					if q[2] <= 0.0 and q[3] >= g.h - 0.01:
+						b.box(Transform3D(_basis(r.d), a + n * 0.02 + r.d * (float(q[0]) + 0.05) + Vector3(0, y + g.h * 0.5, 0)), Vector3(0.1, g.h, 0.05), mat("siding"), trim)
+						b.box(Transform3D(_basis(r.d), a + n * 0.02 + r.d * (float(q[1]) - 0.05) + Vector3(0, y + g.h * 0.5, 0)), Vector3(0.1, g.h, 0.05), mat("siding"), trim)
+				b.box(Transform3D(_basis(r.d), a + n * 0.02 + r.d * float(r.len) * 0.5 + Vector3(0, y + g.h - 0.02, 0)), Vector3(float(r.len), 0.12, 0.05), mat("siding"), trim)
 			for q: Array in c[1]:
 				_window(b, gl, r, q, y, n, trim)
 	_terraces(b, gl)
 	if not g.flat:
-		_roof(b, em, ext)
+		_roof(b, em, [plaster[0], plaster[1], ext[2], ext[3]] if not plaster.is_empty() else ext)
+		if g.spec.get("lattice", false):
+			_pent(b, ext)
 		_front_step(b)
 	else:
 		_flat_front(b, gl, trim)
@@ -124,6 +147,9 @@ func _window(b: ShellBuffer, gl: MeshBuffer, r: Dictionary, q: Array, y: float, 
 		_pane(gl, r, a, c, y + q[2], y + q[3])
 		if i > 0:
 			_bar(b, r, a, y + q[2], y + q[3], trim)
+	if kind == "win" and r.o == 2 and g.spec.get("lattice", false):      # celosia de listones hacia la calle
+		for i in roundi(w / 0.11):
+			b.box(Transform3D(_basis(d), r.a + d * (q[0] + 0.055 + i * 0.11) + n * 0.13 + Vector3(0, y + (q[2] + q[3]) * 0.5, 0)), Vector3(0.035, q[3] - q[2] + 0.1, 0.035), mat("siding"), lin(st.frame))
 	if kind == "win":      # alfeizar
 		b.box(Transform3D(_basis(d), r.a + d * (q[0] + q[1]) * 0.5 + Vector3(0, y + q[2] - 0.02, 0)), Vector3(w + 0.16, 0.05, T + 0.14), mat("paint"), trim, true)
 
@@ -208,9 +234,7 @@ func _rails(b: ShellBuffer, gl: MeshBuffer, l: int, out: bool) -> void:
 func _covered(l: int, x: int, z: int) -> bool: return g.cell(l, x, z) >= 0 or g.cell(l, x, z) == HomeGrid.VOID
 
 
-func _roof(b: ShellBuffer, em: MeshBuffer, ext: Array) -> void:
-	var rm := mat(ext[2])
-	var rc := lin(ext[3])
+func _roof_kind() -> String:
 	var kind: String = own.get("roof", g.spec.get("roof", "flat"))
 	if kind != "flat":      # con una planta muy recortada el techo a dos aguas quedaria en el aire
 		var full := Rect2i()
@@ -221,9 +245,29 @@ func _roof(b: ShellBuffer, em: MeshBuffer, ext: Array) -> void:
 				n += r.cells.size()
 		if n < full.get_area() * 0.72:
 			kind = "flat"
+	return kind
+
+
+## Hay un techo a dos aguas justo encima de esa celda.
+func _under_gable(l: int, p: Vector3) -> bool:
+	if not own.has("roof"):
+		for e: Array in g.spec.get("gables", []):
+			if int(e[0]) == l and Rect2(float(e[1]), float(e[2]), float(e[3]), float(e[4])).has_point(Vector2(p.x - g.x0, p.z - g.z0)):
+				return true
+	return l == g.levels() - 1 and _pitched
+
+
+func _roof(b: ShellBuffer, em: MeshBuffer, ext: Array) -> void:
+	var rm := mat(ext[2])
+	var rc := lin(ext[3])
+	var kind := _roof_kind()
+	var wings: Array = g.spec.get("gables", []) if not own.has("roof") else []      # techos a dos aguas por cuerpo: [piso, x, z, ancho, fondo, pendiente]
+	for e: Array in wings:
+		_gable(b, Rect2i(int(e[1]), int(e[2]), int(e[3]), int(e[4])), g.floor_y(int(e[0])) + g.h, rm, rc, ext, false, float(e[5]))
 	for l in g.levels():
 		var y := g.floor_y(l) + g.step
-		var top := func(x: int, z: int) -> bool: return _covered(l, x, z) and not _covered(l + 1, x, z) and g.cell(l + 1, x, z) != HomeGrid.TERR
+		var top := func(x: int, z: int) -> bool:
+			return _covered(l, x, z) and not _covered(l + 1, x, z) and g.cell(l + 1, x, z) != HomeGrid.TERR and not wings.any(func(e: Array) -> bool: return int(e[0]) == l and Rect2i(int(e[1]), int(e[2]), int(e[3]), int(e[4])).has_point(Vector2i(x, z)))
 		if kind != "flat" and l == g.levels() - 1:
 			var box := Rect2i()
 			for r: Dictionary in g.rooms:
@@ -255,12 +299,12 @@ func _roof(b: ShellBuffer, em: MeshBuffer, ext: Array) -> void:
 
 
 ## Techo a dos aguas sobre el rectangulo del piso alto. `turn`: la cumbrera corre en z.
-func _gable(b: ShellBuffer, r: Rect2i, y: float, rm: int, rc: Color, ext: Array, turn: bool) -> void:
+func _gable(b: ShellBuffer, r: Rect2i, y: float, rm: int, rc: Color, ext: Array, turn: bool, pitch := 0.0) -> void:
 	var o := g.at(r.position.x + r.size.x * 0.5, r.position.y + r.size.y * 0.5, y)
 	var bs := Basis(Vector3.UP, PI * 0.5) if turn else Basis.IDENTITY
 	var w: float = (r.size.y if turn else r.size.x) * 0.5
 	var d: float = (r.size.x if turn else r.size.y) * 0.5
-	var rise := d * float(g.spec.get("pitch", 0.62))
+	var rise := d * (pitch if pitch > 0.0 else float(g.spec.get("pitch", 0.62)))
 	var ov := 0.55
 	var k := rise / d
 	var p := func(x: float, yy: float, z: float) -> Vector3: return o + bs * Vector3(x, yy, z)
@@ -283,6 +327,22 @@ func _gable(b: ShellBuffer, r: Rect2i, y: float, rm: int, rc: Color, ext: Array,
 		var c: Vector3 = p.call(w * 0.5, rise * 0.8, d * 0.35)
 		b.box(Transform3D(bs, c), Vector3(0.8, 2.2, 0.8), mat("brick"), WHITE)
 		b.box(Transform3D(bs, c + Vector3(0, 1.12, 0)), Vector3(1.0, 0.12, 1.0), mat("concrete"), Color(0.5, 0.5, 0.5))
+
+
+## Alero corrido de tejas sobre la planta baja, del lado de la calle.
+func _pent(b: ShellBuffer, ext: Array) -> void:
+	for r: Dictionary in g.runs(0, func(l: int, x: int, z: int) -> bool: return g.cell(l, x, z) == HomeGrid.OUT):
+		if r.o != 2 or r.a.z > g.z0 + 0.5:
+			continue
+		var n := HomeGrid.normal(r.o)
+		var a: Vector3 = r.a - r.d * 0.35 + Vector3(0, g.h + 0.42, 0)
+		var c: Vector3 = r.a + r.d * (float(r.len) + 0.35) + Vector3(0, g.h + 0.42, 0)
+		var q := n * 1.05 + Vector3(0, -0.46, 0)
+		var th := Vector3(0, -0.09, 0)
+		b.face(a + q, c + q, c, a, mat(ext[2]), lin(ext[3]))
+		b.face(c + q, a + q, a, c, mat(ext[2]), lin(ext[3]))
+		b.face(c + q + th, a + q + th, a + th, c + th, mat("siding"), lin(st.frame))
+		b.box(Transform3D(_basis(r.d), (a + c) * 0.5 + q + th * 0.5), Vector3((c - a).length(), 0.1, 0.05), mat("paint"), lin(st.frame), true)
 
 
 func _front_step(b: ShellBuffer) -> void:

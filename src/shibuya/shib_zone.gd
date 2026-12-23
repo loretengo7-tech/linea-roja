@@ -36,6 +36,7 @@ func build(w: Node3D, life := true) -> void:
 	_wires()
 	_rail()
 	_shop_fronts()
+	_limits()
 	folk = ShibFolk.new()
 	add_child(folk)
 	folk.setup(graph)
@@ -49,6 +50,30 @@ func build(w: Node3D, life := true) -> void:
 	crowd.graph = graph
 	add_child(crowd)
 	crowd.setup(world)
+
+
+## Paredes invisibles en el borde de lo que se puede recorrer.
+func _limits() -> void:
+	var r: Array = ShibuyaPlan.data.play
+	var b := StaticBody3D.new()
+	b.collision_layer = 1
+	b.collision_mask = 0
+	var w: float = r[2] - r[0]
+	var d: float = r[3] - r[1]
+	var m := Vector3((r[0] + r[2]) * 0.5, 40, (r[1] + r[3]) * 0.5)
+	for q: Array in [[Vector3(-w * 0.5 - 2, 0, 0), Vector3(4, 120, d + 8)], [Vector3(w * 0.5 + 2, 0, 0), Vector3(4, 120, d + 8)], [Vector3(0, 0, -d * 0.5 - 2), Vector3(w + 8, 120, 4)], [Vector3(0, 0, d * 0.5 + 2), Vector3(w + 8, 120, 4)]]:
+		var s := BoxShape3D.new()
+		s.size = q[1]
+		var c := CollisionShape3D.new()
+		c.shape = s
+		c.position = ShibuyaPlan.ORIGIN + m + q[0]
+		b.add_child(c)
+	add_child(b)
+
+
+func set_active(on: bool) -> void:
+	visible = on
+	process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
 
 
 # --------------------------------------------------------------- semaforos
@@ -229,6 +254,20 @@ func world_hour(h: float) -> void:
 
 
 func open_facade(b: int, xf := Transform3D.IDENTITY, lo := Vector3.ZERO, hi := Vector3.ZERO) -> void: map.open_facade(b, xf, lo, hi)
+## Murmullo de la gente: crece con la cantidad de personas alrededor.
+var _voices: AudioStreamPlayer
+func murmur(p: Vector3, outside: bool) -> void:
+	if _voices == null:
+		_voices = AudioStreamPlayer.new()
+		_voices.stream = AudioManager.sound("amb_crowd", true)
+		_voices.bus = "Ambient"
+		_voices.volume_db = -60.0
+		add_child(_voices)
+		_voices.play()
+	var k := clampf(folk.count_near(p, 26.0) / 45.0, 0.0, 1.0) if outside else 0.0
+	_voices.volume_db = lerpf(_voices.volume_db, lerpf(-34.0, -15.0, sqrt(k)) if k > 0.0 else -60.0, 0.25)
+
+
 func tower_solid(_b: int, on: bool) -> void: map.body.collision_layer = 1 if on else 0
 func wet(w: float) -> void: map.wet(w)
 

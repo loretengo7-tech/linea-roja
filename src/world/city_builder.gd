@@ -255,6 +255,13 @@ func _front_shapes() -> void:
 		_front_body[id] = cs
 
 
+## El volumen macizo de una torre deja pasar mientras se esta en uno de sus departamentos.
+func tower_solid(b: int, on: bool) -> void:
+	var sb: Variant = building_bodies.get(b)
+	if is_instance_valid(sb):
+		(sb as StaticBody3D).collision_layer = 1 if on else 0
+
+
 func set_front(id: String, on: bool) -> void:
 	if _front_idx.has(id):
 		var e: Array = _front_idx[id]

@@ -7,10 +7,10 @@ func realty(a: Dictionary) -> void:
 	if a.has("id"):
 		_prop(a)
 		return
-	var tab: String = a.get("tab", "sale")
+	var tab: String = a.get("tab", "shibuya" if a.get("zone", "") == "shibuya" else "sale")
 	var off := Life.events.discount("property")
 	var b := ui.panel("Inmobiliaria Horizonte", "Índice del mercado: %d %%" % int(Life.s.index.property * 100.0) + ("   ·   Remate de hoy: 8 % menos" if off < 1.0 else ""))
-	ui.tabs(b, [["sale", "Todo"], ["flat", "Departamentos"], ["house", "Casas"], ["lux", "De lujo"], ["own", "Terrenos"], ["mine", "Mis propiedades"]], tab, func(t: String) -> void: set_arg("tab", t))
+	ui.tabs(b, [["sale", "Todo"], ["flat", "Departamentos"], ["house", "Casas"], ["lux", "De lujo"], ["shibuya", "En Shibuya"], ["own", "Terrenos"], ["mine", "Mis propiedades"]], tab, func(t: String) -> void: set_arg("tab", t))
 	var ids: Array = CityPlan.properties.keys()
 	ids.sort_custom(func(x: String, y: String) -> bool: return CityPlan.properties[x].price < CityPlan.properties[y].price)
 	var n := 0
@@ -18,7 +18,7 @@ func realty(a: Dictionary) -> void:
 		var i: Dictionary = CityPlan.properties[id]
 		var mine := Life.estate.mine(id)
 		var own: bool = i.template == "own"
-		if tab == "mine" != mine or (tab == "flat" and i.kind != "flat") or (tab == "house" and (i.kind != "house" or own)) or (tab == "own" and not own) or (tab == "lux" and i.template not in ["penthouse", "mansion", "villa", "duplex"]):
+		if tab == "mine" != mine or (tab == "shibuya" and i.district != "Shibuya") or (tab == "flat" and i.kind != "flat") or (tab == "house" and (i.kind != "house" or own)) or (tab == "own" and not own) or (tab == "lux" and i.template not in ["penthouse", "mansion", "villa", "duplex"]):
 			continue
 		n += 1
 		var s := Life.estate.spec(id)

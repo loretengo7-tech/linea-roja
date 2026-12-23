@@ -123,6 +123,20 @@ func _ready() -> void:
 				at += gap * (0.5 if i > 6 and _rng.randf() < 0.28 else 1.0)
 				gap = maxf(0.42, gap - 0.003)
 			_info.text = "Tocá cada flecha cuando llegue a la línea."
+		"claw":
+			var mv := _big("Mover ▶", func() -> void: pass)
+			mv.button_down.connect(func() -> void: _hold = _at == 0)
+			mv.button_up.connect(func() -> void: _hold = false)
+			b.add_child(mv)
+			b.add_child(_big("Bajar", func() -> void:
+				if _at == 0 and not _end:
+					_hold = false
+					_at = 1
+					_x = 0.0))
+			_new_claw()
+		"pachinko":
+			b.add_child(_big("Lanzar", _shoot))
+			_info.text = "Tocá Lanzar cuando la fuerza esté donde querés. El bolsillo del centro vale más."
 		"arcade":
 			b.add_child(_big("◀", func() -> void: _lane = maxi(0, _lane - 1)))
 			b.add_child(_big("▶", func() -> void: _lane = mini(3, _lane + 1)))
@@ -159,6 +173,8 @@ func _next() -> void:
 		_new_seq()
 	elif kind == "order":
 		_new_order()
+	elif kind == "claw":
+		_new_claw()
 	else:
 		_new_bar()
 
@@ -318,6 +334,106 @@ func _hit(lane: int) -> void:
 	Haptics.pulse(14, 0.4)
 
 
+# ---------------------------------------- grua de peluches
+func _new_claw() -> void:
+	_obs = []
+	for i in 6:      # [x, ancho, color, altura]
+		_obs.append([170.0 + i * 108.0 + _rng.randf_range(-24.0, 24.0), _rng.randf_range(26.0, 38.0), Color.from_hsv(_rng.randf(), 0.55, 0.95)])
+	_have = 90.0
+	_at = 0
+	_x = 0.0
+	_lane = -1
+	_info.text = "Mantené Mover para llevar la garra y tocá Bajar encima de un peluche.  %d/%d" % [_round + 1, _rounds]
+
+
+func _claw_tick(dt: float) -> void:
+	match _at:
+		0:
+			if _hold:
+				_have = minf(_have + dt * 190.0, 760.0)
+		1:
+			_x = minf(_x + dt * 1.1, 1.0)
+			if _x >= 1.0:
+				var bd := 1.0e9
+				for i in _obs.size():
+					if absf(_obs[i][0] - _have) < bd:
+						bd = absf(_obs[i][0] - _have)
+						_lane = i
+				var grip: float = 1.0 - bd / (_obs[_lane][1] * 0.75)      # cuanto mas centrada, menos se resbala
+				_want = grip
+				_lane = _lane if grip > 0.0 else -1
+				_at = 2
+		2:
+			_x -= dt * 0.8
+			if _lane >= 0 and _x < 0.45 and _want < 0.42:
+				_obs[_lane][0] = _have
+				_lane = -1
+				_msg = "Se resbaló"
+				AudioManager.ui("ui_back", -6.0)
+			if _x <= 0.0:
+				_x = 0.0
+				if _lane >= 0:
+					_at = 3
+				else:
+					_next()
+		3:
+			_have = maxf(_have - dt * 330.0, 60.0)
+			if _have <= 60.0:
+				_hits += 1.0
+				AudioManager.ui("checkpoint", -4.0)
+				Haptics.pulse(40, 0.6)
+				_next()
+
+
+# ---------------------------------------- pachinko
+func _shoot() -> void:
+	if _end or _lane <= -99 or _round >= _rounds:
+		return
+	_round += 1
+	var f := 0.5 + 0.5 * sin(_t * 2.4)
+	_obs.append([Vector2(lerpf(180.0, 640.0, f), 6.0), Vector2(_rng.randf_range(-26.0, 26.0), 40.0)])
+	AudioManager.ui("ui_tap", -8.0)
+
+
+static func _pins() -> Array:
+	var o := []
+	for j in 6:
+		for i in 11 + j % 2:
+			o.append(Vector2(110.0 + i * 60.0 - (30.0 if j % 2 else 0.0), 56.0 + j * 34.0))
+	return o
+
+
+func _pachinko_tick(dt: float) -> void:
+	for o: Array in _obs.duplicate():
+		o[1].y += 520.0 * dt
+		o[0] += o[1] * dt
+		for p: Vector2 in _pins():
+			var q: Vector2 = o[0] - p
+			if q.length_squared() < 169.0:
+				var nrm: Vector2 = q.normalized() if q.length_squared() > 0.01 else Vector2.UP
+				o[0] = p + nrm * 13.0
+				var vn: float = o[1].dot(nrm)
+				if vn < 0.0:
+					o[1] -= nrm * vn * 1.5
+					o[1].x += _rng.randf_range(-22.0, 22.0)
+					if vn < -120.0:
+						AudioManager.ui("note_%d" % (int(p.x) / 30 % 6), -22.0)
+		if o[0].x < 74.0 or o[0].x > 746.0:
+			o[0].x = clampf(o[0].x, 74.0, 746.0)
+			o[1].x *= -0.6
+		if o[0].y > 278.0:
+			_obs.erase(o)
+			var c: float = absf(o[0].x - 410.0)
+			var v: float = 1.0 if c < 34.0 else 0.45 if c > 150.0 and c < 206.0 else 0.0
+			_hits += v
+			_msg = "¡Fiebre!" if v == 1.0 else "Bien" if v > 0.0 else ""
+			if v > 0.0:
+				AudioManager.ui("checkpoint", -8.0)
+	_info.text = "Bolitas: %d   %s" % [_rounds - _round, _msg]
+	if _round >= _rounds and _obs.is_empty():
+		_finish(minf(1.0, _hits / (_rounds * 0.45)))
+
+
 # ---------------------------------------- bucle
 func _process(dt: float) -> void:
 	if _end:
@@ -353,6 +469,8 @@ func _process(dt: float) -> void:
 				if _patience <= 0.0:
 					AudioManager.ui("ui_back", -4.0)
 					_next()
+		"claw": _claw_tick(dt)
+		"pachinko": _pachinko_tick(dt)
 		"beat":
 			for n: Array in _notes:
 				if n[2] == 0 and _t - n[1] > 0.24:
@@ -436,6 +554,38 @@ func _paint() -> void:
 				a.draw_string(UITheme.font("num"), c + Vector2(-60, 82), names[_seq[i]] if seen else str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 120, 21)
 			a.draw_rect(Rect2(60, 262, w - 120, 10), Color(1, 1, 1, 0.12))
 			a.draw_rect(Rect2(60, 262, (w - 120) * _patience, 10), UITheme.GOOD if _patience > 0.35 else UITheme.ACCENT)
+		"claw":
+			a.draw_rect(Rect2(20, 0, w - 40, 300), Color(0.10, 0.05, 0.16))
+			a.draw_rect(Rect2(20, 0, w - 40, 300), Color("ff4fa8"), false, 4.0)
+			a.draw_rect(Rect2(28, 236, 74, 60), Color(0, 0, 0, 0.8))
+			a.draw_string(UITheme.font("num"), Vector2(28, 230), "SALIDA", HORIZONTAL_ALIGNMENT_CENTER, 74, 16, Color("ffd23a"))
+			var cy := 34.0 + _x * 196.0
+			for i in _obs.size():
+				var p := Vector2(_have, cy + 34.0) if i == _lane and _at >= 2 else Vector2(_obs[i][0], 262.0)
+				var s: float = _obs[i][1]
+				for q: float in [-1.0, 1.0]:
+					a.draw_circle(p + Vector2(q * s * 0.55, -s * 0.72), s * 0.36, _obs[i][2].darkened(0.12))
+				a.draw_circle(p, s, _obs[i][2])
+				a.draw_circle(p + Vector2(0, s * 0.28), s * 0.46, _obs[i][2].lightened(0.45))
+				for q: float in [-1.0, 1.0]:
+					a.draw_circle(p + Vector2(q * s * 0.34, -s * 0.14), s * 0.11, Color(0.05, 0.05, 0.08))
+			a.draw_line(Vector2(20, 14), Vector2(w - 20, 14), Color(0.6, 0.65, 0.75), 6.0)
+			a.draw_line(Vector2(_have, 14), Vector2(_have, cy), Color(0.8, 0.85, 0.9), 3.0)
+			a.draw_circle(Vector2(_have, cy), 13.0, Color(0.85, 0.88, 0.95))
+			var o := 13.0 if _at >= 2 else 26.0
+			for q: float in [-1.0, 1.0]:
+				a.draw_polyline(PackedVector2Array([Vector2(_have, cy), Vector2(_have + q * o, cy + 18), Vector2(_have + q * o * 0.65, cy + 40)]), Color(0.85, 0.88, 0.95), 5.0, true)
+		"pachinko":
+			a.draw_rect(Rect2(60, 0, 700, 300), Color(0.04, 0.03, 0.12))
+			a.draw_rect(Rect2(60, 0, 700, 300), Color("ffb02a"), false, 4.0)
+			for p: Vector2 in _pins():
+				a.draw_circle(p, 5.0, Color("ffd98a"))
+			for e: Array in [[410.0, 34.0, Color("ff3a6a")], [232.0, 28.0, Color("3ac0ff")], [588.0, 28.0, Color("3ac0ff")]]:
+				a.draw_rect(Rect2(e[0] - e[1], 268, e[1] * 2.0, 30), e[2])
+			for o: Array in _obs:
+				a.draw_circle(o[0], 8.0, Color(0.92, 0.95, 1.0))
+			var f := 0.5 + 0.5 * sin(_t * 2.4)
+			a.draw_colored_polygon(PackedVector2Array([Vector2(lerpf(180, 640, f), 26), Vector2(lerpf(180, 640, f) - 11, 6), Vector2(lerpf(180, 640, f) + 11, 6)]), UITheme.ACCENT)
 		"beat":
 			var y0 := 262.0
 			for i in 4:

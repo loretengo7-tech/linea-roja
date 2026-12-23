@@ -7,7 +7,7 @@ const NZ := 16
 const LEVELS := 3
 const LETTERS := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
 const ROOFS := {"flat": "Techo plano", "gable": "Dos aguas", "gable_z": "Dos aguas, cumbrera al fondo"}
-const COST := {"living": 520, "kitchen": 900, "dining": 520, "bed": 540, "kid": 540, "bath": 1150, "hall": 400, "study": 540, "laundry": 700, "gym": 600, "game": 640, "closet": 500, "tatami": 620, "garage": 380, "lounge": 560, "music": 640}
+const COST := {"living": 520, "kitchen": 900, "dining": 520, "bed": 540, "kid": 540, "bath": 1150, "hall": 400, "study": 540, "laundry": 700, "gym": 600, "game": 640, "closet": 500, "tatami": 620, "garage": 380, "lounge": 560, "music": 640, "otaku": 720, "dojo": 660}
 const HOLE_COST := {"door": 260, "double": 520, "front": 900, "gap": 90, "arch": 180, "win": 340, "high": 220, "glass": 620, "patio": 1500, "shoji": 380, "garage": 2400, "pass": 160, "none": 60}
 const STAIR := 5          ## largo de la escalera en celdas
 

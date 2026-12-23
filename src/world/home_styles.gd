@@ -31,6 +31,18 @@ const S := {
 	"boho": {"name": "Bohemio", "trim": "e9ddc8", "frame": "7b5233", "ceil": "f3ecdf", "crown": false, "light": "ffd49c", "led": "",
 		"living": ["terrazzo", "stucco", "e8d9c1", ["paint", "bb6a48"]], "bed": ["oak", "paint", "dcb79a", ["damask", "a9654a"]], "bath": ["patterned", "stucco", "e6d5bd", ["mosaic", "5f8f88"]], "kitchen": ["patterned", "stucco", "e8d9c1", ["mosaic", "c98a5e"]], "other": ["terrazzo", "stucco", "e8d9c1", null],
 		"out": ["stucco", "d9a77c", "shingle", "8a4a30"]},
+	"washitsu": {"name": "Japonés tradicional", "trim": "5b3f28", "frame": "3f2a1b", "ceil": "c9ae84", "ceil_mat": "siding", "crown": false, "light": "ffd29a", "led": "",
+		"living": ["walnut", "stucco", "d9c8a4", ["stucco", "a8b08a"]], "bed": ["tatami", "stucco", "ddcfae", null], "bath": ["ledger", "siding", "c49a68", ["ledger", "ffffff"]], "kitchen": ["walnut", "stucco", "e2d6bb", ["mosaic", "7f9a8c"]], "other": ["walnut", "stucco", "e2d6bb", null],
+		"out": ["siding", "3a281b", "shingle", "2b2e33"], "plaster": ["stucco", "e4d8be"]},
+	"showa": {"name": "Shōwa retro", "trim": "7a5232", "frame": "6a452a", "ceil": "e6d9bd", "crown": false, "light": "ffd8a0", "led": "",
+		"living": ["walnut", "paint", "d8bf8c", ["damask", "b9824e"]], "bed": ["tatami", "paint", "cfd0a8", ["damask", "9aa57a"]], "bath": ["mosaic", "metro", "bfe0d8", null], "kitchen": ["patterned", "paint", "e5d3a0", ["metro", "e8b26a"]], "other": ["walnut", "paint", "dccba2", null],
+		"out": ["siding", "8a6a48", "shingle", "4d3a34"], "plaster": ["stucco", "d3c3a0"]},
+	"otaku": {"name": "Otaku", "trim": "f0f1f6", "frame": "2a2c3a", "ceil": "d9dcea", "crown": false, "light": "f1e9ff", "led": "ff4fa8",
+		"living": ["oak", "paint", "b9c4e6", ["paint", "4c4f8f"]], "bed": ["oak", "paint", "c6cdea", ["paint", "e88ab4"]], "bath": ["stoneware", "metro", "ffffff", null], "kitchen": ["oak", "paint", "d6dcf0", ["metro", "ffffff"]], "other": ["oak", "paint", "d6dcf0", null],
+		"out": ["stucco", "c9cfe2", "concrete", "3a3d52"]},
+	"kawaii": {"name": "Kawaii", "trim": "ffffff", "frame": "fbeef2", "ceil": "fff6f6", "crown": false, "light": "ffe6da", "led": "ff9ccf",
+		"living": ["oak", "paint", "f6d3dd", ["paint", "a8d8d2"]], "bed": ["carpet", "paint", "f3d6ea", ["paint", "c5b5ee"]], "bath": ["terrazzo", "mosaic", "f4b8cc", null], "kitchen": ["terrazzo", "paint", "fbe7cf", ["mosaic", "a8dccb"]], "other": ["oak", "paint", "f8e4e0", null], "carpet": "f2c8d6",
+		"out": ["stucco", "f3c9d2", "shingle", "7fb5b0"]},
 }
 const FLOORS := {"oak": "Roble claro", "walnut": "Nogal", "herringbone": "Espiga", "calacatta": "Mármol blanco", "marquina": "Mármol negro", "stoneware": "Porcelanato gris", "terrazzo": "Terrazo", "concrete": "Cemento alisado", "carpet": "Alfombra", "tatami": "Tatami", "patterned": "Calcáreo", "ledger": "Piedra", "mosaic": "Venecita"}
 const WALLS := {"paint": "Pintura", "damask": "Empapelado", "brick": "Ladrillo", "slats": "Listones de madera", "siding": "Machimbre", "metro": "Azulejo metro", "mosaic": "Venecita", "calacatta": "Mármol blanco", "marquina": "Mármol negro", "ledger": "Piedra laja", "concrete": "Cemento", "stucco": "Revoque"}
@@ -44,11 +56,13 @@ static func get_style(id: String) -> Dictionary: return S.get(id, S.nordic)
 ## Terminacion de un ambiente: lo elegido por el jugador gana sobre el diseño, y el diseño sobre el estilo.
 static func finish(style: String, r: Dictionary, own: Dictionary = {}) -> Dictionary:
 	var s := get_style(style)
-	var kind: String = {"kid": "bed", "closet": "bed", "study": "living", "lounge": "living", "dining": "living", "game": "living", "music": "living", "laundry": "bath"}.get(r.k, r.k)
+	var kind: String = {"kid": "bed", "closet": "bed", "study": "living", "lounge": "living", "dining": "living", "game": "living", "music": "living", "otaku": "living", "dojo": "other", "laundry": "bath"}.get(r.k, r.k)
 	var f: Array = s.get(kind, s.other)
 	var o := {"floor": f[0], "wall": f[1], "tint": f[2], "acc": f[3], "carpet": s.get("carpet", "b7ad9f")}
 	match String(r.k):
 		"tatami": o.merge({"floor": "tatami", "wall": "stucco", "tint": "d8c9ab", "acc": null}, true)
+		"otaku": o.merge({"acc": ["paint", "e88ab4" if style == "kawaii" else "3f427c"]}, true)
+		"dojo": o.merge({"floor": "tatami" if r.get("soft", false) else "oak", "wall": "stucco", "tint": "e6dcc4", "acc": ["siding", "8a5f3a"]}, true)
 		"garage": o.merge({"floor": "concrete", "wall": "paint", "tint": "b9babb", "acc": null}, true)
 		"laundry": o.acc = null
 		"gym": o.merge({"floor": "concrete", "acc": ["slats", "ffffff"]}, true)
