@@ -45,10 +45,11 @@ func _build_city() -> void:
 	_city = CitySectors.new()
 	add_child(_city)
 	_city.build()
-	for e: Array in _city.parked:
-		var i := TrafficKit.info(e[0])
-		_city.field.add("p_" + e[0], TrafficKit.mesh(e[0]), e[1], 1, e[2])
-		_city._solid(Vector3(i.W, float(i.H) * 0.9, i.L), e[1].origin, (e[1] as Transform3D).basis.get_euler().y)
+	# La calle esta cerrada: sin autos estacionados ni nada que invada el corredor
+	var free := PackedFloat32Array()
+	for i in data.count:
+		free.append(data.half_width[i] + maxf(data.shoulder_l[i], data.shoulder_r[i]) + 0.7)
+	_city.clear_path(data.pos, free)
 	_city.build_now(data.pos[0])
 	var body := StaticBody3D.new()
 	add_child(body)

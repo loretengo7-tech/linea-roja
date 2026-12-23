@@ -4,8 +4,8 @@
 
 | Prueba | Resultado |
 |---|---|
-| Compilación de scripts | 133 archivos, 0 errores |
-| Recorrido completo: crear personaje, comprar, comer, trabajar, auto, nafta, carrera, casa, decorar, dormir, mascota, guardar y volver a abrir | 61/61 |
+| Compilación de scripts | 135 archivos, 0 errores |
+| Recorrido completo: crear personaje, comprar, comer, trabajar, auto, nafta, carrera, casa, decorar, dormir, mascota, taller, guardar y volver a abrir | 65/65 |
 | Reglas de la vida (banco, negocios, pareja, etc.) | 54/54 |
 | 10 empleos en la calle, de inicio a cobro (cajero y piloto se prueban en el recorrido) | 30/30 |
 | Lanchas, yate, helicóptero, colectivo y clases | 20/20 |
@@ -15,6 +15,7 @@
 | Reglas de carrera, guardado, física | 13/13, 7/7, 15/15 |
 | Carrera completa, contrarreloj, modo libre | 19/19, 4/4, 3/3 |
 | Carreras de IA en las 7 pistas | Terminaron los 6 autos en todas |
+| Obstáculos dentro de las pistas de ciudad | 0 |
 
 La red se probó con dos partidas en la misma computadora, no con dos teléfonos. El toque se probó con eventos simulados y las imágenes con un renderizador por software. **Nadie firmó, instaló ni abrió el juego todavía en un iPhone.**
 

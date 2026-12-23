@@ -132,6 +132,8 @@ func race(a: Dictionary) -> void:
 	for c: Dictionary in Life.s.cars:
 		var u := str(int(c.uid))
 		ui.row(b, Life.garage.title(c), "Estado %d %%   ·   tanque %d %%" % [int(Life.garage.condition(c) * 100.0), int(float(c.fuel) / float(Life.garage.spec(c.model).tank) * 100.0)], [["Correr", func() -> void: start_race(id, u), true, Life.garage.spec(c.model).get("work", false)]])
+		if minf(float(c.engine), minf(float(c.tyres), float(c.brakes))) < 40.0:
+			ui.note(b, "%s está muy gastado: con el motor, las cubiertas y los frenos así es difícil ganar. Pasá antes por un taller." % Life.garage.title(c), Color(1, 0.75, 0.3))
 
 
 func start_race(id: String, uid: String) -> void:

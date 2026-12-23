@@ -13,6 +13,8 @@ var spots: Array = []                   ## asientos y puntos de charla para peat
 
 
 func build() -> void:
+	if field:
+		return
 	CityPlan.ensure()
 	field = InstanceField.new()
 	field.name = "Mobiliario"
@@ -21,6 +23,28 @@ func build() -> void:
 	for b: Vector2i in CityPlan.blocks:
 		_block(CityPlan.blocks[b])
 	_airport()
+
+
+## Saca lo que invade una carrera callejera: `free` dice cuanto hay que dejar libre desde el eje en cada muestra.
+func clear_path(path: PackedVector3Array, free: PackedFloat32Array) -> void:
+	var near := {}
+	for i in path.size():
+		var k := field.key(path[i])
+		for dz in range(-1, 2):
+			for dx in range(-1, 2):
+				var c := k + Vector2i(dx, dz)
+				if not near.has(c):
+					near[c] = []
+				near[c].append(i)
+	var clear := func(p: Vector3, c: Vector2i) -> bool:
+		for i: int in near[c]:
+			if absf(p.x - path[i].x) < free[i] + 2.0 and Vector2(p.x - path[i].x, p.z - path[i].z).length() < free[i]:
+				return false
+		return true
+	for c: Vector2i in solids:
+		if near.has(c):
+			solids[c] = solids[c].filter(func(e: Array) -> bool: return clear.call(e[1].origin, c))
+	field.keep(near.keys(), clear)
 
 
 func build_now(p: Vector3) -> void:

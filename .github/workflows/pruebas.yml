@@ -35,6 +35,11 @@ jobs:
         run: godot --headless --path . res://tests/check_scripts.tscn
       - name: Casos funcionales
         run: bash tests/run.sh
+      - name: Pistas de ciudad sin obstáculos
+        run: |
+          for t in city_neon city_core; do
+            timeout 300 godot --headless --path . --fixed-fps 60 res://tests/dev/track_probe.tscn -- $t | grep -E "TRABA|PISTA $t .*trabas=0"
+          done
       - name: Vida y recorrido completo
         run: |
           timeout 900 godot --headless --path . --fixed-fps 60 res://tests/life_test.tscn | tee vida.log | tail -15

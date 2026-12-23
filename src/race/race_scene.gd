@@ -107,6 +107,13 @@ func _spawn_cars() -> void:
 	names.shuffle()
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
+	var own := Life.garage.car(life.car) if life.has("car") else {}
+	# Un auto gastado enfrenta rivales parejos; las mejoras, en cambio, son ventaja propia
+	var worn := {"power": 1.0, "grip": 1.0, "brake": 1.0}
+	if not own.is_empty():
+		var now := Life.garage.factors(own)
+		for k: String in worn:
+			worn[k] = clampf(now[k], 0.6, 1.0)
 	for i in n:
 		var c := VehicleRegistry.config(pool[i % pool.size()])
 		var custom := {}
@@ -116,13 +123,13 @@ func _spawn_cars() -> void:
 		v.display_name = names[i]
 		# Balance de rendimiento: acerca potencia/peso y agarre a los del auto del jugador, para que haya carrera
 		var pw := (base.power_kw / base.mass) / (c.power_kw / c.mass)
-		v.power_scale = lerpf(1.0, pw, 0.85 if life.is_empty() else 0.95) * [0.90, 0.97, 1.0][cfg.difficulty]
-		v.grip_scale = lerpf(1.0, (base.grip + base.downforce * 0.06) / (c.grip + c.downforce * 0.06), 0.85)
+		v.power_scale = lerpf(1.0, pw, 0.85 if life.is_empty() else 0.95) * [0.90, 0.97, 1.0][cfg.difficulty] * float(worn.power)
+		v.grip_scale = lerpf(1.0, (base.grip + base.downforce * 0.06) / (c.grip + c.downforce * 0.06), 0.85) * float(worn.grip)
+		v.brake_scale = worn.brake
 		var ai := AIDriver.new()
 		v.add_child(ai)
 		ai.setup(v, track.data, cfg.difficulty, i)
 		manager.add(v, names[i], false, ai)
-	var own := Life.garage.car(life.car) if life.has("car") else {}
 	player = _add_car(base, own.custom if not own.is_empty() else SaveSystem.car_custom(base.id))
 	if not own.is_empty():
 		var f := Life.garage.factors(own)

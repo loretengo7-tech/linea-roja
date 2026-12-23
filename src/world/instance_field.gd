@@ -23,6 +23,24 @@ func add(id: String, mesh: Mesh, xf: Transform3D, radius := 1, color := Color(0,
 	_dirty = true
 
 
+## Quita de esas celdas las instancias que `ok(posicion, celda)` rechace.
+func keep(cells: Array, ok: Callable) -> void:
+	for e: Dictionary in _items.values():
+		for c: Vector2i in cells:
+			if not e.cells.has(c):
+				continue
+			var xf := []
+			var col := []
+			for i in e.cells[c].size():
+				if ok.call(e.cells[c][i].origin, c):
+					xf.append(e.cells[c][i])
+					if e.tinted:
+						col.append(e.colors[c][i])
+			e.cells[c] = xf
+			e.colors[c] = col
+	_dirty = true
+
+
 func key(p: Vector3) -> Vector2i:
 	return Vector2i(floori((p.x - CityPlan.X0) / cell), floori((p.z - CityPlan.Z0) / cell))
 

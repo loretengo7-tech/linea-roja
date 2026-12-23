@@ -280,6 +280,12 @@ func _b() -> void:
 
 func _c() -> void:
 	var c0 := 0.0
+	# Taller: el usado barato se pone a punto antes de correr
+	var mine: Dictionary = Life.s.cars[0]
+	for part: String in ["engine", "tyres", "brakes", "susp"]:
+		fund(Life.garage.repair_cost(mine, part) + 50.0)
+		if float(mine[part]) < 99.0:
+			t("taller " + part, Life.garage.repair(mine, part) and float(mine[part]) > 99.0)
 	# Carrera
 	fund(1500.0)
 	await at(LifeEvents.RACE_AT.street + Vector3(3, 0, 0))
@@ -294,14 +300,15 @@ func _c() -> void:
 	t("corre con su auto", race.player.config.id == Life.s.cars[0].model)
 	race._intro = 0.01
 	race.input.enabled = false
-	race.player.power_scale *= 1.35
-	race.player.grip_scale *= 1.15
 	var ai := AIDriver.new()
 	race.player.add_child(ai)
 	ai.setup(race.player, race.track.data, 2, 0)
 	ai.rivals = race.cars
 	await until("termina la carrera", func() -> bool: return race.manager.player.finished, 420.0)
 	await wait(4.0)
+	var own: Dictionary = Life.s.cars[0]
+	printerr("    auto ", own.model, " motor %.0f cubiertas %.0f frenos %.0f susp %.0f carroceria %.0f" % [own.engine, own.tyres, own.brakes, own.susp, own.body], " clima ", Game.race_config.weather, " daño %.2f" % race._damage)
+	for e: Entrant in race.manager.ranking(): printerr("      %s %s vueltas %d %s pot %.2f agarre %.2f" % [e.position, e.vehicle.config.id, e.lap, Game.format_time(e.total_time), e.vehicle.power_scale, e.vehicle.grip_scale])
 	printerr("    puesto ", race.manager.player.position, " premio ", race.life_result)
 	t("gana dinero", race.life_result.get("prize", 0.0) > 0.0 and Life.bank.total() > c0 - float(Life.data.races.street.fee))
 	t("vuelve a la ciudad", press("Volver a la ciudad"))
