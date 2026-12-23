@@ -65,8 +65,10 @@ jobs:
           # Corre en tiempo real y depende de la velocidad de la máquina: cada parte tiene un segundo intento
           for p in "" salidas juntos familia tele; do
             for k in 1 2; do
-              bash tests/net.sh $p | tee red.log
+              bash tests/net.sh $p > red.log || true
+              cat red.log
               n=$(grep -cE "^RED (host|guest): [0-9]+ bien, 0 mal" red.log || true)
+              ! grep -q "errores de programa" red.log || n=0
               [ "$n" = 2 ] && break
             done
             [ "$n" = 2 ]

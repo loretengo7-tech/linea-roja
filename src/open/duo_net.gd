@@ -591,7 +591,7 @@ func _follow(dt: float) -> void:
 func prompts(o: Array, p: Vector3) -> void:
 	for id: int in asks:
 		if net.friends.has(id):
-			o.append({"text": ASK[asks[id][0]][1] + " " + net.friends[id].name, "act": "net", "data": {"do": "accept", "id": id}, "pos": p, "d": -3.0, "pri": 0})
+			o.append({"text": ASK[String(asks[id][0]).get_slice(":", 0)][1] + " " + net.friends[id].name, "act": "net", "data": {"do": "accept", "id": id}, "pos": p, "d": -3.0, "pri": 0})
 	for id: int in net.friends:
 		var f: Dictionary = net.friends[id]
 		if f.to == Vector3.INF:

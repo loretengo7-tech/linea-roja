@@ -352,7 +352,7 @@ func _together(id: int) -> void:
 			w.walker.move = Vector2(0, 1)
 		await get_tree().create_timer(3.0).timeout
 		t("caminan juntos cuando empuja " + turn_, w.walker.global_position.distance_to(p0) > 2.5 and w.walker.global_position.distance_to(f.node.global_position) < 0.95)
-		t("manos tomadas", w.walker.human.hand != "" and (w.walker.human.current.begins_with("walk_") or w.walker.human.current.begins_with("idle_")))
+		t("manos tomadas (%s, %s)" % [w.walker.human.hand, w.walker.human.current], w.walker.human.hand != "" and (w.walker.human.current.begins_with("walk_") or w.walker.human.current.begins_with("idle_")))
 		w.walker.move = Vector2.ZERO
 	w.ui.foot.set_process(true)
 	if not host:
@@ -364,6 +364,9 @@ func _together(id: int) -> void:
 		q.ask(id, "dance:robot")
 	else:
 		await until("invitacion a bailar", func() -> bool: return q.asks.has(id))
+		var o := []
+		q.prompts(o, w.walker.global_position)
+		t("aparece el boton para aceptar el baile", o.any(func(x: Dictionary) -> bool: return x.data.get("do", "") == "accept" and x.data.id == id and String(x.text) != ""))
 		q.accept(id)
 	await until("bailan el paso elegido", func() -> bool: return w.walker.human.current == "robot")
 	await get_tree().create_timer(5.0).timeout

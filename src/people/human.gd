@@ -483,8 +483,8 @@ func locomote(v: float, crouched := false, loaded := false) -> void:
 	if carry and v < 1.75:
 		play("cradle" if v < 0.12 else "cradle_walk", 1.0 if v < 0.12 else v / gait.walk / h)
 		return
-	if hand != "" and v < 2.4 and not crouched:
-		play("idle_" + hand if v < 0.12 else "walk_" + hand, 1.0 if v < 0.12 else v / gait.walk / h)
+	if hand != "" and v < 4.0 and not crouched:      # hasta 4: el que se atrasa apura el paso sin soltar la mano
+		play("idle_" + hand if v < 0.12 else "walk_" + hand, 1.0 if v < 0.12 else minf(v / gait.walk / h, 2.0))
 	elif v < 0.12:
 		play("crouch" if crouched else "idle")
 	elif crouched:

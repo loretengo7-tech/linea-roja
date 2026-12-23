@@ -4,7 +4,7 @@
 
 | Prueba | Resultado |
 |---|---|
-| Compilación de scripts | 168 archivos y 44 sombreadores, 0 errores |
+| Compilación de scripts | 197 archivos y 59 sombreadores, 0 errores |
 | Recorrido completo: crear personaje, comprar, comer, trabajar, auto, nafta, carrera, casa, decorar, dormir, mascota, taller, guardar y volver a abrir | 71/71 |
 | Reglas de la vida (banco, negocios, pareja, capital inicial, etc.) | 59/59 |
 | Palanca táctil, motos con conductor, paradas y accesos | 28/28 |
@@ -23,9 +23,13 @@
 | Lanchas, yate, helicóptero, colectivo y clases | 20/20 |
 | Dos partidas conectadas: encontrarse, vivir juntos, permisos, decorar a la vez, cuenta, transferencias | 36 + 36, sin fallas |
 | Dos partidas: viajar juntos, auto prestado, bailar y salida | 13 + 22, sin fallas |
-| Dos partidas: ver el auto del otro, caminar de la mano, dormir los dos, contactos | 25 + 31, sin fallas |
+| Dos partidas: ver el auto del otro, caminar de la mano, dormir los dos, contactos | 25 + 32, sin fallas |
 | Dos partidas: mascotas e hijos compartidos | 18 + 26, sin fallas |
-| Menús y táctil del juego de carreras | 45/45 y 29/29 |
+| Tele: canales, volumen, luz, GIF propios, noticiero con datos de la partida | 36/36 |
+| Dos partidas: mirar la misma tele y pasarse un GIF | 14 + 17, sin fallas |
+| Actualización desde el juego: bajar, cortar y seguir, firma falsa, clave vencida, pasarla por Wi-Fi, volver atrás si no arranca | 17/17, contra un servidor de prueba |
+| Actualización con el juego de tamaño real (491 MB): el paquete de un cambio chico pesó 2 KB y la app lo tomó al reiniciar | Hecha en Linux |
+| Menús y táctil del juego de carreras | 47/47 y 29/29 |
 | Reglas de carrera, guardado, física | 13/13, 7/7, 15/15 |
 | Carrera completa, contrarreloj, modo libre | 19/19, 4/4, 3/3 |
 | APK firmado, instalado y abierto en un Android 14 emulado, con OpenGL | Ver la última corrida de **APK de Android** en Actions |
@@ -52,10 +56,16 @@ Dibujar la mitad ayuda, pero **no dice cuántos FPS da un teléfono**. Para sabe
 - Aspecto con Metal y MetalFX (iPhone) y con Vulkan de cada marca (Android), temperatura, batería y memoria.
 - La ciudad nocturna nueva: las capturas de control se hicieron con un renderizador por software.
 - Sensación táctil, inclinación, vibración, zonas seguras y sonido.
+- La actualización desde el juego en un iPhone y en un Android de verdad: hasta ahora se probó en una computadora.
+- El video de la tele (Theora, decodificado por el procesador): se ve bien en las pruebas, pero no se midió cuánto consume en un teléfono.
 - Las novedades de a dos (mano, dormir, mascotas, hijos, autos a la vista) entre un iPhone y un Android de verdad.
 
 ## Límites conocidos
 
+- Actualizar desde el juego no cambia el motor ni los permisos del teléfono: para eso hay que instalar la app de nuevo. En iPhone con cuenta gratuita, la firma de 7 días de Apple sigue igual.
+- La tele no trae series comerciales. Trae cortos originales y lo que cada uno cargue en "Mis GIF".
+- iOS no le da a Godot un selector de archivos: los GIF se pasan por la app Archivos o pegando un enlace.
+- Shibuya está en desarrollo y no se puede visitar todavía.
 - El modo de a dos es solo en la misma red Wi-Fi o con internet compartido; no funciona a distancia por internet.
 - Los destinos del aeropuerto son viajes con efecto en la partida, no ciudades para recorrer.
 - La ropa de los personajes prediseñados cambia de color, no de prenda. Frieren además tiene capa, bastón y pijama que se ponen y se sacan.

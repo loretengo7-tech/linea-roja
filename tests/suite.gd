@@ -142,7 +142,7 @@ func _test_menu() -> void:
 	await frames(3)
 	var snapshot := JSON.stringify(SaveSystem.data.settings)
 	var pressed := 0
-	for tab in ["Gráficos", "Controles", "Ayudas", "Sonido"]:
+	for tab: String in SettingsPanel.TABS:
 		var tb := find_button(s, tab)
 		ok(tb != null, "pestaña " + tab)
 		tb.pressed.emit()
@@ -152,7 +152,7 @@ func _test_menu() -> void:
 			if k >= bs.size():
 				break
 			var b: BaseButton = bs[k]
-			if b is Button and (b as Button).text in ["Listo", "Gráficos", "Controles", "Ayudas", "Sonido", "Borrar datos"]:
+			if b is Button and (b as Button).text in SettingsPanel.TABS + ["Listo", "Borrar datos", "Crearla en GitHub"]:
 				continue
 			if b.toggle_mode:
 				b.button_pressed = not b.button_pressed
