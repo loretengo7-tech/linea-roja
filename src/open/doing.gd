@@ -55,7 +55,7 @@ const D := {
 	"fish": {"t": "Mirar los peces", "a": "idle2", "gap": 0.5, "m": 6.0, "fx": {"stress": -8.0}},
 	"warm": {"t": "Sentarse junto al fuego", "a": "warm", "gap": 0.75, "m": 6.0, "fx": {"stress": -7.0, "comfort": 3.0}},
 	"sun": {"t": "Tomar sol", "a": "lounge", "at": "on", "o": Vector3(0, 0.30, 0.05), "m": 9.0, "fx": {"stress": -8.0, "energy": 1.0}},
-	"soak": {"t": "Relajarse", "a": "sit_relax", "at": "on", "o": Vector3(0, 0.06, -0.55), "m": 7.0, "fx": {"stress": -10.0, "hygiene": 2.0}, "fxn": "steam"},
+	"soak": {"t": "Relajarse", "a": "sit_relax", "at": "on", "o": Vector3(0, -0.10, -0.52), "m": 7.0, "fx": {"stress": -10.0, "hygiene": 2.0}, "fxn": "steam"},
 	"massage": {"t": "Hacerse un masaje", "a": "sit_relax", "at": "on", "o": Vector3(0, 0.05, 0.14), "m": 6.0, "fx": {"stress": -11.0, "energy": 1.0}},
 	"hammock": {"t": "Hamacarse", "a": "sway", "at": "on", "o": Vector3(0.15, 0.50, 0), "y": 90, "m": 8.0, "fx": {"stress": -9.0, "energy": 1.0}},
 	"swing": {"t": "Hamacarse", "a": "sit_relax", "at": "on", "o": Vector3(0, 0.08, 0.08), "m": 6.0, "fx": {"stress": -7.0}, "rock": 0.10},
@@ -78,8 +78,8 @@ const F := {
 }
 ## Asientos: altura del almohadon, avance y lugares a lo ancho.
 const SEATS := {
-	"sofa_2": [0.44, 0.12, [-0.38, 0.38]], "sofa_3": [0.46, 0.12, [0.0, -0.66, 0.66]], "sofa_leather": [0.46, 0.12, [0.0, -0.66, 0.66]], "sofa_l": [0.46, -0.30, [0.0, -0.75]], "sofa_out": [0.34, 0.12, [0.0, -0.55, 0.55]], "sofa_boucle": [0.42, 0.14, [0.0, -0.7, 0.7]], "sofa_sage": [0.41, 0.12, [0.0, -0.6, 0.6]],
-	"sofa_modular": [0.44, -0.30, [0.0, -0.75]], "loveseat_velvet": [0.42, 0.12, [-0.38, 0.38]], "sofa_chester": [0.48, 0.12, [0.0, -0.62, 0.62]], "armchair": [0.46, 0.16, [0.0]], "armchair_wing": [0.49, 0.12, [0.0]], "armchair_rattan": [0.46, 0.12, [0.0]], "armchair_egg": [0.53, 0.10, [0.0]], "pouf": [0.35, 0.05, [0.0]],
+	"sofa_2": [0.44, 0.12, [-0.38, 0.38]], "sofa_3": [0.46, 0.12, [0.0, -0.66, 0.66]], "sofa_leather": [0.46, 0.12, [0.0, -0.66, 0.66]], "sofa_l": [0.46, 0.12, [0.0, -0.75]], "sofa_out": [0.34, 0.12, [0.0, -0.55, 0.55]], "sofa_boucle": [0.42, 0.14, [0.0, -0.7, 0.7]], "sofa_sage": [0.41, 0.12, [0.0, -0.6, 0.6]],
+	"sofa_modular": [0.44, 0.08, [0.0, -0.75]], "loveseat_velvet": [0.42, 0.12, [-0.38, 0.38]], "sofa_chester": [0.48, 0.12, [0.0, -0.62, 0.62]], "armchair": [0.46, 0.16, [0.0]], "armchair_wing": [0.49, 0.12, [0.0]], "armchair_rattan": [0.46, 0.12, [0.0]], "armchair_egg": [0.53, 0.10, [0.0]], "pouf": [0.35, 0.05, [0.0]],
 	"chair": [0.47, 0.08, [0.0]], "chair_modern": [0.50, 0.08, [0.0]], "chair_wishbone": [0.47, 0.08, [0.0]], "chair_velvet": [0.51, 0.08, [0.0]], "chair_gamer": [0.55, 0.10, [0.0]], "chair_task": [0.51, 0.08, [0.0]], "stool": [0.76, 0.02, [0.0]], "stool_back": [0.74, 0.05, [0.0]],
 	"bench_bed": [0.47, 0.02, [0.0, -0.4, 0.4]], "bench_farm": [0.47, 0.02, [0.0, -0.55, 0.55]],
 }
@@ -343,6 +343,7 @@ func stop(ok := false) -> void:
 	world.actions.busy = false
 	var w := world.walker
 	w.human.prop("")
+	w.human.rotation.x = 0.0
 	if w.mode == Walker.Mode.POSE:
 		var keep: bool = was.get("at", "front") in ["front", "here", "seat"] and not was.get("seat", false) and Vector2(_spot.x - _back.x, _spot.z - _back.z).length() < 6.0 and w.human.current != "gamepad" and absf(_spot.y - _back.y) < 0.02 and was.get("sit", "") != w.human.current
 		w.stand(_spot if keep else _back)

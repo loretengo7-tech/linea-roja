@@ -88,7 +88,7 @@ func _process(dt: float) -> void:
 	_walk_t -= dt
 	if _walk_t <= 0.0:
 		_walk_t = 1.0 / 7.0
-		var l := world.pets.stream() + world.kids.stream()
+		var l := world.pets.stream() + world.kids.stream() + world.courier.stream()
 		if not l.is_empty():
 			_walk.rpc(l)
 

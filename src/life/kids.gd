@@ -102,6 +102,11 @@ func tick(minutes: float) -> void:
 			k["here"] = true
 			Life.deed.emit("kid_home", {"id": k.id})
 			Life.message("Hogar Semillas", "¡%s ya está en casa! Felicitaciones por la familia." % k.name)
+			k["cot"] = ""
+		var want := "crib" if baby(k) else "bed_kid"
+		if k.get("cot", "") != want:
+			k["cot"] = want
+			_bedding(k, want)
 		var night := Life.hour() >= 21.0 or Life.hour() < 7.0
 		add(k, "hunger", (-1.2 if night else -3.4) * h)
 		add(k, "energy", (9.0 if night else -2.2) * h)
@@ -120,6 +125,29 @@ func tick(minutes: float) -> void:
 				k["nanny"] = Life.day()
 				Life.bank.pay(minf(35.0, Life.bank.total()), "Niñera de " + k.name)
 				Life.message("Niñera", "Le di de comer, lo bañé y descansó. %s te extraña." % k.name if k.sex == "m" else "Le di de comer, la bañé y descansó. %s te extraña." % k.name)
+
+
+## Cuna o cama propia: si en la casa no alcanza, llega una de regalo y se acomoda sola (o queda en el deposito).
+func _bedding(k: Dictionary, want: String) -> void:
+	var h := home(k)
+	if not Life.estate.mine(h) or k.get("parents", [Life.duo.me()])[0] != Life.duo.me():
+		return
+	var need := 0
+	for o: Dictionary in all():
+		need += 1 if not coming(o) and home(o) == h and baby(o) == baby(k) else 0
+	var have := 0
+	for f: Dictionary in Life.estate.records(h):
+		have += {"crib": 1, "bed_kid": 0, "bed_bunk": 0}.get(f.id, 0) if want == "crib" else {"bed_kid": 1, "bed_bunk": 2}.get(f.id, 0)
+	if have >= need:
+		return
+	var nm: String = Life.data.furniture[want].name.to_lower()
+	var e := Life.estate.add_piece(h, want)
+	if e.is_empty():
+		Life.estate.depot().append({"id": want, "tint": "", "bought": true})
+		Life.message("Hogar Semillas", "Te mandamos una %s de regalo para %s. No entraba: quedó en tu depósito, ponela con Decorar." % [nm, k.name])
+	else:
+		Life.deed.emit("kid_room", {"id": want, "home": h, "piece": e})
+		Life.message("Hogar Semillas", "Dejamos armada una %s de regalo para %s." % [nm, k.name])
 
 
 func on_hour(h: int) -> void:

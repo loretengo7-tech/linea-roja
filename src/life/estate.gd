@@ -76,6 +76,19 @@ func _store(id: String, list: Array) -> void:
 			depot().append({"id": f.id, "tint": f.get("tint", "")})
 
 
+## Suma un mueble comprado en el primer lugar libre de la casa. Vacio si no entra.
+func add_piece(h: String, id: String) -> Dictionary:
+	var p := plan(h)
+	if p.is_empty() or not mine(h):
+		return {}
+	var recs := records(h)
+	var e := HomeFurnish.spot(p.grid, recs, id)
+	if not e.is_empty():
+		e.bought = true
+		recs.append(e)
+	return e
+
+
 func depot() -> Array:
 	if not Life.s.has("depot"):
 		Life.s["depot"] = []

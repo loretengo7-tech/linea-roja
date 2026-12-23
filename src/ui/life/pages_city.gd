@@ -345,6 +345,36 @@ func talk(a: Dictionary) -> void:
 
 # ------------------------------------------------------------- mapa y menu
 
+## Que significa cada icono del mapa.
+func _legend(m: Vector4) -> void:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UITheme.box(Color(0.05, 0.06, 0.08, 0.93), 10, 0, Color.WHITE, Vector2(16, 12)))
+	p.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	p.offset_left = m.x
+	p.offset_top = m.y + 70
+	p.offset_bottom = -m.w - 56
+	ui._screen.add_child(p)
+	var s := ScrollContainer.new()
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	p.add_child(s)
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", 26)
+	g.add_theme_constant_override("v_separation", 2)
+	s.add_child(g)
+	for e: Array in CityMap.OWN.values() + CityMap.POI.values():
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 8)
+		g.add_child(h)
+		var t := TextureRect.new()
+		t.texture = CityMap.icon(e[0])
+		t.modulate = Color(e[1])
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t.custom_minimum_size = Vector2(34, 34)
+		h.add_child(t)
+		h.add_child(UITheme.label(e[2], 21))
+
+
 func map(a: Dictionary) -> void:
 	var m := UITheme.safe_margins(ui.root)
 	var bg := ColorRect.new()
@@ -375,14 +405,23 @@ func map(a: Dictionary) -> void:
 	top.add_child(s)
 	var h := HBoxContainer.new()
 	s.add_child(h)
-	for e: Array in [["", "Todo"], ["supermarket", "Súper"], ["restaurant", "Restaurantes"], ["gas", "Nafta"], ["bank", "Bancos"], ["workshop", "Talleres"], ["used_cars", "Usados"], ["dealer_new", "Autos 0 km"], ["clothes", "Ropa"], ["furniture", "Muebles"], ["petshop", "Mascotas"], ["hospital", "Hospital"], ["jobcenter", "Empleo"], ["realty", "Inmobiliaria"], ["race", "Carreras"], ["bus", "Colectivos"]]:
+	for e: Array in [["", "Todo"], ["supermarket", "Súper"], ["restaurant", "Restaurantes"], ["gas", "Nafta"], ["bank", "Bancos"], ["workshop", "Talleres"], ["used_cars", "Usados"], ["dealer_new", "Autos 0 km"], ["clothes", "Ropa"], ["furniture", "Muebles"], ["petshop", "Mascotas"], ["hospital", "Hospital"], ["jobcenter", "Empleo"], ["realty", "Inmobiliaria"], ["forsale", "Casas"], ["race", "Carreras"], ["bus", "Colectivos"]]:
 		var q := Chip.make(e[1], c.filter == e[0], func() -> void:
 			ui.args["zoom"] = c.scale_px
 			ui.args["center"] = c.center
 			set_arg("filter", e[0]), 0)
 		q.mouse_filter = Control.MOUSE_FILTER_PASS
+		if e[0] != "":
+			q.icon = CityMap.icon(CityMap.POI[e[0]][0] if CityMap.POI.has(e[0]) else CityMap.OWN["stop" if e[0] == "bus" else e[0]][0])
+			q.add_theme_constant_override("icon_max_width", 28)
 		h.add_child(q)
-	for e: Array in [["−", func() -> void: c.zoom(0.75)], ["+", func() -> void: c.zoom(1.33)], ["Yo", func() -> void: c.center = Vector2(world.focus().x, world.focus().z)], ["Cerrar", ui.close]]:
+	for e: Array in [["−", func() -> void: c.zoom(0.75)], ["+", func() -> void: c.zoom(1.33)], ["Yo", func() -> void: c.center = Vector2(world.focus().x, world.focus().z)], ["Referencias", Callable()], ["Cerrar", ui.close]]:
+		if e[0] == "Referencias":
+			top.add_child(Chip.make(e[0], a.get("legend", false), func() -> void:
+				ui.args["zoom"] = c.scale_px
+				ui.args["center"] = c.center
+				set_arg("legend", not a.get("legend", false)), 0))
+			continue
 		top.add_child(Chip.make(e[0], e[0] == "Cerrar", e[1], 0))
 	var foot := UITheme.label("Tocá un lugar para marcar el destino.", 24)
 	foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -393,6 +432,8 @@ func map(a: Dictionary) -> void:
 	ui._screen.add_child(foot)
 	if not world.target.is_empty():
 		foot.text = "Destino: " + world.target.name
+	if a.get("legend", false):
+		_legend(m)
 	var bt := HBoxContainer.new()
 	bt.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	bt.grow_horizontal = Control.GROW_DIRECTION_BEGIN

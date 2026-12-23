@@ -245,15 +245,14 @@ func furniture_shop(a: Dictionary) -> void:
 func _deliver(id: String) -> void:
 	var h: String = Life.s.home
 	var f: Dictionary = Life.data.furniture[id]
-	var plan := Life.estate.plan(h)
-	var recs := Life.estate.records(h)
-	var e := HomeFurnish.spot(plan.grid, recs, id) if not plan.is_empty() else {}
+	if not Life.bank.can(f.price):
+		Life.notify("No alcanza la plata", "", "bad")
+		return
+	var e := Life.estate.add_piece(h, id)
 	if e.is_empty():
 		Life.notify("No hay lugar", "Hacé espacio en tu casa primero.", "bad")
 	elif Life.bank.pay(f.price, "Mueble: " + f.name):
-		e.bought = true
-		recs.append(e)
-		Life.deed.emit("furnish", {"id": id})
+		Life.deed.emit("furnish", {"id": id, "home": h, "piece": e})
 		Life.notify("Entregado", f.name + " ya está en tu casa.", "good")
 		Life.save_game()
 

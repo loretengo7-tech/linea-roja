@@ -16,6 +16,15 @@ var _t := 0.0
 func setup(w: OpenWorld) -> void:
 	world = w
 	Life.look_changed.connect(func() -> void: _reprop.call_deferred())
+	Life.deed.connect(_on_deed)
+
+
+## Muebles que llegan solos (cuna, encargos): se ven enseguida, tambien en el otro telefono.
+func _on_deed(_what: String, info: Dictionary) -> void:
+	if info.has("piece"):
+		if world.insides.get_live(info.home):
+			world.insides.furnish_home(info.home)
+		world.net.duo.piece(info.home, info.piece)
 
 
 func key(k: Dictionary) -> String: return "k" + String(k.id)
@@ -176,6 +185,8 @@ func _step(k: Dictionary, a: Dictionary, dt: float) -> void:
 			_pose(k, a)
 			return
 		_busy.erase(k.id)
+		if a.mode == "sleep" and a.has("bed"):
+			a.pos = beside(world.insides.get_live(Life.kids.home(k)), a.bed.f) if world.insides.get_live(Life.kids.home(k)) else a.pos
 		a.mode = ""
 	var pl := world.walker.global_position
 	var d: float = a.pos.distance_to(pl)
@@ -186,7 +197,7 @@ func _step(k: Dictionary, a: Dictionary, dt: float) -> void:
 			a.pos = world.trail_near(pl, 1.0)
 		elif d > 1.5:
 			a.goal = world.trail_next(a.pos, 1.1)
-			top = maxf(world.walker.speed * 1.15, 1.2)
+			top = maxf(world.walker.speed * (1.12 if d < 3.0 else 1.4), 1.2)
 			a.mode = "walk"
 		elif a.mode == "walk":
 			a.mode = ""
@@ -205,7 +216,7 @@ func _step(k: Dictionary, a: Dictionary, dt: float) -> void:
 		var to: Vector3 = a.goal - a.pos
 		to.y = 0.0
 		if to.length() > 0.22:
-			sp = minf(to.length() * 2.6, top)
+			sp = minf(maxf(to.length() * 2.6, (d - 1.3) * 2.2 if leading(k) else 0.0), top)
 			a.pos += to.normalized() * sp * dt
 			a.yaw = lerp_angle(a.yaw, atan2(-to.x, -to.z), 1.0 - exp(-dt * 9.0))
 		elif not leading(k):
@@ -369,7 +380,14 @@ func attend(k: Dictionary, mode: String, secs: float, at: Vector3) -> void:
 	var a: Dictionary = live.get(k.id, {})
 	if a.is_empty() or a.baby:
 		return
-	a.yaw = atan2(a.pos.x - at.x, a.pos.z - at.z)
+	var it: Interior = world.insides.get_live(Life.kids.home(k))
+	var c := _furn(it, BEDS) if mode == "sleep" and it else {}
+	if not c.is_empty() and c.x.origin.distance_to(a.pos) < 9.0:
+		a.pos = c.x * Vector3(0, float(Doing.BEDS.get(c.f.id, 0.5)), 0.12)
+		a.yaw = c.x.basis.get_euler().y + PI
+		a["bed"] = c
+	else:
+		a.yaw = atan2(a.pos.x - at.x, a.pos.z - at.z)
 	a.mode = mode
 	a.t = secs
 	a.goal = Vector3.INF

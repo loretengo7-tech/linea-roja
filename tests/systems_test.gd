@@ -1,6 +1,6 @@
 extends Node
 ## Sistemas del mundo abierto: empleos completos, clases, barcos, helicoptero y transporte.
-## godot --headless --path . --fixed-fps 60 res://tests/systems_test.tscn -- empleos1 | empleos2 | vehiculos
+## godot --headless --path . --fixed-fps 60 res://tests/systems_test.tscn -- empleos1 a empleos5 | vehiculos
 var ok := 0
 var bad := 0
 var w: OpenWorld
@@ -27,6 +27,13 @@ func _ready() -> void:
 			for j in ["courier", "taxi", "bus", "trucker"]: await _job(j)
 		"empleos2":
 			for j in ["waiter", "gas", "mechanic", "office", "gardener", "realtor"]: await _job(j)
+		"empleos3":
+			for j in ["rider", "cleaner", "dogwalker", "photographer", "musician"]: await _job(j)
+		"empleos4":
+			for j in ["fisher", "barista", "chef", "bartender", "dj"]: await _job(j)
+			await _games()
+		"empleos5":
+			for j in ["streamer", "mover", "guard", "firefighter", "paramedic"]: await _job(j)
 		"vehiculos": await _craft()
 	printerr("SISTEMAS %s: %d bien, %d mal" % [part, ok, bad])
 	w.free()
@@ -35,7 +42,7 @@ func _ready() -> void:
 
 
 func _job(j: String) -> void:
-	Life.s.minutes = Life.day() * 1440.0 + 12.0 * 60.0
+	Life.s.minutes = Life.day() * 1440.0 + clampf(12.0, float(Life.work.info(j).hours[0]) + 1.0, float(Life.work.info(j).hours[1]) - 1.0) * 60.0
 	Life.s.job = {}
 	Life.work.apply(j)
 	t(j + ": contratan", Life.s.job.get("id", "") == j)
@@ -86,6 +93,11 @@ func _job(j: String) -> void:
 				if tb.open: to = tb.pos
 			w.walker.place(to + Vector3(0.6, 0.1, 0.6), 0.0)
 			await wait(0.5)
+			if j == "photographer":
+				var l := w.jobs.more._look - w.get_viewport().get_camera_3d().global_position
+				w.cam.yaw = atan2(-l.x, -l.z)
+				w.cam.pitch = atan2(l.y, Vector2(l.x, l.z).length())
+				await wait(0.8)
 			for q: Dictionary in w.prompts:
 				if q.act == "job":
 					w.actions.run(q.act, q.data, q.pos)
@@ -94,6 +106,33 @@ func _job(j: String) -> void:
 	t(j + ": termina y cobra", not w.jobs.active() and Life.bank.total() > c0)
 	await wait(0.6)
 	w.ui.close()
+
+
+## Los minijuegos se pueden ganar jugando bien y se pierden jugando mal.
+func _games() -> void:
+	var res := {"v": -9.0}
+	var got := func(x: float) -> void: res.v = x
+	for good in [true, false]:
+		w.ui.game("order", {"title": "Prueba", "rounds": 3, "set": "chef"}, got)
+		var g: MiniGame = w.ui._game
+		await wait(0.3)
+		for k in 200:
+			if g._end: break
+			g._put(g._seq[g._at] if good else (g._seq[g._at] + 1) % 6)
+			await wait(0.12)
+		await wait(1.3)
+		t("comandas %s: %.2f" % ["bien" if good else "mal", res.v], res.v > 0.85 if good else res.v < 0.2 and res.v >= 0.0)
+		w.ui.game("beat", {"title": "Prueba", "rounds": 14}, got)
+		g = w.ui._game
+		res.v = -9.0
+		for k in 2000:
+			if not is_instance_valid(g) or g._end: break
+			for n: Array in g._notes:
+				if n[2] == 0 and absf(n[1] - g._t) < 0.04:
+					g._hit(n[0] if good else (n[0] + 1) % 4)
+			await get_tree().process_frame
+		await wait(1.3)
+		t("ritmo %s: %.2f" % ["bien" if good else "mal", res.v], res.v > 0.9 if good else res.v < 0.35 and res.v >= 0.0)
 
 
 func _craft() -> void:

@@ -682,3 +682,296 @@ func _obra() -> void:
 	Life.close()
 	Life.load_game(0)
 	t("al volver sigue construida", not Life.estate.empty_lot("lot_1") and Life.estate.plan("lot_1").has("grid") and Life.estate.records("lot_1").size() == n)
+
+
+# ------------------------------------------------------------- usar cosas
+
+## Usa cada mueble con cada accion: la persona adopta la postura, queda en un lugar valido y al soltar vuelve a caminar.
+func _usar() -> void: await _use_all(0)
+func _usar2() -> void: await _use_all(1)
+
+func _use_all(half: int) -> void:
+	w.ui.foot.set_process(false)
+	Life.bank.earn(3.0e7, "prueba")
+	Life.estate.buy("pent_1")
+	await _by_lift("pent_1")
+	var it := w.insides.current()
+	var c := it.door_spot()
+	for r: int in it.grid.rooms.size():      # el ambiente mas grande, vacio
+		pass
+	it.records = []
+	it.furnish([])
+	await wait(0.6)
+	var best := 0
+	for r in it.grid.rooms.size():
+		if it.grid.rooms[r].cells.size() > it.grid.rooms[best].cells.size(): best = r
+	var m := Vector2.ZERO
+	for q: Vector2i in it.grid.rooms[best].cells: m += Vector2(q) + Vector2(0.5, 0.5)
+	m /= it.grid.rooms[best].cells.size()
+	var o := it.grid.at(m.x, m.y, it.grid.floor_y(0))
+	c = it.global_transform * o + Vector3(0, 0.1, 0)
+	var todo := []
+	for id: String in Doing.F:
+		for a: String in Doing.F[id]: todo.append([id, a])
+	for id: String in Doing.SEATS: todo.append([id, "sit"])
+	var wrong := []
+	var n := 0
+	for i in todo.size():
+		if i % 2 != half: continue
+		var id: String = todo[i][0]
+		var k: String = todo[i][1]
+		var f := {"id": id, "x": o.x, "z": o.z, "y": 0.0, "rot": 0.0, "tint": ""}
+		it.records = [f]
+		w.walker.stand()
+		w.walker.place(c + Vector3(1.6, 0, 1.6), 0.0)
+		Life.needs.fill() if Life.needs.has_method("fill") else null
+		await get_tree().physics_frame
+		var q := {"piece": f, "home": it.id}
+		if k == "sit": w.doing.sit(f, q)
+		else: w.doing.use(k, q)
+		await wait(1.5 if k != "slide" else 0.95)
+		n += 1
+		var h := w.walker.human
+		var want: String = "sit" if k == "sit" else Doing.D[k].a
+		var okk: bool = w.walker.mode == Walker.Mode.POSE and h.knows(want) and (h.current == want or k == "sit" and h.current in ["sit", "sit_relax"])
+		if not okk: wrong.append("%s/%s postura %s" % [id, k, h.current])
+		if k != "sit" and Doing.D[k].get("p", "") != "" and h.prop_id != Doing.D[k].p: wrong.append("%s/%s objeto '%s'" % [id, k, h.prop_id])
+		if w.walker.global_position.distance_to(c) > 3.2: wrong.append("%s/%s lejos %.1f" % [id, k, w.walker.global_position.distance_to(c)])
+		w.doing.stop()
+		await get_tree().physics_frame
+		if w.walker.mode != Walker.Mode.FOOT or h.prop_id != "" or w.actions.busy: wrong.append("%s/%s no suelta" % [id, k])
+	for e: String in wrong: printerr("    ", e)
+	t("%d usos con postura, objeto y salida" % n, wrong.is_empty() and n > 30)
+	# Efecto real: tomar agua baja la sed y pasa el tiempo; correr en la cinta entrena
+	Life.s.needs_on = true
+	it.records = [{"id": "kitchen_sink", "x": o.x, "z": o.z, "y": 0.0, "rot": 0.0, "tint": ""}]
+	w.walker.place(c + Vector3(0, 0, 1.2), 0.0)
+	Life.needs.add("thirst", -60.0)
+	var th := Life.needs.v("thirst")
+	w.doing.use("drink", {"piece": it.records[0], "home": it.id})
+	await wait(4.5)
+	t("tomar agua calma la sed (%.0f a %.0f) y termina sola" % [th, Life.needs.v("thirst")], Life.needs.v("thirst") > th + 15.0 and w.walker.mode == Walker.Mode.FOOT)
+	var xp := float(Life.s.skills.get("fitness", 0.0))
+	it.records = [{"id": "treadmill", "x": o.x, "z": o.z, "y": 0.0, "rot": 0.0, "tint": ""}]
+	w.doing.use("run", {"piece": it.records[0], "home": it.id})
+	await wait(5.0)
+	t("la cinta entrena mientras corre", float(Life.s.skills.get("fitness", 0.0)) > xp + 1.0 and w.doing.on())
+	w.walker.move = Vector2(0, 1)
+	await wait(0.5)
+	w.walker.move = Vector2.ZERO
+	t("con la palanca se baja", not w.doing.on() and w.walker.mode == Walker.Mode.FOOT)
+	for g: String in Doing.MOVES:
+		for e: Array in Doing.MOVES[g]:
+			w.doing.move(e[1], e[2] if e.size() > 2 else "")
+			await wait(0.12)
+			if w.walker.human.current != e[1]: wrong.append(e[1])
+			w.doing.stop()
+	t("todos los gestos y bailes %s" % [wrong], wrong.is_empty())
+	w.doing.move("robot")
+	await wait(20.0)
+	t("el baile dura lo que uno quiera", w.walker.human.current == "robot" and w.doing.on())
+	w.doing.stop()
+
+
+# ------------------------------------------------------------- familia
+
+func _hijos() -> void:
+	w.ui.foot.set_process(false)
+	Life.bank.earn(3.0e6, "prueba")
+	Life.estate.buy("house_1") if CityPlan.properties.has("house_1") else null
+	var home: String = CityPlan.properties.keys().filter(func(x: String) -> bool: return CityPlan.properties[x].kind == "house")[0]
+	Life.estate.buy(home)
+	Life.s.home = home
+	w.ui.open("phone", {"app": "home"})
+	await wait(0.2)
+	w.ui.open("family", {})
+	await wait(0.2)
+	t("pantalla de familia vacia", w.ui.page == "family")
+	w.ui.open("adopt_kid", {})
+	await wait(0.4)
+	w.ui.args.f.name = "Luz"
+	w.ui.args.f.base = 0.3
+	w.ui.refresh()
+	await wait(0.2)
+	var b: Array = w.ui._screen.find_children("*", "Button", true, false).filter(func(x: Button) -> bool: return x.text == "Adoptar")
+	t("boton de adoptar", b.size() == 1)
+	var m := Life.bank.total()
+	if b.size() == 1: b[0].pressed.emit()
+	await wait(0.2)
+	t("adopta y paga", Life.kids.all().size() == 1 and Life.kids.all()[0].name == "Luz" and absf(m - Life.bank.total() - LifeKids.FEE) < 0.01)
+	var k: Dictionary = Life.kids.all()[0]
+	t("los papeles tardan", Life.kids.coming(k))
+	var cribs := func() -> int: return Life.estate.records(home).filter(func(f: Dictionary) -> bool: return f.id == "crib").size()
+	var c0: int = cribs.call()
+	Life.advance(200.0)
+	await wait(0.4)
+	t("llega con su cuna (%d a %d)" % [c0, cribs.call()], not Life.kids.coming(k) and cribs.call() >= 1)
+	await _by_door(home)
+	await wait(1.0)
+	t("esta en la cuna", w.kids.live.has(k.id) and w.kids.live[k.id].baby and w.kids.live[k.id].pos.distance_to(w.insides.get_live(home).global_position) < 30.0)
+	w.walker.place(w.insides.get_live(home).door_spot(), 0.0)
+	w.kids.pick_up(k.id)
+	await wait(0.4)
+	t("en brazos", w.kids.held == k.id and w.walker.human.carry and w.walker.human.prop_id.begins_with("baby") and not w.kids.live.has(k.id))
+	k.hunger = 20.0
+	w.kids.care(k.id, "bottle")
+	await wait(0.5)
+	t("mamadera", w.walker.human.current == "bottle")
+	await wait(6.0)
+	t("comio", float(k.hunger) > 70.0)
+	w.walker.move = Vector2(0, 1)
+	await wait(0.8)
+	t("camina acunando (%s)" % w.walker.human.current, w.walker.human.current == "cradle_walk")
+	w.walker.move = Vector2.ZERO
+	await wait(0.3)
+	w.kids.put_down()
+	await wait(0.4)
+	t("vuelve a la cuna", w.kids.held == "" and not w.walker.human.carry and w.kids.live.has(k.id))
+	# Crece
+	k.born = Life.s.minutes / 1440.0 - LifeKids.YEAR * 6.2
+	Life.advance(5.0)
+	await wait(0.6)
+	t("crecio: %s" % Life.kids.age_text(k), not Life.kids.baby(k) and w.kids.live.has(k.id) and w.kids.live[k.id].h != null and w.kids.live[k.id].h.kid_head != null)
+	t("tiene cama", Life.estate.records(home).any(func(f: Dictionary) -> bool: return f.id in ["bed_kid", "bed_bunk"]) or Life.estate.depot().any(func(f: Dictionary) -> bool: return f.id == "bed_kid"))
+	w.ui.open("kid", {"id": k.id})
+	await wait(0.3)
+	t("ficha con cuidados", w.ui.page == "kid" and w.ui._screen.find_children("*", "Button", true, false).size() > 8)
+	w.ui.open("kid_edit", {"id": k.id})
+	await wait(0.3)
+	t("editar ropa y pelo", w.ui.page == "kid_edit")
+	w.ui.close()
+	for c: String in KidWorld.KID:
+		k.homework = c == "homework"
+		w.walker.place(w.kids.live[k.id].pos + Vector3(0.7, 0.1, 0), 0.0)
+		w.kids.care(k.id, c)
+		await wait(0.4)
+		if w.walker.human.current != KidWorld.KID[c][1]: t("cuidado %s (%s)" % [c, w.walker.human.current], false)
+		var l0 := float(k.love)
+		await wait(float(KidWorld.KID[c][3]) + 0.4)
+		if float(k.love) < l0 + 1.0 and l0 < 97.0: printerr("    ", c, " no suma ", l0, " ", k.love, " ", w.walker.human.current, " ", w.walker.mode)
+	t("todos los cuidados suman (cariño %.0f, tarea %s)" % [k.love, k.homework], float(k.love) > 60.0 and not k.homework)
+	w.walker.place(Vector3(-196, 0.3, -230), 0.0)
+	w.kids.follow(k.id, true)
+	await wait(0.6)
+	w.cam.yaw = 0.0
+	w.walker.move = Vector2(0, 1)
+	await wait(4.0)
+	w.walker.move = Vector2.ZERO
+	var d: float = w.kids.live[k.id].pos.distance_to(w.walker.global_position) if w.kids.live.has(k.id) else 99.0
+	t("lo sigue por la calle (%.1f m)" % d, d < 4.0)
+	Life.save_game()
+	Life.close()
+	t("queda guardado", Life.load_game(0) and Life.kids.all().size() == 1 and Life.kids.all()[0].name == "Luz")
+
+
+# ------------------------------------------------------------- delivery
+
+func _delivery() -> void:
+	w.ui.foot.set_process(false)
+	Life.bank.earn(3.0e6, "prueba")
+	var c := w.courier
+	var home: String = CityPlan.properties.keys().filter(func(x: String) -> bool: return CityPlan.properties[x].kind == "house" and CityPlan.in_city(CityPlan.properties[x].entry))[0]
+	Life.estate.buy(home)
+	Life.estate.buy("pent_1")
+	Life.s.home = home
+	w.walker.place(Life.estate.door(home) + Vector3(0, 0.2, 0), 0.0)
+	w.sectors.build_now(w.walker.global_position)
+	await wait(0.5)
+	# Ochenta recorridos al azar: siempre sobre la calzada
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var ways: Array = CityPlan.venues.values().filter(func(v: Dictionary) -> bool: return CityPlan.in_city(v.out))
+	var out_ := 0
+	for i in 80:
+		var a: Vector3 = ways[rng.randi() % ways.size()].out
+		var b := w.fleet.street_spot(ways[rng.randi() % ways.size()].out, 2.4).origin
+		var way := Courier.lane(w.streets.route(a, b), b)
+		for j in range(1, way.size()):
+			for k in 5:
+				var q := way[j - 1].lerp(way[j], k / 5.0)
+				var bx := absf(fposmod(q.x - CityPlan.X0 + 50.0, 100.0) - 50.0)
+				var bz := absf(fposmod(q.z - CityPlan.Z0 + 50.0, 100.0) - 50.0)
+				if minf(bx, bz) > 9.6:
+					if out_ < 5: printerr("    ", way.slice(j - 1, j + 1), " tramo ", j, "/", way.size(), " ruta ", w.streets.route(a, b))
+					out_ += 1
+	t("rutas por la calzada (%d puntos afuera)" % out_, out_ == 0)
+	# Por la pantalla: agregar y pedir
+	w.ui.open("phone", {"app": "shop", "cat": "restaurant"})
+	await wait(0.2)
+	var press := func(txt: String) -> bool:
+		var l: Array = w.ui._screen.find_children("*", "Button", true, false).filter(func(x: Button) -> bool: return x.text == txt and not x.is_queued_for_deletion())
+		if l.is_empty(): return false
+		l[0].pressed.emit()
+		return true
+	t("agrega al carrito", press.call("Agregar"))
+	await wait(0.1)
+	press.call("+")
+	await wait(0.1)
+	var m := Life.bank.total()
+	t("pide a casa", press.call("Pedir a casa"))
+	await wait(0.2)
+	t("pagado y en preparacion", Courier.orders().size() == 1 and Life.bank.total() < m and c.state == "")
+	w.ui.close()
+	Courier.orders()[0].left = 0.2
+	await wait(1.0)
+	t("sale en moto (%s)" % c.state, c.state == "ride" and c.moto != null and c.man.current == "ride")
+	var worst := 0.0
+	var off := 0
+	var last := c.moto.global_position
+	var steps := 0
+	while c.state == "ride" and steps < 1200:
+		await wait(0.1)
+		steps += 1
+		if c.state != "ride": break
+		worst = maxf(worst, c.moto.global_position.distance_to(last))
+		last = c.moto.global_position
+		var bx := absf(fposmod(last.x - CityPlan.X0 + 50.0, 100.0) - 50.0)
+		var bz := absf(fposmod(last.z - CityPlan.Z0 + 50.0, 100.0) - 50.0)
+		if CityPlan.in_city(last) and minf(bx, bz) > 9.6:
+			off += 1
+			printerr("    ", last, " i ", c._i, "/", c._path.size(), " ", c._path.slice(maxi(0, c._i - 1), c._i + 3))
+	t("viaja sin saltos (%.2f m por decima, %.0f s)" % [worst, steps * 0.1], worst < 1.4 and steps < 600)
+	t("siempre por la calzada (%d fuera)" % off, off < 3)
+	for i in 400:
+		if c.state == "wait": break
+		await wait(0.1)
+	t("camina y espera en la puerta (%s a %.1f m)" % [c.state, c.man.global_position.distance_to(Life.estate.door(home))], c.state == "wait" and c.man.global_position.distance_to(Life.estate.door(home)) < 1.0)
+	w.walker.place(c.man.global_position + Vector3(1.0, 0.1, 0.4), 0.0)
+	await wait(0.4)
+	t("ofrece recibir", w.prompts.any(func(x: Dictionary) -> bool: return x.act == "courier"))
+	c.receive({"tip": 5.0})
+	await wait(0.8)
+	t("el paquete pasa de mano", w.walker.human.prop_id == "bag" and c.man.prop_id == "")
+	await wait(1.2)
+	t("queda en la mochila", Courier.orders().is_empty() and Life.bag.box("player").any(func(e: Dictionary) -> bool: return "restaurant" in Life.data.items[e.id].shops))
+	for i in 400:
+		if c.state == "": break
+		await wait(0.1)
+	t("se va en la moto", c.state == "" and c.man == null)
+	# Mueble por telefono, en el departamento
+	Life.s.home = "pent_1"
+	await _by_lift("pent_1")
+	var n := Life.estate.records("pent_1").size()
+	c.order([["furn", "plant_small", 1]])
+	Courier.orders()[0].left = 0.2
+	await wait(1.0)
+	t("sube y toca timbre adentro", c.state == "wait" and c.man.global_position.distance_to(w.insides.current().door_spot()) < 0.5)
+	c.receive({})
+	await wait(1.8)
+	t("el mueble queda puesto (%d a %d)" % [n, Life.estate.records("pent_1").size()], Life.estate.records("pent_1").size() == n + 1 or Life.estate.depot().size() > 0)
+	await wait(2.5)
+	t("se retira", c.state == "")
+	# Lejos de casa: no se pierde
+	w.actions._ride("", "lobby")
+	await wait(1.0)
+	Life.s.home = home
+	w.walker.place(Vector3(600, 0.3, -400) if Life.estate.door(home).x < 0.0 else Vector3(-600, 0.3, -400), 0.0)
+	await wait(0.5)
+	var k := Life.bag.count("home", "bandage")
+	c.order([["item", "bandage", 2]])
+	Life.save_game()
+	Life.close()
+	t("el pedido se guarda", Life.load_game(0) and Courier.orders().size() == 1)
+	Courier.orders()[0].left = 0.1
+	await wait(1.0)
+	t("si no hay nadie, queda en casa", Courier.orders().is_empty() and Life.bag.count("home", "bandage") == k + 2)

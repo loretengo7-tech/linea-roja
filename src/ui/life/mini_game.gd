@@ -31,6 +31,17 @@ var _have := 0.0
 var _lane := 1
 var _obs: Array = []
 var _msg := ""
+var _notes: Array = []          ## ritmo: [carril, momento, estado]
+var _streak := 0
+var _patience := 1.0
+
+## Comandas: ingredientes del puesto y platos con su orden.
+const SETS := {
+	"cafe": [["Espresso", "Leche", "Espuma", "Chocolate", "Canela", "Hielo"], {"Capuchino": [0, 1, 2, 4], "Mocaccino": [0, 3, 1, 2], "Café helado": [5, 0, 1], "Latte": [0, 1, 1, 2], "Submarino": [1, 1, 3], "Café vienés": [0, 0, 2, 3]}],
+	"chef": [["Pan", "Carne", "Queso", "Verdura", "Salsa", "Papas"], {"Hamburguesa completa": [0, 1, 2, 3, 0], "Bife con papas": [1, 4, 5], "Tostado de la casa": [0, 2, 0], "Ensalada tibia": [3, 3, 2, 4], "Milanesa napolitana": [1, 4, 2, 5], "Sándwich doble": [0, 1, 0, 1, 0]}],
+	"bar": [["Hielo", "Jugo", "Soda", "Menta", "Limón", "Jarabe"], {"Limonada": [0, 4, 5, 2], "Mojito sin alcohol": [3, 4, 5, 0, 2], "Tropical": [0, 1, 1, 5], "Soda italiana": [0, 5, 2], "Fresco de menta": [3, 0, 2, 4], "Amanecer": [0, 1, 5, 4]}],
+}
+const TINT := [Color("8a4b22"), Color("e8e0d0"), Color("e9b44c"), Color("4f9a4a"), Color("d0432e"), Color("6fb6d8")]
 
 
 func _ready() -> void:
@@ -94,6 +105,24 @@ func _ready() -> void:
 				b.add_child(q)
 				_keys.append(q)
 			_new_seq()
+		"order":
+			for i in 6:
+				b.add_child(_big(SETS[args.get("set", "cafe")][0][i], _put.bind(i)))
+			b.get_children().map(func(q: Button) -> void: q.custom_minimum_size = Vector2(124, 76))
+			_new_order()
+		"beat":
+			for i in 4:
+				var q := _big(["←", "↓", "↑", "→"][i], func() -> void: pass)
+				q.custom_minimum_size = Vector2(150, 90)
+				q.button_down.connect(_hit.bind(i))
+				b.add_child(q)
+			var at := 2.0
+			var gap := 0.62
+			for i in _rounds:
+				_notes.append([_rng.randi() % 4, at, 0])
+				at += gap * (0.5 if i > 6 and _rng.randf() < 0.28 else 1.0)
+				gap = maxf(0.42, gap - 0.003)
+			_info.text = "Tocá cada flecha cuando llegue a la línea."
 		"arcade":
 			b.add_child(_big("◀", func() -> void: _lane = maxi(0, _lane - 1)))
 			b.add_child(_big("▶", func() -> void: _lane = mini(3, _lane + 1)))
@@ -128,6 +157,8 @@ func _next() -> void:
 		_new_client()
 	elif kind == "memory":
 		_new_seq()
+	elif kind == "order":
+		_new_order()
 	else:
 		_new_bar()
 
@@ -229,6 +260,64 @@ func _key(i: int) -> void:
 		_next()
 
 
+# ---------------------------------------- comandas
+func _new_order() -> void:
+	var m: Dictionary = SETS[args.get("set", "cafe")][1]
+	_msg = m.keys()[_rng.randi() % m.size()]
+	_seq = m[_msg].duplicate()
+	if _round > 2 and _rng.randf() < 0.5:
+		_seq.append(_seq[0])
+	_at = 0
+	_have = 0.0
+	_patience = 1.0
+	_show = 1                          # se ve la comanda un rato; despues hay que acordarse
+	_x = 1.6 + _seq.size() * 0.55
+	_info.text = "Comanda %d/%d: %s. Memorizá los pasos." % [_round + 1, _rounds, _msg]
+
+
+func _put(i: int) -> void:
+	if _end:
+		return
+	_show = 0
+	if i == _seq[_at]:
+		_at += 1
+		AudioManager.ui("note_%d" % i, -8.0)
+		if _at == _seq.size():
+			_hits += clampf(1.0 - _have * 0.3, 0.2, 1.0) * lerpf(0.55, 1.0, clampf(_patience * 1.6, 0.0, 1.0))
+			AudioManager.ui("checkpoint", -6.0)
+			_next()
+	else:
+		_have += 1.0
+		AudioManager.ui("ui_back", -4.0)
+		Haptics.pulse(60, 0.5)
+		if _have >= 3.0:
+			_info.text = "El cliente se fue."
+			_next()
+
+
+# ---------------------------------------- ritmo
+func _hit(lane: int) -> void:
+	if _end:
+		return
+	var best := -1
+	var bd := 0.24
+	for i in _notes.size():
+		if _notes[i][0] == lane and _notes[i][2] == 0 and absf(_notes[i][1] - _t) < bd:
+			bd = absf(_notes[i][1] - _t)
+			best = i
+	if best < 0:
+		_streak = 0
+		_hits -= 0.25
+		AudioManager.ui("ui_back", -12.0)
+		return
+	_notes[best][2] = 1
+	_streak += 1
+	_hits += 1.0 if bd < 0.10 else 0.7
+	_msg = "¡Perfecto!" if bd < 0.10 else "Bien"
+	AudioManager.ui("note_%d" % (lane + (_streak / 8) % 3), -6.0)
+	Haptics.pulse(14, 0.4)
+
+
 # ---------------------------------------- bucle
 func _process(dt: float) -> void:
 	if _end:
@@ -253,6 +342,26 @@ func _process(dt: float) -> void:
 				if _have > _want + 9.0:
 					_release()
 		"memory": pass
+		"order":
+			if _show == 1:
+				_x -= dt
+				if _x <= 0.0:
+					_show = 0
+			else:
+				_patience = maxf(0.0, _patience - dt / (7.0 + _seq.size() * 1.6))
+				_info.text = "Comanda %d/%d: %s. Paso %d de %d" % [_round + 1, _rounds, _msg, mini(_at + 1, _seq.size()), _seq.size()]
+				if _patience <= 0.0:
+					AudioManager.ui("ui_back", -4.0)
+					_next()
+		"beat":
+			for n: Array in _notes:
+				if n[2] == 0 and _t - n[1] > 0.24:
+					n[2] = -1
+					_streak = 0
+					_msg = "Se pasó"
+			_info.text = "%s   racha %d" % [_msg if _msg != "" else "Tocá cada flecha cuando llegue a la línea.", _streak]
+			if _t > _notes[-1][1] + 0.9:
+				_finish(maxf(0.0, _hits) / _notes.size())
 		"arcade":
 			_x -= dt
 			_speed = 1.0 + _t * 0.022
@@ -288,6 +397,10 @@ func _unhandled_key_input(e: InputEvent) -> void:
 					_tap()
 				elif kind == "scan":
 					_scan("scan")
+			KEY_LEFT when kind == "beat": _hit(0)
+			KEY_DOWN when kind == "beat": _hit(1)
+			KEY_UP when kind == "beat": _hit(2)
+			KEY_RIGHT when kind == "beat": _hit(3)
 			KEY_LEFT, KEY_A: _lane = maxi(0, _lane - 1)
 			KEY_RIGHT, KEY_D: _lane = mini(3, _lane + 1)
 
@@ -312,6 +425,32 @@ func _paint() -> void:
 		"memory":
 			for i in _seq.size():
 				a.draw_circle(Vector2(w * 0.5 + (i - _seq.size() * 0.5 + 0.5) * 44, 150), 13, UITheme.ACCENT if i < _at else Color(1, 1, 1, 0.2))
+		"order":
+			var names: Array = SETS[args.get("set", "cafe")][0]
+			var n := _seq.size()
+			for i in n:
+				var c := Vector2(w * 0.5 + (i - (n - 1) * 0.5) * 128.0, 130)
+				var seen := _show == 1 or i < _at
+				a.draw_circle(c, 48, TINT[_seq[i]] if seen else Color(1, 1, 1, 0.10))
+				a.draw_arc(c, 48, 0, TAU, 40, UITheme.ACCENT if i == _at and _show != 1 else Color(1, 1, 1, 0.25), 3.0, true)
+				a.draw_string(UITheme.font("num"), c + Vector2(-60, 82), names[_seq[i]] if seen else str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 120, 21)
+			a.draw_rect(Rect2(60, 262, w - 120, 10), Color(1, 1, 1, 0.12))
+			a.draw_rect(Rect2(60, 262, (w - 120) * _patience, 10), UITheme.GOOD if _patience > 0.35 else UITheme.ACCENT)
+		"beat":
+			var y0 := 262.0
+			for i in 4:
+				var x := w * 0.5 + (i - 1.5) * 164.0
+				a.draw_rect(Rect2(x - 66, 0, 132, 300), Color(1, 1, 1, 0.04))
+				a.draw_arc(Vector2(x, y0), 30, 0, TAU, 32, Color(1, 1, 1, 0.55), 4.0, true)
+			for n: Array in _notes:
+				var y: float = y0 - (n[1] - _t) * 190.0
+				if n[2] != 0 or y < -30.0 or y > 330.0:
+					continue
+				var x: float = w * 0.5 + (n[0] - 1.5) * 164.0
+				var d: Vector2 = [Vector2.LEFT, Vector2.DOWN, Vector2.UP, Vector2.RIGHT][n[0]]
+				var q := Vector2(-d.y, d.x)
+				a.draw_circle(Vector2(x, y), 28, [Color("ff4a1c"), Color("3aa8e8"), Color("46c46a"), Color("c05ae0")][n[0]])
+				a.draw_colored_polygon(PackedVector2Array([Vector2(x, y) + d * 17.0, Vector2(x, y) - d * 9.0 + q * 14.0, Vector2(x, y) - d * 9.0 - q * 14.0]), Color.WHITE)
 		"arcade":
 			var hz := 30.0
 			var px := func(l: float, u: float) -> Vector2: return Vector2(w * 0.5 + (l - 2.0) * lerpf(12.0, 150.0, u * u), lerpf(hz, 292.0, u * u))

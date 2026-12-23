@@ -113,6 +113,20 @@ func step(s: String) -> void:
 			w.traffic.list = [c] as Array[Dictionary]
 			w.traffic._draw_all()
 		"take": w.fleet.take_out(str(int(Life.s.cars[int(p[1])].uid)))
+		"order":      # pedido que llega a donde estoy; espera hasta ese estado
+			w.courier.order([["item", "burger", 1]], true)
+			Courier.orders()[0].left = 0.0
+			for i in 3000:
+				if w.courier.state == p[1]: break
+				await get_tree().process_frame
+		"job":      # empezar un empleo y aparecer a unos metros del objetivo
+			Life.s.job = {"id": p[1], "since": 0}
+			w.jobs.begin(p[1])
+			if w.jobs.goal.has("pos"):
+				var g: Vector3 = w.jobs.goal.pos
+				w.teleport(g + Vector3(float(p[2]), 0.2, float(p[3])), atan2(float(p[2]), float(p[3])))
+				await get_tree().create_timer(1.0).timeout
+		"jobuse": w.jobs.use({})
 		"cash": Life.bank.earn(float(p[1]), "prueba")
 		"cam": w.car_cam.set_mode(int(p[1]))
 		"decor": w.ui.decorate()

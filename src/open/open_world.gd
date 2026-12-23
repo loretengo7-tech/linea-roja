@@ -29,6 +29,7 @@ var doing: Doing
 var jobs: JobRunner
 var pets: PetWorld
 var kids: KidWorld
+var courier: Courier
 var craft: CraftWorld
 var net: NetPlay
 var ui: LifeUI
@@ -112,6 +113,9 @@ func _ready() -> void:
 	pets = PetWorld.new()
 	add_child(pets)
 	pets.setup(self)
+	courier = Courier.new()
+	add_child(courier)
+	courier.setup(self)
 	kids = KidWorld.new()
 	add_child(kids)
 	kids.setup(self)
@@ -326,6 +330,7 @@ func obstacles() -> Array:
 			o.append([v.global_position, 0.75, 2.3])
 	crowd.obstacles(o, focus())
 	net.obstacles(o)
+	courier.obstacles(o)
 	return o
 
 
@@ -625,6 +630,7 @@ func _find() -> void:
 		jobs.prompts(ex, p, false)
 		pets.prompts(ex, p)
 		kids.prompts(ex, p)
+		courier.prompts(ex, p)
 		if net.duo.led:
 			ex.append({"text": "Soltar la mano", "act": "net", "data": {"do": "let_go"}, "pos": p, "d": 1.2, "pri": 3})
 		craft.prompts(ex, self)

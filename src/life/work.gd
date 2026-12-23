@@ -50,7 +50,7 @@ func quit() -> void:
 
 func in_hours(id: String) -> bool:
 	var h: Array = info(id).hours
-	return Life.hour() >= float(h[0]) and Life.hour() < float(h[1])
+	return Life.hour() >= float(h[0]) and Life.hour() < float(h[1]) or Life.hour() + 24.0 < float(h[1])      # turnos que cruzan la medianoche
 
 
 func start(id: String) -> bool:
@@ -83,7 +83,7 @@ func finish(score: float, tips := 0.0) -> Dictionary:
 		r.level = int(r.level) + 1
 		up = true
 	Life.gain("work", 10.0 + 10.0 * score)
-	var k: String = {"courier": "driving", "taxi": "driving", "bus": "driving", "trucker": "driving", "mechanic": "mechanics", "gas": "mechanics", "office": "business", "realtor": "business", "cashier": "trade", "waiter": "cooking", "gardener": "fitness", "racer": "racing"}[id]
+	var k: String = {"courier": "driving", "taxi": "driving", "bus": "driving", "trucker": "driving", "mechanic": "mechanics", "gas": "mechanics", "office": "business", "realtor": "business", "cashier": "trade", "waiter": "cooking", "gardener": "fitness", "racer": "racing"}.get(id, info(id).get("skill", "work"))
 	Life.gain(k, 8.0 + 14.0 * score)
 	Life.add_rep(0.5 + score)
 	Life.needs.add("energy", -14.0)

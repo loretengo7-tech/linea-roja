@@ -210,7 +210,7 @@ func _step(p: Dictionary, a: Dictionary, dt: float) -> void:
 	var far := to.length()
 	var sp := 0.0
 	if far > 0.3 and a.mode != "stay":
-		sp = minf(far * 1.8, 5.6 if a.mode in ["ball", "back"] else maxf(world.walker.speed * 1.1, 1.3) if far < 5.0 else 5.6)
+		sp = minf(maxf(far * 1.8, (d - 1.7) * 2.0 if _with_me(p) and a.mode == "" else 0.0), 5.6 if a.mode in ["ball", "back"] else maxf(world.walker.speed * (1.1 if d < 3.5 else 1.5), 1.3) if far < 5.0 else 5.6)
 		a.pos += to.normalized() * sp * dt
 		a.yaw = lerp_angle(a.yaw, atan2(-to.x, -to.z), 1.0 - exp(-dt * 8.0))
 	if Engine.get_process_frames() % 4 == 0 or sp > 2.0:

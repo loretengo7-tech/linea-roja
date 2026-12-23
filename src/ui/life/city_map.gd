@@ -4,9 +4,21 @@ extends Control
 
 signal picked(name: String, pos: Vector3)
 
-const POI := {"bank": ["$", "5fb6ff"], "supermarket": ["S", "7ee08a"], "convenience": ["K", "7ee08a"], "restaurant": ["R", "ffb05c"], "fastfood": ["R", "ffb05c"], "cafe": ["C", "ffb05c"], "hospital": ["H", "ff6a6a"], "pharmacy": ["F", "ff6a6a"],
-	"garaje": ["Mi", "ff6a3c"], "gas": ["G", "ffd23a"], "workshop": ["T", "c9b6ff"], "dealer_new": ["A", "c9b6ff"], "dealer_lux": ["A", "c9b6ff"], "used_cars": ["U", "c9b6ff"], "jobcenter": ["E", "ffffff"], "realty": ["I", "ff9ad5"], "petshop": ["M", "8ff0d8"], "vet": ["V", "8ff0d8"],
-	"clothes": ["Ro", "ff9ad5"], "furniture": ["Mu", "ff9ad5"], "gym": ["Gy", "8ff0d8"], "airport": ["Ae", "ffffff"], "marina": ["Ma", "5fb6ff"], "hotel": ["Ho", "ffb05c"], "club": ["Cl", "d77bff"], "bar": ["B", "d77bff"], "depot": ["D", "ffffff"], "busdepot": ["D", "ffffff"]}
+## Celdas de assets/ui/map_icons.png, en el orden de tools/ui/map_icons.py.
+const ICONS := ["garage", "home", "forsale", "car", "luxcar", "tag", "moto", "truck", "bank", "cart", "bag", "fork", "burger", "cup", "cross", "pill", "fuel", "wrench", "case", "paw", "vet", "shirt", "sofa", "gym", "plane", "anchor", "bed", "note", "glass", "box", "bus", "scissors", "joystick", "bolt", "hammer", "hall", "office", "flag", "heart", "person", "pin", "cap", "heli", "drop", "star", "taxi", "boat", "baby", "tree", "key"]
+const SHEET := preload("res://assets/ui/map_icons.png")
+## tipo de lugar -> [icono, color, nombre en las referencias]. El orden es la prioridad cuando no entran todos.
+const POI := {
+	"garaje": ["garage", "ff7a45", "Mi garaje"], "hospital": ["cross", "ff6a6a", "Hospital"], "gas": ["fuel", "ffd23a", "Estación de servicio"], "bank": ["bank", "6fe08a", "Banco"],
+	"supermarket": ["cart", "8fd8ff", "Supermercado"], "workshop": ["wrench", "c9b6ff", "Taller"], "jobcenter": ["case", "ffffff", "Oficina de empleo"], "airport": ["plane", "ffffff", "Aeropuerto"], "marina": ["anchor", "6fb8ff", "Marina"],
+	"dealer_new": ["car", "c9b6ff", "Autos 0 km"], "dealer_lux": ["luxcar", "ffd98a", "Autos de lujo"], "used_cars": ["tag", "c9b6ff", "Autos usados"], "realty": ["key", "ff9ad5", "Inmobiliaria"], "cityhall": ["hall", "ffffff", "Municipalidad"],
+	"clothes": ["shirt", "ff9ad5", "Ropa"], "furniture": ["sofa", "ffb98a", "Muebles"], "petshop": ["paw", "8ff0d8", "Mascotas"], "vet": ["vet", "8ff0d8", "Veterinaria"], "restaurant": ["fork", "ffb05c", "Restaurante"], "fastfood": ["burger", "ffb05c", "Comida rápida"],
+	"cafe": ["cup", "e8c8a0", "Café"], "convenience": ["bag", "8fd8ff", "Kiosco"], "pharmacy": ["pill", "ff8a8a", "Farmacia"], "clinic": ["cross", "ff8a8a", "Clínica"], "gym": ["gym", "8ff0d8", "Gimnasio"], "club": ["note", "d77bff", "Club"], "bar": ["glass", "d77bff", "Bar"],
+	"arcade": ["joystick", "d77bff", "Arcade"], "electronics": ["bolt", "ffe27a", "Electrónica"], "hardware": ["hammer", "d0c0a0", "Ferretería"], "barber": ["scissors", "ff9ad5", "Peluquería"], "hotel": ["bed", "ffb05c", "Hotel"], "school": ["cap", "ffffff", "Escuela"],
+	"restoration": ["star", "c9b6ff", "Restauración"], "depot": ["truck", "ffffff", "Depósito"], "busdepot": ["bus", "ffffff", "Terminal"], "business": ["office", "c0ccd8", "Negocios"], "office": ["office", "c0ccd8", "Oficinas"]}
+## Lo que no es un local: [icono, color, nombre].
+const OWN := {"home": ["home", "6fe08a", "Tu casa"], "forsale": ["forsale", "ffffff", "En venta o alquiler"], "car": ["car", "ffffff", "Tu vehículo"], "race": ["flag", "ff7a45", "Carrera"], "stop": ["bus", "3ac0d8", "Parada"], "courier": ["box", "ffd23a", "Tu pedido"],
+	"love": ["heart", "ff6fa8", "Tu pareja"], "friend": ["person", "3aff9a", "Otro jugador"], "pet": ["paw", "ffd98a", "Tu mascota"], "kid": ["baby", "ffd98a", "Tu familia"], "heli": ["heli", "ffffff", "Helicóptero"], "boat": ["boat", "6fb8ff", "Barco"], "target": ["pin", "ff4a1c", "Destino"]}
 
 var world: OpenWorld
 var mini := true
@@ -19,6 +31,8 @@ var _over: Over
 var _touch: Dictionary = {}
 var _moved := 0.0
 var _zoom0 := 0.0
+var _used := PackedVector2Array()          ## iconos ya puestos en este cuadro
+static var _list: Array = []
 
 
 ## Node2D y no Control: un Control se descarta por su rectangulo propio y al girar el mapa mas de 90 grados desaparecia.
@@ -81,20 +95,39 @@ func _process(_dt: float) -> void:
 	_over.queue_redraw()
 
 
-func _dot(o: Control, p: Vector3, c: Color, r: float, t := "", edge := false) -> void:
+## Icono suelto de la planilla, para botones y referencias.
+static func icon(id: String) -> AtlasTexture:
+	var a := AtlasTexture.new()
+	a.atlas = SHEET
+	a.region = _cell(id)
+	return a
+
+
+static func _cell(id: String) -> Rect2:
+	var i := maxi(0, ICONS.find(id))
+	return Rect2(i % 8 * 64.0, i / 8 * 64.0, 64, 64)
+
+
+## Dibuja un icono. Con `edge` se queda en el borde del mapa, con `over` tapa a los demas; si no, cede el lugar.
+func _mark(o: Control, p: Vector3, d: Array, r: float, edge := false, over := false) -> bool:
 	var q := to_px(p)
-	var box := Rect2(Vector2.ZERO, size).grow(-r - 2)
-	if not box.has_point(q):
+	var box := Rect2(Vector2.ZERO, size).grow(-r * 0.9)
+	var out := not box.has_point(q)
+	if out:
 		if not edge:
-			return
+			return false
 		q = q.clamp(box.position, box.end)
-	o.draw_circle(q, r + 1.5, Color(0, 0, 0, 0.65))
-	o.draw_circle(q, r, c)
-	if t != "":
-		var f := UITheme.font("num")
-		var fs := int(r * 1.45)
-		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		o.draw_string(f, q + Vector2(-w * 0.5, fs * 0.35), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.04, 0.05, 0.06))
+		r *= 0.82
+	if not over:
+		for e: Vector2 in _used:
+			if absf(e.x - q.x) < r * 1.55 and absf(e.y - q.y) < r * 1.55:
+				return false
+	_used.append(q)
+	o.draw_texture_rect_region(SHEET, Rect2(q - Vector2.ONE * r, Vector2.ONE * r * 2.0), _cell(d[0]), Color(d[1]))
+	return true
+
+
+func _shown(t: String) -> bool: return filter == "" or filter == t
 
 
 func _draw_over(o: Control) -> void:
@@ -108,34 +141,50 @@ func _draw_over(o: Control) -> void:
 			l.append(to_px(p))
 		o.draw_polyline(l, Color(0, 0, 0, 0.6), 8.0 if mini else 9.0)
 		o.draw_polyline(l, UITheme.ACCENT, 4.5 if mini else 5.5)
-	var r := 7.0 if mini else clampf(scale_px * 13.0, 8.0, 15.0)
-	if scale_px > 0.45 or filter != "":
-		for v: Dictionary in CityPlan.venues.values():
-			if POI.has(v.type) and (filter == "" or v.type == filter):
-				_dot(o, v.out, Color(POI[v.type][1]), r, POI[v.type][0])
-	if true:
-		for id: String in Life.s.props:
-			_dot(o, Life.estate.door(id), UITheme.GOOD, r * 1.1, "P")
-		for c: Dictionary in Life.s.cars:
-			var p := world.fleet.position_of(c)
-			if p.is_finite() and str(int(c.uid)) != world.fleet.uid:
-				_dot(o, p, Color("ffffff"), r * 0.9, "v")
-		if filter in ["", "race"] and (not mini):
-			for id: String in LifeEvents.RACE_AT:
-				_dot(o, LifeEvents.RACE_AT[id], UITheme.ACCENT if Life.events.open(id) else Color("6a6a6a"), r, "X")
-		for s: Dictionary in Transit.STOPS:
-			if not mini and (scale_px > 0.7 or filter == "bus"):
-				_dot(o, s.pos, Color("3ac0d8"), r * 0.8, "b")
-	for f: Dictionary in world.net.friends.values():
-		if f.to != Vector3.INF:
-			_dot(o, f.to, Color("3aff9a"), r, f.name.left(1), true)
+	_used.clear()
+	var r := 13.5 if mini else clampf(scale_px * 26.0, 14.0, 26.0)
+	# Primero lo propio: si no entran todos, los locales son los que ceden
 	if not world.target.is_empty():
-		_dot(o, world.target.pos, UITheme.ACCENT, r * 1.25, "!", true)
+		_mark(o, world.target.pos, OWN.target, r * 1.15, true, true)
+	for k: int in world.net.friends:
+		var f: Dictionary = world.net.friends[k]
+		if f.to != Vector3.INF:
+			_mark(o, f.to, OWN.love if Life.duo.couple() and world.net.duo.partner() == k else OWN.friend, r * 1.05, true, true)
+	if world.courier and world.courier.where().is_finite():
+		_mark(o, world.courier.where(), OWN.courier, r, true, true)
+	for id: String in Life.s.props:
+		_mark(o, Life.estate.door(id), OWN.home, r * 1.1, mini and id == Life.s.get("home", ""), true)
+	for c: Dictionary in Life.s.cars:
+		var p := world.fleet.position_of(c)
+		if p.is_finite() and str(int(c.uid)) != world.fleet.uid:
+			_mark(o, p, [_vehicle_icon(c.model), "ffffff"], r * 0.92)
+	for id: String in Life.s.get("craft", []):
+		_mark(o, world.craft.rigs[id].global_position, OWN[CraftWorld.RIGS[id].kind], r)
+	for v: Dictionary in _places():
+		if _shown(v.type) and (scale_px > 0.3 or filter != ""):
+			_mark(o, v.out, POI[v.type], r, mini and v.type == "garaje")
+	if not mini:
+		if filter in ["", "race"]:
+			for id: String in LifeEvents.RACE_AT:
+				_mark(o, LifeEvents.RACE_AT[id], OWN.race if Life.events.open(id) else ["flag", "8a8a8a"], r, false, filter == "race")
+		if filter == "bus" or filter == "" and scale_px > 0.7:
+			for s: Dictionary in Transit.STOPS:
+				_mark(o, s.pos, OWN.stop, r * 0.85, false, filter == "bus")
+		if filter == "forsale" or filter == "" and scale_px > 1.0:
+			for id: String in CityPlan.properties:
+				if not Life.estate.mine(id):
+					_mark(o, Life.estate.door(id), OWN.forsale, r * 0.9, false, false)
+	elif scale_px > 0.5:
+		for s: Dictionary in Transit.STOPS:
+			_mark(o, s.pos, OWN.stop, r * 0.75)
 	var me := to_px(world.focus())
 	var a := rot - world.heading()
 	var t := PackedVector2Array([Vector2(0, -12), Vector2(8.5, 9), Vector2(0, 4.5), Vector2(-8.5, 9)])
+	var bk := PackedVector2Array([Vector2(0, -16), Vector2(12, 12.5), Vector2(0, 7.5), Vector2(-12, 12.5)])
 	for i in 4:
 		t[i] = me + t[i].rotated(a)
+		bk[i] = me + bk[i].rotated(a)
+	o.draw_colored_polygon(bk, Color(0, 0, 0, 0.75))
 	o.draw_colored_polygon(t, Color.WHITE)
 	if not mini:
 		var f := UITheme.font("num")
@@ -143,6 +192,21 @@ func _draw_over(o: Control) -> void:
 			var q := to_px(Vector3(lb[1], 0, lb[2]))
 			o.draw_string_outline(f, q, lb[0], HORIZONTAL_ALIGNMENT_CENTER, -1, 20, 6, Color(0, 0, 0, 0.7))
 			o.draw_string(f, q, lb[0], HORIZONTAL_ALIGNMENT_CENTER, -1, 20, Color(1, 1, 1, 0.75))
+
+
+static func _vehicle_icon(model: String) -> String:
+	return "moto" if "moto" in model else "truck" if model in ["titan_truck", "cargo_van"] else "bus" if "bus" in model else "taxi" if "taxi" in model else "car"
+
+
+## Locales con icono, en orden de prioridad. Se arma una sola vez.
+static func _places() -> Array:
+	if _list.is_empty():
+		CityPlan.ensure()
+		for t: String in POI:
+			for v: Dictionary in CityPlan.venues.values():
+				if v.type == t:
+					_list.append(v)
+	return _list
 
 
 func zoom(k: float) -> void:
@@ -178,25 +242,34 @@ func _gui_input(e: InputEvent) -> void:
 
 
 func _pick(q: Vector2) -> void:
-	var best := 26.0
+	var o: Array = []                # [nombre, posicion]
+	for v: Dictionary in _places():
+		if _shown(v.type):
+			o.append([v.name, v.out])
+	if filter in ["", "race"]:
+		for id: String in LifeEvents.RACE_AT:
+			o.append([Life.data.races[id].name, LifeEvents.RACE_AT[id]])
+	if filter == "bus":
+		for s: Dictionary in Transit.STOPS:
+			o.append(["Parada " + s.name, s.pos])
+	for id: String in CityPlan.properties:
+		if Life.estate.mine(id) or filter == "forsale" or filter == "" and scale_px > 1.0:
+			o.append([CityPlan.properties[id].name + ("" if Life.estate.mine(id) else " · en venta"), Life.estate.door(id)])
+	for c: Dictionary in Life.s.cars:
+		if world.fleet.position_of(c).is_finite():
+			o.append([Life.garage.title(c), world.fleet.position_of(c)])
+	for f: Dictionary in world.net.friends.values():
+		if f.to != Vector3.INF:
+			o.append([f.name, f.to])
+	var best := 30.0
 	var nm := ""
 	var at := Vector3.ZERO
-	for v: Dictionary in CityPlan.venues.values():
-		if POI.has(v.type) and (filter == "" or v.type == filter) and to_px(v.out).distance_to(q) < best:
-			best = to_px(v.out).distance_to(q)
-			nm = v.name
-			at = v.out
-	for id: String in LifeEvents.RACE_AT:
-		if to_px(LifeEvents.RACE_AT[id]).distance_to(q) < best:
-			best = to_px(LifeEvents.RACE_AT[id]).distance_to(q)
-			nm = Life.data.races[id].name
-			at = LifeEvents.RACE_AT[id]
-	for c: Dictionary in Life.s.cars:
-		var p := world.fleet.position_of(c)
-		if p.is_finite() and to_px(p).distance_to(q) < best:
-			best = to_px(p).distance_to(q)
-			nm = Life.garage.title(c)
-			at = p
+	for e: Array in o:
+		var d := to_px(e[1]).distance_to(q)
+		if d < best:
+			best = d
+			nm = e[0]
+			at = e[1]
 	if nm == "":
 		at = to_world(q)
 		nm = CityPlan.address(CityPlan.block_at(at), at) if CityPlan.in_city(at) else "Punto marcado"

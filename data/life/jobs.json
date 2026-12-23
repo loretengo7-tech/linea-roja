@@ -129,7 +129,30 @@
   "desc": "Recorré el Parque Central y cuidá cada cantero.",
   "req": {},
   "kind": "collect",
-  "stops": 8
+  "stops": 8,
+  "goal": "Cuidá el cantero",
+  "acts": [
+   [
+    "Regar",
+    "water",
+    "can"
+   ],
+   [
+    "Podar",
+    "plant",
+    ""
+   ],
+   [
+    "Juntar hojas",
+    "sweep",
+    "broom"
+   ],
+   [
+    "Plantar",
+    "plant",
+    ""
+   ]
+  ]
  },
  "bus": {
   "name": "Chofer de colectivo",
@@ -200,5 +223,317 @@
    "racing": 3
   },
   "kind": "race"
+ },
+ "rider": {
+  "name": "Repartidor en moto",
+  "company": "Al Toque Delivery",
+  "venue": "fastfood",
+  "pay": 115,
+  "hours": [
+   10,
+   24
+  ],
+  "xp": 22,
+  "desc": "Llevá pedidos calientes en moto. Cuanto antes llegues, mejor la propina.",
+  "req": {},
+  "kind": "deliver",
+  "stops": 5,
+  "vehicle": "raya_moto",
+  "paint": "d4371a",
+  "goal": "Llevá el pedido a la puerta",
+  "prop": "bag",
+  "skill": "driving"
+ },
+ "cleaner": {
+  "name": "Limpieza urbana",
+  "company": "Municipalidad",
+  "venue": "cityhall",
+  "pay": 105,
+  "hours": [
+   6,
+   20
+  ],
+  "xp": 18,
+  "desc": "Dejá las veredas impecables: barrer, juntar latas y borrar pintadas.",
+  "req": {},
+  "kind": "collect",
+  "stops": 7,
+  "area": "streets",
+  "goal": "Limpiá la vereda",
+  "acts": [
+   [
+    "Barrer",
+    "sweep",
+    "broom",
+    5
+   ],
+   [
+    "Juntar la basura",
+    "plant",
+    "bag",
+    6
+   ],
+   [
+    "Borrar la pintada",
+    "wash",
+    "sponge",
+    0
+   ]
+  ],
+  "skill": "fitness"
+ },
+ "dogwalker": {
+  "name": "Paseador/a de perros",
+  "company": "Mundo Mascota",
+  "venue": "petshop",
+  "pay": 100,
+  "hours": [
+   8,
+   20
+  ],
+  "xp": 18,
+  "desc": "Sacá a pasear a tres perros por la manzana, cuidalos y devolvelos contentos.",
+  "req": {},
+  "kind": "dogs",
+  "stops": 4,
+  "skill": "fitness"
+ },
+ "photographer": {
+  "name": "Fotógrafo/a",
+  "company": "Revista Neón",
+  "venue": "office",
+  "pay": 150,
+  "hours": [
+   8,
+   22
+  ],
+  "xp": 22,
+  "desc": "Andá a cada lugar, encuadrá el frente en el centro de la pantalla y sacá la foto.",
+  "req": {
+   "style": 1
+  },
+  "kind": "photo",
+  "stops": 4,
+  "skill": "style"
+ },
+ "musician": {
+  "name": "Músico callejero",
+  "company": "Arte a la Calle",
+  "venue": "parks",
+  "pay": 90,
+  "hours": [
+   10,
+   24
+  ],
+  "xp": 20,
+  "desc": "Tocá la guitarra en distintos rincones de la ciudad y viví de los aplausos.",
+  "req": {},
+  "kind": "spots",
+  "stops": 3,
+  "spot": "city",
+  "goal": "Buscá tu lugar y tocá",
+  "do": "Tocar la guitarra",
+  "anim": "guitar_up",
+  "prop": "guitar",
+  "game": "beat",
+  "hits": 22,
+  "skill": "style"
+ },
+ "fisher": {
+  "name": "Pescador/a",
+  "company": "Marina Coral",
+  "venue": "marina",
+  "pay": 120,
+  "hours": [
+   7,
+   21
+  ],
+  "xp": 20,
+  "desc": "Tirá la línea y sacá el pescado justo cuando pica. Los buenos te los quedás.",
+  "req": {},
+  "kind": "spots",
+  "stops": 4,
+  "spot": "pier",
+  "goal": "Elegí un lugar del muelle",
+  "do": "Tirar la línea",
+  "anim": "fish",
+  "prop": "rod",
+  "game": "wrench",
+  "hits": 4,
+  "tap": "¡Tirar!",
+  "skill": "work"
+ },
+ "barista": {
+  "name": "Barista",
+  "company": "Café Órbita",
+  "venue": "cafe",
+  "pay": 108,
+  "hours": [
+   6,
+   22
+  ],
+  "xp": 19,
+  "desc": "Escuchá el pedido y prepará cada café en el orden justo.",
+  "req": {},
+  "kind": "minigame",
+  "game": "order",
+  "set": "cafe",
+  "rounds": 6,
+  "anim": "pour",
+  "prop": "jug",
+  "skill": "cooking"
+ },
+ "chef": {
+  "name": "Cocinero/a",
+  "company": "Fuego Lento",
+  "venue": "restaurant",
+  "pay": 185,
+  "hours": [
+   11,
+   24
+  ],
+  "xp": 24,
+  "desc": "Armá cada plato siguiendo la comanda antes de que se enfríe.",
+  "req": {
+   "cooking": 2
+  },
+  "kind": "minigame",
+  "game": "order",
+  "set": "chef",
+  "rounds": 7,
+  "anim": "stir",
+  "prop": "spoon",
+  "skill": "cooking"
+ },
+ "bartender": {
+  "name": "Bartender",
+  "company": "Bar Voltaje",
+  "venue": "bar",
+  "pay": 135,
+  "hours": [
+   18,
+   28
+  ],
+  "xp": 21,
+  "desc": "Tragos sin alcohol y de los otros: memoria, orden y velocidad.",
+  "req": {},
+  "kind": "minigame",
+  "game": "order",
+  "set": "bar",
+  "rounds": 7,
+  "anim": "pour",
+  "prop": "glass",
+  "skill": "cooking"
+ },
+ "dj": {
+  "name": "DJ",
+  "company": "Club Prisma",
+  "venue": "club",
+  "pay": 230,
+  "hours": [
+   20,
+   30
+  ],
+  "xp": 26,
+  "desc": "Seguí el ritmo en cuatro carriles y hacé bailar a todo el club.",
+  "req": {
+   "style": 2
+  },
+  "kind": "minigame",
+  "game": "beat",
+  "rounds": 48,
+  "anim": "groove",
+  "skill": "style"
+ },
+ "streamer": {
+  "name": "Streamer",
+  "company": "Arcade Píxel",
+  "venue": "arcade",
+  "pay": 125,
+  "hours": [
+   10,
+   26
+  ],
+  "xp": 20,
+  "desc": "Transmití una partida en vivo: cuanto más dures, más gente mira.",
+  "req": {},
+  "kind": "minigame",
+  "game": "arcade",
+  "rounds": 1,
+  "anim": "arcade",
+  "skill": "style"
+ },
+ "mover": {
+  "name": "Mudanzas",
+  "company": "Rápido Envíos",
+  "venue": "depot",
+  "pay": 190,
+  "hours": [
+   7,
+   21
+  ],
+  "xp": 23,
+  "desc": "Llevá el camión, bajá las cajas y dejalas en la puerta sin golpear nada.",
+  "req": {
+   "driving": 1
+  },
+  "kind": "move",
+  "stops": 2,
+  "vehicle": "cargo_van",
+  "skill": "fitness"
+ },
+ "guard": {
+  "name": "Sereno",
+  "company": "Corporación Nexo",
+  "venue": "office",
+  "pay": 170,
+  "hours": [
+   19,
+   30
+  ],
+  "xp": 22,
+  "desc": "Ronda nocturna con linterna. A veces alguien quiere entrar sin permiso.",
+  "req": {},
+  "kind": "patrol",
+  "stops": 6,
+  "skill": "work"
+ },
+ "firefighter": {
+  "name": "Bombero/a",
+  "company": "Bomberos de la Ciudad",
+  "venue": "cityhall",
+  "pay": 240,
+  "hours": [
+   0,
+   24
+  ],
+  "xp": 28,
+  "desc": "Salí con la camioneta roja y apagá incendios antes de que se extiendan.",
+  "req": {
+   "driving": 1
+  },
+  "kind": "fire",
+  "stops": 3,
+  "vehicle": "pampa_pickup",
+  "skill": "fitness"
+ },
+ "paramedic": {
+  "name": "Conductor/a de ambulancia",
+  "company": "Hospital General",
+  "venue": "hospital",
+  "pay": 260,
+  "hours": [
+   0,
+   24
+  ],
+  "xp": 28,
+  "desc": "Llegá rápido, dá primeros auxilios y manejá suave hasta el hospital.",
+  "req": {
+   "driving": 2
+  },
+  "kind": "ambulance",
+  "stops": 2,
+  "vehicle": "nido_van",
+  "skill": "driving"
  }
 }

@@ -2,7 +2,7 @@ class_name PagesPhone
 extends LifePages
 ## Telefono: cada aplicacion usa los mismos sistemas que los locales.
 
-const APPS := [["maps", "Mapas", "2f9e6e"], ["bank", "Banco", "2f6fd0"], ["props", "Propiedades", "c0508a"], ["cars", "Vehículos", "c9302c"], ["jobs", "Empleos", "8a6d2f"], ["shop", "Tienda", "d0802f"], ["pets", "Mascotas", "3f9aa8"], ["races", "Carreras", "FF4A1C"], ["weather", "Clima", "4a86c8"], ["calendar", "Calendario", "b0413a"], ["msgs", "Mensajes", "3aa85a"], ["camera", "Cámara", "55595f"], ["biz", "Negocios", "6a4fc0"], ["smart", "Mi casa", "4f8f8a"], ["help", "Asistencia", "b8952f"], ["friends", "Amigos", "7a54b8"], ["duo", "Juntos", "d0446e"], ["family", "Familia", "e0873a"], ["contacts", "Contactos", "587a3a"], ["missions", "Objetivos", "9a5a2f"]]
+const APPS := [["maps", "Mapas", "2f9e6e"], ["bank", "Banco", "2f6fd0"], ["props", "Propiedades", "c0508a"], ["cars", "Vehículos", "c9302c"], ["jobs", "Empleos", "8a6d2f"], ["shop", "Delivery", "d0802f"], ["pets", "Mascotas", "3f9aa8"], ["races", "Carreras", "FF4A1C"], ["weather", "Clima", "4a86c8"], ["calendar", "Calendario", "b0413a"], ["msgs", "Mensajes", "3aa85a"], ["camera", "Cámara", "55595f"], ["biz", "Negocios", "6a4fc0"], ["smart", "Mi casa", "4f8f8a"], ["help", "Asistencia", "b8952f"], ["friends", "Amigos", "7a54b8"], ["duo", "Juntos", "d0446e"], ["family", "Familia", "e0873a"], ["contacts", "Contactos", "587a3a"], ["missions", "Objetivos", "9a5a2f"]]
 
 
 class AppIcon extends Button:
@@ -178,19 +178,86 @@ func _cars(b: VBoxContainer, _a: Dictionary) -> void:
 				AudioManager.ui("lock", -4.0))], ["Quitar seguro" if c.insured else "Asegurar", act(func() -> void: Life.garage.insure(c, not c.insured))]])
 
 
+var cart := []                 ## [[clase, id, cantidad]]
+
+
+func _in_cart(kind: String, id: String) -> int:
+	for e: Array in cart:
+		if e[0] == kind and e[1] == id:
+			return e[2]
+	return 0
+
+
+func _add(kind: String, id: String, n: int) -> void:
+	for e: Array in cart:
+		if e[0] == kind and e[1] == id:
+			e[2] = clampi(int(e[2]) + n, 0, 12)
+			if e[2] == 0:
+				cart.erase(e)
+			ui.refresh()
+			return
+	if n > 0 and cart.size() < 14:
+		cart.append([kind, id, 1])
+	ui.refresh()
+
+
+func _name(e: Array) -> String: return (Life.data.furniture if e[0] == "furn" else Life.data.items)[e[1]].name + ("  ×%d" % e[2] if e[2] > 1 else "")
+
+
+## Pedidos a domicilio: carrito, envio con repartidor (Courier) y seguimiento.
 func _shop(b: VBoxContainer, a: Dictionary) -> void:
-	if Life.s.home == "":
-		ui.note(b, "Necesitás una casa para recibir envíos.")
+	var c := world.courier
+	if not c.changed.is_connected(_order_changed):
+		c.changed.connect(_order_changed)
+	for o: Dictionary in Courier.orders():
+		ui.row(b, c.status(o), ", ".join(o.lines.map(_name)), [], null, Life.money(o.sum))
+	if not cart.is_empty():
+		var sum := Courier.FEE
+		for e: Array in cart:
+			sum += Courier.price(e[0], e[1]) * int(e[2])
+		ui.title(b, "Tu carrito  ·  " + Life.money(sum))
+		ui.note(b, ", ".join(cart.map(_name)) + "  ·  envío incluido")
+		var send := func(here: bool) -> void:
+			if world.courier.order(cart, here):
+				cart = []
+				ui.refresh()
+		var l := [["Pedir a casa", send.bind(false), true]] if Life.s.home != "" else []
+		if world.fleet.driving == null and not world.insides.is_flat():
+			l.append(["Traer donde estoy", send.bind(true), l.is_empty()])
+		l.append(["Vaciar", func() -> void:
+			cart = []
+			ui.refresh()])
+		ui.buttons(b, l)
+	elif Courier.orders().is_empty():
+		ui.note(b, "Elegí lo que quieras: un repartidor te lo trae en moto y te toca timbre. Envío %s." % Life.money(Courier.FEE))
+	var cat: String = a.get("cat", "restaurant")
+	ui.tabs(b, Courier.SHOPS.keys().map(func(k: String) -> Array: return [k, Courier.SHOPS[k]]), cat, func(x: String) -> void: set_arg("cat", x))
+	if cat == "furniture":
+		var kinds := {}
+		for f: Dictionary in Life.data.furniture.values():
+			kinds[f.cat] = true
+		var fc: String = a.get("fc", kinds.keys()[0])
+		ui.tabs(b, kinds.keys(), fc, func(x: String) -> void: set_arg("fc", x))
+		for k: String in Life.data.furniture:
+			var f: Dictionary = Life.data.furniture[k]
+			if f.cat == fc:
+				_line(b, "furn", k, f.name, "Comodidad +%d" % int(f.comfort), ui.icons.rect("furn", k, 76))
 		return
-	ui.note(b, "Se entrega en el depósito de %s. Envío %s por compra." % [Life.estate.info(Life.s.home).name, Life.money(3.0)])
-	var cat: String = a.get("cat", "supermarket")
-	ui.tabs(b, [["supermarket", "Supermercado"], ["pharmacy", "Farmacia"], ["petshop", "Mascotas"], ["hardware", "Ferretería"], ["electronics", "Electrónica"], ["workshop", "Repuestos"]], cat, func(x: String) -> void: set_arg("cat", x))
 	for k: String in Life.data.items:
 		var it: Dictionary = Life.data.items[k]
 		if cat in it.shops:
-			ui.row(b, it.name + ("  (%d en casa)" % Life.bag.count("home", k) if Life.bag.count("home", k) else ""), "%.1f kg" % float(it.weight), [["Pedir", act(func() -> void:
-				if Life.bank.can(Life.bag.price(k) + 3.0) and Life.bag.buy(k, 1, "home"):
-					Life.bank.pay(3.0, "Envío a domicilio")), true]], ui.icons.rect("item", it.mesh, 56), Life.money(Life.bag.price(k)))
+			_line(b, "item", k, it.name, "%.1f kg%s" % [float(it.weight), "  ·  %d en casa" % Life.bag.count("home", k) if Life.bag.count("home", k) else ""], ui.icons.rect("item", it.mesh, 56))
+
+
+func _line(b: VBoxContainer, kind: String, id: String, name_: String, sub: String, icon: Control) -> void:
+	var n := _in_cart(kind, id)
+	var l := [["Agregar", _add.bind(kind, id, 1), true]] if n == 0 else [["−", _add.bind(kind, id, -1)], [str(n), func() -> void: pass], ["+", _add.bind(kind, id, 1), true]]
+	ui.row(b, name_, sub, l, icon, Life.money(Courier.price(kind, id)))
+
+
+func _order_changed() -> void:
+	if ui.page == "phone" and ui.args.get("app", "") == "shop":
+		ui.refresh()
 
 
 func _pets(b: VBoxContainer, _a: Dictionary) -> void:

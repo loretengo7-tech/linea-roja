@@ -155,6 +155,7 @@ func run(act: String, d: Dictionary, pos := Vector3.ZERO) -> void:
 		"job": w.jobs.use(d)
 		"pet": ui.open("pet", {"uid": d.uid})
 		"kid": ui.open("kid", {"id": d.id})
+		"courier": world.courier.receive(d)
 		"craft": w.craft.use(d)
 		"net": w.net.use(d)
 		# ------------------------------------------------ casa

@@ -25,6 +25,8 @@ var _seed := RandomNumberGenerator.new()
 var _state := ""
 var _tables: Array = []
 var _client := {}
+var more := JobMore.new(self)       ## los recorridos agregados despues
+var _litter: Array = []
 
 
 func setup(w: OpenWorld) -> void:
@@ -120,6 +122,7 @@ func begin(job: String) -> void:
 		"waiter": _waiter_start()
 		"realtor": _realtor_start()
 		"minigame": _mini()
+		_: more.start()
 	changed.emit()
 
 
@@ -155,6 +158,9 @@ func _cleanup() -> void:
 		if is_instance_valid(t.get("node")):
 			t.node.queue_free()
 	_tables = []
+	more.clean()
+	_sweep_up()
+	world.walker.human.prop("")
 	if world.fleet.uid == "job":
 		world.leave_car(true)
 	world.fleet.return_borrowed()
@@ -184,6 +190,8 @@ func _process(dt: float) -> void:
 	if not active():
 		return
 	clock += dt
+	if kind in JobMore.KINDS:
+		more.tick(dt)
 	if _marker.visible:
 		_ring.rotation.y += dt
 	if goal.is_empty():
@@ -219,6 +227,7 @@ func use(d: Dictionary) -> void:
 		"waiter": _waiter_use(d)
 		"realtor": _realtor_use()
 		"truck": pass
+		_: more.use(d)
 
 
 func _arrived_drive() -> void:
@@ -226,6 +235,7 @@ func _arrived_drive() -> void:
 		"taxi": _taxi_arrived()
 		"bus": _bus_arrived()
 		"truck": _truck_arrived()
+		_: more.arrived()
 
 
 ## Puertas de clientes: entradas de edificios y casas repartidas por la ciudad.
@@ -258,15 +268,15 @@ func _doors(n: int, lo: float, hi: float, from: Vector3) -> Array:
 # ------------------------------------------------------------- repartidor
 
 func _deliver_start() -> void:
-	var v: Dictionary = CityPlan.nearest_venue(world.focus(), "depot")
+	var v: Dictionary = CityPlan.nearest_venue(world.focus(), info().venue)
 	_points = _doors(total, 90, 280, v.out)
-	_van(info().vehicle, "d86a10")
+	_van(info().vehicle, info().get("paint", "d86a10"))
 	_deliver_next()
 
 
 func _deliver_next() -> void:
 	var p: Vector3 = _points[step]
-	set_goal(p, "Entregá el paquete en la puerta", false, 2.4, "Entrega %d" % (step + 1))
+	set_goal(p, info().get("goal", "Entregá el paquete en la puerta"), false, 2.4, "Entrega %d" % (step + 1))
 	goal["do"] = "Entregar"
 	_time(p, 0.17)
 
@@ -287,7 +297,7 @@ func _deliver_use() -> void:
 		if step >= total:
 			_finish(score)
 		else:
-			_deliver_next(), "item:parcel")
+			_deliver_next(), info().get("prop", "box"))
 
 
 # ------------------------------------------------------------- taxi
@@ -428,30 +438,55 @@ func _truck_arrived() -> void:
 
 # ------------------------------------------------------------- jardineria
 
+## Tareas de a una por punto: jardines y limpieza de calles. Los gestos salen de jobs.json (`acts`: [texto, animacion, objeto]).
 func _collect_start() -> void:
 	_points = []
-	var c := CityPlan.center(Vector2i(3, 4))
-	for i in total:
-		_points.append(c + Vector3((-1 if i % 2 else 1) * _seed.randf_range(5, 30), 0.15, -34 + i * 14.0))
+	if info().get("area", "parks") == "streets":
+		_points = _doors(total, 25, 110, world.focus())
+	else:
+		var c := CityPlan.center(Vector2i(3, 4))
+		for i in total:
+			_points.append(c + Vector3((-1 if i % 2 else 1) * _seed.randf_range(5, 30), 0.15, -34 + i * 14.0))
 	_collect_next()
 
 
 func _collect_next() -> void:
-	set_goal(_points[step], "Cuidá el cantero", false, 2.2, "Cantero")
-	goal["do"] = ["Regar", "Podar", "Juntar hojas", "Plantar"][step % 4]
-	limit = 40.0
+	var a: Array = info().acts[step % info().acts.size()]
+	set_goal(_points[step], info().goal, false, 2.2, info().goal)
+	goal["do"] = a[0]
+	_time(_points[step], 0.6)
+	limit = maxf(limit, 40.0)
+	_sweep_up()
+	if a.size() > 3:                      # basura tirada, desaparece al limpiarla
+		for i in int(a[3]):
+			var m := MeshInstance3D.new()
+			m.mesh = Models.item(["can_cola", "water", "cup", "can_cola"].pick_random())
+			m.layers = 2
+			world.add_child(m)
+			m.global_position = _points[step] + Vector3(_seed.randf_range(-0.9, 0.9), 0.05, _seed.randf_range(-0.9, 0.9))
+			m.rotation = Vector3(PI * 0.5, _seed.randf_range(0, TAU), 0)
+			_litter.append(m)
+
+
+func _sweep_up() -> void:
+	for m: Node in _litter:
+		if is_instance_valid(m):
+			m.queue_free()
+	_litter = []
 
 
 func _collect_use() -> void:
 	var ok := clock <= limit
-	world.actions.perform("fix", 2.2, 4.0, func() -> void:
+	var a: Array = info().acts[step % info().acts.size()]
+	world.actions.perform(a[1], 2.4, 4.0, func() -> void:
+		_sweep_up()
 		score += (1.0 if ok else 0.6) / total
 		Life.gain("fitness", 1.0)
 		step += 1
 		if step >= total:
 			_finish(score)
 		else:
-			_collect_next())
+			_collect_next(), a[2])
 
 
 # ------------------------------------------------------------- mozo
@@ -594,8 +629,9 @@ func _realtor_pitch(ok: bool) -> void:
 
 func _mini() -> void:
 	var g: String = info().game
-	world.walker.human.play("work_mid" if g in ["scan", "memory"] else "fix")
-	world.ui.game(g, {"title": info().name, "rounds": int(info().rounds)}, func(s: float) -> void:
+	world.doing.begin({"a": info().get("anim", "work_mid" if g in ["scan", "memory"] else "fix"), "p": info().get("prop", ""), "at": "here", "s": 0.0}, "job")
+	world.ui.game(g, {"title": info().name, "rounds": int(info().rounds), "set": info().get("set", "")}, func(s: float) -> void:
+		world.doing.stop()
 		if s < 0.0:
 			abort("Dejaste el puesto.")
 		else:
