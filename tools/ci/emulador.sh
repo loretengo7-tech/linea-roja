@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Abre el juego en un Android emulado, espera a que llegue al menu y prueba el boton atras.
-# Uso: emulador.sh opengl | vulkan | control     (instala <caso>.apk; control es un proyecto minimo para comparar)
+# Uso: emulador.sh caso[@modo_gpu]     caso: opengl | vulkan | control (instala <caso>.apk; control es un proyecto minimo para comparar)
 # El emulador dibuja con el procesador: sirve para saber si abre y se ve, no para medir velocidad.
 set -uo pipefail
-CASO=$1; APK=$CASO.apk; ID=com.linearoja.juego; [ "$CASO" = control ] && ID=com.linearoja.control
+CASO=${1%@*}; GPU=swangle_indirect; case $1 in *@*) GPU=${1#*@};; esac; APK=$CASO.apk; ID=com.linearoja.juego; [ "$CASO" = control ] && ID=com.linearoja.control
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 # Menos pixeles (aca no hay placa de video). Se fija antes de arrancar: cambiarlo despues reinicia las aplicaciones abiertas
 INI="$ANDROID_AVD_HOME/prueba.avd/config.ini"
 sed -i -E '/^hw\.lcd\.(width|height|density)|^skin\./d' "$INI"; printf 'hw.lcd.width=576\nhw.lcd.height=1280\nhw.lcd.density=240\n' >> "$INI"
-emulator -avd prueba -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 4096 -cores 4 > emulador.log 2>&1 &
+emulator -avd prueba -no-window -no-audio -no-snapshot -no-boot-anim -gpu $GPU -memory 4096 -cores 4 > emulador.log 2>&1 &
 timeout 180 adb wait-for-device || { echo "El emulador no arranco:"; tail -60 emulador.log; exit 1; }
 for i in $(seq 1 100); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
 grep -iE "gpu|vulkan|renderer" emulador.log | head -12
