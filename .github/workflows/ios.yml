@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write      # deja el IPA en la Release de su base
 
 env:
   GODOT_VERSION: 4.7.2
@@ -76,6 +76,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/ios && touch build/.gdignore
+          bash tools/ci/version.sh
           ~/godot/Godot.app/Contents/MacOS/Godot --headless --path . --export-release iOS "build/ios/$APP.xcodeproj"
           test -s "build/ios/$APP.pck"
           xcodebuild -list -project "build/ios/$APP.xcodeproj"
@@ -117,6 +118,11 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
+
+      - name: Dejarlo en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/ci/subir_app.sh build/AkaiYoru-sin-firmar.ipa
 
       - name: Guardar el registro si falla
         if: failure()

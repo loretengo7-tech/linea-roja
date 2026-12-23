@@ -1,0 +1,106 @@
+name: Actualización del juego
+
+# Arma lo que el juego baja desde Ajustes > Actualizar: solo los archivos que cambiaron desde la app instalada, firmados.
+# La primera vez que aparece una base nueva (akai/base en project.godot) guarda el paquete completo para poder comparar despues.
+on:
+  workflow_dispatch:
+    inputs:
+      clave:
+        description: "Solo mostrar la clave pública de la firma"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+
+concurrency:
+  group: actualizacion
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: 4.7.2
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  paquete:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      # La misma firma del APK (cache privada de Actions, nunca en el repositorio)
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/firma
+          key: firma-android-v1
+          fail-on-cache-miss: true
+
+      - name: Clave pública
+        run: |
+          set -euo pipefail
+          openssl pkcs12 -in ~/firma/firma.keystore -passin file:"$HOME/firma/clave" -nokeys 2>/dev/null | openssl x509 -pubkey -noout > "$RUNNER_TEMP/pub.pem"
+          cat "$RUNNER_TEMP/pub.pem"
+
+      - uses: actions/checkout@v4
+        if: ${{ !inputs.clave }}
+
+      - name: La clave del juego es la de esta firma
+        if: ${{ !inputs.clave }}
+        run: diff data/firma_publica.pem "$RUNNER_TEMP/pub.pem"
+
+      - name: Godot
+        if: ${{ !inputs.clave }}
+        run: |
+          set -euo pipefail
+          F="Godot_v${GODOT_VERSION}-stable_linux.x86_64"; B="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          cd "$RUNNER_TEMP"; curl -fL --retry 4 -O "$B/$F.zip"; curl -fL --retry 4 -O "$B/SHA512-SUMS.txt"
+          grep -E "  ${F//./\\.}\.zip$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$F.zip" && sudo mv "$F" /usr/local/bin/godot
+
+      - uses: actions/cache@v4
+        if: ${{ !inputs.clave }}
+        with:
+          path: .godot/imported
+          key: import-linux-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'vehicles/**') }}
+          restore-keys: import-linux-${{ env.GODOT_VERSION }}-
+
+      - name: Importar y comprobar
+        if: ${{ !inputs.clave }}
+        run: |
+          set -euo pipefail
+          godot --headless --path . --import
+          godot --headless --path . res://tests/check_scripts.tscn
+
+      - name: Publicar
+        if: ${{ !inputs.clave }}
+        run: |
+          set -euo pipefail
+          B=$(sed -n 's/^base=//p' project.godot | head -1); mkdir -p build && touch build/.gdignore
+          V=$(python3 -c "import json; print(json.load(open('data/version.json'))['v'])")
+          if ! gh release view "base-$B" > /dev/null 2>&1; then
+            bash tools/ci/version.sh
+            godot --headless --path . --export-pack Android "build/base-$B.pck"
+            gh release create "base-$B" "build/base-$B.pck" --prerelease --target "$GITHUB_SHA" --title "App $V para instalar" \
+              --notes "Acá están la app de Android (.apk) y la de iPhone (.ipa, sin firmar). El archivo .pck es interno: sirve para armar las actualizaciones."
+            echo "Base $B creada: las próximas subidas salen como actualización."; exit 0
+          fi
+          gh release view "v$V" > /dev/null 2>&1 && V="$V.${{ github.run_number }}"
+          bash tools/ci/version.sh "$V"
+          gh release download "base-$B" -p "base-$B.pck" -D build
+          P="akai-$B-$V.pck"
+          godot --headless --path . --export-patch Android "build/$P" --patches "build/base-$B.pck"
+          python3 -I tools/pck.py "build/$P" | head -12
+          python3 - "$B" "$P" <<'FIN'
+          import hashlib, json, os, sys
+          b, p = sys.argv[1:]; v = json.load(open('data/version.json')); h = hashlib.sha256()
+          with open('build/' + p, 'rb') as f:
+              for c in iter(lambda: f.read(1 << 20), b''): h.update(c)
+          notas = open('docs/NOVEDADES.txt', encoding='utf-8').read().strip()[:600] if os.path.exists('docs/NOVEDADES.txt') else ''
+          json.dump({'v': v['v'], 'n': v['n'], 'base': int(b), 'motor': os.environ['GODOT_VERSION'], 'pck': p, 'bytes': os.path.getsize('build/' + p), 'sha': h.hexdigest(), 'notas': notas}, open('build/manifiesto.json', 'w'), ensure_ascii=False)
+          FIN
+          umask 077; openssl pkcs12 -in ~/firma/firma.keystore -passin file:"$HOME/firma/clave" -nocerts -nodes 2>/dev/null | openssl pkey > "$RUNNER_TEMP/k.pem"
+          openssl dgst -sha256 -sign "$RUNNER_TEMP/k.pem" -out build/manifiesto.firma build/manifiesto.json; rm -f "$RUNNER_TEMP/k.pem"
+          openssl dgst -sha256 -verify data/firma_publica.pem -signature build/manifiesto.firma build/manifiesto.json
+          gh release create "v$V" "build/$P" build/manifiesto.json build/manifiesto.firma --latest --target "$GITHUB_SHA" --title "Actualización $V" --notes-file <(cat docs/NOVEDADES.txt 2>/dev/null || true)
+          # quedan las ultimas cinco
+          gh release list --limit 60 --json tagName,createdAt -q 'map(select(.tagName | startswith("v"))) | sort_by(.createdAt) | reverse | .[5:] | .[].tagName' | while read -r t; do gh release delete "$t" --cleanup-tag --yes; done

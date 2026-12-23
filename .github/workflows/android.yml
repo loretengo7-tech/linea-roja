@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write      # deja el APK en la Release de su base
   actions: read
 
 env:
@@ -111,6 +111,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/android ~/.config/godot && touch build/.gdignore
+          bash tools/ci/version.sh
           V=$(echo "$GODOT_VERSION" | cut -d. -f1,2)
           cat > ~/.config/godot/editor_settings-$V.tres <<FIN
           [gd_resource type="EditorSettings" format=3]
@@ -153,6 +154,12 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
+
+      - name: Dejarlo en Releases
+        if: github.event_name != 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/ci/subir_app.sh build/android/AkaiYoru-android.apk
 
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'schedule'

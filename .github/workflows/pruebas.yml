@@ -48,7 +48,7 @@ jobs:
           done
       - name: Calle, garaje, semáforos, carteles, teléfonos y Frieren
         run: |
-          for p in tacto calle accesos garaje viejo semaforos carteles telefono frieren planos casas obra usar usar2 hijos delivery manejo mapa; do
+          for p in tacto calle accesos garaje viejo semaforos carteles telefono frieren planos casas obra usar usar2 hijos delivery manejo mapa tele; do
             timeout 300 godot --headless --path . --fixed-fps 60 res://tests/street_test.tscn -- $p > calle.log 2>&1 || true
             grep -E "FALLA|RESULTADO" calle.log
             grep -qE "RESULTADO $p: [0-9]+ bien, 0 mal" calle.log
@@ -63,7 +63,7 @@ jobs:
       - name: Dos partidas conectadas
         run: |
           # Corre en tiempo real y depende de la velocidad de la máquina: cada parte tiene un segundo intento
-          for p in "" salidas juntos familia; do
+          for p in "" salidas juntos familia tele; do
             for k in 1 2; do
               bash tests/net.sh $p | tee red.log
               n=$(grep -cE "^RED (host|guest): [0-9]+ bien, 0 mal" red.log || true)
@@ -71,6 +71,8 @@ jobs:
             done
             [ "$n" = 2 ]
           done
+      - name: Actualización de punta a punta
+        run: bash tests/actualizar.sh
       - name: Vida y recorrido completo
         run: |
           timeout 900 godot --headless --path . --fixed-fps 60 res://tests/life_test.tscn 2>&1 | tee vida.log | tail -15

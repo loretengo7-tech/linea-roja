@@ -185,8 +185,15 @@ func check() -> void:
 	var r: Array = await _get_url("%s/repos/%s/releases/latest" % [api, REPO], "application/vnd.github+json")
 	if run != _run:
 		return
+	if r[0] == 404:                    # sin permiso, o todavia no se publico ninguna
+		var x: Array = await _get_url("%s/repos/%s" % [api, REPO], "application/vnd.github+json")
+		if run != _run:
+			return
+		if x[0] == 200:
+			_set_step(S.LATEST)
+			return
 	if r[0] != 200:
-		_fail({0: "No hay conexión a internet", 401: "La clave venció o no es correcta", 403: "GitHub no aceptó la clave", 404: "La clave no tiene permiso para ver el juego, o todavía no hay actualizaciones"}.get(r[0], "GitHub respondió %d" % r[0]))
+		_fail({0: "No hay conexión a internet", 401: "La clave venció o no es correcta", 403: "GitHub no aceptó la clave", 404: "La clave no tiene permiso para ver el juego"}.get(r[0], "GitHub respondió %d" % r[0]))
 		return
 	var d: Variant = JSON.parse_string((r[2] as PackedByteArray).get_string_from_utf8())
 	var files := {}
