@@ -2,6 +2,13 @@ name: APK de Android
 
 on:
   workflow_dispatch:
+    inputs:
+      desde:
+        description: "Numero de una corrida anterior: prueba su APK en el emulador sin volver a compilar"
+        default: ""
+      gpu:
+        description: "Modos graficos del emulador (lista JSON)"
+        default: '["swiftshader_indirect"]'
   push:
     branches: [main]
     paths-ignore: ["**.md", "docs/**"]
@@ -14,6 +21,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 env:
   GODOT_VERSION: 4.7.2
@@ -21,6 +29,7 @@ env:
 
 jobs:
   apk:
+    if: ${{ !inputs.desde }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -148,18 +157,27 @@ jobs:
           retention-days: 1
 
   emulador:
-    # Abre el juego en un Android de verdad (emulado) y saca una captura del menu
+    # Abre el juego en un Android de verdad (emulado) y comprueba que el menu se vea
     needs: apk
-    if: github.event_name != 'schedule'
+    if: ${{ !cancelled() && github.event_name != 'schedule' && (needs.apk.result == 'success' || inputs.desde) }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        gpu: ${{ fromJSON(inputs.gpu || '["swiftshader_indirect"]') }}
     env:
       ANDROID_USER_HOME: /home/runner/.android
       ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/ci
       - uses: actions/download-artifact@v4
         with:
           name: prueba-x86_64
+          run-id: ${{ inputs.desde || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Preparar el emulador
         run: |
           set -euo pipefail
@@ -169,35 +187,14 @@ jobs:
           yes | "$SM/sdkmanager" --licenses > /dev/null || true
           "$SM/sdkmanager" --install "platform-tools" "emulator" "system-images;android-34;google_apis;x86_64" > /dev/null
           echo no | "$SM/avdmanager" create avd -n prueba -k "system-images;android-34;google_apis;x86_64" -d pixel_6 --force
-          "$ANDROID_HOME/emulator/emulator" -list-avds
-          "$ANDROID_HOME/emulator/emulator" -accel-check || true
-      - name: Instalar y abrir el juego
-        run: |
-          set -uo pipefail
-          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
-          emulator -avd prueba -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 4096 -cores 4 > emulador.log 2>&1 &
-          timeout 180 adb wait-for-device || { echo "El emulador no arranco:"; tail -60 emulador.log; exit 1; }
-          for i in $(seq 1 100); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
-          adb install -r prueba-x86_64.apk
-          adb logcat -c
-          adb shell monkey -p com.linearoja.juego -c android.intent.category.LAUNCHER 1
-          for i in $(seq 1 12); do sleep 10; adb exec-out screencap -p > captura.png; adb shell pidof com.linearoja.juego > /dev/null || break; done
-          adb logcat -d > logcat.txt
-          grep -iE "godot|vulkan|FATAL|SCRIPT ERROR" logcat.txt | tail -60
-          PID=$(adb shell pidof com.linearoja.juego | tr -d '\r'); echo "proceso: $PID"
-          # Miniatura en el registro, para revisar la pantalla sin bajar nada
-          python3 -c "import PIL" 2>/dev/null || pip install -q pillow
-          python3 -c "from PIL import Image; i=Image.open('captura.png').convert('RGB'); print('pantalla', i.size, 'colores', len(set(i.resize((160,90)).getdata()))); i.thumbnail((720,720)); i.save('mini.jpg', quality=60)"
-          echo "MINIATURA:$(base64 -w0 mini.jpg)"
-          adb shell input keyevent KEYCODE_BACK; sleep 6
-          echo "despues de atras: $(adb shell pidof com.linearoja.juego | tr -d '\r')"
-          ! grep -qE "SCRIPT ERROR|FATAL EXCEPTION" logcat.txt && test -n "$PID"
+      - name: Abrir el juego
+        run: bash tools/ci/emulador.sh prueba-x86_64.apk "${{ matrix.gpu }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: captura-android
+          name: captura-android-${{ matrix.gpu }}
           path: |
-            captura.png
+            captura_*.png
             logcat.txt
             emulador.log
           if-no-files-found: ignore
