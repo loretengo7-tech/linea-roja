@@ -204,7 +204,7 @@ class M:
             ax = max(range(3), key=lambda k: abs(n[k]))
             for k, li in enumerate(p.loop_indices):
                 vi = me.loops[li].vertex_index
-                o = occ[vi] if r not in ('emit', 'screen') else 1
+                o = 1 if r in ('emit', 'screen', 'japanlit') else .75 + .25 * occ[vi] if r == 'japan' else occ[vi]
                 cs[li, :3] = [q * o for q in c]
                 co = me.vertices[vi].co
                 uvs[li] = u[k] if u else ((co.y, co.z) if ax == 0 else (co.x, co.z) if ax == 1 else (co.x, co.y))

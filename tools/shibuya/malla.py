@@ -98,8 +98,8 @@ for bi, o in enumerate(all_b):
         pr = [cen + nn * 1.3 + t * k * L * .5 for k in (-.6, 0, .6)]
         inn = sum(foot.contains(Point(q)) for q in pr); st_w = st; flag = 0
         if inn >= 2:
-            nb = [all_b[j] for j in tree.query(Point(pr[1]), 'intersects')]
-            if not nb or max(q.top for q in nb) > P3[:, 2].max() - 6: st_w = 7
+            nb = [all_b[j] for j in tree.query(Point(pr[1]), 'intersects') if j != bi]      # el retiro sobre el propio basamento sigue siendo fachada
+            if nb and max(q.top for q in nb) > P3[:, 2].max() - 6: st_w = 7
         elif L < 1.6: st_w = 7
         elif ground and shopz and st != 8 and sum(shapely.contains_xy(street, *(cen + nn * 1.6 + t * k * L * .5)) for k in (-.6, 0, .6)) >= 2: flag = 1
         elif not ground and st_w in (2, 4) and L < 3: st_w = 7

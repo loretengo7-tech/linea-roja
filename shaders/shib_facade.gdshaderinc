@@ -106,7 +106,7 @@ void fragment() {
 		if (st == 7) {   // medianera: caños, bajadas y equipos
 			float cx = fract(pm.x / 4.6 + seed.x); wall = mix(wall, vec3(0.30) * con, ln(cx * 4.6, 0.6, 0.05) + ln(cx * 4.6, 0.8, 0.035));
 			vec2 aq = vec2(cx * 4.6 - 2.9, fract(pm.y / 3.6) * 3.6 - 1.2); float ac = step(abs(aq.x), 0.42) * step(abs(aq.y), 0.30) * step(0.45, h3(vec3(floor(pm.y / 3.6), floor(pm.x / 4.6 + seed.x), 8.0))) * step(3.0, low);
-			wall = mix(wall, mix(vec3(0.50), vec3(0.10), smoothstep(0.25, 0.22, length(aq - vec2(0.1, 0.0)))), ac);
+			wall = mix(wall, mix(vec3(0.34), vec3(0.09), smoothstep(0.25, 0.22, length(aq - vec2(0.1, 0.0)))), ac * (1.0 - smoothstep(0.05, 0.16, fwidth(pm.y))));
 		}
 		if (st == 3) {   // balcon con baranda, tabique y ropa tendida
 			float bal = 1.0 - blank; float slab = smoothstep(0.05 + fw.y, 0.05 - fw.y, f.y); float bar = step(f.y, 0.36) * step(0.05, f.y);
