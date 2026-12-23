@@ -126,6 +126,10 @@ func step(s: String) -> void:
 				var g: Vector3 = w.jobs.goal.pos
 				w.teleport(g + Vector3(float(p[2]), 0.2, float(p[3])), atan2(float(p[2]), float(p[3])))
 				await get_tree().create_timer(1.0).timeout
+		"quality":
+			SaveSystem.set_setting("quality", int(p[1]))
+			await get_tree().create_timer(0.2).timeout
+		"prims": await _prims()
 		"jobuse": w.jobs.use({})
 		"cash": Life.bank.earn(float(p[1]), "prueba")
 		"cam": w.car_cam.set_mode(int(p[1]))
@@ -138,3 +142,34 @@ func step(s: String) -> void:
 			var e := Expression.new()
 			e.parse(s.substr(6), ["w", "Life", "CityPlan"])
 			print("#", s.substr(6), " = ", e.execute([w, Life, CityPlan], self))
+
+
+## Cuanto dibuja cada parte del mundo: apaga de a una y mira la diferencia.
+func _info() -> Array:
+	for i in 2: await RenderingServer.frame_post_draw
+	var v := w.get_viewport()
+	var o := []
+	for t in 2:
+		o.append(v.get_render_info(t, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME))
+		o.append(v.get_render_info(t, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME))
+	return o
+
+
+func _prims() -> void:
+	w.get_viewport().disable_3d = false
+	w.process_mode = Node.PROCESS_MODE_DISABLED
+	var base := await _info()
+	printerr("PRIMS total vis %dk/%d  sombra %dk/%d" % [base[0] / 1000, base[1], base[2] / 1000, base[3]])
+	var parts := {"ciudad": w.city, "moblaje": w.sectors.field, "sectores": w.sectors, "afueras": w.outskirts, "interiores": w.insides, "transito": w.traffic, "gente": w.crowd, "autos": w.fleet, "jugador": w.walker, "show": w.show, "cielo": w.sky}
+	for n: Node in w.sectors.field.get_children():
+		parts["  " + n.name] = n
+	for k: String in parts:
+		var n: Node = parts[k]
+		if not n is Node3D or not n.visible: continue
+		n.visible = false
+		var q := await _info()
+		n.visible = true
+		if base[0] - q[0] > 1500 or base[2] - q[2] > 1500 or base[1] - q[1] > 6:
+			printerr("  %-18s vis %5.1fk/%3d  sombra %5.1fk/%3d" % [k, (base[0] - q[0]) / 1000.0, base[1] - q[1], (base[2] - q[2]) / 1000.0, base[3] - q[3]])
+	w.process_mode = Node.PROCESS_MODE_INHERIT
+	w.get_viewport().disable_3d = true

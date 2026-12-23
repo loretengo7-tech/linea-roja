@@ -48,6 +48,12 @@ func setup(w: Node3D) -> void:
 		add_child(a)
 		_voice.append(a)
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	# Todo lo que se iba creando al cruzarse con cada modelo se arma aca, detras de la pantalla de carga
+	for m: String in MIX:
+		if not _mm.has(m):
+			_mm[m] = [_multi(m, true), _multi(m, false)]
+	for i in RIDERS:
+		_rider(i)
 
 
 func target_count() -> int:
@@ -128,11 +134,26 @@ func _physics_process(dt: float) -> void:
 	if _spawn_t <= 0.0:
 		_spawn_t = 0.25
 		_populate(p)
+	# Mirar alrededor es lo caro: cada auto lo hace cuadro por medio (los lejanos, uno de cada cuatro) y avanza siempre
+	_tick += 1
 	var obs: Array = world.obstacles()
-	for c: Dictionary in list:
-		_drive(c, dt, obs)
-	_draw_all()
-	_assign_bodies(p)
+	for i in list.size():
+		var c: Dictionary = list[i]
+		var every := 2 if c.xf.origin.distance_squared_to(p) < 6400.0 else 4
+		if (_tick + i) % every == 0 or not c.has("stop"):
+			_look(c, dt * every, obs)
+		_drive(c, dt)
+	if _tick & 1:
+		_assign_bodies(p)
+	_fresh = true
+
+
+var _tick := 0
+var _fresh := false
+func _process(_dt: float) -> void:
+	if _fresh:      # si la fisica dio dos pasos en un cuadro, se dibuja una sola vez
+		_fresh = false
+		_draw_all()
 
 
 ## Llena la zona de una vez: al empezar la partida o despues de un traslado.
@@ -149,9 +170,11 @@ func _populate(p: Vector3) -> void:
 		if list[i].xf.origin.distance_to(p) > 215.0 and list[i].xf.origin != Vector3.ZERO:
 			list.remove_at(i)
 	var want := target_count()
-	if list.size() > want and not list.is_empty():
+	var eye: Camera3D = get_viewport().get_camera_3d()
+	if eye and list.size() > want and not list.is_empty():
 		for i in range(list.size() - 1, -1, -1):
-			if list[i].xf.origin.distance_to(p) > 110.0:
+			var d: float = list[i].xf.origin.distance_to(p)
+			if d > 110.0 and (d > 190.0 or not eye.is_position_in_frustum(list[i].xf.origin)):      # nunca delante de los ojos
 				list.remove_at(i)
 				break
 	if list.size() >= want or world.insides.is_flat():
@@ -172,7 +195,7 @@ func _populate(p: Vector3) -> void:
 		var d: float = c.xf.origin.distance_to(p)
 		if d < (30.0 if _prime else 70.0) or d > 205.0:
 			continue
-		if cam and not _prime and cam.is_position_in_frustum(c.xf.origin) and d < 150.0 and world.ready_t > 3.0:
+		if cam and not _prime and d < 150.0 and world.ready_t > 3.0 and (c.xf.origin - cam.global_position).normalized().dot(-cam.global_basis.z) > 0.3:      # ni en el borde de la vista
 			continue
 		var ok := true
 		for o: Dictionary in list:
@@ -183,17 +206,11 @@ func _populate(p: Vector3) -> void:
 			return
 
 
-func _drive(c: Dictionary, dt: float, obs: Array) -> void:
+## Que tiene adelante: semaforo, giro, otros autos y obstaculos. Deja `want` (velocidad) y `stop` (metros libres).
+func _look(c: Dictionary, dt: float, obs: Array) -> void:
 	var straight := 100.0 - IN * 2.0
 	var want: float = c.limit
 	var stop := INF
-	c.brake = 0.0
-	if c.stun > 0.0:
-		c.stun -= dt
-		c.v = move_toward(c.v, 0.0, dt * 9.0)
-		c.u += c.v * dt
-		c.xf = _pose(c, c.u)
-		return
 	var left: float = straight - c.u - c.len * 0.5
 	var g := _dir(c.b, c.n)
 	var f := _dir(c.a, c.b)
@@ -234,6 +251,22 @@ func _drive(c: Dictionary, dt: float, obs: Array) -> void:
 					c.wait = 0.0
 					AudioManager.at(self, "horn", here, -2.0, randf_range(0.85, 1.1), 60.0)
 	_horn = maxf(0.0, _horn - dt / maxf(1.0, list.size()))
+	c["want"] = want
+	c["stop"] = stop
+
+
+func _drive(c: Dictionary, dt: float) -> void:
+	c.brake = 0.0
+	if c.stun > 0.0:
+		c.stun -= dt
+		c.v = move_toward(c.v, 0.0, dt * 9.0)
+		c.u += c.v * dt
+		c.xf = _pose(c, c.u)
+		return
+	var straight := 100.0 - IN * 2.0
+	var want: float = c.want
+	var stop: float = c.stop
+	c.stop = stop - c.v * dt
 	if stop < INF:
 		want = minf(want, sqrt(maxf(0.0, 2.0 * 3.6 * maxf(0.0, stop - 0.4))))
 	if c.v > want + 0.2:
@@ -254,8 +287,18 @@ func _drive(c: Dictionary, dt: float, obs: Array) -> void:
 
 
 ## Quien maneja cada moto: una persona de verdad en pose de manejo, con casco.
-const RIDERS := 4
+const RIDERS := 3
 var _riders: Array[Human] = []
+func _rider(i: int) -> void:
+	var h := Human.create(Look.random_look(_rng), true)
+	add_child(h)
+	h.wear_helmet([Color(0.6, 0.04, 0.03), Color(0.02, 0.02, 0.025), Color(0.75, 0.75, 0.75), Color(0.03, 0.16, 0.5)][i % 4])
+	h.play("ride")
+	h.visible = false
+	h.process_mode = Node.PROCESS_MODE_DISABLED
+	_riders.append(h)
+
+
 func _draw_riders(motos: Array) -> void:
 	for i in maxi(motos.size(), _riders.size()):
 		if i >= motos.size():
@@ -263,11 +306,7 @@ func _draw_riders(motos: Array) -> void:
 			_riders[i].process_mode = Node.PROCESS_MODE_DISABLED
 			continue
 		if i >= _riders.size():
-			var h := Human.create(Look.random_look(_rng), true)
-			add_child(h)
-			h.wear_helmet([Color(0.6, 0.04, 0.03), Color(0.02, 0.02, 0.025), Color(0.75, 0.75, 0.75), Color(0.03, 0.16, 0.5)][i % 4])
-			h.play("ride")
-			_riders.append(h)
+			_rider(i)
 		_riders[i].visible = true
 		_riders[i].process_mode = Node.PROCESS_MODE_INHERIT
 		_riders[i].global_transform = (motos[i].xf as Transform3D) * Transform3D(Basis.IDENTITY, SEAT)
@@ -282,26 +321,57 @@ func _draw_all() -> void:
 		by[c.m].append(c)
 	_draw_riders(by.get("raya_moto", []))
 	var lit := 1.0 if world.sky.dark() else 0.0
+	var cam := get_viewport().get_camera_3d()
+	var eye: Vector3 = cam.global_position if cam else world.focus()
+	var look := -cam.global_basis.z if cam else Vector3.ZERO
+	var shade: float = minf(GraphicsSettings.profile.shadow_dist, 80.0)
 	for m: String in by:
 		if not _mm.has(m):
-			var mi := Models.multi(TrafficKit.mesh(m), [Transform3D.IDENTITY], [Color.WHITE], [Color.BLACK])
-			mi.multimesh.instance_count = 0
-			mi.multimesh.instance_count = 16
-			mi.layers = 2
-			mi.custom_aabb = AABB(Vector3(-900, -5, -900), Vector3(1800, 60, 1800))
-			mi.multimesh.visible_instance_count = 0
-			add_child(mi)
-			_mm[m] = mi.multimesh
-		var n := mini(by[m].size(), 16)
-		_mm[m].visible_instance_count = n
-		for i in n:
-			var c: Dictionary = by[m][i]
-			_mm[m].set_instance_transform(i, c.xf)
-			_mm[m].set_instance_color(i, c.col)
-			_mm[m].set_instance_custom_data(i, Color(c.brake, lit, c.turn if c.stun <= 0.0 else (1.0 if fmod(clock, 0.8) < 0.4 else -1.0), c.dirt))
+			_mm[m] = [_multi(m, true), _multi(m, false)]
+		# Cerca con sombra, lejos sin sombra; lo que quedo atras de la camara no se dibuja
+		var near: Array = []
+		var far: Array = []
+		for c: Dictionary in by[m]:
+			var v: Vector3 = c.xf.origin - eye
+			var d := v.length()
+			if d > 26.0 and v.dot(look) < -c.len:
+				continue
+			(near if d < shade else far).append(c)
+		_put(_mm[m][0], near, lit)
+		_put(_mm[m][1], far, lit)
 	for m: String in _mm:
 		if not by.has(m):
-			_mm[m].visible_instance_count = 0
+			_mm[m][0].visible = false
+			_mm[m][1].visible = false
+
+
+func _multi(m: String, near: bool) -> MultiMeshInstance3D:
+	var mi := Models.multi(Lod.of(TrafficKit.mesh(m)), [Transform3D.IDENTITY], [Color.WHITE], [Color.BLACK])
+	mi.multimesh.instance_count = 0
+	mi.multimesh.instance_count = 16
+	mi.layers = 2
+	mi.visible = false
+	if not near:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	return mi
+
+
+func _put(mi: MultiMeshInstance3D, cars: Array, lit: float) -> void:
+	var n := mini(cars.size(), 16)
+	mi.visible = n > 0
+	if n == 0:
+		return
+	var mm := mi.multimesh
+	mm.visible_instance_count = n
+	var box := AABB(cars[0].xf.origin, Vector3.ZERO)
+	for i in n:
+		var c: Dictionary = cars[i]
+		mm.set_instance_transform(i, c.xf)
+		mm.set_instance_color(i, c.col)
+		mm.set_instance_custom_data(i, Color(c.brake, lit, c.turn if c.stun <= 0.0 else (1.0 if fmod(clock, 0.8) < 0.4 else -1.0), c.dirt))
+		box = box.expand(c.xf.origin)
+	mm.custom_aabb = box.grow(9.0)      # ajustada: sirve para descartar el grupo y para elegir el nivel de detalle
 
 
 func _assign_bodies(p: Vector3) -> void:

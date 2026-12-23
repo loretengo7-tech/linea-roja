@@ -16,6 +16,7 @@ func build() -> void:
 	if field:
 		return
 	CityPlan.ensure()
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	field = InstanceField.new()
 	field.name = "Mobiliario"
 	add_child(field)
@@ -49,32 +50,43 @@ func clear_path(path: PackedVector3Array, free: PackedFloat32Array) -> void:
 
 func build_now(p: Vector3) -> void:
 	build()
-	update(p)
+	update(p, true)
 
 
-func update(p: Vector3) -> void:
-	field.update(p)
+func update(p: Vector3, now := false) -> void:
+	field.update(p, now)
 	var k := field.key(p)
-	if k == _at:
-		return
-	_at = k
-	for c: Vector2i in _bodies.keys():
-		if maxi(absi(c.x - k.x), absi(c.y - k.y)) > 1:
-			_bodies[c].queue_free()
-			_bodies.erase(c)
-	for dz in range(-1, 2):
-		for dx in range(-1, 2):
-			var c := k + Vector2i(dx, dz)
-			if _bodies.has(c) or not solids.has(c):
-				continue
-			var b := StaticBody3D.new()
-			add_child(b)
-			for e: Array in solids[c]:
-				var cs := CollisionShape3D.new()
-				cs.shape = e[0]
-				cs.transform = e[1]
-				b.add_child(cs)
-			_bodies[c] = b
+	if k != _at:
+		_at = k
+		for c: Vector2i in _bodies.keys():
+			if maxi(absi(c.x - k.x), absi(c.y - k.y)) > 2:
+				_bodies[c].queue_free()
+				_bodies.erase(c)
+		_queue.clear()
+		for dz in range(-1, 2):
+			for dx in range(-1, 2):
+				var c := k + Vector2i(dx, dz)
+				if not _bodies.has(c) and solids.has(c):
+					if dx == 0 and dz == 0:
+						_body(c)
+					else:
+						_queue.append(c)
+	while not _queue.is_empty():      # de a una celda por cuadro
+		_body(_queue.pop_back())
+		if not now:
+			break
+
+
+var _queue: Array = []
+func _body(c: Vector2i) -> void:
+	var b := StaticBody3D.new()
+	for e: Array in solids[c]:
+		var cs := CollisionShape3D.new()
+		cs.shape = e[0]
+		cs.transform = e[1]
+		b.add_child(cs)
+	add_child(b)
+	_bodies[c] = b
 
 
 func _solid(size: Vector3, at: Vector3, yaw := 0.0) -> void:

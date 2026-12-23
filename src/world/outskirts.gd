@@ -5,17 +5,21 @@ extends Node3D
 
 const PATCH := 125.0
 const RANGE := 1750.0
+const BIG := 4
 
 var field: InstanceField
 var mat: ShaderMaterial
-var _patches: Dictionary = {}          ## celda -> {lod, node, body}
+var _patches: Dictionary = {}          ## (x, z, lado en parches) -> {lod, node, body}
 var _pending: Dictionary = {}
+var _want: Dictionary = {}
+var _old: Array = []                   ## parches que sobran, a la espera de su reemplazo
 var _at := Vector3(99999, 0, 0)
 var _done: Array = []
 var _lock := Mutex.new()
 
 
 func build() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	Terrain.ensure()
 	mat = ShaderMaterial.new()
 	mat.shader = load("res://shaders/terrain.gdshader")
@@ -41,10 +45,11 @@ func _exit_tree() -> void:
 
 func build_now(p: Vector3) -> void:
 	build()
-	for c: Vector2i in _wanted(p):
-		_make(c, _wanted(p)[c])
+	var want := _wanted(p)
+	for c: Vector3i in want:
+		_make(c, want[c])
 	_collect()
-	field.update(p)
+	field.update(p, true)
 
 
 func update(p: Vector3) -> void:
@@ -59,10 +64,12 @@ func update(p: Vector3) -> void:
 		WorkerThreadPool.wait_for_task_completion(t)
 		return false)
 	var want := _wanted(p)
-	for c: Vector2i in _patches.keys():
-		if not want.has(c):
-			_drop(c)
-	for c: Vector2i in want:
+	for c: Vector3i in _patches.keys():
+		if not want.has(c) and not c in _old:
+			_old.append(c)
+	_want = want
+	for c: Vector3i in want:
+		_old.erase(c)
 		var lod: int = want[c]
 		if _patches.has(c) and _patches[c].lod == lod or _pending.get(c, -1) == lod:
 			continue
@@ -75,34 +82,53 @@ func update(p: Vector3) -> void:
 func ready_at(p: Vector3) -> bool:
 	if CityPlan.in_city(p):
 		return true
-	var c := Vector2i(floori(p.x / PATCH), floori(p.z / PATCH))
+	var c := Vector3i(floori(p.x / PATCH), floori(p.z / PATCH), 1)
 	return _patches.has(c) and _patches[c].body != null
 
 
-func _drop(c: Vector2i) -> void:
+func _drop(c: Vector3i) -> void:
 	_patches[c].node.queue_free()
 	_patches.erase(c)
 
 
+static func _hidden(o: Vector2) -> bool:
+	return o.y > 700 or (absf(o.x) < 620.0 and o.y > -430.0 and o.y < 340.0) or o.y > 413 and absf(o.x) > 1000
+
+
+## Lejos se juntan 4 x 4 parches en una sola malla: son diez veces menos llamadas de dibujo.
 func _wanted(p: Vector3) -> Dictionary:
 	var out := {}
-	var n := int(RANGE / PATCH)
-	for j in range(-n, n + 1):
-		for i in range(-n, n + 1):
-			var c := Vector2i(i, j)
-			var o := Vector2((i + 0.5) * PATCH, (j + 0.5) * PATCH)
-			if o.y > 700 or (absf(o.x) < 620.0 and o.y > -430.0 and o.y < 340.0):
+	var n := int(RANGE / PATCH / BIG)
+	for j in range(-n - 1, n + 1):
+		for i in range(-n - 1, n + 1):
+			var all := {}
+			var far := true
+			var near := INF
+			var keep := false
+			for v in BIG:
+				for u in BIG:
+					var c := Vector3i(i * BIG + u, j * BIG + v, 1)
+					var o := Vector2((c.x + 0.5) * PATCH, (c.y + 0.5) * PATCH)
+					var d := Vector2(p.x, p.z).distance_to(o)
+					far = far and d >= 480.0
+					near = minf(near, d)
+					if not _hidden(o):
+						keep = true
+						all[c] = 0 if d < 190.0 else (1 if d < 480.0 else 2)
+			if not keep:
 				continue
-			if o.y > 413 and absf(o.x) > 1000:
-				continue
-			var d := Vector2(p.x, p.z).distance_to(o)
-			out[c] = 0 if d < 190.0 else (1 if d < 480.0 else 2)
+			if far:
+				out[Vector3i(i * BIG, j * BIG, BIG)] = 2 if near < 900.0 else 3
+			else:
+				out.merge(all)
 	return out
 
 
-func _make(c: Vector2i, lod: int) -> void:
-	var n: int = [50, 20, 7][lod]
-	var st := PATCH / n
+func _make(c: Vector3i, lod: int) -> void:
+	var per: int = [50, 20, 7, 4][lod]
+	var n := per * c.z
+	var side := PATCH * c.z
+	var st := side / n
 	var ox := c.x * PATCH
 	var oz := c.y * PATCH
 	var b := MeshBuffer.new()
@@ -130,6 +156,8 @@ func _make(c: Vector2i, lod: int) -> void:
 			b.vert(Vector3(i * st, y, j * st), nr, Vector2.ZERO, col)
 	for j in n:
 		for i in n:
+			if c.z > 1 and _hidden(Vector2((c.x + i / per + 0.5) * PATCH, (c.y + j / per + 0.5) * PATCH)):
+				continue
 			var a := j * (n + 1) + i
 			b.idx.append_array([a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1])
 	# Faldon contra grietas entre niveles
@@ -140,7 +168,7 @@ func _make(c: Vector2i, lod: int) -> void:
 			var q0 := b.vert(b.v[p0] - Vector3(0, 5, 0), b.n[p0], Vector2.ZERO, b.c[p0])
 			var q1 := b.vert(b.v[p1] - Vector3(0, 5, 0), b.n[p1], Vector2.ZERO, b.c[p1])
 			b.idx.append_array([p0, p1, q0, p1, q1, q0, p0, q0, p1, p1, q0, q1])
-	var road := _road_strip(Rect2(ox, oz, PATCH, PATCH)) if lod < 2 or true else null
+	var road := _road_strip(Rect2(ox, oz, side, side))
 	var faces := PackedVector3Array()
 	if lod == 0:
 		for j in n:
@@ -178,10 +206,12 @@ func _collect() -> void:
 	_done = []
 	_lock.unlock()
 	for e: Array in d:
-		var c: Vector2i = e[0]
-		if _patches.has(c):
+		var c: Vector3i = e[0]
+		if _patches.has(c) and (_want.is_empty() or _want.get(c, -1) == e[1]):
 			_drop(c)
 		_pending.erase(c)
+		if not _want.is_empty() and _want.get(c, -1) != e[1]:      # llego tarde: ya no hace falta
+			continue
 		var node := Node3D.new()
 		node.position = Vector3(c.x * PATCH, 0, c.y * PATCH)
 		var mi := MeshInstance3D.new()
@@ -205,6 +235,11 @@ func _collect() -> void:
 			node.add_child(body)
 		add_child(node)
 		_patches[c] = {"lod": e[1], "node": node, "body": body}
+	if _pending.is_empty():      # lo viejo se saca cuando ya esta todo lo nuevo: nunca queda un agujero
+		for c: Vector3i in _old:
+			if _patches.has(c):
+				_drop(c)
+		_old.clear()
 
 
 func _water() -> void:
@@ -280,6 +315,7 @@ func _pier() -> void:
 		var t := Models.tree("palm_a")
 		field.add("palma", t[0], Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.05)), Vector3(x, 0.1, 418.0 + rng.randf_range(-0.6, 1.2))), 1)
 		field.add("palma_l", t[1], Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.95), Vector3(x, 0.1, 418.0)), 5)
+	field.start_at("palma_l", 140.0)
 
 
 func _plants() -> void:
@@ -303,9 +339,12 @@ func _plants() -> void:
 		var id: String = ["pine_a", "pine_b", "pine_a", "broad_a"][rng.randi() % 4] if y > 22 or rng.randf() < 0.3 else ["broad_a", "broad_b", "bush_a"][rng.randi() % 3]
 		var t := Models.tree(id)
 		var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.7, 1.15)), Vector3(x, y - 0.25, z))
-		if r.x < 90.0 or d < 40.0:
-			field.add("cerca_" + id, t[0], xf, 0 if id != "bush_a" else 1)
-		field.add("lejos_" + id, t[1], xf, 4, Color(0, 0, 0, 0), false)
+		var both := r.x < 90.0 or d < 40.0
+		if both:
+			field.add("cerca_" + id, t[0], xf, 0)
+		field.add(("lejos_" if both else "fondo_") + id, t[1], xf, 4, Color(0, 0, 0, 0), false)
+	for id: String in ["pine_a", "pine_b", "broad_a", "broad_b", "bush_a"]:
+		field.start_at("lejos_" + id, 82.0)
 
 
 func _farm() -> void:

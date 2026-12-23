@@ -22,6 +22,7 @@ var _npc_nodes: Dictionary = {}      ## personaje -> Human
 
 func setup(w: Node3D) -> void:
 	world = w
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	for id: String in Life.s.props:      # muebles de una version anterior: se ordenan antes de compartirlos
 		if Life.s.props[id].get("started", false):
 			Life.estate.records(id)
@@ -99,11 +100,14 @@ func update(p: Vector3, dt: float) -> void:
 	_locate(p)
 	if is_flat() or _busy:
 		return
+	# A velocidad de auto no se arman interiores que nadie va a ver: era el tiron al pasar frente a los locales
+	var car: Vehicle = world.fleet.driving if world.get("fleet") else null
+	var fast: bool = car != null and car.linear_velocity.length() > 9.0
 	for v: Dictionary in CityPlan.venues.values():
 		var d := p.distance_to(v.out)
 		var has := live.has(v.id)
 		var big: float = maxf(v.w, v.d) * 0.4
-		if not has and d < SHOP_IN + big:
+		if not has and not fast and d < SHOP_IN + big:
 			_shop(v)
 			return          # uno por vuelta: reparte el costo
 		elif has and d > SHOP_OUT + big and v.id != at:
@@ -117,7 +121,7 @@ func update(p: Vector3, dt: float) -> void:
 				_raise(id)
 				return
 			continue
-		if not h.is_live() and d < HOUSE_IN:
+		if not h.is_live() and not fast and d < HOUSE_IN:
 			furnish_home(id)
 			return
 		elif h.is_live() and d > HOUSE_IN + 14.0:

@@ -12,6 +12,14 @@ const PROFILES := [
 	{"scale": 1.00, "min_scale": 0.60, "msaa": 2, "fxaa": false, "shadow_size": 3072, "shadow_dist": 140.0, "splits": 2, "ssr": 22, "glow": true, "probes": true, "live_probe": true, "grass": true, "particles": 1.4, "lights": 6, "motion_blur": true, "lod": 0.7, "dof": true, "crowd": true, "post": true},
 ]
 
+## Pixeles 3D por cuadro (en millones) que se le piden como mucho a un Android en cada nivel: hay telefonos de gama media con
+## pantallas enormes y lo que cuesta es el pixel, no el porcentaje.
+const BUDGET := [0.55, 0.95, 1.5, 2.8]
+## Alcance del mobiliario, sombras suaves y filtrado anisotropico de cada nivel.
+const VIEW := [0.72, 0.86, 1.0, 1.15]
+const SOFT := [RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM]
+const ANISO := [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_8X]
+
 var profile: Dictionary = PROFILES[2]
 var level := 2
 var scale := 0.75
@@ -31,6 +39,12 @@ var _lock30 := false      ## ultimo recurso: 30 parejos en vez de 60 a los salto
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	SaveSystem.setting_changed.connect(_on_setting)
+	# Lo aprendido la vez pasada: no arranca trabado otra vez. Con una version nueva del juego se vuelve a probar
+	var ver := String(ProjectSettings.get_setting("application/config/version", ""))
+	if SaveSystem.setting("learned_ver") != ver:
+		SaveSystem.set_setting("learned_ver", ver)
+		SaveSystem.set_setting("learned_drop", 0)
+	_drop = clampi(int(SaveSystem.setting("learned_drop")), 0, 2)
 	apply()
 
 
@@ -39,6 +53,7 @@ func _on_setting(key: String, _v: Variant) -> void:
 		if key in ["quality", "fps"]:
 			_drop = 0
 			_lock30 = false
+			SaveSystem.set_setting("learned_drop", 0)
 		apply()
 
 
@@ -85,6 +100,8 @@ static func level_for(system: String, model: String, gpu: String, ram_gb: float)
 			l = 1
 	elif "immortalis" in g or "xclipse" in g:
 		l = 2
+	elif "mali-t" in g or "mali-4" in g:      # generaciones viejas
+		l = 0
 	elif "mali" in g:
 		l = {31: 0, 51: 0, 52: 0, 57: 0, 68: 1, 71: 0, 72: 0, 76: 1, 77: 1, 78: 2, 310: 1, 510: 1, 610: 1, 615: 2, 710: 2, 715: 2, 720: 2, 725: 2}.get(num, 0 if num < 100 else 1)
 	elif "powervr" in g:
@@ -104,10 +121,16 @@ func apply() -> void:
 		level = 0
 		profile = (PROFILES[0] as Dictionary).duplicate()
 		profile.merge({"scale": 0.2, "min_scale": 0.2, "fxaa": false, "shadow_size": 256}, true)
+	profile["view"] = VIEW[level]
+	if OS.get_name() == "Android":
+		_fit(DisplayServer.window_get_size())
+		profile.ssr = mini(profile.ssr, 10 if level < 3 else 16)
 	Engine.max_fps = target_fps()
 	var vp := get_tree().root
 	_apply_aa()
 	vp.mesh_lod_threshold = profile.lod
+	vp.anisotropic_filtering_level = ANISO[level]
+	RenderingServer.directional_soft_shadow_filter_set_quality(SOFT[level])
 	vp.use_occlusion_culling = true
 	# MetalFX reconstruye mejor que el bilineal, pero solo existe con el driver Metal.
 	if RenderingServer.get_current_rendering_driver_name() == "metal":
@@ -116,6 +139,22 @@ func apply() -> void:
 	_set_scale(profile.scale)
 	_cooldown = 3.0
 	profile_changed.emit()
+
+
+func _fit(px: Vector2i) -> void:
+	var s := fit_scale(level, px, profile.scale)
+	profile.min_scale = minf(profile.min_scale, s) * (0.86 if level == 0 else 0.92)
+	profile.scale = s
+
+
+static func fit_scale(l: int, px: Vector2i, wanted: float) -> float:
+	var mp := px.x * px.y / 1000000.0
+	return wanted if mp < 0.1 else clampf(minf(wanted, sqrt(BUDGET[l] / mp)), 0.33, 1.0)
+
+
+## Resumen para el medidor de rendimiento de Ajustes.
+func report() -> String:
+	return "%d FPS · %s · 3D %d %% · %s" % [Engine.get_frames_per_second(), NAMES[level], int(scale * 100), RenderingServer.get_video_adapter_name()]
 
 
 ## Reflejos en pista mojada y desenfoque de fondo leen la profundidad, y el renderer movil la entrega vacia con MSAA.
@@ -164,6 +203,7 @@ func _process(delta: float) -> void:
 		_slow = 0.0
 		if level > 0:
 			_drop += 1
+			SaveSystem.set_setting("learned_drop", mini(_drop, 2))
 		else:
 			_lock30 = true
 		apply()

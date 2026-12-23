@@ -4,6 +4,7 @@ shader_type spatial;
 // La fase sale de la posicion del cruce y del rumbo del poste con la misma formula que StreetGraph.light, asi la luz y los autos nunca se contradicen.
 render_mode specular_schlick_ggx;
 #include "res://shaders/city.gdshaderinc"
+#include "res://shaders/grow.gdshaderinc"
 uniform float clock = 0.0;
 varying flat float part; varying flat vec2 ph; varying vec3 wp;
 void vertex() {
@@ -13,6 +14,7 @@ void vertex() {
 	float off = mod(nd.x * 7.0 + nd.y * 11.0, 5.0) * 2.0;
 	ph.x = mod(clock + off + (abs(MODEL_MATRIX[2].x) > 0.5 ? 0.0 : 11.0), 22.0);    // eje que mira este poste
 	ph.y = mod(ph.x + 11.0, 22.0);                                                    // el que cruza
+	VERTEX *= grow(INSTANCE_CUSTOM.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX);
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 int state(float u) { return u < 8.0 ? 2 : (u < 9.6 ? 1 : 0); }

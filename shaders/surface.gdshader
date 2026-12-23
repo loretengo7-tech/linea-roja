@@ -3,6 +3,7 @@ shader_type spatial;
 // kind: 0 liso, 1 tela, 2 madera, 3 marmol, 4 cuero
 render_mode specular_schlick_ggx, diffuse_burley;
 #include "mats.gdshaderinc"
+#include "grow.gdshaderinc"
 uniform vec4 tint : source_color = vec4(1.0, 1.0, 1.0, 0.0);
 uniform float metallic = 0.0;
 uniform float roughness = 0.6;
@@ -17,6 +18,7 @@ vec3 bump(vec3 n, vec3 p, vec2 uv, vec2 g) {
 	float q = inversesqrt(max(max(dot(t, t), dot(k, k)), 1e-9));
 	return normalize(n - (t * g.x - k * g.y) * q);
 }
+void vertex() { VERTEX *= grow(INSTANCE_CUSTOM.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX); }
 void fragment() {
 	float occ = clamp(max(COLOR.r, max(COLOR.g, COLOR.b)) * 6.0, 0.15, 1.0);
 	vec3 c = COLOR.rgb;

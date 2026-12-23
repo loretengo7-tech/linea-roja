@@ -1,8 +1,9 @@
 shader_type spatial;
 render_mode specular_schlick_ggx;
 #include "res://shaders/pack_car.gdshaderinc"
+#include "res://shaders/grow.gdshaderinc"
 varying float code; varying flat vec4 st; varying flat vec3 pc;
-void vertex() { code = UV2.x; st = INSTANCE_CUSTOM; pc = COLOR.rgb; lx = VERTEX.x; lp = VERTEX; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() { code = UV2.x; st = INSTANCE_CUSTOM; if (st.w > 2.0) { VERTEX *= grow(st.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX); st.w = 0.2; } pc = COLOR.rgb; lx = VERTEX.x; lp = VERTEX; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	vec3 a; float ro; float me; float cc; vec3 e;
 	shade(UV, code, pc, 0.4, 0.85, st.x, st.y, st.z, st.w, 0.0, NORMAL, VIEW, a, ro, me, cc, e);

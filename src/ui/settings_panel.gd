@@ -59,7 +59,7 @@ func _refresh() -> void:
 			_toggle("Resolución dinámica", "dynamic_resolution", "Baja la resolución 3D cuando el teléfono no llega o se calienta")
 			_toggle("Desenfoque de movimiento", "motion_blur", "Solo en calidad Alto y Ultra")
 			_toggle("Resplandor", "bloom", "Desde calidad Medio")
-			_toggle("Mostrar FPS", "show_fps", "")
+			_toggle("Mostrar FPS", "show_fps", "Abajo a la izquierda: cuadros, calidad en uso y chip gráfico")
 			_choice("Velocidad en", "units", [["km/h", "kmh"], ["mph", "mph"]], "")
 		1:
 			_choice("Dirección", "steering", [["Botones", "buttons"], ["Volante", "wheel"], ["Inclinación", "tilt"]], "Con inclinación, el centro se toma al largar")

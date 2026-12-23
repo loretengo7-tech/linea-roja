@@ -57,6 +57,8 @@ func _ready() -> void:
 	add_child(sky)
 	sky.snap(Life.hour(), Life.weather())
 	city = CityBuilder.new()
+	city.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	sky.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(city)
 	city.build()
 	await get_tree().process_frame
@@ -75,6 +77,7 @@ func _ready() -> void:
 	outskirts.build_now(at)
 	await get_tree().process_frame
 	show = NightShow.new()
+	show.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(show)
 	insides = Insides.new()
 	add_child(insides)
@@ -532,6 +535,7 @@ func _fixtures() -> void:
 				add_fixture(c + Vector3(-28.6, 1, -10 + k * 5), "Cargar batería", "charger", {"venue": v.id}, 4.2)
 			add_fixture(c + Lots.WASH + Vector3.UP, "Lavar el auto", "wash", {}, 5.0)
 	var mm := Models.multi(Models.furn("atm"), atm)
+	mm.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(mm)
 	for st: Dictionary in Transit.STOPS:
 		add_fixture(st.pos + Vector3.UP, "Tomar el colectivo", "bus", {"stop": st.id}, 3.2)

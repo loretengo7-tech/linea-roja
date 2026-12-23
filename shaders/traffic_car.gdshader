@@ -2,8 +2,9 @@ shader_type spatial;
 // Trafico en MultiMesh: UV.x = rol. COLOR de instancia = pintura; INSTANCE_CUSTOM = (freno, luces, giro izq/der -1..1, suciedad).
 render_mode specular_schlick_ggx;
 #include "res://shaders/city.gdshaderinc"
+#include "res://shaders/grow.gdshaderinc"
 varying flat vec4 st; varying flat vec3 paint; varying vec3 wp; varying vec3 vc; varying float lx;
-void vertex() { st = INSTANCE_CUSTOM; paint = INSTANCE_ID >= 0 ? COLOR.rgb : vec3(0.5); vc = COLOR.rgb; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; lx = VERTEX.x; }
+void vertex() { st = INSTANCE_CUSTOM; if (st.w > 2.0) { VERTEX *= grow(st.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX); st.w = 0.2; } paint = INSTANCE_ID >= 0 ? COLOR.rgb : vec3(0.5); vc = COLOR.rgb; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; lx = VERTEX.x; }
 void fragment() {
 	int r = int(UV.x);
 	vec3 a = vec3(0.03); float ro = 0.4; float me = 0.0; vec3 e = vec3(0.0); float cc = 0.0;

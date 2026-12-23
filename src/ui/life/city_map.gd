@@ -31,6 +31,7 @@ var _over: Over
 var _touch: Dictionary = {}
 var _moved := 0.0
 var _zoom0 := 0.0
+var _wait := 0.0
 var _used := PackedVector2Array()          ## iconos ya puestos en este cuadro
 static var _list: Array = []
 
@@ -86,6 +87,10 @@ func _process(_dt: float) -> void:
 	if not is_visible_in_tree() or world == null:
 		return
 	if mini:
+		_wait -= _dt      # 30 veces por segundo alcanza y sobra
+		if _wait > 0.0:
+			return
+		_wait = 0.03
 		var p := world.focus()
 		center = Vector2(p.x, p.z)
 		rot = world.heading() if not world.fleet.driving else world.fleet.driving.global_rotation.y

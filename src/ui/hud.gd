@@ -192,7 +192,7 @@ func _process(dt: float) -> void:
 		_sub.modulate.a = a
 	_fps.visible = SaveSystem.setting("show_fps")
 	if _fps.visible:
-		_fps.text = "%d FPS   3D %d %%" % [Engine.get_frames_per_second(), int(GraphicsSettings.scale * 100)]
+		_fps.text = GraphicsSettings.report()
 
 
 func _update_gap(p: Entrant) -> void:

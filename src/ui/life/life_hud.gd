@@ -24,6 +24,7 @@ var _fuel: Meter
 var _fuel_l: Label
 var _dist: Label
 var _diag: Label
+var _fps: Label
 var _car_b: Dictionary = {}
 var _t := 0.0
 var _place_t := 0.0
@@ -190,6 +191,11 @@ func setup(w: OpenWorld) -> void:
 	_diag = UITheme.label("", 16, Color(0.7, 1, 0.8))
 	_diag.position = Vector2(m.x, m.y + 250)
 	add_child(_diag)
+	_fps = _shadow(UITheme.label("", 16, UITheme.MUTED))
+	_fps.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_fps.offset_left = m.x + 4
+	_fps.offset_top = -28
+	add_child(_fps)
 	Life.notified.connect(toast)
 	Life.money_changed.connect(_on_money)
 	Life.missions.completed.connect(func(q: Dictionary) -> void: toast("Misión completa: " + q.name, "Recompensa %s" % Life.money(q.reward), "good"))
@@ -301,6 +307,9 @@ func _process(dt: float) -> void:
 		_place_t = 1.0
 		var p := world.focus()
 		_place.text = CityPlan.district_at(p) if CityPlan.in_city(p) else ("Costa" if p.z > 400 else "Sierras")
+	_fps.visible = SaveSystem.setting("show_fps")
+	if _fps.visible:
+		_fps.text = GraphicsSettings.report()
 	_diag.visible = SaveSystem.setting("diag")
 	if _diag.visible:
 		_diag.text = "%d FPS  %.1f ms\n%d dibujos  %dk triángulos\n%.0f MB video  %.0f MB memoria\nautos %d  gente %d  nodos %d\nescala %.2f  sector %s" % [Engine.get_frames_per_second(), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0),

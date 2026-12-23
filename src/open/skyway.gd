@@ -6,6 +6,7 @@ var world: Node3D
 var _lanes: Array = []        ## [origen, direccion, largo, altura]
 var _cars: Array = []         ## [linea, u, velocidad, tipo]
 var _mm: Array[MultiMesh] = []
+var _buf: Array = []
 var _drones: MultiMesh
 var _drone: Array = []
 var _planes: Array[Node3D] = []
@@ -26,6 +27,13 @@ func setup(w: Node3D) -> void:
 	for k in 84:
 		var l := r.randi() % _lanes.size()
 		_cars.append([l, r.randf() * _lanes[l][2], r.randf_range(19, 34), k % 2])
+	for k in 2:      # los pares usan un modelo y los impares el otro
+		var b := PackedFloat32Array()
+		for i in 42:
+			var f: Vector3 = _lanes[_cars[i * 2 + k][0]][1]
+			var x := Basis(Vector3.UP, atan2(-f.x, -f.z))
+			b.append_array([x.x.x, x.y.x, x.z.x, 0.0, x.x.y, x.y.y, x.z.y, 0.0, x.x.z, x.y.z, x.z.z, 0.0])
+		_buf.append(b)
 	for m in ["flyer_a", "flyer_b"]:
 		var n := Models.multi(Models.craft(m), _ident(42))
 		n.custom_aabb = AABB(Vector3(-1200, 0, -1200), Vector3(2400, 200, 2400))
@@ -57,15 +65,22 @@ func _process(dt: float) -> void:
 	if world == null or world.insides.at != "" and not world.insides.is_flat():
 		return
 	_t += dt
-	var c := [0, 0]
-	for e: Array in _cars:
-		e[1] = fposmod(e[1] + e[2] * dt, _lanes[e[0]][2])
+	# Solo cambia la posicion: se escribe en el buffer de cada modelo y se sube una vez
+	var n: int = [44, 64, 84, 84][GraphicsSettings.level]
+	for k in 2:
+		_mm[k].visible_instance_count = n / 2
+	for i in n:
+		var e: Array = _cars[i]
 		var l: Array = _lanes[e[0]]
-		var f: Vector3 = l[1]
-		var p: Vector3 = l[0] + f * e[1]
-		p.y = l[3] + sin(_t * 0.7 + e[1] * 0.02) * 0.8
-		_mm[e[3]].set_instance_transform(c[e[3]], Transform3D(Basis(Vector3.UP, atan2(-f.x, -f.z)), p))
-		c[e[3]] += 1
+		var u := fposmod(e[1] + e[2] * dt, l[2])
+		e[1] = u
+		var k := i & 1
+		var o := (i >> 1) * 12
+		_buf[k][o + 3] = l[0].x + l[1].x * u
+		_buf[k][o + 7] = l[3] + sin(_t * 0.7 + u * 0.02) * 0.8
+		_buf[k][o + 11] = l[0].z + l[1].z * u
+	for k in 2:
+		_mm[k].buffer = _buf[k]
 	for i in _drone.size():
 		var d: Array = _drone[i]
 		var a: float = d[1] + _t * 6.0 / d[2]

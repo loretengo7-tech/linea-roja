@@ -1,6 +1,6 @@
 extends Node
 ## Lo que se vive en la calle: palanca tactil, motos con conductor, paradas, accesos de los playones y garaje propio.
-## godot --headless --path . --fixed-fps 60 res://tests/street_test.tscn -- tacto | calle | accesos | garaje | viejo | semaforos | carteles | telefono | frieren | planos | casas | obra
+## godot --headless --path . --fixed-fps 60 res://tests/street_test.tscn -- tacto | calle | accesos | garaje | viejo | semaforos | carteles | telefono | frieren | planos | casas | obra | usar | usar2 | hijos | delivery | manejo | mapa
 var ok := 0
 var bad := 0
 var w: OpenWorld
@@ -120,7 +120,7 @@ func _calle() -> void:
 		if c.m == "raya_moto" or i < 3:
 			w.traffic.list.append(c)
 	var k := 0
-	while w.traffic.list.filter(func(c: Dictionary) -> bool: return c.m == "raya_moto").size() < 4 and k < 4000:
+	while w.traffic.list.filter(func(c: Dictionary) -> bool: return c.m == "raya_moto").size() < w.traffic.RIDERS and k < 4000:
 		k += 1
 		var c := w.traffic._make(Vector2i(5, 1), Vector2i(5, 2), fmod(k * 7.0, 60.0))
 		if c.m == "raya_moto":
@@ -133,14 +133,17 @@ func _calle() -> void:
 			if h.visible and h.current == "ride" and h.global_position.distance_to(m.xf.origin) < 0.9:
 				ride += 1
 				break
-	t("todas las motos llevan conductor (%d de %d)" % [ride, motos.size()], motos.size() >= 4 and ride == motos.size())
+	t("todas las motos llevan conductor (%d de %d)" % [ride, motos.size()], motos.size() == w.traffic.RIDERS and ride == motos.size())
 	for i in 3000:
 		if w.traffic._make(Vector2i(5, 1), Vector2i(5, 2), 0.0).m == "raya_moto":
 			t("no salen mas motos que conductores", false)
 			break
 	w.traffic.list.clear()
 	await wait(0.2)
-	t("sin motos no quedan conductores sueltos", w.traffic._riders.all(func(h: Human) -> bool: return not h.visible))
+	# El transito se repone solo: puede haber salido una moto nueva, pero nunca un conductor sin moto
+	var left := w.traffic.list.filter(func(c: Dictionary) -> bool: return c.m == "raya_moto").size()
+	var riding := w.traffic._riders.filter(func(h: Human) -> bool: return h.visible).size()
+	t("no quedan conductores sueltos (%d motos, %d conductores)" % [left, riding], left == riding)
 	# Paradas
 	for s: Dictionary in Transit.STOPS:
 		var p: Vector3 = s.pos
@@ -452,7 +455,10 @@ func _telefono() -> void:
 	t("Android de gama baja", lv.call("Android", "", "Mali-G52", 4.0) == 0 and lv.call("Android", "", "Adreno (TM) 610", 4.0) == 0 and lv.call("Android", "", "PowerVR Rogue GE8320", 3.0) == 0)
 	t("Android de gama media", lv.call("Android", "", "Adreno (TM) 619", 6.0) == 1 and lv.call("Android", "", "Mali-G68", 6.0) == 1 and lv.call("Android", "", "Adreno (TM) 642L", 6.0) == 1)
 	t("Android de gama alta", lv.call("Android", "", "Adreno (TM) 740", 8.0) == 2 and lv.call("Android", "", "Mali-G78", 8.0) == 2 and lv.call("Android", "", "Samsung Xclipse 940", 8.0) == 2)
+	t("Mali viejo en bajo", lv.call("Android", "", "Mali-T830", 4.0) == 0)
 	t("poca memoria manda", lv.call("Android", "", "Adreno (TM) 650", 3.0) == 0)
+	var px := Vector2i(3200, 1440)
+	t("una pantalla enorme no multiplica el trabajo", GraphicsSettings.fit_scale(1, px, 0.62) < 0.48 and is_equal_approx(GraphicsSettings.fit_scale(2, Vector2i(1600, 720), 0.75), 0.75))
 	# Baja solo cuando no llega
 	SaveSystem.set_setting("quality", -1)
 	var g := GraphicsSettings
@@ -461,12 +467,19 @@ func _telefono() -> void:
 	for i in 1400:
 		g._process(0.045)
 	t("si el teléfono no llega baja la calidad y termina en 30 parejos", from == 2 and g.level == 0 and g.target_fps() == 30)
+	var learned := int(SaveSystem.setting("learned_drop"))
 	SaveSystem.set_setting("quality", 2)
+	t("y la próxima vez arranca con lo aprendido, salvo que se elija a mano", learned == 2 and int(SaveSystem.setting("learned_drop")) == 0)
 	t("elegirla a mano la deja fija", g.level == 2 and g.target_fps() == 60)
 	for i in 600:
 		g._process(0.045)
 	t("a mano solo cede la resolución", g.level == 2 and is_equal_approx(g.scale, g.profile.min_scale))
 	SaveSystem.set_setting("quality", -1)
+	SaveSystem.set_setting("show_fps", true)
+	await wait(0.5)
+	var meter: Label = w.ui.hud._fps
+	t("el medidor de FPS también está en la ciudad (%s)" % meter.text, meter.is_visible_in_tree() and "FPS" in meter.text and GraphicsSettings.NAMES[GraphicsSettings.level] in meter.text)
+	SaveSystem.set_setting("show_fps", false)
 	# Boton atras
 	w.ui.open("phone")
 	await wait(0.3)
@@ -935,7 +948,9 @@ func _delivery() -> void:
 	for i in 400:
 		if c.state == "wait": break
 		await wait(0.1)
-	t("camina y espera en la puerta (%s a %.1f m)" % [c.state, c.man.global_position.distance_to(Life.estate.door(home))], c.state == "wait" and c.man.global_position.distance_to(Life.estate.door(home)) < 1.0)
+	var gap := c.man.global_position.distance_to(Life.estate.door(home))
+	var me := c.man.global_position.distance_to(w.walker.global_position)
+	t("camina y espera en la puerta, o al lado de quien pidió (%s, puerta %.1f m, jugador %.1f m)" % [c.state, gap, me], c.state == "wait" and (gap < 1.0 or gap < 4.0 and me < 1.6))
 	w.walker.place(c.man.global_position + Vector3(1.0, 0.1, 0.4), 0.0)
 	await wait(0.4)
 	t("ofrece recibir", w.prompts.any(func(x: Dictionary) -> bool: return x.act == "courier"))
@@ -975,3 +990,101 @@ func _delivery() -> void:
 	Courier.orders()[0].left = 0.1
 	await wait(1.0)
 	t("si no hay nadie, queda en casa", Courier.orders().is_empty() and Life.bag.count("home", "bandage") == k + 2)
+
+
+# ------------------------------------------------------------- manejar por la ciudad sin saltos
+
+func _manejo() -> void:
+	var f := w.sectors.field
+	t("el mobiliario no se interpola entre zonas", not f.is_physics_interpolated_and_enabled() and not w.outskirts.field.is_physics_interpolated_and_enabled() and not w.insides.is_physics_interpolated_and_enabled())
+	var moving := w.find_children("*", "MultiMeshInstance3D", true, false).filter(func(m: Node) -> bool: return m.is_physics_interpolated_and_enabled())
+	t("ningún conjunto de objetos se interpola %s" % [moving.map(func(m: Node) -> String: return str(w.get_path_to(m))).slice(0, 6)], moving.is_empty())
+	w.jobs._van("aurora_sedan", "808080")
+	await wait(0.4)
+	w.fleet.enter("job")
+	await wait(1.0)
+	var car := w.fleet.driving
+	var at := Vector3(-497.5, 0.45, -340.0)
+	var yaw := PI
+	var turn := 0.0
+	var seen := {}
+	var missing := 0
+	var looked := 0
+	var pops := 0
+	var gone := 0
+	var worst := 0
+	var before: Array = []
+	for k in 1500:
+		# Derecho y doblando en las esquinas a 30 m/s, con la camara del auto detras
+		if turn == 0.0 and k % 200 == 199:
+			turn = PI * 0.5 * (1.0 if k % 400 == 199 else -1.0)
+		var dy := clampf(turn, -0.035, 0.035)
+		turn = 0.0 if absf(turn) < 0.036 else turn - dy
+		yaw += dy
+		var dir := Vector3(-sin(yaw), 0, -cos(yaw))
+		at += dir * 0.5
+		if not CityPlan.in_city(at, -40.0):
+			at = Vector3(-97.5, 0.45, -340.0)
+			await get_tree().process_frame
+		car.global_transform = Transform3D(Basis(Vector3.UP, yaw), at)
+		car.linear_velocity = dir * 30.0
+		await get_tree().process_frame
+		var cam := w.get_viewport().get_camera_3d()
+		var jumped := cam.global_position.distance_to(at) > 25.0
+		if jumped or k < 120:      # recien trasladado
+			before = w.traffic.list.duplicate()
+			continue
+		if k % 3 == 0:
+			for id: String in ["lamp", "bench", "semaforo"]:
+				seen.clear()
+				for q: Array in f._items[id].view: seen[q[0]] = true
+				for xf: Transform3D in f.near(id, at, 3):
+					var d := xf.origin.distance_to(cam.global_position)
+					if d < f._reach(f._items[id]) * 0.8 and cam.is_position_in_frustum(xf.origin + Vector3.UP):
+						looked += 1
+						if not seen.has(f.key(xf.origin)): missing += 1
+		for c: Dictionary in before:
+			if not c in w.traffic.list and c.xf.origin.distance_to(at) < 185.0 and cam.is_position_in_frustum(c.xf.origin): gone += 1
+		for c: Dictionary in w.traffic.list:
+			if not c in before and not before.is_empty() and c.xf.origin.distance_to(at) < 145.0 and cam.is_position_in_frustum(c.xf.origin): pops += 1
+		before = w.traffic.list.duplicate()
+		worst = maxi(worst, w.insides.live.size())
+	t("todo lo que mira la cámara está puesto (%d de %d faltan)" % [missing, looked], looked > 3000 and missing == 0)
+	t("ningún auto aparece ni desaparece delante de los ojos (%d y %d)" % [pops, gone], pops == 0 and gone == 0)
+	t("a velocidad no se arman interiores (%d)" % worst, worst <= 2)
+	car.linear_velocity = Vector3.ZERO
+	var v: Dictionary = CityPlan.venues["cafe_0"]
+	w.leave_car(true)
+	await wait(0.5)
+	w.teleport(v.out + Vector3.UP * 0.2, 0.0)
+	await wait(2.0)
+	t("a pie el local se arma como siempre", w.insides.live.has("cafe_0"))
+
+
+# ------------------------------------------------------------- iconos del mapa
+
+func _mapa() -> void:
+	var img: Image = CityMap.SHEET.get_image()
+	if img.is_compressed(): img.decompress()
+	var used := {}
+	for e: Array in CityMap.POI.values() + CityMap.OWN.values(): used[e[0]] = true
+	var blank := used.keys().filter(func(id: String) -> bool:
+		var r := CityMap._cell(id)
+		return not id in CityMap.ICONS or img.get_region(Rect2i(r)).is_invisible())
+	t("cada lugar tiene su icono dibujado %s" % [blank], blank.is_empty() and used.size() > 40)
+	var types := {}
+	for v: Dictionary in CityPlan.venues.values(): types[v.type] = true
+	var none := types.keys().filter(func(k: String) -> bool: return not CityMap.POI.has(k) and not k in ["lobby", "security"])
+	t("no queda ningún local sin icono %s" % [none], none.is_empty())
+	t("el minimapa y el mapa usan la misma lista", CityMap._places().size() > 55)
+	w.ui.open("map", {"zoom": 1.3, "center": Vector2(0, -100)})
+	await wait(0.3)
+	var m: CityMap = w.ui._screen.find_children("*", "CityMap", true, false)[0] if not w.ui._screen.find_children("*", "CityMap", true, false).is_empty() else w.ui._screen.get_children().filter(func(n: Node) -> bool: return n is CityMap)[0]
+	var bank: Dictionary = CityPlan.venues["cityhall_0"]
+	m._pick(m.to_px(bank.out) + Vector2(4, 4))
+	t("tocar un icono marca ese lugar", w.target.get("name", "") == bank.name)
+	w.ui.open("map", {"legend": true})
+	await wait(0.2)
+	var labels := w.ui._screen.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	t("las referencias explican los iconos", "Mi garaje" in labels and "Hospital" in labels and "Tu casa" in labels)
+	w.ui.close()
