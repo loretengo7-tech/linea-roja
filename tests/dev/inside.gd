@@ -8,6 +8,7 @@ func _ready() -> void:
 	SaveSystem.data.settings.quality = int(OS.get_environment("Q")) if OS.has_environment("Q") else 2
 	GraphicsSettings.apply()
 	CityPlan.ensure()
+	ShibuyaPlan.ensure()
 	var id := a[1]
 	var w := a[1].split(":")
 	var p := {}
@@ -17,6 +18,14 @@ func _ready() -> void:
 		var t := Time.get_ticks_usec()
 		recs = HomeFurnish.make(p.grid, p.style, p.seed)
 		print("#amueblar ", (Time.get_ticks_usec() - t) / 1000, " ms, ", recs.size(), " muebles, ", p.grid.area(), " m2")
+	elif w[0] == "shib":      # shib:<tema o nombre>
+		var key := a[1].substr(5)
+		for v: Dictionary in ShibuyaPlan.data.venues:
+			if v.tema == key or v.nombre == key:
+				p = ShibShops.plan(v)
+				print("#", v.nombre, " ", v.w, "x", v.d)
+				break
+		recs = Interior.to_records(p.base)
 	else:
 		for v: Dictionary in CityPlan.venues.values():
 			if v.type == a[1]:
@@ -38,9 +47,10 @@ func _ready() -> void:
 		r.seed = hash(e)
 		var h := Human.create(Look.random_look(r, e[3] if e in p.get("staff", []) else ""), true)
 		add_child(h)
-		h.position = Vector3(e[0], 0.15, e[1])
+		var gu: bool = e in p.get("guests", [])
+		h.position = Vector3(e[0], 0.15 + (float(e[4]) if gu and e.size() > 4 else 0.0), e[1])
 		h.rotation_degrees.y = float(e[2]) + 180.0
-		h.play(e[4] if e.size() > 4 else e[3])
+		h.play(e[3] if gu else e[4])
 	var g := MeshInstance3D.new()
 	var pm := PlaneMesh.new(); pm.size = Vector2(120, 120)
 	g.mesh = pm

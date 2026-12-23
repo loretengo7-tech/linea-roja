@@ -220,5 +220,6 @@ exec(open(HERE + '/japan_shops.py').read())
 g = os.path.join(tempfile.mkdtemp(), 'japan.glb'); kit.export(g); subprocess.run([sys.executable, '-I', ROOT + '/tools/bake_furniture.py', g, ROOT + '/assets/models/furniture_japan.bin'], check=True)
 P = ROOT + '/data/life/furniture.json'; cat = json.load(open(P))
 for k in [k for k in cat if k.startswith('jp_') and k not in INFO]: del cat[k]
+cat.pop('ph_joystick', None)
 for k, (c, n, p, q) in INFO.items(): cat[k] = {'price': p, 'cat': c, 'name': n, 'comfort': q}
 open(P, 'w').write('{\n' + ',\n'.join('  %s: %s' % (json.dumps(k), json.dumps(v, ensure_ascii=False)) for k, v in cat.items()) + '\n}\n'); print('catalogo', len(cat), 'japonesas', len(INFO))

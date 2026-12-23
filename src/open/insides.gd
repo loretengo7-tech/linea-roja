@@ -192,7 +192,7 @@ func _populate(v: Dictionary, it: Interior) -> void:
 		else:
 			h = Human.create(Look.random_look(rng, e[3] if staff_ else ""), true)
 		it.add_child(h)
-		h.position = Vector3(e[0], 0.0, e[1])
+		h.position = Vector3(e[0], float(e[4]) if not staff_ and e.size() > 4 else 0.0, e[1])
 		h.rotation_degrees.y = float(e[2]) + 180.0
 		h.play(e[4] if staff_ else e[3])
 		h.anim.seek(rng.randf() * 3.0)
