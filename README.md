@@ -18,10 +18,12 @@ Mundo abierto de vida y carreras 3D para iPhone y Android, en horizontal, con co
 - Lo que pedís por el teléfono lo trae un repartidor en moto hasta la puerta.
 - Animaciones al usar las cosas (beber, comer, ducharse, entrenar, cocinar, tocar instrumentos) y bailes largos.
 - Mapa y minimapa con iconos por tipo de lugar, filtros y referencias.
-- 19 tipos de vivienda en 9 estilos: casas, departamentos en edificios, lofts, dúplex, penthouses y mansiones, para decorar con 266 muebles.
+- 19 tipos de vivienda en 9 estilos: casas, departamentos en edificios, lofts, dúplex, penthouses y mansiones, para decorar con más de 600 muebles y objetos.
 - Terrenos para construir la casa propia desde cero: ambientes, puertas, ventanas, pisos, materiales, techo y vista 3D.
 - Familia: adoptar, criar y cuidar hijos, que crecen y van a la escuela.
 - 22 vehículos con combustible, desgaste y taller, más lanchas, yate y helicóptero.
+- Tele en las casas: cortos de animé originales, radio Lo-Fi, noticiero con datos de la partida y un canal con tus propios GIF.
+- Actualizaciones desde el juego, sin reinstalar, y de un teléfono al otro por Wi-Fi.
 - Modo vida (con economía) y modo libre (sin límites).
 - De a dos o hasta cuatro en la misma red Wi-Fi, mezclando iPhone y Android: vivir juntos, permisos, decorar a la vez, cuenta conjunta, transferencias de dinero, autos prestados, salidas, caminar de la mano, contactos con llamadas y mensajes, y mascotas e hijos compartidos. Para pasar la noche tienen que dormir los dos.
 - En iPhone la partida arranca con $10.000.000.
@@ -37,13 +39,13 @@ Mundo abierto de vida y carreras 3D para iPhone y Android, en horizontal, con co
 
 ## Obtener el APK (Android)
 
-1. En GitHub, abrí **Actions → APK de Android** y entrá a la última corrida.
-2. Bajá el artefacto `AkaiYoru-APK-Android` y seguí [docs/INSTALAR_EN_ANDROID.md](docs/INSTALAR_EN_ANDROID.md).
+1. En GitHub, abrí **Releases → App 1.2 para instalar** y bajá `AkaiYoru-android.apk`. También está en **Actions → APK de Android**, como artefacto `AkaiYoru-APK-Android`.
+2. Seguí [docs/INSTALAR_EN_ANDROID.md](docs/INSTALAR_EN_ANDROID.md).
 
 ## Obtener el IPA (iPhone)
 
-1. En GitHub, abrí **Actions → IPA sin firmar → Run workflow** (también corre con cada push a `main`).
-2. Al terminar, bajá el artefacto `AkaiYoru-IPA-sin-firmar`. Es un zip que contiene `AkaiYoru-sin-firmar.ipa`.
+1. En GitHub, abrí **Releases → App 1.2 para instalar** y bajá `AkaiYoru-sin-firmar.ipa`.
+2. También está en **Actions → IPA sin firmar**, como artefacto `AkaiYoru-IPA-sin-firmar` (un zip con el IPA adentro).
 3. Firmalo e instalalo con [docs/INSTALAR_EN_IPHONE.md](docs/INSTALAR_EN_IPHONE.md).
 
 ## Abrir el proyecto en una computadora
@@ -58,6 +60,7 @@ Mundo abierto de vida y carreras 3D para iPhone y Android, en horizontal, con co
 |---|---|
 | [docs/INSTALAR_EN_IPHONE.md](docs/INSTALAR_EN_IPHONE.md) | Firma e instalación sin Mac ni cuenta paga |
 | [docs/INSTALAR_EN_ANDROID.md](docs/INSTALAR_EN_ANDROID.md) | Instalación en Android y juego entre los dos sistemas |
+| [docs/ACTUALIZAR.md](docs/ACTUALIZAR.md) | Bajar las novedades desde el juego, sin reinstalar |
 | [docs/IMPORTAR_AUTOS.md](docs/IMPORTAR_AUTOS.md) | Agregar autos propios |
 | [docs/IMPORTAR_MODELOS.md](docs/IMPORTAR_MODELOS.md) | Agregar o cambiar personajes, muebles, edificios y escenarios |
 | [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | Módulos, pistas, gráficos y sonidos |

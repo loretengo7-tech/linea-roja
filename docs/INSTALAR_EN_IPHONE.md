@@ -4,7 +4,7 @@ El IPA sale **sin firmar**. iOS no instala aplicaciones sin firma, así que hay 
 
 ## Con Sideloadly (Windows o Mac)
 
-1. Descomprimí el artefacto de GitHub: adentro está `AkaiYoru-sin-firmar.ipa`.
+1. En GitHub: **Releases → App 1.2 para instalar → `AkaiYoru-sin-firmar.ipa`**.
 2. Instalá [Sideloadly](https://sideloadly.io). En Windows también pide iTunes e iCloud en las versiones de la web de Apple, no las de Microsoft Store.
 3. Conectá el iPhone por USB y aceptá "Confiar en esta computadora".
 4. Arrastrá el IPA a Sideloadly, escribí tu Apple ID y tocá **Start**.
@@ -22,6 +22,14 @@ El IPA sale **sin firmar**. iOS no instala aplicaciones sin firma, así que hay 
 - La firma **vence a los 7 días**. Hay que volver a firmar; reinstalando encima se conservan récords y ajustes. AltStore la renueva solo si la computadora está encendida en la misma red.
 - Hasta 3 aplicaciones instaladas de esta forma por dispositivo.
 - Estas herramientas son de terceros. Si preferís no usar tu Apple ID principal, creá uno aparte.
+
+## Actualizar
+
+Desde la 1.2 las novedades se bajan [desde el propio juego](ACTUALIZAR.md). La firma de 7 días hay que seguir renovándola.
+
+## Tus GIF en la tele
+
+Guardá el GIF con **Compartir → Guardar en Archivos → En mi iPhone → Akai Yoru → tele**. En el juego, sentate frente a una tele: **Control remoto → Mis GIF → Actualizar**. También se puede pegar un enlace.
 
 ## Para jugar de a dos
 

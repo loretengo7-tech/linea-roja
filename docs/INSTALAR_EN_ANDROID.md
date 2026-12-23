@@ -2,7 +2,7 @@
 
 El APK sale **listo para instalar**: no hace falta computadora, cuenta ni firma aparte.
 
-1. En GitHub: **Actions → APK de Android →** la última corrida **→** artefacto `AkaiYoru-APK-Android`. Es un zip con `AkaiYoru-android.apk` adentro.
+1. En GitHub: **Releases → App 1.2 para instalar → `AkaiYoru-android.apk`**.
 2. Pasale el APK al teléfono Android (Drive, WhatsApp como documento, cable o Quick Share).
 3. Abrilo desde **Archivos**. Android pide permiso para "instalar apps desconocidas": aceptalo solo para esa app.
 4. Si Play Protect avisa que no conoce la aplicación, tocá **Más detalles → Instalar de todas formas**. Avisa porque no viene de la tienda.
@@ -10,6 +10,8 @@ El APK sale **listo para instalar**: no hace falta computadora, cuenta ni firma 
 **Requisitos:** Android 7 o posterior y 64 bits. Recomendado: Vulkan y 4 GB de memoria o más. Sin Vulkan, el juego usa OpenGL: se ve la misma ciudad, con más contraste y bordes menos suaves.
 
 ## Actualizar
+
+Desde la 1.2 se actualiza [desde el propio juego](ACTUALIZAR.md). Si alguna vez hace falta la app nueva:
 
 Instalá el APK nuevo encima del anterior y la partida se conserva. Si Android dice que "la app no se instaló porque el paquete entra en conflicto", cambió la firma: hay que desinstalar la anterior, y **eso borra la partida**.
 
