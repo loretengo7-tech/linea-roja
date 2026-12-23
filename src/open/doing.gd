@@ -51,7 +51,7 @@ const D := {
 	"garden": {"t": "Cuidar las flores", "a": "plant", "gap": 0.3, "s": 5.0, "m": 10.0, "fx": {"stress": -9.0}},
 	# descanso
 	"read": {"t": "Leer", "a": "read", "sit": "read_sit", "p": "book", "at": "seat", "gap": 0.45, "y": 180, "m": 9.0, "fx": {"stress": -4.0}, "xp": {"business": 2.5}},
-	"tv": {"t": "Mirar TV", "a": "idle2", "sit": "watch", "sp": "remote", "at": "seat", "gap": 1.6, "m": 8.0, "fx": {"stress": -5.0, "comfort": 2.0}, "news": true},
+	"tv": {"t": "Mirar TV", "a": "idle2", "sit": "watch", "sp": "remote", "at": "seat", "gap": 1.6, "m": 8.0, "fx": {"stress": -5.0, "comfort": 2.0}},
 	"fish": {"t": "Mirar los peces", "a": "idle2", "gap": 0.5, "m": 6.0, "fx": {"stress": -8.0}},
 	"warm": {"t": "Sentarse junto al fuego", "a": "warm", "gap": 0.75, "m": 6.0, "fx": {"stress": -7.0, "comfort": 3.0}},
 	"sun": {"t": "Tomar sol", "a": "lounge", "at": "on", "o": Vector3(0, 0.30, 0.05), "m": 9.0, "fx": {"stress": -8.0, "energy": 1.0}},
@@ -192,6 +192,9 @@ func begin(recipe: Dictionary, k: String, q := {}, done := Callable()) -> void:
 		_slide(it, run)
 	w.pose(anim, _spot, go[1])
 	w.human.prop(hand)
+	if k == "tv" and it:
+		world.tele.power(it.id, true)
+		world.cam.behind()
 	if open_ended():
 		world.actions.busy = false
 	if d.has("snd") and not d.has("fxn") or d.get("snd", "") == "shower":
@@ -381,7 +384,7 @@ func _reward(r: Dictionary, k: String) -> void:
 	if r.has("gym"):
 		Life.deed.emit("train", {})
 		Life.notify("Buen entrenamiento", "Estado físico nivel %d." % Life.skill("fitness"), "good")
-	if r.get("news", false):
+	if k == "tv" and world.tele.channel == "news":
 		Life.notify("Canal 9 Neón", world.actions._news())
 	elif r.has("say"):
 		Life.notify(r.say[0], r.say[1], "good")

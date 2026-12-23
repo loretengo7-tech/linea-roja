@@ -67,6 +67,8 @@ func run(act: String, d: Dictionary, pos := Vector3.ZERO) -> void:
 				Life.notify("Acercá tu auto al lavadero", "", "warn")
 			else:
 				ui.choose("Lavadero", "¿Qué lavado querés para %s?" % Life.garage.title(c), [["Básico · $10", _wash.bind(c, false)], ["Premium · $28", _wash.bind(c, true)]])
+		"tele": ui.open("tele", {})
+		"tele_full": ui.open("tele_full", {})
 		"my_garage": ui.open("home_garage", {"id": OwnGarage.ID})
 		"take_car": _take_car(d.uid)
 		"store_car": _store_car(d.uid)

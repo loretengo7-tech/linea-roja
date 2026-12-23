@@ -111,6 +111,30 @@ func _main() -> void:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		car.add_child(l)
 	_page.add_child(car)
+	_news()
+
+
+## Aviso de version nueva, arriba a la derecha.
+func _news() -> void:
+	var b := UITheme.button("", func() -> void:
+		SettingsPanel.first = 5
+		open("settings"), true)
+	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	b.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	b.offset_right = -_m.z - 30
+	b.offset_top = _m.y + 26
+	_page.add_child(b)
+	var show_ := func() -> void:
+		var u := Updater
+		b.visible = u.step in [u.S.FOUND, u.S.DOWNLOADING, u.S.READY] or Boot.failed != ""
+		match u.step:
+			u.S.FOUND: b.text = "Actualizar a %s · %.0f MB" % [u.info.v, u.info.bytes / 1.0e6]
+			u.S.DOWNLOADING: b.text = "Bajando… %d %%" % int(u.progress * 100.0)
+			u.S.READY: b.text = "Actualización lista: cerrá y abrí el juego"
+			_: b.text = "La versión %s falló: se volvió a la anterior" % Boot.failed
+	Updater.changed.connect(show_)
+	b.tree_exiting.connect(func() -> void: Updater.changed.disconnect(show_))
+	show_.call()
 
 
 # --- Modo vida ---------------------------------------------------------------

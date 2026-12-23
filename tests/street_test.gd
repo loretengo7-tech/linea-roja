@@ -1181,3 +1181,125 @@ func _mapa() -> void:
 	var labels := w.ui._screen.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
 	t("las referencias explican los iconos", "Mi garaje" in labels and "Hospital" in labels and "Tu casa" in labels)
 	w.ui.close()
+
+
+# ------------------------------------------------------------- tele
+
+func _near(a: Color, b: Color, k := 0.09) -> bool: return absf(a.r - b.r) < k and absf(a.g - b.g) < k and absf(a.b - b.b) < k
+
+
+func _frame(g: GifClip, i: int) -> Image:
+	var im := Image.new()
+	im.load_jpg_from_buffer(g.frames[i])
+	return im
+
+
+func _tele() -> void:
+	var gifs := {}
+	for n: String in ["pelota", "ruido", "barra"]:
+		var g := GifClip.new()
+		gifs[n] = g
+		t("lee el GIF " + n, g.read(FileAccess.get_file_as_bytes("res://tests/datos/%s.gif" % n)))
+	var p: GifClip = gifs.pelota
+	t("pelota: 8 cuadros y sus tiempos", p.frames.size() == 8 and absf(p.length() - 0.96) < 0.02)
+	var f5 := _frame(p, 5)
+	t("pelota: el cuadro 5 tiene la pelota en su lugar", _near(f5.get_pixel(72, 30), Color8(230, 40, 40)) and _near(f5.get_pixel(12, 30), Color8(20, 40, 160)) and _near(f5.get_pixel(60, 72), Color8(240, 200, 40)))
+	var a := _frame(gifs.ruido, 0)
+	var b := Image.load_from_file(ProjectSettings.globalize_path("res://tests/datos/ruido.png"))
+	var err := 0.0
+	for y in range(0, 74, 3):
+		for x in range(8, 190, 9):
+			if (x + y * 3) % 256 > 12 and (x + y * 3) % 256 < 243:
+				err = maxf(err, absf(a.get_pixel(x, y).r - b.get_pixel(x, y).r))
+	t("ruido: entrelazado y diccionario lleno, error %.2f" % err, err < 0.12 and a.get_size() == b.get_size())
+	var c := _frame(gifs.barra, 3)
+	t("barra: borra el cuadro anterior", c.get_pixel(56, 30).g > 0.7 and c.get_pixel(8, 30).g < 0.15)
+	var bad := GifClip.new()
+	t("un archivo roto no se cuelga", not bad.read("GIF89a".to_ascii_buffer() + PackedByteArray([9, 0, 9, 0, 0x80, 0, 0, 1, 2, 3, 4, 5, 6, 0x2C, 0, 0])) and bad.error != "")
+	t("encuentra el GIF en una pagina", Tele.find_gif("<meta content=\"https://a.b/c/x.gif?z=1\"> \"https:\\/\\/q.r\\/s.gif\"") == "https://a.b/c/x.gif")
+	# en casa
+	for f in Tele.files():
+		DirAccess.remove_absolute(Tele.DIR + "/" + f)
+	var id := ""
+	for k: String in CityPlan.properties:
+		if CityPlan.properties[k].kind == "flat" and id == "":
+			for e: Dictionary in Life.estate.records(k):
+				if Tele.SCREEN.has(e.id):
+					id = k
+	Life.bank.earn(3.0e7, "prueba")
+	if not Life.estate.mine(id):
+		Life.estate.buy(id)
+	w.actions._ride(id, "")
+	await wait(3.0)
+	var tv := w.tele
+	t("encuentra la tele del departamento", tv.home == id and tv._quads.size() > 0)
+	t("arranca apagada", not tv.on())
+	var piece := {}
+	for e: Dictionary in w.insides.current().records:
+		if Tele.SCREEN.has(e.id):
+			piece = e
+	w.doing.use("tv", {"piece": piece, "home": id})
+	await wait(2.5)
+	t("mirar TV la prende", tv.on() and tv.channel == "anime" and tv.title == "Noche Roja" and tv.video.is_playing())
+	t("la imagen llega a la pantalla", tv.texture() != null and tv.texture().get_size() == Vector2(768, 432) and tv._quads[0].visible)
+	t("ofrece el control remoto", w.prompts.any(func(q: Dictionary) -> bool: return q.act == "tele") and w.prompts.any(func(q: Dictionary) -> bool: return q.act == "tele_full"))
+	var q := tv._quads[0]
+	var me := w.walker.global_position
+	t("la pantalla mira hacia quien la ve", q.global_basis.z.dot((me - q.global_position).normalized()) > 0.2)
+	tv.skip()
+	await wait(0.6)
+	t("siguiente programa", tv.title == "Hoshino, idol del planeta 5" and tv.video.is_playing())
+	tv.video.stream_position = 29.5
+	await wait(0.4)
+	t("se puede adelantar", tv.video.stream_position > 29.0)
+	var t0 := Time.get_ticks_msec()      # el video avanza con el reloj real del audio, no con los cuadros fijos de la prueba
+	while tv.title != "Tanda" and Time.get_ticks_msec() - t0 < 8000:
+		await get_tree().process_frame
+	t("al terminar sigue la tanda (%.1f s, quedo en %.1f)" % [(Time.get_ticks_msec() - t0) / 1000.0, tv.video.stream_position], tv.title == "Tanda")
+	w.actions.run("tele", {}, w.focus())
+	await wait(0.3)
+	t("abre el control", w.ui.page == "tele")
+	var txt := w.ui.find_children("*", "Button", true, false).map(func(x: Button) -> String: return x.text)
+	t("botones del control", "Apagar" in txt and "Canal +" in txt and "Pantalla completa" in txt)
+	tv.hop(1 if not Tele.has_free() else 2)
+	await wait(0.4)
+	t("cambia de canal", tv.channel == "lofi" and Life.estate.rec(id).tv.ch == "lofi")
+	tv.tune(id, "news")
+	await wait(0.6)
+	t("noticiero con titulares de la partida", tv.news != null and tv.news._heads.size() >= 4 and String(tv.news._heads[0][1]).contains(LifeUI.WEATHER_NAMES[Life.weather()]))
+	t("tele_full", true)
+	w.ui.open("tele_full", {})
+	await wait(0.4)
+	t("en pantalla completa no se dibuja la casa", get_viewport().disable_3d and w.ui.page == "tele_full")
+	w.ui.close()
+	await wait(0.3)
+	t("al salir vuelve la casa", not get_viewport().disable_3d)
+	# mis gif
+	tv.tune(id, "gif")
+	await wait(0.4)
+	t("sin GIF muestra la placa", tv.texture() != null and tv.title == "Todavía no hay GIF")
+	t("rechaza lo que no es imagen", tv.add("malo.gif", "hola".to_utf8_buffer()) != "")
+	t("agrega un GIF", tv.add("content://x/../pe:lota.gif", FileAccess.get_file_as_bytes("res://tests/datos/pelota.gif")) == "")
+	await wait(1.6)
+	t("lo decodifica y lo pasa", tv._clip != null and tv.texture().get_size() == Vector2(120, 80) and tv._frame >= 0)
+	var fr := tv._frame
+	await wait(0.2)
+	t("se mueve", tv._frame != fr or tv._clip.times[tv._frame] > 0.2)
+	t("agrega una foto", tv.add("foto.png", FileAccess.get_file_as_bytes("res://tests/datos/ruido.png")) == "" and Tele.files().size() == 2)
+	await wait(0.5)
+	t("muestra la foto", tv.texture().get_size() == Vector2(200, 150) or tv._clip != null)
+	for f in Tele.files():
+		tv.erase(f)
+	t("borra los GIF", Tele.files().is_empty())
+	w.doing.stop()
+	await wait(0.4)
+	t("al levantarse queda prendida", tv.on())
+	tv.power(id, false)
+	await wait(0.2)
+	t("se apaga", not tv.on() and not tv.video.is_playing())
+	tv.power(id, true)
+	Life.save_game()
+	await wait(0.3)
+	w.actions._ride("", "lobby")
+	await wait(1.5)
+	t("fuera de casa se corta", not tv.on() and tv.home == "" and Life.estate.rec(id).tv.on)

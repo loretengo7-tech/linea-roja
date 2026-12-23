@@ -39,6 +39,9 @@ func setup(w: OpenWorld) -> void:
 	share.name = "Share"
 	add_child(share)
 	share.setup(self)
+	Updater.offered.connect(func(v: String) -> void:
+		if Life.running:
+			Life.notify("Hay una versión nueva: %s" % v, "El otro teléfono te la pasa por Wi-Fi: Menú, Ajustes, Actualizar.", "good"))
 	multiplayer.peer_connected.connect(func(id: int) -> void:
 		_hello.rpc_id(id, Life.full_name(), JSON.stringify(Life.s.look))
 		duo.hello(id)

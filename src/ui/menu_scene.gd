@@ -27,6 +27,7 @@ func _ready() -> void:
 	# Una linea para diagnosticar desde el registro del telefono
 	print("AKAI YORU menu listo | %s %s | %s %s | calidad %d | %.1f s" % [OS.get_name(), OS.get_model_name(), RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_driver_name(), GraphicsSettings.level, Time.get_ticks_msec() / 1000.0])
 	is_ready_to_show = true
+	Updater.menu_ok()
 	ready_to_show.emit()
 	if OS.has_feature("prueba"):
 		_self_shot()

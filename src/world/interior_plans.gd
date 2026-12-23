@@ -120,6 +120,14 @@ static func shop(v: Dictionary) -> Dictionary:
 				for r in 3: f += _line("booth_seat", -x + 5.0, 7.6 + r * 1.9, int((w - 9.0) / 2.0), 2.0, 180)
 			clerk.call(0, 5.5, 180, "Construction_Male_02" if v.type == "depot" else "Business_Female_01")
 			act = [[{"depot": "job_here", "busdepot": "job_here", "airport": "airport", "marina": "marina"}[v.type], 0, 3.2, {"depot": "Presentarse a trabajar", "busdepot": "Presentarse a trabajar", "airport": "Comprar un pasaje", "marina": "Embarcaciones"}[v.type]]]
+	# Los que no venden mercaderia tambien llevan terminacion y cuadros
+	if look.is_empty() and w < 17.0 and not v.type in ["garaje", "lobby", "marina", "used_cars"]:
+		var sick: bool = v.type in ["vet", "clinic"]
+		look = {"look": "market" if sick else "calido", "band": "2f8fa8" if sick else "3a2c22", "ceil": "d8dad8" if sick else "c4beb2"}
+		f += [["ph_planta_1", -x + 0.6, 0.7, 0], ["ph_reloj_pared", 0.0, d - 0.06, 180, 0.0], ["art_leaf" if sick else "art_city", x - 0.06, 5.6, -90, 0.0], ["ph_planta_2", x - 0.6, d - 1.8, 0]]
+		if not sick:
+			wall = {"bank": "b8ae9c", "security": "8e98a4", "office": "a8b0b8"}.get(v.type, "c2b8a6")
+			f += [["rug_modern", 0.0, 1.6, 0], ["triptych", x - 0.06, 3.4, -90, 0.0], ["ph_matafuego", x - 0.3, 6.8, -90]]
 	# Luminarias
 	var nx := maxi(2, int(w / 5.0))
 	var nz := maxi(2, int(d / 4.5))

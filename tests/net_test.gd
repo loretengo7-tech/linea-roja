@@ -26,8 +26,8 @@ func until(n: String, f: Callable, secs := 20.0) -> void:
 func _ready() -> void:
 	role = OS.get_cmdline_user_args()[0]
 	var part: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
-	NetPlay.port += 10 * ["", "salidas", "juntos", "familia"].find(part)      # se pueden correr a la vez
-	NetPlay.beacon += 10 * ["", "salidas", "juntos", "familia"].find(part)
+	NetPlay.port += 10 * ["", "salidas", "juntos", "familia", "tele"].find(part)      # se pueden correr a la vez
+	NetPlay.beacon += 10 * ["", "salidas", "juntos", "familia", "tele"].find(part)
 	Life.dir = "user://net_"
 	for i in 4: Life.delete_game(i)
 	var host := role == "host"
@@ -68,6 +68,7 @@ func _ready() -> void:
 		match part:
 			"salidas": await _outings(id)
 			"juntos": await _together(id)
+			"tele": await _telly()
 			"familia": await _family(id)
 		_end()
 		return
@@ -481,3 +482,40 @@ func _end() -> void:
 	w.free()
 	for i in 4: Life.delete_game(i)
 	get_tree().quit(1 if bad else 0)
+
+
+## La tele de la casa compartida: mismo canal, mismo programa y los GIF que pone cada uno.
+func _telly() -> void:
+	var host := role == "host"
+	var home := "pent_1"
+	var v := w.tele
+	for f in Tele.files():
+		v.erase(f)
+	for f in DirAccess.get_files_at(Tele.DIR + "/.cache"):
+		DirAccess.remove_absolute(Tele.DIR + "/.cache/" + f)
+	if host:
+		Life.duo.share(home, true)
+		Life.duo.give("enter", true)
+		w.net.duo.push()
+	await until("casa compartida", func() -> bool: return Life.estate.has_key(home))
+	w.actions._ride(home, "")
+	await until("adentro con tele", func() -> bool: return w.insides.at == home and v.home == home)
+	if host:
+		await get_tree().create_timer(2.0).timeout
+		v.tune(home, "anime")
+		v.skip()
+		v.skip()
+		v.skip()
+		await until("el otro cambia de canal", func() -> bool: return v.channel == "lofi")
+		await until("el otro pone un GIF: me llega y lo veo", func() -> bool: return v.channel == "gif" and v._lent != "" and v._clip != null and v.texture().get_size() == Vector2(120, 80), 14.0)
+		t("no queda mezclado con los mios", Tele.files().is_empty())
+		v.power(home, false)
+		await get_tree().create_timer(1.5).timeout
+	else:
+		await until("sigo el programa que eligio el otro", func() -> bool: return v.channel == "anime" and v.item == 3 and v.title == "Raiden Cero")
+		t("por la misma parte (%.1f s)" % v.video.stream_position, v.video.stream_position < 4.0)
+		v.tune(home, "lofi")
+		await get_tree().create_timer(1.5).timeout
+		t("agrego un GIF", v.add("pelota.gif", FileAccess.get_file_as_bytes("res://tests/datos/pelota.gif")) == "")
+		v.tune(home, "gif")
+		await until("el otro la apaga", func() -> bool: return not v.on(), 16.0)

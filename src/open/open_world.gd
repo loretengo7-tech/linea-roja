@@ -26,6 +26,7 @@ var car_cam: RaceCamera
 var post: PostFX
 var actions: WorldActions
 var doing: Doing
+var tele: Tele
 var jobs: JobRunner
 var pets: PetWorld
 var kids: KidWorld
@@ -132,6 +133,10 @@ func _ready() -> void:
 	doing = Doing.new()
 	add_child(doing)
 	doing.setup(self)
+	tele = Tele.new()
+	tele.name = "Tele"
+	add_child(tele)
+	tele.setup(self)
 	net = NetPlay.new()
 	net.name = "Net"
 	add_child(net)
@@ -662,6 +667,10 @@ func _find() -> void:
 		_add_prompt(o, {"text": "Soltar la mano", "act": "net", "data": {"do": "let_go"}}, 0.0, 0)
 	elif walker.mode == Walker.Mode.POSE:
 		_add_prompt(o, {"text": "Levantarse" if not net.share.bed.is_empty() or not doing.on() or doing.d.get("seat", false) else "Terminar", "act": "stand"}, 0.0, 0)
+		if tele.here() and net.share.bed.is_empty() and tele.nearest(p).global_position.distance_to(p) < 6.5:
+			_add_prompt(o, {"text": "Control remoto", "act": "tele"}, 0.0, 1)
+			if tele.on():
+				_add_prompt(o, {"text": "Pantalla completa", "act": "tele_full"}, 0.0, 2)
 	else:
 		var ex: Array = []
 		jobs.prompts(ex, p, false)

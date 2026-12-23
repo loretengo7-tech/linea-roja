@@ -5,10 +5,14 @@ extends Control
 var _tabs: HBoxContainer
 var _body: VBoxContainer
 var _tab := 0
-const TABS := ["Gráficos", "Controles", "Ayudas", "Mundo", "Sonido"]
+var _msg := ""
+static var first := 0           ## pestaña con la que abre la proxima vez
+const TABS := ["Gráficos", "Controles", "Ayudas", "Mundo", "Sonido", "Actualizar"]
 
 
 func build(on_close: Callable) -> void:
+	_tab = first
+	first = 0
 	theme = UITheme.get_theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var m := UITheme.safe_margins(self)
@@ -92,6 +96,79 @@ func _refresh() -> void:
 				_slider(q[0], q[1], 0.0, 1.0, "%d %%", 100.0)
 			_toggle("Música en el menú", "music_menu", "")
 			_toggle("Música en carrera", "music_race", "")
+		5: _update()
+
+
+# ------------------------------------------------------------- actualizar sin reinstalar
+
+func _btn(h: Container, text: String, f: Callable, main := false) -> void:
+	h.add_child(Chip.make(text, main, f))
+
+
+func _text(t: String, c := UITheme.MUTED) -> void:
+	var l := UITheme.label(t, 20, c)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_body.add_child(l)
+
+
+func _update() -> void:
+	var u := Updater
+	if not u.changed.is_connected(_on_update):
+		u.changed.connect(_on_update)
+	var h := _line("Versión %s" % u.version(), "Las novedades se bajan desde acá, sin borrar ni reinstalar la app. La partida no se toca.")
+	match u.step:
+		u.S.FOUND:
+			h.add_child(UITheme.label("%s · %.0f MB" % [u.info.v, u.info.bytes / 1.0e6], 24, UITheme.GOOD))
+			_btn(h, "Bajar", u.download, true)
+		u.S.DOWNLOADING:
+			var bar := ProgressBar.new()
+			bar.custom_minimum_size = Vector2(300, 26)
+			bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			bar.value = u.progress * 100.0
+			h.add_child(bar)
+			_btn(h, "Parar", u.stop)
+		u.S.CHECKING: h.add_child(UITheme.label("Buscando…", 24, UITheme.MUTED))
+		u.S.VERIFYING: h.add_child(UITheme.label("Comprobando…", 24, UITheme.MUTED))
+		u.S.READY: h.add_child(UITheme.label("Lista", 24, UITheme.GOOD))
+		_:
+			if u.step == u.S.LATEST:
+				h.add_child(UITheme.label("Es la última", 24, UITheme.GOOD))
+			if u.token() != "":
+				_btn(h, "Buscar", u.check, true)
+	if u.step == u.S.READY:
+		_text("Cerrá el juego del todo y volvé a abrirlo: arranca con la versión nueva. Si algo saliera mal, vuelve solo a la anterior.", UITheme.GOOD)
+	if u.step == u.S.ERROR:
+		_text(u.error, UITheme.ACCENT)
+	if u.info.get("notas", "") != "":
+		_text("Novedades: " + String(u.info.notas))
+	if Boot.failed != "":
+		_text("La versión %s no arrancó bien y se volvió a la anterior." % Boot.failed, UITheme.ACCENT)
+	if u.better() != 0 and not u.busy() and u.step != u.S.READY:
+		var w := _line("Pasarla por Wi-Fi", "El otro teléfono tiene la versión %s. No gasta internet ni pide clave." % u.peers[u.better()].v)
+		_btn(w, "Pasármela", u.ask_wifi, true)
+	if u.token() == "":
+		var k := _line("Clave de lectura", "Hace falta una sola vez, porque el juego está en un GitHub privado. Queda guardada solo en este teléfono.")
+		_btn(k, "Crearla en GitHub", func() -> void: OS.shell_open("https://github.com/settings/personal-access-tokens/new"))
+		_btn(k, "Pegar", func() -> void:
+			var e := u.set_token(DisplayServer.clipboard_get())
+			_msg = e if e != "" else "" if u.token() != "" else "No hay nada copiado"
+			if u.token() != "":
+				u.check()
+			_refresh(), true)
+		_text("En GitHub: dueño loretengo7-tech, solo el repositorio linea-roja, permiso Contents en Read-only. Copiá la clave y tocá Pegar. En el otro teléfono no hace falta: se la pasás por Wi-Fi cuando juegan juntos.")
+		if _msg != "":
+			_text(_msg, UITheme.ACCENT)
+	else:
+		var k := _line("Clave de lectura", "Guardada en este teléfono.")
+		_btn(k, "Borrar clave", func() -> void: u.set_token(""))
+	if Boot.state.has("pck"):
+		var r := _line("Volver a la versión de la app", "Quita lo bajado. Se aplica al abrir de nuevo el juego.")
+		_btn(r, "Quitar", u.remove)
+
+
+func _on_update() -> void:
+	if _tab == 5 and is_inside_tree() and not is_queued_for_deletion():
+		_refresh.call_deferred()
 
 
 func _line(title: String, hint: String) -> HBoxContainer:

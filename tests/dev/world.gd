@@ -64,6 +64,14 @@ func step(s: String) -> void:
 			Life.s.look = Look.hero_look(p[1])
 			Life.look_changed.emit()
 		"close": w.ui.close()
+		"tv":      # tv canal [programa]: se sienta frente a la tele de la casa actual
+			for e: Dictionary in w.insides.current().records:
+				if Tele.SCREEN.has(e.id):
+					w.doing.use("tv", {"piece": e, "home": w.insides.at})
+					break
+			await get_tree().create_timer(1.6).timeout
+			w.tele.tune(w.tele.home, p[1], false, int(p[2]) if p.size() > 2 else 0)
+			await get_tree().create_timer(float(p[3]) if p.size() > 3 else 1.0).timeout
 		"press":
 			for c: BaseButton in w.ui.find_children("*", "BaseButton", true, false) + ([] if w.ui._dialog == null else w.ui._dialog.find_children("*", "BaseButton", true, false)):
 				if c.is_visible_in_tree() and "text" in c and c.text == s.substr(6):
