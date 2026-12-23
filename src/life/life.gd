@@ -36,6 +36,7 @@ var estate: LifeEstate
 var garage: LifeGarage
 var work: LifeWork
 var pets: LifePets
+var kids: LifeKids
 var social: LifeSocial
 var missions: LifeMissions
 var business: LifeBusiness
@@ -48,6 +49,8 @@ var _dirty := false
 
 
 var duo: LifeDuo
+var shared := false              ## hay amigos en la ciudad: el reloj es comun
+var wait := 0.0                  ## minutos que este reloj espera al de quien abrio la ciudad
 var shared_weather := ""        ## clima de quien abrio la ciudad en red
 var rich := OS.get_name() == "iOS"   ## este telefono arranca con el capital completo
 
@@ -57,7 +60,7 @@ func _ready() -> void:
 	for f in ["items", "recipes", "clothes", "vehicles", "jobs", "businesses", "furniture", "pets", "races", "missions", "skills", "npcs", "dialogue", "school"]:
 		data[f] = JSON.parse_string(FileAccess.get_file_as_string("res://data/life/%s.json" % f))
 	bank = LifeBank.new(); needs = LifeNeeds.new(); bag = LifeInventory.new(); estate = LifeEstate.new(); garage = LifeGarage.new(); work = LifeWork.new()
-	pets = LifePets.new(); social = LifeSocial.new(); missions = LifeMissions.new(); business = LifeBusiness.new(); events = LifeEvents.new(); duo = LifeDuo.new()
+	pets = LifePets.new(); kids = LifeKids.new(); social = LifeSocial.new(); missions = LifeMissions.new(); business = LifeBusiness.new(); events = LifeEvents.new(); duo = LifeDuo.new()
 	deed.connect(missions.on_deed)
 
 
@@ -229,15 +232,30 @@ func _notification(what: int) -> void:
 func _process(dt: float) -> void:
 	if not active or not running:
 		return
-	advance(dt / 60.0 * float(SaveSystem.setting("time_scale")))
+	var step := dt / 60.0 * float(SaveSystem.setting("time_scale"))
+	if wait > 0.0:                    # el otro telefono va mas atras: se lo espera
+		var w := minf(wait, step)
+		wait -= w
+		step -= w
+	if step > 0.0:
+		advance(step, "", true)
 	_autosave += dt
 	if _autosave > (12.0 if _dirty else 60.0):
 		save_game()
 
 
 ## Avanza el tiempo del juego. `resting`: dormir o viajar; las necesidades se tratan aparte.
-func advance(minutes: float, resting := "") -> void:
+## Con amigos conectados la hora es de todos: usar algo cansa o alimenta igual, pero no adelanta el reloj (ver NetPlay).
+func advance(minutes: float, resting := "", clock := false) -> void:
 	var left := minutes
+	if shared and not clock:
+		while left > 0.0:
+			var q := minf(left, 60.0)
+			needs.tick(q, resting)
+			pets.tick(q)
+			kids.tick(q)
+			left -= q
+		return
 	while left > 0.0:
 		var step := minf(left, 60.0 - fmod(s.minutes, 60.0) if fmod(s.minutes, 60.0) > 0.0 else 60.0)
 		step = minf(maxf(step, 0.0001), left)
@@ -245,6 +263,7 @@ func advance(minutes: float, resting := "") -> void:
 		left -= step
 		needs.tick(step, resting)
 		pets.tick(step)
+		kids.tick(step)
 		var h := int(s.minutes / 60.0)
 		if h != _hour:
 			var first := _hour < 0
@@ -263,6 +282,7 @@ func advance(minutes: float, resting := "") -> void:
 
 func _on_hour(h: int) -> void:
 	work.on_hour(h)
+	kids.on_hour(h)
 	events.on_hour(h)
 	estate.on_hour(h)
 
@@ -279,6 +299,7 @@ func _on_day(d: int) -> void:
 	garage.on_day(d)
 	bag.on_day()
 	pets.on_day()
+	kids.on_day()
 	touch()
 
 

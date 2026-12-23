@@ -25,6 +25,9 @@ func _ready() -> void:
 	cam.fov = 28
 	var mode: String = a[1]
 	var clips := ["idle", "walk", "run", "sprint", "crouch", "sit", "sit_table", "drink", "work", "work_mid", "phone", "dance", "wave", "walk_slow", "hold", "talk", "sit_down", "hurt", "stroll", "clap", "eat", "sip", "cook", "lift", "lift_walk", "drive", "ride", "pet", "fix", "door", "press", "sleep", "swim", "tread", "jump", "stretch", "press_up", "down"]
+	if a.size() > 2 and "," in a[2]:      # lista de acciones, repetida en varios momentos: -- out.png anim "squat,curl" x
+		await _grid(a[2].split(","), a[0], cam, a[3] if a.size() > 3 else "m")
+		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	for i in 11:
@@ -44,6 +47,17 @@ func _ready() -> void:
 				l.h_cape = i != 2
 				if i == 5:
 					l.merge({"h_top": "c45a94", "h_shoes": "2a2b30"}, true)
+			"kid":
+				l = Look.default_look("f" if i % 2 else "m")
+				l.face = i
+				l.outfit = Look.FACES_M[[4, 0, 2, 3, 4, 5, 6, 0, 2, 3, 4][i]]
+				l.skin = i % 7
+				l.hair = [1, 3, 4, 6, 2, 0, 1, 4, 3, 9, 2][i]
+				l.eyes = i % 6
+				l["kid"] = i / 10.0
+				l.height = lerpf(0.53, 0.80, i / 10.0)
+				l.build = 0.4
+				l.hair_style = i % 6
 			"mix":
 				l = Look.random_look(rng)
 			"style":
@@ -74,4 +88,36 @@ func _ready() -> void:
 	await get_tree().create_timer(0.6).timeout
 	for i in 4: await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(a[0])
+	get_tree().quit()
+
+
+## Una fila por accion y cinco momentos por fila.
+func _grid(l: PackedStringArray, out: String, cam: Camera3D, sex: String) -> void:
+	var t0 := Time.get_ticks_usec()
+	var im: Image = null
+	for i in l.size():
+		var hs := []
+		for j in 5:
+			var h := Human.create(Look.default_look(sex))
+			add_child(h)
+			h.position = Vector3((j - 2) * 1.15, 0, 0)
+			h.rotation.y = PI * 0.78
+			t0 = Time.get_ticks_usec()
+			h.play(l[i])
+			if j == 0: print("#", l[i], " ", (Time.get_ticks_usec() - t0) / 1000, " ms -> ", h.current)
+			var an := h.anim.get_animation(h.current)
+			h.anim.play(h.current, 0.0)
+			h.anim.seek(an.length * j / 5.0, true)
+			h.anim.pause()
+			hs.append(h)
+		cam.position = Vector3(0, 1.0, 9.0)
+		cam.fov = 17
+		for k in 3: await get_tree().process_frame
+		var g := get_viewport().get_texture().get_image()
+		g.resize(700, int(700.0 * g.get_height() / g.get_width()))
+		if im == null:
+			im = Image.create(1400, g.get_height() * ((l.size() + 1) / 2), false, g.get_format())
+		im.blit_rect(g, Rect2i(0, 0, 700, g.get_height()), Vector2i(700 * (i % 2), g.get_height() * (i / 2)))
+		for h: Node in hs: h.queue_free()
+	im.save_png(out)
 	get_tree().quit()

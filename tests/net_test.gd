@@ -25,6 +25,9 @@ func until(n: String, f: Callable, secs := 20.0) -> void:
 
 func _ready() -> void:
 	role = OS.get_cmdline_user_args()[0]
+	var part: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
+	NetPlay.port += 10 * ["", "salidas", "juntos", "familia"].find(part)      # se pueden correr a la vez
+	NetPlay.beacon += 10 * ["", "salidas", "juntos", "familia"].find(part)
 	Life.dir = "user://net_"
 	for i in 4: Life.delete_game(i)
 	var host := role == "host"
@@ -61,8 +64,11 @@ func _ready() -> void:
 		await until("llega la propuesta", func() -> bool: return q.asks.has(id))
 		q.accept(id)
 	await until("pareja", func() -> bool: return L.couple() and q.online())
-	if OS.get_cmdline_user_args().size() > 1:
-		await _outings(id)
+	if part != "":
+		match part:
+			"salidas": await _outings(id)
+			"juntos": await _together(id)
+			"familia": await _family(id)
 		_end()
 		return
 	if host:
@@ -290,6 +296,184 @@ func _outings(id: int) -> void:
 	await until("bailan", func() -> bool: return String(w.walker.human.current).begins_with("dance"))
 	await until("la salida cuenta", func() -> bool: return int(L.d().dates) == 1, 34.0)
 	await get_tree().create_timer(1.5).timeout
+
+
+## Tercera tanda: el auto sacado se ve sin subirse, caminar de la mano con las dos palancas, bailar largo, dormir los dos.
+func _together(id: int) -> void:
+	var host := role == "host"
+	var n := w.net
+	var q := n.duo
+	var L := Life.duo
+	var spot := Vector3(-104, 0.3, -230)
+	w.teleport(spot + Vector3(1.0 if host else 0.0, 0, 0), 0.0)
+	await get_tree().create_timer(1.0).timeout
+	var f: Dictionary = n.friends[id]
+	var mine: Dictionary = Life.s.cars[0]
+	var u := str(int(mine.uid))
+	if host:
+		L.give("cars", true)
+		q.push()
+		w.fleet.bring(u, 0.0, "")
+		await until("el auto esta en la calle", func() -> bool: return w.fleet.cars.has(u), 5.0)
+	else:
+		await until("ve el auto que saco el otro, sin nadie adentro", func() -> bool: return f.fleet.size() == 1 and is_instance_valid(f.fleet.values()[0].node) and f.car == null, 12.0)
+		var c: Dictionary = f.fleet.values()[0]
+		t("mismo modelo, color y con volumen", c.model != "" and c.node.config.id == c.model and c.body.collision_layer == 2)
+		w.walker.place(c.pos + Vector3(2.2, 0.3, 0), 0.0)
+		await until("puede manejarlo con permiso", func() -> bool: return w.prompts.any(func(x: Dictionary) -> bool: return x.act == "net" and x.data.get("do", "") == "take"), 6.0)
+		n.use({"do": "take", "id": id, "uid": f.fleet.keys()[0]})
+		await until("lo maneja", func() -> bool: return w.fleet.driving != null and w.fleet.uid == "job", 6.0)
+		w.fleet.place(w.fleet.driving, w.fleet.driving.global_transform.translated(Vector3(0, 0.1, 3)))
+		await get_tree().create_timer(2.5).timeout
+		w.leave_car(true)
+	if host:
+		await until("se lo llevan", func() -> bool: return n.share.lent.has(u) and not w.fleet.cars.has(u), 14.0)
+		await until("lo devuelven", func() -> bool: return n.share.lent.is_empty() and w.fleet.cars.has(u), 14.0)
+		t("sigue siendo suyo", mine.garage == "" and mine.pos.size() == 3)
+	else:
+		await until("vuelve a verse estacionado", func() -> bool: return f.fleet.size() == 1 and w.fleet.driving == null and w.fleet.borrowed.is_empty(), 10.0)
+	# De la mano: empuja primero uno y despues el otro
+	w.teleport(spot + Vector3(1.0 if host else 0.0, 0, 0), 0.0)
+	await get_tree().create_timer(1.5).timeout
+	if host:
+		q.ask(id, "hand")
+		await until("de la mano", func() -> bool: return q.holding == id)
+	else:
+		await until("pedido de mano", func() -> bool: return q.asks.has(id))
+		q.accept(id)
+		t("guia", q.led == id and w.walker.hand_in_hand)
+	for turn_ in ["guest", "host"]:
+		await get_tree().create_timer(0.8).timeout
+		var p0 := w.walker.global_position
+		w.ui.foot.set_process(false)
+		w.walker.view_yaw = 0.0
+		if role == turn_:
+			w.walker.move = Vector2(0, 1)
+		await get_tree().create_timer(3.0).timeout
+		t("caminan juntos cuando empuja " + turn_, w.walker.global_position.distance_to(p0) > 2.5 and w.walker.global_position.distance_to(f.node.global_position) < 0.95)
+		t("manos tomadas", w.walker.human.hand != "" and (w.walker.human.current.begins_with("walk_") or w.walker.human.current.begins_with("idle_")))
+		w.walker.move = Vector2.ZERO
+	w.ui.foot.set_process(true)
+	if not host:
+		q.let_go()
+	await until("se sueltan", func() -> bool: return q.led == 0 and q.holding == 0 and w.walker.mode == Walker.Mode.FOOT, 5.0)
+	# Baile largo con paso elegido
+	await get_tree().create_timer(1.0).timeout
+	if host:
+		q.ask(id, "dance:robot")
+	else:
+		await until("invitacion a bailar", func() -> bool: return q.asks.has(id))
+		q.accept(id)
+	await until("bailan el paso elegido", func() -> bool: return w.walker.human.current == "robot")
+	await get_tree().create_timer(5.0).timeout
+	t("el baile sigue y se ve", w.walker.human.current == "robot" and f.anim == "robot" and f.node.current == "robot")
+	if host:
+		w.doing.stop()
+	await until("paran los dos", func() -> bool: return not w.doing.on(), 5.0)
+	# Objetos en la mano
+	if host:
+		w.actions.perform("sip", 4.0, 0.0, Callable(), "glass")
+	else:
+		await until("ve que toma del vaso", func() -> bool: return f.node.prop_id == "glass" and f.node.current == "sip", 5.0)
+	await get_tree().create_timer(3.0).timeout
+	# Dormir: no pasa la noche hasta que se acuestan los dos
+	var d0 := Life.day()
+	Life.s.minutes = floorf(Life.s.minutes / 1440.0) * 1440.0 + 22.0 * 60.0
+	await get_tree().create_timer(1.0).timeout
+	if host:
+		n.share.rest(8.0, 10.0, w.walker.global_position)
+		w.walker.pose("sleep", w.walker.global_position, 0.0)
+		await get_tree().create_timer(4.0).timeout
+		t("espera al otro", not n.share.night and n.share.waiting() != "" and Life.day() == d0 and Life.hour() < 23.5)
+	else:
+		await until("le avisan que el otro se acosto", func() -> bool: return n.share.beds.get(id, 0.0) > 0.0)
+		await get_tree().create_timer(5.0).timeout
+		w.walker.pose("sleep", w.walker.global_position, 0.0)
+		n.share.rest(9.0, 10.0, w.walker.global_position)
+	await until("amanece para los dos", func() -> bool: return Life.day() == d0 + 1 and absf(Life.hour() - 6.0) < 0.5 and not n.share.night, 12.0)
+	t("se levanta", w.walker.mode == Walker.Mode.FOOT and Life.needs.v("sleep") > 80.0)
+	await get_tree().create_timer(7.0).timeout
+	print("[%s] hora %.3f" % [role, Life.hour()])
+
+
+## Cuarta tanda: agenda y mensajes, mascotas cuidadas por los dos, hijos.
+func _family(id: int) -> void:
+	var host := role == "host"
+	var n := w.net
+	var q := n.duo
+	var L := Life.duo
+	var spot := Vector3(-104, 0.3, -230)
+	var other: String = q.peers[id].id
+	t("queda en la agenda", n.share.book().has(other) and n.share.book()[other].name == n.friends[id].name)
+	if host:
+		n.share.write(other, "hola!")
+		await until("contesta", func() -> bool: return n.share.book()[other].chat.size() == 2)
+	else:
+		await until("le llega", func() -> bool: return n.share.book()[other].chat.size() == 1 and n.share.unread() == 1)
+		w.ui.open("player", {"uid": other})
+		t("leido al abrir", n.share.unread() == 0)
+		n.share.write(other, "voy")
+		w.ui.close()
+	w.teleport(spot + Vector3(0, 0, 60.0 if host else 0.0), 0.0)
+	await get_tree().create_timer(1.0).timeout
+	if host:
+		n.share.call_over(id)
+		await get_tree().create_timer(2.0).timeout
+		w.teleport(spot + Vector3(1.6, 0, 0), 0.0)
+	else:
+		await until("recibe la ubicacion", func() -> bool: return w.target.get("name", "") == n.friends[id].name)
+		await get_tree().create_timer(1.5).timeout
+	# Mascota
+	if host:
+		Life.bank.earn(5000.0, "prueba")
+		Life.pets.adopt("dog_beagle", "Coco")
+		Life.s.pets[0].hunger = 20.0
+		await until("la come el otro", func() -> bool: return float(Life.s.pets[0].hunger) > 40.0, 25.0)
+		await until("la lleva el otro", func() -> bool: return Life.s.pets[0].get("lead", "") == other, 12.0)
+		await until("la sigue viendo", func() -> bool: return w.pets.live.values().any(func(a: Dictionary) -> bool: return a.net), 8.0)
+	else:
+		await until("ve la mascota del otro", func() -> bool: return w.pets.live.size() == 1 and w.pets.live.values()[0].net)
+		var k: String = w.pets.live.keys()[0]
+		t("con su nombre", w.pets.rec(k).name == "Coco" and w.pets.rec(k).peer == id)
+		await until("puede acercarse", func() -> bool:
+			w.walker.place(w.pets.live[k].pos + Vector3(0.8, 0.2, 0), 0.0)
+			return w.prompts.any(func(x: Dictionary) -> bool: return x.act == "pet"), 8.0)
+		Life.bag.add("player", "pet_food", 2)
+		w.ui.open("pet", {"uid": k})
+		t("ficha de la mascota", w.ui.page == "pet")
+		w.ui.close()
+		w.pets.command(k, "feed", "pet_food")
+		t("gasta su propio alimento", Life.bag.count("player", "pet_food") == 1)
+		await get_tree().create_timer(2.5).timeout
+		w.pets.command(k, "come")
+		await until("ahora lo sigue", func() -> bool: return w.pets.live.has(k) and not w.pets.live[k].net and w.pets._with_me(w.pets.rec(k)), 6.0)
+	await get_tree().create_timer(1.5).timeout
+	# Hijo en comun
+	if host:
+		var d := LifeKids.fresh()
+		d.merge({"name": "Sol", "base": 7.0}, true)
+		q.propose_kid(d)
+	else:
+		await until("le proponen agrandar la familia", func() -> bool: return q.asks.get(id, [""])[0] == "kid")
+		q.accept(id)
+	await until("esta en las dos partidas", func() -> bool: return Life.kids.all().size() == 1 and Life.kids.all()[0].name == "Sol", 10.0)
+	var kid: Dictionary = Life.kids.all()[0]
+	kid.ready = 0.0
+	if host:
+		await get_tree().create_timer(1.0).timeout
+		w.kids.follow(kid.id, true)
+		await until("camina con quien lo lleva", func() -> bool: return w.kids.live.has(kid.id), 6.0)
+		await until("el otro lo cuida", func() -> bool: return float(kid.love) > 60.0, 15.0)
+	else:
+		await until("ve al chico con el otro", func() -> bool: return w.kids.live.has(kid.id) and kid.lead == other, 10.0)
+		w.walker.place(w.kids.live[kid.id].pos + Vector3(0.9, 0.2, 0), 0.0)
+		await get_tree().create_timer(0.6).timeout
+		w.kids.care(kid.id, "hug")
+		await until("lo abraza", func() -> bool: return float(kid.love) > 60.0, 8.0)
+	await get_tree().create_timer(2.0).timeout
+	t("quedan guardados", Life.save_game() and Life._read(1).kids.size() == 1 and Life._read(1).players.size() == 1)
+	if host:
+		await get_tree().create_timer(1.5).timeout
 
 
 func _end() -> void:

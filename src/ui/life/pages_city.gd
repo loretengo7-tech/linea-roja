@@ -230,17 +230,15 @@ func hotel(a: Dictionary) -> void:
 	var b := ui.panel(a.name, "Habitaciones por noche", 0.5)
 	for e: Array in [["Habitación estándar", 60.0, 7.0], ["Suite", 180.0, 12.0], ["Suite presidencial", 650.0, 16.0]]:
 		ui.row(b, e[0], "8 horas de sueño, ducha y desayuno", [["Reservar", func() -> void:
-			if Life.bank.pay(e[1], "Hotel: " + e[0]):
+			if world.walker.mode == Walker.Mode.FOOT and Life.bank.pay(e[1], "Hotel: " + e[0]):
 				ui.close()
-				await ui.fade(func() -> void:
-					Life.needs.sleep_for(8.0, e[2])
+				var w := world.walker
+				var back := w.global_position
+				w.pose("sit", back, w.facing)
+				world.net.share.rest(8.0, e[2], back, func() -> void:
 					Life.needs.shower()
 					Life.needs.add("hunger", 30.0)
-					Life.needs.add("thirst", 30.0)
-					world.sky.snap(Life.hour(), Life.weather())
-					world.remember()
-					Life.save_game(), 1.0)
-				Life.notify("Buen día", "Descansaste muy bien.", "good"), true]], null, Life.money(e[1]))
+					Life.needs.add("thirst", 30.0)), true]], null, Life.money(e[1]))
 
 
 const CITIES := [["Puerto Bruma", "Niebla, cafés y librerías junto al río.", 220, {"stress": -45.0, "comfort": 20.0}, "business"], ["Sierra Alta", "Tres días de montaña y senderos.", 340, {"stress": -55.0, "health": 25.0}, "fitness"], ["Bahía Dorada", "Playas, música y mar tibio.", 520, {"stress": -70.0, "energy": 30.0}, "style"], ["Metrópolis Kaze", "Autos preparados y tecnología.", 780, {"stress": -40.0}, "mechanics"], ["Valle Sommelier", "Viñedos y escuela de cocina.", 460, {"stress": -50.0, "hunger": 40.0}, "cooking"]]

@@ -31,6 +31,9 @@ var speed := 0.0
 var water := -1000.0             ## altura de la superficie del agua en el lugar
 var ground: Object
 var surface := "asphalt"
+var stance := ""                 ## que hace quieto (mirar el telefono, acunar...) en vez de esperar
+var hand_in_hand := false        ## alguien va de la mano: se camina a paso de dos
+var pull := Vector3.ZERO         ## hacia donde tira quien va de la mano
 var facing := 0.0
 var _shape: CollisionShape3D
 var _caps: CapsuleShape3D
@@ -109,10 +112,9 @@ func stand(p := Vector3.INF) -> void:
 
 
 ## Reproduce una accion y avisa al terminar. Caminar no la interrumpe.
-func act(anim: String, seconds: float, done := Callable(), item: Mesh = null) -> void:
+func act(anim: String, seconds: float, done := Callable(), item := "") -> void:
 	human.drop_mesh()
-	if item:
-		human.hold_mesh(item, Transform3D(Basis.IDENTITY, Vector3(0.06, 0, 0)))
+	human.prop(item)
 	human.play(anim)
 	_act_t = seconds
 	_act_done = done
@@ -125,6 +127,7 @@ func finish_act() -> void:
 	_act_t = 0.0
 	if not loaded:
 		human.drop_mesh()
+	human.prop("")
 	var d := _act_done
 	_act_done = Callable()
 	if d.is_valid():
@@ -144,6 +147,9 @@ func _physics_process(dt: float) -> void:
 		return
 	var m := move.limit_length(1.0) if not locked and _act_t <= 0.0 else Vector2.ZERO
 	var dir := Vector3(m.x, 0, -m.y).rotated(Vector3.UP, view_yaw)
+	if hand_in_hand and pull.length() > 0.12 and _act_t <= 0.0:
+		dir = (dir + pull).limit_length(1.0)
+		m = Vector2(0.0, dir.length())
 	var depth := water - global_position.y
 	if depth > 1.25 and mode == Mode.FOOT:
 		mode = Mode.SWIM
@@ -156,8 +162,8 @@ func _physics_process(dt: float) -> void:
 		_swim(dt, dir, m)
 		return
 	var vig := Life.needs.vigor() * (1.0 + Life.skill("fitness") * 0.012) if Life.active else 1.0
-	var run := sprint and m.length() > 0.5 and not crouched and not loaded and _stamina() > 2.0
-	var top := (1.1 if crouched else WALK if loaded else SPRINT if run else lerpf(WALK, RUN, smoothstep(0.62, 0.95, m.length()))) * vig
+	var run := sprint and m.length() > 0.5 and not crouched and not loaded and not hand_in_hand and human.carry == false and _stamina() > 2.0
+	var top := (1.1 if crouched else WALK if loaded or human.carry else 2.1 if hand_in_hand else SPRINT if run else lerpf(WALK, RUN, smoothstep(0.62, 0.95, m.length()))) * vig
 	var want := dir.normalized() * top * clampf(m.length() * 1.3, 0.0, 1.0) if m.length() > 0.08 else Vector3.ZERO
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	flat = flat.move_toward(want, dt * (14.0 if is_on_floor() else 3.5))
@@ -194,9 +200,12 @@ func _physics_process(dt: float) -> void:
 	speed = flat.length()
 	if ground:
 		surface = ground.surface_at(global_position)
-	_turn(dt, flat)
+	_turn(dt, flat, m.length())
 	if _act_t <= 0.0 and _air < 0.18:
-		human.locomote(speed, crouched, loaded)
+		if stance != "" and speed < 0.12 and not crouched and not loaded:
+			human.play(stance)
+		else:
+			human.locomote(speed, crouched, loaded)
 	_visual_y = lerpf(_visual_y, 0.0, 1.0 - exp(-dt * 14.0))
 	human.position.y = _visual_y
 	_stride += speed * dt
@@ -208,10 +217,10 @@ func _physics_process(dt: float) -> void:
 func _stamina() -> float: return Life.needs.v("stamina") if Life.active else 100.0
 
 
-func _turn(dt: float, flat: Vector3) -> void:
+func _turn(dt: float, flat: Vector3, m_len := 1.0) -> void:
 	if first_person:
 		facing = view_yaw
-	elif flat.length() > 0.3 and move.length() > 0.08:
+	elif flat.length() > 0.3 and m_len > 0.08:
 		facing = lerp_angle(facing, atan2(-flat.x, -flat.z), 1.0 - exp(-dt * 11.0))
 	human.rotation.y = facing
 

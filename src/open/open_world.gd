@@ -25,8 +25,10 @@ var cam: WorldCamera
 var car_cam: RaceCamera
 var post: PostFX
 var actions: WorldActions
+var doing: Doing
 var jobs: JobRunner
 var pets: PetWorld
+var kids: KidWorld
 var craft: CraftWorld
 var net: NetPlay
 var ui: LifeUI
@@ -110,12 +112,18 @@ func _ready() -> void:
 	pets = PetWorld.new()
 	add_child(pets)
 	pets.setup(self)
+	kids = KidWorld.new()
+	add_child(kids)
+	kids.setup(self)
 	jobs = JobRunner.new()
 	add_child(jobs)
 	jobs.setup(self)
 	actions = WorldActions.new()
 	add_child(actions)
 	actions.setup(self)
+	doing = Doing.new()
+	add_child(doing)
+	doing.setup(self)
 	net = NetPlay.new()
 	net.name = "Net"
 	add_child(net)
@@ -227,6 +235,44 @@ func remember() -> void:
 	Life.s.inside = insides.at if CityPlan.properties.has(insides.at) else ""
 
 
+## Camino que fue haciendo el jugador a pie: quien lo sigue pasa por las mismas puertas.
+var _trail := PackedVector3Array()
+
+func _track() -> void:
+	var p := walker.global_position
+	if _trail.is_empty() or p.distance_to(_trail[-1]) > 0.35:
+		if not _trail.is_empty() and p.distance_to(_trail[-1]) > 6.0:      # viaje o ascensor
+			_trail.clear()
+		_trail.append(p)
+		if _trail.size() > 90:
+			_trail = _trail.slice(30)
+
+
+## Siguiente punto para alguien que viene en `at`, dejando `gap` metros hasta el jugador.
+func trail_next(at: Vector3, gap: float) -> Vector3:
+	var p := walker.global_position
+	var k := -1
+	var bd := 6.0
+	for i in _trail.size():
+		var d := _trail[i].distance_to(at)
+		if d <= bd:
+			bd = d
+			k = i
+	if k < 0:
+		return p
+	k = mini(k + 2, _trail.size() - 1)
+	while k > 0 and _trail[k].distance_to(p) < gap:
+		k -= 1
+	return _trail[k]
+
+
+func trail_near(p: Vector3, gap: float) -> Vector3:
+	for i in range(_trail.size() - 1, -1, -1):
+		if _trail[i].distance_to(p) > gap:
+			return _trail[i]
+	return p
+
+
 func focus() -> Vector3:
 	if fleet and fleet.driving:
 		return fleet.driving.global_position
@@ -298,6 +344,8 @@ func _process(dt: float) -> void:
 	outskirts.update(p)
 	insides.update(walker.global_position if not fleet.driving else p, dt)
 	fleet.update(p, dt)
+	if walker.mode != Walker.Mode.HIDDEN:
+		_track()
 	walker.water = water_at(walker.global_position)
 	_env_t -= dt
 	if _env_t <= 0.0:
@@ -571,11 +619,14 @@ func _find() -> void:
 	elif net.duo.holding:
 		_add_prompt(o, {"text": "Soltar la mano", "act": "net", "data": {"do": "let_go"}}, 0.0, 0)
 	elif walker.mode == Walker.Mode.POSE:
-		_add_prompt(o, {"text": "Levantarse", "act": "stand"}, 0.0, 0)
+		_add_prompt(o, {"text": "Levantarse" if not net.share.bed.is_empty() or not doing.on() or doing.d.get("seat", false) else "Terminar", "act": "stand"}, 0.0, 0)
 	else:
 		var ex: Array = []
 		jobs.prompts(ex, p, false)
 		pets.prompts(ex, p)
+		kids.prompts(ex, p)
+		if net.duo.led:
+			ex.append({"text": "Soltar la mano", "act": "net", "data": {"do": "let_go"}, "pos": p, "d": 1.2, "pri": 3})
 		craft.prompts(ex, self)
 		net.prompts(ex, p)
 		for t: Dictionary in ex:

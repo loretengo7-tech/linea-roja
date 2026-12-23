@@ -15,6 +15,11 @@ var gait: Dictionary = {}          ## velocidad natural de cada ciclo, para que 
 var current := ""
 var npc := false
 var hold: Node3D
+var _sex := "m"
+var prop_id := ""
+var _prop: HandProp
+var kid_head: KidHead
+var carry := false                 ## lleva un bebe en brazos
 var hand := ""                     ## "L" o "R": esa mano va tomada
 
 var _rest_of: Dictionary = {}
@@ -71,7 +76,7 @@ static func _library(sex: String) -> AnimationLibrary:
 				a.remove_track(t)
 				continue
 			a.track_set_path(t, NodePath("Skeleton3D:" + a.track_get_path(t).get_concatenated_subnames()))
-		a.loop_mode = Animation.LOOP_NONE if n in ["yawn", "sit_down", "stand_up", "wave", "photo"] else Animation.LOOP_LINEAR
+		a.loop_mode = Animation.LOOP_NONE if n in ["yawn", "sit_down", "stand_up", "wave", "photo", "cheer", "cheer2", "laugh", "shrug", "think", "warmup", "knock"] else Animation.LOOP_LINEAR
 		lib.add_animation(n, a)
 	root.free()
 	_make_extra(lib, sex)
@@ -87,8 +92,22 @@ static func _make_extra(lib: AnimationLibrary, sex: String) -> void:
 	m.free()
 
 
+## Si la accion existe; las de PoseMore se hornean la primera vez.
+func knows(n: String) -> bool:
+	if anim.has_animation(n):
+		return true
+	if not PoseMore.has(n):
+		return false
+	var sex: String = _sex
+	var m := _scene("Male_Adult_09" if sex == "m" else "Female_Adult_08").instantiate()
+	PoseMore.bake(_libs[sex], m.find_children("*", "Skeleton3D", true, false)[0], n)
+	m.free()
+	return anim.has_animation(n)
+
+
 func apply(l: Dictionary) -> void:
 	look = l.duplicate(true)
+	prop_id = ""
 	for c in get_children():
 		remove_child(c)
 		c.queue_free()
@@ -170,9 +189,13 @@ func apply(l: Dictionary) -> void:
 				n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				n.layers = 2
 	_eye = Vector2(hi.eye_z, hi.eye_y)
+	if l.has("kid"):
+		_childlike(l)
+		sex = "m"
 	# El alto de la cadera del cuerpo decide la escala de la captura
 	var pi_ := skeleton.find_bone("Bip01 Pelvis")
 	var donor: float = 0.0
+	_sex = sex
 	var lib := _library(sex)
 	gait = _gaits[sex]
 	donor = {"m": _pelvis("Male_Adult_09"), "f": _pelvis("Female_Adult_08")}[sex]
@@ -196,6 +219,20 @@ func apply(l: Dictionary) -> void:
 	var keep := current
 	current = ""
 	play(keep if keep != "" else "idle", 1.0, 0.0)
+
+
+## Chicos: cuerpo vestido del catalogo achicado, con cabeza propia (KidHead). `kid`: 0 = 3 anos, 1 = 12 anos.
+func _childlike(l: Dictionary) -> void:
+	for n in skeleton.get_children():
+		if n is MeshInstance3D and not String(n.name).begins_with("Body"):
+			skeleton.remove_child(n)
+			n.free()
+	var k := clampf(float(l.kid), 0.0, 1.0)
+	var b := skeleton.find_bone("Bip01 Head")
+	var rest := skeleton.get_bone_global_rest(b)
+	kid_head = KidHead.make(l, lerpf(1.42, 1.02, k))
+	attach("Bip01 Head").add_child(kid_head)
+	kid_head.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY.scaled(kid_head.scale), Vector3(0, rest.origin.y + lerpf(0.175, 0.135, k), rest.origin.z + 0.022))
 
 
 ## Personaje completo: cuerpo unico con zonas de color y una pieza opcional (bolso, espada).
@@ -230,6 +267,7 @@ func _apply_hero(l: Dictionary) -> void:
 			_dress(n, m)
 	_pieces()
 	_eye = Vector2(info.eye_z, info.eye_y)
+	_sex = sex
 	var lib := _library(sex)
 	gait = _gaits[sex]
 	skeleton.motion_scale = skeleton.get_bone_global_rest(skeleton.find_bone("Bip01 Pelvis")).origin.y / _pelvis("Male_Adult_09" if sex == "m" else "Female_Adult_08")
@@ -392,6 +430,18 @@ func hold_mesh(mesh: Mesh, offset := Transform3D.IDENTITY) -> void:
 	hold = a
 
 
+## Objeto de accion (ver HandProp). Vacio lo suelta.
+func prop(n: String) -> void:
+	if n == prop_id:
+		return
+	if is_instance_valid(_prop):
+		_prop.queue_free()
+	_prop = null
+	prop_id = n if HandProp.has(n) else ""
+	if prop_id != "":
+		_prop = HandProp.on(self, prop_id)
+
+
 func drop_mesh() -> void:
 	if hold:
 		hold.queue_free()
@@ -402,7 +452,7 @@ func play(n: String, speed := 1.0, fade := FADE) -> void:
 	anim.speed_scale = speed
 	if n == current and (anim.is_playing() or anim.get_animation(n).loop_mode == Animation.LOOP_NONE):
 		return
-	if not anim.has_animation(n):
+	if not knows(n):
 		n = "idle"
 	current = n
 	anim.play(n, fade)
@@ -416,7 +466,10 @@ func locomote(v: float, crouched := false, loaded := false) -> void:
 	if loaded:
 		play("lift" if v < 0.12 else "lift_walk", 1.0 if v < 0.12 else v / gait.walk / h)
 		return
-	if hand != "" and v < 1.75 and not crouched:
+	if carry and v < 1.75:
+		play("cradle" if v < 0.12 else "cradle_walk", 1.0 if v < 0.12 else v / gait.walk / h)
+		return
+	if hand != "" and v < 2.4 and not crouched:
 		play("idle_" + hand if v < 0.12 else "walk_" + hand, 1.0 if v < 0.12 else v / gait.walk / h)
 	elif v < 0.12:
 		play("crouch" if crouched else "idle")

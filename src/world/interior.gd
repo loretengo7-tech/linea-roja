@@ -3,11 +3,26 @@ extends Node3D
 ## Construye un interior caminable a partir de un plano (InteriorPlans): muros con aberturas, pisos, puertas, luces, muebles y puntos de interaccion.
 
 const T := 0.18
-## Accion que habilita cada mueble: [accion, texto]
-const USES := {"bed_basic": ["sleep", "Dormir"], "bed_single": ["sleep", "Dormir"], "bed_double": ["sleep", "Dormir"], "bed_luxury": ["sleep", "Dormir"], "fridge": ["fridge", "Abrir la heladera"], "fridge_small": ["fridge", "Abrir la heladera"], "stove": ["cook", "Cocinar"], "bbq": ["cook", "Usar la parrilla"], "counter": ["prep", "Preparar algo"], "coffee_machine": ["coffee", "Hacer café"],
-	"shower": ["shower", "Ducharse"], "bathtub": ["bath", "Darse un baño"], "toilet": ["toilet", "Usar el baño"], "sink_bath": ["wash", "Lavarse"], "kitchen_sink": ["tap", "Tomar agua"], "sofa_2": ["sit", "Sentarse"], "sofa_3": ["sit", "Sentarse"], "sofa_l": ["sit", "Sentarse"], "sofa_leather": ["sit", "Sentarse"], "sofa_out": ["sit", "Sentarse"], "armchair": ["sit", "Sentarse"], "chair_gamer": ["sit", "Sentarse"], "sunbed": ["relax", "Tomar sol"], "jacuzzi": ["relax", "Relajarse"],
-	"tv_small": ["tv", "Mirar TV"], "tv_large": ["tv", "Mirar TV"], "tv_wall": ["tv", "Mirar TV"], "computer": ["computer", "Usar la computadora"], "computer_gamer": ["computer", "Usar la computadora"], "wardrobe": ["wardrobe", "Cambiarse de ropa"], "wardrobe_large": ["wardrobe", "Cambiarse de ropa"], "dresser": ["wardrobe", "Cambiarse de ropa"], "arcade": ["arcade", "Jugar"], "console": ["arcade", "Jugar"], "treadmill": ["gym", "Correr en la cinta"], "weights": ["gym", "Levantar pesas"],
-	"piano": ["piano", "Tocar el piano"], "pool_table": ["poolgame", "Jugar al pool"], "bookcase": ["read", "Leer"], "pet_bowl": ["petfeed", "Llenar el comedero"], "smart_hub": ["smart", "Control del hogar"], "alarm_panel": ["smart", "Control del hogar"], "washer": ["laundry", "Lavar la ropa"], "aquarium": ["watch", "Mirar los peces"], "lamp_floor": ["lamp", "Encender o apagar"], "lamp_arc": ["lamp", "Encender o apagar"], "atm": ["atm", "Usar el cajero"], "vending": ["vending", "Máquina expendedora"]}
+## Accion que habilita cada mueble: [accion, texto]. Lo que se hace con el cuerpo (tocar, entrenar, lavarse...) esta en Doing.F.
+const USES := {"fridge": ["fridge", "Abrir la heladera"], "fridge_small": ["fridge", "Abrir la heladera"], "fridge_double": ["fridge", "Abrir la heladera"], "fridge_retro": ["fridge", "Abrir la heladera"], "stove": ["cook", "Cocinar"], "range_pro": ["cook", "Cocinar"], "bbq": ["cook", "Usar la parrilla"], "grill_island": ["cook", "Usar la parrilla"], "counter": ["prep", "Preparar algo"], "microwave": ["prep", "Preparar algo"], "toaster": ["prep", "Preparar algo"], "coffee_machine": ["coffee", "Hacer café"],
+	"island": ["prep", "Preparar algo"], "computer": ["computer", "Usar la computadora"], "computer_gamer": ["computer", "Usar la computadora"], "setup_gamer": ["computer", "Usar la computadora"], "wardrobe": ["wardrobe", "Cambiarse de ropa"], "wardrobe_large": ["wardrobe", "Cambiarse de ropa"], "wardrobe_open": ["wardrobe", "Cambiarse de ropa"], "dresser": ["wardrobe", "Cambiarse de ropa"], "arcade": ["arcade", "Jugar"],
+	"piano": ["piano", "Seguir la melodía"], "pool_table": ["poolgame", "Jugar un partido"], "pet_bowl": ["petfeed", "Llenar el comedero"], "smart_hub": ["smart", "Control del hogar"], "alarm_panel": ["smart", "Control del hogar"], "lamp_floor": ["lamp", "Encender o apagar"], "lamp_arc": ["lamp", "Encender o apagar"], "lamp_tripod": ["lamp", "Encender o apagar"], "lamp_paper": ["lamp", "Encender o apagar"], "atm": ["atm", "Usar el cajero"], "vending": ["vending", "Máquina expendedora"]}
+
+
+## Todo lo que se puede hacer con un mueble.
+static func uses_of(id: String) -> Array:
+	var o := []
+	if USES.has(id):
+		o.append(USES[id])
+	elif id.begins_with("island_"):
+		o.append(USES.island)
+	if Doing.BEDS.has(id):
+		o.append(["sleep", "Dormir"])
+	if Doing.SEATS.has(id):
+		o.append(["sit", "Sentarse"])
+	for k: String in Doing.of(id):
+		o.append(["do:" + k, Doing.D[k].t])
+	return o
 
 var id := ""
 var plan: Dictionary = {}
@@ -510,11 +525,14 @@ func _probe_at(p: Vector3, size: Vector3, mask := 0xFFFFF) -> void:
 func _uses() -> void:
 	things = things.filter(func(t: Dictionary) -> bool: return not t.has("u"))
 	for f: Dictionary in records:
-		if USES.has(f.id) and not (plan.get("shop", false) and not f.id in ["atm", "vending"]):
-			var u: Array = USES[f.id]
+		if plan.get("shop", false) and not f.id in ["atm", "vending"]:
+			continue
+		var n := 0
+		for u: Array in uses_of(f.id):
 			var a := Models.furn_box(f.id)
 			var y := 0.9 if a.position.y < 1.0 else a.position.y - 0.2
-			things.append({"local": xf_of(f) * Vector3(a.get_center().x, y, a.end.z + 0.25), "text": u[1], "act": u[0], "data": {"piece": f}, "r": 1.35, "f": true, "u": true})
+			things.append({"local": xf_of(f) * Vector3(a.get_center().x, y, a.end.z + 0.25 + n * 0.04), "text": u[1], "act": u[0], "data": {"piece": f, "home": id}, "r": 1.35, "f": true, "u": true})
+			n += 1
 	for t: Dictionary in things:
 		t.pos = global_transform * (t.local as Vector3)
 

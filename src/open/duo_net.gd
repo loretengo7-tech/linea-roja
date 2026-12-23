@@ -5,8 +5,10 @@ extends Node
 
 const ASK := {   ## texto del pedido, texto para aceptar, solo adultos
 	"pareja": ["quiere ser tu pareja", "Aceptar ser pareja de", true], "casa": ["quiere vivir con vos", "Aceptar vivir con", false],
-	"hug": ["quiere darte un abrazo", "Abrazar a", true], "hand": ["quiere ir de la mano", "Dar la mano a", true],
-	"dance": ["te invita a bailar", "Bailar con", false], "five": ["te ofrece chocar los cinco", "Chocar los cinco con", false]}
+	"hug": ["quiere darte un abrazo", "Abrazar a", true], "hand": ["quiere ir de la mano", "Dar la mano a", true], "kiss": ["quiere darte un beso", "Besar a", true], "slow": ["te saca a bailar un lento", "Bailar un lento con", true],
+	"dance": ["te invita a bailar", "Bailar con", false], "five": ["te ofrece chocar los cinco", "Chocar los cinco con", false], "kid": ["quiere que agranden la familia", "Agrandar la familia con", true]}
+## Distancia entre los dos y cuanto dura (0 = hasta que alguno se mueve).
+const PAIR := {"hug": [0.36, 3.4], "dance": [1.15, 0.0], "five": [0.82, 1.3], "kiss": [0.33, 2.4], "slow": [0.44, 0.0]}
 const DATES := {"restaurant": "Cena", "cafe": "Café", "arcade": "Tarde de arcade", "bar": "Unos tragos", "club": "Noche de baile"}
 
 signal changed
@@ -16,7 +18,11 @@ var world: OpenWorld
 var peers: Dictionary = {}        ## par -> {id, adult}
 var asks: Dictionary = {}         ## par -> [pedido, tiempo]
 var holding := 0                  ## par al que sigo de la mano
-var led := 0                      ## par que va de mi mano
+var led := 0                      ## par que va de mi mano. Los dos manejan: se suman las dos palancas
+var with := 0                     ## par con el que bailo
+var _kid := {}                    ## hijo que propuse adoptar juntos
+var _pull := Vector3.ZERO
+var _pull_t := 0.0
 var riding := 0                   ## par en cuyo auto viajo
 var date := {}                    ## {name, pos, venue, t}
 var _t := 0.0
@@ -50,6 +56,7 @@ func gone(id: int) -> void:
 	asks.erase(id)
 	if holding == id: let_go()
 	if led == id: _led(0)
+	if with == id: with = 0
 	if riding == id: get_off()
 	changed.emit()
 
@@ -58,6 +65,7 @@ func gone(id: int) -> void:
 func _me(uid: String, adult: bool) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	peers[id] = {"id": uid.left(16), "adult": adult}
+	net.share.met(id)
 	if id == partner():
 		_send_all()
 		Life.notify("%s está en la ciudad" % Life.duo.d().name, "Se sincronizan la casa, la decoración y la cuenta conjunta.", "good")
@@ -205,8 +213,9 @@ func _on_home(id: String, units: Array) -> void:
 func romance_ok(id: int) -> bool: return LifeDuo.adult(Life.s.look) and peers.get(id, {}).get("adult", false)
 
 
+## Para bailar se puede elegir el paso: "dance:robot".
 func ask(id: int, k: String) -> void:
-	if not peers.has(id) or ASK[k][2] and not romance_ok(id):
+	if not peers.has(id) or ASK[k.get_slice(":", 0)][2] and not romance_ok(id):
 		return
 	_ask.rpc_id(id, k)
 	Life.notify("Esperando a " + net.friends[id].name, "Tiene que aceptar en su teléfono.")
@@ -215,9 +224,10 @@ func ask(id: int, k: String) -> void:
 @rpc("any_peer", "reliable")
 func _ask(k: String) -> void:
 	var id := multiplayer.get_remote_sender_id()
-	if peers.has(id) and net.friends.has(id) and ASK.has(k) and not (ASK[k][2] and not romance_ok(id)):
-		asks[id] = [k, 40.0 if k in ["pareja", "casa"] else 14.0]
-		Life.notify("%s %s" % [net.friends[id].name, ASK[k][0]], "Tocá el botón de acción para aceptar.", "good")
+	var b := k.get_slice(":", 0)
+	if peers.has(id) and net.friends.has(id) and ASK.has(b) and b != "kid" and not (ASK[b][2] and not romance_ok(id)):
+		asks[id] = [k.left(24), 40.0 if b in ["pareja", "casa"] else 16.0]
+		Life.notify("%s %s" % [net.friends[id].name, ASK[b][0]], "Tocá el botón de acción para aceptar.", "good")
 		AudioManager.ui("phone", -8.0)
 		changed.emit()
 
@@ -230,25 +240,33 @@ func accept(id: int) -> void:
 	var w := world.walker
 	if k in ["pareja", "casa"]:
 		_bind(id, k)
-	elif w.mode != Walker.Mode.FOOT:
-		Life.notify("Parate primero", "", "warn")
+	elif k == "kid":
+		_kid_yes(id)
 		return
+	elif w.mode != Walker.Mode.FOOT:
+		if not world.doing.on():
+			Life.notify("Parate primero", "", "warn")
+			return
+		world.doing.stop()
 	_accepted.rpc_id(id, k, w.global_position, w.facing)
 	if k == "hand":
 		_led(id)
 	elif not k in ["pareja", "casa"]:
-		_gesture(k)
+		_gesture(k, id, true)
 
 
 @rpc("any_peer", "reliable")
 func _accepted(k: String, p: Vector3, yaw: float) -> void:
 	var id := multiplayer.get_remote_sender_id()
-	if not peers.has(id) or not ASK.has(k) or not p.is_finite() or not is_finite(yaw):
+	var b := k.get_slice(":", 0)
+	if not peers.has(id) or not ASK.has(b) or b == "kid" or not p.is_finite() or not is_finite(yaw):
 		return
 	if k in ["pareja", "casa"]:
 		_bind(id, k)
 		return
 	var w := world.walker
+	if world.doing.on():
+		world.doing.stop()
 	if w.mode != Walker.Mode.FOOT or w.global_position.distance_to(p) > 12.0:
 		Life.notify("Están muy lejos", "Acercate y probá otra vez.", "warn")
 		_led_off.rpc_id(id)
@@ -259,8 +277,8 @@ func _accepted(k: String, p: Vector3, yaw: float) -> void:
 		w.human.hand = "L"
 		Life.duo.bond(1.0)
 		return
-	w.place(p + Basis(Vector3.UP, yaw) * Vector3(0, 0, -{"hug": 0.36, "dance": 1.15, "five": 0.82}[k]), yaw + PI)
-	_gesture(k)
+	w.place(p + Basis(Vector3.UP, yaw) * Vector3(0, 0, -PAIR[b][0]), yaw + PI)
+	_gesture(k, id, false)
 
 
 func _bind(id: int, k: String) -> void:
@@ -271,15 +289,32 @@ func _bind(id: int, k: String) -> void:
 	changed.emit()
 
 
-func _gesture(k: String) -> void:
-	world.walker.act(k, {"hug": 3.4, "dance": 9.0, "five": 1.3}[k])
-	Life.needs.add("stress", {"hug": -14.0, "dance": -16.0, "five": -4.0}[k])
+## `guide`: el que acepto queda quieto y guia el lento; el otro se acomoda enfrente.
+func _gesture(k: String, id: int, guide: bool) -> void:
+	var b := k.get_slice(":", 0)
+	var anim := b
+	match b:
+		"slow": anim = "slow_a" if guide else "slow_b"
+		"dance":
+			anim = k.get_slice(":", 1) if ":" in k else "dance"
+			anim = anim if anim in Doing.DANCES else "dance"
+	Life.needs.add("stress", {"hug": -14.0, "dance": -8.0, "five": -4.0, "kiss": -12.0, "slow": -10.0}[b])
 	if online():
-		Life.duo.bond({"hug": 2.0, "dance": 2.5, "five": 0.6}[k])
+		Life.duo.bond({"hug": 2.0, "dance": 2.5, "five": 0.6, "kiss": 2.5, "slow": 3.0}[b])
+	if PAIR[b][1] > 0.0:
+		world.walker.act(anim, PAIR[b][1])
+		if b in ["hug", "kiss"]:
+			for i in 3:
+				Doing.puff(world.walker.human, "heart")
+		return
+	with = id
+	world.doing.begin({"a": anim, "at": "here", "s": 0.0, "m": 4.0, "fx": {"stress": -7.0, "energy": -0.6}, "xp": {"style": 1.0}, "fxn": "note", "snd": "piano" if b == "slow" else "", "pair": true}, anim)
 
 
 func _led(id: int) -> void:
 	led = id
+	_pull = Vector3.ZERO
+	world.walker.hand_in_hand = id != 0
 	world.walker.human.hand = "R" if id != 0 else ""
 
 
@@ -289,7 +324,24 @@ func _led_off() -> void:
 		_led(0)
 
 
+## Lo que empuja la palanca de quien va de mi mano, en direccion del mundo.
+@rpc("any_peer", "unreliable_ordered")
+func _steer(v: Vector3) -> void:
+	if multiplayer.get_remote_sender_id() == led and v.is_finite():
+		_pull = Vector3(v.x, 0, v.z).limit_length(1.0)
+
+
+@rpc("any_peer", "reliable")
+func _drop_hand() -> void:
+	if multiplayer.get_remote_sender_id() == holding:
+		let_go()
+
+
 func let_go() -> void:
+	if led:                                 # suelta el que iba guiando
+		if multiplayer.get_peers().has(led):
+			_drop_hand.rpc_id(led)
+		_led(0)
 	if holding:
 		if multiplayer.get_peers().has(holding):
 			_led_off.rpc_id(holding)
@@ -320,6 +372,53 @@ func _left() -> void:
 	Life.duo.finish()
 	Life.notify("%s dejó de vivir con vos" % n, "Cada uno conserva lo suyo y la mitad de la cuenta conjunta.")
 	changed.emit()
+
+
+## Uno dejo de bailar: el otro tambien se detiene.
+@rpc("any_peer", "reliable")
+func _enough() -> void:
+	if with == multiplayer.get_remote_sender_id():
+		with = 0
+		if world.doing.on() and world.doing.d.get("pair", false):
+			world.doing.stop()
+
+
+# ---------------------------------------------------------------- hijos
+
+## Adoptar juntos: el otro tiene que aceptar. Si no esta conectado, el chico se suma a su partida cuando se encuentren.
+func propose_kid(f: Dictionary) -> void:
+	_kid = f
+	_ask_kid.rpc_id(partner(), String(f.name).left(18), float(f.base) < LifeKids.TOWN)
+	Life.notify("Esperando a " + Life.duo.d().name, "Tiene que aceptar en su teléfono.")
+
+
+@rpc("any_peer", "reliable")
+func _ask_kid(n: String, baby: bool) -> void:
+	var id := _from()
+	if id == 0 or not net.friends.has(id):
+		return
+	asks[id] = ["kid", 60.0]
+	Life.notify("%s quiere que adopten %s" % [net.friends[id].name, "un bebé" if baby else "juntos"], ("Se llamaría %s. " % n.left(18) if n != "" else "") + "Tocá el botón de acción para aceptar.", "good")
+	AudioManager.ui("phone", -8.0)
+	changed.emit()
+
+
+func _kid_yes(id: int) -> void:
+	_kid_ok.rpc_id(id)
+	Life.notify("¡Van a agrandar la familia!", "El hogar Semillas prepara los papeles.", "good")
+
+
+@rpc("any_peer", "reliable")
+func _kid_ok() -> void:
+	if _from() == 0 or _kid.is_empty():
+		return
+	var k := Life.kids.adopt(_kid)
+	_kid = {}
+	if not k.is_empty():
+		k.parents.append(Life.duo.d().id)
+		k.t = LifeDuo.now()
+		Life.duo.bond(12.0)
+		Life.save_game()
 
 
 # ---------------------------------------------------------------- regalos
@@ -411,6 +510,15 @@ func _process(dt: float) -> void:
 			asks.erase(id)
 	if holding:
 		_follow(dt)
+	if led:
+		world.walker.pull = _pull
+		var g: Dictionary = net.friends.get(led, {})
+		if g.is_empty() or g.to == Vector3.INF or world.walker.mode != Walker.Mode.FOOT or g.to.distance_to(world.walker.global_position) > 14.0:
+			let_go()
+	if with and not world.doing.on():
+		if multiplayer.get_peers().has(with):
+			_enough.rpc_id(with)
+		with = 0
 	if riding:
 		var f: Dictionary = net.friends.get(riding, {})
 		if f.is_empty() or not is_instance_valid(f.car):
@@ -458,18 +566,25 @@ func _process(dt: float) -> void:
 	_seen["#"] = s
 
 
-func _follow(_dt: float) -> void:
+## Voy de la mano: camino al lado y mi palanca tambien cuenta.
+func _follow(dt: float) -> void:
 	var f: Dictionary = net.friends.get(holding, {})
 	var w := world.walker
-	if f.is_empty() or f.car or f.to == Vector3.INF or w.move.length() > 0.5:
+	if f.is_empty() or f.car or f.to == Vector3.INF or f.to.distance_to(w.global_position) > 9.0 or w.mode != Walker.Mode.POSE:
 		let_go()
 		return
+	_pull_t -= dt
+	if _pull_t <= 0.0:
+		_pull_t = 0.07
+		var m := w.move.limit_length(1.0) if not w.locked else Vector2.ZERO
+		_steer.rpc_id(holding, Vector3(m.x, 0, -m.y).rotated(Vector3.UP, w.view_yaw))
 	var n: Node3D = f.node
 	var yaw := n.global_rotation.y
 	w.global_position = n.global_position + Basis(Vector3.UP, yaw) * Vector3(0.56, 0, 0)
 	w.facing = yaw
 	w.human.rotation.y = yaw
 	w.speed = f.v
+	w.human.hand = "L"
 	w.human.locomote(f.v)
 
 
@@ -493,13 +608,17 @@ func use(q: Dictionary) -> void:
 		"ride": get_on(q.id)
 		"off": get_off()
 		"let_go": let_go()
+		"steps":
+			world.ui.choose("Bailar juntos", "Bailan hasta que alguno se mueva", Doing.MOVES.Bailes.map(func(m: Array) -> Array: return [m[0], ask.bind(q.id, "dance:" + m[1])]))
 		"menu":
 			if not net.friends.has(q.id):
 				return
 			var id: int = q.id
-			var l := [["Saludar", func() -> void: net.emote("wave")], ["Chocar los cinco", ask.bind(id, "five")], ["Bailar juntos", ask.bind(id, "dance")]]
+			var l := [["Saludar", func() -> void: net.emote("wave")], ["Chocar los cinco", ask.bind(id, "five")], ["Bailar juntos", func() -> void: use.call_deferred({"do": "steps", "id": id})]]
 			if romance_ok(id):
 				l += [["Abrazar", ask.bind(id, "hug")], ["Ir de la mano", ask.bind(id, "hand")]]
+				if Life.duo.couple() and Life.duo.d().id == peers[id].id:
+					l += [["Dar un beso", ask.bind(id, "kiss")], ["Bailar un lento", ask.bind(id, "slow")]]
 			l.append(["Selfie", world.ui.photo_mode])
 			if not Life.duo.on() or Life.duo.d().id == peers[id].id:
 				if romance_ok(id) and not Life.duo.couple():

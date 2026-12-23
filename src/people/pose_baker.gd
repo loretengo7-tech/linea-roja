@@ -232,7 +232,7 @@ static func extras(lib: AnimationLibrary, skeleton: Skeleton3D) -> void:
 		k.reach("R", false, k.at("R Hand").lerp(c + Vector3(-0.36, 0.0, 0.30), w), R))
 	b.bake(lib, "idle", "stretch", 4.0, 14, true, func(k: PoseBaker, u: float) -> void:
 		var s := sin(u * TAU)
-		k.turn("Spine", Vector3(0, 0, s * 0.30))
+		k.turn("Spine1", Vector3(0, 0, s * 0.30))
 		var h := k.at("Head")
 		k.reach("L", false, h + Vector3(0.12, 0.42, 0.02), Vector3(1, 0.2, -0.2))
 		k.reach("R", false, h + Vector3(-0.12, 0.42, 0.02), Vector3(-1, 0.2, -0.2)))

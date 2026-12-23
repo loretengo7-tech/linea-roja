@@ -11,8 +11,8 @@ func setup(w: OpenWorld) -> void:
 	world = w
 
 
-## Accion con animacion, minutos de juego y resultado.
-func perform(anim: String, seconds: float, minutes: float, done := Callable(), item: Mesh = null) -> void:
+## Accion con animacion, minutos de juego y resultado. `item`: objeto en la mano (ver HandProp).
+func perform(anim: String, seconds: float, minutes: float, done := Callable(), item := "") -> void:
 	busy = true
 	world.walker.act(anim, seconds, func() -> void:
 		busy = false
@@ -23,23 +23,17 @@ func perform(anim: String, seconds: float, minutes: float, done := Callable(), i
 		world.walker.human.play("idle"), item)
 
 
-## Pose sobre un mueble mientras dura la accion.
-func _settle(f: Dictionary, anim: String, seconds: float, minutes: float, done := Callable(), y := 0.0, z := 0.0) -> void:
-	busy = true
-	var back := world.walker.global_position
-	var it: Interior = world.insides.current()
-	if it == null:
-		busy = false
-		return
-	var x := it.global_transform * Interior.xf_of(f)
-	world.walker.pose(anim, x * Vector3(0, y, z), x.basis.get_euler().y + PI)
-	await get_tree().create_timer(seconds).timeout
-	if minutes > 0.0:
-		Life.advance(minutes)
-	world.walker.stand(back)
-	busy = false
-	if done.is_valid():
-		done.call()
+## Un gesto corto frente al mueble y despues se abre la pantalla.
+func _then(anim: String, seconds: float, d: Dictionary, open: Callable, prop := "", gap := 0.4) -> void:
+	world.doing.begin({"a": anim, "s": seconds, "gap": gap, "p": prop}, "", d, open)
+
+
+## Se queda haciendo algo mientras dura el minijuego.
+func _playing(key: String, d: Dictionary, kind: String, a: Dictionary, done: Callable) -> void:
+	world.doing.use(key, d)
+	world.ui.game(kind, a, func(s: float) -> void:
+		world.doing.stop()
+		done.call(s))
 
 
 func _piece_kind(d: Dictionary) -> Dictionary: return d.get("piece", {})
@@ -51,6 +45,9 @@ func run(act: String, d: Dictionary, pos := Vector3.ZERO) -> void:
 	var at: String = w.insides.at
 	var v: Dictionary = CityPlan.venues.get(at, {})
 	var f := _piece_kind(d)
+	if act.begins_with("do:"):
+		w.doing.use(act.substr(3), d)
+		return
 	match act:
 		# ------------------------------------------------ vehiculos
 		"enter_car":
@@ -76,17 +73,25 @@ func run(act: String, d: Dictionary, pos := Vector3.ZERO) -> void:
 		"build_home": ui.build_home(d.id)
 		"home_garage": ui.open("home_garage", {"id": d.id})
 		"lift_down": lift_down(d.b)
-		"stand": w.walker.stand()
+		"stand":
+			if not w.net.share.bed.is_empty():
+				if not w.net.share.night:
+					w.walker.stand(w.net.share.bed.back)
+					w.net.share.get_up()
+			elif w.doing.on():
+				w.doing.stop()
+			else:
+				w.walker.stand()
 		# ------------------------------------------------ transporte y lugares
 		"bus": ui.open("bus", {"stop": d.stop})
 		"taxi_stop": ui.open("phone", {"app": "maps", "taxi": true})
 		"race": ui.open("race", {"id": d.id})
 		"view":
-			perform("idle2", 3.0, 15.0, func() -> void:
+			perform("camera", 3.6, 15.0, func() -> void:
 				Life.needs.add("stress", -18.0)
 				Life.deed.emit("viewpoint", {})
-				Life.notify("Qué vista", "Bajó tu estrés.", "good"))
-		"fishing": ui.game("wrench", {"title": "Pesca: tirá en el momento justo", "rounds": 3}, func(s: float) -> void:
+				Life.notify("Qué vista", "Bajó tu estrés.", "good"), "camera")
+		"fishing": _playing("rod", {}, "wrench", {"title": "Pesca: tirá en el momento justo", "rounds": 3}, func(s: float) -> void:
 			Life.advance(40.0)
 			if s > 0.45:
 				Life.bag.add("player", "fish", 1 if s < 0.8 else 2)
@@ -106,7 +111,7 @@ func run(act: String, d: Dictionary, pos := Vector3.ZERO) -> void:
 		"atm": ui.open("atm", {})
 		"vending": ui.open("shop", {"type": "vending", "name": "Máquina expendedora", "stock": ["water", "cola", "juice", "energy", "snack", "chocolate"]})
 		"hotel": ui.open("hotel", {"name": v.name})
-		"gym": _gym(d)
+		"gym": _gym(pos)
 		"realty": ui.open("realty", {})
 		"property": ui.open("realty", {"id": d.id})
 		"jobs": ui.open("jobs", {})
@@ -117,7 +122,7 @@ func run(act: String, d: Dictionary, pos := Vector3.ZERO) -> void:
 		"smart": ui.open("smart", {"shop": not v.is_empty()})
 		"business": ui.open("business", {})
 		"barber": ui.open("creator", {"barber": true})
-		"arcade": _arcade()
+		"arcade": _arcade(d)
 		"garage": ui.open("workshop", {"name": v.name, "venue": v})
 		"dealer": ui.open("dealer", {"type": v.type, "name": v.name, "venue": v})
 		"vet": ui.open("vet", {})
@@ -144,73 +149,35 @@ func run(act: String, d: Dictionary, pos := Vector3.ZERO) -> void:
 		"airport": ui.open("airport", {})
 		"marina": ui.open("marina", {})
 		"adopt": ui.open("adopt", {})
-		"dance":
-			perform("dance" if randf() < 0.5 else "dance2", 6.0, 30.0, func() -> void:
-				Life.needs.add("stress", -20.0)
-				Life.needs.add("energy", -5.0)
-				Life.gain("fitness", 5.0))
+		"dance": ui.open("moves", {"tab": "Bailes"})
 		"talk": _talk(d)
 		"job_start": w.jobs.begin(Life.s.job.id)
 		"job": w.jobs.use(d)
 		"pet": ui.open("pet", {"uid": d.uid})
+		"kid": ui.open("kid", {"id": d.id})
 		"craft": w.craft.use(d)
 		"net": w.net.use(d)
 		# ------------------------------------------------ casa
 		"sleep": ui.open("sleep", {"piece": f})
-		"fridge": ui.open("inventory", {"other": "fridge_" + (at if at != "" else "x")})
-		"cook", "prep", "coffee": ui.open("cook", {"tool": act})
-		"shower", "bath":
-			perform("idle2", 3.0, 0.0, func() -> void:
-				Life.needs.shower()
-				if act == "bath":
-					Life.needs.add("stress", -12.0)
-				Life.notify("Como nuevo", "Higiene completa.", "good"))
-			AudioManager.at(w, "shower", w.walker.global_position, -4.0)
-		"toilet":
-			_settle(f, "sit", 2.5, 4.0, func() -> void:
-				Life.needs.add("comfort", 12.0)
-				AudioManager.at(w, "flush", w.walker.global_position, -6.0), 0.0, 0.1)
-		"wash": pass
-		"tap":
-			perform("sip", 2.6, 2.0, func() -> void: Life.needs.add("thirst", 22.0), Models.item("cup"))
-		"sit": w.walker.pose("sit_relax" if f.id in ["sofa_3", "sofa_l", "sofa_leather"] else "sit", _seat(f), _face(f))
-		"relax":
-			_settle(f, "sleep", 4.0, 45.0, func() -> void: Life.needs.add("stress", -22.0), 0.42)
-		"tv", "watch":
-			perform("idle2", 4.0, 40.0, func() -> void:
-				Life.needs.add("stress", -14.0)
-				Life.needs.add("comfort", 8.0)
-				Life.notify("Canal 9 Neón", _news()))
-		"computer": ui.open("phone", {"app": "home", "pc": true})
-		"wardrobe": ui.open("wardrobe", {})
+		"fridge": _then("open", 0.9, d, func() -> void: ui.open("inventory", {"other": "fridge_" + (at if at != "" else "x")}))
+		"cook", "prep", "coffee": ui.open("cook", {"tool": act, "at": d})
+		"sit": w.doing.sit(f, d)
+		"computer":
+			w.doing.begin({"a": "scroll_up", "sit": "scroll", "at": "seat", "gap": 0.5, "screen": true}, "pc", d)
+			ui.open("phone", {"app": "home", "pc": true})
+		"wardrobe": _then("open", 0.9, d, func() -> void: ui.open("wardrobe", {}))
 		"piano":
-			ui.game("memory", {"title": "Repetí la melodía", "rounds": 3, "piano": true}, func(s: float) -> void:
+			_playing("piano", d, "memory", {"title": "Repetí la melodía", "rounds": 3, "piano": true}, func(s: float) -> void:
 				Life.advance(25.0)
 				Life.needs.add("stress", -10.0 - 12.0 * s))
-		"poolgame": ui.game("wrench", {"title": "Pool: apuntá y tacá", "rounds": 4}, func(s: float) -> void:
+		"poolgame": _playing("cue", d, "wrench", {"title": "Pool: apuntá y tacá", "rounds": 4}, func(s: float) -> void:
 			Life.advance(25.0)
 			Life.needs.add("stress", -8.0 - 10.0 * s))
-		"read":
-			perform("hold", 4.0, 45.0, func() -> void:
-				Life.gain("business", 7.0)
-				Life.needs.add("stress", -9.0), Models.item("book"))
 		"petfeed": w.pets.fill_bowl()
-		"laundry":
-			perform("work_mid", 2.0, 30.0, func() -> void:
-				Life.needs.add("hygiene", 14.0)
-				Life.notify("Ropa limpia", "", "good"))
 		"lamp":
 			var on := w.insides.toggle_lamp()
 			AudioManager.ui("ui_tap", -6.0)
 			Life.notify("Luces encendidas" if on else "Luces apagadas", "")
-
-
-func _seat(f: Dictionary) -> Vector3:
-	return world.insides.current().global_transform * Interior.xf_of(f) * Vector3(0, 0.0, 0.12)
-
-
-func _face(f: Dictionary) -> float:
-	return (world.insides.current().global_transform * Interior.xf_of(f)).basis.get_euler().y + PI
 
 
 func _news() -> String:
@@ -393,7 +360,8 @@ func _refuel(act: String, d: Dictionary, pos: Vector3) -> void:
 		Life.notify("Conector equivocado", "Este vehículo usa %s." % ("cargador eléctrico" if ev else "surtidor"), "warn")
 		return
 	world.walker.facing = atan2(-(pos.x - world.walker.global_position.x), -(pos.z - world.walker.global_position.z))
-	world.walker.human.hold_mesh(Models.item("nozzle"), Transform3D(Basis.IDENTITY, Vector3(0.06, 0, 0)))
+	world.walker.stance = "hold"
+	world.walker.human.prop("item:nozzle")
 	world.ui.open("fuel", {"car": c, "ev": ev, "venue": d.venue})
 
 
@@ -425,31 +393,41 @@ func _wash(c: Dictionary, premium: bool) -> void:
 			Life.notify("Auto limpio", "", "good"), 0.6)
 
 
-func _gym(_d: Dictionary) -> void:
-	if not Life.bank.can(8.0):
-		Life.notify("El pase diario cuesta $8", "", "bad")
-		return
+## Pase del gimnasio y energia.
+func can_train() -> bool:
 	if world.insides.at != "" and CityPlan.venues.has(world.insides.at) and Life.s.get("gym_day", -1) != Life.day():
-		if not Life.bank.pay(8.0, "Pase diario de gimnasio"):
-			return
+		if not Life.bank.can(8.0) or not Life.bank.pay(8.0, "Pase diario de gimnasio"):
+			Life.notify("El pase diario cuesta $8", "", "bad")
+			return false
 		Life.s["gym_day"] = Life.day()
 	if Life.needs.on() and Life.needs.v("energy") < 12.0:
 		Life.notify("Estás sin energía", "Descansá antes de entrenar.", "bad")
-		return
-	world.walker.human.play("press_up")
-	world.ui.game("wrench", {"title": "Entrenamiento: mantené el ritmo", "rounds": 5}, func(s: float) -> void:
-		perform("run_slow" if randf() < 0.5 else "press_up", 3.0, 45.0, func() -> void:
-			Life.gain("fitness", 14.0 + 20.0 * s)
-			Life.needs.add("energy", -12.0)
-			Life.needs.add("hygiene", -14.0)
-			Life.needs.add("stress", -12.0)
-			Life.deed.emit("train", {})))
+		return false
+	return true
 
 
-func _arcade() -> void:
+## En el gimnasio: el aparato mas cercano.
+func _gym(pos: Vector3) -> void:
+	var it := world.insides.current()
+	var best := {}
+	var bd := 3.0
+	if it:
+		for f: Dictionary in it.records:
+			var g := Doing.of(f.id)
+			var q := (it.global_transform * Interior.xf_of(f)).origin.distance_to(pos)
+			if not g.is_empty() and Doing.D[g[0]].has("gym") and q < bd:
+				bd = q
+				best = f
+	if best.is_empty():
+		world.doing.move("pushup")
+	else:
+		world.doing.use(Doing.of(best.id)[0], {"piece": best, "home": it.id})
+
+
+func _arcade(d: Dictionary) -> void:
 	if CityPlan.venues.has(world.insides.at) and not Life.bank.pay(1.0, "Ficha de arcade", ""):
 		return
-	world.ui.game("arcade", {"title": "Neón Rider"}, func(s: float) -> void:
+	_playing("arcade", d, "arcade", {"title": "Neón Rider"}, func(s: float) -> void:
 		Life.advance(12.0)
 		Life.needs.add("stress", -10.0 - s * 8.0)
 		if s > float(Life.s.get("arcade_best", 0.0)):
@@ -460,7 +438,8 @@ func _arcade() -> void:
 func _event(id: String) -> void:
 	match id:
 		"festival":
-			perform("dance", 5.0, 40.0, func() -> void: Life.needs.add("stress", -30.0))
+			Life.needs.add("stress", -12.0)
+			world.doing.move("dance5")
 		"market": world.ui.open("shop", {"type": "supermarket", "name": "Mercado Costero", "sale": 0.75})
 		"fair": world.ui.open("dealer", {"type": "used_cars", "name": "Feria de Autos", "venue": CityPlan.venues.used_cars_0})
 		"show":

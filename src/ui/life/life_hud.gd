@@ -126,7 +126,7 @@ func setup(w: OpenWorld) -> void:
 	_top.offset_left = -m.z
 	_top.offset_top = m.y + 6
 	add_child(_top)
-	for e: Array in [["Cámara", func() -> void: world.cam.next()], ["Mochila", func() -> void: ui.open("inventory")], ["Teléfono", func() -> void: ui.open("phone")], ["Menú", func() -> void: ui.open("menu")]]:
+	for e: Array in [["Cámara", func() -> void: world.cam.next()], ["Gestos", func() -> void: ui.open("moves")], ["Mochila", func() -> void: ui.open("inventory")], ["Teléfono", func() -> void: ui.open("phone")], ["Menú", func() -> void: ui.open("menu")]]:
 		_top.add_child(Chip.make(e[0], false, e[1], 0))
 	# Botones del vehiculo
 	_car = HBoxContainer.new()
@@ -308,6 +308,11 @@ func _process(dt: float) -> void:
 
 
 func _goals() -> void:
+	var wait := world.net.share.waiting()
+	if wait != "":
+		_goal.text = "A dormir"
+		_goal2.text = wait
+		return
 	var far := ""
 	if not world.target.is_empty():
 		var d := StreetGraph.length(world.route) if world.route.size() > 1 else world.focus().distance_to(world.target.pos)

@@ -2,7 +2,7 @@ class_name PagesPhone
 extends LifePages
 ## Telefono: cada aplicacion usa los mismos sistemas que los locales.
 
-const APPS := [["maps", "Mapas", "2f9e6e"], ["bank", "Banco", "2f6fd0"], ["props", "Propiedades", "c0508a"], ["cars", "Vehículos", "c9302c"], ["jobs", "Empleos", "8a6d2f"], ["shop", "Tienda", "d0802f"], ["pets", "Mascotas", "3f9aa8"], ["races", "Carreras", "FF4A1C"], ["weather", "Clima", "4a86c8"], ["calendar", "Calendario", "b0413a"], ["msgs", "Mensajes", "3aa85a"], ["camera", "Cámara", "55595f"], ["biz", "Negocios", "6a4fc0"], ["smart", "Mi casa", "4f8f8a"], ["help", "Asistencia", "b8952f"], ["friends", "Amigos", "7a54b8"], ["duo", "Juntos", "d0446e"], ["contacts", "Contactos", "587a3a"], ["missions", "Objetivos", "9a5a2f"]]
+const APPS := [["maps", "Mapas", "2f9e6e"], ["bank", "Banco", "2f6fd0"], ["props", "Propiedades", "c0508a"], ["cars", "Vehículos", "c9302c"], ["jobs", "Empleos", "8a6d2f"], ["shop", "Tienda", "d0802f"], ["pets", "Mascotas", "3f9aa8"], ["races", "Carreras", "FF4A1C"], ["weather", "Clima", "4a86c8"], ["calendar", "Calendario", "b0413a"], ["msgs", "Mensajes", "3aa85a"], ["camera", "Cámara", "55595f"], ["biz", "Negocios", "6a4fc0"], ["smart", "Mi casa", "4f8f8a"], ["help", "Asistencia", "b8952f"], ["friends", "Amigos", "7a54b8"], ["duo", "Juntos", "d0446e"], ["family", "Familia", "e0873a"], ["contacts", "Contactos", "587a3a"], ["missions", "Objetivos", "9a5a2f"]]
 
 
 class AppIcon extends Button:
@@ -83,6 +83,10 @@ class AppIcon extends Button:
 				for x in [-9, 9]:
 					draw_circle(o + Vector2(x, -7), 11.5, w)
 				draw_colored_polygon(PackedVector2Array([o + Vector2(-19, -1), o + Vector2(19, -1), o + Vector2(0, 21)]), w)
+			"family":
+				for e: Array in [[-13, -12, 8, 13], [13, -12, 8, 13], [0, 1, 6, 10]]:
+					draw_circle(o + Vector2(e[0], e[1]), e[2], w)
+					draw_arc(o + Vector2(e[0], e[1] + e[2] + e[3] + 3), e[3], PI, TAU, 20, w, 5.0, true)
 			"missions":
 				line.call([Vector2(-18, 0), Vector2(-5, 14), Vector2(20, -14)], 6.0)
 		if badge > 0:
@@ -125,7 +129,7 @@ func _home(b: VBoxContainer) -> void:
 		i.focus_mode = Control.FOCUS_NONE
 		i.custom_minimum_size = Vector2(100, 86)
 		i.mouse_filter = Control.MOUSE_FILTER_PASS
-		i.badge = unread if e[0] == "msgs" else Life.s.bills.size() if e[0] == "bank" else 0
+		i.badge = unread if e[0] == "msgs" else world.net.share.unread() if e[0] == "contacts" else Life.s.bills.size() if e[0] == "bank" else 0
 		i.pressed.connect(func() -> void:
 			AudioManager.ui()
 			_launch(e[0]))
@@ -144,6 +148,7 @@ func _launch(id: String) -> void:
 		"biz": ui.open("business", {})
 		"smart": ui.open("smart", {})
 		"camera": ui.photo_mode()
+		"family": ui.open("family", {})
 		_: ui.open("phone", {"app": id})
 
 
@@ -193,8 +198,11 @@ func _pets(b: VBoxContainer, _a: Dictionary) -> void:
 		ui.note(b, "Todavía no tenés mascotas.")
 		var v: Dictionary = CityPlan.venues.petshop_0
 		ui.buttons(b, [["Ir a adoptar", func() -> void: go(v.name, v.out), true]])
-	for p: Dictionary in Life.s.pets:
-		ui.row(b, p.name, "%s · hambre %d · sed %d · felicidad %d · salud %d" % ["Te sigue" if p.follow else "En casa", int(p.hunger), int(p.thirst), int(p.happy), int(p.health)], [["Ver", func() -> void: ui.open("pet", {"uid": str(int(p.uid))}), true]])
+	for p: Dictionary in world.pets.all():
+		var uid := PetWorld.id_of(p)
+		if p.has("peer") and not p.follow and not Life.duo.shared(p.home):
+			continue
+		ui.row(b, p.name + (" (de %s)" % world.net.friends[p.peer].name if p.has("peer") and world.net.friends.has(p.peer) else ""), "%s · hambre %d · sed %d · felicidad %d · salud %d" % ["Te sigue" if world.pets._with_me(p) else "De paseo" if p.follow else "En casa", int(p.hunger), int(p.thirst), int(p.happy), int(p.health)], [["Ver", func() -> void: ui.open("pet", {"uid": uid}), true]])
 
 
 func _races(b: VBoxContainer, _a: Dictionary) -> void:
@@ -241,6 +249,11 @@ func _msgs(b: VBoxContainer, _a: Dictionary) -> void:
 
 
 func _contacts(b: VBoxContainer, _a: Dictionary) -> void:
+	ui.title(b, "Jugadores")
+	for m: LifePages in ui._mods:
+		if m is PagesFamily:
+			m.players(b)
+	ui.title(b, "Gente de la ciudad")
 	for id: String in Life.data.npcs:
 		var n: Dictionary = Life.data.npcs[id]
 		var r := Life.social.rec(id)

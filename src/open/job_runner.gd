@@ -275,7 +275,7 @@ func _deliver_use() -> void:
 	if world.fleet.driving:
 		return
 	var ok := clock <= limit
-	world.actions.perform("lift", 1.4, 3.0, func() -> void:
+	world.actions.perform("offer", 1.6, 3.0, func() -> void:
 		var k := clampf(0.55 + 0.45 * world.fleet.smooth, 0.2, 1.0) * (1.0 if ok else 0.6)
 		score += k / total
 		var tip := snappedf(_seed.randf_range(1.0, 7.0) * k, 0.5) if ok else 0.0
@@ -287,7 +287,7 @@ func _deliver_use() -> void:
 		if step >= total:
 			_finish(score)
 		else:
-			_deliver_next(), Models.item("parcel"))
+			_deliver_next(), "item:parcel")
 
 
 # ------------------------------------------------------------- taxi
@@ -531,7 +531,7 @@ func _take_dish(o: String) -> void:
 	_client["got"] = o
 	_state = "serve"
 	world.walker.loaded = true
-	world.walker.human.hold_mesh(Models.item("tray"), Transform3D(Basis.IDENTITY, Vector3(0.1, 0, 0)))
+	world.walker.human.prop("tray")
 	_client.open = true
 	_client.do = "Servir"
 	set_goal(_client.pos, "Llevá el plato a la mesa", false, 0.1, "Mesa")

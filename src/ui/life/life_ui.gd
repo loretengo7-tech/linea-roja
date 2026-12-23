@@ -58,7 +58,7 @@ func setup(w: OpenWorld) -> void:
 	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_veil)
-	for m: LifePages in [PagesShop.new(), PagesHome.new(), PagesCity.new(), PagesPhone.new()]:
+	for m: LifePages in [PagesShop.new(), PagesHome.new(), PagesCity.new(), PagesPhone.new(), PagesFun.new(), PagesFamily.new()]:
 		m.ui = self
 		m.world = w
 		_mods.append(m)
@@ -84,6 +84,13 @@ func _pause() -> void:
 
 
 func blocked() -> bool: return page != "" or _dialog != null or _game != null or decor != null or builder != null or _photo
+
+
+## Montos para mandarle dinero a alguien conectado (lo usan varias pantallas).
+func pay_box(b: VBoxContainer, id: int) -> void:
+	for m: LifePages in _mods:
+		if m is PagesPhone:
+			m.pay_box(b, id)
 
 
 func set_mode(m: String) -> void:
@@ -120,6 +127,9 @@ func open(id: String, a := {}) -> void:
 		_scroll = 0
 	page = id
 	args = a
+	if id == "phone" and not a.get("pc", false) and world.walker.mode == Walker.Mode.FOOT and not world.walker.loaded:
+		world.walker.stance = "phone"
+		world.walker.human.prop("phone")
 	refresh()
 	_apply()
 
@@ -166,8 +176,10 @@ func close() -> void:
 	if was == "talk":
 		world.cam.back()
 		world.cam.talk_with = null
-	if was in ["fuel"]:
-		world.walker.human.drop_mesh()
+	if world.walker.stance != "" and not world.walker.busy():
+		world.walker.stance = ""
+		if not world.doing.on():
+			world.walker.human.prop("")
 	get_tree().paused = false
 	Life.touch()
 	_apply()

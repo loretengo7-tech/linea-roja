@@ -392,6 +392,16 @@ func pose_wheel(k: int, offset: float, steer: float, spin: float) -> void:
 
 
 ## Vista interior: sin capas que tapen la camara.
+## Ruedas de un auto que maneja otro telefono: solo se conoce la velocidad.
+var _roll := 0.0
+func turn_wheels(v: float, dt: float) -> void:
+	if absf(v) < 0.1:
+		return
+	_roll = fmod(_roll + v * dt / config.radius_f, TAU)
+	for k in 4:
+		pose_wheel(k, 0.0, 0.0, _roll)
+
+
 func set_interior_view(on: bool) -> void:
 	var g := _static_material("glass") as StandardMaterial3D
 	g.albedo_color.a = 0.16 if on else 0.62

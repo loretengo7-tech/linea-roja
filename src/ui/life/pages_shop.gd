@@ -83,9 +83,9 @@ func _consume(c: String, i: int) -> void:
 	if anim == "":
 		return
 	ui.close()
-	if world.fleet.driving == null and world.walker.mode == Walker.Mode.FOOT:
+	if world.fleet.driving == null:
 		AudioManager.at(world, "eat" if anim == "eat" else "drink", world.focus(), -8.0)
-		world.actions.perform(anim, 2.6 if anim in ["sip", "eat"] else 2.2, 0.0, Callable(), Models.item(it.mesh))
+		world.doing.consume(anim, it.mesh)
 
 
 func inventory(a: Dictionary) -> void:
@@ -272,10 +272,13 @@ func cook(a: Dictionary) -> void:
 
 
 func _cook(r: String) -> void:
+	var q: Dictionary = ui.args.get("at", {})
+	var tool: String = ui.args.get("tool", "cook")
 	ui.close()
-	world.walker.human.play("cook")
+	world.doing.begin({"cook": {"a": "stir", "p": "spoon", "gap": 0.26}, "prep": {"a": "chop", "p": "knife", "gap": 0.26}, "coffee": {"a": "pour", "p": "jug", "gap": 0.3, "loop": true}}.get(tool, {"a": "stir", "p": "spoon", "gap": 0.26}), "cook", q)
 	AudioManager.at(world, "sizzle", world.focus(), -6.0)
 	ui.game("wrench", {"title": "Cocinando: " + Life.data.items[r].name, "rounds": 4, "do": "¡Revolver!"}, func(s: float) -> void:
+		world.doing.stop()
 		var o := Life.bag.cook(r, s)
 		if o != "":
 			Life.notify("Listo: " + Life.data.items[o].name, "Quedó en tu mochila.", "good" if o == r else "bad"))
@@ -311,7 +314,7 @@ func _pump(c: Dictionary, l: float, kind: String) -> void:
 	AudioManager.at(world, "pump", world.focus(), -6.0)
 	world.actions.perform("hold", clampf(l * 0.12, 1.6, 5.0), clampf(l * 0.15, 2.0, 25.0), func() -> void:
 		if Life.garage.refuel(c, l, kind) > 0.0:
-			Life.notify("Carga completa", "%s: %.0f %%" % [Life.garage.title(c), float(c.fuel) / float(Life.garage.spec(c.model).tank) * 100.0], "good"), Models.item("nozzle"))
+			Life.notify("Carga completa", "%s: %.0f %%" % [Life.garage.title(c), float(c.fuel) / float(Life.garage.spec(c.model).tank) * 100.0], "good"), "item:nozzle")
 
 
 # ------------------------------------------------------------- taller

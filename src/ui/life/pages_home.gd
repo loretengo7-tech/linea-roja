@@ -123,6 +123,8 @@ func sleep(a: Dictionary) -> void:
 	ui.bar(b, "Sueño", Life.needs.v("sleep"))
 	ui.bar(b, "Energía", Life.needs.v("energy"))
 	var wake := fposmod(7.5 - Life.hour(), 24.0)
+	if world.net.share.on():
+		ui.note(b, "Con %s en la ciudad, la noche pasa recién cuando se acuestan todos. Vale el horario de quien quiera dormir menos." % ", ".join(world.net.friends.values().map(func(x: Dictionary) -> String: return x.name)))
 	for e: Array in [["Siesta", 1.5], ["4 horas", 4.0], ["8 horas", 8.0], ["Hasta las 7:30", wake]]:
 		ui.row(b, e[0], "Despertás a las " + Life.time_text(Life.s.minutes + e[1] * 60.0), [["Dormir", _sleep.bind(a.get("piece", {}), e[1]), true]])
 
@@ -130,27 +132,27 @@ func sleep(a: Dictionary) -> void:
 func _sleep(f: Dictionary, h: float) -> void:
 	ui.close()
 	var w := world.walker
+	if world.kids.held != "":
+		world.kids.put_down()
 	var back := w.global_position
 	var it := world.insides.current()
 	if it and not f.is_empty():
 		var x := it.global_transform * Interior.xf_of(f)
-		var a := Models.furn_box(f.id)
-		w.pose("sleep", x * Vector3(-0.35 if a.size.x > 1.3 else 0.0, minf(a.size.y, 0.58), 0.0), x.basis.get_euler().y + PI)
+		var wide := Models.furn_box(f.id).size.x > 1.3
+		var at := x * Vector3(-0.38 if wide else 0.0, float(Doing.BEDS.get(f.id, 0.5)), 0.0)
+		for o: Dictionary in world.net.friends.values():          # el otro ya esta de ese lado
+			if wide and o.to != Vector3.INF and o.to.distance_to(at) < 0.45:
+				at = x * Vector3(0.38, float(Doing.BEDS.get(f.id, 0.5)), 0.0)
+		w.pose("sleep", at, x.basis.get_euler().y + PI)
 		world.cam.pitch = -0.6
-	await world.get_tree().create_timer(1.4).timeout
-	await ui.fade(func() -> void:
-		var c := 6.0
-		if CityPlan.properties.has(world.insides.at):
-			c = Life.estate.comfort(world.insides.at) + float(Life.data.furniture.get(f.get("id", ""), {}).get("comfort", 4)) * 0.4
-		elif world.insides.at != "":
-			c = 10.0
-		Life.needs.sleep_for(h, c)
-		w.stand(back)
-		world.sky.snap(Life.hour(), Life.weather())
-		world.net.slept()
-		world.remember()
-		Life.save_game(), 0.7)
-	Life.notify("Descansaste %.1f horas" % h, "Partida guardada.", "good")
+	else:
+		w.pose("sleep", w.global_position, w.facing)
+	var c := 6.0
+	if CityPlan.properties.has(world.insides.at):
+		c = Life.estate.comfort(world.insides.at) + float(Life.data.furniture.get(f.get("id", ""), {}).get("comfort", 4)) * 0.4
+	elif world.insides.at != "":
+		c = 10.0
+	world.net.share.rest(h, c, back)
 
 
 func smart(a: Dictionary) -> void:
