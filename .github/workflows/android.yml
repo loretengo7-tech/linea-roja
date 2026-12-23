@@ -25,7 +25,7 @@ permissions:
 
 env:
   GODOT_VERSION: 4.7.2
-  APK: LineaRoja-android.apk
+  APK: AkaiYoru-android.apk
 
 jobs:
   apk:
@@ -142,8 +142,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'schedule'
         with:
-          name: LineaRoja-APK-Android
-          path: build/android/LineaRoja-android.apk
+          name: AkaiYoru-APK-Android
+          path: build/android/AkaiYoru-android.apk
           if-no-files-found: error
           compression-level: 0
           retention-days: 30

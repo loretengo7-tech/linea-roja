@@ -59,7 +59,7 @@ H = [('黒ラーメン', 'RAMEN KURO'), ('居酒屋', 'TABERNA'), ('電気街', 
      ('抹茶', 'TÉ VERDE'), ('営業中', 'ABIERTO'), ('古着', 'ROPA USADA'), ('宝石', 'JOYAS'), ('ビリヤード', 'BILLAR'), ('たこ焼き', 'BOLITAS DE PULPO'), ('出前', 'ENVÍOS A DOMICILIO'), ('ネオン横丁', 'CALLEJÓN NEÓN')]
 V = [('居酒屋', 'taberna'), ('ラーメン', 'ramen'), ('未来都市', 'ciudad futura'), ('麻雀', 'mahjong'), ('薬局', 'farmacia'), ('カラオケ', 'karaoke'), ('夜の街', 'calle nocturna'), ('寿司', 'sushi'),
      ('喫茶店', 'cafetería'), ('占い', 'adivinación'), ('質屋', 'empeños'), ('焼き鳥', 'pollo asado'), ('銭湯', 'baños'), ('ホテル', 'hotel'), ('美容室', 'peluquería'), ('歯科', 'dentista'),
-     ('赤線', 'línea roja'), ('スナック', 'copetín'), ('天ぷら', 'tempura'), ('そば', 'fideos'), ('電脳', 'cibernética'), ('酒場', 'bar'), ('写真館', 'fotos'), ('うどん', 'fideos udón'),
+     ('赤い夜', 'noche roja'), ('スナック', 'copetín'), ('天ぷら', 'tempura'), ('そば', 'fideos'), ('電脳', 'cibernética'), ('酒場', 'bar'), ('写真館', 'fotos'), ('うどん', 'fideos udón'),
      ('占星術', 'astrología'), ('時計', 'relojes'), ('ゲーム', 'juegos'), ('中華料理', 'comida china'), ('楽器', 'instrumentos'), ('花火', 'fuegos artif.'), ('漫画', 'historietas'), ('東京夜景', 'noche de tokio')]
 
 
@@ -101,7 +101,7 @@ def car(d, x, y, s, body, line):
 
 
 AD = [('未来へ', 'NEXO — conectá tu mente'), ('夜を走れ', 'AURORA — manejá la noche'), ('電光石火', 'VOLTA E — 0 emisiones, 340 kW'), ('宇宙珈琲', 'CAFÉ ÓRBITA — café de altura'),
-      ('今夜開演', 'CLUB PRISMA — esta noche'), ('赤線', 'LÍNEA ROJA — corré hoy'), ('黒ラーメン', 'RAMEN KURO — abierto 24 h'), ('子午線銀行', 'BANCO MERIDIANO — tu banco, tu ritmo')]
+      ('今夜開演', 'CLUB PRISMA — esta noche'), ('赤い夜', 'AKAI YORU — corré hoy'), ('黒ラーメン', 'RAMEN KURO — abierto 24 h'), ('子午線銀行', 'BANCO MERIDIANO — tu banco, tu ritmo')]
 
 
 def ads():
@@ -136,7 +136,7 @@ def track_signs():
     """Carteles de los circuitos urbanos: 8 verticales arriba y 8 horizontales abajo."""
     n = 2048; im = Image.new('RGB', (n, n)); pal = [(255, 60, 90), (60, 220, 255), (255, 190, 60), (120, 255, 170), (255, 90, 220), (255, 255, 245), (90, 130, 255), (255, 120, 40)]
     A = [('夜の街', 'calle nocturna'), ('高速', 'autopista'), ('居酒屋', 'taberna'), ('未来都市', 'ciudad futura'), ('ラーメン', 'ramen'), ('薬局', 'farmacia'), ('純喫茶', 'cafetería'), ('カラオケ', 'karaoke')]
-    B = [('ネオン横丁', 'callejón neón'), ('東京夜景', 'noche de Tokio'), ('寿司', 'sushi'), ('電気街', 'barrio de la electrónica'), ('営業中', 'abierto'), ('ゲーム', 'videojuegos'), ('首都高速', 'autopista metropolitana'), ('赤線', 'línea roja')]
+    B = [('ネオン横丁', 'callejón neón'), ('東京夜景', 'noche de Tokio'), ('寿司', 'sushi'), ('電気街', 'barrio de la electrónica'), ('営業中', 'abierto'), ('ゲーム', 'videojuegos'), ('首都高速', 'autopista metropolitana'), ('赤い夜', 'noche roja')]
     for i in range(16):
         up = i < 8; j = i % 8; c = pal[j] if up else pal[(j * 3 + 1) % 8]; solid = j in ((2, 5) if up else (1, 4, 6))
         w, h = (256, 1024) if up else (1024, 256); t = Image.new('RGB', (w, h)); d = ImageDraw.Draw(t); b = (12, 12, w - 12, h - 12)
@@ -149,9 +149,9 @@ def track_signs():
 def boards():
     """Publicidad y señales de pista. Solo cambian las seis filas de marcas: flechas, cuadros y distancias quedan como estaban."""
     im = Image.open(O + 'boards.png').convert('RGB'); d = ImageDraw.Draw(im)
-    it = [('赤線', 'LÍNEA ROJA', (196, 34, 18), (250, 246, 240)), ('アンデス石油', 'PETRÓLEOS ANDES', (18, 40, 74), (255, 196, 40)), ('黒タイヤ', 'NEUMÁTICOS KURO', (16, 16, 18), (240, 240, 240)), ('大草原レーシング', 'EQUIPO PAMPA', (236, 236, 230), (20, 60, 120)),
+    it = [('赤い夜', 'AKAI YORU', (196, 34, 18), (250, 246, 240)), ('アンデス石油', 'PETRÓLEOS ANDES', (18, 40, 74), (255, 196, 40)), ('黒タイヤ', 'NEUMÁTICOS KURO', (16, 16, 18), (240, 240, 240)), ('大草原レーシング', 'EQUIPO PAMPA', (236, 236, 230), (20, 60, 120)),
           ('電圧', 'VOLTIO', (246, 206, 20), (20, 20, 20)), ('北ブレーキ', 'FRENOS NORTE', (240, 240, 240), (190, 24, 20)), ('太陽燃料', 'COMBUSTIBLES SOL', (232, 98, 18), (255, 255, 255)), ('軸', 'EJE', (22, 88, 70), (240, 240, 230)),
-          ('赤線', 'LÍNEA ROJA', (240, 240, 236), (196, 34, 18)), ('青い海', 'MAR AZUL', (14, 92, 140), (255, 255, 255)), ('国道九号', 'RUTA 9', (30, 30, 34), (255, 120, 30)), ('コンドル', 'CÓNDOR', (120, 20, 34), (240, 224, 200))]
+          ('赤い夜', 'AKAI YORU', (240, 240, 236), (196, 34, 18)), ('青い海', 'MAR AZUL', (14, 92, 140), (255, 255, 255)), ('国道九号', 'RUTA 9', (30, 30, 34), (255, 120, 30)), ('コンドル', 'CÓNDOR', (120, 20, 34), (240, 224, 200))]
     for i, (a, b, bg, fg) in enumerate(it):
         x, y = (i % 2) * 512, (i // 2) * 128; d.rectangle([x, y, x + 511, y + 127], fill=bg)
         row(d, (x + 20, y + 4, x + 492, y + 116), a, b, fg, fg); d.rectangle([x, y + 118, x + 511, y + 127], fill=fg)

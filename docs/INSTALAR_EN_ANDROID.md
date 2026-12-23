@@ -2,7 +2,7 @@
 
 El APK sale **listo para instalar**: no hace falta computadora, cuenta ni firma aparte.
 
-1. En GitHub: **Actions → APK de Android →** la última corrida **→** artefacto `LineaRoja-APK-Android`. Es un zip con `LineaRoja-android.apk` adentro.
+1. En GitHub: **Actions → APK de Android →** la última corrida **→** artefacto `AkaiYoru-APK-Android`. Es un zip con `AkaiYoru-android.apk` adentro.
 2. Pasale el APK al teléfono Android (Drive, WhatsApp como documento, cable o Quick Share).
 3. Abrilo desde **Archivos**. Android pide permiso para "instalar apps desconocidas": aceptalo solo para esa app.
 4. Si Play Protect avisa que no conoce la aplicación, tocá **Más detalles → Instalar de todas formas**. Avisa porque no viene de la tienda.

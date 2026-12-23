@@ -1,4 +1,4 @@
-# Línea Roja
+# Akai Yoru (赤い夜)
 
 Mundo abierto de vida y carreras 3D para iPhone y Android, en horizontal, con controles táctiles y sin conexión. Hecho con Godot 4.7.2 (licencia MIT), renderizador Mobile (Metal en iPhone, Vulkan en Android) y física Jolt. Proyecto personal: **mantené este repositorio privado**, porque incluye modelos de autos y personajes de terceros.
 
@@ -33,12 +33,12 @@ Mundo abierto de vida y carreras 3D para iPhone y Android, en horizontal, con co
 ## Obtener el APK (Android)
 
 1. En GitHub, abrí **Actions → APK de Android** y entrá a la última corrida.
-2. Bajá el artefacto `LineaRoja-APK-Android` y seguí [docs/INSTALAR_EN_ANDROID.md](docs/INSTALAR_EN_ANDROID.md).
+2. Bajá el artefacto `AkaiYoru-APK-Android` y seguí [docs/INSTALAR_EN_ANDROID.md](docs/INSTALAR_EN_ANDROID.md).
 
 ## Obtener el IPA (iPhone)
 
 1. En GitHub, abrí **Actions → IPA sin firmar → Run workflow** (también corre con cada push a `main`).
-2. Al terminar, bajá el artefacto `LineaRoja-IPA-sin-firmar`. Es un zip que contiene `LineaRoja-sin-firmar.ipa`.
+2. Al terminar, bajá el artefacto `AkaiYoru-IPA-sin-firmar`. Es un zip que contiene `AkaiYoru-sin-firmar.ipa`.
 3. Firmalo e instalalo con [docs/INSTALAR_EN_IPHONE.md](docs/INSTALAR_EN_IPHONE.md).
 
 ## Abrir el proyecto en una computadora

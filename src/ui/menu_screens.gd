@@ -76,11 +76,13 @@ func _main() -> void:
 	v.offset_bottom = -_m.w - 22
 	v.add_theme_constant_override("separation", 0)
 	_page.add_child(v)
-	var logo := UITheme.label("Línea Roja", 92, UITheme.TEXT, true)
+	var logo := TextureRect.new()
+	logo.texture = load("res://assets/logo.png")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+	logo.custom_minimum_size = Vector2(450, 128)
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(logo)
-	var tick := RedlineRule.new()
-	tick.custom_minimum_size = Vector2(400, 24)
-	v.add_child(tick)
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(gap)

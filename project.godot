@@ -2,12 +2,14 @@ config_version=5
 
 [application]
 
-config/name="Linea Roja"
+config/name="Akai Yoru"
 config/version="1.0.0"
 run/main_scene="res://scenes/menu.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 boot_splash/bg_color=Color(0.055, 0.06, 0.068, 1)
-boot_splash/show_image=false
+boot_splash/show_image=true
+boot_splash/image="res://assets/splash.png"
+boot_splash/stretch_mode=1
 config/icon="res://assets/icon.png"
 run/max_fps=60
 config/quit_on_go_back=false

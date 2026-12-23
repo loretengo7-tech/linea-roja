@@ -15,7 +15,8 @@ permissions:
 
 env:
   GODOT_VERSION: 4.7.2
-  APP: LineaRoja
+  APP: LineaRoja      # nombre interno del proyecto de Xcode
+  IPA: AkaiYoru-sin-firmar.ipa
 
 jobs:
   ipa:
@@ -93,12 +94,12 @@ jobs:
           SRC="build/dd/Build/Products/Release-iphoneos/$APP.app"
           rm -rf build/Payload && mkdir -p build/Payload
           cp -R "$SRC" build/Payload/
-          (cd build && rm -f "$APP-sin-firmar.ipa" && zip -qry "$APP-sin-firmar.ipa" Payload)
+          (cd build && rm -f "$IPA" && zip -qry "$IPA" Payload)
 
       - name: Verificar el IPA
         run: |
           set -euo pipefail
-          rm -rf build/check && mkdir build/check && unzip -q "build/$APP-sin-firmar.ipa" -d build/check
+          rm -rf build/check && mkdir build/check && unzip -q "build/$IPA" -d build/check
           A="build/check/Payload/$APP.app"
           lipo -archs "$A/$APP" | grep -qx arm64
           otool -l "$A/$APP" | grep -A3 LC_BUILD_VERSION | head -4
@@ -107,12 +108,12 @@ jobs:
           done
           test -s "$A/$APP.pck"
           ls -la "$A"
-          du -h "build/$APP-sin-firmar.ipa"
+          du -h "build/$IPA"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: LineaRoja-IPA-sin-firmar
-          path: build/LineaRoja-sin-firmar.ipa
+          name: AkaiYoru-IPA-sin-firmar
+          path: build/AkaiYoru-sin-firmar.ipa
           if-no-files-found: error
           compression-level: 0
           retention-days: 30

@@ -299,7 +299,7 @@ static func _assign_venues() -> void:
 		count[row[0]] = n + 1
 		_slot(Vector2i(row[2], row[3]), row[4], row[0], row[1], "%s_%d" % [row[0], n])
 	# Locales con manzana propia: el punto de entrada lo define su plantilla
-	var own := {"hospital": ["Hospital General", Vector2i(8, 6)], "dealer_new": ["Autos Aurora", Vector2i(3, 0)], "dealer_lux": ["Línea Roja Motors", Vector2i(4, 0)], "workshop": ["Taller Pistón", Vector2i(3, 1)], "used_cars": ["Usados El Trébol", Vector2i(4, 1)], "depot": ["Rápido Envíos", Vector2i(0, 1)], "busdepot": ["Terminal MetroBus", Vector2i(2, 1)], "marina": ["Marina Coral", Vector2i(11, 8)], "school": ["Instituto Neón", Vector2i(1, 7)]}
+	var own := {"hospital": ["Hospital General", Vector2i(8, 6)], "dealer_new": ["Autos Aurora", Vector2i(3, 0)], "dealer_lux": ["Akai Motors", Vector2i(4, 0)], "workshop": ["Taller Pistón", Vector2i(3, 1)], "used_cars": ["Usados El Trébol", Vector2i(4, 1)], "depot": ["Rápido Envíos", Vector2i(0, 1)], "busdepot": ["Terminal MetroBus", Vector2i(2, 1)], "marina": ["Marina Coral", Vector2i(11, 8)], "school": ["Instituto Neón", Vector2i(1, 7)]}
 	for t: String in own:
 		var c := center(own[t][1])
 		var w: float = {"hospital": 40.0, "dealer_new": 40.0, "dealer_lux": 44.0, "workshop": 36.0, "used_cars": 14.0, "depot": 40.0, "busdepot": 26.0, "marina": 14.0, "school": 24.0}[t]
@@ -376,7 +376,7 @@ static func _rural() -> void:
 
 static func _landmarks() -> void:
 	landmarks = {
-		"Club de carreras Línea Roja": center(Vector2i(4, 0)) + Vector3(30, 0, 36), "Parque Central": Vector3(-350, 0, 0), "Playa Coral": Vector3(-100, 0, 436), "Muelle": Vector3(60, 0, 440), "Mirador de las Sierras": Vector3(120, 0, -1330),
+		"Club de carreras Akai Yoru": center(Vector2i(4, 0)) + Vector3(30, 0, 36), "Parque Central": Vector3(-350, 0, 0), "Playa Coral": Vector3(-100, 0, 436), "Muelle": Vector3(60, 0, 440), "Mirador de las Sierras": Vector3(120, 0, -1330),
 		"Lago Espejo": Vector3(-420, 0, -900), "Granja El Molino": Vector3(-640, 0, -760), "Helipuerto Núcleo": Vector3(50, 0, 0), "Parada de taxis": Vector3(-6, 0, 188),
 	}
 

@@ -4,7 +4,7 @@ El IPA sale **sin firmar**. iOS no instala aplicaciones sin firma, así que hay 
 
 ## Con Sideloadly (Windows o Mac)
 
-1. Descomprimí el artefacto de GitHub: adentro está `LineaRoja-sin-firmar.ipa`.
+1. Descomprimí el artefacto de GitHub: adentro está `AkaiYoru-sin-firmar.ipa`.
 2. Instalá [Sideloadly](https://sideloadly.io). En Windows también pide iTunes e iCloud en las versiones de la web de Apple, no las de Microsoft Store.
 3. Conectá el iPhone por USB y aceptá "Confiar en esta computadora".
 4. Arrastrá el IPA a Sideloadly, escribí tu Apple ID y tocá **Start**.

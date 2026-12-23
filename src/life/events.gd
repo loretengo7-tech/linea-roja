@@ -48,7 +48,7 @@ func on_hour(h: int) -> void:
 	if h == 19 and Life.day() % 2 == 1:
 		var o := unlocked()
 		var r: String = o[Life.day() % o.size()]
-		Life.message("Club Línea Roja", "Esta noche corre %s. Inscripción %s, primer premio %s." % [Life.data.races[r].name, Life.money(Life.data.races[r].fee), Life.money(prize(r)[0])], {"race": r})
+		Life.message("Club Akai Yoru", "Esta noche corre %s. Inscripción %s, primer premio %s." % [Life.data.races[r].name, Life.money(Life.data.races[r].fee), Life.money(prize(r)[0])], {"race": r})
 
 
 # -------------------------------------------------- carreras

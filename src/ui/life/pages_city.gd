@@ -442,7 +442,7 @@ func _side(p: Vector3) -> Vector3:
 
 
 func menu(_a: Dictionary) -> void:
-	var b := ui.panel("Línea Roja", "%s · %s · %s" % [Life.full_name(), Life.date_text(), "Modo libre" if Life.free_mode() else "Modo vida"], 0.5)
+	var b := ui.panel("Akai Yoru", "%s · %s · %s" % [Life.full_name(), Life.date_text(), "Modo libre" if Life.free_mode() else "Modo vida"], 0.5)
 	for e: Array in [["Continuar", ui.close], ["Personaje y estadísticas", func() -> void: ui.open("stats", {})], ["Inventario", func() -> void: ui.open("inventory", {})], ["Propiedades", func() -> void: ui.open("realty", {"tab": "mine"})], ["Vehículos", func() -> void: ui.open("phone", {"app": "cars"})], ["Trabajos", func() -> void: ui.open("jobs", {})], ["Mapa", func() -> void: ui.open("map", {})]] + ([["Decorar esta casa", ui.decorate]] if Life.estate.has_key(world.insides.at) else []) + ([["Modo libre: herramientas", func() -> void: ui.open("sandbox", {})]] if Life.free_mode() else []) + [["Ajustes", func() -> void: ui.open("settings", {})], ["Guardar", func() -> void:
 		world.remember()
 		Life.notify("Partida guardada" if Life.save_game() else "No se pudo guardar", "", "good")], ["Guardar y salir al menú", func() -> void:
