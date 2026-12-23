@@ -458,22 +458,30 @@ func _telefono() -> void:
 	t("Mali viejo en bajo", lv.call("Android", "", "Mali-T830", 4.0) == 0)
 	t("poca memoria manda", lv.call("Android", "", "Adreno (TM) 650", 3.0) == 0)
 	var px := Vector2i(3200, 1440)
-	t("una pantalla enorme no multiplica el trabajo", GraphicsSettings.fit_scale(1, px, 0.62) < 0.48 and is_equal_approx(GraphicsSettings.fit_scale(2, Vector2i(1600, 720), 0.75), 0.75))
+	t("una pantalla enorme no multiplica el trabajo", GraphicsSettings.fit_scale(1, px, 0.62) < 0.5 and is_equal_approx(GraphicsSettings.fit_scale(2, Vector2i(1600, 720), 0.75), 0.75))
 	# Baja solo cuando no llega
 	SaveSystem.set_setting("quality", -1)
 	var g := GraphicsSettings
 	var from: int = g.level
 	g.adaptive = true
-	for i in 1400:
-		g._process(0.045)
+	for i in 2600:
+		g._process(0.018 + 0.030 * g.scale * g.scale)
 	t("si el teléfono no llega baja la calidad y termina en 30 parejos", from == 2 and g.level == 0 and g.target_fps() == 30)
 	var learned := int(SaveSystem.setting("learned_drop"))
 	SaveSystem.set_setting("quality", 2)
 	t("y la próxima vez arranca con lo aprendido, salvo que se elija a mano", learned == 2 and int(SaveSystem.setting("learned_drop")) == 0)
 	t("elegirla a mano la deja fija", g.level == 2 and g.target_fps() == 60)
-	for i in 600:
-		g._process(0.045)
+	for i in 900:
+		g._process(0.005 + 0.045 * g.scale * g.scale)
 	t("a mano solo cede la resolución", g.level == 2 and is_equal_approx(g.scale, g.profile.min_scale))
+	g.apply()
+	for i in 220:
+		g._process(0.030)
+	t("si frena el procesador no se pierde nitidez", is_equal_approx(g.scale, g.profile.scale) and g._hold > 0.0)
+	SaveSystem.set_setting("render_scale", 0.9)
+	t("la nitidez elegida manda", is_equal_approx(g.scale, 0.9) and g.profile.min_scale > 0.8)
+	SaveSystem.set_setting("render_scale", 0.0)
+	t("con lluvia los bordes siguen suavizados", g.profile.ssr == 0 and get_tree().root.msaa_3d == Viewport.MSAA_4X)
 	SaveSystem.set_setting("quality", -1)
 	SaveSystem.set_setting("show_fps", true)
 	await wait(0.5)

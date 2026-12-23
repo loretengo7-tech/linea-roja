@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, diffuse_lambert_wrap;
+render_mode cull_disabled, diffuse_lambert_wrap, alpha_to_coverage;
 #include "res://shaders/city.gdshaderinc"
 #include "res://shaders/grow.gdshaderinc"
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -26,7 +26,7 @@ void fragment() {
 	vec4 t = texture(tex, UV);
 	// Compensa la perdida de cobertura de los mips
 	float a = t.a * (1.0 + max(0.0, length(fwidth(UV * 512.0)) - 1.0) * 0.22);
-	if (a < cut) { discard; }
+	ALPHA = a; ALPHA_SCISSOR_THRESHOLD = cut; ALPHA_ANTIALIASING_EDGE = cut * 0.6; ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(tex, 0));      // hojas con el borde suavizado por el MSAA
 	ALBEDO = t.rgb * tint * (0.72 + 0.5 * var) * COLOR.rgb * mix(1.0, 0.7, wetness);
 	EMISSION = street * ALBEDO;
 	ROUGHNESS = 0.8;

@@ -104,9 +104,13 @@ static func ensure() -> void:
 	_houses()
 	_rural()
 	_landmarks()
+	if ShibuyaPlan.LIVE:
+		ShibuyaPlan.register(venues, properties)
 
 
 static func district_at(p: Vector3) -> String:
+	if ShibuyaPlan.here(p):
+		return "Shibuya"
 	if p.z > COAST_Z + WALK:
 		return "Playa Coral"
 	if p.z < Z0 - 20.0 or absf(p.x) > 720.0:
@@ -407,6 +411,8 @@ const STREETS_Z := ["Ruta Norte", "Calle Olmo", "Calle Cedro", "Av. Horizonte", 
 
 
 static func address(_b: Vector2i, p: Vector3) -> String:
+	if ShibuyaPlan.here(p):
+		return ShibuyaPlan.address(p)
 	var ix := (p.x - X0) / PITCH
 	var iz := (p.z - Z0) / PITCH
 	var dx := absf(ix - roundf(ix))
@@ -417,13 +423,15 @@ static func address(_b: Vector2i, p: Vector3) -> String:
 
 
 static func street_name(p: Vector3) -> String:
+	if ShibuyaPlan.here(p):
+		return ShibuyaPlan.street_name(p)
 	if not in_city(p):
 		return district_at(p)
 	return address(Vector2i.ZERO, p).rsplit(" ", true, 1)[0]
 
 
 static func is_open(type: String, hour: float) -> bool:
-	var h: Array = HOURS.get(type, [0, 24])
+	var h: Array = HOURS.get(type, ShibuyaPlan.HOURS.get(type, [0, 24]))
 	return (hour >= h[0] and hour < h[1]) or (h[1] > 24 and hour < h[1] - 24)
 
 

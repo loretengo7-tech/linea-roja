@@ -162,22 +162,57 @@ class M:
             self.quad((-w / 2, -h / 2, 0), (w / 2, -h / 2, 0), (w / 2, h / 2, 0), (-w / 2, h / 2, 0), col, role)
 
     def cushion(self, w, h, d, x=0, y=0, z=0, col='#888888', role='fabric', puff=.35, r=(0, 0, 0)):
-        """Almohadon: superelipsoide."""
-        n, m = 20, 7
+        """Almohadon: costados redondeados, tapa abombada con anillos hasta el centro (la luz y la sombra no se estiran)."""
+        big = max(w, d)
+        n = 14 if big < .2 else 20 if big < .7 else 28
+        # perfil: (radio relativo, altura -1..1)
+        k = puff * .16
+        prof = [(.0, -1), (.80, -1), (.93, -.82), (1, -.35), (1, .25), (.965 - k * .3, .66), (.88 - k * .5, .88), (.68, .985 - k * .1), (.38, 1.0), (.0, 1.0)]
+        if big < .2: prof = [prof[q] for q in (1, 3, 4, 6, 7, 9)]
+        dome = puff * .22      # cuanto sube el centro respecto del borde
         rings = []
-        for j in range(m + 1):
-            t = -1 + 2 * j / m
-            k = max(1 - abs(t) ** 3.2, 0) ** (1 / 3.2)
-            k = (1 - puff * .35) + puff * .35 * k if 0 < j < m else .80
+        for q, t in prof:
             ring = []
             for i in range(n):
                 a = 2 * math.pi * i / n
                 ca, sa = math.cos(a), math.sin(a)
-                e = .42
-                ring.append((math.copysign(abs(ca) ** e, ca) * w / 2 * k, t * h / 2, -math.copysign(abs(sa) ** e, sa) * d / 2 * k))
+                e = .42 + (1 - q) * .3
+                yy = t * h / 2 * (1 - dome * q ** 3 if t > 0 else 1)
+                ring.append((math.copysign(abs(ca) ** e, ca) * w / 2 * max(q, .004), yy, -math.copysign(abs(sa) ** e, sa) * d / 2 * max(q, .004)))
             rings.append(ring)
         with self.at(x, y + h / 2, z, r):
             self.loft(rings, col, role)
+
+    def duvet(self, w, z0, z1, y, drop, col, role='fabric', seed=1, foot=True, th=.03, amp=.012):
+        """Acolchado o manta que cae a los costados (y a los pies si `foot`): pliegues suaves, de z0 (cabecera) a z1 (pies). y = altura del colchon."""
+        import random
+        rr = random.Random(seed)
+        wav = [(rr.uniform(2, 9), rr.uniform(-7, 7), rr.uniform(0, 6.3), rr.uniform(.4, 1)) for _ in range(7)]
+        noise = lambda a, b: sum(math.sin(a * p + b * q + f) * g for p, q, f, g in wav) / 4.5
+        rad, half = .05, w / 2 + .022
+        def bend(s, lim):      # recorrido sobre la tela -> (avance horizontal, caida)
+            o = abs(s) - (lim - rad)
+            if o <= 0: return s, 0.
+            sg = 1 if s > 0 else -1; q = o / rad
+            if q < math.pi / 2: return sg * (lim - rad + rad * math.sin(q)), rad * (1 - math.cos(q))
+            return sg * lim, rad + (o - rad * math.pi / 2)
+        nu = 34; side = half + drop + .02
+        us = [(1 - 2 * i / nu) for i in range(nu + 1)]; us = [side * (abs(u) ** .9) * (1 if u > 0 else -1) for u in us]
+        ln = z1 - z0; nv = max(6, int(ln / .075)); tot = ln + (drop if foot else 0); rows = []
+        for j in range(nv + 1):
+            t = tot * j / nv; row = []
+            zz, fz = bend(t - ln / 2, ln / 2 + .022) if foot else (t - ln / 2, 0.)
+            if not foot or t < ln / 2: zz, fz = t - ln / 2, 0.
+            for u in us:
+                xx, fx = bend(u, half); fall = max(fx, fz); fall = min(fall, drop + .012 * noise(u * 3, t * 3)) if fall > rad else fall
+                lump = noise(xx * 1.7, zz * 1.7) * amp; edge = min(1, fall / .12)
+                fold = .015 * (1 + math.sin((zz if fx > fz else xx) * 21 + noise(zz, xx) * 2)) * edge
+                sx = (1 if u > 0 else -1) * fold if fx > rad * .6 else 0; sz = fold if fz > rad * .6 else 0
+                row.append((xx + sx, y + th + (lump * (1 - edge * .7)) - fall, (z0 + z1) / 2 + zz + sz))
+            rows.append(row)
+        self.loft(rows, col, role, closed=False, caps=False)
+        hem = [[(p[0], p[1] - th * .9, p[2] + .004) for p in rows[0]], rows[0]]      # espesor a la vista en el borde de la cabecera
+        self.loft(hem, col, role, closed=False, caps=False)
 
     # --- construccion
     def build(self, ao=True, ao_floor=True, origin=None):

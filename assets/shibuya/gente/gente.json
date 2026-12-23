@@ -1,0 +1,74 @@
+[
+ {
+  "outfit": "Male_Adult_01",
+  "face": "Male_Adult_01",
+  "sex": "m",
+  "hair": "Male_Adult_01"
+ },
+ {
+  "outfit": "Male_Adult_04",
+  "face": "Male_Adult_09",
+  "sex": "m",
+  "hair": "Male_Adult_09"
+ },
+ {
+  "outfit": "Male_Adult_06",
+  "face": "Male_Adult_06",
+  "sex": "m",
+  "hair": "Male_Adult_06"
+ },
+ {
+  "outfit": "Business_Male_01",
+  "face": "Business_Male_01",
+  "sex": "m",
+  "hair": "Business_Male_01"
+ },
+ {
+  "outfit": "Male_Adult_12",
+  "face": "Male_Adult_08",
+  "sex": "m",
+  "hair": "Male_Adult_08"
+ },
+ {
+  "outfit": "Male_Adult_17",
+  "face": "Male_Adult_04",
+  "sex": "m",
+  "hair": "Male_Adult_04"
+ },
+ {
+  "outfit": "Female_Adult_01",
+  "face": "Female_Adult_01",
+  "sex": "f",
+  "hair": "Female_Adult_01"
+ },
+ {
+  "outfit": "Female_Adult_07",
+  "face": "Female_Adult_08",
+  "sex": "f",
+  "hair": "Female_Adult_08"
+ },
+ {
+  "outfit": "Female_Adult_09",
+  "face": "Female_Adult_09",
+  "sex": "f",
+  "hair": "Female_Adult_09"
+ },
+ {
+  "outfit": "Business_Female_01",
+  "face": "Business_Female_01",
+  "sex": "f",
+  "hair": "Business_Female_01"
+ },
+ {
+  "outfit": "Female_Adult_13",
+  "face": "Female_Adult_13",
+  "sex": "f",
+  "hair": "Female_Adult_13"
+ },
+ {
+  "outfit": "Female_Adult_15",
+  "face": "Female_Adult_17",
+  "sex": "f",
+  "hair": "Female_Adult_17"
+ }
+]

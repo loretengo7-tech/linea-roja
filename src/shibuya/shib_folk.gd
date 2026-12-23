@@ -1,0 +1,440 @@
+class_name ShibFolk
+extends Node3D
+## Multitud de Shibuya. Cada persona es una instancia de MultiMesh que camina sola en la placa (shaders/shib_people.gdshader);
+## aca solo se decide por donde sigue cuando termina un tramo, asi cientos cuestan menos que un punado de personajes completos.
+
+const DIR := "res://assets/shibuya/gente/"
+const LAP := 0.33                ## cada cuanto se rearma lo visible
+const TOPS := ["1c1f26", "2b2f3a", "e8e4da", "5a6b52", "7c2a2a", "284a6b", "c9a24a", "d98fa8", "8a8f98", "3b2f4a", "b8c4cc", "6a4a34"]
+
+class One:
+	var v := 0
+	var a := Vector3.ZERO
+	var b := Vector3.ZERO
+	var t0 := 0.0
+	var t1 := 0.0
+	var i := 0
+	var prev := -1
+	var next := -1
+	var cr := -1
+	var walking := false
+	var crossing := false
+	var speed := 1.3
+	var gait := 1.3
+	var yaw := 0.0
+	var turn := 0.0
+	var clip := 0
+	var seed := 0.0
+	var sc := 1.0
+	var off := Vector2.ZERO
+	var tint := Color(0, 0, 0, 0)
+	var brolly := false
+	var mm: MultiMesh
+	var slot := -1
+
+var graph: ShibGraph
+var folk: Array[One] = []
+var clock := 0.0
+var density := 1.0
+var cap := 0                     ## tope para las escenas que la quieren mas chica
+var _rng := RandomNumberGenerator.new()
+var _info: Array = []
+var _near: Array[MultiMeshInstance3D] = []
+var _far: Array[MultiMeshInstance3D] = []
+var _mats: Array[ShaderMaterial] = []
+var _umb: MultiMeshInstance3D
+var _umat: ShaderMaterial
+var _t := 0.0
+var _k := 0
+var _dir := Vector3.FORWARD
+var _rain := false
+var _push := PackedVector4Array([Vector4(0, 0, -1, 0), Vector4(0, 0, -1, 0), Vector4(0, 0, -1, 0), Vector4(0, 0, -1, 0)])
+var _was := PackedVector4Array()
+
+
+func setup(g: ShibGraph) -> void:
+	graph = g
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_rng.seed = 4077
+	var p: ShibPack = load(DIR + "gente.res")
+	_info = (JSON.parse_string(FileAccess.get_file_as_string(DIR + "acciones.json")) as Dictionary).gente
+	for i in _info.size():
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/shib_people.gdshader")
+		m.set_shader_parameter("tex", load(DIR + "%02d.png" % i))
+		m.set_shader_parameter("bones", p.parts.huesos)
+		m.set_shader_parameter("base", float(_info[i].base))
+		m.set_shader_parameter("stride", Vector2(_info[i].stride, _info[i].stride_fast))
+		_mats.append(m)
+		_near.append(_multi(p.parts["cerca_%d" % i], m))
+		_far.append(_multi(p.parts["lejos_%d" % i], m))
+	_umat = ShaderMaterial.new()
+	_umat.shader = load("res://shaders/shib_umbrella.gdshader")
+	_umb = _multi(_umbrella(), _umat)
+	apply_quality()
+	if not GraphicsSettings.profile_changed.is_connected(apply_quality):
+		GraphicsSettings.profile_changed.connect(apply_quality)
+
+
+func _multi(mesh: Mesh, mat: Material) -> MultiMeshInstance3D:
+	var n := MultiMeshInstance3D.new()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	mm.mesh = mesh
+	n.multimesh = mm
+	n.material_override = mat
+	n.layers = 2
+	n.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	n.visible = false
+	add_child(n)
+	return n
+
+
+func reach() -> float: return [72.0, 95.0, 115.0, 135.0][GraphicsSettings.level]
+func most() -> int:
+	var n: int = [80, 150, 230, 320][GraphicsSettings.level]
+	return mini(n, cap) if cap > 0 else n
+
+
+func apply_quality() -> void:
+	for m in _mats:
+		m.set_shader_parameter("reach", reach())
+	_umat.set_shader_parameter("reach", reach())
+	for n in _near:
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if GraphicsSettings.level >= 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for n in _far:
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_umb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func wanted(rain: float) -> int:
+	var h := Life.hour()
+	var k := 0.22 if h < 5.0 else 0.6 if h < 7.5 else 1.0 if h < 23.5 else 0.6
+	return int(most() * k * (0.75 if rain > 0.3 else 1.0) * density)
+
+
+## Reparte a todos de una vez alrededor de un punto.
+func prime(p: Vector3, rain := 0.0) -> void:
+	for o in folk:
+		_drop(o)
+	folk.clear()
+	_rain = rain > 0.2
+	for i in wanted(rain):
+		var o := _born()
+		_place(o, p, false)
+		folk.append(o)
+	_t = 0.0
+
+
+func _born() -> One:
+	var o := One.new()
+	o.v = _rng.randi() % _info.size()
+	o.seed = _rng.randf() * 0.98
+	o.sc = _rng.randf_range(0.93, 1.05) * (0.95 if o.v >= 6 else 1.0)
+	var a := _rng.randf() * TAU
+	o.off = Vector2(cos(a), sin(a)) * sqrt(_rng.randf()) * 0.75
+	o.gait = _rng.randf_range(1.05, 1.55)
+	if _rng.randf() < 0.75:
+		o.tint = Color(Color(TOPS[_rng.randi() % TOPS.size()]).srgb_to_linear(), 0.92)
+	o.brolly = _rng.randf() < 0.72
+	return o
+
+
+## Lo lleva a un punto de las veredas dentro del alcance; con `far_only`, donde no se lo vea aparecer.
+func _place(o: One, p: Vector3, far_only: bool) -> void:
+	_drop(o)
+	var q := Vector2(p.x - ShibuyaPlan.ORIGIN.x, p.z)
+	var r := reach()
+	var cam := get_viewport().get_camera_3d()
+	var pick := -1
+	for i in 90:
+		var j := _rng.randi() % graph.ped.size()
+		var d := graph.ped[j].distance_to(q)
+		if d > r * 0.97 or d < (r * 0.45 if far_only else 2.5) or _rng.randf() > lerpf(1.0, 0.3, clampf(graph.hub[j] / 260.0, 0.0, 1.0)):
+			continue
+		if far_only and d < r * 0.86 and cam and cam.is_position_in_frustum(graph.spot(j) + Vector3.UP):
+			continue
+		pick = j
+		break
+	if pick < 0:
+		o.t0 = clock
+		o.t1 = clock + _rng.randf_range(0.3, 1.0)
+		o.a = Vector3(0, -900, 0)
+		o.b = o.a
+		o.walking = false
+		o.i = -1
+		return
+	o.i = pick
+	o.prev = -1
+	o.a = graph.spot(pick) + Vector3(o.off.x, 0, o.off.y)
+	o.b = o.a
+	o.yaw = _rng.randf() * TAU
+	o.turn = 0.0
+	_choose(o)
+	if o.walking:                                    # a mitad de camino, para que no arranquen todos juntos
+		var u := _rng.randf()
+		o.t0 -= (o.t1 - o.t0) * u
+		o.t1 = o.t0 + o.a.distance_to(o.b) / maxf(o.speed, 0.1)
+
+
+func _drop(o: One) -> void:
+	if o.crossing:
+		_busy(o, -1)
+	o.crossing = false
+	o.slot = -1
+
+
+func _busy(o: One, k: int) -> void:
+	var n := graph.cross_node(o.cr)
+	if not graph.lit.has(n):
+		graph.busy[n] = maxi(0, graph.busy.get(n, 0) + k)
+
+
+func at(o: One) -> Vector3:
+	if not o.walking or o.t1 <= o.t0:
+		return o.a
+	return o.a.lerp(o.b, clampf((clock - o.t0) / (o.t1 - o.t0), 0.0, 1.0))
+
+
+# --------------------------------------------------------------- decisiones
+
+func _choose(o: One) -> void:
+	if not _rain and _rng.randf() < 0.035:
+		_stand(o, _rng.randf_range(6.0, 20.0), 5 if _rng.randf() < 0.2 else 7 if _rng.randf() < 0.3 else 3)
+		return
+	var n := graph.wander(o.i, o.prev, _rng, 0.55 if _rng.randf() < 0.6 else -0.1)
+	o.next = n[0]
+	o.cr = n[1]
+	if o.cr >= 0:
+		_curb(o)
+	else:
+		_go(o, o.gait)
+
+
+## En el cordon: cruza si alcanza el tiempo, y si no espera.
+func _curb(o: One) -> void:
+	var left := graph.may_cross(o.cr, clock)
+	var l := graph.ped[o.i].distance_to(graph.ped[o.next])
+	if left > l / 2.1 + 0.4:
+		var c: Array = ShibuyaPlan.data.cross[o.cr]      # se abren a lo ancho de la senda
+		o.crossing = true
+		_busy(o, 1)
+		var side := Vector2(float(c[3]) - float(c[1]), float(c[0]) - float(c[2])).normalized()
+		_go(o, maxf(o.gait, l / (left - 0.4)), side * _rng.randf_range(-0.42, 0.42) * float(c[4]))
+		return
+	var d := graph.ped[o.next] - graph.ped[o.i]
+	_stand(o, (-left + _rng.randf_range(0.1, 2.2)) if left < 0.0 and graph.lit.has(graph.cross_node(o.cr)) else (_rng.randf_range(20.0, 24.0) if graph.lit.has(graph.cross_node(o.cr)) else 0.5), 2 if o.seed < 0.7 else 3, atan2(-d.x, -d.y))
+
+
+func _go(o: One, speed: float, extra := Vector2.ZERO) -> void:
+	var e := graph.spot(o.next)
+	o.b = e + Vector3(o.off.x + extra.x, 0, o.off.y + extra.y)
+	if o.crossing:                                   # baja el cordon al salir y lo sube al llegar
+		o.a.y = ShibuyaPlan.height(o.a.x, o.a.z) + 0.02
+		o.b.y = ShibuyaPlan.height(o.b.x, o.b.z) + 0.02
+	var d := o.b - o.a
+	var l := Vector2(d.x, d.z).length()
+	o.speed = speed * (1.0 if not _rain else 1.12)
+	o.walking = true
+	o.t0 = clock
+	o.t1 = clock + l / o.speed
+	_face(o, atan2(-d.x, -d.z) if l > 0.05 else o.yaw)
+	o.clip = 4 if _rain and o.brolly else 1 if o.speed > 1.42 else 0
+
+
+func _stand(o: One, secs: float, clip: int, yaw := INF) -> void:
+	o.walking = false
+	o.t0 = clock
+	o.t1 = clock + maxf(secs, 0.3)
+	_face(o, yaw if yaw < INF else o.yaw + _rng.randf_range(-1.6, 1.6))
+	o.clip = 6 if _rain and o.brolly else clip
+
+
+func _face(o: One, y: float) -> void:
+	o.turn = angle_difference(y, o.yaw)
+	o.yaw = y
+
+
+func _step(o: One, p: Vector3) -> void:
+	if o.i < 0:
+		_place(o, p, true)
+		return
+	if o.walking:
+		o.a = o.b
+		o.prev = o.i
+		o.i = o.next
+		if o.crossing:
+			o.crossing = false
+			_busy(o, -1)
+			o.a.y = graph.spot(o.i).y
+		_choose(o)
+	elif o.cr >= 0:
+		_curb(o)
+	else:
+		o.prev = -1
+		_choose(o)
+	_write(o)
+
+
+# --------------------------------------------------------------- dibujo
+
+func _xf(o: One) -> Transform3D:
+	var b := Basis(Vector3.UP, o.yaw)
+	var z := b.z
+	if o.walking:
+		var l := maxf(Vector2(o.b.x - o.a.x, o.b.z - o.a.z).length(), 0.05)
+		z.y = -(o.b.y - o.a.y) / l
+	return Transform3D(Basis(b.x * o.sc, b.y * o.sc, z * o.sc), o.a)
+
+
+func _custom(o: One) -> Color:
+	return Color(o.t0, o.speed if o.walking else 0.0, o.turn, o.clip + o.seed)
+
+
+## Actualiza una sola instancia (la que acaba de cambiar de tramo).
+func _write(o: One) -> void:
+	if o.slot >= 0 and o.mm:
+		o.mm.set_instance_transform(o.slot, _xf(o))
+		o.mm.set_instance_custom_data(o.slot, _custom(o))
+
+
+func tick(dt: float, now: float, p: Vector3, rain: float) -> void:
+	clock = now
+	if graph == null:
+		return
+	if (rain > 0.2) != _rain:
+		_rain = rain > 0.2
+	var want := wanted(rain)
+	if folk.size() < want:
+		var o := _born()
+		_place(o, p, true)
+		folk.append(o)
+	elif folk.size() > want + 6 and at(folk[-1]).distance_to(p) > reach() * 0.6:
+		_drop(folk.pop_back())
+	for o in folk:
+		if clock >= o.t1:
+			_step(o, p)
+	# Los que quedaron lejos vuelven por otro lado, de a pocos por cuadro
+	for q in mini(8, folk.size()):
+		_k = (_k + 1) % folk.size()
+		var o := folk[_k]
+		if o.i >= 0 and at(o).distance_to(p) > reach() + 8.0:
+			_place(o, p, true)
+	_t -= dt
+	var cam := get_viewport().get_camera_3d()
+	var f := -cam.global_basis.z if cam else Vector3.FORWARD
+	if _t <= 0.0 or f.dot(_dir) < 0.94:
+		_t = LAP
+		_dir = f
+		_rebuild(cam.global_position if cam else p, f)
+	for m in _mats:
+		m.set_shader_parameter("clock", clock)
+		if _push != _was:
+			m.set_shader_parameter("push", _push)
+	_umat.set_shader_parameter("clock", clock)
+	if _push != _was:
+		_umat.set_shader_parameter("push", _push)
+		_was = _push.duplicate()
+
+
+func _rebuild(eye: Vector3, f: Vector3) -> void:
+	var lists: Array = []
+	for i in _info.size() * 2:
+		lists.append([])
+	var wet: Array = []
+	var split: float = [14.0, 20.0, 27.0, 38.0][GraphicsSettings.level]
+	var r := reach()
+	for o in folk:
+		o.slot = -1
+		var v := at(o) - eye
+		var d := v.length()
+		if d > r + 3.0 or d > 7.0 and v.dot(f) < d * 0.2 or o.i < 0:
+			continue
+		lists[o.v * 2 + (0 if d < split else 1)].append(o)
+		if _rain and o.brolly:
+			wet.append(o)
+	for i in _info.size():
+		_fill(_near[i], lists[i * 2], true)
+		_fill(_far[i], lists[i * 2 + 1], true)
+	_fill(_umb, wet, false)
+
+
+func _fill(n: MultiMeshInstance3D, l: Array, own: bool) -> void:
+	n.visible = not l.is_empty()
+	if l.is_empty():
+		return
+	var mm := n.multimesh
+	if mm.instance_count < l.size():
+		mm.instance_count = l.size() + 12
+	mm.visible_instance_count = l.size()
+	var buf := PackedFloat32Array()
+	buf.resize(mm.instance_count * 20)
+	var box := AABB(l[0].a, Vector3.ZERO)
+	for i in l.size():
+		var o: One = l[i]
+		var t := _xf(o)
+		var k := i * 20
+		buf[k] = t.basis.x.x; buf[k + 1] = t.basis.y.x; buf[k + 2] = t.basis.z.x; buf[k + 3] = t.origin.x
+		buf[k + 4] = t.basis.x.y; buf[k + 5] = t.basis.y.y; buf[k + 6] = t.basis.z.y; buf[k + 7] = t.origin.y
+		buf[k + 8] = t.basis.x.z; buf[k + 9] = t.basis.y.z; buf[k + 10] = t.basis.z.z; buf[k + 11] = t.origin.z
+		if own:
+			buf[k + 12] = o.tint.r; buf[k + 13] = o.tint.g; buf[k + 14] = o.tint.b; buf[k + 15] = o.tint.a
+			o.mm = mm
+			o.slot = i
+		else:                                       # el paraguas necesita saber donde va la mano
+			var h: Array = _info[o.v].hand
+			buf[k + 12] = h[0]; buf[k + 13] = h[1]; buf[k + 14] = h[2]; buf[k + 15] = fposmod(o.seed * 7.0, 1.0)
+		buf[k + 16] = o.t0
+		buf[k + 17] = o.speed if o.walking else 0.0
+		buf[k + 18] = o.turn
+		buf[k + 19] = o.clip + o.seed
+		box = box.expand(o.a)
+		box = box.expand(o.b)
+	mm.buffer = buf
+	mm.custom_aabb = box.grow(3.0)
+
+
+## Jugador, acompañante y auto: la multitud se corre a su alrededor. `car` es null si va a pie.
+func part(me: Vector3, other: Vector3, car: Node3D, size := Vector3.ZERO) -> void:
+	_push[0] = Vector4(me.x, me.z, 0.75 if car == null else -1.0, me.y)
+	_push[1] = Vector4(other.x, other.z, 0.7, other.y) if other.is_finite() else Vector4(0, 0, -1, 0)
+	if car:
+		var z := car.global_basis.z * size.z * 0.27
+		for i in 2:
+			var q := car.global_position + z * (1.0 if i == 0 else -1.0)
+			_push[2 + i] = Vector4(q.x, q.z, size.x * 0.5 + size.z * 0.27 + 0.35, q.y)
+	else:
+		_push[2].z = -1.0
+		_push[3].z = -1.0
+
+
+## Cuantos hay a la vista de un punto: lo usan las pruebas y el sonido de la calle.
+func count_near(p: Vector3, r: float) -> int:
+	var n := 0
+	for o in folk:
+		if o.i >= 0 and at(o).distance_to(p) < r:
+			n += 1
+	return n
+
+
+## Paraguas de plastico transparente, con el mango en el origen (la mano).
+static func _umbrella() -> ArrayMesh:
+	var b := MeshBuffer.new()
+	SignalKit._tube(b, Vector3(0, -0.12, 0), Vector3(0, 0.98, 0), 0.012, 0.008, 0, 5)
+	var top := b.vert(Vector3(0, 1.0, 0), Vector3.UP, Vector2(0.5, 0), Color(1, 0, 0))
+	for ring in 2:
+		for i in 9:
+			var a := i * TAU / 8.0
+			var r: float = [0.32, 0.56][ring]
+			b.vert(Vector3(cos(a) * r, [0.93, 0.72][ring], sin(a) * r), Vector3(cos(a) * 0.5, 0.8, sin(a) * 0.5).normalized(), Vector2(i, ring + 1), Color(1, 0, 0))
+	for i in 8:
+		b.idx.append_array([top, top + 1 + i, top + 2 + i])
+		b.quad(top + 1 + i, top + 2 + i, top + 11 + i, top + 10 + i)
+	for i in b.v.size():
+		b.c[i] = Color.WHITE
+		b.uv2[i] = Vector2(0.0 if i < top else 1.0, 0)
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b.arrays())
+	return m

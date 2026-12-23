@@ -3,6 +3,25 @@ extends Node3D
 func _v(s: String) -> Vector3:
 	var p := s.split_floats(",")
 	return Vector3(p[0], p[1], p[2])
+## "@living 0": desde la esquina 0-3 del primer ambiente de ese tipo ("@bed#1": el segundo) hacia la opuesta. O dos puntos x,y,z.
+func _pair(p: Dictionary, a: String, b: String) -> Array:
+	if not a.begins_with("@"):
+		return [_v(a), _v(b)]
+	var g: HomeGrid = p.grid
+	var n := int(a.get_slice("#", 1)) if "#" in a else 0
+	for r: Dictionary in g.rooms:
+		if r.k == a.substr(1).get_slice("#", 0):
+			if n > 0:
+				n -= 1
+				continue
+			var c := Rect2(g.x0 + r.rect.position.x, g.z0 + r.rect.position.y, r.rect.size.x, r.rect.size.y)
+			var u := c.grow(-0.45)
+			var k := int(b)
+			var q := [u.position, Vector2(u.end.x, u.position.y), u.end, Vector2(u.position.x, u.end.y)]
+			var o: Vector2 = q[k % 4].lerp(q[(k + 2) % 4], 0.62)
+			var y := g.floor_y(r.l) + 0.15
+			return [Vector3(q[k % 4].x, y + 1.75, q[k % 4].y), Vector3(o.x, y + 0.75, o.y)]
+	return [Vector3(0, 1.6, 0), Vector3(1, 1.5, 0)]
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	SaveSystem.data.settings.quality = int(OS.get_environment("Q")) if OS.has_environment("Q") else 2
@@ -65,11 +84,12 @@ func _ready() -> void:
 	add_child(cam)
 	var k := 1
 	for i in [2] + range(6, a.size() - 1, 2):
-		cam.look_at_from_position(_v(a[i]), _v(a[i + 1]), Vector3.UP if absf((_v(a[i + 1]) - _v(a[i])).normalized().y) < 0.98 else Vector3.FORWARD)
+		var pq := _pair(p, a[i], a[i + 1])
+		cam.look_at_from_position(pq[0], pq[1], Vector3.UP if absf((pq[1] - pq[0]).normalized().y) < 0.98 else Vector3.FORWARD)
 		s.indoor = n.covered(cam.position)
 		s.indoor_light = 1.0 if s.indoor else 0.0
 		n.animate(cam.position, 0.3)
-		for q in 14:
+		for q in (int(OS.get_environment("CUADROS")) if OS.has_environment("CUADROS") else 14):
 			s.follow(cam.global_transform, Vector3.ZERO, Vector3.ZERO)
 			await get_tree().process_frame
 		print("#draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " prim ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))

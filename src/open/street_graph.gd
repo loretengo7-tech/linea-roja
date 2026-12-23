@@ -9,6 +9,10 @@ var _road0 := 0
 
 
 func _init() -> void:
+	_build()
+
+
+func _build() -> void:
 	CityPlan.ensure()
 	Terrain.ensure()
 	for j in CityPlan.NZ + 1:

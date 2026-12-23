@@ -20,6 +20,9 @@ class Walk:
 	var calm := 0.0
 	var used := false
 	var vel := 0.0
+	var i := 0                 ## en Shibuya: punto de la red de veredas al que va, el anterior y la senda que cruza
+	var prev := -1
+	var cr := -1
 
 var world: Node3D
 var streets: StreetGraph
@@ -188,7 +191,7 @@ func _step(k: Walk, dt: float, p: Vector3, rain: float, v: Vehicle) -> void:
 			k.vel = move_toward(k.vel, 0.0, dt * 9.0)
 			if k.t < 0.0:
 				k.state = "walk"
-				k.goal = corner(k.block, k.side + (1 if k.dir > 0 else 0))
+				_resume(k)
 		"sit":
 			k.h.play("sit")
 			_wait(k, dt, rain)
@@ -218,23 +221,31 @@ func _step(k: Walk, dt: float, p: Vector3, rain: float, v: Vehicle) -> void:
 				push = dp.normalized() * (0.9 - dp.length()) * 2.5
 			if to.length() < 0.35:
 				if k.state == "cross":
-					k.block = k.to
-					_enter_block(k)
+					_crossed(k)
 				elif k.state == "flee":
 					k.state = "walk"
-					k.goal = corner(k.block, k.side + (1 if k.dir > 0 else 0))
+					_resume(k)
 				else:
 					_at_corner(k)
 				return
 			var d := to.normalized()
 			k.yaw = lerp_angle(k.yaw, atan2(-d.x, -d.z), 1.0 - exp(-dt * 7.0))
 			k.pos += (d * sp + push) * dt
-			k.pos.y = lerpf(k.pos.y, 0.0 if _on_road(k.pos) else CityBuilder.WALK_Y, 1.0 - exp(-dt * 12.0))
+			k.pos.y = lerpf(k.pos.y, _floor(k), 1.0 - exp(-dt * 12.0))
 			k.h.locomote(sp)
 			if k.state == "walk" and _rng.randf() < dt * 0.004:
 				_settle(k)
 	k.h.position = k.pos
 	k.h.rotation.y = k.yaw
+
+
+func _resume(k: Walk) -> void: k.goal = corner(k.block, k.side + (1 if k.dir > 0 else 0))
+func _floor(k: Walk) -> float: return 0.0 if _on_road(k.pos) else CityBuilder.WALK_Y
+
+
+func _crossed(k: Walk) -> void:
+	k.block = k.to
+	_enter_block(k)
 
 
 func _on_road(p: Vector3) -> bool:
@@ -248,17 +259,22 @@ func _wait(k: Walk, dt: float, rain: float) -> void:
 	if k.t < 0.0 or rain > 0.5:
 		_release(k)
 		k.state = "walk"
-		k.pos.y = CityBuilder.WALK_Y
-		# Vuelve a la vereda mas cercana
-		var best := 0
-		var bd := INF
-		for i in 4:
-			var q := Geometry3D.get_closest_point_to_segment(k.pos, corner(k.block, i), corner(k.block, i + 1))
-			if q.distance_to(k.pos) < bd:
-				bd = q.distance_to(k.pos)
-				best = i
-		k.side = best
-		k.goal = corner(k.block, best + (1 if k.dir > 0 else 0))
+		_back(k)
+
+
+## Despues de una pausa vuelve a su camino.
+func _back(k: Walk) -> void:
+	k.pos.y = CityBuilder.WALK_Y
+	# Vuelve a la vereda mas cercana
+	var best := 0
+	var bd := INF
+	for i in 4:
+		var q := Geometry3D.get_closest_point_to_segment(k.pos, corner(k.block, i), corner(k.block, i + 1))
+		if q.distance_to(k.pos) < bd:
+			bd = q.distance_to(k.pos)
+			best = i
+	k.side = best
+	k.goal = corner(k.block, best + (1 if k.dir > 0 else 0))
 
 
 ## Esquina: dobla o cruza.

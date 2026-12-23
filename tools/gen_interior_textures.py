@@ -5,7 +5,7 @@ import sys, os, math
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
-O = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets', 'textures')
+O = os.environ.get('OUT') or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets', 'textures')
 N = 512
 Y, X = np.mgrid[0:N, 0:N] / N
 NAMES = ['paint', 'oak', 'walnut', 'herringbone', 'calacatta', 'marquina', 'stoneware', 'metro', 'terrazzo', 'concrete', 'brick', 'carpet',

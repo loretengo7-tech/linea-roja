@@ -98,6 +98,7 @@ func update(p: Vector3, dt: float) -> void:
 		return
 	_t = 0.2
 	_locate(p)
+	_tower()
 	if is_flat() or _busy:
 		return
 	# A velocidad de auto no se arman interiores que nadie va a ver: era el tiron al pasar frente a los locales
@@ -331,13 +332,12 @@ func _build_flat(id: String) -> Interior:
 
 ## Entra a un departamento (ascensor o carga de partida).
 func enter_flat(id: String) -> Vector3:
-	var p: Dictionary = CityPlan.properties[id]
-	_solid(p.building, false)
 	for k: String in live.keys():
 		if k != id:
 			_drop(k)
 	var it: Interior = live[id] if live.has(id) else _build_flat(id)
 	at = id
+	_tower()
 	it.set_locked(false)
 	return it.world(0, 0.05, float(it.plan.d) + 1.3)
 
@@ -345,12 +345,34 @@ func enter_flat(id: String) -> Vector3:
 func leave_flat() -> Dictionary:
 	var id := at
 	var p: Dictionary = CityPlan.properties[id]
-	_solid(p.building, true)
 	_drop(id)
 	at = ""
+	_tower()
 	var v: Dictionary = CityPlan.venues[p.lobby]
 	_shop(v)
 	return v
+
+
+## Mientras se esta en un departamento, su torre deja pasar (el volumen macizo lo taparia) y la fachada se abre a su altura.
+## Se revisa en cada vuelta: saliendo por donde sea (ascensor, balcon, traslado, desmayo) la torre vuelve a ser maciza.
+var _open := ""
+func _tower() -> void:
+	var want := at if is_flat() else ""
+	if want == _open:
+		return
+	if _open != "":
+		_solid(CityPlan.properties[_open].building, true)
+		world.city.open_facade(-1)
+		if live.has(_open) and at != _open:
+			_drop(_open)
+	_open = want
+	if _open != "":
+		var p: Dictionary = CityPlan.properties[_open]
+		_solid(p.building, false)
+		var it := get_live(_open)
+		if it and it.grid:
+			var g := it.grid
+			world.city.open_facade(p.building, it.global_transform, Vector3(g.x0 + 0.02, 0.0, -1.0), Vector3(g.x0 + g.nx - 0.02, g.step * g.levels() - 0.05, float(it.plan.d) + 2.6))
 
 
 func _solid(b: int, on: bool) -> void:

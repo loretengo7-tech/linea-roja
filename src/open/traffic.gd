@@ -80,6 +80,16 @@ func _pick_next(a: Vector2i, b: Vector2i) -> Vector2i:
 	return straight if straight in o and _rng.randf() < 0.6 else o[_rng.randi() % o.size()]
 
 
+## Auto nuevo en un tramo al azar cerca de `p`.
+func _somewhere(p: Vector3) -> Dictionary:
+	var e: Array = streets.near_edges(p, 210.0)
+	if e.is_empty():
+		return {}
+	var q: Array = e[_rng.randi() % e.size()]
+	var flip := _rng.randf() < 0.5
+	return _make(q[1] if flip else q[0], q[0] if flip else q[1], _rng.randf_range(0, 60))
+
+
 func _make(a: Vector2i, b: Vector2i, u: float) -> Dictionary:
 	var m: String = MIX[_rng.randi() % MIX.size()]
 	if m == "raya_moto" and list.filter(func(c: Dictionary) -> bool: return c.m == m).size() >= RIDERS:
@@ -181,16 +191,9 @@ func _populate(p: Vector3) -> void:
 		return
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	for tries in 6:
-		var e: Array = streets.near_edges(p, 210.0)
-		if e.is_empty():
+		var c := _somewhere(p)
+		if c.is_empty():
 			return
-		var q: Array = e[_rng.randi() % e.size()]
-		var a: Vector2i = q[0]
-		var b: Vector2i = q[1]
-		if _rng.randf() < 0.5:
-			a = q[1]
-			b = q[0]
-		var c := _make(a, b, _rng.randf_range(0, 60))
 		c.xf = _pose(c, c.u)
 		var d: float = c.xf.origin.distance_to(p)
 		if d < (30.0 if _prime else 70.0) or d > 205.0:
@@ -206,8 +209,8 @@ func _populate(p: Vector3) -> void:
 			return
 
 
-## Que tiene adelante: semaforo, giro, otros autos y obstaculos. Deja `want` (velocidad) y `stop` (metros libres).
-func _look(c: Dictionary, dt: float, obs: Array) -> void:
+## Semaforo y giro que vienen: [velocidad deseada, metros libres].
+func _ahead(c: Dictionary) -> Array:
 	var straight := 100.0 - IN * 2.0
 	var want: float = c.limit
 	var stop := INF
@@ -222,6 +225,14 @@ func _look(c: Dictionary, dt: float, obs: Array) -> void:
 			stop = left
 	if not straight_on and left < 14.0:
 		want = 5.2
+	return [want, stop]
+
+
+## Que tiene adelante: semaforo, giro, otros autos y obstaculos. Deja `want` (velocidad) y `stop` (metros libres).
+func _look(c: Dictionary, dt: float, obs: Array) -> void:
+	var lead := _ahead(c)
+	var want: float = lead[0]
+	var stop: float = lead[1]
 	var here: Vector3 = c.xf.origin
 	var fw: Vector3 = -c.xf.basis.z
 	for o: Dictionary in list:
@@ -263,7 +274,6 @@ func _drive(c: Dictionary, dt: float) -> void:
 		c.u += c.v * dt
 		c.xf = _pose(c, c.u)
 		return
-	var straight := 100.0 - IN * 2.0
 	var want: float = c.want
 	var stop: float = c.stop
 	c.stop = stop - c.v * dt
@@ -277,13 +287,18 @@ func _drive(c: Dictionary, dt: float) -> void:
 		if c.v < 0.3 and want < 0.5:
 			c.brake = 1.0
 	c.u += c.v * dt
-	var total := straight + _bend(c)
+	_advance(c)
+	c.xf = _pose(c, c.u)
+
+
+## Pasa al tramo siguiente al terminar el actual.
+func _advance(c: Dictionary) -> void:
+	var total := 100.0 - IN * 2.0 + _bend(c)
 	if c.u >= total:
 		c.u -= total
 		c.a = c.b
 		c.b = c.n
 		c.n = _pick_next(c.a, c.b)
-	c.xf = _pose(c, c.u)
 
 
 ## Quien maneja cada moto: una persona de verdad en pose de manejo, con casco.

@@ -4,17 +4,19 @@ extends Node
 signal profile_changed
 
 const NAMES := ["Bajo", "Medio", "Alto", "Ultra"]
-## scale: resolucion 3D relativa a la nativa. ssr: pasos del trazado sobre asfalto mojado (0 = apagado).
+## scale: resolucion 3D relativa a la nativa. msaa: 1 = 2x, 2 = 4x (en los chips de telefono, que dibujan por baldosas, casi no cuesta).
+## ssr: pasos del trazado sobre asfalto mojado (0 = apagado). Lee la profundidad y eso obliga a apagar el MSAA: con lluvia todos los
+## bordes quedaban escalonados. Queda solo en Ultra; en el resto el piso mojado refleja con las sondas y el mapa de luces.
 const PROFILES := [
-	{"scale": 0.50, "min_scale": 0.42, "msaa": 0, "fxaa": true, "shadow_size": 1024, "shadow_dist": 45.0, "splits": 1, "ssr": 0, "glow": false, "probes": false, "live_probe": false, "grass": false, "particles": 0.35, "lights": 0, "motion_blur": false, "lod": 2.0, "dof": false, "crowd": false, "post": false},
-	{"scale": 0.62, "min_scale": 0.48, "msaa": 1, "fxaa": false, "shadow_size": 1536, "shadow_dist": 70.0, "splits": 1, "ssr": 0, "glow": true, "probes": true, "live_probe": false, "grass": true, "particles": 0.6, "lights": 2, "motion_blur": false, "lod": 1.5, "dof": true, "crowd": true, "post": true},
-	{"scale": 0.75, "min_scale": 0.52, "msaa": 1, "fxaa": false, "shadow_size": 2048, "shadow_dist": 95.0, "splits": 2, "ssr": 14, "glow": true, "probes": true, "live_probe": false, "grass": true, "particles": 1.0, "lights": 4, "motion_blur": true, "lod": 1.0, "dof": true, "crowd": true, "post": true},
-	{"scale": 1.00, "min_scale": 0.60, "msaa": 2, "fxaa": false, "shadow_size": 3072, "shadow_dist": 140.0, "splits": 2, "ssr": 22, "glow": true, "probes": true, "live_probe": true, "grass": true, "particles": 1.4, "lights": 6, "motion_blur": true, "lod": 0.7, "dof": true, "crowd": true, "post": true},
+	{"scale": 0.58, "min_scale": 0.50, "msaa": 1, "fxaa": true, "shadow_size": 1024, "shadow_dist": 45.0, "splits": 1, "ssr": 0, "glow": false, "probes": false, "live_probe": false, "grass": false, "particles": 0.35, "lights": 0, "motion_blur": false, "lod": 2.0, "dof": false, "crowd": false, "post": false},
+	{"scale": 0.70, "min_scale": 0.56, "msaa": 2, "fxaa": false, "shadow_size": 1536, "shadow_dist": 70.0, "splits": 1, "ssr": 0, "glow": true, "probes": true, "live_probe": false, "grass": true, "particles": 0.6, "lights": 2, "motion_blur": false, "lod": 1.5, "dof": true, "crowd": true, "post": true},
+	{"scale": 0.82, "min_scale": 0.66, "msaa": 2, "fxaa": false, "shadow_size": 2048, "shadow_dist": 95.0, "splits": 2, "ssr": 0, "glow": true, "probes": true, "live_probe": false, "grass": true, "particles": 1.0, "lights": 4, "motion_blur": true, "lod": 1.0, "dof": true, "crowd": true, "post": true},
+	{"scale": 1.00, "min_scale": 0.75, "msaa": 2, "fxaa": false, "shadow_size": 3072, "shadow_dist": 140.0, "splits": 2, "ssr": 22, "glow": true, "probes": true, "live_probe": true, "grass": true, "particles": 1.4, "lights": 6, "motion_blur": true, "lod": 0.7, "dof": true, "crowd": true, "post": true},
 ]
 
 ## Pixeles 3D por cuadro (en millones) que se le piden como mucho a un Android en cada nivel: hay telefonos de gama media con
 ## pantallas enormes y lo que cuesta es el pixel, no el porcentaje.
-const BUDGET := [0.55, 0.95, 1.5, 2.8]
+const BUDGET := [0.62, 1.05, 1.6, 2.8]
 ## Alcance del mobiliario, sombras suaves y filtrado anisotropico de cada nivel.
 const VIEW := [0.72, 0.86, 1.0, 1.15]
 const SOFT := [RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM]
@@ -34,6 +36,11 @@ var _depth_users := {}
 var _slow := 0.0
 var _drop := 0            ## escalones que bajo solo en esta sesion por falta de rendimiento
 var _lock30 := false      ## ultimo recurso: 30 parejos en vez de 60 a los saltos
+var _before := 0.0        ## duracion del cuadro y escala antes de la ultima bajada, para saber si sirvio
+var _before_scale := 1.0
+var _futile := 0
+var _keep_sharp := false
+var _hold := 0.0          ## mientras dura, bajar resolucion no ayuda (el limite es el procesador) y no se toca
 
 
 func _ready() -> void:
@@ -49,8 +56,10 @@ func _ready() -> void:
 
 
 func _on_setting(key: String, _v: Variant) -> void:
-	if key in ["quality", "fps", "dynamic_resolution", "bloom", "motion_blur"]:
-		if key in ["quality", "fps"]:
+	if key == "show_fps":
+		_measure()
+	if key in ["quality", "fps", "dynamic_resolution", "bloom", "motion_blur", "render_scale"]:
+		if key in ["quality", "fps", "render_scale"]:
 			_drop = 0
 			_lock30 = false
 			SaveSystem.set_setting("learned_drop", 0)
@@ -67,7 +76,7 @@ func bloom_enabled() -> bool:
 
 ## Nitidez del acabado: MetalFX ya devuelve una imagen definida; el escalado comun de Android necesita mas.
 func sharpness() -> float:
-	return (0.22 if get_tree().root.scaling_3d_mode == Viewport.SCALING_3D_MODE_METALFX_SPATIAL else 0.75) * clampf(1.35 - scale * 0.6, 0.0, 1.0)
+	return (0.22 if get_tree().root.scaling_3d_mode == Viewport.SCALING_3D_MODE_METALFX_SPATIAL else 0.5) * clampf(1.35 - scale * 0.6, 0.0, 1.0)
 
 
 func target_fps() -> int:
@@ -125,7 +134,17 @@ func apply() -> void:
 	if OS.get_name() == "Android":
 		_fit(DisplayServer.window_get_size())
 		profile.ssr = mini(profile.ssr, 10 if level < 3 else 16)
+	# Lo que se elige a mano en "Nitidez" manda sobre el nivel. Si bajo de nivel por el procesador, la imagen no pierde definicion
+	var asked := float(SaveSystem.setting("render_scale"))
+	if asked > 0.0:
+		profile.scale = asked
+		profile.min_scale = asked * 0.92
+	elif _keep_sharp and level < 2:
+		profile.scale = maxf(profile.scale, PROFILES[2].scale)
+	_before = 0.0
+	_futile = 0
 	Engine.max_fps = target_fps()
+	_measure()
 	var vp := get_tree().root
 	_apply_aa()
 	vp.mesh_lod_threshold = profile.lod
@@ -152,9 +171,16 @@ static func fit_scale(l: int, px: Vector2i, wanted: float) -> float:
 	return wanted if mp < 0.1 else clampf(minf(wanted, sqrt(BUDGET[l] / mp)), 0.33, 1.0)
 
 
-## Resumen para el medidor de rendimiento de Ajustes.
+## Resumen para el medidor de rendimiento de Ajustes. Los milisegundos dicen quien frena: el procesador o la grafica.
 func report() -> String:
-	return "%d FPS · %s · 3D %d %% · %s" % [Engine.get_frames_per_second(), NAMES[level], int(scale * 100), RenderingServer.get_video_adapter_name()]
+	var rid := get_tree().root.get_viewport_rid()
+	var cpu := (Performance.get_monitor(Performance.TIME_PROCESS) + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0 + RenderingServer.get_frame_setup_time_cpu() + RenderingServer.viewport_get_measured_render_time_cpu(rid)
+	var gpu := RenderingServer.viewport_get_measured_render_time_gpu(rid)
+	return "%d FPS · %s · 3D %d %% · CPU %.0f ms%s · %s" % [Engine.get_frames_per_second(), NAMES[level], int(scale * 100), cpu, " · GPU %.0f ms" % gpu if gpu > 0.01 else "", RenderingServer.get_video_adapter_name()]
+
+
+func _measure() -> void:
+	RenderingServer.viewport_set_measure_render_time(get_tree().root.get_viewport_rid(), bool(SaveSystem.setting("show_fps")))
 
 
 ## Reflejos en pista mojada y desenfoque de fondo leen la profundidad, y el renderer movil la entrega vacia con MSAA.
@@ -176,10 +202,12 @@ func _apply_aa() -> void:
 	vp.msaa_3d = Viewport.MSAA_DISABLED if depth else profile.msaa as Viewport.MSAA
 	if RenderingServer.get_rendering_device() == null:      # OpenGL, el modo de reserva de Android: no tiene suavizado por imagen
 		return
-	if profile.fxaa:
+	# El MSAA alisa los contornos de los modelos; los bordes que dibujan los shaders (ventanas, carteles) y los de luces muy
+	# fuertes contra lo oscuro los alisa el SMAA, que trabaja sobre la imagen terminada
+	if profile.fxaa and not depth:
 		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 	else:
-		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if depth else Viewport.SCREEN_SPACE_AA_DISABLED
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if depth or level >= 2 or OS.get_name() == "iOS" else Viewport.SCREEN_SPACE_AA_DISABLED
 
 
 func _set_scale(s: float) -> void:
@@ -198,9 +226,12 @@ func _process(delta: float) -> void:
 		return
 	var goal := 1.0 / target_fps()
 	# Con la resolucion ya en el minimo y todavia lento varios segundos: baja un escalon de calidad, y si no queda, fija 30
-	_slow = _slow + delta if _avg > goal * 1.22 and scale <= profile.min_scale + 0.005 else maxf(_slow - delta * 2.0, 0.0)
+	_hold = maxf(_hold - delta, 0.0)
+	_slow = _slow + delta if _avg > goal * 1.22 and (_hold > 0.0 or scale <= profile.min_scale + 0.005) else maxf(_slow - delta * 2.0, 0.0)
 	if _slow > 6.0 and int(SaveSystem.setting("quality")) < 0 and not _lock30:
 		_slow = 0.0
+		_keep_sharp = _hold > 0.0
+		_hold = 0.0
 		if level > 0:
 			_drop += 1
 			SaveSystem.set_setting("learned_drop", mini(_drop, 2))
@@ -212,15 +243,30 @@ func _process(delta: float) -> void:
 	if _avg > goal * 1.10:
 		_bad += delta
 		_good = 0.0
-		if _bad > 0.6 and scale > profile.min_scale:
-			_set_scale(scale - 0.07)
-			_cooldown = 1.0
+		if _bad > 0.6 and scale > profile.min_scale and _hold <= 0.0:
 			_bad = 0.0
+			# Dos bajadas seguidas que no aliviaron nada: frena el procesador. Se devuelve la nitidez y se prueba de nuevo mas tarde
+			if _before > 0.0:
+				var hoped := 1.0 - pow(scale / _before_scale, 2.0)
+				_futile = _futile + 1 if (_before - _avg) / _before < hoped * 0.2 else 0
+			if _futile >= 2:
+				_futile = 0
+				_before = 0.0
+				_hold = 30.0
+				_set_scale(profile.scale)
+				_cooldown = 1.0
+				return
+			_before = _avg
+			_before_scale = scale
+			_set_scale(scale - 0.05)
+			_cooldown = 1.0
 	elif _avg < goal * 1.03:
 		_good += delta
 		_bad = 0.0
+		_before = 0.0
+		_futile = 0
 		if _good > 10.0 and scale < profile.scale:
-			_set_scale(scale + 0.05)
+			_set_scale(scale + 0.04)
 			_cooldown = 2.0
 			_good = 0.0
 

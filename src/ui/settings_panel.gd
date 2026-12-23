@@ -56,10 +56,11 @@ func _refresh() -> void:
 		0:
 			_choice("Calidad", "quality", [["Automática", -1], ["Bajo", 0], ["Medio", 1], ["Alto", 2], ["Ultra", 3]], "Automática elige según el teléfono (acá: %s) y baja sola si no llega" % GraphicsSettings.NAMES[GraphicsSettings.auto_level()])
 			_choice("Cuadros por segundo", "fps", [["30", 30], ["60", 60]], "30 calienta menos el teléfono y gasta menos batería")
+			_choice("Nitidez", "render_scale", [["Automática", 0.0], ["Fluida", 0.6], ["Nítida", 0.9], ["Máxima", 1.0]], "Definición de la imagen 3D. Nítida y Máxima exigen más a la gráfica")
 			_toggle("Resolución dinámica", "dynamic_resolution", "Baja la resolución 3D cuando el teléfono no llega o se calienta")
 			_toggle("Desenfoque de movimiento", "motion_blur", "Solo en calidad Alto y Ultra")
 			_toggle("Resplandor", "bloom", "Desde calidad Medio")
-			_toggle("Mostrar FPS", "show_fps", "Abajo a la izquierda: cuadros, calidad en uso y chip gráfico")
+			_toggle("Mostrar FPS", "show_fps", "Abajo a la izquierda: cuadros, calidad, definición y cuánto tardan el procesador y la gráfica")
 			_choice("Velocidad en", "units", [["km/h", "kmh"], ["mph", "mph"]], "")
 		1:
 			_choice("Dirección", "steering", [["Botones", "buttons"], ["Volante", "wheel"], ["Inclinación", "tilt"]], "Con inclinación, el centro se toma al largar")

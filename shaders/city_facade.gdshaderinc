@@ -27,7 +27,14 @@ void vertex() {
 	vec3 X = MODEL_MATRIX[0].xyz / sc.x; vec3 Z = MODEL_MATRIX[2].xyz / sc.z;
 	vdir = vec3(dot(v, X * tg.x + Z * tg.z), v.y, -dot(v, X * n.x + Z * n.z));
 }
+#ifdef CUT
+uniform mat4 cut_inv; uniform vec3 cut_lo; uniform vec3 cut_hi;      // hueco del departamento en el que se esta
+#endif
 void fragment() {
+#ifdef CUT
+	vec3 cq = (cut_inv * vec4(wpos, 1.0)).xyz;
+	if (all(greaterThan(cq, cut_lo)) && all(lessThan(cq, cut_hi))) { discard; }
+#endif
 	int st = int(seed.y * 8.0 + 0.5);
 	vec3 con = mix(vec3(0.44), texture(concrete_tex, pm * 0.17).rgb, 0.28);      // revoque parejo: la foto cruda se ve rayada
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);

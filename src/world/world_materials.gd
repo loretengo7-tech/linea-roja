@@ -49,10 +49,10 @@ static func get_role(role: String, tint := Color(0, 0, 0, 0)) -> Material:
 			t.roughness = 0.82
 			t.metallic_specular = 0.25
 			out = t
-		"photo", "photocut":      # modelos fotorrealistas: textura de un atlas comun, rugosidad y metal en el color del vertice
+		"photo", "photo2", "photocut":      # modelos fotorrealistas: textura de un atlas comun, rugosidad y metal en el color del vertice
 			var q := ShaderMaterial.new()
-			q.shader = load("res://shaders/photo.gdshader") if role == "photo" else load("res://shaders/photo_cut.gdshader")
-			q.set_shader_parameter("tex", load("res://assets/textures/photo.webp" if role == "photo" else "res://assets/textures/photocut.png"))
+			q.shader = load("res://shaders/photo.gdshader") if role != "photocut" else load("res://shaders/photo_cut.gdshader")
+			q.set_shader_parameter("tex", load("res://assets/textures/" + {"photo": "photo.webp", "photo2": "photo2.webp", "photocut": "photocut.png"}[role]))
 			out = q
 		"japan":
 			var j := StandardMaterial3D.new()
@@ -103,8 +103,8 @@ static func get_role(role: String, tint := Color(0, 0, 0, 0)) -> Material:
 
 
 static func _mats(m: ShaderMaterial) -> void:
-	m.set_shader_parameter("mat_c", preload("res://assets/textures/interior_c.png"))
-	m.set_shader_parameter("mat_n", preload("res://assets/textures/interior_n.png"))
+	m.set_shader_parameter("mat_c", preload("res://assets/textures/interior_c.webp"))
+	m.set_shader_parameter("mat_n", preload("res://assets/textures/interior_n.webp"))
 
 
 ## Copia de una malla con los materiales del juego ya puestos (apta para MultiMesh).

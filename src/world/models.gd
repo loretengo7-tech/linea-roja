@@ -131,6 +131,14 @@ static func furn(id: String) -> Mesh:
 	return _furn_mesh[id]
 
 
+## Triangulos de un mueble, sin leer sus vertices.
+static func furn_tris(id: String) -> int:
+	var n := 0
+	for q: Array in _furn_index().get(id, [0, 0, 0, []])[3]:
+		n += int(q[2]) / 3
+	return n
+
+
 static func has_furn(id: String) -> bool: return _furn_index().has(id) or ResourceLoader.exists("res://assets/models/custom/%s.glb" % id)
 static func furn_ids() -> Array: return _furn_index().keys()
 

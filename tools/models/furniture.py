@@ -27,13 +27,13 @@ def bed(n, w, l=2.05, frame=OAK, cloth='#51617a', head=.95, lux=False):
         m.box(w + .3, .015, l + .2, 0, .045, 0, CY, 'emit', 0)
     else:
         m.box(w + .1, head, .07, 0, 0, -l / 2 - .06, frame, 'wood', .02)
-    m.cushion(w, .22, l, 0, .32, 0, W_, 'fabric', .25)
-    m.cushion(w + .05, .15, l * .70, 0, .43, l * .15, cloth, 'fabric', .55)
-    m.cushion(w + .07, .10, .28, 0, .50, -l * .17, W_, 'fabric', .6)
+    m.cushion(w, .22, l, 0, .32, 0, W_, 'fabric', .1); q = int(w * 100)
+    m.duvet(w, -l * .20, l * .5, .535, .19, cloth, seed=q); m.duvet(w, -l * .235, -l * .05, .555, .19, W_, seed=q + 1, foot=False, th=.034, amp=.006)
+    if lux: m.duvet(w, l * .22, l * .42, .56, .21, '#b08d62', seed=q + 2, foot=False)
     k = 1 if w < 1.2 else 2
     for i in range(k):
-        m.cushion(min(w / k * .85, .72), .17, .42, (i - (k - 1) / 2) * w / k, .52, -l * .36, WHT, 'fabric', 1.0, (-12, 0, 0))
-        if lux: m.cushion(.46, .16, .36, (i - .5) * w / k, .60, -l * .25, '#b5532a', 'fabric', 1.0, (-35, 0, 0))
+        m.cushion(min(w / k * .85, .72), .17, .42, (i - (k - 1) / 2) * w / k, .54, -l * .375, WHT, 'fabric', 1.0, (-12, 0, 0))
+        if lux: m.cushion(.46, .16, .36, (i - .5) * w / k, .60, -l * .29, '#b5532a', 'fabric', 1.0, (-35, 0, 0))
 
 
 bed('bed_basic', .95, 1.95, '#8a8f96', '#6b7280', .55)

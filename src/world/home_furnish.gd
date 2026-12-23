@@ -5,17 +5,7 @@ extends RefCounted
 ## Mismo plano + mismo estilo + misma semilla = mismos muebles en los dos telefonos.
 
 const Q := 0.25      ## paso de la grilla de circulacion
-const SETS := {
-	"nordic": {"sofa": ["sofa_sage", "sofa_modular", "sofa_boucle"], "small": ["loveseat_velvet", "sofa_2"], "arm": ["armchair_wing", "armchair_rattan"], "coffee": ["table_nest", "table_coffee"], "tv": ["tv_unit", "tv_large"], "rug": ["rug_berber", "rug_geo"], "bed": ["bed_upholstered", "bed_platform"], "night": "nightstand", "ward": ["wardrobe", "wardrobe_open"], "table": ["table_round", "table_dining"], "chair": ["chair_wishbone"], "stool": "stool_back", "kit": "w", "fridge": "fridge_double", "hang": ["lamp_paper", "pendant_trio"], "floor": ["lamp_tripod", "lamp_floor"], "art": ["art_leaf", "art_arcs", "gallery_wall", "art_hills"], "plant": ["plant_ficus", "plant_monstera"], "vanity": "vanity_oak", "tub": "bathtub_free", "desk": "desk", "shelf": ["shelf_ladder", "bookcase_wide"], "dine": "pendant_trio", "extra": ["pouf", "vase_big"], "duvet": ""},
-	"japandi": {"sofa": ["sofa_boucle", "sofa_sage"], "small": ["sofa_boucle"], "arm": ["armchair_rattan"], "coffee": ["table_log"], "tv": ["tv_unit"], "rug": ["rug_berber"], "bed": ["bed_platform"], "night": "nightstand", "ward": ["wardrobe"], "table": ["table_farm", "table_round"], "chair": ["chair_wishbone"], "stool": "stool_back", "kit": "n", "fridge": "fridge", "hang": ["lamp_paper"], "floor": ["andon"], "art": ["art_fuji", "art_wave", "art_sakura"], "plant": ["plant_snake", "plant_ficus"], "vanity": "vanity_oak", "tub": "ofuro", "desk": "desk_wood", "shelf": ["shelf_ladder"], "dine": "lamp_paper", "extra": ["bonsai", "screen_byobu", "katana"]},
-	"industrial": {"sofa": ["sofa_chester", "sofa_leather"], "small": ["sofa_leather"], "arm": ["armchair"], "coffee": ["table_log", "table_coffee"], "tv": ["tv_unit"], "rug": ["rug_persian"], "bed": ["bed_double", "bed_canopy"], "night": "nightstand_round", "ward": ["wardrobe_open"], "table": ["table_farm"], "chair": ["chair_modern"], "stool": "stool", "kit": "n", "fridge": "fridge_retro", "hang": ["lamp_ceiling", "fan_ceiling"], "floor": ["lamp_arc", "lamp_tripod"], "art": ["art_akai", "art_color", "art_city"], "plant": ["plant_snake", "plant_monstera"], "vanity": "sink_bath", "tub": "bathtub", "desk": "desk_wood", "shelf": ["bookcase_wide"], "dine": "pendant_trio", "extra": ["record_player", "guitar", "bar_cart"]},
-	"luxe": {"sofa": ["sofa_modular", "sofa_boucle", "sofa_l"], "small": ["loveseat_velvet"], "arm": ["armchair_egg"], "coffee": ["table_nest"], "tv": ["tv_unit"], "rug": ["rug_shag", "rug_geo"], "bed": ["bed_luxury", "bed_upholstered"], "night": "nightstand_round", "ward": ["wardrobe_large", "wardrobe_open"], "table": ["table_marble", "table_glass"], "chair": ["chair_velvet"], "stool": "stool_back", "kit": "b", "fridge": "fridge_double", "hang": ["pendant_globe"], "floor": ["lamp_arc"], "art": ["art_color", "triptych", "art_arcs"], "plant": ["plant_ficus", "plant_monstera"], "vanity": "vanity_double", "tub": "bathtub_free", "desk": "desk_wood", "shelf": ["trophy_shelf", "bookcase_wide"], "dine": "chandelier_ring", "extra": ["statue", "bar_cart", "vase_big"]},
-	"classic": {"sofa": ["sofa_chester", "sofa_3"], "small": ["loveseat_velvet"], "arm": ["armchair_wing"], "coffee": ["table_coffee"], "tv": ["tv_large"], "rug": ["rug_persian", "rug_mandala"], "bed": ["bed_canopy", "bed_upholstered"], "night": "nightstand", "ward": ["wardrobe"], "table": ["table_dining", "table_round"], "chair": ["chair_velvet"], "stool": "stool_back", "kit": "g", "fridge": "fridge_double", "hang": ["chandelier"], "floor": ["lamp_floor", "lamp_tripod"], "art": ["gallery_wall", "art_hills", "art_sakura"], "plant": ["plant_ficus", "plant_large"], "vanity": "vanity_oak", "tub": "bathtub_free", "desk": "desk_wood", "shelf": ["bookcase_wide", "bookcase"], "dine": "chandelier", "extra": ["fireplace", "globe", "bust"]},
-	"neon": {"sofa": ["sofa_leather", "sofa_modular"], "small": ["sofa_leather"], "arm": ["armchair_egg"], "coffee": ["table_neon"], "tv": ["tv_unit"], "rug": ["rug_modern", "rug_shag"], "bed": ["bed_luxury", "bed_double"], "night": "nightstand_round", "ward": ["wardrobe_large"], "table": ["table_glass"], "chair": ["chair_modern"], "stool": "stool", "kit": "b", "fridge": "fridge_double", "hang": ["pendant_globe"], "floor": ["lamp_holo"], "art": ["art_city", "art_akai"], "plant": ["plant_neon", "plant_snake"], "vanity": "vanity_double", "tub": "bathtub_free", "desk": "setup_gamer", "shelf": ["trophy_shelf"], "dine": "chandelier_ring", "extra": ["arcade", "neon_akai", "speaker"]},
-	"coastal": {"sofa": ["sofa_sage", "sofa_l"], "small": ["sofa_2"], "arm": ["armchair_rattan"], "coffee": ["table_log", "table_nest"], "tv": ["tv_large"], "rug": ["rug_berber", "rug_mandala"], "bed": ["bed_canopy", "bed_platform"], "night": "nightstand", "ward": ["wardrobe", "wardrobe_open"], "table": ["table_farm", "table_round"], "chair": ["chair_wishbone"], "stool": "stool_back", "kit": "w", "fridge": "fridge_retro", "hang": ["lamp_paper", "fan_ceiling"], "floor": ["lamp_tripod"], "art": ["art_wave", "art_leaf", "art_arcs"], "plant": ["plant_monstera", "plant_ficus"], "vanity": "vanity_oak", "tub": "bathtub_free", "desk": "desk", "shelf": ["shelf_ladder"], "dine": "lamp_paper", "extra": ["vase_big", "pouf", "guitar"]},
-	"cabin": {"sofa": ["sofa_chester", "sofa_leather"], "small": ["sofa_leather"], "arm": ["rocking_chair", "armchair_wing"], "coffee": ["table_log"], "tv": ["tv_small"], "rug": ["rug_persian", "rug_mandala"], "bed": ["bed_double"], "night": "nightstand", "ward": ["wardrobe"], "table": ["table_farm", "table_round"], "chair": ["chair_wishbone"], "stool": "stool_back", "kit": "g", "fridge": "fridge_retro", "hang": ["lamp_ceiling"], "floor": ["lamp_floor"], "art": ["art_hills", "gallery_wall"], "plant": ["plant_snake"], "vanity": "vanity_oak", "tub": "ofuro", "desk": "desk_wood", "shelf": ["bookcase"], "dine": "lamp_ceiling", "extra": ["stove_wood", "guitar", "telescope"]},
-	"boho": {"sofa": ["sofa_boucle", "sofa_3"], "small": ["sofa_2"], "arm": ["armchair_rattan"], "coffee": ["table_log"], "tv": ["tv_large"], "rug": ["rug_mandala", "rug_persian"], "bed": ["bed_canopy", "bed_platform"], "night": "nightstand", "ward": ["wardrobe_open"], "table": ["table_round", "table_farm"], "chair": ["chair_wishbone"], "stool": "stool_back", "kit": "g", "fridge": "fridge_retro", "hang": ["lamp_paper", "pendant_globe"], "floor": ["lamp_tripod"], "art": ["art_stars", "art_arcs", "art_cat", "gallery_wall"], "plant": ["plant_monstera", "plant_ficus"], "vanity": "vanity_oak", "tub": "bathtub_free", "desk": "desk", "shelf": ["shelf_ladder", "bookcase"], "dine": "lamp_paper", "extra": ["record_player", "pouf", "vase_big", "easel"]},
-}
+const SETS := HomeSets.S
 
 var g: HomeGrid
 var s: Dictionary
@@ -24,8 +14,14 @@ var out: Array = []
 var cur: Dictionary               ## ambiente en curso
 var boxes: Array = []             ## [Rect2, altura desde, altura hasta, bloquea paso]
 var keep: Array = []              ## zonas de puertas que no se tapan
-var ways: Array = []              ## puntos que tienen que quedar comunicados
+var rugs: Array = []              ## alfombras ya puestas: no se pisan entre ellas
+var ways: Array = []              ## lo que tiene que quedar comunicado: [puntos alternativos, distancia maxima]. Puertas y el frente de cada mueble que se usa
+var gap := 0.0                    ## aire que se le pide a lo que se apoya suelto
+var _map := PackedByteArray()     ## por donde pasa el cuerpo del jugador con lo ya puesto (celdas de Q)
+var _body := 0.29                 ## medio paso: en los pasillos se deja mas
 var y := 0.0
+var loose := false                ## ultimo recurso para lo imprescindible: no exige lugar comodo adelante
+var lamps: Array = []             ## luces de techo del ambiente
 static var _size: Dictionary = {}
 
 
@@ -37,8 +33,12 @@ static func make(grid: HomeGrid, style: String, seed_: int) -> Array:
 	grid.prepare()
 	for r: Dictionary in grid.rooms:
 		f._begin(r)
+		var from := f.out.size()
 		f.call("_" + String(r.k)) if f.has_method("_" + String(r.k)) else f._hall()
+		f._dress(from)
 	f._outdoors()
+	for e: Dictionary in f.out:
+		e.erase("_k")
 	for e: Array in grid.spec.get("fix", []):
 		f.out.append({"id": e[0], "x": e[1], "z": e[2], "rot": e[3], "y": e[4] if e.size() > 4 else 0.0, "tint": "", "bought": false})
 	return f.out
@@ -63,6 +63,19 @@ static func spot(grid: HomeGrid, recs: Array, id: String, prefer := -1) -> Dicti
 			var lo: float = float(e.get("y", 0.0)) - f.y + q.position.y
 			if lo > -0.6 and lo < grid.h and q.size.y > 0.06:
 				f.boxes.append([rect(e.id, e.x, e.z, e.rot), lo, lo + q.size.y, lo < 1.2])
+				if lo < 1.2 and q.size.y > 0.12:
+					f._mark(f._map, rect(e.id, e.x, e.z, e.rot))
+			elif q.size.y <= 0.06 and absf(lo) < 0.1:
+				f.rugs.append(rect(e.id, e.x, e.z, e.rot))
+		# Lo que el jugador ya dejo trabado no impide seguir decorando
+		f.ways = f.ways.filter(func(w: Array) -> bool:
+			var all: Array = f.ways
+			f.ways = [w]
+			var ok := f._walkable(f._map)
+			f.ways = all
+			return ok)
+		if not f._walkable(f._map):
+			f.ways = []
 		var ok := false
 		if a.position.y < -0.1:      # cuelga del techo
 			var m := f._mid()
@@ -104,7 +117,11 @@ func _begin(r: Dictionary) -> void:
 	y = g.floor_y(r.l)
 	boxes = []
 	keep = []
-	ways = []
+	rugs = []
+	lamps = []
+	gap = 0.0
+	_body = 0.40 if r.k == "hall" and mini(r.rect.size.x, r.rect.size.y) > 1 else 0.33 if r.k == "hall" else 0.29
+	var doors: Array = []
 	for q: Dictionary in r.runs:
 		for h: Array in q.holes:
 			if h[2] in HomeGrid.WALKS:
@@ -113,15 +130,15 @@ func _begin(r: Dictionary) -> void:
 				var b: Vector3 = q.a + q.d * float(h[1]) + n * (1.0 if h[2] != "garage" else 0.4)
 				keep.append(Rect2(Vector2(a.x, a.z), Vector2.ZERO).expand(Vector2(b.x, b.z)).grow_individual(0.02, 0.02, 0.02, 0.02))
 				var w: Vector3 = q.a + q.d * (float(h[0]) + float(h[1])) * 0.5 + n * 0.55
-				ways.append(Vector2(w.x, w.z))
+				doors.append(Vector2(w.x, w.z))
 	# Pasos sin muro hacia otro ambiente y llegada de escaleras
 	for c: Vector2i in r.cells:
 		for o in 4:
 			var nb: Vector2i = c + [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)][o]
 			if g.cell(r.l, nb.x, nb.y) != g.cell(r.l, c.x, c.y) and g.edge(r.l, 0 if o % 2 == 0 else 1, c.x + int(o == 1), c.y + int(o == 2)) == "none":
 				var p: Vector3 = g.at(c.x + 0.5, c.y + 0.5) + [Vector3(0, 0, -0.3), Vector3(0.3, 0, 0), Vector3(0, 0, 0.3), Vector3(-0.3, 0, 0)][o]
-				if not ways.any(func(q: Vector2) -> bool: return q.distance_to(Vector2(p.x, p.z)) < 2.6):
-					ways.append(Vector2(p.x, p.z))
+				if not doors.any(func(q: Vector2) -> bool: return q.distance_to(Vector2(p.x, p.z)) < 2.6):
+					doors.append(Vector2(p.x, p.z))
 	for st: Array in g.spec.get("stairs", []):
 		var rc := HomeGrid.stair_rect(st)
 		var a := g.at(rc.position.x, rc.position.y)
@@ -132,12 +149,21 @@ func _begin(r: Dictionary) -> void:
 			var foot := area.get_center() - up * (float(st[4]) * 0.5 + 0.55)
 			keep.append(Rect2(foot, Vector2.ZERO).grow(0.55))
 			if _inside(Rect2(foot, Vector2.ZERO).grow(0.1)):
-				ways.append(foot)
+				doors.append(foot)
 		elif int(st[0]) + 1 == r.l:
 			var top := area.get_center() + up * (float(st[4]) * 0.5 + 0.55)
 			keep.append(Rect2(top, Vector2.ZERO).grow(0.55))
 			if _inside(Rect2(top, Vector2.ZERO).grow(0.1)):
-				ways.append(top)
+				doors.append(top)
+	_map = _floor_map()
+	for b: Array in boxes:
+		_mark(_map, b[0])
+	# Un punto que ya de entrada no se alcanza (rincon mas angosto que una persona) no puede frenar todo lo demas
+	ways = []
+	for d: Vector2 in doors:
+		ways.append([[d], 0.75])
+		if not _walkable(_map):
+			ways.pop_back()
 
 
 static func rect(id: String, x: float, z: float, rot: float) -> Rect2:
@@ -166,70 +192,144 @@ func _put(id: String, x: float, z: float, rot: float, at := 0.0, tint := "", che
 	if check:
 		if not _inside(r):
 			return false
-		if not rug:
+		if rug:
+			for k: Rect2 in rugs:
+				if k.intersects(r):
+					return false
+		else:
+			var in_ := (r.size * 0.25).min(Vector2(0.01, 0.01))
+			var mine := r.grow(gap) if gap > 0.0 else Rect2(r.position + in_, r.size - in_ * 2.0)
 			for b: Array in boxes:
-				if b[1] < hi - 0.01 and b[2] > lo + 0.01 and (b[0] as Rect2).intersects(r.grow(-0.01)):
+				if b[1] < hi - 0.01 and b[2] > lo + 0.01 and (b[0] as Rect2).intersects(mine):
 					return false
 			if lo < 1.9:
 				for k: Rect2 in keep:
 					if k.intersects(r):
 						return false
 	if solid and a.size.x > 0.1:
+		if lo < 1.6:
+			var m := _map.duplicate()
+			_mark(m, r)
+			var use := _access(id, x, z, rot) if check and not loose else []
+			if not use.is_empty():
+				ways.append(use)
+			if check and not _walkable(m):
+				if not use.is_empty():
+					ways.pop_back()
+				return false
+			_map = m
 		boxes.append([r, lo, hi, true])
-		if check and lo < 1.2 and not _walkable():
-			boxes.pop_back()
-			return false
-	elif not rug:
+	elif rug:
+		rugs.append(r)
+	else:
 		boxes.append([r, lo, hi, false])
 	out.append({"id": id, "x": snappedf(x, 0.001), "z": snappedf(z, 0.001), "rot": rot, "y": snappedf(y + at, 0.001), "tint": tint, "bought": false})
 	return true
 
 
-## Todas las puertas del ambiente siguen comunicadas por un paso de 55 cm.
-func _walkable() -> bool:
-	if ways.size() < 1:
-		return true
+## Muebles que se usan de frente (o de costado, las camas): donde hay que poder pararse.
+const USED := ["sofa", "loveseat", "toilet", "sink", "vanity", "shower", "bathtub", "ofuro", "fridge", "stove", "range", "wardrobe", "washer", "dryer", "piano", "arcade", "treadmill", "bike", "bench_press", "aquarium", "record_player", "ph_sofa", "ph_cocina", "jp_karaoke", "kn_"]
+func _access(id: String, x: float, z: float, rot: float) -> Array:
+	var bed: bool = "bed" in id or id in ["futon", "jp_cama_otaku", "ph_cama_gotica", "ph_cama_hierro", "ph_divan"]
+	if id == "bench_bed" or not bed and not USED.any(func(u: String) -> bool: return id.begins_with(u)):
+		return []
+	var a := box_of(id)
+	var b := Basis(Vector3.UP, deg_to_rad(rot))
+	var pts := []
+	var list := [Vector3(a.get_center().x, 0, a.end.z + 0.38), Vector3(a.position.x + 0.3, 0, a.end.z + 0.38), Vector3(a.end.x - 0.3, 0, a.end.z + 0.38)]
+	if bed:
+		list = [Vector3(a.position.x - 0.36, 0, a.get_center().z + 0.2), Vector3(a.end.x + 0.36, 0, a.get_center().z + 0.2)]
+	for v: Vector3 in list:
+		var q := b * v
+		pts.append(Vector2(x + q.x, z + q.z))
+	return [pts, 0.36]
+
+
+## Celdas del ambiente donde entra el cuerpo: ni pegado a una pared ni del otro lado.
+func _floor_map() -> PackedByteArray:
+	var rc: Rect2i = cur.rect
+	var nx := int(rc.size.x / Q)
+	var nz := int(rc.size.y / Q)
+	var map := PackedByteArray()
+	map.resize(nx * nz)
+	var id := g.rooms.find(cur)
+	for cell: Vector2i in cur.cells:
+		var side := [true, true, true, true]      # N E S O: libre de pared
+		for o in 4:
+			var nb: Vector2i = cell + [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)][o]
+			side[o] = g.cell(cur.l, nb.x, nb.y) == id or g.edge(cur.l, 0 if o % 2 == 0 else 1, cell.x + int(o == 1), cell.y + int(o == 2)) == "none"
+		for j in 4:
+			for i in 4:
+				if (j > 0 or side[0]) and (i < 3 or side[1]) and (j < 3 or side[2]) and (i > 0 or side[3]):
+					map[((cell.y - rc.position.y) * 4 + j) * nx + (cell.x - rc.position.x) * 4 + i] = 1
+	return map
+
+
+func _mark(map: PackedByteArray, box: Rect2) -> void:
 	var rc: Rect2i = cur.rect
 	var nx := int(rc.size.x / Q)
 	var nz := int(rc.size.y / Q)
 	var o := Vector2(g.x0 + rc.position.x, g.z0 + rc.position.y)
-	var map := PackedByteArray()
-	map.resize(nx * nz)
-	var id := g.rooms.find(cur)
-	for z in nz:
-		for x in nx:
-			map[z * nx + x] = 1 if g.cell(cur.l, rc.position.x + int(x * Q), rc.position.y + int(z * Q)) == id else 0
-	for b: Array in boxes:
-		if not b[3] or b[1] > 1.6:
-			continue
-		var r: Rect2 = (b[0] as Rect2).grow(0.20)
-		for z in range(maxi(0, ceili((r.position.y - o.y) / Q - 0.5)), mini(nz, floori((r.end.y - o.y) / Q - 0.5) + 1)):
-			for x in range(maxi(0, ceili((r.position.x - o.x) / Q - 0.5)), mini(nx, floori((r.end.x - o.x) / Q - 0.5) + 1)):
-				map[z * nx + x] = 0
-	var pts := []
-	for w: Vector2 in ways:
-		var best := -1
-		var bd := 0.75
-		for z in nz:
-			for x in nx:
-				if map[z * nx + x] == 1:
-					var d := w.distance_to(o + Vector2(x + 0.5, z + 0.5) * Q)
-					if d < bd:
-						bd = d
-						best = z * nx + x
-		if best < 0:
+	var r := box.grow(_body)
+	for z in range(maxi(0, ceili((r.position.y - o.y) / Q - 0.5)), mini(nz, floori((r.end.y - o.y) / Q - 0.5) + 1)):
+		for x in range(maxi(0, ceili((r.position.x - o.x) / Q - 0.5)), mini(nx, floori((r.end.x - o.x) / Q - 0.5) + 1)):
+			map[z * nx + x] = 0
+
+
+## Todas las puertas y todo lo que se usa siguen comunicados por un paso donde entra una persona.
+func _walkable(from: PackedByteArray) -> bool:
+	if ways.is_empty():
+		return true
+	var map := from.duplicate()
+	var rc: Rect2i = cur.rect
+	var nx := int(rc.size.x / Q)
+	var nz := int(rc.size.y / Q)
+	var o := Vector2(g.x0 + rc.position.x, g.z0 + rc.position.y)
+	var goals := []
+	for w: Array in ways:
+		var opts := []
+		var far: float = w[1]
+		var k := ceili(far / Q)
+		for p: Vector2 in w[0]:
+			var c := (p - o) / Q
+			var best := -1
+			var bd := far
+			for z in range(maxi(0, int(c.y) - k), mini(nz, int(c.y) + k + 1)):
+				for x in range(maxi(0, int(c.x) - k), mini(nx, int(c.x) + k + 1)):
+					if map[z * nx + x] == 1:
+						var d := p.distance_to(o + Vector2(x + 0.5, z + 0.5) * Q)
+						if d < bd:
+							bd = d
+							best = z * nx + x
+			if best >= 0:
+				opts.append(best)
+		if opts.is_empty():
 			return false
-		pts.append(best)
-	var stack := [pts[0]]
-	map[pts[0]] = 2
-	while not stack.is_empty():
-		var c: int = stack.pop_back()
-		var cx := c % nx
-		for q: int in [c - 1 if cx > 0 else -1, c + 1 if cx < nx - 1 else -1, c - nx, c + nx]:
-			if q >= 0 and q < nx * nz and map[q] == 1:
-				map[q] = 2
-				stack.append(q)
-	return pts.all(func(p: int) -> bool: return map[p] == 2)
+		goals.append(opts)
+	# Se parte de cualquiera de los puntos del primero: con una puerta es uno solo
+	for start: int in goals[0]:
+		var m := map.duplicate()
+		var stack := PackedInt32Array([start])
+		m[start] = 2
+		while not stack.is_empty():
+			var c := stack[-1]
+			stack.resize(stack.size() - 1)
+			var cx := c % nx
+			if cx > 0 and m[c - 1] == 1:
+				m[c - 1] = 2
+				stack.append(c - 1)
+			if cx < nx - 1 and m[c + 1] == 1:
+				m[c + 1] = 2
+				stack.append(c + 1)
+			if c >= nx and m[c - nx] == 1:
+				m[c - nx] = 2
+				stack.append(c - nx)
+			if c + nx < nx * nz and m[c + nx] == 1:
+				m[c + nx] = 2
+				stack.append(c + nx)
+		if goals.all(func(q: Array) -> bool: return q.any(func(p: int) -> bool: return m[p] == 2)):
+			return true
+	return false
 
 
 ## Contra una pared. mode: "mid" centrado en el mejor tramo, "corner" en una punta, "any" donde entre.
@@ -349,7 +449,9 @@ func _mid() -> Vector2:
 	return c
 
 
-func _ceil(id: String, p := Vector2.INF) -> void:
+func _ceil(id: String, p := Vector2.INF, table := false) -> void:
+	if not table and g.h + box_of(id).position.y < 1.78:      # tan larga que se la lleva puesta la cabeza: solo sobre una mesa
+		id = "lamp_ceiling"
 	if not p.is_finite():
 		p = _mid()
 	if box_of(id).position.y > -0.1:
@@ -357,7 +459,138 @@ func _ceil(id: String, p := Vector2.INF) -> void:
 	var c := Vector2i(floori(p.x - g.x0), floori(p.y - g.z0))
 	if g.cell(cur.l + 1, c.x, c.y) == HomeGrid.VOID:
 		return
-	out.append({"id": id, "x": snappedf(p.x, 0.001), "z": snappedf(p.y, 0.001), "rot": 0.0, "y": snappedf(y + g.h, 0.001), "tint": "", "bought": false})
+	# Ni pegada a otra luz ni metida en un dosel o un ropero: se corre un poco, y si no hay donde, no va
+	var a := box_of(id)
+	for off: Vector2 in [Vector2.ZERO, Vector2(0.6, 0), Vector2(-0.6, 0), Vector2(0, 0.6), Vector2(0, -0.6), Vector2(1.1, 0), Vector2(-1.1, 0), Vector2(0, 1.1), Vector2(0, -1.1)]:
+		var q := p + off
+		var rc := rect(id, q.x, q.y, 0.0)
+		if off != Vector2.ZERO and not _inside(rc) or lamps.any(func(o: Vector2) -> bool: return o.distance_to(q) < 1.7) or boxes.any(func(b: Array) -> bool: return b[2] > g.h + a.position.y - 0.05 and (b[0] as Rect2).intersects(rc)):
+			continue
+		lamps.append(q)
+		boxes.append([rc, g.h + a.position.y, g.h, false])
+		out.append({"id": id, "x": snappedf(q.x, 0.001), "z": snappedf(q.y, 0.001), "rot": 0.0, "y": snappedf(y + g.h, 0.001), "tint": "", "bought": false})
+		return
+
+
+## Marca para que va a servir lo ultimo que se puso (decide que se le apoya encima).
+func _tag(k: String, ok := true) -> bool:
+	if ok and not out.is_empty():
+		out[-1]["_k"] = k
+	return ok
+
+
+# ---------------------------------------------------------------- objetos sueltos
+
+const LOOSE_MAX := 40        ## por ambiente
+const LOOSE_TRIS := 42000
+
+## Viste las superficies de lo que se puso en el ambiente: estantes, mesas, comodas, mesadas y escritorios.
+func _dress(from: int) -> void:
+	var used := {}
+	var left := [LOOSE_MAX, LOOSE_TRIS]
+	var deco: Array = HomeSets.DECO[s.deco]
+	if cur.k == "kid":
+		deco = HomeSets.DECO.chicos
+	elif cur.k in ["bath", "laundry"]:
+		deco = HomeSets.DECO.limpieza
+	elif cur.k == "garage":
+		deco = HomeSets.DECO.taller
+	var list := out.slice(from)
+	for e: Dictionary in list:
+		var t := HomeSets.tops(e.id)
+		if t.is_empty() or float(e.y) - y > 0.4:
+			continue
+		match String(e.get("_k", "")):
+			"none": pass
+			"night":
+				_row(e, t[-1], ["lamp_table"], 1, used, left, true)
+				_row(e, t[-1], HomeSets.DECO.noche, 1, used, left)
+			"coffee": _row(e, t[-1], HomeSets.DECO.ratona, 1 + rng.randi() % 3, used, left)
+			"table": _row(e, t[-1], HomeSets.DECO.comedor, 1, used, left)
+			"counter":
+				_row(e, t[-1], HomeSets.DECO.aparato, 1, used, left, true)
+				_row(e, t[-1], HomeSets.DECO.mesada, 1 + rng.randi() % 2, used, left)
+			"pc":      # la computadora ocupa el centro
+				var m := (float(t[-1][1]) + float(t[-1][2])) * 0.5
+				_row(e, [t[-1][0], t[-1][1], m - 0.47, t[-1][3], t[-1][4], t[-1][5]], ["lamp_desk"], 1, used, left)
+				_row(e, [t[-1][0], m + 0.47, t[-1][2], t[-1][3], t[-1][4], t[-1][5]], HomeSets.DECO.escritorio, 1, used, left)
+			"desk":
+				_row(e, t[-1], ["lamp_desk"], 1, used, left, true)
+				_row(e, t[-1], HomeSets.DECO.escritorio, 2, used, left)
+			"side": _row(e, t[-1], HomeSets.DECO.ratona, 1, used, left)
+			_:
+				if t.size() > 1:      # estanteria: casi llena, con aire de a ratos
+					for k in t.size():
+						if float(t[k][0]) > 1.85 and rng.randf() < 0.5:
+							continue
+						_row(e, t[k], deco, 1 + int((float(t[k][2]) - float(t[k][1])) / rng.randf_range(0.26, 0.42)), used, left)
+				elif float(t[0][0]) < 1.5:
+					_row(e, t[-1], deco, clampi(int((float(t[-1][2]) - float(t[-1][1])) / 0.42), 1, 4), used, left)
+
+
+## Una hilera de objetos distintos sobre una superficie, sin que se toquen ni sobresalgan.
+var _full: Dictionary = {}        ## [id, x, z, altura] -> tramos ya ocupados
+func _row(e: Dictionary, t: Array, pool: Array, n: int, used: Dictionary, left: Array, side := false) -> void:
+	var key := [e.x, e.z, t[0], t[1]]
+	var a0: float = t[1]
+	var a1: float = t[2]
+	if _full.has(key):      # lo que ya esta quedo en una punta
+		a0 = _full[key][0]
+		a1 = _full[key][1]
+	var room := a1 - a0
+	var deep: float = float(t[4]) - float(t[3])
+	var got: Array = []
+	var w := 0.0
+	for k in mini(n * 5, 24):
+		if got.size() >= n or left[0] <= got.size() or left[1] <= 0:
+			break
+		var id: String = pool[rng.randi() % pool.size()]
+		var a := box_of(id)
+		var row := id.begins_with("libros_") and not id.begins_with("libros_pila") or id == "ph_enciclopedia"
+		var turn := 0.0 if row or side else rng.randf_range(-18.0, 18.0)
+		var c := absf(cos(deg_to_rad(turn)))
+		var i := absf(sin(deg_to_rad(turn)))
+		var ex := a.size.x * c + a.size.z * i
+		var ez := a.size.z * c + a.size.x * i
+		if a.size.y > float(t[5]) - 0.015 or ez > deep + 0.06 or w + ex + 0.03 > room or used.has(id) and (not row or got.any(func(q: Array) -> bool: return q[0] == id)):
+			continue
+		got.append([id, turn, ex, ez, row])
+		used[id] = true
+		w += ex + 0.03
+		left[1] -= Models.furn_tris(id)
+	if got.is_empty():
+		return
+	left[0] -= got.size()
+	var air := (room - w) / (got.size() + 1)
+	var x := a0 + (0.02 if side else air * rng.randf_range(0.4, 1.4))
+	if side and rng.randf() < 0.5:      # a la otra punta
+		x = a1 - w - 0.02
+		_full[key] = [a0, x - 0.04]
+	elif side:
+		_full[key] = [x + w + 0.02, a1]
+	for q: Array in got:
+		var z := lerpf(float(t[3]) + float(q[3]) * 0.5, float(t[4]) - float(q[3]) * 0.5, 0.42 if q[4] or q[3] > deep else rng.randf_range(0.3, 0.7))
+		_atop(e, q[0], x + float(q[2]) * 0.5, z, t[0], q[1])
+		x += float(q[2]) + 0.03 + (0.0 if side else air)
+
+
+## Apoya algo con su centro en el punto (x, z) del mueble `e`, salvo que choque con algo colgado.
+func _atop(e: Dictionary, id: String, x: float, z: float, h: float, turn := 0.0) -> bool:
+	var a := box_of(id)
+	var bs := Basis(Vector3.UP, deg_to_rad(float(e.rot)))
+	var c := Basis(Vector3.UP, deg_to_rad(turn)) * a.get_center()
+	var p := bs * Vector3(x - c.x, 0, z - c.z)
+	var px := snappedf(float(e.x) + p.x, 0.001)
+	var pz := snappedf(float(e.z) + p.z, 0.001)
+	var rot := snappedf(wrapf(float(e.rot) + turn, -180.0, 180.0), 0.1)
+	var rc := rect(id, px, pz, rot)
+	var lo := float(e.y) + h - y
+	var mine := rect(e.id, e.x, e.z, e.rot)
+	for b: Array in boxes:
+		if b[1] < lo + a.size.y and b[2] > lo + 0.02 and (b[0] as Rect2).intersects(rc) and not (b[0] as Rect2).is_equal_approx(mine):
+			return false
+	out.append({"id": id, "x": px, "z": pz, "rot": rot, "y": snappedf(float(e.y) + h, 0.001), "tint": "", "bought": false})
+	return true
 
 
 func _curtains() -> void:
@@ -414,26 +647,20 @@ func _living() -> void:
 	if sofa.is_empty():
 		sofa = _island(pick("small"), tv)
 	if not sofa.is_empty():
-		var rug: String = pick("rug")
-		_by(sofa, rug, 0.0, 1.25)
-		_by(sofa, pick("coffee"), 0.0 if box_of(sofa.id).size.z < 1.3 else -0.35, 1.28)
-		var arm: String = pick("arm")
-		if not _by(sofa, arm, -(float(sofa.w) * 0.5 + 0.55), 1.45, 62.0):
-			_by(sofa, arm, float(sofa.w) * 0.5 + 0.55, 1.45, -62.0)
-		elif area > 26:
-			_by(sofa, arm, float(sofa.w) * 0.5 + 0.55, 1.45, -62.0)
-		if _by(sofa, "table_side", float(sofa.w) * 0.5 + 0.32, 0.0):
-			pass
-		if not _by(sofa, pick("floor"), -(float(sofa.w) * 0.5 + 0.32), -0.1):
-			_wall(pick("floor"), "corner", {"glass": true})
+		_around(sofa, area)
 		if sofa.has("run"):
 			_hang(pick("art"), sofa)
 	_corners(2 if area > 18 else 1)
 	if area > 14:
 		_wall(pick("shelf"), "corner", {"tall": true})
+	if area > 20:
+		var c := _wall(pick("chest" if rng.randf() < 0.5 else "console"), "any", {"glass": true})
+		_hang(pick("art"), c)
+	if area > 30:
+		_wall(pick("shelf"), "any", {"tall": true})
 	var ex: Array = s.extra
 	var k := rng.randi() % ex.size()
-	for i in (3 if area > 28 else 2 if area > 18 else 1):
+	for i in (5 if area > 40 else 3 if area > 28 else 2 if area > 18 else 1):
 		var e: String = ex[(k + i) % ex.size()]
 		if box_of(e).size.y < 0.62 and box_of(e).size.x < 0.6 and e != "pouf":
 			continue
@@ -444,20 +671,61 @@ func _living() -> void:
 	if area > 38:      # segundo juego de sillones en los ambientes muy grandes
 		var two := _island(pick("small"), {}, sofa)
 		if not two.is_empty():
-			_by(two, pick("rug"), 0.0, 1.15)
-			_by(two, pick("coffee"), 0.0, 1.2)
-			var a2: String = pick("arm")
-			_by(two, a2, -0.7, 2.3, 180.0)
-			_by(two, a2, 0.7, 2.3, 180.0)
-			_beside(two, "plant_ficus", 1.0, 0.1)
+			_around(two, 30)
+			_beside(two, pick("plant"), 1.0, 0.1)
 	if area > 30:      # living grande: rincon de lectura
 		var a := _wall(pick("arm"), "corner", {"glass": true})
-		_beside(a, "table_side", 1.0, 0.08)
-	_arts(1 + area / 16)
+		_tag("side", _beside(a, pick("side"), 1.0, 0.08) or _beside(a, pick("side"), -1.0, 0.08))
+		_beside(a, pick("floor"), -1.0, 0.1) or _beside(a, pick("floor"), 1.0, 0.1)
+	_arts(1 + area / 14)
 	_curtains()
 	_ceil(pick("hang"))
 	if rng.randf() < 0.5:
 		_wall("smart_hub", "any", {"y": 1.3})
+
+
+## Arma el juego de living alrededor de un sillon: alfombra, mesa ratona al alcance de la mano, sillones enfrentados a la mesa,
+## mesita y lampara a los costados.
+func _around(sofa: Dictionary, area: int) -> void:
+	var sb := box_of(sofa.id)
+	var deep := sb.size.z > 1.3                       # esquinero: la mesa va dentro de la L
+	var front := (1.0 if deep else sb.end.z)
+	var side: float = -0.35 if deep else 0.0
+	var cid: String = pick("coffee")
+	var cb := box_of(cid)
+	_by(sofa, pick("rug"), side, front + 0.75)
+	var cz := front + 0.40 + cb.size.z * 0.5
+	if not _tag("coffee", _by(sofa, cid, side, cz)):
+		for o: String in s.coffee + ["ph_mesa_te"]:
+			if _tag("coffee", _by(sofa, o, side, front + 0.36 + box_of(o).size.z * 0.5)):
+				cb = box_of(o)
+				break
+	gap = 0.07
+	var arm: String = pick("arm")
+	var ab := box_of(arm)
+	var n := 0
+	var most := 2 if area > 22 else 1
+	for sg: float in ([1.0, -1.0] if rng.randf() < 0.5 else [-1.0, 1.0]):
+		var ok := false
+		for t: float in [68.0, 80.0, 52.0]:
+			for o: float in [cz, cz + 0.35, cz + 0.7]:
+				var x := maxf(cb.size.x * 0.5 + 0.42 + ab.size.z * 0.5, float(sofa.w) * 0.5 - 0.1)
+				if not ok and n < most:
+					ok = _by(sofa, arm, side + sg * x, o, -sg * t)
+		n += int(ok)
+	if n == 0 and not sofa.has("mid"):      # sin lugar a los costados: uno enfrente
+		_by(sofa, arm, side, cz + cb.size.z * 0.5 + 0.45 + ab.size.z * 0.5, 180.0)
+	var back := sb.position.z
+	for sg: float in [1.0, -1.0]:
+		var sid: String = pick("side")
+		_tag("side", _by(sofa, sid, sg * (float(sofa.w) * 0.5 + box_of(sid).size.x * 0.5 + 0.06), back + 0.12 + box_of(sid).size.z * 0.5))
+		if area < 18:
+			break
+	var fl: String = pick("floor")
+	gap = 0.03
+	if not _by(sofa, fl, -(float(sofa.w) * 0.5 + box_of(fl).size.x * 0.5 + 0.08), back + box_of(fl).size.z * 0.5) and not _by(sofa, fl, float(sofa.w) * 0.5 + box_of(fl).size.x * 0.5 + 0.08, back + box_of(fl).size.z * 0.5):
+		_wall(fl, "corner", {"glass": true})
+	gap = 0.0
 
 
 ## Sillon en medio del ambiente (sin pared libre): mira a la tele si hay, y si no al ventanal mas grande.
@@ -503,10 +771,9 @@ func _studio() -> void:
 	if box_of(bid).size.x > 2.3:
 		bid = "bed_double"
 	var bed := _wall(bid, "corner", {"tall": true, "side": 0.5})
-	if not _beside(bed, s.night, 1.0):
-		_beside(bed, s.night, -1.0)
+	var nt: String = pick("night")
+	_tag("night", _beside(bed, nt, 1.0) or _beside(bed, nt, -1.0))
 	if not bed.is_empty():
-		_on_night(bed)
 		_hang(pick("art"), bed)
 	if small:      # todo en un ambiente: kitchenette
 		var k := _wall("sink_" + s.kit, "corner")
@@ -523,7 +790,9 @@ func _studio() -> void:
 	if sofa.is_empty() and not small:
 		sofa = _wall(pick("small"), "mid", {"glass": true})
 	_by(sofa, pick("rug"), 0.0, 1.05)
-	_by(sofa, "table_nest", 0.0, 1.05)
+	for o: String in [pick("coffee"), "ph_mesa_te"]:
+		if _tag("coffee", _by(sofa, o, 0.0, 0.85 + box_of(o).size.z * 0.5)):
+			break
 	_wall(pick("ward") if not small else "wardrobe", "corner", {"tall": true})
 	var t := _wall("table_small", "corner", {"glass": true})
 	_by(t, pick("chair"), 0.0, 0.62, 180.0)
@@ -531,20 +800,26 @@ func _studio() -> void:
 		_beside(t, pick("chair"), 1.0, 0.02)
 	_corners(1)
 	_wall(pick("floor"), "corner", {"glass": true})
+	_wall(pick("shelf"), "any", {"tall": true})
 	_wall("shelf_wall", "any")
-	_wall("desk", "any")
+	_desk(_wall(pick("desk"), "any"))
 	_arts(2)
 	_curtains()
 	_ceil(pick("hang"))
 
 
-func _on_night(bed: Dictionary) -> void:
-	for e: Dictionary in out:
-		if String(e.id).begins_with("nightstand") and absf(float(e.y) - y) < 0.1 and Vector2(e.x - bed.p.x, e.z - bed.p.z).length() < 2.6 and not e.has("_l"):
-			e["_l"] = true
-			out.append({"id": "lamp_table", "x": e.x, "z": e.z, "rot": e.rot, "y": snappedf(float(e.y) + (0.52 if e.id == "nightstand" else 0.5), 0.001), "tint": "", "bought": false})
-	for e: Dictionary in out:
-		e.erase("_l")
+## Silla, computadora y lampara de un escritorio.
+func _desk(d: Dictionary) -> void:
+	if d.is_empty():
+		return
+	if d.id != "setup_gamer":
+		var t := HomeSets.tops(d.id)
+		var pc: bool = not t.is_empty() and float(t[-1][2]) - float(t[-1][1]) > 1.0
+		_tag("pc" if pc else "desk")
+		if pc:
+			_tag("none", _atop(out[-1], "computer", (float(t[-1][1]) + float(t[-1][2])) * 0.5, (float(t[-1][3]) + float(t[-1][4])) * 0.5 - 0.02, t[-1][0]))
+	var ch := "chair_gamer" if d.id == "setup_gamer" else "chair_task"
+	_by(d, ch, 0.0, box_of(d.id).end.z + 0.16 + box_of(ch).size.z * 0.5 - 0.12, 180.0)
 
 
 func _bed() -> void:
@@ -560,9 +835,9 @@ func _bed() -> void:
 	if bed.is_empty():
 		bed = _wall("bed_single", "corner")
 	if not bed.is_empty():
-		_beside(bed, s.night, 1.0)
-		_beside(bed, s.night, -1.0)
-		_on_night(bed)
+		var nt: String = pick("night")
+		_tag("night", _beside(bed, nt, 1.0))
+		_tag("night", _beside(bed, nt, -1.0))
 		_by(bed, pick("rug"), 0.0, float(bed.dep) * 0.42)
 		if area > 13:
 			_by(bed, "bench_bed", 0.0, float(bed.dep) * 0.5 + 0.3)
@@ -572,12 +847,14 @@ func _bed() -> void:
 		if rng.randf() < 0.55:
 			_wall("vanity", "any")
 		else:
-			var d := _wall("dresser", "any")
-			_on(d, "vase_flowers", 0.35, 0.82)
-			_hang("tv_wall", d) if rng.randf() < 0.5 else _on(d, "photo_frames", -0.3, 0.82)
+			var d := _wall(pick("chest"), "any")
+			_hang("ph_espejo" if rng.randf() < 0.5 else pick("art"), d, 0.1)
 	if area >= 17:
 		var a := _wall(pick("arm"), "corner", {"glass": true})
 		_beside(a, pick("floor"), 1.0, 0.1) or _beside(a, pick("floor"), -1.0, 0.1)
+		_tag("side", _beside(a, pick("side"), 1.0, 0.1) or _beside(a, pick("side"), -1.0, 0.1))
+	if area >= 20:
+		_wall(pick("shelf"), "any", {"tall": true})
 	_wall("mirror_full", "any")
 	_corners(1)
 	_arts(1)
@@ -588,16 +865,15 @@ func _bed() -> void:
 func _kid() -> void:
 	var v := rng.randi() % 3
 	var bed := _wall(["bed_kid", "bed_bunk", "bed_kid"][v], "corner", {"tall": true})
-	_beside(bed, "nightstand", 1.0) or _beside(bed, "nightstand", -1.0)
-	_on_night(bed) if not bed.is_empty() else null
+	_tag("night", _beside(bed, "nightstand", 1.0) or _beside(bed, "nightstand", -1.0))
 	var m := _mid()
 	_put("rug_kids", m.x, m.y, 0.0)
 	_put("kid_table", m.x, m.y, 90.0 * (rng.randi() % 2))
 	_wall("toy_chest", "any")
 	_wall("wardrobe", "corner", {"tall": true})
 	_wall("play_tent", "corner", {"glass": true})
-	_wall("desk", "any", {})
-	_wall("bookcase", "corner", {"tall": true})
+	_desk(_wall("desk", "any", {}))
+	_wall("ph_exhibidor", "corner", {"tall": true})
 	_wall("teddy", "corner", {"glass": true})
 	_hang("art_cat")
 	_hang("art_stars")
@@ -651,7 +927,8 @@ func _kitchen() -> void:
 			w = 0.9 if id.begins_with("counter") or id.begins_with("sink") or id.begins_with("drawers") else w
 			var c := u + w * 0.5
 			var p: Vector3 = q.a + q.d * (c - a.get_center().x) + n * (HomeGrid.T * 0.5 + 0.012 - a.position.z)
-			_put(id, p.x, p.z, rot, 0.0, "", true)
+			if _put(id, p.x, p.z, rot, 0.0, "", true) and id.begins_with("counter"):
+				_tag("counter")
 			var clear: bool = not q.holes.any(func(h: Array) -> bool: return h[0] < c + w * 0.5 and h[1] > c - w * 0.5)
 			if clear and w > 0.55:
 				var up := ""
@@ -662,10 +939,6 @@ func _kitchen() -> void:
 					var b := box_of(up)
 					var pp: Vector3 = q.a + q.d * (c - b.get_center().x) + n * (HomeGrid.T * 0.5 + 0.012 - b.position.z)
 					_put(up, pp.x, pp.z, rot, 0.0, "", true, true)
-			if id.begins_with("counter"):
-				var base := {"p": q.a + q.d * c + n * 0.36, "d": q.d, "n": n, "rot": rot}
-				_on(base, "coffee_machine" if rng.randf() < 0.6 else "microwave", -0.2, 0.9)
-				_on(base, "toaster", 0.22, 0.9)
 			u += w
 			span.append(c)
 	var alone: bool = not g.rooms.any(func(r: Dictionary) -> bool: return r.k == "dining" and r.l == cur.l)
@@ -679,20 +952,19 @@ func _kitchen() -> void:
 			if _by(b, "island_" + k, 0.0, d, 180.0):
 				for sd: float in [-0.55, 0.05, 0.62]:
 					_by(b, s.stool, sd, d + 0.78, 180.0)
-				_ceil("pendant_trio", Vector2(b.p.x + n.x * d, b.p.z + n.z * d))
+				_ceil("pendant_trio", Vector2(b.p.x + n.x * d, b.p.z + n.z * d), true)
 				break
 	if alone:
 		_table(area >= 26)
 	_wall("wine_rack" if rng.randf() < 0.5 else "bar_cart", "any")
 	_wall("trash_bin", "corner")
 	_wall("clock_wall", "any")
-	_wall("plant_hanging", "corner", {"y": g.h - 0.02, "over": true}) if rng.randf() < 0.4 else _hang("art_leaf")
-	if area < 20 or best.is_empty():
-		_ceil("lamp_ceiling" if g.h < 2.8 else "pendant_trio", m)
+	_wall("plant_hanging", "corner", {"y": g.h - 0.02, "over": true}) if g.h > 3.0 and rng.randf() < 0.4 else _hang("art_leaf")
+	_ceil("lamp_ceiling" if g.h < 2.8 else "pendant_trio", m)
 
 
 func _table(big: bool) -> bool:
-	var ids := [pick("table"), "table_round", "table_small"] if big else ["table_round", "table_small"]
+	var ids := [pick("table"), "table_round", "ph_mesa_redonda_g", "table_small"] if big else ["ph_mesa_redonda_g" if "ph_mesa_redonda_g" in s.table else "table_round", "table_small"]
 	var m := _mid()
 	for id: String in ids:
 		var a := box_of(id)
@@ -701,25 +973,24 @@ func _table(big: bool) -> bool:
 				var p := m + off
 				if not _inside(rect(id, p.x, p.y, rot).grow(0.55)) or not _put(id, p.x, p.y, rot):
 					continue
+				_tag("table")
 				var bs := Basis(Vector3.UP, deg_to_rad(rot))
 				var ch: String = pick("chair")
 				var seat := func(x: float, z: float, t: float) -> void:
 					var q := bs * Vector3(x, 0, z)
 					_put(ch, p.x + q.x, p.y + q.z, wrapf(rot + t, -180.0, 180.0))
-				if id in ["table_round", "table_small"]:
+				if id in ["table_round", "table_small", "ph_mesa_redonda_g"]:
 					var q := a.size.x * 0.5 + 0.12
 					seat.call(0.0, -q, 0.0); seat.call(0.0, q, 180.0); seat.call(-q, 0.0, 90.0); seat.call(q, 0.0, -90.0)
 				else:
-					var n := 3 if a.size.x > 2.1 else 2
+					var n := 3 if a.size.x > 2.1 else 2 if a.size.x > 1.3 else 1
 					for i in n:
 						var x := (i - (n - 1) * 0.5) * a.size.x * 0.3
 						seat.call(x, -(a.size.z * 0.5 + 0.13), 0.0)
 						seat.call(x, a.size.z * 0.5 + 0.13, 180.0)
 					if a.size.x > 2.1:
 						seat.call(-(a.size.x * 0.5 + 0.12), 0.0, 90.0); seat.call(a.size.x * 0.5 + 0.12, 0.0, -90.0)
-				if id != "table_small" and id != "table_round" and id != "table_farm":
-					out.append({"id": "vase_flowers", "x": p.x, "z": p.y, "rot": 0.0, "y": snappedf(y + 0.75, 0.001), "tint": "", "bought": false})
-				_ceil(s.dine, p)
+				_ceil(s.dine, p, true)
 				return true
 	return false
 
@@ -729,8 +1000,13 @@ func _dining() -> void:
 	if cur.cells.size() >= 16:
 		_put(pick("rug"), m.x, m.y, 0.0 if cur.rect.size.x >= cur.rect.size.y else 90.0)
 	_table(true)
-	var c := _wall("console_entry" if rng.randf() < 0.4 else "dresser", "mid")
-	_on(c, "fruit_bowl", 0.0, 0.82) if not c.is_empty() and c.id == "dresser" else null
+	var c := _wall(pick("buffet"), "mid", {"tall": true})
+	if c.is_empty():
+		c = _wall(pick("console"), "mid")
+	if not c.is_empty() and box_of(c.id).size.y < 1.25:
+		_hang(pick("art"), c, 0.1)
+	if cur.cells.size() >= 16:
+		_wall(pick("shelf"), "any", {"tall": true})
 	_wall("wine_rack", "any")
 	_wall("bar_cart", "any")
 	_corners(2 if cur.cells.size() > 14 else 1)
@@ -739,22 +1015,32 @@ func _dining() -> void:
 
 
 func _bath() -> void:
+	var from := out.size()
+	var was := [boxes.duplicate(), ways.duplicate(), _map]
+	var best := []
+	for k in 12:
+		var ok := _bath_try()
+		if best.is_empty() or ok > int(best[0]):
+			best = [ok, out.slice(from), boxes.duplicate(), ways.duplicate(), _map]
+		if ok >= 3:
+			break
+		out.resize(from)
+		boxes = was[0].duplicate()
+		ways = was[1].duplicate()
+		_map = was[2]
+	out.resize(from)
+	out.append_array(best[1])
+	boxes = best[2]
+	ways = best[3]
+	_map = best[4]
 	var area: int = cur.cells.size()
-	var tub: String = "ofuro" if cur.get("onsen", false) else s.tub
-	if area >= 9 or cur.get("onsen", false):
-		if _wall(tub, "mid", {"glass": true}).is_empty():
-			_wall("bathtub", "corner")
-	var van: String = s.vanity
-	if box_of(van).size.x > 1.2 and area < 9:
-		van = "vanity_oak"
-	if area >= 5:
-		if _wall("shower_glass" if area >= 8 else "shower", "corner").is_empty():
-			_wall("shower", "corner")
-	if _wall(van, "mid").is_empty():
-		if _wall("sink_bath", "any").is_empty():
-			_wall("sink_bath", "corner")
-	if _wall("toilet_wall" if s.kit in ["b", "n"] else "toilet", "any").is_empty():
-		_wall("toilet", "any")
+	var has := func(l: Array) -> bool: return out.slice(from).any(func(e: Dictionary) -> bool: return l.any(func(q: String) -> bool: return q in String(e.id)))
+	if not has.call(["toilet"]):
+		_need(["toilet"])
+	if not has.call(["shower", "bathtub", "ofuro"]):
+		_need(["shower"])
+	if not has.call(["sink", "vanity"]):
+		_need(["sink_bath"])
 	_wall("towel_rack", "any")
 	if area >= 6:
 		_wall("laundry_basket", "corner")
@@ -765,11 +1051,50 @@ func _bath() -> void:
 	_ceil("lamp_ceiling")
 
 
+## Una distribucion posible. Devuelve cuantas de las tres cosas basicas entraron.
+func _bath_try() -> int:
+	var area: int = cur.cells.size()
+	var wash := 0
+	if area >= 9 or cur.get("onsen", false):
+		wash = int(not _wall("ofuro" if cur.get("onsen", false) else s.tub, "mid", {"glass": true}).is_empty() or not _wall("bathtub", "corner").is_empty())
+	if area >= 5 or wash == 0:
+		if not _wall("shower_glass" if area >= 8 else "shower", "corner").is_empty() or not _wall("shower", "corner").is_empty():
+			wash = 1
+	var van: String = s.vanity if area >= 9 or box_of(s.vanity).size.x < 1.2 else "vanity_oak"
+	var sink := 0
+	var wc := 0
+	for k: int in ([0, 1] if rng.randf() < 0.5 else [1, 0]):
+		if k == 0:
+			for e: Array in [[van, "mid"], ["sink_bath", "any"], ["sink_bath", "corner"]]:
+				if sink == 0:
+					sink = int(not _wall(e[0], e[1]).is_empty())
+		else:
+			for e: Array in [["toilet_wall" if s.kit in ["b", "n"] else "toilet", "any"], ["toilet", "any"], ["toilet", "corner"]]:
+				if wc == 0:
+					wc = int(not _wall(e[0], e[1]).is_empty())
+	return wash + sink + wc
+
+
+## Lo imprescindible: prueba en orden y, si no queda comodo en ningun lado, lo pone igual donde entre sin tapar el paso.
+func _need(ids: Array) -> Dictionary:
+	for tight: bool in [false, true]:
+		loose = tight
+		for id: String in ids:
+			for mode: String in ["any", "corner"]:
+				var b := _wall(id, mode)
+				if not b.is_empty():
+					loose = false
+					return b
+	loose = false
+	return {}
+
+
 func _hall() -> void:
 	var area: int = cur.cells.size()
 	var wide := mini(cur.rect.size.x, cur.rect.size.y)
 	if wide >= 2:
-		var c := _wall("console_entry", "mid")
+		var c := _wall(pick("console"), "mid")
+		_hang("ph_espejo" if rng.randf() < 0.5 else pick("art"), c, 0.05)
 		if c.is_empty() or area > 10:
 			_wall("coat_rack", "corner")
 		_wall("shoe_rack", "any")
@@ -793,19 +1118,17 @@ func _hall() -> void:
 
 
 func _study() -> void:
-	var gamer: bool = s.desk == "setup_gamer" or rng.randf() < 0.3
-	var d := _wall("setup_gamer" if gamer else s.desk, "mid", {})
+	var gamer: bool = "setup_gamer" in s.desk or rng.randf() < 0.3
+	var d := _wall("setup_gamer" if gamer else pick("desk"), "mid", {})
 	if d.is_empty():
 		d = _wall("desk", "any")
-	if not d.is_empty():
-		if d.id != "setup_gamer":
-			_on(d, "computer", 0.0, 0.75, -0.05)
-			_on(d, "lamp_desk", -0.55, 0.75, -0.15)
-		_by(d, "chair_gamer" if gamer else "chair_task", 0.0, 0.85, 180.0)
-		_by(d, "rug_round", 0.0, 0.85)
+	_desk(d)
+	_by(d, "rug_round", 0.0, 0.85)
+	if cur.cells.size() > 11:
+		_wall(pick("shelf"), "corner", {"tall": true})
 	_wall(pick("shelf"), "corner", {"tall": true})
 	_wall(pick("arm"), "corner", {"glass": true})
-	_wall("globe", "corner", {}) if false else _wall("telescope" if rng.randf() < 0.4 else "guitar", "corner", {"glass": true})
+	_wall("telescope" if rng.randf() < 0.4 else "guitar", "corner", {"glass": true})
 	_corners(1)
 	_hang("neon_akai" if gamer else pick("art"))
 	_arts(1)
@@ -829,6 +1152,9 @@ func _garage() -> void:
 	_wall("tool_cabinet", "corner")
 	_wall("shelf_wall", "any")
 	_wall("tyre_rack", "corner")
+	_wall("ph_rack", "any", {"tall": true})
+	_wall("ph_caja_herr", "corner")
+	_wall("ph_neumatico", "corner")
 	_wall("ev_charger", "any")
 	_wall("crate", "corner")
 	_hang("art_akai")
@@ -854,10 +1180,13 @@ func _lounge() -> void:
 		if _by(f, pick("sofa"), 0.0, d, 180.0):
 			break
 	_by(f, pick("rug"), 0.0, 1.9)
-	_by(f, pick("coffee"), 0.0, 1.8)
+	_tag("coffee", _by(f, pick("coffee"), 0.0, 1.8))
 	_wall("bar_cart", "any")
 	_wall(pick("shelf"), "corner", {"tall": true})
-	_wall(pick("arm"), "corner", {"glass": true})
+	var a := _wall(pick("arm"), "corner", {"glass": true})
+	_tag("side", _beside(a, pick("side"), 1.0, 0.08) or _beside(a, pick("side"), -1.0, 0.08))
+	_wall(pick("chest"), "any", {"glass": true})
+	_wall(pick("extra"), "any", {"glass": true})
 	_corners(2)
 	_arts(2)
 	_curtains()
@@ -920,7 +1249,7 @@ func _tatami() -> void:
 	_wall("screen_byobu", "corner", {"tall": true})
 	_wall("andon", "corner", {"glass": true})
 	_wall("andon", "corner", {"glass": true})
-	var c := _wall("tv_unit" if false else "bookcase", "corner", {"tall": true})
+	_wall("jp_tansu", "corner", {"glass": true})
 	_wall("katana", "any", {"y": 0.0})
 	_wall("bonsai", "corner", {"glass": true})
 	_hang("art_fuji")

@@ -192,7 +192,7 @@ func _buildings() -> void:
 				_volume(g, bd, t.c, t.s, t.style)
 				Models.box_shape(sb, t.s, Transform3D(Basis.IDENTITY, t.c))
 	for v: Dictionary in CityPlan.venues.values():
-		if v.building < 0:
+		if v.building < 0 and not v.has("zone"):
 			var o := CityPlan.side_dir(v.side)
 			var fs := Vector3(v.w, v.h, 0.3) if v.side % 2 == 0 else Vector3(0.3, v.h, v.w)
 			_front_idx[v.id] = [fronts.size(), Transform3D(Basis.from_scale(fs), v.front - o * 0.15 + Vector3(0, v.h * 0.5 + 0.1, 0))]
@@ -203,6 +203,7 @@ func _buildings() -> void:
 		var n := Models.multi(_cube, groups[key][0], groups[key][1], groups[key][2])
 		n.material_override = facade_mat
 		n.name = "Torres_%d_%d" % [key.x, key.y]
+		_towers[key] = n
 		add_child(n)
 	var f := Models.multi(_cube, fronts, fcol, fcus)
 	f.material_override = facade_mat
@@ -243,6 +244,26 @@ func set_front(id: String, on: bool) -> void:
 		_fronts.set_instance_transform(e[0], e[1] if on else Transform3D(Basis.from_scale(Vector3(0.001, 0.001, 0.001)), e[1].origin - Vector3.UP * 50.0))
 
 
+## Recorta la fachada de una torre a la altura de un departamento, para que desde su balcon se vea el interior. -1 la cierra.
+var _towers: Dictionary = {}
+var _cut: GeometryInstance3D
+func open_facade(b: int, xf := Transform3D.IDENTITY, lo := Vector3.ZERO, hi := Vector3.ZERO) -> void:
+	if is_instance_valid(_cut):
+		_cut.material_override = facade_mat
+	_cut = null
+	if b < 0 or b >= CityPlan.buildings.size():
+		return
+	var bk: Vector2i = CityPlan.buildings[b].block
+	_cut = _towers.get(Vector2i(bk.x / 2, bk.y / 2))
+	if _cut:
+		var m := facade_mat.duplicate() as ShaderMaterial
+		m.shader = load("res://shaders/city_facade_cut.gdshader")
+		m.set_shader_parameter("cut_inv", Projection(xf.affine_inverse()))
+		m.set_shader_parameter("cut_lo", lo)
+		m.set_shader_parameter("cut_hi", hi)
+		_cut.material_override = m
+
+
 ## Cascaras de los edificios de manzana propia (hospital, concesionarios, talleres, estaciones, aeropuerto) y galpones.
 func _shells() -> void:
 	var xf: Array = []
@@ -257,7 +278,7 @@ func _shells() -> void:
 		if solid:
 			Models.box_shape(sb, s, Transform3D(Basis.IDENTITY, c))
 	for v: Dictionary in CityPlan.venues.values():
-		if v.building >= 0:
+		if v.building >= 0 or v.has("zone"):
 			continue
 		var c: Vector3 = v.center
 		var sw: float = v.w if v.side % 2 == 0 else v.d
@@ -321,7 +342,7 @@ func _signs() -> void:
 		g[key][0].append(Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(s.x, s.y, 1)), c))
 		g[key][1].append(par)
 		g[key][2].append(cut)
-	var fronts: Array = CityPlan.venues.values().map(func(v: Dictionary) -> Array: return [v.front * Vector3(1, 0, 1), v.w])
+	var fronts: Array = CityPlan.venues.values().filter(func(v: Dictionary) -> bool: return not v.has("zone")).map(func(v: Dictionary) -> Array: return [v.front * Vector3(1, 0, 1), v.w])
 	for bd: Dictionary in CityPlan.buildings:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 991 + bd.id * 31
@@ -361,7 +382,7 @@ func _signs() -> void:
 	# Rotulos de los locales con su nombre real
 	var boards: Array = []
 	for v: Dictionary in CityPlan.venues.values():
-		if v.type == "lobby":
+		if v.type == "lobby" or v.has("zone"):
 			continue
 		var tint := (ACCENTS[hash(v.id) % 6] as Color).lerp(Color.WHITE, 0.45)
 		var at: Vector3 = v.front + CityPlan.side_dir(v.side) * 0.2 + Vector3(0, minf(v.h, 4.4) + 0.80, 0)
