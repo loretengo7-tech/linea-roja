@@ -50,6 +50,10 @@ func _prop(a: Dictionary) -> void:
 		ui.row(b, "Hipoteca", "Anticipo %s y 40 cuotas de %s cada 3 días" % [Life.money(p * 0.2), Life.money(Life.bank.quote(p * 0.8, 40, true))], [["Solicitar", _own.bind(id, true, off)]])
 		ui.row(b, "Alquilar", "Se factura cada semana", [["Alquilar", act(func() -> void: Life.estate.rent(id))]], null, Life.money(Life.estate.rent_price(id)))
 	else:
+		if Life.duo.guest(id):
+			ui.note(b, "Es de %s y la comparten. Las cuentas las paga quien la compró." % Life.duo.d().name)
+			ui.buttons(b, [["Usar como mi casa", act(func() -> void: Life.s.home = id), true], ["Cómo llegar", func() -> void: go(i.name, Life.estate.door(id))]])
+			return
 		var r := Life.estate.rec(id)
 		ui.note(b, "Comodidad %d   ·   %d muebles   ·   %s" % [int(Life.estate.comfort(id)), r.furniture.size(), "residencia principal" if Life.s.home == id else "otra propiedad"])
 		if Life.s.home != id and Life.estate.has_key(id):
@@ -110,6 +114,7 @@ func _sleep(f: Dictionary, h: float) -> void:
 		Life.needs.sleep_for(h, c)
 		w.stand(back)
 		world.sky.snap(Life.hour(), Life.weather())
+		world.net.slept()
 		world.remember()
 		Life.save_game(), 0.7)
 	Life.notify("Descansaste %.1f horas" % h, "Partida guardada.", "good")

@@ -60,6 +60,9 @@ func step(s: String) -> void:
 			w.cam.pitch = deg_to_rad(float(p[2]))
 		"page": w.ui.open(p[1], js)
 		"act": w.actions.run(p[1], js, w.focus())
+		"hero":
+			Life.s.look = Look.hero_look(p[1])
+			Life.look_changed.emit()
 		"close": w.ui.close()
 		"car":
 			var c := Life.garage.spawn_free(p[1])

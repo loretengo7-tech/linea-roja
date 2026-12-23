@@ -35,6 +35,9 @@ var _bolt := 8.0
 var _shelter := 0.0
 
 
+var open := 0.0              ## 1 = campo abierto (sin edificios que reboten luz)
+
+
 func _ready() -> void:
 	sun = DirectionalLight3D.new()
 	sun.light_angular_distance = 0.5
@@ -165,9 +168,9 @@ func refresh() -> void:
 	_mat.set_shader_parameter("energy", 1.0 + _flash * 2.0)
 	env.ambient_light_energy = lerpf(lerpf(f.call("ambient"), 2.6, night * 0.5), 1.0, indoor_light * 0.75) * (1.0 + _flash)
 	# De dia las calles son canones en sombra: el rebote de fachadas y piso calienta y aclara la luz del cielo
-	var bounce := (1.0 - night) * (1.0 - indoor_light)
+	var bounce := (1.0 - night) * (1.0 - indoor_light) * (1.0 - open)
 	env.ambient_light_color = Color(0.80, 0.77, 0.73)
-	env.ambient_light_sky_contribution = 1.0 - 0.6 * bounce
+	env.ambient_light_sky_contribution = lerpf(1.0 - 0.6 * bounce, 0.12, indoor_light)      # adentro manda la luz del ambiente, no el cielo azul
 	env.ambient_light_energy *= 1.0 + 0.75 * bounce
 	env.tonemap_exposure = f.call("exposure") * lerpf(1.0, 0.95, grey)
 	env.fog_light_color = (c.call("fog") as Color).lerp(over, grey).lerp(Color(0.10, 0.045, 0.11), night * 0.6)

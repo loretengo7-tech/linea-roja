@@ -46,12 +46,16 @@ var _autosave := 0.0
 var _dirty := false
 
 
+var duo: LifeDuo
+var shared_weather := ""        ## clima de quien abrio la ciudad en red
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
-	for f in ["items", "recipes", "clothes", "vehicles", "jobs", "businesses", "furniture", "pets", "races", "missions", "skills", "npcs", "dialogue"]:
+	for f in ["items", "recipes", "clothes", "vehicles", "jobs", "businesses", "furniture", "pets", "races", "missions", "skills", "npcs", "dialogue", "school"]:
 		data[f] = JSON.parse_string(FileAccess.get_file_as_string("res://data/life/%s.json" % f))
 	bank = LifeBank.new(); needs = LifeNeeds.new(); bag = LifeInventory.new(); estate = LifeEstate.new(); garage = LifeGarage.new(); work = LifeWork.new()
-	pets = LifePets.new(); social = LifeSocial.new(); missions = LifeMissions.new(); business = LifeBusiness.new(); events = LifeEvents.new()
+	pets = LifePets.new(); social = LifeSocial.new(); missions = LifeMissions.new(); business = LifeBusiness.new(); events = LifeEvents.new(); duo = LifeDuo.new()
 	deed.connect(missions.on_deed)
 
 
@@ -295,6 +299,8 @@ func forecast(d: int, block: int) -> String:
 
 
 func weather() -> String:
+	if shared_weather != "":
+		return shared_weather
 	if s.weather != "":
 		return s.weather
 	if events.storm():

@@ -48,10 +48,10 @@ const VENUES := [
 ]
 const HOURS := {"bank": [8, 17], "supermarket": [8, 22], "convenience": [0, 24], "clothes": [9, 21], "furniture": [9, 20], "electronics": [9, 21], "pharmacy": [8, 23], "hardware": [8, 19], "petshop": [9, 20], "vet": [8, 20], "fastfood": [0, 24], "restaurant": [11, 24],
 	"cafe": [6, 22], "bar": [18, 28], "club": [20, 30], "hotel": [0, 24], "gym": [6, 23], "realty": [9, 18], "jobcenter": [8, 18], "office": [7, 20], "barber": [9, 20], "arcade": [10, 26], "restoration": [9, 19], "clinic": [0, 24], "cityhall": [8, 17], "business": [0, 24], "security": [9, 19],
-	"hospital": [0, 24], "dealer_new": [9, 20], "dealer_lux": [9, 20], "used_cars": [9, 20], "workshop": [9, 19], "gas": [0, 24], "marina": [7, 21], "airport": [0, 24], "depot": [6, 22], "busdepot": [5, 24], "heliport": [7, 22], "racing": [0, 24], "lobby": [0, 24], "carwash": [0, 24], "parks": [7, 19], "taxi": [0, 24]}
+	"hospital": [0, 24], "dealer_new": [9, 20], "dealer_lux": [9, 20], "used_cars": [9, 20], "workshop": [9, 19], "gas": [0, 24], "marina": [7, 21], "airport": [0, 24], "depot": [6, 22], "busdepot": [5, 24], "heliport": [7, 22], "racing": [0, 24], "lobby": [0, 24], "carwash": [0, 24], "parks": [7, 19], "taxi": [0, 24], "school": [8, 22]}
 const VENUE_LABEL := {"bank": "Banco", "supermarket": "Supermercado", "convenience": "Kiosco 24 h", "clothes": "Ropa", "furniture": "Mueblería", "electronics": "Electrónica", "pharmacy": "Farmacia", "hardware": "Ferretería", "petshop": "Mascotas", "vet": "Veterinaria", "fastfood": "Comida rápida", "restaurant": "Restaurante",
 	"cafe": "Café", "bar": "Bar", "club": "Discoteca", "hotel": "Hotel", "gym": "Gimnasio", "realty": "Inmobiliaria", "jobcenter": "Oficina de empleo", "office": "Oficinas", "barber": "Peluquería", "arcade": "Arcade", "restoration": "Restauración", "clinic": "Clínica", "cityhall": "Municipalidad", "business": "Local comercial", "security": "Domótica",
-	"hospital": "Hospital", "dealer_new": "Concesionario", "dealer_lux": "Concesionario de lujo", "used_cars": "Autos usados", "workshop": "Taller", "gas": "Estación de servicio", "marina": "Marina", "airport": "Aeropuerto", "depot": "Centro logístico", "busdepot": "Terminal de colectivos", "heliport": "Helipuerto", "racing": "Club de carreras", "lobby": "Edificio", "carwash": "Lavadero", "parks": "Parques y Jardines", "taxi": "Parada de taxis"}
+	"hospital": "Hospital", "dealer_new": "Concesionario", "dealer_lux": "Concesionario de lujo", "used_cars": "Autos usados", "workshop": "Taller", "gas": "Estación de servicio", "marina": "Marina", "airport": "Aeropuerto", "depot": "Centro logístico", "busdepot": "Terminal de colectivos", "heliport": "Helipuerto", "racing": "Club de carreras", "lobby": "Edificio", "carwash": "Lavadero", "parks": "Parques y Jardines", "taxi": "Parada de taxis", "school": "Instituto"}
 ## Propiedades en edificios: id, nombre, manzana, lado, plantilla, piso, precio
 const FLATS := [
 	["room_start", "Habitación en Pensión Alba", 5, 0, 3, "room", 3, 18000], ["studio_1", "Monoambiente Barrio Norte", 7, 0, 3, "studio", 6, 30000], ["studio_2", "Cápsula Neón", 9, 4, 1, "studio", 9, 38000],
@@ -299,15 +299,16 @@ static func _assign_venues() -> void:
 		count[row[0]] = n + 1
 		_slot(Vector2i(row[2], row[3]), row[4], row[0], row[1], "%s_%d" % [row[0], n])
 	# Locales con manzana propia: el punto de entrada lo define su plantilla
-	var own := {"hospital": ["Hospital General", Vector2i(8, 6)], "dealer_new": ["Autos Aurora", Vector2i(3, 0)], "dealer_lux": ["Línea Roja Motors", Vector2i(4, 0)], "workshop": ["Taller Pistón", Vector2i(3, 1)], "used_cars": ["Usados El Trébol", Vector2i(4, 1)], "depot": ["Rápido Envíos", Vector2i(0, 1)], "busdepot": ["Terminal MetroBus", Vector2i(2, 1)], "marina": ["Marina Coral", Vector2i(11, 8)]}
+	var own := {"hospital": ["Hospital General", Vector2i(8, 6)], "dealer_new": ["Autos Aurora", Vector2i(3, 0)], "dealer_lux": ["Línea Roja Motors", Vector2i(4, 0)], "workshop": ["Taller Pistón", Vector2i(3, 1)], "used_cars": ["Usados El Trébol", Vector2i(4, 1)], "depot": ["Rápido Envíos", Vector2i(0, 1)], "busdepot": ["Terminal MetroBus", Vector2i(2, 1)], "marina": ["Marina Coral", Vector2i(11, 8)], "school": ["Instituto Neón", Vector2i(1, 7)]}
 	for t: String in own:
 		var c := center(own[t][1])
-		var w: float = {"hospital": 40.0, "dealer_new": 40.0, "dealer_lux": 44.0, "workshop": 36.0, "used_cars": 14.0, "depot": 40.0, "busdepot": 26.0, "marina": 14.0}[t]
-		var d: float = {"hospital": 22.0, "dealer_new": 26.0, "dealer_lux": 28.0, "workshop": 20.0, "used_cars": 9.0, "depot": 26.0, "busdepot": 14.0, "marina": 10.0}[t]
+		var w: float = {"hospital": 40.0, "dealer_new": 40.0, "dealer_lux": 44.0, "workshop": 36.0, "used_cars": 14.0, "depot": 40.0, "busdepot": 26.0, "marina": 14.0, "school": 24.0}[t]
+		var d: float = {"hospital": 22.0, "dealer_new": 26.0, "dealer_lux": 28.0, "workshop": 20.0, "used_cars": 9.0, "depot": 26.0, "busdepot": 14.0, "marina": 10.0, "school": 12.6}[t]
 		var h: float = {"hospital": 5.0, "dealer_new": 7.0, "dealer_lux": 8.0, "workshop": 6.0, "depot": 8.0}.get(t, 4.4)
 		var front := c + Vector3(0, 0, 6.0)
 		if t == "used_cars": front = c + Vector3(-24, 0, -18)
 		if t == "busdepot": front = c + Vector3(-18, 0, -14)
+		if t == "school": front = c + Vector3(4, 0, -6)
 		if t == "marina": front = c + Vector3(-22, 0, -14)
 		venues[t + "_0"] = {"id": t + "_0", "type": t, "name": own[t][0], "block": own[t][1], "building": -1, "side": 2, "yaw": PI, "front": front, "w": w, "d": d, "h": h, "center": front - Vector3(0, 0, d * 0.5), "out": front + Vector3(0, 0, 2.4)}
 	var n := 0

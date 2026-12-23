@@ -13,8 +13,11 @@ var _human: Human
 var _vp: SubViewport
 var _cam: Camera3D
 var _opts: VBoxContainer
-var _tab := "Cuerpo"
+var _tab := "Personaje"
 var _drag := false
+var _own := {}                 ## lo elegido en cada personaje, para ir y volver sin perderlo
+
+const HERO_COLORS := ["e8e4dc", "2a2b30", "b3261a", "d4622a", "d9a93a", "3f8f55", "2a8f98", "2f5fb0", "6a45b8", "c45a94", "8a5f3c", "8b9097"]
 
 
 func _ready() -> void:
@@ -158,6 +161,12 @@ func _random() -> void:
 	var r := RandomNumberGenerator.new()
 	r.randomize()
 	var n := Look.random_look(r)
+	if Look.hero(look) != "":
+		for z: String in Look.HEROES[look.hero].zones:
+			if not barber or z == "hair":
+				look["h_" + z] = Color.from_hsv(r.randf(), r.randf_range(0.2, 0.75), r.randf_range(0.25, 0.9)).to_html(false)
+		_apply()
+		return
 	if barber:
 		for k in ["hair", "hair_style", "beard"]:
 			look[k] = n[k]
@@ -170,14 +179,41 @@ func _fill() -> void:
 	var tabs := find_child("tabs", true, false)
 	for c in tabs.get_children():
 		c.queue_free()
-	for t: String in (["Pelo"] if barber else ["Cuerpo", "Rostro", "Pelo", "Ropa"] + (["Modo"] if starting else [])):
+	var hid := Look.hero(look)
+	if hid != "" and _tab in ["Cuerpo", "Rostro"] or hid == "" and barber:
+		_tab = "Pelo" if barber else "Personaje"
+	for t: String in (["Pelo"] if barber else ["Personaje"] + (["Pelo", "Ropa"] if hid != "" else ["Cuerpo", "Rostro", "Pelo", "Ropa"]) + (["Modo"] if starting else [])):
 		tabs.add_child(Chip.make(t, t == _tab, func() -> void:
 			_tab = t
 			_frame()
 			_fill(), 0))
 	for c in _opts.get_children():
 		c.queue_free()
+	if hid != "" and _tab in ["Pelo", "Ropa"]:
+		_hero_page(hid)
+		return
 	match _tab:
+		"Personaje":
+			_title("¿Quién sos?")
+			var g := _flow()
+			var all := [["", "Crear el mío"]]
+			for k: String in Look.HEROES:
+				if ResourceLoader.exists("res://assets/heroes/%s.glb" % k):
+					all.append([k, Look.HEROES[k].name])
+			for e: Array in all:
+				var c := Chip.make(e[1], hid == e[0], func() -> void:
+					if hid == e[0]:
+						return
+					_own[hid] = look
+					look = _own.get(e[0], Look.hero_look(e[0]) if e[0] != "" else Look.default_look())
+					_apply(), 0)
+				c.custom_minimum_size = Vector2(170, 84)
+				g.add_child(c)
+			if hid == "":
+				_note("Personaje propio: elegí cuerpo, rostro, pelo y ropa en las otras pestañas.")
+			else:
+				_slide("Altura", "height", 0.92, 1.08)
+				_note("%s viene con su propia ropa. En Ropa y Pelo podés cambiarle los colores por partes%s y sumarle accesorios." % [Look.HEROES[hid].name, (", sacarle " + {"Bolso": "el bolso", "Espada": "la espada"}[Look.HEROES[hid].extra]) if Look.HEROES[hid].extra != "" else ""])
 		"Cuerpo":
 			_chips("Cuerpo", [["Masculino", "m"], ["Femenino", "f"]], "sex", func(v: String) -> void:
 				look.sex = v
@@ -209,27 +245,48 @@ func _fill() -> void:
 			_chips("Ropa inicial", o, "outfit")
 			for k: Array in [["Parte de arriba", "top"], ["Pantalón", "bottom"], ["Calzado", "shoes"]]:
 				_tints(k[0], k[1])
-			var a := []
-			for k: Array in [["Gorra", "cap"], ["Gorro", "beanie"], ["Lentes", "glasses"], ["Mochila", "backpack"], ["Reloj", "watch"]]:
-				a.append(k)
-			_title("Accesorios")
-			var g := _flow()
-			for k: Array in a:
-				g.add_child(Chip.make(k[0], k[1] in look.acc, func() -> void:
-					if k[1] in look.acc:
-						look.acc.erase(k[1])
-					else:
-						look.acc.append(k[1])
-					_apply(), 0))
+			_accs()
 		"Modo":
 			for k: Array in [["vida", "Modo vida", "Empezás en una pieza alquilada con $500: hambre, sueño, trabajo, cuentas y todo por ganar."], ["libre", "Modo libre", "Ciudad abierta: dinero de sobra, vehículos y propiedades a elección, clima y hora a gusto, necesidades apagadas."]]:
 				var b := UITheme.button(k[1], func() -> void:
 					mode = k[0]
 					_fill(), mode == k[0])
 				_opts.add_child(b)
-				var l := UITheme.label(k[2], 20, UITheme.MUTED)
-				l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				_opts.add_child(l)
+				_note(k[2])
+
+
+func _note(t: String) -> void:
+	var l := UITheme.label(t, 20, UITheme.MUTED)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_opts.add_child(l)
+
+
+func _hero_page(id: String) -> void:
+	var h: Dictionary = Look.HEROES[id]
+	for z: String in h.zones:
+		if (z == "hair") == (_tab == "Pelo"):
+			_tints(h.zones[z], "h_" + z, HERO_COLORS)
+	if _tab == "Ropa":
+		if h.extra != "":
+			_title(h.extra)
+			_flow().add_child(Chip.make("Llevarlo puesto" if h.extra == "Bolso" else "Llevarla puesta", look.h_extra, func() -> void:
+				look.h_extra = not look.h_extra
+				_apply(), 0))
+		_accs()
+
+
+func _accs() -> void:
+	_title("Accesorios")
+	var g := _flow()
+	for k: Array in [["Gorra", "cap"], ["Gorro", "beanie"], ["Lentes", "glasses"], ["Mochila", "backpack"], ["Reloj", "watch"]]:
+		if Look.hero(look) != "" and k[1] in ["cap", "beanie"]:
+			continue          # el peinado del modelo no deja lugar
+		g.add_child(Chip.make(k[0], k[1] in look.acc, func() -> void:
+			if k[1] in look.acc:
+				look.acc.erase(k[1])
+			else:
+				look.acc.append(k[1])
+			_apply(), 0))
 
 
 func _title(t: String) -> void: _opts.add_child(UITheme.label(t, 20, UITheme.MUTED))
@@ -271,13 +328,13 @@ func _colors(t: String, list: Array, k: String) -> void:
 		g.add_child(s)
 
 
-func _tints(t: String, k: String) -> void:
+func _tints(t: String, k: String, list := ["d9d6cf", "17181b", "8f1d12", "1f3f6e", "2c5a3e", "b08a3a", "6b4a30", "7a7d82"]) -> void:
 	_title(t)
 	var g := _flow()
 	g.add_child(Chip.make("Original", String(look[k]) == "", func() -> void:
 		look[k] = ""
 		_apply(), 0))
-	for c: String in ["d9d6cf", "17181b", "8f1d12", "1f3f6e", "2c5a3e", "b08a3a", "6b4a30", "7a7d82"]:
+	for c: String in list:
 		var s := Swatch.new()
 		s.color = Color(c)
 		s.custom_minimum_size = Vector2(50, 50)

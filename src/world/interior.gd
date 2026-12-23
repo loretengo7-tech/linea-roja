@@ -99,6 +99,8 @@ func _shell(colors: Dictionary) -> void:
 		_terrace(get)
 	if house:
 		_roof(get, top)
+	if plan.get("class", false):
+		_classroom()
 	if plan.has("deck"):
 		var d: Array = plan.deck
 		_slab(get.call("wood"), d, 0.02, 0.14, Color("6b4a30").srgb_to_linear())
@@ -122,6 +124,32 @@ func _shell(colors: Dictionary) -> void:
 			Models.box_shape(body, Vector3(q[2], 0.2, q[3]), Transform3D(Basis.IDENTITY, Vector3(q[0] + q[2] * 0.5, y, q[1] + q[3] * 0.5)))
 	if plan.get("flat", false) or not house:
 		Models.box_shape(body, Vector3(float(r[2]), 0.2, float(r[3])), Transform3D(Basis.IDENTITY, Vector3(r[0] + r[2] * 0.5, top + 0.12, r[1] + r[3] * 0.5)))
+
+
+## Aula anime (modelo externo con luz pintada) dentro del instituto.
+func _classroom() -> void:
+	if not ResourceLoader.exists("res://assets/models/classroom.glb"):
+		return
+	var root := (load("res://assets/models/classroom.glb") as PackedScene).instantiate()
+	var mi: MeshInstance3D = root.find_children("*", "MeshInstance3D", true, false)[0]
+	mi.owner = null
+	mi.get_parent().remove_child(mi)
+	root.free()
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/classroom.gdshader")
+	m.set_shader_parameter("tex", load("res://assets/models/classroom_c.jpg"))
+	mi.material_override = m
+	mi.position = InteriorPlans.CLASS_AT + Vector3(0, 0.012, 0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	var a := InteriorPlans.CLASS_AT
+	Models.box_shape(body, Vector3(7.4, 3.2, 0.2), Transform3D(Basis.IDENTITY, a + Vector3(3.7, 1.6, 0.05)))
+	Models.box_shape(body, Vector3(0.3, 3.2, 9.0), Transform3D(Basis.IDENTITY, a + Vector3(7.45, 1.6, -4.5)))
+	Models.box_shape(body, Vector3(1.4, 0.9, 0.6), Transform3D(Basis.IDENTITY, a + Vector3(3.85, 0.45, -1.15)))
+	for c in 5:
+		for r in 5:
+			if not (c == 2 and r in [1, 2]):
+				Models.box_shape(body, Vector3(0.6, 0.76, 0.8), Transform3D(Basis.IDENTITY, InteriorPlans.seat(c, r) + Vector3(0, 0.38, 0.22)))
 
 
 func _floor(get: Callable, r: Array, kind: String, c: Color, y: float, _l: int) -> void:

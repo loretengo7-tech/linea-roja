@@ -19,7 +19,7 @@ func owned(id: String) -> bool: return mine(id) and rec(id).get("owner", false)
 
 
 ## Se puede entrar: propia, alquilada o en visita guiada.
-func has_key(id: String) -> bool: return mine(id) and not rec(id).get("let", false)
+func has_key(id: String) -> bool: return mine(id) and not rec(id).get("let", false) and Life.duo.allowed(id, "enter")
 
 
 func price(id: String) -> float:
@@ -48,7 +48,7 @@ func grant_rental(id: String) -> void:
 
 
 func buy(id: String, finance := false) -> bool:
-	if owned(id):
+	if owned(id) or Life.duo.guest(id):
 		return false
 	var p := price(id)
 	if finance:
@@ -102,7 +102,7 @@ func sell(id: String) -> bool:
 
 
 func leave_rental(id: String) -> bool:
-	if not mine(id) or owned(id) or Life.s.inside == id:
+	if not mine(id) or owned(id) or Life.duo.guest(id) or Life.s.inside == id:
 		return false
 	_leave(id)
 	return true
@@ -113,6 +113,8 @@ func _leave(id: String) -> void:
 		Life.bag.box("home").append(e)
 	Life.s.inv.erase("fridge_" + id)
 	Life.s.props.erase(id)
+	if Life.duo.on():
+		Life.duo.d().homes.erase(id)
 	if Life.s.home == id:
 		Life.s.home = Life.s.props.keys()[0] if not Life.s.props.is_empty() else ""
 	for c: Dictionary in Life.s.cars:
@@ -149,6 +151,8 @@ func issue_bills() -> void:
 	for id: String in Life.s.props:
 		var r := rec(id)
 		var m2 := float(spec(id)[0])
+		if r.get("guest", false):
+			continue          # la paga su dueno
 		if not r.owner:
 			Life.bank.bill("Alquiler · " + info(id).name, rent_price(id), id)
 			continue

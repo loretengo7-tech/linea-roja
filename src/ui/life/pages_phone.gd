@@ -2,7 +2,7 @@ class_name PagesPhone
 extends LifePages
 ## Telefono: cada aplicacion usa los mismos sistemas que los locales.
 
-const APPS := [["maps", "Mapas", "2f9e6e"], ["bank", "Banco", "2f6fd0"], ["props", "Propiedades", "c0508a"], ["cars", "Vehículos", "c9302c"], ["jobs", "Empleos", "8a6d2f"], ["shop", "Tienda", "d0802f"], ["pets", "Mascotas", "3f9aa8"], ["races", "Carreras", "FF4A1C"], ["weather", "Clima", "4a86c8"], ["calendar", "Calendario", "b0413a"], ["msgs", "Mensajes", "3aa85a"], ["camera", "Cámara", "55595f"], ["biz", "Negocios", "6a4fc0"], ["smart", "Mi casa", "4f8f8a"], ["help", "Asistencia", "b8952f"], ["friends", "Amigos", "7a54b8"], ["contacts", "Contactos", "587a3a"], ["missions", "Objetivos", "9a5a2f"]]
+const APPS := [["maps", "Mapas", "2f9e6e"], ["bank", "Banco", "2f6fd0"], ["props", "Propiedades", "c0508a"], ["cars", "Vehículos", "c9302c"], ["jobs", "Empleos", "8a6d2f"], ["shop", "Tienda", "d0802f"], ["pets", "Mascotas", "3f9aa8"], ["races", "Carreras", "FF4A1C"], ["weather", "Clima", "4a86c8"], ["calendar", "Calendario", "b0413a"], ["msgs", "Mensajes", "3aa85a"], ["camera", "Cámara", "55595f"], ["biz", "Negocios", "6a4fc0"], ["smart", "Mi casa", "4f8f8a"], ["help", "Asistencia", "b8952f"], ["friends", "Amigos", "7a54b8"], ["duo", "Juntos", "d0446e"], ["contacts", "Contactos", "587a3a"], ["missions", "Objetivos", "9a5a2f"]]
 
 
 class AppIcon extends Button:
@@ -79,6 +79,10 @@ class AppIcon extends Button:
 				for x in ([-9, 11] if id == "friends" else [0]):
 					draw_circle(o + Vector2(x, -10), 9, w)
 					draw_arc(o + Vector2(x, 22), 15, PI, TAU, 24, w, 6.0, true)
+			"duo":
+				for x in [-9, 9]:
+					draw_circle(o + Vector2(x, -7), 11.5, w)
+				draw_colored_polygon(PackedVector2Array([o + Vector2(-19, -1), o + Vector2(19, -1), o + Vector2(0, 21)]), w)
 			"missions":
 				line.call([Vector2(-18, 0), Vector2(-5, 14), Vector2(20, -14)], 6.0)
 		if badge > 0:
@@ -319,5 +323,101 @@ func _emote(k: String) -> void:
 
 
 func _net_changed() -> void:
-	if ui.page == "phone" and ui.args.get("app", "") == "friends":
+	if ui.page == "phone" and ui.args.get("app", "") in ["friends", "duo"]:
 		ui.refresh()
+
+
+# ---------------------------------------------------------------- vivir de a dos
+
+func _duo(b: VBoxContainer, a: Dictionary) -> void:
+	var n := world.net
+	var q := n.duo
+	for sg: Signal in [n.changed, q.changed]:
+		if not sg.is_connected(_net_changed):
+			sg.connect(_net_changed)
+	var l := Life.duo
+	if not l.on():
+		ui.note(b, "Para vivir juntos: 1) los dos en el mismo Wi-Fi (o uno comparte internet), 2) uno abre su ciudad en la app Amigos y el otro entra, 3) acá o al acercarse, uno propone y el otro acepta.")
+		for id: int in q.peers:
+			if not n.friends.has(id):
+				continue
+			var bt := [["Vivir juntos", q.ask.bind(id, "casa")]]
+			if q.romance_ok(id):
+				bt.push_front(["Ser pareja", q.ask.bind(id, "pareja"), true])
+			ui.row(b, n.friends[id].name, "En la ciudad ahora", bt)
+		if q.peers.is_empty():
+			ui.buttons(b, [["Abrir la app Amigos", func() -> void: ui.open("phone", {"app": "friends"}), true]])
+		return
+	var d := l.d()
+	var on := q.online()
+	ui.row(b, d.name, "%s desde el día %d · %s" % [l.title(), int(d.since) + 1, "conectado" if on else "sin conexión: lo que cambies se une cuando se encuentren"], [] if on else [["Conectar", func() -> void: ui.open("phone", {"app": "friends"}), true]])
+	ui.bar(b, l.level(), float(d.bond), Color("d0446e"))
+	var tab: String = a.get("tab", "home")
+	ui.tabs(b, [["home", "Casa"], ["perm", "Permisos"], ["pot", "Cuenta conjunta"], ["plan", "Salidas y regalos"], ["cars", "Autos"]], tab, func(t: String) -> void: set_arg("tab", t))
+	match tab:
+		"home":
+			ui.note(b, "Las casas que compartas aparecen también en la partida de %s, con los mismos muebles. Pueden decorar a la vez y verse mover las cosas." % d.name)
+			for id: String in Life.s.props:
+				var g := l.guest(id)
+				if not g and Life.estate.rec(id).get("let", false):
+					continue
+				var sh := l.shared(id)
+				var btn := []
+				if g:
+					btn.append(["Es mi casa" if Life.s.home == id else "Mudarme", act(func() -> void: Life.s.home = id), Life.s.home != id, not l.can("enter")])
+				else:
+					btn.append(["Dejar de compartir" if sh else "Compartir", act(func() -> void:
+						world.insides.home_records(id)
+						l.share(id, not sh)
+						if not sh:
+							l.give("enter", true)
+						q.push()), not sh])
+				btn.append(["Ir", func() -> void: go(Life.estate.info(id).name, Life.estate.door(id))])
+				ui.row(b, Life.estate.info(id).name, ("De " + d.name) if g else ("Compartida" if sh else "Solo tuya"), btn)
+			ui.buttons(b, [["Dejar de vivir juntos", func() -> void: ui.choose("¿Seguro?", "Cada uno conserva sus casas y la mitad de la cuenta conjunta.", [["Sí, separarnos", act(func() -> void:
+				if world.insides.at != "" and l.guest(world.insides.at):
+					Life.notify("Salí primero de su casa", "", "warn")
+					return
+				q.leave())]])]])
+		"perm":
+			var all := true
+			for k: String in LifeDuo.PERMS:
+				all = all and l.gives(k)
+			ui.row(b, "Darle permiso para todo", "%s puede hacer lo mismo que vos" % d.name, [["Quitar todo" if all else "Dar todo", act(func() -> void: l.give("all", not all)), not all]])
+			for k: String in LifeDuo.PERMS:
+				ui.row(b, LifeDuo.PERMS[k][0], LifeDuo.PERMS[k][1], [["Permitido" if l.gives(k) else "Permitir", act(func() -> void: l.give(k, not l.gives(k))), l.gives(k)]], null, "Te lo dio" if l.can(k) else "")
+			ui.note(b, "“Te lo dio” marca los permisos que %s te dio a vos." % d.name)
+		"pot":
+			ui.row(b, "Saldo conjunto", "Los dos depositan; retira quien tenga permiso", [], null, Life.money(l.pot()))
+			for m in [50, 200, 1000, 5000]:
+				ui.row(b, Life.money(m), "", [["Depositar", act(func() -> void: l.put_in(m)), true, Life.s.cash + Life.s.bank < m], ["Retirar", act(func() -> void: l.take_out(m)), false, not l.can("money") or l.pot() < m]])
+		"plan":
+			if not on:
+				ui.note(b, "Conéctense para invitar y hacer regalos.")
+				return
+			ui.title(b, "Invitar a salir")
+			for t: String in DuoNet.DATES:
+				var v := CityPlan.nearest_venue(world.focus(), t)
+				if not v.is_empty():
+					var op := CityPlan.is_open(t, Life.hour())
+					ui.row(b, DuoNet.DATES[t], v.name if op else v.name + " · cerrado ahora", [["Invitar", func() -> void:
+						ui.close()
+						q.plan_date(v.id), true, not op]])
+			ui.title(b, "Regalar algo de tu mochila")
+			var box: Array = Life.bag.box("player")
+			for i in box.size():
+				var it: Dictionary = Life.data.items[box[i].id]
+				ui.row(b, it.name, "×%d" % int(box[i].n), [["Regalar", act(func() -> void: q.gift_item(i)), box[i].id == "flowers"]], ui.icons.rect("item", it.mesh, 52))
+			ui.title(b, "Mandar dinero")
+			ui.buttons(b, [["$50", act(func() -> void: q.gift_money(50.0))], ["$200", act(func() -> void: q.gift_money(200.0))], ["$1.000", act(func() -> void: q.gift_money(1000.0))]])
+		"cars":
+			if not l.can("cars"):
+				ui.note(b, "%s todavía no te dio permiso para manejar sus vehículos." % d.name)
+			elif d.cars.is_empty():
+				ui.note(b, "%s no tiene vehículos por ahora." % d.name)
+			for i in (d.cars.size() if l.can("cars") else 0):
+				ui.row(b, d.cars[i].name, "", [["Pedir prestado", func() -> void:
+					ui.close()
+					q.borrow(i), true]])
+			if world.fleet.borrowed_why == "duo" and not world.fleet.borrowed.is_empty():
+				ui.buttons(b, [["Devolver el auto prestado", act(world.fleet.return_borrowed)]])

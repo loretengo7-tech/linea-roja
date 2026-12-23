@@ -165,6 +165,27 @@ static func extras(lib: AnimationLibrary, skeleton: Skeleton3D) -> void:
 		var c := k.at("Spine2")
 		k.reach("R", false, c + Vector3(-0.12, -0.06 + 0.07 * sin(u * TAU), 0.44), R)
 		k.reach("L", false, c + Vector3(0.18, -0.12, 0.42), L))
+	b.bake(lib, "idle", "hug", 3.4, 16, true, func(k: PoseBaker, u: float) -> void:
+		var w := smoothstep(0.0, 0.16, u) * (1.0 - smoothstep(0.86, 1.0, u))
+		k.turn("Spine", Vector3(0.10 * w, 0, 0.03 * sin(u * TAU * 2.0) * w))
+		k.turn("Neck", Vector3(0.05 * w, 0.30 * w, 0.14 * w))
+		var c := k.at("Spine2")
+		k.reach("R", false, k.at("R Hand").lerp(c + Vector3(0.05, -0.12, 0.46), w), Vector3(-1, -0.1, 0.1))
+		k.reach("L", false, k.at("L Hand").lerp(c + Vector3(-0.03, 0.12, 0.47), w), Vector3(1, 0.3, 0.1))
+		k.point_hand("R", Vector3(0.1, -0.9, 0.2).lerp(Vector3(1.0, 0.1, -0.2), w))
+		k.point_hand("L", Vector3(-0.1, -0.9, 0.2).lerp(Vector3(-1.0, 0.1, -0.2), w)))
+	b.bake(lib, "idle", "five", 1.3, 14, false, func(k: PoseBaker, u: float) -> void:
+		var w := smoothstep(0.0, 0.35, u) * (1.0 - smoothstep(0.62, 0.95, u))
+		var hit := exp(-pow((u - 0.48) * 9.0, 2.0))
+		k.reach("R", false, k.at("R Hand").lerp(k.at("Head") + Vector3(-0.12, 0.10, 0.26 + 0.13 * hit), w), R)
+		k.point_hand("R", Vector3(0, -0.9, 0.2).lerp(Vector3(0, 1.0, 0.1), w)))
+	for s in [["L", 1.0, L], ["R", -1.0, R]]:
+		var hold_ := func(k: PoseBaker, u: float) -> void:
+			var p := k.at("Pelvis")
+			k.reach(s[0], false, p + Vector3(s[1] * 0.28, -0.06, 0.05 + 0.03 * sin(u * TAU)), s[2])
+			k.point_hand(s[0], Vector3(s[1] * 0.25, -0.95, 0.1))
+		b.bake(lib, "idle", "idle_" + s[0], 3.0, 8, true, hold_)
+		b.bake(lib, "walk", "walk_" + s[0], lib.get_animation("walk").length, 14, true, hold_)
 	b.bake(lib, "idle", "door", 0.8, 8, false, func(k: PoseBaker, u: float) -> void:
 		var w := sin(clampf(u, 0.0, 1.0) * PI)
 		var c := k.at("Spine2")

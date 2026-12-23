@@ -334,6 +334,8 @@ func _environment(p: Vector3) -> void:
 	if a != _amb:
 		_amb = a
 		AudioManager.play_ambient(a, -9.0 if a != "city" else -12.0)
+	var low: bool = CityPlan.blocks.get(CityPlan.block_at(p), {}).get("kind", "") in ["park", "school", "houses", "villas", "plaza"]
+	sky.open = move_toward(sky.open, 1.0 if not CityPlan.in_city(p) or p.z > 375.0 else 0.75 if low else 0.0, 0.05 if ready_t > 1.0 else 1.0)
 	_street_lights(p)
 
 
@@ -583,6 +585,10 @@ func _find() -> void:
 				_add_prompt(o, t, 1.0, 1)
 		if fleet.can_leave():
 			_add_prompt(o, {"text": "Bajar", "act": "leave_car"}, 0.0, 5 if o.is_empty() else 9)
+	elif net.duo.riding:
+		_add_prompt(o, {"text": "Bajar", "act": "net", "data": {"do": "off"}}, 0.0, 0)
+	elif net.duo.holding:
+		_add_prompt(o, {"text": "Soltar la mano", "act": "net", "data": {"do": "let_go"}}, 0.0, 0)
 	elif walker.mode == Walker.Mode.POSE:
 		_add_prompt(o, {"text": "Levantarse", "act": "stand"}, 0.0, 0)
 	else:

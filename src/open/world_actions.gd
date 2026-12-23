@@ -128,6 +128,15 @@ func run(act: String, d: Dictionary, pos := Vector3.ZERO) -> void:
 							Life.s.needs.health = 100.0
 							Life.notify("Alta médica", "Salud completa.", "good"))]])
 		"lift", "leave": _lift(at)
+		"study": _study(false)
+		"study_seat": _study(true)
+		"class_in", "class_out":
+			var it := w.insides.current()
+			var into := act == "class_in"
+			w.ui.fade(func() -> void:
+				AudioManager.at(w, "door", w.walker.global_position, -6.0)
+				w.walker.place(it.world(4.35 if into else 2.7, 0.05, 9.7), it.global_rotation.y + (-PI * 0.5 if into else PI * 0.5))
+				w.cam.behind())
 		"airport": ui.open("airport", {})
 		"marina": ui.open("marina", {})
 		"adopt": ui.open("adopt", {})
@@ -226,6 +235,54 @@ func _talk(d: Dictionary) -> void:
 
 
 # --------------------------------------------------- viajar en ascensor
+
+## Cursos del instituto: clase con preguntas de verdad; cuantas mas aciertos, mas experiencia.
+func _study(seated: bool) -> void:
+	var o := []
+	for k: String in Life.data.school:
+		var c: Dictionary = Life.data.school[k]
+		o.append(["%s · %s" % [c.name, Life.money(c.price)], func() -> void:
+			if Life.needs.on() and Life.needs.v("energy") < 12.0:
+				Life.notify("Estás sin energía", "Descansá antes de estudiar.", "warn")
+			elif Life.bank.pay(c.price, "Curso: " + c.name):
+				_lesson(k, seated)])
+	world.ui.choose("Instituto Neón", "Cada clase dura una hora y media.", o)
+
+
+func _lesson(k: String, seated: bool) -> void:
+	var c: Dictionary = Life.data.school[k]
+	var it := world.insides.current()
+	var back := world.walker.global_position
+	busy = true
+	if it:
+		var s := InteriorPlans.seat(2, 1 if not seated or back.distance_to(it.global_transform * InteriorPlans.seat(2, 1)) < 1.3 else 2)
+		await world.ui.fade(func() -> void:
+			world.walker.pose("sit_table", it.global_transform * s, it.global_rotation.y + PI)
+			world.cam.behind())
+		if not seated:
+			back = it.world(4.35, 0.05, 9.7)
+	var qs: Array = c.q.duplicate()
+	qs.shuffle()
+	var right := 0
+	for i in 3:
+		var q: Array = qs[i]
+		var op := [q[1], q[2], q[3]]
+		op.shuffle()
+		var pick := [-1]
+		world.ui.choose("%s · pregunta %d de 3" % [c.name, i + 1], q[0], op.map(func(t: String) -> Array: return [t, func() -> void: pick[0] = 1 if t == q[1] else 0]))
+		while pick[0] < 0 and world.ui._dialog != null:
+			await get_tree().process_frame
+		right += maxi(pick[0], 0)
+		Life.notify("¡Correcto!" if pick[0] == 1 else "Era: " + String(q[1]), "", "good" if pick[0] == 1 else "warn")
+		await get_tree().create_timer(0.5).timeout
+	Life.advance(90.0)
+	Life.needs.add("energy", -7.0)
+	Life.gain(k, 12.0 + right * 14.0)
+	busy = false
+	world.walker.stand(back)
+	Life.deed.emit("study", {"skill": k})
+	Life.notify("Clase terminada", "%d de 3 respuestas · más %s" % [right, String(Life.data.skills[k]).to_lower()], "good")
+
 
 func _lift(at: String) -> void:
 	var opts := []

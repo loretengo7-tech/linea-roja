@@ -205,7 +205,7 @@ func _free(id: String) -> void:
 
 
 ## Vehiculo de trabajo o de prueba: no pertenece al jugador.
-func lend(model: String, near: Vector3, why: String, paint := "") -> Vehicle:
+func lend(model: String, near: Vector3, why: String, paint := "", custom := {}) -> Vehicle:
 	return_borrowed()
 	borrowed = Life.garage.make(model)
 	borrowed["job"] = true
@@ -213,6 +213,8 @@ func lend(model: String, near: Vector3, why: String, paint := "") -> Vehicle:
 	borrowed_why = why
 	if paint != "":
 		borrowed.custom = {"paint": paint}
+	elif not custom.is_empty():
+		borrowed.custom = custom.duplicate(true)
 	return _spawn(borrowed, street_spot(near, VehicleRegistry.config(model).size.z + 1.0))
 
 

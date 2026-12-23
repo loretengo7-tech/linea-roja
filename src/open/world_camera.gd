@@ -17,6 +17,7 @@ var free_speed := 6.0
 var free_move := Vector3.ZERO           ## x derecha, y arriba, z adelante
 var talk_with: Node3D
 var indoor := false
+var ride := 0.0                        ## distancia extra al viajar en el auto de otro
 var base_fov := 62.0
 var limit := AABB()                     ## encierra la camara libre (decoracion)
 var _dist := 3.0
@@ -108,6 +109,8 @@ func _process(dt: float) -> void:
 	var far_ := mode == Mode.FAR
 	var want_d := (3.9 if far_ else 2.35) if not indoor else (2.5 if far_ else 1.75)
 	want_d += clampf(target.speed - 3.0, 0.0, 3.0) * 0.12
+	if ride > 0.0:
+		want_d = ride
 	var piv := t + Vector3.UP * h
 	var sh := 0.42 if not far_ else 0.25
 	if not _ready_pos:

@@ -71,6 +71,14 @@ static func _line(id: String, x0: float, z: float, n: int, step: float, rot: flo
 
 
 ## Local comercial segun su tipo y medidas. `do`: puntos de interaccion [accion, x, z, texto].
+## Banco del aula (columna 0-4 desde la puerta, fila 0-4 desde el pizarron), en metros del local.
+static func seat(c: int, r: int) -> Vector3:
+	return Vector3(CLASS_AT.x + (-9.28 + c * 3.425 + 12.93) * 0.36, 0.0, CLASS_AT.z - (-9.18 + r * 3.425 + 18.8) * 0.36)
+
+
+const CLASS_AT := Vector3(3.56, 0.0, 11.3)      ## esquina del pizarron junto a la puerta
+
+
 static func shop(v: Dictionary) -> Dictionary:
 	var w: float = v.w
 	var d: float = v.d
@@ -219,6 +227,15 @@ static func shop(v: Dictionary) -> Dictionary:
 			f = _row("market_shelf0", -x + 0.45, 2.6, 3, 1.85, 90) + _line("market_fridge", -x + 2.4, d - 0.62, 4, 1.85, 180) + [["market_shelf0", -1.6, 5.0, 90], ["market_shelf0", -2.14, 5.0, -90], ["shop_counter", x - 2.4, 2.8, 180], ["atm", x - 0.6, 6.0, -90], ["coffee_machine", x - 3.2, 2.8, 180, 0.95]]
 			clerk.call(x - 2.4, 3.6, 180, "Construction_Male_02")
 			act = [["shop", x - 2.4, 2.0, "Comprar"], ["atm", x - 1.5, 6.0, "Usar el cajero"], ["job_here", x - 4.6, 2.2, "Turno de playero"]]
+		"school":
+			floor_ = "wood"; fcol = "7d6a4c"; wall = "c9c2ae"; led = "ffe2b0"
+			f = [["reception", -6.5, 5.6, 180], ["file_cabinet", -x + 0.5, 8.6, 90], ["file_cabinet", -x + 0.5, 9.4, 90], ["bookcase", -x + 0.4, 6.4, 90], ["school_board", -x + 0.1, 3.4, 90], ["vending", 2.9, 3.1, -90], ["plant_large", 2.8, 0.9, 0], ["picture_1", -3.0, d - 0.12, 180], ["picture_3", -6.0, d - 0.12, 180]] + _line("chair_modern", -5.0, d - 0.7, 6, 0.75, 180)
+			clerk.call(-6.5, 6.6, 180, "Business_Female_01")
+			staff.append([6.9, 9.9, 180, "Business_Male_01", "talk"])
+			for q: Array in [[1, 1], [3, 1], [0, 2], [4, 2], [2, 3], [1, 4], [3, 3]]:
+				var st_ := seat(q[0], q[1])
+				guests.append([st_.x, st_.z, 0, "sit_table"])
+			act = [["study", -6.5, 4.4, "Anotarse en un curso"], ["class_in", 2.2, 9.7, "Entrar al aula"], ["class_out", 5.2, 9.7, "Salir al hall"], ["study_seat", seat(2, 1).x, seat(2, 1).z, "Sentarse a estudiar"], ["study_seat", seat(2, 2).x, seat(2, 2).z, "Sentarse a estudiar"]]
 		"depot", "busdepot", "airport", "marina":
 			floor_ = "concrete"; fcol = "55585a"; wall = "7b8084"; led = "ffb060"
 			f = [["reception", 0, 4.4, 180], ["sofa_2", -x + 0.8, 2.6, 90], ["file_cabinet", x - 0.5, 3.0, -90], ["vending", x - 0.6, 5.2, -90]]
@@ -247,4 +264,9 @@ static func shop(v: Dictionary) -> Dictionary:
 		walls[0] = [-x, 0, x, 0, [[7.0, 4.6, "garage"], [16.5, 4.6, "garage"], [26.0, 4.6, "garage"], [33.0, 1.6, "gap"]]]
 	else:
 		walls[0][4] = [[(door - 1.2) * 0.5, door - 1.4, "glass"], [door, 2.2, "slide"], [w - (door - 1.2) * 0.5, door - 1.4, "glass"]] if w < 20 else [[(door - 1.8) * 0.5, door - 2.2, "glass"], [door, 3.2, "slide"], [w - (door - 1.8) * 0.5, door - 2.2, "glass"]]
-	return {"w": w, "d": d, "h": h, "wall": wall, "floor": floor_, "fcol": fcol, "led": led, "rooms": [[-x, 0, w, d]], "walls": walls, "base": f, "extra": [], "lights": li, "panels": spots, "staff": staff, "guests": guests, "do": act, "shop": true}
+	if v.type == "school":
+		walls.append([3.45, 1.95, 3.45, d, []])
+		walls.append([3.45, 1.95, x, 1.95, []])
+		spots = spots.filter(func(q: Array) -> bool: return q[0] < 2.6)
+		li = [[-7.5, h - 0.7, 3.4, 1.6, "ffe9c8", 9.0], [-2.0, h - 0.7, 3.4, 1.6, "ffe9c8", 9.0], [-5.0, h - 0.7, 9.0, 1.6, "ffe9c8", 9.0], [6.6, 2.9, 9.0, 1.3, "ffcf90", 7.0], [7.6, 2.9, 5.0, 1.3, "ffcf90", 7.0]]
+	return {"class": v.type == "school", "w": w, "d": d, "h": h, "wall": wall, "floor": floor_, "fcol": fcol, "led": led, "rooms": [[-x, 0, w, d]], "walls": walls, "base": f, "extra": [], "lights": li, "panels": spots, "staff": staff, "guests": guests, "do": act, "shop": true}

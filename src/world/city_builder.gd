@@ -250,8 +250,8 @@ func _shells() -> void:
 		var lat := Vector3(-o.z, 0, o.x)
 		for k in [-1, 1]:
 			put.call(c + lat * k * (v.w * 0.5 + 0.2) + Vector3(0, h * 0.5, 0), Vector3(0.4, h, sd) if v.side % 2 == 0 else Vector3(sw, h, 0.4), st, ac, 0.31)
-		var top: float = {"hospital": 36.0, "airport": 4.0, "dealer_lux": 3.0}.get(v.type, 0.9)
-		put.call(c + Vector3(0, h + top * 0.5, 0) + o * (0.6 if top < 5.0 else 0.0), Vector3(sw + 1.6, top, sd + 1.6), st if top > 5.0 else 3, ac, 0.62)
+		var top: float = {"hospital": 36.0, "airport": 4.0, "dealer_lux": 3.0, "school": 5.6}.get(v.type, 0.9)
+		put.call(c + Vector3(0, h + top * 0.5, 0) + o * (0.6 if top < 5.0 else 0.0), Vector3(sw + (0.8 if v.type == "school" else 1.6), top, sd + (0.8 if v.type == "school" else 1.6)), 4 if v.type == "school" else st if top > 5.0 else 3, 1 if v.type == "school" else ac, 0.62)
 		if v.type == "hospital":
 			put.call(c + Vector3(-9, 48, -2), Vector3(22, 16, 18), 5, ac, 0.44)
 	# Galpones, deposito y escuela
@@ -266,8 +266,9 @@ func _shells() -> void:
 			for q in 3:
 				put.call(c + Vector3(-26 + q * 22, 9, -28), Vector3(5, 24 + q * 6, 5), 2, q, rng.randf())
 		elif kind == "school":
-			put.call(c + Vector3(0, 5.2, -16), Vector3(56, 10.2, 18), 4, 1, 0.7)
-			put.call(c + Vector3(-22, 5.2, 4), Vector3(14, 10.2, 22), 4, 1, 0.7)
+			for q: Array in [[Vector3(-18.4, 5.2, -15.9), Vector3(19.4, 10.2, 18)], [Vector3(22.4, 5.2, -15.9), Vector3(11.6, 10.2, 18)], [Vector3(4, 5.2, -22.1), Vector3(25.4, 10.2, 5.6)]]:
+				put.call(c + q[0], q[1], 4, 1, 0.7)      # la planta baja del medio es el instituto de verdad
+			put.call(c + Vector3(-21, 5.2, 4), Vector3(14, 10.2, 22), 4, 1, 0.7)
 	# Torre de control
 	put.call(Vector3(400, 18, -240), Vector3(8, 36, 8), 5, 1, 0.5)
 	put.call(Vector3(400, 38.5, -240), Vector3(13, 5, 13), 0, 1, 0.5)

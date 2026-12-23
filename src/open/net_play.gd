@@ -1,7 +1,7 @@
 class_name NetPlay
 extends Node
 ## Recorrer la ciudad con amigos en la misma red Wi-Fi. Sin servidores: un telefono crea la partida y los demas entran.
-## Cada uno conserva su propia vida (dinero, casa, necesidades); se comparten las personas y sus vehiculos.
+## Cada uno conserva su propia vida; con quien viva se comparten casa, decoracion, autos y cuenta (ver DuoNet).
 
 signal changed
 
@@ -13,7 +13,9 @@ var world: OpenWorld
 var friends: Dictionary = {}      ## par -> {name, look, node, car, model, to, yaw, anim, v}
 var found: Dictionary = {}        ## ip -> nombre
 var state := ""                   ## "", "host", "guest", "joining"
+var duo: DuoNet
 var _udp: PacketPeerUDP
+var _clock_t := 0.0
 var _listen: PacketPeerUDP
 var _t := 0.0
 var _b := 0.0
@@ -21,7 +23,18 @@ var _b := 0.0
 
 func setup(w: OpenWorld) -> void:
 	world = w
-	multiplayer.peer_connected.connect(func(id: int) -> void: _hello.rpc_id(id, Life.full_name(), JSON.stringify(Life.s.look)))
+	duo = DuoNet.new()
+	duo.name = "Duo"
+	add_child(duo)
+	duo.setup(self)
+	multiplayer.peer_connected.connect(func(id: int) -> void:
+		_hello.rpc_id(id, Life.full_name(), JSON.stringify(Life.s.look))
+		duo.hello(id)
+		var e := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+		if e and e.get_peer(id):
+			e.get_peer(id).set_timeout(0, 5000, 12000)
+		if state == "host":
+			_clock.rpc_id(id, fposmod(Life.s.minutes, 1440.0), Life.weather(), true))
 	multiplayer.peer_disconnected.connect(_gone)
 	multiplayer.connected_to_server.connect(func() -> void:
 		state = "guest"
@@ -81,12 +94,24 @@ func join(ip: String) -> bool:
 func stop() -> void:
 	for id: int in friends.keys():
 		_gone(id)
+	if state in ["host", "guest"] and multiplayer.multiplayer_peer is ENetMultiplayerPeer and (multiplayer.multiplayer_peer as ENetMultiplayerPeer).host:
+		_bye.rpc()                     # que el otro se entere ya y no por espera agotada
+		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).host.flush()
 	if state != "" and multiplayer.multiplayer_peer:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = null
 	state = ""
 	_udp = null
+	Life.shared_weather = ""
 	changed.emit()
+
+
+@rpc("any_peer", "reliable")
+func _bye() -> void:
+	var id := multiplayer.get_remote_sender_id()
+	_gone(id)
+	if id == 1:
+		stop.call_deferred()
 
 
 func _exit_tree() -> void:
@@ -95,6 +120,7 @@ func _exit_tree() -> void:
 
 
 func _gone(id: int) -> void:
+	duo.gone(id)
 	if friends.has(id):
 		Life.notify(friends[id].name + " salió de la ciudad", "")
 		for k in ["node", "car"]:
@@ -110,7 +136,7 @@ func _hello(n: String, look: String) -> void:
 	var l: Variant = JSON.parse_string(look.left(2000))
 	if friends.has(id) or friends.size() >= MAX or not l is Dictionary:
 		return
-	var d := Look.default_look()
+	var d := Look.hero_look(l.hero) if l.get("hero") is String and Look.HEROES.has(l.hero) else Look.default_look()
 	for k: String in d:                 # solo claves conocidas y del mismo tipo
 		if l.has(k) and typeof(l[k]) == typeof(d[k]) or l.has(k) and l[k] is float and d[k] is int:
 			d[k] = l[k]
@@ -127,13 +153,13 @@ func _hello(n: String, look: String) -> void:
 	tag.outline_size = 10
 	h.add_child(tag)
 	h.visible = false
-	friends[id] = {"name": n.left(24), "node": h, "car": null, "model": "", "to": Vector3.INF, "yaw": 0.0, "anim": "idle", "v": 0.0, "quat": Quaternion.IDENTITY}
+	friends[id] = {"name": n.left(24), "node": h, "car": null, "model": "", "to": Vector3.INF, "yaw": 0.0, "anim": "idle", "v": 0.0, "place": "", "quat": Quaternion.IDENTITY}
 	Life.notify(n.left(24) + " llegó a la ciudad", "Lo ves en el mapa.", "good")
 	changed.emit()
 
 
 @rpc("any_peer", "unreliable_ordered")
-func _state(p: Vector3, q: Quaternion, speed: float, anim: String, model: String, paint: String) -> void:
+func _state(p: Vector3, q: Quaternion, speed: float, anim: String, model: String, paint: String, place: String) -> void:
 	var f: Dictionary = friends.get(multiplayer.get_remote_sender_id(), {})
 	if f.is_empty() or not p.is_finite() or not q.is_finite():
 		return
@@ -142,7 +168,8 @@ func _state(p: Vector3, q: Quaternion, speed: float, anim: String, model: String
 	f.to = p
 	f.quat = q.normalized()
 	f.v = clampf(speed, -120.0, 120.0)
-	f.anim = anim
+	f.anim = anim.left(16)
+	f.place = place.left(24)
 	if model != f.model and (model == "" or VehicleRegistry.has(model)):
 		f.model = model
 		if is_instance_valid(f.car):
@@ -184,21 +211,28 @@ func _process(dt: float) -> void:
 		if _b < 0.0:
 			_b = 1.5
 			_udp.put_packet(("LINEAROJA|" + Life.full_name()).to_utf8_buffer())
+	if state == "host" and not friends.is_empty():
+		_clock_t -= dt
+		if _clock_t <= 0.0:
+			_clock_t = 20.0
+			_clock.rpc(fposmod(Life.s.minutes, 1440.0), Life.weather(), false)
 	if state in ["host", "guest"] and not friends.is_empty():
 		_t -= dt
 		if _t <= 0.0:
 			_t = 1.0 / 14.0
 			var v := world.fleet.driving
 			if v:
-				_state.rpc(v.global_position, v.global_basis.get_rotation_quaternion(), v.speed, "", v.config.id, String(world.fleet.rec().get("custom", {}).get("paint", "")))
-			elif world.walker.mode != Walker.Mode.HIDDEN and world.insides.at == "":
-				_state.rpc(world.walker.global_position, Quaternion(Vector3.UP, world.walker.facing), world.walker.speed, world.walker.human.current, "", "")
+				_state.rpc(v.global_position, v.global_basis.get_rotation_quaternion(), v.speed, "", v.config.id, String(world.fleet.rec().get("custom", {}).get("paint", "")), "")
+			elif duo.riding:
+				_state.rpc(world.walker.global_position, Quaternion.IDENTITY, 0.0, "ride_along", "", "", "")
+			elif world.walker.mode != Walker.Mode.HIDDEN:
+				_state.rpc(world.walker.global_position, Quaternion(Vector3.UP, world.walker.facing), world.walker.speed, world.walker.human.current, "", "", world.insides.at)
 	for id: int in friends:
 		var f: Dictionary = friends[id]
 		if f.to == Vector3.INF:
 			continue
 		var n: Node3D = f.car if f.car else f.node
-		f.node.visible = f.car == null
+		f.node.visible = f.car == null and f.anim != "ride_along" and (f.place == world.insides.at or not (_flat(f.place) or _flat(world.insides.at)))
 		var k := 1.0 - exp(-dt * 11.0)
 		n.global_position = n.global_position.lerp(f.to, k)
 		n.global_basis = Basis(n.global_basis.get_rotation_quaternion().slerp(f.quat, k))
@@ -209,7 +243,11 @@ func _process(dt: float) -> void:
 				if f.emote[1] <= 0.0:
 					f.erase("emote")
 			else:
-				f.node.locomote(f.v, f.anim == "crouch")
+				f.node.hand = f.anim.right(1) if f.anim in ["idle_L", "idle_R", "walk_L", "walk_R"] else ""
+				if absf(f.v) < 0.12 and f.anim != "" and f.node.anim.has_animation(f.anim):
+					f.node.play(f.anim)
+				else:
+					f.node.locomote(f.v, f.anim == "walk_slow")
 
 
 func obstacles(o: Array) -> void:
@@ -219,10 +257,37 @@ func obstacles(o: Array) -> void:
 
 
 func prompts(o: Array, p: Vector3) -> void:
+	duo.prompts(o, p)
 	for id: int in friends:
 		var f: Dictionary = friends[id]
-		if f.to != Vector3.INF and f.car == null and f.to.distance_to(p) < 2.5:
+		if f.to != Vector3.INF and f.car == null and f.node.visible and not duo.peers.has(id) and f.to.distance_to(p) < 2.5:
 			o.append({"text": "Saludar a " + f.name, "act": "net", "data": {}, "pos": f.to, "d": 0.5, "pri": 2})
 
 
-func use(_d: Dictionary) -> void: emote("wave")
+func use(d: Dictionary) -> void:
+	if d.has("do"):
+		duo.use(d)
+	else:
+		emote("wave")
+
+
+static func _flat(id: String) -> bool: return CityPlan.properties.has(id) and CityPlan.properties[id].kind == "flat"
+
+
+## Misma hora y mismo clima para todos: al entrar o cuando alguien duerme, el reloj del otro avanza (sin gastar necesidades).
+@rpc("any_peer", "reliable")
+func _clock(m: float, w: String, jump: bool) -> void:
+	if not is_finite(m) or not friends.has(multiplayer.get_remote_sender_id()) and multiplayer.get_remote_sender_id() != 1:
+		return
+	if state == "guest" and multiplayer.get_remote_sender_id() == 1 and LifeUI.WEATHER_NAMES.has(w):
+		Life.shared_weather = w
+	var d := fposmod(m - Life.s.minutes, 1440.0)
+	if jump and d > 2.0 and d < 1430.0:
+		Life.s.minutes += d
+		if d > 30.0:
+			world.sky.snap(Life.hour(), Life.weather())
+
+
+func slept() -> void:
+	if state in ["host", "guest"]:
+		_clock.rpc(fposmod(Life.s.minutes, 1440.0), Life.weather(), true)

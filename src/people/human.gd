@@ -15,6 +15,7 @@ var gait: Dictionary = {}          ## velocidad natural de cada ciclo, para que 
 var current := ""
 var npc := false
 var hold: Node3D
+var hand := ""                     ## "L" o "R": esa mano va tomada
 
 var _rest_of: Dictionary = {}
 var _eye := Vector2(1.68, -0.1)
@@ -42,6 +43,12 @@ static func preload_parts(names: Array) -> void:
 static func _scene(n: String) -> PackedScene:
 	if not _scenes.has(n):
 		_scenes[n] = load(DIR + n + ".glb")
+		var m: Node = _scenes[n].instantiate()          # el exportador agrega un hueso neutro que el esqueleto no tiene
+		for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
+			for b in (mi.skin.get_bind_count() if mi.skin else 0):
+				if mi.skin.get_bind_name(b) == &"neutral_bone":
+					mi.skin.set_bind_name(b, &"Bip01 Pelvis")
+		m.free()
 	return _scenes[n]
 
 
@@ -360,7 +367,9 @@ func locomote(v: float, crouched := false, loaded := false) -> void:
 	if loaded:
 		play("lift" if v < 0.12 else "lift_walk", 1.0 if v < 0.12 else v / gait.walk / h)
 		return
-	if v < 0.12:
+	if hand != "" and v < 1.75 and not crouched:
+		play("idle_" + hand if v < 0.12 else "walk_" + hand, 1.0 if v < 0.12 else v / gait.walk / h)
+	elif v < 0.12:
 		play("crouch" if crouched else "idle")
 	elif crouched:
 		play("walk_slow", v / gait.walk_slow / h)

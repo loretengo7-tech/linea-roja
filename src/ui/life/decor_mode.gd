@@ -26,6 +26,9 @@ func begin() -> bool:
 	if it == null or not Life.estate.has_key(pid):
 		Life.notify("Entrá a una propiedad tuya", "Solo podés decorar tu casa.", "warn")
 		return false
+	if not Life.duo.allowed(pid, "decor"):
+		Life.notify("Falta permiso para decorar", "%s te lo da desde el teléfono, app Juntos." % Life.duo.d().name, "warn")
+		return false
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_was = world.cam.mode
@@ -190,6 +193,8 @@ func _select_keep() -> void:
 
 func _place() -> void:
 	sel.transform = Interior.xf_of(sel.get_meta("rec"))
+	if not fresh:
+		world.net.duo.piece(pid, sel.get_meta("rec"), true)
 	_update_box()
 
 
@@ -265,6 +270,7 @@ func _confirm() -> void:
 		Life.deed.emit("furnish", {"id": f.id})
 		Life.gain("style", 5.0)
 	AudioManager.ui("ui_tap", -4.0)
+	world.net.duo.piece(pid, f)
 	_save()
 	_select(null)
 
@@ -291,6 +297,14 @@ func _restore() -> void:
 		f[k] = _old[k]
 	sel.transform = Interior.xf_of(f)
 	Interior.tint_piece(sel.get_node("M"), String(f.tint))
+	world.net.duo.piece(pid, f, true)
+
+
+## Se lo llevo la otra persona mientras estaba elegido.
+func lost() -> void:
+	sel = null
+	fresh = false
+	_select(null)
 
 
 func _cancel() -> void: _cancel_fresh()
@@ -300,6 +314,7 @@ func _sell() -> void:
 	var f: Dictionary = sel.get_meta("rec")
 	Life.bank.earn(float(Life.data.furniture.get(f.id, {}).get("price", 0)) * 0.45, "Venta de mueble", "cash")
 	it.records.erase(f)
+	world.net.duo.erased(pid, f)
 	it.furniture.erase(sel)
 	sel.queue_free()
 	_save()
@@ -326,7 +341,9 @@ func _walls() -> void:
 				_cancel_fresh()
 				var c: Dictionary = Life.estate.rec(pid).colors
 				c["wall"] = e[1]
+				Life.estate.rec(pid)["ct"] = LifeDuo.now()
 				world.insides.set_colors(pid, c)
+				world.net.duo.push()
 				it = world.insides.current()])
 	ui.choose("Pintar paredes", "Se aplica a toda la propiedad.", o)
 

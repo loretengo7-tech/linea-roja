@@ -147,6 +147,10 @@ func wardrobe(a: Dictionary) -> void: _wear(a, false)
 func _wear(a: Dictionary, buying: bool) -> void:
 	world.cam.yaw = wrapf(world.walker.facing + PI, -PI, PI)
 	var b := ui.panel(a.get("name", "Ropa") if buying else "Guardarropa", "Los cambios se ven al instante", 0.52)
+	var hid := Look.hero(Life.s.look)
+	if hid != "":
+		_wear_hero(b, a, hid, buying)
+		return
 	var cat: String = a.get("cat", "outfit")
 	ui.tabs(b, [["outfit", "Conjuntos"], ["top", "Parte de arriba"], ["bottom", "Pantalones"], ["shoes", "Calzado"], ["acc", "Accesorios"]], cat, func(c: String) -> void: set_arg("cat", c))
 	if cat in ["top", "bottom", "shoes"]:
@@ -172,6 +176,54 @@ func _wear(a: Dictionary, buying: bool) -> void:
 		ui.row(b, c.name, ("Puesto" if on else "Tuyo") if mine else "", [["Quitar" if on and c.slot != "outfit" else "Puesto" if on else "Usar", act(func() -> void: Life.bag.wear(id)), on] if mine else ["Comprar", act(func() -> void: Life.bag.buy_clothes(id)), true]], ic, "" if mine else Life.money(c.price))
 	if n == 0:
 		ui.note(b, "Todavía no tenés prendas de este tipo. Se compran en las tiendas de ropa.")
+
+
+## Personajes completos: la ropa se renueva por partes con telas de color.
+func _wear_hero(b: VBoxContainer, a: Dictionary, hid: String, buying: bool) -> void:
+	var h: Dictionary = Look.HEROES[hid]
+	var t := []
+	for z: String in h.zones:
+		if z != "hair":
+			t.append([z, h.zones[z]])
+	t.append(["acc", "Accesorios"])
+	var cat: String = a.get("cat", t[0][0])
+	ui.tabs(b, t, cat, func(c: String) -> void: set_arg("cat", c))
+	if cat == "acc":
+		if h.extra != "":
+			ui.row(b, h.extra, "", [["Quitar" if Life.s.look.h_extra else "Usar", act(func() -> void:
+				Life.s.look.h_extra = not Life.s.look.h_extra
+				Life.look_changed.emit()
+				Life.touch()), true]])
+		for id: String in Life.data.clothes:
+			var c: Dictionary = Life.data.clothes[id]
+			if c.slot == "acc" and not c.acc in ["cap", "beanie", "headphones"] and (buying or Life.bag.owns_clothes(id)):
+				var mine := Life.bag.owns_clothes(id)
+				ui.row(b, c.name, "Tuyo" if mine else "", [["Quitar" if Life.bag.wearing(id) else "Usar", act(func() -> void: Life.bag.wear(id))] if mine else ["Comprar", act(func() -> void: Life.bag.buy_clothes(id)), true]], null, "" if mine else Life.money(c.price))
+		return
+	var k := "h_" + cat
+	var own: Array = Life.s.get("dyes", [])
+	ui.buttons(b, [["Color original", act(func() -> void: _dye(k, ""))]])
+	for e: Array in [["Marfil", "e8e4dc"], ["Negro", "2a2b30"], ["Rojo", "b3261a"], ["Naranja", "d4622a"], ["Mostaza", "d9a93a"], ["Verde", "3f8f55"], ["Turquesa", "2a8f98"], ["Azul", "2f5fb0"], ["Violeta", "6a45b8"], ["Rosa", "c45a94"], ["Marrón", "8a5f3c"], ["Gris", "8b9097"]]:
+		var id: String = cat + e[1]
+		if not buying and not id in own:
+			continue
+		var r := ColorRect.new()
+		r.color = Color(e[1])
+		r.custom_minimum_size = Vector2(44, 44)
+		var on: bool = Life.s.look[k] == e[1]
+		ui.row(b, "%s · %s" % [h.zones[cat], e[0]], "Puesto" if on else "", [["Puesto" if on else "Usar", act(func() -> void: _dye(k, e[1])), on] if id in own else ["Comprar", act(func() -> void:
+			if Life.bank.pay(35.0, "Ropa: " + e[0]):
+				own.append(id)
+				Life.s["dyes"] = own
+				_dye(k, e[1])), true]], r, "" if id in own else Life.money(35.0))
+	if not buying and own.filter(func(x: String) -> bool: return x.begins_with(cat)).is_empty():
+		ui.note(b, "Todavía no compraste otros colores. Están en las tiendas de ropa.")
+
+
+func _dye(k: String, c: String) -> void:
+	Life.s.look[k] = c
+	Life.look_changed.emit()
+	Life.touch()
 
 
 func furniture_shop(a: Dictionary) -> void:
