@@ -1267,7 +1267,21 @@ func _tele() -> void:
 	tv.tune(id, "news")
 	await wait(0.6)
 	t("noticiero con titulares de la partida", tv.news != null and tv.news._heads.size() >= 4 and String(tv.news._heads[0][1]).contains(LifeUI.WEATHER_NAMES[Life.weather()]))
-	t("tele_full", true)
+	# Animé libre: cada video abre, avanza, tiene luz para la sala y muestra autor y licencia
+	var fl := Tele.free_list()
+	t("hay cinco videos libres con credito", fl.size() == 5 and fl.all(func(e: Dictionary) -> bool: return String(e.nombre) != "" and (String(e.credito).contains("CC BY") or String(e.credito).contains("Dominio público"))))
+	tv.tune(id, "libre")
+	for i in fl.size():
+		await wait(0.6)
+		var t1 := Time.get_ticks_msec()
+		while tv.video.stream_position < 0.3 and Time.get_ticks_msec() - t1 < 4000:
+			await get_tree().process_frame
+		t("libre: " + String(fl[i].nombre), tv.title == fl[i].nombre and tv.video.is_playing() and tv.video.stream_position >= 0.3 and tv.texture().get_size() == Vector2(768, 432) and tv._luz.size() > 200)
+		tv.skip()
+	await wait(0.4)
+	t("despues del ultimo vuelve al primero", tv.title == fl[0].nombre)
+	tv.tune(id, "news")
+	await wait(0.4)
 	w.ui.open("tele_full", {})
 	await wait(0.4)
 	t("en pantalla completa no se dibuja la casa", get_viewport().disable_3d and w.ui.page == "tele_full")

@@ -10,7 +10,7 @@ const SCREEN := {
 }
 const CHANNELS := [
 	["anime", "Akai Anime", "Cortos originales con música: acción, idols, robots, aventura y cocina"],
-	["libre", "Clásicos libres", "Animé con licencia libre"],
+	["libre", "Animé libre", "Sol Levante, avances y clásicos de 1917"],
 	["lofi", "Radio Lo-Fi", "Para estudiar, cocinar o quedarse dormido"],
 	["news", "Canal 9 Neón", "Noticias, clima y mercado de la ciudad"],
 	["gif", "Mis GIF", "Lo que vos pongas desde el teléfono"],

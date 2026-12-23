@@ -22,7 +22,7 @@ Mundo abierto de vida y carreras 3D para iPhone y Android, en horizontal, con co
 - Terrenos para construir la casa propia desde cero: ambientes, puertas, ventanas, pisos, materiales, techo y vista 3D.
 - Familia: adoptar, criar y cuidar hijos, que crecen y van a la escuela.
 - 22 vehículos con combustible, desgaste y taller, más lanchas, yate y helicóptero.
-- Tele en las casas: cortos de animé originales, radio Lo-Fi, noticiero con datos de la partida y un canal con tus propios GIF.
+- Tele en las casas: animé con licencia libre (Sol Levante, dos avances de TV y clásicos de 1917 y 1926), cortos originales, radio Lo-Fi, noticiero con datos de la partida y un canal con tus propios GIF.
 - Actualizaciones desde el juego, sin reinstalar, y de un teléfono al otro por Wi-Fi.
 - Modo vida (con economía) y modo libre (sin límites).
 - De a dos o hasta cuatro en la misma red Wi-Fi, mezclando iPhone y Android: vivir juntos, permisos, decorar a la vez, cuenta conjunta, transferencias de dinero, autos prestados, salidas, caminar de la mano, contactos con llamadas y mensajes, y mascotas e hijos compartidos. Para pasar la noche tienen que dormir los dos.

@@ -57,6 +57,18 @@ Se redujeron triángulos, se unieron texturas y se adaptaron al esqueleto del ju
 
 Los cortos de "Akai Anime", la radio Lo-Fi, los avisos y el noticiero son originales: personajes, guiones, dibujos y música están hechos para este juego (`tools/anime/`). No se incluyen fragmentos de series comerciales. Lo que cada uno carga en "Mis GIF" queda solo en su teléfono (y en el de quien mira la tele con él) y no forma parte del repositorio.
 
+Canal "Animé libre": animé con licencia libre o de dominio público, bajado de Wikimedia Commons, llevado a 768×432 y recodificado (`tools/anime/libre.py`). El juego muestra el autor y la licencia en el control remoto.
+
+| Obra | Autor | Licencia | Cambios | Fuente |
+|---|---|---|---|---|
+| Sol Levante | Akira Saitoh, Production I.G y Netflix | CC BY 4.0 | Convertido de HDR a color común, sin los títulos finales | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Sol_Levante.webm) |
+| Heroine Tarumono! (segundo avance) | HoneyWorks OFFICIAL | CC BY 3.0 | Recortado | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:TV%E3%82%A2%E3%83%8B%E3%83%A1%E3%80%8C%E3%83%92%E3%83%AD%E3%82%A4%E3%83%B3%E3%81%9F%E3%82%8B%E3%82%82%E3%81%AE%EF%BC%81%EF%BD%9E%E5%AB%8C%E3%82%8F%E3%82%8C%E3%83%92%E3%83%AD%E3%82%A4%E3%83%B3%E3%81%A8%E5%86%85%E7%B7%92%E3%81%AE%E3%81%8A%E4%BB%95%E4%BA%8B%EF%BD%9E%E3%80%8D%E7%AC%AC2%E5%BC%BEPV_-_4%E6%9C%887%E6%97%A5%EF%BC%88%E6%9C%A8%EF%BC%89%E6%94%BE%E9%80%81%E9%96%8B%E5%A7%8B.webm) |
+| i☆Ris the Movie: Full Energy!! (avance) | i☆Ris, canal oficial | CC BY 3.0 | Recortado | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:%E3%80%90%E6%9C%AC%E4%BA%88%E5%91%8A%E3%80%91%E5%8A%87%E5%A0%B4%E7%89%88%E3%82%A2%E3%83%8B%E3%83%A1%E3%80%8Ci%E2%98%86Ris_the_Movie_-_Full_Energy!!_-%E3%80%8D5%E6%9C%8817%E6%97%A5(%E9%87%91)_%E5%85%A8%E5%9B%BD%E5%8A%87%E5%A0%B4%E5%85%AC%E9%96%8B.webm) |
+| Namakura Gatana (1917) | Jun'ichi Kōuchi | Dominio público | Limpieza de grano y música propia | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Kouichi_Jun%27ichi_-_Namakura_Gatana_(1917)_-_4-minute_restored_version.webm) |
+| La historia del Rey Mono (1926) | Noburō Ōfuji | Dominio público | Limpieza de grano y música propia | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:The_Story_of_the_Monkey_King_(1926).webm) |
+
+Textos de las licencias: https://creativecommons.org/licenses/by/4.0/ y https://creativecommons.org/licenses/by/3.0/. En los dos avances, Wikimedia verificó la licencia en el canal oficial. No se usaron videos cuya licencia figura sin revisar.
+
 ## Original de este proyecto
 
 Código, shaders, circuitos, Ciudad Neón, edificios, interiores, muebles, objetos, embarcaciones, helicóptero, gato, conejo, ave, pez, vegetación, carteles con marcas ficticias, iconos y todos los sonidos y músicas (sintetizados con `tools/gen_audio.py` y `tools/gen_audio_world.py`).

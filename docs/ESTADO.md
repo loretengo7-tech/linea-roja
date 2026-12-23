@@ -25,7 +25,7 @@
 | Dos partidas: viajar juntos, auto prestado, bailar y salida | 13 + 22, sin fallas |
 | Dos partidas: ver el auto del otro, caminar de la mano, dormir los dos, contactos | 25 + 32, sin fallas |
 | Dos partidas: mascotas e hijos compartidos | 18 + 26, sin fallas |
-| Tele: canales, volumen, luz, GIF propios, noticiero con datos de la partida | 36/36 |
+| Tele: canales, volumen, luz, GIF propios, noticiero con datos de la partida y los cinco videos de licencia libre | 42/42 |
 | Dos partidas: mirar la misma tele y pasarse un GIF | 14 + 17, sin fallas |
 | Actualización desde el juego: bajar, cortar y seguir, firma falsa, clave vencida, pasarla por Wi-Fi, volver atrás si no arranca | 17/17, contra un servidor de prueba |
 | Actualización con el juego de tamaño real (491 MB): el paquete de un cambio chico pesó 2 KB y la app lo tomó al reiniciar | Hecha en Linux |
@@ -63,7 +63,7 @@ Dibujar la mitad ayuda, pero **no dice cuántos FPS da un teléfono**. Para sabe
 ## Límites conocidos
 
 - Actualizar desde el juego no cambia el motor ni los permisos del teléfono: para eso hay que instalar la app de nuevo. En iPhone con cuenta gratuita, la firma de 7 días de Apple sigue igual.
-- La tele no trae series comerciales. Trae cortos originales y lo que cada uno cargue en "Mis GIF".
+- La tele no trae One Piece ni otras series comerciales completas. Trae animé con licencia libre o de dominio público, cortos originales y lo que cada uno cargue en "Mis GIF".
 - iOS no le da a Godot un selector de archivos: los GIF se pasan por la app Archivos o pegando un enlace.
 - Shibuya está en desarrollo y no se puede visitar todavía.
 - El modo de a dos es solo en la misma red Wi-Fi o con internet compartido; no funciona a distancia por internet.

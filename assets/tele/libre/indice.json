@@ -1,0 +1,27 @@
+[
+ {
+  "id": "sol",
+  "nombre": "Sol Levante",
+  "credito": "Akira Saitoh, Production I.G y Netflix. CC BY 4.0"
+ },
+ {
+  "id": "heroina",
+  "nombre": "Heroine Tarumono! (avance)",
+  "credito": "HoneyWorks OFFICIAL. CC BY 3.0"
+ },
+ {
+  "id": "iris",
+  "nombre": "i☆Ris the Movie: Full Energy!! (avance)",
+  "credito": "i☆Ris, canal oficial. CC BY 3.0"
+ },
+ {
+  "id": "namakura",
+  "nombre": "La espada sin filo (1917)",
+  "credito": "Jun'ichi Kōuchi. Dominio público. Música de este juego"
+ },
+ {
+  "id": "mono",
+  "nombre": "La historia del Rey Mono (1926)",
+  "credito": "Noburō Ōfuji. Dominio público. Música de este juego"
+ }
+]
