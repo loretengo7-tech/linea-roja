@@ -196,6 +196,8 @@ jobs:
           set -euo pipefail
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          # el emulador necesita 7,4 GB libres: se sacan herramientas de la maquina de GitHub que esta prueba no usa
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost "$ANDROID_HOME"/ndk /opt/hostedtoolcache/CodeQL; df -h /home | tail -1
           SM="$ANDROID_HOME/cmdline-tools/latest/bin"; mkdir -p "$ANDROID_AVD_HOME"
           yes | "$SM/sdkmanager" --licenses > /dev/null || true
           "$SM/sdkmanager" --install "platform-tools" "emulator" "system-images;android-34;google_apis;x86_64" > /dev/null
