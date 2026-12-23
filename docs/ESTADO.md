@@ -26,7 +26,7 @@
 
 La red se probó con dos partidas en la misma computadora, no con dos teléfonos. El toque se probó con eventos simulados y las imágenes con un renderizador por software. La versión anterior se jugó en un iPhone y de ahí salieron los arreglos de la palanca, las motos, las estaciones, las paradas y los semáforos. **Esta versión todavía no se abrió en ningún teléfono.**
 
-En el Android emulado no se puede ver el 3D: ese emulador no muestra Vulkan de Godot (un proyecto vacío también queda en negro) y su OpenGL no acepta los sombreadores del motor. Sirve para saber que el juego se instala, abre, carga, llega al menú y sale bien.
+El Android emulado no muestra Vulkan de Godot (un proyecto vacío también queda en negro), así que la prueba usa OpenGL en la calidad mínima. Sirve para saber que el juego se instala, abre, carga, llega al menú y sale bien; no dice nada de Vulkan ni de velocidad.
 
 ## Pendiente de probar en los teléfonos
 

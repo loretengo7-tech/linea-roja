@@ -100,6 +100,10 @@ func apply() -> void:
 	var q := int(SaveSystem.setting("quality"))
 	level = clampi(q if q >= 0 else auto_level() - _drop, 0, 3)
 	profile = (PROFILES[level] as Dictionary).duplicate()
+	if OS.has_feature("prueba"):      # solo el APK del emulador, que dibuja con el procesador
+		level = 0
+		profile = (PROFILES[0] as Dictionary).duplicate()
+		profile.merge({"scale": 0.2, "min_scale": 0.2, "fxaa": false, "shadow_size": 256}, true)
 	Engine.max_fps = target_fps()
 	var vp := get_tree().root
 	_apply_aa()

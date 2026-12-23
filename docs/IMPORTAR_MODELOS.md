@@ -31,6 +31,8 @@ python3 -I tools/build_hero.py mi_personaje modelo.glb assets/heroes
 
 El personaje usa las animaciones del juego. La ropa pintada sobre el cuerpo solo cambia de color; no se puede sacar ni reemplazar por otra prenda.
 
+Si el modelo trae la ropa en objetos separados, se puede poner y sacar por piezas: `parts` las reparte en mallas (`Cape`, `Extra`, `Dress`, `Home`) y `cape`, `extra` y `home` en `look.gd` les ponen nombre en el armario. Frieren es el ejemplo. Si las manos se meten en una pollera o en ropa suelta, `open` separa los brazos los grados que indiques.
+
 ## Muebles, objetos y calle
 
 Son piezas con nombre dentro de `assets/models/furniture.glb`, `items.glb`, `street.glb` y `props.glb`. Para reemplazar una, abrí el GLB en Blender y conservá **el mismo nombre, el origen en el piso y las medidas en metros**. Las originales se generan con `tools/models/*.py`.
