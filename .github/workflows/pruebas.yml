@@ -37,12 +37,14 @@ jobs:
         run: bash tests/run.sh
       - name: Pistas de ciudad sin obstáculos
         run: |
+          set -o pipefail
           for t in city_neon city_core; do
-            timeout 300 godot --headless --path . --fixed-fps 60 res://tests/dev/track_probe.tscn -- $t | grep -E "TRABA|PISTA $t .*trabas=0"
+            timeout 300 godot --headless --path . --fixed-fps 60 res://tests/dev/track_probe.tscn -- $t 2>&1 | tee pista.log | tail -20
+            grep -qE "PISTA $t .*trabas=0$" pista.log
           done
       - name: Vida y recorrido completo
         run: |
-          timeout 900 godot --headless --path . --fixed-fps 60 res://tests/life_test.tscn | tee vida.log | tail -15
+          timeout 900 godot --headless --path . --fixed-fps 60 res://tests/life_test.tscn 2>&1 | tee vida.log | tail -15
           grep -qE "VIDA ([0-9]+)/\1$" vida.log
-          timeout 900 godot --headless --path . --fixed-fps 60 res://tests/route_test.tscn -- todo | tee ruta.log | tail -15
+          timeout 900 godot --headless --path . --fixed-fps 60 res://tests/route_test.tscn -- todo 2>&1 | tee ruta.log | tail -90
           grep -qE "RECORRIDO: [0-9]+ bien, 0 mal" ruta.log
