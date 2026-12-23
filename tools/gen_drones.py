@@ -47,6 +47,6 @@ def fuji():
     d.line([(190, 150), (215, 172), (240, 148), (268, 175), (295, 150), (325, 172), (350, 148)], fill=0, width=12)
     return im
 
-F = [["heart", heart(), "ff2a6d"], ["car", car(), "ff4a1c"], ["name", text("LÍNEA ROJA", 104), "ffb040"], ["fuji", fuji(), "3fc8ff"], ["love", text("大好き", 180), "ff5fb0"]]
+F = [["heart", heart(), "ff2a6d"], ["car", car(), "ff4a1c"], ["name_jp", text("赤線", 230), "ff3a30"], ["name", text("LÍNEA ROJA", 104), "ffb040"], ["fuji", fuji(), "3fc8ff"], ["love", text("大好き", 180), "ff5fb0"], ["love_es", text("TE QUIERO", 112), "ff9ad0"]]
 json.dump([{"id": i, "color": c, "p": sample(im)} for i, im, c in F], open("data/life/drones.json", "w"), separators=(",", ":"))
 print([len(sample(im)) for _, im, _ in F])

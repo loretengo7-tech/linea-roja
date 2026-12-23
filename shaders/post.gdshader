@@ -25,6 +25,7 @@ void fragment() {
 		uv += n * band * heat * vec2(0.004, 0.009);
 	}
 	vec3 c = texture(screen_tex, uv).rgb;
+	vec3 raw = c;
 	vec2 m = uv - 0.5;
 	float r2 = dot(m, m);
 	if (sharp > 0.0) {
@@ -58,7 +59,7 @@ void fragment() {
 	}
 	if (lens > 0.0 && r2 > 0.06) {
 		vec2 o = m * (r2 - 0.06) * 0.006 * lens;
-		c.r = mix(c.r, texture(screen_tex, uv - o).r, 0.8); c.b = mix(c.b, texture(screen_tex, uv + o).b, 0.8);
+		c.r += texture(screen_tex, uv - o).r - raw.r; c.b += texture(screen_tex, uv + o).b - raw.b;      // como diferencia: no deshace el desenfoque
 	}
 	if (shaft.z > 0.0) {          // rayos: el cielo claro que rodea al sol se arrastra hacia afuera y los edificios lo cortan
 		vec2 st = (shaft.xy - uv) / 9.0; vec2 p = uv + st * (j + 0.5); float s = 0.0; float w = 1.0;

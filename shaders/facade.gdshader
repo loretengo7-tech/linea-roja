@@ -6,6 +6,7 @@ global uniform float night;
 global uniform float wetness;
 uniform sampler2D concrete_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+#include "res://shaders/city_led.gdshaderinc"
 varying vec2 pm;
 varying flat vec4 seed;
 varying flat vec2 dims;
@@ -91,6 +92,16 @@ void fragment() {
 		EMISSION = mix(inside * win * pw, avg, far) * mix(0.05, 1.0, night);
 		// Resplandor de la calle en la base de las fachadas
 		EMISSION += wall * vec3(1.0, 0.55, 0.45) * exp(-pm.y / 10.0) * 1.5 * night * step(wy, 60.0) * (1.0 - win);
+		// Torres iluminadas: el mismo repertorio de LED que la ciudad abierta
+		float pick = hash(vec3(seed.x * 37.0, seed.y * 19.0, seed.w * 71.0));
+		if (night > 0.3 && dims.y > 16.0 && pick < 0.82 && !(pm.y < 4.6 && wy < 6.0)) {
+			float on = smoothstep(0.3, 0.8, night); int ca = int(hash(vec3(seed.z * 91.0, 2.0, 7.0)) * 7.99); vec3 a1 = LED_PAL[ca]; vec3 a2 = LED_PAL[(ca + 1 + int(seed.w * 5.9)) % 8];
+			int pr = int(pick / 0.82 * 6.99); float topd = dims.y - pm.y;
+			EMISSION *= mix(1.0, pr == 4 ? 0.35 : 0.85, on);
+			EMISSION += led_program(pr, a1, a2, pm, wy, dims, cs, fw, seed.x) * 0.55 * on;
+			EMISSION += (ALBEDO * 0.7 + 0.01) * (a1 * 0.6 * exp(-pm.y * 0.09) + a2 * 0.4 * exp(-topd * 0.14)) * on;
+			EMISSION += mix(a1, vec3(1.0), 0.12) * smoothstep(0.55 + fwidth(pm.y), 0.35, abs(topd - 0.7)) * 1.7 * on;
+		}
 		// Baliza roja de altura
 		EMISSION += vec3(3.0, 0.05, 0.02) * step(dims.y - 0.9, pm.y) * step(70.0, dims.y) * step(abs(f.x - 0.5), 0.1) * step(0.75, h) * (0.5 + 0.5 * sin(TIME * 2.0 + seed.x * 6.0)) * night;
 	}

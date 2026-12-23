@@ -13,9 +13,9 @@ uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float wet : hint_range(0, 1) = 0.0;
 uniform float dirt = 0.0;
 uniform float damage = 0.0;
-global uniform float night;
-varying vec3 opos;
-void vertex() { opos = VERTEX; }
+#include "res://shaders/city.gdshaderinc"
+varying vec3 opos; varying vec3 wp;
+void vertex() { opos = VERTEX; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	vec3 base = paint;
 	float met = metallic;
@@ -56,6 +56,11 @@ void fragment() {
 	}
 	// Relleno minimo: de noche la silueta del auto no se pierde
 	EMISSION = (base + 0.03) * (0.6 + 0.4 * dot(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz)) * COLOR.r * night * 0.10;
+	if (night * city_k > 0.02) {      // en la ciudad: farolas y carteles sobre la chapa, y las fachadas encendidas reflejadas en el barniz
+		vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); vec3 wv = (INV_VIEW_MATRIX * vec4(-VIEW, 0.0)).xyz;
+		float fr = 0.05 + 0.95 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
+		EMISSION += (city_light(wp, wn) * (base * 0.42 + 0.01) + min(city_reflect(wp, reflect(wv, wn)), vec3(1.5)) * mix(vec3(fr), base + fr, met * 0.6) * gloss * night * 0.8) * COLOR.r;
+	}
 	AO = COLOR.r;
 	AO_LIGHT_AFFECT = 0.35;
 }

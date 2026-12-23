@@ -167,7 +167,7 @@ func _streets() -> void:
 		_put("bench", at + bs * Vector3(-0.5, 0, -0.34), st.yaw)
 		field.add("poste_parada", _stop_pole(), Transform3D(bs, at + bs * Vector3(-2.75, 0, 0.45)), 1)
 		for sd in [0.0, PI]:
-			CityBuilder.sign_pair(self, "バス停", "PARADA", at + bs * Vector3(-2.48, 1.66, 0.45 + (0.022 if sd == 0.0 else -0.022)), float(st.yaw) + sd, 0.40, 0.15, Color(0.02, 0.08, 0.2), Color(0.05, 0.05, 0.06), 40.0)
+			CityBuilder.sign_pair(self, "バス停", "PARADA", at + bs * Vector3(-2.48, 1.64, 0.45 + (0.022 if sd == 0.0 else -0.022)), float(st.yaw) + sd, 0.40, 0.15, Color(0.02, 0.08, 0.2), Color(0.05, 0.05, 0.06), 40.0)
 		_solid(Vector3(4.1, 2.5, 0.1), at + bs * Vector3(0, 0, -0.7), st.yaw)
 		_solid(Vector3(0.14, 2.4, 1.3), at + bs * Vector3(2.05, 0, 0), st.yaw)
 		_solid(Vector3(1.7, 0.5, 0.5), at + bs * Vector3(-0.5, 0, -0.34), st.yaw)

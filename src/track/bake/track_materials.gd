@@ -54,7 +54,7 @@ static func make(theme: String, j: Dictionary) -> Dictionary:
 	d.concrete = _shader("concrete_city" if theme == "city" else "concrete", "concrete", lit)
 	d.sidewalk = _shader("sidewalk", "concrete", lit.merged({"tint": Color(0.8, 0.8, 0.82), "scale": 0.5}))
 	d.tunnel = _shader("tunnel", "tunnel", con)
-	d.facade = _shader("facade", "facade", {"concrete_tex": _tex("concrete_albedo"), "noise_tex": _tex("noise")})
+	d.facade = _shader("facade", "facade", {"concrete_tex": _tex("concrete_albedo"), "noise_tex": _tex("noise"), "ads_tex": _tex("ads")})
 	d.water = _shader("water", "water", {"n_tex": _tex("water_normal"), "noise_tex": _tex("noise")})
 	d.crowd = _shader("crowd", "crowd", {})
 	d.rail = _std("rail", func(m: StandardMaterial3D) -> void:

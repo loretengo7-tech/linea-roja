@@ -209,32 +209,6 @@ def fx():
     save('skid.png', np.dstack([np.zeros_like(m)] * 3 + [m]), 'RGBA')
 
 
-def uni_font(ch, size, cache={}):
-    from fontTools.ttLib import TTFont
-    if not cache:
-        for f in glob.glob(A + '/dela/package/files/*400-normal.woff2'):
-            t = TTFont(f)
-            p = f + '.ttf'
-            if not os.path.exists(p):
-                t.flavor = None
-                t.save(p)
-            for c in t.getBestCmap():
-                cache.setdefault(chr(c), p)
-    return ImageFont.truetype(cache[ch], size) if ch in cache else None
-
-
-def text(d, s, box, vert, fill):
-    x0, y0, x1, y1 = box
-    n = len(s)
-    size = int(min((y1 - y0) / n * .92, (x1 - x0) * .86) if vert else min((x1 - x0) / n * .98, (y1 - y0) * .8))
-    for i, ch in enumerate(s):
-        f = uni_font(ch, size)
-        if not f:
-            continue
-        cx, cy = ((x0 + x1) / 2, y0 + (y1 - y0) * (i + .5) / n) if vert else (x0 + (x1 - x0) * (i + .5) / n, (y0 + y1) / 2)
-        d.text((cx, cy), ch, font=f, fill=fill, anchor='mm')
-
-
 asphalt(); macro(); concrete(); bark(); fx()
 H = A + '/godot_hterrain_demo-master/addons/zylann.hterrain_demo/textures/ground/src'
 T = A + '/Terrain3D-main/project/demo/assets/textures'

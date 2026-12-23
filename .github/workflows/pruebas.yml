@@ -29,6 +29,7 @@ jobs:
         with:
           path: .godot/imported
           key: import-linux-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'vehicles/**') }}
+          restore-keys: import-linux-${{ env.GODOT_VERSION }}-
       - name: Importar
         run: godot --headless --path . --import
       - name: Scripts

@@ -358,6 +358,7 @@ func _signs() -> void:
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(n)
 	# Rotulos de los locales con su nombre real
+	var boards: Array = []
 	for v: Dictionary in CityPlan.venues.values():
 		if v.type == "lobby":
 			continue
@@ -365,15 +366,24 @@ func _signs() -> void:
 		var at: Vector3 = v.front + CityPlan.side_dir(v.side) * 0.2 + Vector3(0, minf(v.h, 4.4) + 0.80, 0)
 		if v.building < 0:
 			at += CityPlan.side_dir(v.side) * 1.5 + Vector3(0, v.h - 4.0, 0)
-		sign_pair(self, SIGNS.get(v.name, v.name), String(v.name).to_upper(), at, v.yaw + PI, v.w - 1.0, 0.85, tint * 2.2, Color(1.7, 1.65, 1.55), 120.0)
+		var wide := sign_pair(self, SIGNS.get(v.name, v.name), String(v.name).to_upper(), at, v.yaw + PI, v.w - 1.4, 0.95, tint * 2.0, Color(1.5, 1.45, 1.38), 120.0)
+		boards.append(Transform3D(Basis(Vector3.UP, v.yaw + PI) * Basis.from_scale(Vector3(wide + 0.9, 1.56, 0.10)), at - CityPlan.side_dir(v.side) * 0.07 - Vector3(0, 0.04, 0)))
+	var bm := StandardMaterial3D.new()      # tablero oscuro detras de cada rotulo
+	bm.albedo_color = Color(0.018, 0.018, 0.024)
+	bm.roughness = 0.35
+	var bn := Models.multi(_cube, boards)
+	bn.material_override = bm
+	bn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(bn)
 
 
 static var SIGNS: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/life/signs.json"))
 static var _jp: Font
-## Rotulo en japones con la traduccion chica abajo. `wide` es el ancho disponible y `high` el alto del texto grande, en metros.
-static func sign_pair(to: Node, jp: String, es: String, at: Vector3, yaw: float, wide: float, high: float, tint: Color, small: Color, reach: float) -> void:
+## Rotulo en japones con la traduccion chica abajo. `wide` es el ancho disponible y `high` el alto del texto grande, en metros. Devuelve el ancho ocupado.
+static func sign_pair(to: Node, jp: String, es: String, at: Vector3, yaw: float, wide: float, high: float, tint: Color, small: Color, reach: float) -> float:
 	if _jp == null:
 		_jp = load("res://assets/fonts/noto-sans-jp-rotulos.otf")
+	var used := 0.0
 	for k in 2:
 		var l := Label3D.new()
 		l.text = jp if k == 0 else es
@@ -381,13 +391,15 @@ static func sign_pair(to: Node, jp: String, es: String, at: Vector3, yaw: float,
 		l.font_size = 96 if k == 0 else 48
 		l.outline_size = 0
 		var px := l.font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size).x
-		l.pixel_size = minf(high * (1.0 if k == 0 else 0.40) / l.font_size, wide / maxf(px, 1.0))
+		l.pixel_size = minf(high * (1.0 if k == 0 else 0.36) / l.font_size, wide / maxf(px, 1.0))
 		l.modulate = tint if k == 0 else small
 		l.shaded = false
-		l.position = at - Vector3(0, high * 0.68 * k, 0)
+		used = maxf(used, px * l.pixel_size)
+		l.position = at + Vector3(0, high * (0.24 if k == 0 else -0.55), 0)      # la fuente japonesa cae un poco debajo del centro
 		l.rotation.y = yaw
 		l.visibility_range_end = reach if k == 0 else reach * 0.55
 		to.add_child(l)
+	return used
 
 
 func _holo_mat(tint: Color, cut := Color(0, 0, 0, 0)) -> ShaderMaterial:

@@ -11,4 +11,8 @@ void fragment() {
 	ALBEDO = a; ROUGHNESS = mix(ro, ro * 0.6, wetness); METALLIC = me; CLEARCOAT = cc; CLEARCOAT_ROUGHNESS = 0.05;
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	EMISSION = e + city_light(wp, wn) * (a + 0.02);
+	if (night * city_k > 0.02 && cc > 0.05) {
+		vec3 wv = (INV_VIEW_MATRIX * vec4(-VIEW, 0.0)).xyz; float fr = 0.05 + 0.95 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
+		EMISSION += min(city_reflect(wp, reflect(wv, wn)), vec3(1.5)) * mix(vec3(fr), a + fr, me * 0.6) * cc * night * 0.8;
+	}
 }
