@@ -22,7 +22,7 @@ func _ready() -> void:
 	add_child(_cam)
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.022, 0.026, 0.030)
+	e.background_color = Color(0.075, 0.082, 0.092)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.75, 0.8, 0.9)
 	e.ambient_light_energy = 0.7
@@ -73,6 +73,10 @@ func _run() -> void:
 			_cam.near = r * 0.2
 			_cam.far = r * 12.0
 			_cam.look_at_from_position(c + d * r * 4.5, c)
+			if _cache.is_empty():          # el primer cuadro del visor sale vacio
+				render_target_update_mode = SubViewport.UPDATE_ONCE
+				await RenderingServer.frame_post_draw
+				await RenderingServer.frame_post_draw
 			render_target_update_mode = SubViewport.UPDATE_ONCE
 			await RenderingServer.frame_post_draw
 			_cache[w[0]] = ImageTexture.create_from_image(get_texture().get_image())

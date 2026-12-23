@@ -3,9 +3,9 @@ extends Node3D
 ## Lanchas, yate y helicoptero manejables. Se alquilan por dia o se compran en la Marina y el Aeropuerto.
 
 const RIGS := {
-	"boat_a": {"model": "speedboat", "name": "Lancha Marea 24", "kind": "boat", "pos": Vector3(420.6, -1.6, 452), "yaw": 0.0, "price": 38000, "rent": 90, "top": 23.0, "box": Vector3(2.3, 1.6, 6.6)},
-	"boat_b": {"model": "speedboat", "name": "Lancha Marea 24 S", "kind": "boat", "pos": Vector3(498.6, -1.6, 452), "yaw": 0.0, "price": 46000, "rent": 120, "top": 29.0, "box": Vector3(2.3, 1.6, 6.6)},
-	"yacht_a": {"model": "yacht", "name": "Yate Horizonte 60", "kind": "boat", "pos": Vector3(430.5, -1.6, 482), "yaw": 0.0, "price": 620000, "rent": 900, "top": 14.0, "box": Vector3(5.0, 3.4, 17.0)},
+	"boat_a": {"model": "speedboat", "name": "Lancha Marea 24", "kind": "boat", "pos": Vector3(420.6, -1.6, 452), "yaw": PI, "price": 38000, "rent": 90, "top": 23.0, "box": Vector3(2.3, 1.6, 6.6)},
+	"boat_b": {"model": "speedboat", "name": "Lancha Marea 24 S", "kind": "boat", "pos": Vector3(498.6, -1.6, 452), "yaw": PI, "price": 46000, "rent": 120, "top": 29.0, "box": Vector3(2.3, 1.6, 6.6)},
+	"yacht_a": {"model": "yacht", "name": "Yate Horizonte 60", "kind": "boat", "pos": Vector3(430.5, -1.6, 482), "yaw": PI, "price": 620000, "rent": 900, "top": 14.0, "box": Vector3(5.0, 3.4, 17.0)},
 	"heli_a": {"model": "helicopter", "name": "Helicóptero Colibrí", "kind": "heli", "pos": Vector3(398, 0.2, -286), "yaw": 0.6, "price": 480000, "rent": 450, "top": 46.0, "box": Vector3(2.4, 2.6, 7.0)},
 }
 

@@ -422,7 +422,7 @@ func dealer(a: Dictionary) -> void:
 		if m == "_fuel" or v.get("shop", "") != a.type:
 			continue
 		var cf := VehicleRegistry.config(m)
-		ui.row(b, "%s %s" % [cf.brand, cf.display_name], "%d CV   %d km/h   %s   %d plazas" % [int(cf.horsepower()), int(cf.top_speed_kmh), v.fuel, int(v.seats)], [["Ver", func() -> void: set_arg("model", m), true]], ui.icons.rect("car", m, 92) if TrafficKit.has(m) else null, Life.money(Life.garage.price(m) * off))
+		ui.row(b, cf.full_name(), "%d CV   %d km/h   %s   %d plazas" % [int(cf.horsepower()), int(cf.top_speed_kmh), v.fuel, int(v.seats)], [["Ver", func() -> void: set_arg("model", m), true]], ui.icons.rect("car", m, 92) if TrafficKit.has(m) else null, Life.money(Life.garage.price(m) * off))
 	_sell_cars(b)
 
 
@@ -431,7 +431,7 @@ func _car_page(a: Dictionary, off: float) -> void:
 	var cf := VehicleRegistry.config(m)
 	var sp := Life.garage.spec(m)
 	var p := Life.garage.price(m) * off
-	var b := ui.panel("%s %s" % [cf.brand, cf.display_name], Life.money(p), 0.55, func() -> void:
+	var b := ui.panel(cf.full_name(), Life.money(p), 0.55, func() -> void:
 		ui.args.erase("model")
 		ui.refresh())
 	ui.note(b, cf.description, UITheme.TEXT)

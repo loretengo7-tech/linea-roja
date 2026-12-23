@@ -103,7 +103,7 @@ func _main() -> void:
 	car.offset_right = -_m.z - 30
 	car.offset_bottom = -_m.w - 18
 	car.add_theme_constant_override("separation", -6)
-	var a := UITheme.label("%s %s" % [c.brand, c.display_name], 36, UITheme.TEXT, true)
+	var a := UITheme.label(c.full_name(), 36, UITheme.TEXT, true)
 	var b := UITheme.label("%d CV, tracción %s" % [c.horsepower(), c.drive_name().to_lower()], 21, UITheme.MUTED)
 	for l: Label in [a, b]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -306,7 +306,7 @@ func _race() -> void:
 	var c := VehicleRegistry.config(cfg.car)
 	var cr := HBoxContainer.new()
 	cr.custom_minimum_size.y = 54
-	var cl := UITheme.label("%s %s" % [c.brand, c.display_name], 24)
+	var cl := UITheme.label(c.full_name(), 24)
 	cl.add_theme_font_override("font", UITheme.font("cond"))
 	cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -376,7 +376,7 @@ func _garage() -> void:
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_theme_constant_override("separation", 7)
 	sc.add_child(v)
-	v.add_child(UITheme.label("%s %s" % [c.brand, c.display_name], 40, UITheme.TEXT, true))
+	v.add_child(UITheme.label(c.full_name(), 40, UITheme.TEXT, true))
 	var ds := UITheme.label(c.description, 19, UITheme.MUTED)
 	ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(ds)

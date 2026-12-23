@@ -123,7 +123,8 @@ static func road_info(x: float, z: float) -> Vector2:
 static func height(x: float, z: float) -> float:
 	ensure()
 	if z > 413.0:       # Playa y fondo marino
-		return lerpf(0.0, -9.0, smoothstep(418.0, 560.0, z)) + 0.15 * sin(x * 0.07) * smoothstep(420.0, 440.0, z)
+		var basin := smoothstep(394.0, 404.0, x) * smoothstep(524.0, 512.0, x)     # darsena dragada de la marina
+		return lerpf(0.0, -9.0, maxf(smoothstep(418.0, 560.0, z), 0.8 * basin * smoothstep(420.0, 434.0, z))) + 0.15 * sin(x * 0.07) * smoothstep(420.0, 440.0, z)
 	var h := raw(x, z)
 	if h <= 0.0 and z > -545.0:
 		return 0.0

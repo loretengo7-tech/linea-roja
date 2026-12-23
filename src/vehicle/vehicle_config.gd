@@ -110,3 +110,7 @@ func ratings() -> Dictionary:
 		"Frenado": clampf(inverse_lerp(9.0, 15.0, brake_decel), 0.05, 1.0),
 		"Agarre": clampf(inverse_lerp(0.95, 1.5, grip + downforce * 0.06), 0.05, 1.0),
 	}
+
+
+## Marca y modelo, sin repetir la marca si ya esta en el nombre.
+func full_name() -> String: return display_name if display_name.begins_with(brand) else brand + " " + display_name
