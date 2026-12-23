@@ -4,6 +4,7 @@ extends Node3D
 ## Es autonomo: lo usan el mundo abierto y la carrera nocturna. Vive en ShibuyaPlan.ORIGIN.
 
 var pack: ShibPack
+var _light: Texture2D
 var facade: ShaderMaterial
 var ground: ShaderMaterial
 var sign_mat: ShaderMaterial
@@ -19,7 +20,8 @@ func build() -> void:
 	position = ShibuyaPlan.ORIGIN
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	ShibuyaPlan.ensure()
-	RenderingServer.global_shader_parameter_set("shib_light", load("res://assets/shibuya/luz.png"))
+	_light = load("res://assets/shibuya/luz.png")      # se guarda: si nadie la retiene, la placa la suelta y todo queda a oscuras
+	RenderingServer.global_shader_parameter_set("shib_light", _light)
 	pack = load("res://assets/shibuya/mallas.res")
 	_materials()
 	for k: String in pack.parts:
@@ -67,6 +69,26 @@ func _materials() -> void:
 	sign_mat = ShaderMaterial.new()
 	sign_mat.shader = load("res://shaders/shib_sign.gdshader")
 	sign_mat.set_shader_parameter("atlas", load("res://assets/shibuya/carteles.png"))
+
+
+## Abre la fachada a la altura de un departamento, para que desde su balcon se vea el interior. -1 la cierra.
+var _cut: Array = []
+func open_facade(b: int, xf := Transform3D.IDENTITY, lo := Vector3.ZERO, hi := Vector3.ZERO) -> void:
+	for n: MeshInstance3D in _cut:
+		n.material_override = facade
+	_cut.clear()
+	if b < 0:
+		return
+	var m := facade.duplicate() as ShaderMaterial
+	m.shader = load("res://shaders/shib_facade_cut.gdshader")
+	m.set_shader_parameter("cut_inv", Projection(xf.affine_inverse()))
+	m.set_shader_parameter("cut_lo", lo)
+	m.set_shader_parameter("cut_hi", hi)
+	var at := global_transform.affine_inverse() * xf.origin
+	for n in get_children():
+		if n is MeshInstance3D and String(n.name).begins_with("edif") and not String(n.name).ends_with("_sombra") and (n as MeshInstance3D).mesh.get_aabb().grow(12.0).has_point(at):
+			n.material_override = m
+			_cut.append(n)
 
 
 func wet(w: float) -> void:

@@ -433,13 +433,13 @@ func _street_lights(p: Vector3) -> void:
 		_lamp_at = _lights.map(func(_l: OmniLight3D) -> Array: return [Vector3.INF, 0.0])
 	var near: Array = []
 	if sky.dark() and insides.at == "" and n > 0:
-		near = sectors.field.near("lamp", p, 1)
-		near.sort_custom(func(a: Transform3D, b: Transform3D) -> bool: return a.origin.distance_squared_to(p) < b.origin.distance_squared_to(p))
+		near = sectors.lamps(p)
+		near.sort_custom(func(a: Array, b: Array) -> bool: return a[0].distance_squared_to(p) < b[0].distance_squared_to(p))
 	# El brillo llega a cero justo a la distancia del primero que se queda sin luz: al cambiar de farol no hay saltos
-	var end := minf(near[n].origin.distance_to(p) if near.size() > n else 55.0, 55.0)
+	var end := minf(near[n][0].distance_to(p) if near.size() > n else 55.0, 55.0)
 	var want: Array = []
-	for x: Transform3D in near.slice(0, n):
-		want.append([x.origin + x.basis * Vector3(0, 7.2, 2.0), 5.0 * smoothstep(end, end * 0.35, x.origin.distance_to(p))])
+	for x: Array in near.slice(0, n):
+		want.append([x[1], 5.0 * smoothstep(end, end * 0.35, x[0].distance_to(p))])
 	for e: Array in _lamp_at:
 		var k := want.find_custom(func(w: Array) -> bool: return (w[0] as Vector3).distance_squared_to(e[0]) < 0.5) if e[0] != Vector3.INF else -1
 		e[1] = want[k][1] if k >= 0 else 0.0

@@ -4,12 +4,15 @@ shader_type spatial;
 render_mode specular_schlick_ggx, diffuse_burley;
 #include "mats.gdshaderinc"
 #include "grow.gdshaderinc"
+#include "city.gdshaderinc"
 uniform vec4 tint : source_color = vec4(1.0, 1.0, 1.0, 0.0);
 uniform float metallic = 0.0;
 uniform float roughness = 0.6;
 uniform float clear = 0.0;
 uniform int kind = 0;
 uniform float dirt = 0.0;
+uniform float street = 0.0;      // 1 en el mobiliario de la calle: de noche recibe la luz de los frentes y faroles
+varying vec3 wp;
 // Relieve sin tangentes guardadas: se deducen de como cambia la UV en pantalla
 vec3 bump(vec3 n, vec3 p, vec2 uv, vec2 g) {
 	vec3 a = dFdx(p), b = dFdy(p); vec2 u = dFdx(uv), v = dFdy(uv);
@@ -18,7 +21,10 @@ vec3 bump(vec3 n, vec3 p, vec2 uv, vec2 g) {
 	float q = inversesqrt(max(max(dot(t, t), dot(k, k)), 1e-9));
 	return normalize(n - (t * g.x - k * g.y) * q);
 }
-void vertex() { VERTEX *= grow(INSTANCE_CUSTOM.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX); }
+void vertex() {
+	VERTEX *= grow(INSTANCE_CUSTOM.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX);
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
 void fragment() {
 	float occ = clamp(max(COLOR.r, max(COLOR.g, COLOR.b)) * 6.0, 0.15, 1.0);
 	vec3 c = COLOR.rgb;
@@ -49,6 +55,7 @@ void fragment() {
 		c = mix(c, vec3(0.13, 0.10, 0.07), dirt * smoothstep(0.75 - dirt * 0.6, 1.0, d + dirt * 0.3));
 		r = mix(r, 0.9, dirt * 0.7);
 	}
+	if (street > 0.0 && night > 0.02) { EMISSION = city_light(wp, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz)) * (c * 0.9 + metallic * 0.03); }
 	ALBEDO = c;
 	METALLIC = metallic;
 	ROUGHNESS = clamp(r, 0.05, 1.0);

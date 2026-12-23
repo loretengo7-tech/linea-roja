@@ -21,7 +21,7 @@ vec3 one_lamp(vec3 d, vec3 n) { float l2 = dot(d, d) + 1.0; return vec3(max(dot(
 // Zona Shibuya: vive en x = 6000 y trae su propio mapa de luz (RGB = raiz de la irradiancia / 2, A = altura del suelo)
 global uniform sampler2D shib_light : filter_linear, repeat_disable;
 const vec2 SHIB0 = vec2(5456.0, -512.0);
-vec4 shib_map(vec2 p) { vec4 c = textureLod(shib_light, clamp((p - SHIB0) / 1024.0, 0.001, 0.999), 0.0); return vec4(c.rgb * c.rgb * 4.0, c.a * 64.0 - 24.0); }
+vec4 shib_map(vec2 p) { vec4 c = textureLod(shib_light, clamp((p - SHIB0) / 1024.0, 0.001, 0.999), 0.0); vec3 e = c.rgb * c.rgb * 7.0; return vec4(max(mix(vec3(dot(e, vec3(0.33))), e, 1.55), vec3(0.0)), c.a * 64.0 - 24.0); }
 vec3 shib_irr(vec3 p, vec3 n) {
 	if (night < 0.01) { return vec3(0.0); }
 	vec4 a = shib_map(p.xz + n.xz * 2.6);
@@ -57,7 +57,7 @@ vec3 city_reflect(vec3 p, vec3 r) {
 	if (p.x > 5000.0) {      // el barrio no es una grilla: se lee la luz de los frentes a dos distancias
 		vec4 a = shib_map(p.xz + r.xz * 7.0); vec4 b = shib_map(p.xz + r.xz * 17.0);
 		float ya = p.y + r.y * 7.0 - a.a; float yb = p.y + r.y * 17.0 - b.a;
-		return (a.rgb * smoothstep(9.0, 1.0, ya) * 0.10 + b.rgb * smoothstep(16.0, 2.0, yb) * 0.09) * night;
+		return (a.rgb * smoothstep(9.0, 1.0, ya) * 0.12 + b.rgb * smoothstep(16.0, 2.0, yb) * 0.11) * night;
 	}
 	vec2 q = p.xz - CITY0;
 	vec2 d = q - round(q / CPITCH) * CPITCH;

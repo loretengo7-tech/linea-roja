@@ -24,7 +24,14 @@ void vertex() {
 vec3 tile_wall(float k, float t) {      // paleta de Tokio: azulejo beige, blanco, gris, ladrillo, oliva, carbon
 	return k < 0.13 ? vec3(0.50, 0.43, 0.34) : (k < 0.38 ? vec3(0.62, 0.635, 0.65) : (k < 0.56 ? vec3(0.33, 0.355, 0.39) : (k < 0.70 ? vec3(0.33, 0.175, 0.125) : (k < 0.80 ? vec3(0.40, 0.42, 0.36) * (0.8 + 0.2 * t) : (k < 0.90 ? vec3(0.13, 0.14, 0.165) : vec3(0.23, 0.30, 0.34))))));
 }
+#ifdef CUT
+uniform mat4 cut_inv; uniform vec3 cut_lo; uniform vec3 cut_hi;      // hueco del departamento en el que se esta
+#endif
 void fragment() {
+#ifdef CUT
+	vec3 cq = (cut_inv * vec4(wpos, 1.0)).xyz;
+	if (all(greaterThan(cq, cut_lo)) && all(lessThan(cq, cut_hi))) { discard; }
+#endif
 	int code = int(seed.y * 32.0 + 0.5); bool shopw = code >= 16; int st = code >= 16 ? code - 16 : code;
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec3 con = mix(vec3(0.46), vec3(dot(texture(concrete_tex, pm * 0.17).rgb, vec3(0.33))), 0.34);

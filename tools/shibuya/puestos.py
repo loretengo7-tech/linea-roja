@@ -102,9 +102,10 @@ for kind, w, dd, n, r in (('jp_santuario', 2.8, 2.6, 6, 0), ('jp_buzon', .7, .7,
         if fits(g, .1) and min([1e9] + [math.dist((x, y), (e[1], -e[2])) for e in extra if e[0] == kind]) > 45 and place(g): extra.append([kind, round(x, 2), round(-y, 2), round(-a, 3)]); got += 1
 B = unary_union([u.buffer(.3) for u in used]); keep = [int(v) for k, e in enumerate(d['pedE']) if on[k] for v in e]
 pr = {}
+wide = unary_union([LineString([(q[0], -q[1]) for q in e['p']]).buffer(e['w'] / 2 + 3.2) for e in J['edges'] if e['main'] and e['w'] >= 11])      # farol alto en las avenidas, bajo en el resto
 for k, l in d['props'].items():
     q = [p for p in l if not B.contains(Point(p[0], p[1]))] if k != 'pole' else l       # los postes llevan los cables: no se mueven
-    pr[k] = [v for p in q for v in (round(p[0], 2), round(-p[1], 2), round(-p[2], 3), round(p[3], 2))]
+    pr[k] = [v for p in q for v in (round(p[0], 2), round(-p[1], 2), round(-p[2], 3), round(p[3], 2) if k != 'lamp' else (1 if wide.contains(Point(p[0], p[1])) else 2))]
 J.update(yatai=yatai, vend=vend, extra=extra, pede=keep, props=pr, pedw=''.join('1' if q else '0' for q in shapely.contains_xy(walk.buffer(.05), P[:, 0], P[:, 1])))
 json.dump(J, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
 print('puestos', len(yatai), 'expendedoras', len(vend), 'otros', len(extra), 'tramos', len(d['pedE']), '->', len(keep) // 3)

@@ -1,0 +1,248 @@
+class_name ShibZone
+extends Node3D
+## Shibuya funcionando: junta el barrio, su mobiliario, el transito, la gente, los semaforos y los trenes.
+## Se crea la primera vez que se viaja. Mientras se esta aca, el mundo abierto usa estas calles, este transito y esta gente en lugar de los de la ciudad.
+
+var world: Node3D
+var map: Shibuya
+var graph: ShibGraph
+var street: ShibStreet
+var traffic: ShibTraffic
+var crowd: ShibCrowd
+var folk: ShibFolk
+var building_bodies: Dictionary = {}
+var _fronts: MultiMesh
+var _front: Dictionary = {}            ## local -> [indice, transform, forma]
+var _trains: Array = []                ## [MultiMesh de cabezas, MultiMesh de coches, sentido, desfase]
+var _track := PackedVector3Array()
+var _far := 0.0                        ## largo de la via
+var _roar: AudioStreamPlayer3D
+var _screens: Array = []
+
+
+## `w` puede ser el mundo abierto o la escena de la carrera: solo hace falta con `life`.
+func build(w: Node3D, life := true) -> void:
+	world = w
+	name = "ZonaShibuya"
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	map = Shibuya.new()
+	add_child(map)
+	map.build()
+	graph = ShibGraph.new()
+	street = ShibStreet.new()
+	add_child(street)
+	street.build()
+	_signals()
+	_wires()
+	_rail()
+	_shop_fronts()
+	folk = ShibFolk.new()
+	add_child(folk)
+	folk.setup(graph)
+	if not life:
+		return
+	traffic = ShibTraffic.new()
+	traffic.graph = graph
+	add_child(traffic)
+	traffic.setup(world)
+	crowd = ShibCrowd.new()
+	crowd.graph = graph
+	add_child(crowd)
+	crowd.setup(world)
+
+
+# --------------------------------------------------------------- semaforos
+
+func _signals() -> void:
+	var by: Array = [[[], []], [[], []]]
+	var walk: Array = [[], []]
+	for s: Array in ShibuyaPlan.data.signals:
+		var o := Vector3(cos(s[2]), 0, sin(s[2]))
+		var f := -o
+		var r := Vector3(-f.z, 0, f.x)
+		var at := ShibuyaPlan.at(s[0], s[1], 0.14)
+		var wide := int(float(s[5]) > 6.3)
+		by[wide][0].append(Transform3D(Basis(r, Vector3.UP, -f), at))
+		by[wide][1].append(graph.lamp(int(s[3]), int(s[4])))
+	# Un poste en cada punta de las sendas de los cruces con semaforo, mirando a quien viene de enfrente
+	for c: Array in ShibuyaPlan.data.cross:
+		if not graph.lit.has(int(c[5])):
+			continue
+		var a := Vector2(c[0], c[1])
+		var z := Vector2(c[2], c[3])
+		var d := (z - a).normalized()
+		for e: Array in [[a, d], [z, -d]]:
+			var side := Vector2(-e[1].y, e[1].x) * (float(c[4]) * 0.5 + 0.35)
+			var p: Vector2 = e[0] - e[1] * 0.7 + side
+			walk[0].append(Transform3D(Basis(Vector3.UP, atan2(e[1].x, e[1].y)), ShibuyaPlan.at(p.x, p.y, 0.14)))
+			walk[1].append(graph.lamp(int(c[5]), 0))
+	for i in 2:
+		_many(ShibKit.signal_mesh(i == 1), by[i][0], by[i][1], 260.0)
+	_many(ShibKit.walk_mesh(), walk[0], walk[1], 110.0)
+
+
+func _many(m: Mesh, xf: Array, custom: Array, reach := 0.0, colors: Array = []) -> MultiMeshInstance3D:
+	var n := Models.multi(m, xf, colors, custom)
+	n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	add_child(n)
+	return n
+
+
+func _wires() -> void:
+	var l: Array = ShibuyaPlan.data.props.pole
+	var p := PackedVector3Array()
+	for i in range(0, l.size(), 4):
+		p.append(ShibuyaPlan.at(l[i], l[i + 1]) - ShibuyaPlan.ORIGIN)
+	# Por cuadras: cada tramo se descarta cuando no se ve
+	var by := {}
+	for w: Array in ShibuyaPlan.data.wires:
+		var k := Vector2i((p[int(w[0])] / 120.0).floor().x, (p[int(w[0])] / 120.0).floor().z)
+		if not by.has(k):
+			by[k] = []
+		by[k].append(w)
+	for k: Vector2i in by:
+		var n := MeshInstance3D.new()
+		n.mesh = ShibKit.wires(p, by[k])
+		n.position = ShibuyaPlan.ORIGIN
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.visibility_range_end = 230.0
+		add_child(n)
+
+
+# --------------------------------------------------------------- trenes
+
+const SPEED := 13.5
+const EVERY := 64.0            ## segundos entre trenes de un mismo sentido
+const HIDE := 60.0             ## al sur de aca la via corre dentro de la estacion
+
+func _rail() -> void:
+	_track = ShibKit.track()
+	_far = StreetGraph.length(_track)
+	for z: Vector2 in [Vector2(HIDE + 20.0, -200.0), Vector2(-190.0, -470.0), Vector2(-460.0, -900.0)]:
+		var n := MeshInstance3D.new()
+		n.mesh = ShibKit.viaduct(z.x, z.y)
+		n.position = ShibuyaPlan.ORIGIN
+		add_child(n)
+	for s in 2:
+		var h := _many(ShibKit.train_car(true), [Transform3D.IDENTITY, Transform3D.IDENTITY], [], 0.0)
+		var c := _many(ShibKit.train_car(false), Skyway._ident(ShibKit.CARS - 2), [], 0.0)
+		for n: MultiMeshInstance3D in [h, c]:
+			n.custom_aabb = AABB(ShibuyaPlan.ORIGIN + Vector3(40, 0, -920), Vector3(110, 20, 1060))
+		_trains.append([h.multimesh, c.multimesh, s, s * 0.47 * EVERY])
+	_roar = AudioStreamPlayer3D.new()
+	_roar.bus = "Ambient"
+	_roar.stream = AudioManager.sound("roll", true)
+	_roar.unit_size = 14.0
+	_roar.max_distance = 170.0
+	_roar.volume_db = -80.0
+	add_child(_roar)
+
+
+## Punto de la via a `u` metros de su comienzo (sur), con la curva repartida entre los tramos.
+func _on_track(u: float, side: float) -> Transform3D:
+	var f := clampf(u / _far, 0.0, 0.9999) * (_track.size() - 1)
+	var i := int(f)
+	var a := _track[i]
+	var b := _track[i + 1]
+	var d := (b - a).normalized()
+	var r := Vector3(-d.z, 0, d.x).normalized()
+	return Transform3D(Basis.looking_at(d, Vector3.UP), a.lerp(b, f - i) + r * side + Vector3.DOWN * 0.12 + ShibuyaPlan.ORIGIN)
+
+
+func _move_trains(t: float, p: Vector3) -> void:
+	var near := INF
+	var at := Vector3.ZERO
+	var long := ShibKit.CAR_L * ShibKit.CARS
+	for e: Array in _trains:
+		var u: float = fposmod((t + e[3]) * SPEED, maxf(EVERY * SPEED, _far + long))
+		var south: bool = e[2] == 1
+		for i in ShibKit.CARS:
+			var v: float = u - (i + 0.5) * ShibKit.CAR_L
+			var w := _far - v if south else v
+			var x := _on_track(w, 2.28 if south else -2.28)      # tambien los trenes van por la izquierda
+			var back := i == ShibKit.CARS - 1
+			if south != back:
+				x.basis = x.basis.rotated(Vector3.UP, PI)
+			if v < 0.0 or v > _far or w < 14.0:
+				x.origin.y = -300.0
+			if i == 0 or back:
+				e[0].set_instance_transform(0 if i == 0 else 1, x)
+			else:
+				e[1].set_instance_transform(i - 1, x)
+			var d := x.origin.distance_to(p)
+			if d < near:
+				near = d
+				at = x.origin
+	_roar.global_position = at if near < 400.0 else p
+	_roar.volume_db = -80.0 if near > 165.0 else -3.0
+	if near < 170.0 and not _roar.playing:
+		_roar.play()
+	elif near > 190.0 and _roar.playing:
+		_roar.stop()
+
+
+# --------------------------------------------------------------- frentes de los locales
+
+func _shop_fronts() -> void:
+	var xf: Array = []
+	var col: Array = []
+	var cus: Array = []
+	var body := StaticBody3D.new()
+	add_child(body)
+	for v: Dictionary in ShibuyaPlan.data.venues:
+		var o := Vector3(v.ox, 0, v.oz)
+		var id := "sh_%d" % int(v.cel)
+		var w := float(v.w)
+		var t := Transform3D(Basis(Vector3(o.z, 0, -o.x) * w, Vector3.UP * 4.36, o), ShibuyaPlan.ORIGIN + Vector3(v.x, v.y, v.z) - o * 0.12)
+		var s := CollisionShape3D.new()
+		s.shape = BoxShape3D.new()
+		s.shape.size = Vector3(w, 4.36, 0.2)
+		s.transform = Transform3D(Basis(Vector3(o.z, 0, -o.x), Vector3.UP, o), t.origin + Vector3.UP * 2.18)
+		body.add_child(s)
+		_front[id] = [xf.size(), t, s]
+		xf.append(t)
+		col.append(Color(String(v.color)).srgb_to_linear())
+		cus.append(Color(ShibKit.sight({"type": ShibuyaPlan.TYPE.get(v.tema, v.tipo), "raw": v}), 1.0, float(int(v.cel) * 37 % 100) / 100.0, 0.0))
+	_fronts = _many(ShibKit.front_mesh(), xf, cus, 0.0, col).multimesh
+	on_hour()
+
+
+## Muestra u oculta el frente simulado de un local (se oculta cuando su interior esta armado).
+func set_front(id: String, on: bool) -> void:
+	if not _front.has(id):
+		return
+	var e: Array = _front[id]
+	(e[2] as CollisionShape3D).set_deferred("disabled", not on)
+	_fronts.set_instance_transform(e[0], e[1] if on else Transform3D(Basis.from_scale(Vector3.ONE * 0.001), (e[1] as Transform3D).origin - Vector3.UP * 60.0))
+
+
+## Persianas: cada local abre y cierra con su horario.
+func on_hour() -> void: world_hour(Life.hour())
+func world_hour(h: float) -> void:
+	for v: Dictionary in ShibuyaPlan.data.venues:
+		var e: Array = _front["sh_%d" % int(v.cel)]
+		var c := _fronts.get_instance_custom_data(e[0])
+		c.g = float(CityPlan.is_open(ShibuyaPlan.TYPE.get(v.tema, v.tipo), h) or v.tipo == "lobby")
+		_fronts.set_instance_custom_data(e[0], c)
+
+
+func open_facade(b: int, xf := Transform3D.IDENTITY, lo := Vector3.ZERO, hi := Vector3.ZERO) -> void: map.open_facade(b, xf, lo, hi)
+func tower_solid(_b: int, on: bool) -> void: map.body.collision_layer = 1 if on else 0
+func wet(w: float) -> void: map.wet(w)
+
+
+# --------------------------------------------------------------- bucle
+
+func load_around(p: Vector3) -> void:
+	map.update(p, true)
+	street.build_now(p)
+
+
+## `t`: reloj de los semaforos. `p`: donde esta el jugador.
+func tick(dt: float, t: float, p: Vector3, rain: float) -> void:
+	map.update(p)
+	folk.tick(dt, t, p, rain)
+	_move_trains(t, p)
+	ShibKit.signal_material().set_shader_parameter("clock", t)

@@ -501,5 +501,6 @@ func _airport() -> void:
 		_put("fence_mesh", Vector3(320 + k * 3.0, 0.05, -214), 0, 1)
 
 
-func _process(_dt: float) -> void:
-	pass
+## Faroles cercanos a un punto: [base, foco] de cada uno.
+func lamps(p: Vector3) -> Array:
+	return field.near("lamp", p, 1).map(func(x: Transform3D) -> Array: return [x.origin, x.origin + x.basis * Vector3(0, 7.2, 2.0)])

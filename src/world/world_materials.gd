@@ -105,6 +105,21 @@ static func get_role(role: String, tint := Color(0, 0, 0, 0)) -> Material:
 	return out
 
 
+## Copia de una malla con materiales que de noche reciben la luz de la calle (los de los muebles no la reciben: estan adentro).
+static var _outside: Dictionary = {}
+static func street(mesh: Mesh) -> Mesh:
+	var out: Mesh = mesh.duplicate()
+	for s in out.get_surface_count():
+		var m := out.surface_get_material(s) as ShaderMaterial
+		if m == null or m.shader != preload("res://shaders/surface.gdshader"):
+			continue
+		if not _outside.has(m):
+			_outside[m] = m.duplicate()
+			_outside[m].set_shader_parameter("street", 1.0)
+		out.surface_set_material(s, _outside[m])
+	return out
+
+
 static func _mats(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("mat_c", preload("res://assets/textures/interior_c.webp"))
 	m.set_shader_parameter("mat_n", preload("res://assets/textures/interior_n.webp"))

@@ -8,7 +8,8 @@ var _weight := PackedFloat32Array()
 
 func setup(w: Node3D) -> void:
 	super(w)
-	graph = w.streets
+	if graph == null:
+		graph = w.streets
 	streets = graph
 
 

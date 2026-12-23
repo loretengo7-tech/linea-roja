@@ -1,0 +1,98 @@
+class_name ShibStreet
+extends CitySectors
+## Mobiliario de las calles de Shibuya: faroles, postes, barandas, bicicletas, arboles, expendedoras y puestos. Mismo manejo que en la ciudad.
+
+const TREES := ["broad_b", "broad_a"]
+var stalls: Array = []                 ## puestos de comida: [lugar, rumbo, tipo]
+var machines: Array = []               ## expendedoras: [lugar, rumbo, tipo]
+
+
+func build() -> void:
+	if field:
+		return
+	ShibuyaPlan.ensure()
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	field = InstanceField.new()
+	field.name = "Mobiliario"
+	add_child(field)
+	var p: Dictionary = ShibuyaPlan.data.props
+	var trees := TREES
+	for k: String in p:
+		var l: Array = p[k]
+		for i in range(0, l.size(), 4):
+			var q := float(l[i + 2])
+			var yaw := atan2(cos(q), sin(q))
+			var at := ShibuyaPlan.at(l[i], l[i + 1], 0.14)
+			match k:
+				"lamp":
+					if l[i + 3] < 1.5:
+						_put("lamp", at, yaw, 2, 1.0, false)
+						field.add("halo", _halo(), Transform3D(Basis(Vector3.UP, yaw), at), 2, Color(0, 0, 0, 0), false)
+					else:
+						_furn("jp_farola", at, yaw, 1, false)
+					_solid(Vector3(0.22, 4, 0.22), at)
+				"rail": _furn("jp_baranda", at, yaw, 0, false)
+				"bikes": _box("jp_bicis", at, yaw)
+				"bin": _box("jp_reciclaje", at, yaw)
+				"pole":
+					at.y -= 0.14
+					_furn("jp_poste", at, yaw, 2)
+					_solid(Vector3(0.3, 4, 0.3), at)
+				"tree":
+					var id: String = trees[(i / 4) % trees.size()]
+					var sc := float(l[i + 3])
+					_tree(id, at, sc, q)
+					field.add("lejos_" + id, Models.tree(id)[1], Transform3D(Basis(Vector3.UP, q).scaled(Vector3.ONE * sc), at), 2, Color(0, 0, 0, 0), false)
+					field.start_at("lejos_" + id, 86.0)
+				"hydrant", "planter", "sign_post":
+					_put({"sign_post": "sign_parking" if (i / 4) % 2 else "sign_speed"}.get(k, k), at, yaw, 0)
+					if k == "planter":
+						_solid(Vector3(1.2, 0.6, 1.2), at, yaw)
+	for v: Array in ShibuyaPlan.data.vend:
+		var at := _spot(v)
+		var yaw := atan2(cos(v[2]), sin(v[2]))
+		_box("jp_expendedora%d" % int(v[3]), at, yaw)
+		machines.append([at, yaw, int(v[3])])
+	for v: Array in ShibuyaPlan.data.yatai:
+		var at := _spot(v)
+		var yaw := atan2(cos(v[2]), sin(v[2]))
+		_furn("jp_yatai%d" % int(v[3]), at, yaw, 1)
+		_solid(Vector3(2.7, 1.1, 1.5), at, yaw)
+		stalls.append([at, yaw, int(v[3])])
+	for v: Array in ShibuyaPlan.data.extra:
+		_box(v[0], _spot([v[1], v[2]]), atan2(cos(v[3]), sin(v[3])))
+
+
+static func _spot(v: Array) -> Vector3: return ShibuyaPlan.at(float(v[0]), float(v[1]), 0.14)
+
+
+var _lit: Dictionary = {}
+func _mesh(id: String, m: Mesh) -> Mesh:
+	if not _lit.has(id):
+		_lit[id] = WorldMaterials.street(m)
+	return _lit[id]
+
+
+func _put(id: String, at: Vector3, yaw := 0.0, radius := 1, sc := 1.0, shadow := true) -> void:
+	field.add(id, _mesh(id, Models.street(id)), Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * sc), at), radius, Color(0, 0, 0, 0), shadow)
+
+
+func _furn(id: String, at: Vector3, yaw: float, radius := 0, shadow := true) -> void:
+	field.add(id, _mesh(id, Models.furn(id)), Transform3D(Basis(Vector3.UP, yaw), at), radius, Color(0, 0, 0, 0), shadow)
+
+
+func _box(id: String, at: Vector3, yaw: float) -> void:
+	_furn(id, at, yaw)
+	var b := Models.furn_box(id)
+	_solid(b.size, at + Basis(Vector3.UP, yaw) * Vector3(b.get_center().x, 0, b.get_center().z), yaw)
+
+
+## Cada farol cercano: [base, foco].
+func lamps(p: Vector3) -> Array:
+	var o: Array = super(p)
+	for t: Transform3D in field.near("jp_farola", p, 1):
+		o.append([t.origin, t.origin + Vector3(0, 4.3, 0)])
+	for s: Array in stalls:
+		if s[0].distance_squared_to(p) < 3600.0:
+			o.append([s[0], s[0] + Vector3(sin(s[1]), 2.2, cos(s[1]))])
+	return o

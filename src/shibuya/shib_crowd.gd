@@ -8,7 +8,9 @@ var graph: ShibGraph
 
 func setup(w: Node3D) -> void:
 	super(w)
-	graph = w.streets
+	if graph == null:
+		graph = w.streets
+	streets = graph
 	_rng.seed = 1203
 
 

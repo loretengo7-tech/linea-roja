@@ -31,6 +31,8 @@ const CLASS_AT := Vector3(3.56, 0.0, 11.3)      ## esquina del pizarron junto a 
 
 
 static func shop(v: Dictionary) -> Dictionary:
+	if v.get("zone", "") == "shibuya":
+		return ShibShops.plan(v.raw)
 	var w: float = v.w
 	var d: float = v.d
 	var h: float = minf(v.h - 0.35, 4.0)
