@@ -47,12 +47,12 @@ Mundo abierto de vida y carreras 3D para iPhone y Android, en horizontal, con co
 
 ## Obtener el APK (Android)
 
-1. En GitHub, abrí **Releases → App 1.2 para instalar** y bajá `AkaiYoru-android.apk`. También está en **Actions → APK de Android**, como artefacto `AkaiYoru-APK-Android`.
+1. En GitHub, abrí **Releases → App 1.3 para instalar** y bajá `AkaiYoru-android.apk`. También está en **Actions → APK de Android**, como artefacto `AkaiYoru-APK-Android`.
 2. Seguí [docs/INSTALAR_EN_ANDROID.md](docs/INSTALAR_EN_ANDROID.md).
 
 ## Obtener el IPA (iPhone)
 
-1. En GitHub, abrí **Releases → App 1.2 para instalar** y bajá `AkaiYoru-sin-firmar.ipa`.
+1. En GitHub, abrí **Releases → App 1.3 para instalar** y bajá `AkaiYoru-sin-firmar.ipa`.
 2. También está en **Actions → IPA sin firmar**, como artefacto `AkaiYoru-IPA-sin-firmar` (un zip con el IPA adentro).
 3. Firmalo e instalalo con [docs/INSTALAR_EN_IPHONE.md](docs/INSTALAR_EN_IPHONE.md).
 

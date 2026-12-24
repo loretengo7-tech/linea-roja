@@ -1,6 +1,6 @@
 # Actualizar sin reinstalar
 
-Desde la versión 1.2, las novedades se bajan **desde el propio juego** en iPhone y en Android. La 1.2 hay que instalarla una vez en cada teléfono, encima de la anterior, sin borrarla: la partida se conserva.
+La app 1.3 hay que instalarla una vez en cada teléfono ([iPhone](INSTALAR_EN_IPHONE.md), [Android](INSTALAR_EN_ANDROID.md)), encima de la anterior, sin borrarla: la partida se conserva. Trae Shibuya incluida. De ahí en adelante, las novedades se bajan **desde el propio juego**.
 
 ## Una sola vez: la clave de lectura
 
