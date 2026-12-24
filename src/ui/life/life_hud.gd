@@ -147,8 +147,8 @@ func setup(w: OpenWorld) -> void:
 	tach.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	tach.offset_left = -130
 	tach.offset_right = 130
-	tach.offset_top = -200 - m.w
-	tach.offset_bottom = -m.w
+	tach.offset_top = -218 - m.w
+	tach.offset_bottom = -18 - m.w
 	add_child(tach)
 	_fuel = Meter.new()
 	_fuel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)

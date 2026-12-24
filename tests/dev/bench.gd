@@ -45,6 +45,12 @@ func _ready() -> void:
 			get_viewport().disable_3d = false
 			var base := await _measure(rid)
 			printerr("BANCO %-9s nivel %s  %s" % [k, l, _txt(base)])
+			if OS.has_environment("PENUMBRA"):      # sombra con penumbra variable contra filtro parejo, en el mismo cuadro
+				for g: float in [0.0, 0.5, 0.0, 0.5]:
+					w.sky.sun.light_angular_distance = g
+					await get_tree().create_timer(0.3).timeout
+					printerr("  penumbra %.1f  %s" % [g, _txt(await _measure(rid))])
+					get_viewport().get_texture().get_image().save_png("%s/%s_%s_%d.png" % [OS.get_environment("PENUMBRA"), k, l, int(g * 10)])
 			if a.size() > 4 and w.shib and not city:
 				await _parts(rid, base)
 			elif a.size() > 4:
