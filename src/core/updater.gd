@@ -71,7 +71,7 @@ func base() -> int: return Boot.base
 
 
 ## Actualizacion que esta en uso y se puede pasar a otro telefono.
-func packed() -> bool: return not OS.has_feature("pc") and Boot.state.has("pck") and Boot.state.get("ok", false)
+func packed() -> bool: return not OS.has_feature("akai_pc") and Boot.state.has("pck") and Boot.state.get("ok", false)
 func waiting() -> Dictionary:
 	var d := _json(DIR + "/estado.json")
 	return d if d.has("pck") and int(d.get("n", 0)) != int(Boot.state.get("n", -1)) else {}
@@ -201,7 +201,7 @@ func check() -> void:
 		for a: Variant in d.assets:
 			if a is Dictionary and a.get("name") is String and a.get("url") is String and String(a.url).begins_with(api + "/"):
 				files[a.name] = a.url
-	var man := "manifiesto-pc" if OS.has_feature("pc") else "manifiesto"      # las texturas de PC van en otro formato: paquete aparte
+	var man := "manifiesto-pc" if OS.has_feature("akai_pc") else "manifiesto"      # las texturas de PC van en otro formato: paquete aparte
 	if not files.has(man + ".json") or not files.has(man + ".firma"):
 		_fail("La última versión publicada no trae actualización")
 		return
@@ -396,7 +396,7 @@ func remove() -> void:
 @rpc("any_peer", "reliable")
 func _i_have(v: String, n: int, b: int, can: bool) -> void:
 	var id := multiplayer.get_remote_sender_id()
-	can = can and not OS.has_feature("pc")      # entre la PC y un telefono no sirve el mismo paquete
+	can = can and not OS.has_feature("akai_pc")      # entre la PC y un telefono no sirve el mismo paquete
 	peers[id] = {"v": v.left(24), "n": n, "base": b, "can": can}
 	changed.emit()
 	if can and n > number() and b == base() and n != int(waiting().get("n", -1)):

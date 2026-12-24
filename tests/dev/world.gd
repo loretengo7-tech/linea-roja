@@ -205,7 +205,8 @@ func step(s: String) -> void:
 		"mirar":      # mirar <mueble> [distancia]: se para delante del espejo, de espaldas a la camara
 			var itm: Interior = w.insides.current()
 			for f: Dictionary in itm.records:
-				if String(f.id) == p[1]:
+				if String(f.id) == p[1] or p[1] == "espejo" and f.id in Mirrors.GLASS:
+					print("#espejo ", f.id)
 					var xm := itm.global_transform * Interior.xf_of(f)
 					w.walker.place(xm * Vector3(0.12, 0.05, float(p[2]) if p.size() > 2 else 1.1), xm.basis.get_euler().y)
 					w.cam.yaw = xm.basis.get_euler().y + 0.25

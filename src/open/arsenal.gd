@@ -23,6 +23,7 @@ var world: OpenWorld
 var out := false                 ## arma en mano
 var aiming := false
 var trigger := false             ## boton de disparo apretado
+var _tap := 0.0                  ## toque corto que todavia no salio: espera a que el arma este levantada
 var reload_t := 0.0
 var hit_t := 0.0                 ## marca de acierto en la mira
 var hot_t := 0.0                 ## sigue apuntando un rato despues de disparar
@@ -155,7 +156,9 @@ func press(k: int) -> void:
 			world.powers.use(k)
 		return
 	match k:
-		0: trigger = true
+		0:
+			trigger = true
+			_tap = 0.6 if gun() else 0.0
 		1:
 			if gun():
 				aiming = not aiming
@@ -224,7 +227,7 @@ func _process(dt: float) -> void:
 func _gun(_dt: float) -> void:
 	var w := world.walker
 	var s := spec()
-	var ready := aiming or hot_t > 0.0 or trigger
+	var ready := aiming or hot_t > 0.0 or trigger or _tap > 0.0
 	w.strafe = ready
 	up.goal = 1.0 if ready else 0.0
 	up.pitch = clampf(world.cam.pitch + 0.03, -0.9, 0.9)
@@ -236,12 +239,14 @@ func _gun(_dt: float) -> void:
 		if _warn <= 0.0 and world.combat.people(world.focus(), 14.0).size() > 0:
 			_warn = 18.0
 			world.heat.crime("weapon", world.focus())
-	if not trigger:
+	_tap = maxf(0.0, _tap - _dt)
+	if not trigger and _tap <= 0.0:
 		_was = false
 		return
 	if _was and not s.get("auto", false) or _cd > 0.0 or reload_t > 0.0 or up.weight < 0.75:
 		return
 	_was = true
+	_tap = 0.0
 	if mag() <= 0:
 		AudioManager.at(self, "lock", world.focus(), -8.0, 1.5)
 		_reload()

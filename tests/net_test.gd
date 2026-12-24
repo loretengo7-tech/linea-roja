@@ -26,8 +26,8 @@ func until(n: String, f: Callable, secs := 20.0) -> void:
 func _ready() -> void:
 	role = OS.get_cmdline_user_args()[0]
 	var part: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
-	NetPlay.port += 10 * ["", "salidas", "juntos", "familia", "tele", "historia"].find(part)      # se pueden correr a la vez
-	NetPlay.beacon += 10 * ["", "salidas", "juntos", "familia", "tele", "historia"].find(part)
+	NetPlay.port += 10 * ["", "salidas", "juntos", "familia", "tele", "historia", "pelea", "corte"].find(part)      # se pueden correr a la vez
+	NetPlay.beacon += 10 * ["", "salidas", "juntos", "familia", "tele", "historia", "pelea", "corte"].find(part)
 	Life.dir = "user://net_"
 	for i in 4: Life.delete_game(i)
 	var host := role == "host"
@@ -39,7 +39,18 @@ func _ready() -> void:
 	var n := w.net
 	var q := n.duo
 	var L := Life.duo
-	if host:
+	var rele := OS.get_environment("RELE")
+	if rele != "":
+		NetPlay.relay = rele
+		var f := OS.get_environment("SALA")
+		if host:
+			t("abrir sala", n.open_room())
+			await until("sala abierta", func() -> bool: return n.state == "host", 12.0)
+			FileAccess.open(f, FileAccess.WRITE).store_string(n.code)
+		else:
+			await until("hay codigo", func() -> bool: return FileAccess.file_exists(f) and FileAccess.get_file_as_string(f).length() == 6, 60.0)
+			t("entrar a la sala", n.join_room(" " + FileAccess.get_file_as_string(f).to_lower()))
+	elif host:
 		t("abrir", n.host())
 	else:
 		await get_tree().create_timer(1.5).timeout
@@ -71,6 +82,8 @@ func _ready() -> void:
 			"tele": await _telly()
 			"familia": await _family(id)
 			"historia": await _story(id)
+			"pelea": await _fight(id)
+			"corte": await _cut()
 		_end()
 		return
 	if host:
@@ -631,3 +644,76 @@ func _story(id: int) -> void:
 func _stand(p: Vector3) -> void:
 	w.teleport(p + Vector3(0.9 if role == "host" else -0.9, 0.2, 0.8), 0.0)
 	await get_tree().create_timer(1.0).timeout
+
+
+## Armas y poderes entre dos: solo lastiman si los dos lo permiten y son mayores.
+func _fight(id: int) -> void:
+	var n := w.net
+	var f: Dictionary = n.friends[id]
+	SaveSystem.data.settings.pvp = false
+	SaveSystem.data.settings.police = false
+	var o := Vector3(-206, 0.2, -190)
+	w.walker.place(o if role == "host" else o + Vector3(0, 0, -5.0), 0.0 if role == "host" else PI)
+	await until("frente a frente", func() -> bool: return f.to != Vector3.INF and f.node.global_position.distance_to(w.focus()) < 6.5 and f.node.visible)
+	if role == "host":
+		Arsenal.data().own["pistola"] = 60
+		Arsenal.data().mag["pistola"] = 12
+		w.arsenal.choose("pistola")
+		w.arsenal.draw(true)
+		await get_tree().create_timer(1.0).timeout
+		await _shoot(f)
+		await get_tree().create_timer(2.0).timeout
+		SaveSystem.data.settings.pvp = true
+		await until("los dos aceptan pelear", func() -> bool: return n.fights(f))
+		for i in 6:
+			await _shoot(f)
+			await get_tree().create_timer(0.6).timeout
+		await get_tree().create_timer(3.0).timeout
+	else:
+		await until("se le ve el arma en la mano", func() -> bool: return f.has("up") and f.up.id == "pistola")
+		await get_tree().create_timer(2.5).timeout
+		t("sin permiso no lastima", w._pain == 0.0)
+		SaveSystem.data.settings.pvp = true
+		await until("los dos aceptan pelear", func() -> bool: return n.fights(f))
+		await until("con permiso si lastima", func() -> bool: return w._pain > 0.0 or Life.s.needs.health < 97.0, 12.0)
+	w.arsenal.draw(false)
+
+
+func _shoot(f: Dictionary) -> void:
+	if not is_instance_valid(f.node): return      # el otro ya termino y se fue
+	var b: Vector3 = f.node.global_position + Vector3.UP * 1.1
+	for i in 8:                 # la camara va corrida del hombro: apuntar desde donde esta de verdad
+		var v := b - w.cam.global_position
+		w.cam.yaw = atan2(-v.x, -v.z)
+		w.cam.pitch = atan2(v.y, Vector2(v.x, v.z).length())
+		await get_tree().process_frame
+	w.arsenal.press(0)
+	get_tree().create_timer(0.1).timeout.connect(func() -> void: w.arsenal.release(0))
+
+
+## Se corta internet de un lado y del otro: la sala se recupera sola.
+func _cut() -> void:
+	var n := w.net
+	var c := n.code
+	t("en una sala", c.length() == 6)
+	if role == "guest":
+		await get_tree().create_timer(1.0).timeout
+		(multiplayer.multiplayer_peer as RelayPeer)._drop(0)
+		await until("noto el corte", func() -> bool: return n.friends.is_empty(), 5.0)
+	else:
+		await until("noto que el otro se corto", func() -> bool: return n.friends.is_empty(), 10.0)
+	await until("vuelve a entrar solo", func() -> bool: return n.friends.size() == 1 and n.code == c, 25.0)
+	if role == "host":
+		await get_tree().create_timer(2.0).timeout
+		(multiplayer.multiplayer_peer as RelayPeer)._drop(0)
+		await until("noto el corte propio", func() -> bool: return n.friends.is_empty(), 5.0)
+	else:
+		await until("se corto quien abrio", func() -> bool: return n.friends.is_empty(), 12.0)
+	await until("la sala vuelve con el mismo codigo", func() -> bool: return n.friends.size() == 1 and n.code == c and n.state == role, 30.0)
+	await get_tree().create_timer(1.0).timeout
+	if role == "host":
+		n.stop()
+	else:
+		await until("cerrada a proposito no insiste", func() -> bool: return n.state == "" and n.code == "", 10.0)
+		await get_tree().create_timer(3.0).timeout
+		t("sigue afuera", n.state == "")

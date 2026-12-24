@@ -14,7 +14,7 @@ static func make(i: String, name_: String, action: Callable, r := 25.0) -> HudIc
 	b.name = "Icono_" + i
 	b._r = r
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(r * 2.0 + 10.0, r * 2.0 + (20.0 if name_ != "" else 4.0))
+	b.custom_minimum_size = Vector2(r * 2.0 + (42.0 if Pc.on and name_ != "" else 10.0), r * 2.0 + (20.0 if name_ != "" else 4.0))
 	for k: String in ["normal", "hover", "pressed", "focus", "disabled"]:
 		b.add_theme_stylebox_override(k, StyleBoxEmpty.new())
 	b.pressed.connect(func() -> void:

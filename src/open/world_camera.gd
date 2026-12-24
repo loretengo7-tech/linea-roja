@@ -48,7 +48,67 @@ func _ready() -> void:
 	fov = base_fov
 
 
+var _set := {}                ## encuadre fijo (ducha, baño): {at, to, t}
+
+## Encuadre fijo que muestra a alguien entero en un cuarto chico: busca el lugar libre con mejor vista. `face_yaw` es hacia donde mira.
+func stage(feet: Vector3, face_yaw: float, sitting := false) -> void:
+	_set = {}
+	var body := feet + Vector3.UP * (0.62 if sitting else 0.92)
+	var head := feet + Vector3.UP * (1.05 if sitting else 1.55)
+	var space := get_world_3d().direct_space_state
+	var top := 0.35
+	for i in 24:
+		var a := face_yaw + PI + (i / 2 + i % 2) * (1.0 if i % 2 == 0 else -1.0) * PI / 12.0      # primero de frente
+		for dist: float in [2.7, 2.3, 1.9, 1.5]:
+			for up: float in [1.75, 1.45, 2.05]:
+				var at := feet + Vector3(sin(a), 0, cos(a)) * dist + Vector3.UP * up
+				var seen := 0.0
+				var inside := PhysicsPointQueryParameters3D.new()
+				inside.position = at
+				inside.collision_mask = 3
+				if not space.intersect_point(inside, 1).is_empty():
+					continue
+				for q: Vector3 in [head, body]:
+					var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at, q, 3))
+					if hit.is_empty() or Vector2(hit.position.x - feet.x, hit.position.z - feet.z).length() < (0.32 if sitting else 0.75):      # lo que lo rodea es la propia ducha
+						seen += 0.5
+				if seen < 1.0 or not _clear(at):
+					continue
+				var fwd := body - at      # espiar por una puerta no vale: tiene que verse tambien a los costados
+				fwd.y = 0.0
+				var side := fwd.normalized().cross(Vector3.UP)
+				var open := true
+				for q: Vector3 in [side * 0.75, -side * 0.75]:
+					var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + fwd * 0.62 + q, 3))
+					if not hit.is_empty():
+						open = false
+				if not open:
+					continue
+				var sc := seen + dist * 0.35 - absf(up - 1.75) * 0.3 - absf(angle_difference(a, face_yaw + PI)) * 0.12
+				if sc > top:
+					top = sc
+					_set = {"at": at, "to": body + Vector3.UP * 0.1, "feet": feet}
+
+
+func _clear(p: Vector3) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _ball
+	q.collision_mask = 3
+	q.transform = Transform3D(Basis.IDENTITY, p)
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+func unstage() -> void:
+	if not _set.is_empty():
+		_set = {}
+		_ready_pos = false
+
+
 func drag(d: Vector2) -> void:
+	if not _set.is_empty():
+		if d.length() < 6.0:
+			return
+		unstage()
 	var k: float = 0.0042 * float(SaveSystem.setting("look_sens")) * clampf(fov / base_fov, 0.3, 1.0)
 	yaw = wrapf(yaw - d.x * k, -PI, PI)
 	pitch = clampf(pitch - d.y * k * (-1.0 if SaveSystem.setting("invert_look") else 1.0), -1.35, 1.25 if mode in [Mode.FIRST, Mode.FREE] else 0.75)
@@ -117,6 +177,17 @@ func _process(dt: float) -> void:
 			free_pos = free_pos.clamp(limit.position, limit.end)
 		global_transform = Transform3D(b, free_pos)
 		return
+	if not _set.is_empty():
+		if mode > Mode.FIRST or Vector2(target.global_position.x - _set.feet.x, target.global_position.z - _set.feet.z).length() > 0.8:
+			unstage()
+		else:
+			global_position = _set.at
+			look_at(_set.to, Vector3.UP)
+			fov = lerpf(fov, 56.0, 1.0 - exp(-dt * 8.0))
+			yaw = global_rotation.y
+			pitch = global_rotation.x
+			target.human.visible = true
+			return
 	var t := target.get_global_transform_interpolated().origin
 	if mode == Mode.TALK and is_instance_valid(talk_with):
 		var o := talk_with.global_position

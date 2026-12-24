@@ -460,13 +460,25 @@ func _friends(b: VBoxContainer, a: Dictionary) -> void:
 	n.search()
 	if not n.changed.is_connected(_net_changed):
 		n.changed.connect(_net_changed)
-	ui.note(b, "Recorré la ciudad con hasta 3 amigos en el mismo Wi-Fi o compartiendo internet. Cada uno conserva su partida: se ven, se saludan y manejan juntos.")
+	ui.note(b, "Recorré la ciudad con hasta 3 amigos, desde el teléfono o la PC. Cada uno conserva su partida: se ven, se saludan y manejan juntos.")
 	match n.state:
+		"host" when n.code != "":
+			ui.row(b, "Tu sala:  " + n.code, "Pasales este código. Entra solo quien lo tenga.", [["Copiar", func() -> void:
+				DisplayServer.clipboard_set(n.code)
+				Life.notify("Código copiado", n.code, "good"), true], ["Cerrar", n.stop]])
+		"guest", "joining" when n.code != "":
+			ui.row(b, "En la sala " + n.code if n.state == "guest" else "Conectando con la sala %s…" % n.code, "", [["Salir", n.stop]])
 		"host":
 			ui.row(b, "Tu ciudad está abierta", "Dirección para entrar a mano: " + NetPlay.address(), [["Cerrar", n.stop]])
 		"guest", "joining":
 			ui.row(b, "Conectado" if n.state == "guest" else "Conectando…", "", [["Salir", n.stop]])
 		_:
+			if NetPlay.relay_url() != "":
+				ui.title(b, "Por internet")
+				ui.buttons(b, [["Crear una sala", n.open_room, true]])
+				ui.field(b, a.get("code", ""), "Código de 6 letras", func(t: String) -> void: ui.args["code"] = t, 8)
+				ui.buttons(b, [["Entrar a la sala", func() -> void: n.join_room(String(ui.args.get("code", "")))]])
+				ui.title(b, "En el mismo Wi-Fi")
 			ui.buttons(b, [["Abrir mi ciudad", n.host, true]])
 			if n.found.is_empty():
 				ui.note(b, "Buscando ciudades abiertas cerca… Si no aparece ninguna, escribí la dirección que muestra el otro teléfono.")

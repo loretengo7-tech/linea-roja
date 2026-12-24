@@ -588,6 +588,7 @@ func wear_helmet(col: Color) -> void:
 
 func attach(bone: String) -> BoneAttachment3D:
 	var att := BoneAttachment3D.new()
+	att.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF      # sigue la pose del hueso tal cual; interpolado quedaba flotando atras
 	skeleton.add_child(att)
 	att.bone_name = bone
 	return att

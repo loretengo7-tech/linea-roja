@@ -129,7 +129,7 @@ func setup(w: OpenWorld) -> void:
 	_top.offset_top = m.y + 6
 	add_child(_top)
 	for e: Array in [["camera", "Cámara", func() -> void: world.cam.next()], ["moves", "Gestos", func() -> void: ui.open("moves")], ["bag", "Mochila", func() -> void: ui.open("inventory")], ["phone", "Teléfono", func() -> void: ui.open("phone")], ["menu", "Menú", func() -> void: ui.open("menu")]]:
-		_top.add_child(HudIcon.make(e[0], e[1] + (" · " + {"camera": "V", "moves": "J", "bag": "I", "phone": "P", "menu": "Esc"}[e[0]] if Pc.on else ""), e[2]))
+		_top.add_child(HudIcon.make(e[0], e[1] + ("  " + {"camera": "V", "moves": "J", "bag": "I", "phone": "P", "menu": "Esc"}[e[0]] if Pc.on else ""), e[2], 25.0))
 	# Botones del vehiculo
 	_car = HBoxContainer.new()
 	_car.add_theme_constant_override("separation", 2)

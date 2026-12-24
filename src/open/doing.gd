@@ -186,7 +186,7 @@ func begin(recipe: Dictionary, k: String, q := {}, done := Callable()) -> void:
 	var far := Vector2(from.x - _spot.x, from.z - _spot.z).length()
 	w.pose("idle" if far < 0.15 else "walk", from, w.facing if far < 0.15 else atan2(from.x - _spot.x, from.z - _spot.z))
 	if far > 0.05:
-		_tw = create_tween()
+		_tw = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 		_tw.tween_property(w, "global_position", _spot, clampf(far / 1.9, 0.12, 0.8)).set_trans(Tween.TRANS_SINE)
 		await _tw.finished
 	if run != _run or w.mode != Walker.Mode.POSE:
@@ -204,6 +204,8 @@ func begin(recipe: Dictionary, k: String, q := {}, done := Callable()) -> void:
 	if k == "tv" and it:
 		world.tele.power(it.id, true)
 		world.cam.behind()
+	if k in ["shower", "bath", "soak", "toilet"]:
+		world.cam.stage(_spot, float(go[1]), k != "shower")
 	if open_ended():
 		world.actions.busy = false
 	if d.has("snd") and not d.has("fxn") or d.get("snd", "") == "shower":
@@ -241,7 +243,7 @@ func begin(recipe: Dictionary, k: String, q := {}, done := Callable()) -> void:
 		sg.layers = 2
 		sg.no_depth_test = false
 		_add(sg, Vector3(0, 0.62, -0.62))
-	w.human.reset_physics_interpolation()
+	w.reset_physics_interpolation()
 
 
 ## Mosaico de censura comico delante del cuerpo.
@@ -394,7 +396,7 @@ func _go_fix(p: Vector3, yaw: float, anim: String) -> void:
 	var run := _run
 	var w := world.walker
 	_spot = p
-	_tw = create_tween()
+	_tw = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	_tw.tween_property(w, "global_position", p, clampf(w.global_position.distance_to(p) / 2.2, 0.12, 0.5)).set_trans(Tween.TRANS_SINE)
 	await _tw.finished
 	if run == _run and w.mode == Walker.Mode.POSE:
@@ -410,7 +412,7 @@ func _slide(it: Interior, run: int) -> void:
 	_spot = x * (pts[0] - Vector3(0, 0.44, 0))
 	_back = x * Vector3(0, 0, 1.95)
 	_back.y = x.origin.y + 0.05
-	_tw = create_tween()
+	_tw = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	_tw.tween_interval(0.7)
 	for i in range(1, pts.size()):
 		_tw.tween_property(w, "global_position", x * (pts[i] - Vector3(0, 0.44, 0)), 0.34 - i * 0.03)
@@ -425,6 +427,7 @@ func stop(ok := false) -> void:
 	var was := d
 	var k := key
 	key = ""
+	world.cam.unstage()
 	_run += 1
 	if _tw and _tw.is_valid():
 		_tw.kill()

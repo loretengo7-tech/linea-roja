@@ -16,6 +16,11 @@ var world: OpenWorld
 var friends: Dictionary = {}      ## par -> {name, look, node, car, model, to, yaw, anim, v}
 var found: Dictionary = {}        ## ip -> nombre
 var state := ""                   ## "", "host", "guest", "joining"
+var code := ""                    ## sala por internet en la que se esta
+var _key := ""                    ## para recuperar la sala propia si se corta
+var _mine := false
+var _tries := 0
+var _bye_from := false
 var duo: DuoNet
 var share: NetShare
 var _udp: PacketPeerUDP
@@ -53,14 +58,21 @@ func setup(w: OpenWorld) -> void:
 			_clock.rpc_id(id, fposmod(Life.s.minutes, 1440.0), Life.weather(), true))
 	multiplayer.peer_disconnected.connect(_gone)
 	multiplayer.connected_to_server.connect(func() -> void:
+		_tries = 0
 		state = "guest"
 		Life.notify("Conectado", "Ya estás en la ciudad con tus amigos.", "good")
 		changed.emit()
 		_check_version(multiplayer.multiplayer_peer))
 	multiplayer.connection_failed.connect(func() -> void:
+		if code != "":
+			_cut()
+			return
 		stop()
 		Life.notify("No se pudo conectar", "Revisá que ambos usen el mismo Wi-Fi.", "bad"))
 	multiplayer.server_disconnected.connect(func() -> void:
+		if code != "":
+			_cut()
+			return
 		stop()
 		Life.notify("La partida en red terminó", ""))
 
@@ -135,9 +147,87 @@ func join(ip: String) -> bool:
 	return true
 
 
+# ---------------------------------------------------------------- por internet
+
+static var relay := ""            ## direccion del rele; las pruebas usan una local
+const LETTERS := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+static func relay_url() -> String:
+	if relay == "" and FileAccess.file_exists("res://data/red.json"):
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/red.json"))
+		relay = String(d.get("url", "")) if d is Dictionary else ""
+	return relay
+
+
+## Abre una sala privada: solo entra quien tenga el codigo.
+func open_room() -> bool:
+	var c := ""
+	var b := Crypto.new().generate_random_bytes(6)
+	for i in 6:
+		c += LETTERS[b[i] % LETTERS.length()]
+	_key = Crypto.new().generate_random_bytes(12).hex_encode()
+	_tries = 0
+	return _online(c, true)
+
+
+func join_room(c: String) -> bool:
+	c = c.to_upper().replace(" ", "").replace("-", "")
+	if c.length() != 6 or RegEx.create_from_string("^[A-HJ-NP-Z2-9]{6}$").search(c) == null:
+		Life.notify("Código incompleto", "Son seis letras y números, sin O, I, 0 ni 1.", "bad")
+		return false
+	_key = ""
+	_tries = 0
+	return _online(c, false)
+
+
+func _online(c: String, mine: bool) -> bool:
+	stop()
+	var p := RelayPeer.new()
+	if relay_url() == "" or p.start(relay_url(), c, mine, _key, str(Updater.base())) != OK:
+		Life.notify("No se pudo conectar", "Revisá la conexión a internet.", "bad")
+		return false
+	code = c
+	_mine = mine
+	multiplayer.multiplayer_peer = p
+	state = "joining"
+	changed.emit()
+	return true
+
+
+## Se corto la conexion de una sala. Si no fue a proposito, se vuelve a entrar sola durante medio minuto.
+func _cut() -> void:
+	var p := multiplayer.multiplayer_peer as RelayPeer
+	var why := p.reason if p else 0
+	var c := code
+	var mine := _mine
+	var k := _key
+	var was := state
+	var n := _tries
+	stop()
+	var back := why in [0, 4001] or why == 4004 and n > 0 or why == 4009 and mine
+	if _bye_from or not back or n >= 6 or was == "joining" and n == 0:
+		_bye_from = false
+		Life.notify("No se pudo entrar" if was == "joining" else "La sala terminó", RelayPeer.REASONS.get(why, "Se cortó la conexión a internet."), "bad")
+		return
+	if n == 0:
+		Life.notify("Se cortó la conexión", "Reconectando con la sala %s…" % c, "warn")
+	state = "joining"
+	changed.emit()
+	await get_tree().create_timer(1.5 + n * 1.5).timeout
+	if state != "joining" or code != "" or not is_inside_tree():
+		return                      # mientras tanto se eligio otra cosa
+	_key = k
+	_online(c, mine)
+	_tries = n + 1
+
+
 func stop() -> void:
+	code = ""
 	for id: int in friends.keys():
 		_gone(id)
+	if state in ["host", "guest"] and multiplayer.multiplayer_peer is RelayPeer and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+		_bye.rpc()
 	if state in ["host", "guest"] and multiplayer.multiplayer_peer is ENetMultiplayerPeer and (multiplayer.multiplayer_peer as ENetMultiplayerPeer).host:
 		_bye.rpc()                     # que el otro se entere ya y no por espera agotada
 		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).host.flush()
@@ -165,6 +255,7 @@ func _bye() -> void:
 	var id := multiplayer.get_remote_sender_id()
 	_gone(id)
 	if id == 1:
+		_bye_from = code != ""
 		stop.call_deferred()
 
 
@@ -451,6 +542,11 @@ func _process(dt: float) -> void:
 			if _udp.get_packet() == HOLA:
 				_udp.set_dest_address(_udp.get_packet_ip(), _udp.get_packet_port())
 				_udp.put_packet(("LINEAROJA|" + Life.full_name()).to_utf8_buffer())
+	if state == "joining" and code != "" and _mine and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+		state = "host"
+		_tries = 0
+		Life.notify("Sala abierta: " + code, "Pasales el código a tus amigos.", "good")
+		changed.emit()
 	if state == "host" and not friends.is_empty():
 		_clock_t -= dt
 		if _clock_t <= 0.0:

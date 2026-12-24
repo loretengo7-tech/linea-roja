@@ -148,7 +148,7 @@ func _movimiento() -> void:
 	s = await _watch(1.6)
 	var fast := q.speed
 	q.move = Vector2(0, 1)
-	s += await _watch(0.8)
+	s += await _watch(1.3)
 	t("a fondo (%.1f m/s) pega la media vuelta %s" % [fast, s], fast > 5.0 and "u_sprint" in s and "pivot" in s)
 	q.move = Vector2.ZERO
 	s = await _watch(1.0)

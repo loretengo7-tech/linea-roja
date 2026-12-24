@@ -7,7 +7,7 @@ const HINTS := [["Moverse", "W A S D"], ["Mirar", "Mouse"], ["Correr / saltar / 
 	["Manejar", "W A S D, Espacio freno de mano, Shift nitro"], ["Luces, bocina, motor", "L, H, G"], ["Giros", "Q, T"], ["Enderezar el auto / cámara", "R / C"], ["Pantalla completa", "F11"]]
 const PAD := [["Moverse / mirar", "Palancas"], ["Saltar / agacharse", "A / B"], ["Usar", "X, Y"], ["Atacar / apuntar", "RT / LT"], ["Sacar arma / cambiar", "RB / LB"], ["Correr / técnica definitiva", "Apretar palanca izquierda / derecha"], ["Mapa, teléfono, mochila, recargar", "Cruceta"], ["Menú", "Start"], ["En los menús", "La palanca mueve el puntero, A elige, B cierra"]]
 
-var on := OS.has_feature("pc") or "--pc" in OS.get_cmdline_user_args()
+var on := OS.has_feature("akai_pc") or "--pc" in OS.get_cmdline_user_args()
 var held := false                 ## el mouse esta tomado por el juego
 var _world: OpenWorld            ## se anota solo al arrancar
 var _look := Vector2.ZERO

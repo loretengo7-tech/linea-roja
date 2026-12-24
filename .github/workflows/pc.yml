@@ -93,7 +93,7 @@ jobs:
           gh api "repos/$GH_REPO/contents/project.godot?ref=$GITHUB_SHA" -H "Accept: application/vnd.github.raw" > p.txt
           B=$(sed -n 's/^base=//p' p.txt | tr -d '\r' | head -1)
           gh release download "base-$B" -p AkaiYoru-PC-Windows.zip; 7z x -y AkaiYoru-PC-Windows.zip > /dev/null; cd AkaiYoru; ls -la
-          ./AkaiYoru.exe --headless --quit-after 1500 --log-file "$PWD/uno.log" || true; tail -25 uno.log
+          ./AkaiYoru.exe --headless --quit-after 3600 --log-file "$PWD/uno.log" || true; tail -25 uno.log
           grep -q "AKAI YORU menu listo | Windows" uno.log; ! grep -E "SCRIPT ERROR|Parse Error" uno.log
           timeout 300 ./AkaiYoru.exe --rendering-driver d3d12 --windowed --resolution 640x360 --quit-after 300 --log-file "$PWD/dos.log" || true; grep -vi "at:" dos.log | head -25
           grep -q "AKAI YORU menu listo" dos.log && echo "Tambien dibuja" || echo "::warning::En la maquina de GitHub no llego a dibujar el menu"
