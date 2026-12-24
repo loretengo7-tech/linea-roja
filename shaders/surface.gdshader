@@ -36,6 +36,9 @@ void fragment() {
 		vec2 u = UV / REP[int(l)];
 		vec3 q = texture(mat_c, vec3(u, l)).rgb;
 		vec3 m = texture(mat_n, vec3(u, l)).rgb;
+#ifdef ANIME
+		q = mix(textureLod(mat_c, vec3(u, l), 9.0).rgb, plano(texture(mat_c, vec3(u, l), 1.4).rgb, 5.0), 0.6); near = 0.0;
+#endif
 		if (kind == 1) {
 			c *= q * 1.62;
 			c += c * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * 0.5;
@@ -56,8 +59,16 @@ void fragment() {
 		r = mix(r, 0.9, dirt * 0.7);
 	}
 	if (street > 0.0 && night > 0.02) { EMISSION = city_light(wp, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz)) * (c * 0.9 + metallic * 0.03); }
+#ifdef ANIME
+	c = (street > 0.0 ? vivo(c, 1.15) : alegre(c)) * (1.0 + 0.10 * (1.0 - metallic)) + metallic * c * 0.5 * smoothstep(0.55, 0.60, NORMAL.y * 0.5 + 0.5);      // el metal, con una banda clara arriba
+	float canto = smoothstep(0.70, 0.76, 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0)); EMISSION += c * canto * 0.16;
+#endif
 	ALBEDO = c;
+#ifdef ANIME
+	METALLIC = metallic * 0.25;
+#else
 	METALLIC = metallic;
+#endif
 	ROUGHNESS = clamp(r, 0.05, 1.0);
 	SPECULAR = 0.45 * occ;
 	AO = occ;

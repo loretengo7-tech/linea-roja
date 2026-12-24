@@ -26,6 +26,10 @@ void fragment() {
 	float t = TIME * 1.1; float w = smoothstep(0.11, 0.0, cell(q * 1.55, t)) * 0.75 + smoothstep(0.09, 0.0, cell(q * 2.7 + 7.0, t * 1.2)) * 0.45;
 	vec3 tint = vec3(0.015, 0.27, 0.40);
 	ALBEDO = mix(tint, vec3(0.75, 0.97, 1.0), clamp(w * up, 0.0, 1.0) * 0.42);
+#ifdef ANIME
+	float w2 = smoothstep(0.10, 0.06, cell(q * 1.35, t)) * up;      // red de luz dibujada con borde neto
+	ALBEDO = mix(vec3(0.03, 0.36, 0.50), vec3(0.62, 0.95, 1.0), w2 * 0.7);
+#endif
 	ALPHA = clamp(0.52 + 0.14 * w * up + 0.40 * fr, 0.0, 0.94);
 	ROUGHNESS = 0.03; SPECULAR = 0.55; METALLIC = 0.0;
 	EMISSION = vec3(0.10, 0.55, 0.62) * w * up * 0.10;

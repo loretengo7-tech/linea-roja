@@ -30,9 +30,18 @@ void vertex() {
 void fragment() {
 	float l = floor(layer + 0.5);
 	vec3 c = texture(mat_c, vec3(tuv, l)).rgb;
+#ifdef ANIME
+	vec3 NORMAL_ORIG = NORMAL;
+#endif
 	vec3 m = texture(mat_n, vec3(tuv, l)).rgb;
 	vec2 g = m.rg * 2.0 - 1.0;
 	NORMAL = normalize(vt * g.x + vb * g.y + NORMAL * sqrt(max(1.0 - dot(g, g), 0.05)));
+#ifdef ANIME
+	vec3 lejos = textureLod(mat_c, vec3(tuv, l), 9.0).rgb;      // color medio del material: el dibujo queda, el grano no
+	c = mix(lejos, plano(texture(mat_c, vec3(tuv, l), 1.4).rgb, 5.0), 0.62) * vec3(1.02, 1.0, 1.0);
+	c = pintar(c, texture(pint_pared, tuv * REP[int(l)] * 0.31).r, 0.28); c = alegre(c);
+	NORMAL = normalize(NORMAL_ORIG);
+#endif
 	vec4 e = 1.0 - vec4(0.40, 0.40, 0.46, 0.34) * exp(-max(edge, vec4(0.0)) * vec4(5.5, 5.5, 6.5, 5.0));
 	float ao = e.x * e.y * e.z * e.w;
 	ALBEDO = c * COLOR.rgb * mix(1.0, ao, 0.30);

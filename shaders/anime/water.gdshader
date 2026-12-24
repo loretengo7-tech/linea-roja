@@ -45,6 +45,9 @@ void fragment() {
 	vec3 d = texture(n_tex, p.yx * 0.31 + TIME * vec2(0.035, -0.028)).rgb;
 	float close = 1.0 - smoothstep(8.0, 60.0, far);
 	vec2 n = (a.rg + b.rg * 1.4 + c.rg * 0.6 - 1.5) * mix(0.42, 0.16, dist) + (d.rg - 0.5) * 0.34 * close - sw.xy * 1.25;
+#ifdef ANIME
+	n *= 0.42;      // superficie mas lisa: el dibujo lo hacen las pinceladas
+#endif
 	vec3 nb = NORMAL;
 	NORMAL = normalize(nb + (VIEW_MATRIX * vec4(n.x, 0.0, n.y, 0.0)).xyz);
 	float nv = clamp(dot(VIEW, NORMAL), 0.0, 1.0);
@@ -52,6 +55,16 @@ void fragment() {
 	float lit = 1.0 - 0.85 * night;
 	vec3 body = mix(deep, shallow, clamp(shore * 0.85 + 0.20 * nv, 0.0, 1.0));
 	body += shallow * clamp(sw.z * 2.2 + 0.12, 0.0, 0.7) * (0.45 + 0.55 * (1.0 - nv)) * lit * (1.0 - smoothstep(60.0, 300.0, far));
+#ifdef ANIME
+	// Pintado: dos azules, pinceladas claras que se estiran con la ola y el horizonte aclarado
+	float s1 = texture(noise_tex, vec2(p.x * 0.011, p.y * 0.034) + n * 0.05 + TIME * vec2(0.003, 0.005)).r;
+	float s2 = texture(noise_tex, vec2(p.x * 0.034, p.y * 0.110) - n * 0.08 - TIME * vec2(0.004, 0.006)).b;
+	float fade = 1.0 - smoothstep(90.0, 700.0, far);
+	body = mix(vec3(0.012, 0.150, 0.330), vec3(0.050, 0.420, 0.520), smoothstep(0.25, 0.80, shore + 0.25 * (s1 - 0.5)));
+	body = mix(body, body * 1.45 + vec3(0.0, 0.03, 0.04), smoothstep(0.52, 0.56, s1) * 0.65 * (0.35 + 0.65 * fade));
+	body = mix(body, vec3(0.34, 0.72, 0.80), smoothstep(0.66, 0.69, s2) * 0.55 * fade);
+	body = mix(body, vec3(0.16, 0.42, 0.62), smoothstep(0.15, 1.0, dist) * 0.75);
+#endif
 	// Orilla: se ve la arena con la red de luz moviendose
 	if (edge > 0.01 && far < 160.0) {
 		vec2 q = p + n * 0.9; float w = smoothstep(0.11, 0.0, cell(q * 0.62)) + 0.5 * smoothstep(0.09, 0.0, cell(q * 1.13 + 4.0));

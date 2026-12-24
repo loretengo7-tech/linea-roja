@@ -14,7 +14,7 @@ const ANIME := [
 	["shibuya", "rin", "Shibuya", "渋谷", 1.0],
 	["isla", "bmw", "Isla Umihoshi", "海星島", -1.0],
 	["tokio", "", "Tokio", "東京", 1.0],
-	["roja", "goro", "La noche roja", "赤い夜", -1.0],
+	["roja", "", "La noche roja", "赤い夜", -1.0],
 ]
 const REAL := [
 	["shibuya", "rin", "Shibuya", "渋谷", 1.0],

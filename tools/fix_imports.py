@@ -26,6 +26,8 @@ for f in filter(mine, glob.glob('assets/textures/*.import') + glob.glob('assets/
         s = re.sub(r'animation/fps=\d+', 'animation/fps=30', s)
     if s != o:
         open(f, 'w').write(s); n += 1
+for f in filter(mine, glob.glob('assets/anime/cine/*.import')):      # pantallas del menu y la carga: sin compresion por GPU
+    s = open(f).read(); s = re.sub(r'compress/mode=\d', 'compress/mode=1', s); open(f, 'w').write(s.replace('mipmaps/generate=true', 'mipmaps/generate=false'))
 for f in filter(mine, glob.glob('assets/estilo/cielo*.import')):      # se leen siempre en la escala mayor
     s = open(f).read(); open(f, 'w').write(s.replace('mipmaps/generate=true', 'mipmaps/generate=false'))
 print(n, 'archivos ajustados')

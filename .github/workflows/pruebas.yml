@@ -32,6 +32,8 @@ jobs:
           restore-keys: import-linux-${{ env.GODOT_VERSION }}-
       - name: Importar
         run: godot --headless --path . --import
+      - name: Sombreadores del estilo animé al día
+        run: python3 tools/estilo/variantes.py --ver
       - name: Scripts
         run: |
           set -o pipefail

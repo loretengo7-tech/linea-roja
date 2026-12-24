@@ -1,6 +1,6 @@
 class_name GarageStage
 extends Node3D
-## Estudio 3D: piso reflectante, tiras de luz y camara orbital tactil.
+## Estudio 3D: piso reflectante, tiras de luz y camara orbital tactil. En el estilo anime es una azotea al atardecer.
 
 const YAW_HOME := 0.62
 
@@ -44,6 +44,15 @@ func _ready() -> void:
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.12
 	env.adjustment_saturation = 1.12
+	if Estilo.anime:
+		env.background_color = Color(0.40, 0.20, 0.34)
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = Color(0.72, 0.62, 0.95)
+		env.ambient_light_energy = 0.85
+		env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+		env.tonemap_exposure = 1.0
+		env.adjustment_contrast = 1.04
+		pan.energy_multiplier = 0.7
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -52,16 +61,24 @@ func _ready() -> void:
 	key.light_energy = 2.8
 	key.light_color = Color(1.0, 0.96, 0.9)
 	key.shadow_enabled = true
+	if Estilo.anime:
+		key.rotation_degrees = Vector3(-34, -52, 0)
+		key.light_energy = 1.35
+		key.light_color = Color(1.0, 0.80, 0.62)
 	key.directional_shadow_max_distance = 16.0
 	key.shadow_blur = 2.2
 	add_child(key)
-	_build_room()
+	if Estilo.anime:
+		_build_roof()
+	else:
+		_build_room()
+	_probe_room()
 	_pivot = Node3D.new()
 	add_child(_pivot)
 	_cam = Camera3D.new()
 	_cam.fov = 33.0
 	_cam.near = 0.1
-	_cam.far = 80.0
+	_cam.far = 140.0
 	add_child(_cam)
 	_dof = DepthOfField.attach(_cam)
 	_dof.skip_ground()
@@ -127,6 +144,9 @@ func _build_room() -> void:
 	ln.material_override = red
 	ln.position.y = 1.5
 	add_child(ln)
+
+
+func _probe_room() -> void:
 	_probe = ReflectionProbe.new()
 	_probe.size = Vector3(30, 12, 30)
 	_probe.position.y = 1.2
@@ -136,7 +156,69 @@ func _build_room() -> void:
 	_probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
 	_probe.ambient_color = Color(0.75, 0.80, 0.9)
 	_probe.ambient_color_energy = 0.34
+	if Estilo.anime:
+		_probe.interior = false
+		_probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
 	add_child(_probe)
+
+
+func _build_roof() -> void:
+	var f := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(26, 26)
+	f.mesh = pm
+	var fm := ShaderMaterial.new()
+	fm.shader = load("res://shaders/garage_piso.gdshader")
+	f.material_override = fm
+	add_child(f)
+	var sky := MeshInstance3D.new()
+	var cy := SphereMesh.new()
+	cy.radius = 60.0
+	cy.height = 120.0
+	cy.flip_faces = true
+	sky.mesh = cy
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://shaders/garage_fondo.gdshader")
+	sm.set_shader_parameter("cielo", load("res://assets/estilo/cielo_tarde.webp"))
+	sky.material_override = sm
+	sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sky)
+	var rail := StandardMaterial3D.new()
+	rail.albedo_color = Color(0.13, 0.10, 0.20)
+	rail.roughness = 1.0
+	rail.metallic_specular = 0.0
+	var base := StandardMaterial3D.new()
+	base.albedo_color = Color(0.46, 0.38, 0.52)
+	base.roughness = 1.0
+	base.metallic_specular = 0.0
+	for side in 4:      # pretil y baranda de la azotea
+		var t := Transform3D(Basis(Vector3.UP, side * PI / 2.0), Vector3.ZERO)
+		_slab(t * Vector3(0, 0.22, -13.0), Vector3(26.3, 0.44, 0.3), side, base)
+		for y: float in [0.80, 1.10]:
+			_slab(t * Vector3(0, y, -13.0), Vector3(26.3, 0.045, 0.045), side, rail)
+		var posts := MultiMesh.new()
+		posts.transform_format = MultiMesh.TRANSFORM_3D
+		var b := BoxMesh.new()
+		b.size = Vector3(0.05, 0.72, 0.05)
+		posts.mesh = b
+		posts.instance_count = 14
+		for i in 14:
+			posts.set_instance_transform(i, Transform3D(t.basis, t * Vector3(-13.0 + i * 2.0, 0.78, -13.0)))
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = posts
+		mi.material_override = rail
+		add_child(mi)
+
+
+func _slab(at: Vector3, size: Vector3, side: int, m: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = size
+	mi.mesh = b
+	mi.position = at
+	mi.rotation.y = side * PI / 2.0
+	mi.material_override = m
+	add_child(mi)
 
 
 func show_car(id: String) -> void:

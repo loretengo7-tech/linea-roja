@@ -359,6 +359,8 @@ var _custom := {}
 
 func _garage() -> void:
 	_scrim(1.0, 0.50)
+	if Estilo.anime:      # el cielo de la azotea es claro
+		_scrim(0.0, 0.30, 0.55)
 	var id := stage.car_id
 	var c := VehicleRegistry.config(id)
 	_custom = SaveSystem.car_custom(id).duplicate()
