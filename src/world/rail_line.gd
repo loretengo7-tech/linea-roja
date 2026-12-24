@@ -150,6 +150,10 @@ func _piers(pts: PackedVector3Array, deep: float) -> void:
 			var m := fposmod(p.x, 100.0)       # lejos de las esquinas, los faroles y las paradas
 			if CityPlan.in_city(p) and not (absf(m - 28.0) < 5.1 or absf(m - 72.0) < 5.1) or not CityPlan.in_city(p) and i % 2 == 1:
 				continue
+			for k: float in [0.0, 1.5, -1.5, 3.0, -3.0, 4.5, -4.5, 6.0, -6.0]:      # sin tapar entradas de autos
+				if not Lots.blocked(p + f * k + r * wide, 1.0) and not Lots.blocked(p + f * k - r * wide, 1.0):
+					p += f * k
+					break
 		var legs := 0
 		for s: float in [-1.0, 1.0]:
 			var q := p + r * s * wide

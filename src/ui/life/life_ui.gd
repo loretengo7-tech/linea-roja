@@ -26,6 +26,8 @@ var _scroll := 0
 var _scroller: ScrollContainer
 var _money: Label
 var _photo := false
+var _handset := false              ## lo que se ve esta adentro del telefono
+var _back := Callable()
 
 
 func setup(w: OpenWorld) -> void:
@@ -131,6 +133,7 @@ func open(id: String, a := {}) -> void:
 		world.walker.finish_act()
 	if page != id:
 		_scroll = 0
+	_handset = not a.get("pc", false) if id == "phone" else _handset and page != ""
 	page = id
 	args = a
 	world.cam.pan = 0.0
@@ -151,9 +154,12 @@ func refresh() -> void:
 	_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_screen.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(_screen)
+	AkaiPhone.current = null
 	for m: LifePages in _mods:
 		if m.has_method(page):
 			m.call(page, args)
+			if AkaiPhone.current == null:
+				AkaiPhone.view = ""
 			if is_instance_valid(_scroller):
 				var s := _scroller
 				var y := _scroll
@@ -179,6 +185,9 @@ func close() -> void:
 		return
 	var was := page
 	page = ""
+	_handset = false
+	if AkaiPhone.view != "":
+		AkaiPhone.leave(root)
 	_clear()
 	if was == "talk":
 		world.cam.back()
@@ -203,6 +212,9 @@ func panel(title: String, sub := "", width := 0.6, back := Callable()) -> VBoxCo
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_screen.add_child(shade)
+	_back = back
+	if _handset:
+		return _panel_in(AkaiPhone.app(self), title, sub, back)
 	var p := PanelContainer.new()
 	var st := UITheme.box(Color(UITheme.INK, 0.965), 0, 0, UITheme.LINE, Vector2(0, 0))
 	st.border_width_left = 3 if width < 0.99 else 0
@@ -215,6 +227,26 @@ func panel(title: String, sub := "", width := 0.6, back := Callable()) -> VBoxCo
 	p.position = Vector2(vp.x * (1.0 - width), 0)
 	p.size = Vector2(vp.x * width, vp.y)
 	_screen.add_child(p)
+	return _fill(p, title, sub, back)
+
+
+func _panel_in(hold: Control, title: String, sub: String, back: Callable) -> VBoxContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	p.size = hold.size
+	hold.add_child(p)
+	return _fill(p, title, sub, back if back.is_valid() else func() -> void: open("phone", {}))
+
+
+## Volver desde el borde del telefono.
+func phone_back() -> void:
+	if _back.is_valid():
+		_back.call()
+	else:
+		open("phone", {})
+
+
+func _fill(p: PanelContainer, title: String, sub: String, back: Callable) -> VBoxContainer:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	p.add_child(v)

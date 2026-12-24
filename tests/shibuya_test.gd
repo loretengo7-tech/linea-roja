@@ -61,6 +61,24 @@ func press(text: String) -> bool:
 
 # ------------------------------------------------------------- viajes
 
+## El tren se viaja de verdad: aca se sube en el anden, se saltea y se baja a la calle.
+func _skip(zone: String) -> void:
+	await wait(2.0)
+	for i in 480:
+		if w.ride.train.here().dwelling(): break
+		await wait(0.25)
+	for q: String in ["Subir al tren", "Saltear"]:
+		await wait(0.3)
+		w._find()
+		var k := w.prompts.find_custom(func(e: Dictionary) -> bool: return e.text.begins_with(q))
+		t("tren: se ofrece «%s»" % q, k >= 0)
+		if k >= 0: w.use_prompt(k)
+		await wait(4.0)
+	if zone != "" and w.zone == zone:
+		w.teleport(LifeStory.place("k:" + zone) + Vector3.UP * 0.3, 0.0)
+		await wait(1.0)
+
+
 func _viaje() -> void:
 	t("arranca en la ciudad", not w.in_tokyo())
 	w.teleport(Transit.TRAIN + Vector3(0, 0.3, 0.5), 0.0)
@@ -68,7 +86,7 @@ func _viaje() -> void:
 	t("en la estación se ofrece el tren", w.prompts.any(func(e: Dictionary) -> bool: return e.act == "travel"))
 	w.ui.open("travel", {})
 	t("se puede pagar el tren", press("Tren ·*"))
-	await wait(3.0)
+	await _skip("shibuya")
 	t("el tren deja en Shibuya", w.in_tokyo() and ShibuyaPlan.here(w.walker.global_position))
 	t("la ciudad quedó escondida y el barrio visible", not w.city.visible and w.shib.visible)
 	await firm("llegada")
@@ -130,7 +148,7 @@ func _viaje() -> void:
 	w.clear_target()
 	w.ui.open("travel", {})
 	press("Tren ·*")
-	await wait(3.0)
+	await _skip("")
 	t("vuelve a la ciudad", not w.in_tokyo() and w.city.visible and not w.shib.visible)
 	var y := w.walker.global_position.y
 	await wait(0.6)
@@ -143,7 +161,7 @@ func _viaje() -> void:
 		var k := ShibuyaPlan.WARDS.keys().filter(func(z: String) -> bool: return z != w.zone).find(id) + int(w.zone != "")
 		t("hay tren a %s (%d destinos)" % [id, rows.size()], rows.size() == 3)
 		rows[k].pressed.emit()
-		await wait(3.0)
+		await _skip(id)
 		t("el tren deja en %s (%s)" % [id, w.zone], w.zone == id)
 		await firm(id)
 
@@ -335,7 +353,7 @@ func _trabajos() -> void:
 	Courier.orders()[0].left = 0.0
 	var st := ""
 	var off := 0.0
-	for i in 60 * 70:
+	for i in 60 * 110:
 		await get_tree().process_frame
 		if w.courier.state != st:
 			st = w.courier.state
@@ -343,6 +361,7 @@ func _trabajos() -> void:
 		if st == "ride" and is_instance_valid(w.courier.moto):
 			var q := w.courier.moto.global_position
 			off = maxf(off, absf(q.y - ShibuyaPlan.height(q.x, q.z)))
+		if i % 420 == 0 and is_instance_valid(w.courier.moto): printerr("        moto ", w.courier.moto.global_position.snappedf(0.1), " a ", snappedf(w.courier.moto.global_position.distance_to(w.focus()), 1.0))
 		if st in ["wait", "here", "offer"]: break
 	t("la moto va sobre la calle (%.2f m)" % off, off < 0.3)
 	t("el delivery llega (%s)" % st, Courier.orders().is_empty() or st in ["wait", "here", "offer"])

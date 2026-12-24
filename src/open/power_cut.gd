@@ -64,6 +64,7 @@ func play(title: String, jp: String, c: Color, anim: String) -> void:
 	_side = 1.0 if randf() < 0.5 else -1.0
 	var w := world.walker
 	w.locked = true
+	world.ui.visible = false      # nada encima de la cara
 	w.velocity = Vector3.ZERO
 	w.human.visible = true
 	_head = w.human.skeleton.find_bone("Bip01 Head")
@@ -91,6 +92,7 @@ func _end() -> void:
 	_back.visible = false
 	_eyes(0.0)
 	world.walker.locked = false
+	world.ui.visible = true
 	world.walker.human.visible = not world.walker.first_person
 	if is_instance_valid(_prev):
 		_prev.make_current()

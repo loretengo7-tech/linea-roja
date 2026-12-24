@@ -561,3 +561,110 @@ func _tecla(k: Key, down: bool) -> void:
 	e.keycode = k
 	e.pressed = down
 	Input.parse_input_event(e)
+
+
+func _finger(a: Vector2, b: Vector2, secs := 0.15) -> void:
+	var xf := get_viewport().get_final_transform() * w.ui.root.get_canvas_transform()
+	var send := func(e: InputEventMouse, p: Vector2) -> void:
+		e.position = xf * p
+		e.global_position = e.position
+		Input.parse_input_event(e)
+	var d := InputEventMouseButton.new()
+	d.button_index = MOUSE_BUTTON_LEFT
+	d.button_mask = MOUSE_BUTTON_MASK_LEFT
+	d.pressed = true
+	send.call(d, a)
+	await get_tree().process_frame
+	if a != b:
+		var n := maxi(int(secs * 60.0), 3)
+		for i in n:
+			var m := InputEventMouseMotion.new()
+			m.button_mask = MOUSE_BUTTON_MASK_LEFT
+			send.call(m, a.lerp(b, (i + 1.0) / n))
+			await get_tree().process_frame
+	var u := InputEventMouseButton.new()
+	u.button_index = MOUSE_BUTTON_LEFT
+	send.call(u, b)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+## AkaiPhone: abrir, desbloquear, pasar paginas, abrir, volver, recientes, centro de control, cerrar.
+func _akai() -> void:
+	Life.s.msgs.clear()
+	Life.message("Prueba", "Hola")
+	w.ui.open("phone")
+	var p := AkaiPhone.current
+	t("sube el telefono", p != null and AkaiPhone.view == "home")
+	t("la primera vez enciende y queda bloqueado", is_instance_valid(p._logo) and is_instance_valid(p._lock))
+	await wait(2.2)
+	var c := p._rect.get_center()
+	await _finger(c, c + Vector2(0, 40))
+	t("un arrastre para abajo no desbloquea", is_instance_valid(p._lock))
+	await wait(0.3)
+	await _finger(c + Vector2(0, 100), c - Vector2(0, 150))
+	t("deslizar para arriba desbloquea", not is_instance_valid(p._lock))
+	await wait(0.5)
+	t("dos paginas o mas", p._pages >= 2 and AkaiPhone.sheet == 0)
+	await _finger(c + Vector2(120, 0), c - Vector2(120, 0))
+	await wait(0.4)
+	t("de costado cambia de pagina sin abrir nada", AkaiPhone.sheet == 1 and AkaiPhone.view == "home" and absf(p._strip.position.x + p.inner.size.x) < 1.0)
+	await _finger(c - Vector2(120, 0), c + Vector2(120, 0))
+	await wait(0.4)
+	t("y vuelve", AkaiPhone.sheet == 0)
+	var names := {}
+	for i: PagesPhone.AppIcon in p.inner.find_children("*", "Button", true, false).filter(func(b: Node) -> bool: return b is PagesPhone.AppIcon):
+		names[i.id] = i
+	t("estan todas las aplicaciones (%d)" % names.size(), names.size() == PagesPhone.APPS.size())
+	var ic: Control = names["weather"]
+	await _finger(ic.get_global_rect().get_center(), ic.get_global_rect().get_center())
+	t("tocar un icono abre su aplicacion, acostado", AkaiPhone.view == "app" and w.ui.args.get("app", "") == "weather" and AkaiPhone.current._rect.size.x > (w.ui.root.size.y - 22.0) * 0.56)
+	await wait(0.4)
+	var r := AkaiPhone.current._rect
+	await _finger(Vector2(r.position.x + 18, c.y), Vector2(r.position.x + 260, c.y))
+	await wait(0.4)
+	t("desde el borde vuelve", AkaiPhone.view == "home" and w.ui.args.get("app", "home") == "home")
+	w.ui.open("phone", {"app": "missions"})
+	await wait(0.4)
+	r = AkaiPhone.current._rect
+	await _finger(Vector2(r.get_center().x, r.end.y - 20), Vector2(r.get_center().x, r.end.y - 260), 0.12)
+	await wait(0.4)
+	t("la barra de abajo lleva al inicio", AkaiPhone.view == "home")
+	p = AkaiPhone.current
+	r = p._rect
+	await _finger(Vector2(c.x, r.end.y - 20), Vector2(c.x, r.end.y - 20))
+	t("en el inicio, la barra muestra las recientes", is_instance_valid(p._recent) and not AkaiPhone.recents.is_empty())
+	var card: Control = p._recent.get_children().filter(func(q: Node) -> bool: return q.has_meta("app"))[0]
+	var cc := card.get_global_rect().get_center()
+	var had := AkaiPhone.recents.size()
+	await _finger(cc, cc - Vector2(0, 130))
+	t("se descarta para arriba", AkaiPhone.recents.size() == had - 1)
+	await _finger(r.end - Vector2(60, 120), r.end - Vector2(60, 120))
+	await wait(0.3)
+	await _finger(Vector2(c.x, r.position.y + 26), Vector2(c.x, r.position.y + 330))
+	await wait(0.4)
+	t("desde arriba baja el centro de control", is_instance_valid(p._centre) and absf(p._centre.position.y) < 1.0)
+	var fps: bool = SaveSystem.setting("show_fps")
+	for b: Button in p._centre.find_children("*", "Button", true, false):
+		if b.text.begins_with("Ver FPS"):
+			await _finger(b.get_global_rect().get_center(), b.get_global_rect().get_center())
+	t("los controles andan", SaveSystem.setting("show_fps") != fps)
+	SaveSystem.set_setting("show_fps", fps)
+	await _finger(Vector2(c.x, r.end.y - 80), Vector2(c.x, r.position.y + 100))
+	await wait(0.4)
+	t("y se guarda", not is_instance_valid(p._centre))
+	for id: String in ["cars", "races", "pets", "calendar", "msgs", "help", "friends", "duo", "contacts", "missions", "story", "arms", "school", "os", "shop", "maps", "bank", "props", "jobs", "biz", "smart", "family"]:
+		w.ui.open("phone", {})
+		AkaiPhone.current.apps.launch(id)
+		await get_tree().process_frame
+		if w.ui.page == "" or id != "maps" and AkaiPhone.view != "app":
+			t("abre " + id, false)
+	t("las demas aplicaciones abren", true)
+	w.ui.open("phone", {})
+	await wait(0.4)
+	await _finger(Vector2(80, 300), Vector2(80, 300))
+	await wait(0.4)
+	t("tocar afuera lo guarda", w.ui.page == "" and AkaiPhone.view == "" and w.ui.root.find_children("*", "AkaiPhone", false, false).is_empty())
+	w.ui.open("phone", {"app": "home", "pc": true})
+	t("la computadora sigue siendo un panel", AkaiPhone.view == "" and w.ui.page == "phone")
+	w.ui.close()

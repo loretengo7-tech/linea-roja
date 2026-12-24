@@ -558,6 +558,8 @@ func _telefono() -> void:
 	# Baja solo cuando no llega
 	SaveSystem.set_setting("quality", -1)
 	var g := GraphicsSettings
+	g.level = 2      # en una PC sin placa el automatico ya es Bajo
+	g._drop = 0
 	var from: int = g.level
 	g.adaptive = true
 	for i in 2600:

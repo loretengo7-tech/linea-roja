@@ -2,16 +2,18 @@ class_name PagesPhone
 extends LifePages
 ## Telefono: cada aplicacion usa los mismos sistemas que los locales.
 
-const APPS := [["maps", "Mapas", "2f9e6e"], ["bank", "Banco", "2f6fd0"], ["props", "Propiedades", "c0508a"], ["cars", "Vehículos", "c9302c"], ["jobs", "Empleos", "8a6d2f"], ["shop", "Delivery", "d0802f"], ["pets", "Mascotas", "3f9aa8"], ["races", "Carreras", "FF4A1C"], ["weather", "Clima", "4a86c8"], ["calendar", "Calendario", "b0413a"], ["msgs", "Mensajes", "3aa85a"], ["camera", "Cámara", "55595f"], ["biz", "Negocios", "6a4fc0"], ["smart", "Mi casa", "4f8f8a"], ["help", "Asistencia", "b8952f"], ["friends", "Amigos", "7a54b8"], ["duo", "Juntos", "d0446e"], ["family", "Familia", "e0873a"], ["contacts", "Contactos", "587a3a"], ["missions", "Objetivos", "9a5a2f"], ["story", "Historia", "8e0a10"], ["arms", "Armería", "3a3f55"], ["school", "Escuela", "2f7a9a"]]
+const APPS := [["maps", "Mapas", "2f9e6e"], ["bank", "Banco", "2f6fd0"], ["props", "Propiedades", "c0508a"], ["cars", "Vehículos", "c9302c"], ["jobs", "Empleos", "8a6d2f"], ["shop", "Delivery", "d0802f"], ["pets", "Mascotas", "3f9aa8"], ["races", "Carreras", "FF4A1C"], ["weather", "Clima", "4a86c8"], ["calendar", "Calendario", "b0413a"], ["msgs", "Mensajes", "3aa85a"], ["camera", "Cámara", "55595f"], ["biz", "Negocios", "6a4fc0"], ["smart", "Mi casa", "4f8f8a"], ["help", "Asistencia", "b8952f"], ["friends", "Amigos", "7a54b8"], ["duo", "Juntos", "d0446e"], ["family", "Familia", "e0873a"], ["contacts", "Contactos", "587a3a"], ["missions", "Objetivos", "9a5a2f"], ["story", "Historia", "8e0a10"], ["arms", "Armería", "3a3f55"], ["school", "Escuela", "2f7a9a"], ["os", "Ajustes", "4a4d57"]]
 
 
 class AppIcon extends Button:
 	var id := ""
 	var c := Color.WHITE
 	var badge := 0
+	var px := 84.0
 	func _draw() -> void:
 		var s := 84.0
-		var r := Rect2((size.x - s) * 0.5, 0, s, s)
+		draw_set_transform(Vector2((size.x - px) * 0.5, 0), 0.0, Vector2.ONE * px / s)
+		var r := Rect2(0, 0, s, s)
 		draw_style_box(UITheme.box(c, 20, 0, UITheme.LINE, Vector2.ZERO), r)
 		var o := r.get_center()
 		var w := Color.WHITE
@@ -98,6 +100,10 @@ class AppIcon extends Button:
 				draw_circle(o + Vector2(-7, -8), 4.5, Color(0.80, 0.16, 0.10))
 				draw_circle(o + Vector2(8, 3), 6, Color(0.80, 0.16, 0.10))
 				draw_circle(o + Vector2(-6, 10), 3, Color(0.80, 0.16, 0.10))
+			"os":
+				for i in 8:
+					line.call([Vector2.from_angle(i * TAU / 8.0) * 14.0, Vector2.from_angle(i * TAU / 8.0) * 23.0], 7.0)
+				draw_arc(o, 14, 0, TAU, 32, w, 8.0, true)
 			"missions":
 				line.call([Vector2(-18, 0), Vector2(-5, 14), Vector2(20, -14)], 6.0)
 		if badge > 0:
@@ -108,6 +114,9 @@ class AppIcon extends Button:
 func phone(a: Dictionary) -> void:
 	var app: String = a.get("app", "home")
 	var nm := "Computadora" if a.get("pc", false) else "Teléfono"
+	if app == "home" and not a.get("pc", false):
+		AkaiPhone.home(ui, self)
+		return
 	if app == "home":
 		_home(ui.panel(nm, "%s · %s · %s" % [Life.date_text(), Life.time_text(), LifeUI.WEATHER_NAMES[Life.weather()]], 0.5))
 		return
@@ -150,6 +159,16 @@ func _home(b: VBoxContainer) -> void:
 		v.add_child(l)
 
 
+func unread() -> int: return Life.s.msgs.filter(func(m: Dictionary) -> bool: return not m.read).size()
+func badge(id: String) -> int: return unread() if id == "msgs" else world.net.share.unread() if id == "contacts" else Life.s.bills.size() if id == "bank" else 0
+
+
+func launch(id: String) -> void:
+	if id != "camera":
+		AkaiPhone.remember(id)
+	_launch(id)
+
+
 func _launch(id: String) -> void:
 	match id:
 		"maps": ui.open("map", {})
@@ -161,6 +180,44 @@ func _launch(id: String) -> void:
 		"camera": ui.photo_mode()
 		"family": ui.open("family", {})
 		_: ui.open("phone", {"app": id})
+
+
+## Aspecto del telefono.
+func _os(b: VBoxContainer, _a: Dictionary) -> void:
+	var p := AkaiPhone.prefs()
+	ui.title(b, "Fondo de pantalla")
+	var g := GridContainer.new()
+	g.columns = 4
+	g.add_theme_constant_override("h_separation", 10)
+	g.add_theme_constant_override("v_separation", 10)
+	b.add_child(g)
+	for e: Array in AkaiPhone.WALLS:
+		var t := TextureButton.new()
+		t.texture_normal = load("res://assets/anime/cine/%s.webp" % e[0])
+		t.ignore_texture_size = true
+		t.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_COVERED
+		t.custom_minimum_size = Vector2(196, 110)
+		t.mouse_filter = Control.MOUSE_FILTER_PASS
+		t.modulate = Color.WHITE if p.get("wall", "roja") == e[0] else Color(0.5, 0.5, 0.5)
+		t.pressed.connect(func() -> void:
+			p["wall"] = e[0]
+			AudioManager.ui()
+			ui.refresh())
+		g.add_child(t)
+	ui.title(b, "Color")
+	ui.buttons(b, AkaiPhone.CASES.map(func(e: Array) -> Array: return [e[1], func() -> void:
+		p["case"] = e[0]
+		ui.refresh(), p.get("case", AkaiPhone.CASES[0][0]) == e[0]]))
+	ui.title(b, "Pantalla de bloqueo")
+	ui.buttons(b, [["Activada", func() -> void:
+		p["lock"] = true
+		ui.refresh(), p.get("lock", true)], ["Desactivada", func() -> void:
+		p["lock"] = false
+		ui.refresh(), not p.get("lock", true)]])
+	ui.title(b, "Gestos")
+	for e: Array in [["De costado, en el inicio", "Cambia de página."], ["Desde arriba hacia abajo", "Centro de control y avisos."], ["Desde la barra de abajo hacia arriba", "Vuelve al inicio. Si te detenés a mitad de camino, muestra las aplicaciones recientes."], ["Desde el borde izquierdo", "Vuelve atrás dentro de una aplicación."], ["Tocar afuera del teléfono", "Lo guarda."]]:
+		ui.row(b, e[0], e[1])
+	ui.note(b, "AkaiPhone · AkaiOS 1")
 
 
 func _maps(_b: VBoxContainer, a: Dictionary) -> void:

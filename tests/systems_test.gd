@@ -182,8 +182,8 @@ func _craft() -> void:
 			bs[1 if pressed == 0 else 0].pressed.emit()
 			pressed += 1
 		await wait(0.1)
-		if pressed >= 4 and not w.actions.busy: break
-	t("clase completa", pressed == 4 and sk != str(Life.s.skills) and not w.actions.busy and w.walker.mode != Walker.Mode.POSE)
+		if pressed >= 5 and not w.actions.busy: break
+	t("clase completa", pressed == 5 and sk != str(Life.s.skills) and not w.actions.busy and w.walker.mode != Walker.Mode.POSE)
 	for act: String in ["class_out", "class_in"]:
 		w.actions.run(act, {}, w.focus())
 		await wait(1.6)
