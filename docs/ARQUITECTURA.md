@@ -77,6 +77,15 @@ Necesita un renderizador real: con `--headless` se pierden árboles y edificios,
 
 Godot no expone el trazado de rayos de Metal, así que no se usa.
 
+## Estilo animé
+
+- `Estilo` (`src/graphics/estilo.gd`, autoload) reemplaza cada `shaders/x.gdshader` por `shaders/anime/x.gdshader` antes de que algo lo cargue. Los materiales no se enteran: cambiar en Ajustes reescribe el código de los mismos sombreadores.
+- La fuente es una sola: lo propio del estilo va en `#ifdef ANIME` dentro del sombreador normal. **Después de tocar uno, correr `python3 tools/estilo/variantes.py`**; la prueba automática avisa si quedó viejo.
+- `toon.gdshaderinc`: luz de dos tonos, pinceladas (`pintar`), fotos aplanadas en pocas bandas (`plano`) y techo para los blancos (`tope`).
+- Gente: `tools/build_vroid.py` y `tools/gente_anime.py`. Autos: `tools/autos_anime.py`. Árboles: `tools/estilo/arboles.py`. Hoshimi-chō: `tools/pueblito*.py` (mapa en `pueblito_plano.py`) y `src/open/via_town.gd`.
+- Cuadros del menú y la carga: `tests/dev/figuras.tscn` + `tools/cine.py <fondos> <figuras> anime`.
+- Al agregar sombreadores: `tests/dev/materiales.tscn` y `tests/dev/precarga.tscn`, para que el teléfono no compile ni cargue nada a mitad de una calle.
+
 ## Carteles
 
 Todos salen de `tools/gen_signs.py`: texto grande en japonés y traducción chica al español. Los nombres de los locales están en `data/life/signs.json`; si agregás uno, corré el script para que la fuente recortada incluya sus caracteres.

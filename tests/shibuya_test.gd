@@ -1,6 +1,6 @@
 extends Node
 ## Shibuya jugado de verdad: viajar, entrar a los locales, usar lo que hay adentro, comprar departamentos y casas, manejar y trabajar.
-## godot --headless --path . --fixed-fps 60 res://tests/shibuya_test.tscn -- viaje | locales0 | locales1 | locales2 | usos | torres0 | torres1 | casas | trabajos | manejo | carrera
+## godot --headless --path . --fixed-fps 60 res://tests/shibuya_test.tscn -- viaje | locales0 | locales1 | locales2 | usos | torres0 | torres1 | casas | trabajos | manejo | carrera | pueblo
 var ok := 0
 var bad := 0
 var w: OpenWorld
@@ -585,3 +585,71 @@ func _carrera() -> void:
 	var r := Life.events.finish_race(1, 100.0, 4.0, 0.0)
 	t("ganar paga el primer premio", r.place == 1 and is_equal_approx(r.prize, 5200.0))
 	Game._loading = false
+
+
+## Hoshimi-cho: las sendas estan libres, se entra a los cuatro locales, hay gente y el tren respeta la barrera y a quien esta en la via.
+func _pueblo() -> void:
+	w.teleport(ViaTown.STOP, 0.0)
+	await wait(1.2)
+	var town: ViaTown = w.via.isle.town
+	t("parado en la entrada del barrio", w.walker.is_on_floor() and absf(w.walker.global_position.y - ViaTown.STOP.y) < 0.6)
+	var sp := w.walker.get_world_3d().direct_space_state
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.26
+	cap.height = 1.6
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = cap
+	q.collision_mask = 1
+	var sendas: Array = ViaTown.plan().sendas
+	var trabados: Array = []
+	var cortes: Array = []
+	var huecos := 0
+	for i in sendas.size():
+		var a := ViaTown.O + Vector3(sendas[i][0], sendas[i][1], sendas[i][2])
+		q.transform = Transform3D(Basis.IDENTITY, a + Vector3.UP * 1.15)
+		if not sp.intersect_shape(q, 1).is_empty():
+			trabados.append([sendas[i][0], sendas[i][2]])
+		if sp.intersect_ray(PhysicsRayQueryParameters3D.create(a + Vector3.UP * 1.2, a + Vector3.DOWN * 1.2, 1)).is_empty():
+			huecos += 1
+		for j: int in sendas[i][3]:
+			if j > i:
+				var b := ViaTown.O + Vector3(sendas[j][0], sendas[j][1], sendas[j][2])
+				if not sp.intersect_ray(PhysicsRayQueryParameters3D.create(a + Vector3.UP * 0.9, b + Vector3.UP * 0.9, 1)).is_empty():
+					cortes.append([sendas[i][0], sendas[i][2], sendas[j][0], sendas[j][2]])
+	t("sendas: %d puntos sin nada en el medio %s" % [sendas.size(), str(trabados.slice(0, 6))], trabados.is_empty())
+	t("sendas: ningun tramo atraviesa una pared %s" % str(cortes.slice(0, 6)), cortes.is_empty())
+	t("sendas: piso firme en todas (%d huecos)" % huecos, huecos == 0)
+	await wait(1.0)
+	t("hay vecinos caminando (%d)" % town.folk.cap, town.folk != null and town.folk.visible and town.folk.cap >= 16)
+	Life.s.minutes = Life.day() * 1440.0 + 19.0 * 60.0
+	for k: String in ["is_5", "is_6", "is_7", "is_8"]:
+		var v: Dictionary = CityPlan.venues[k]
+		var it := await _enter(v)
+		t("%s: se entra, con muebles y algo para usar" % v.name, it != null and w.insides.at == v.id and it.records.size() >= 8 and it.things.any(func(e: Dictionary) -> bool: return e.has("act")))
+	# El tren con la via libre
+	w.walker.place(ViaTown.O + Vector3(-1.5, 0.3, 24.0), 0.0)
+	await wait(0.6)
+	town._wait = 0.05
+	var bajo := false
+	var mal := false
+	var paso := false
+	for k in 60 * 60:
+		await get_tree().process_frame
+		var enc: bool = absf(town._u) < 15.0 and town._wait <= 0.0 and town._train[0].visible
+		bajo = bajo or town._down > 0.95
+		if enc:
+			paso = true
+			mal = mal or town._down < 0.9 or town._gate.any(func(c: CollisionShape3D) -> bool: return c.disabled)
+		if paso and not town._train[0].visible: break
+	t("el tren pasa con la barrera baja", paso and bajo and not mal)
+	await wait(3.5)
+	t("despues la barrera sube", town._down < 0.05 and town._gate.all(func(c: CollisionShape3D) -> bool: return c.disabled))
+	# Alguien parado en la via
+	w.walker.place(ViaTown.O + Vector3(0.0, 0.35, ViaTown.RAIL_Z), 0.0)
+	town._wait = 0.05
+	var cerca := 1.0e9
+	for k in 60 * 45:
+		await get_tree().process_frame
+		if town._train[0].visible:
+			cerca = minf(cerca, absf(town._u - (w.walker.global_position.x - ViaTown.O.x)) - 13.4)
+	t("con alguien en la via el tren frena antes (a %.1f m)" % cerca, cerca > 0.3 and town._train[0].visible)

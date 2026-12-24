@@ -1,6 +1,6 @@
 # Actualizar sin reinstalar
 
-La app 1.4 hay que instalarla una vez en cada teléfono ([iPhone](INSTALAR_EN_IPHONE.md), [Android](INSTALAR_EN_ANDROID.md)), encima de la anterior, sin borrarla: la partida se conserva. Trae el mapa completo. De ahí en adelante, las novedades se bajan **desde el propio juego**.
+La app 1.5 hay que instalarla una vez en cada teléfono ([iPhone](INSTALAR_EN_IPHONE.md), [Android](INSTALAR_EN_ANDROID.md)), encima de la anterior, sin borrarla: la partida se conserva. Trae el estilo animé, que cambia piezas del arranque y no puede llegar como actualización chica. De ahí en adelante, las novedades se bajan **desde el propio juego**.
 
 ## Una sola vez: la clave de lectura
 

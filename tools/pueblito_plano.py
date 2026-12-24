@@ -200,8 +200,9 @@ def linea(a, b, alto=None, paso=4.):
     n = max(1, round(math.dist(a, b) / paso)); i0 = len(sendas)
     for i in range(n + 1): t = i / n; x, z = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t; sendas.append([round(x, 2), round(float(alto(z)) if alto else 0., 2), round(z, 2), [i0 + i + d for d in (-1, 1) if 0 <= i + d <= n], i0])
 linea((-2.2, 1), (-2.2, 100)); linea((2.2, 1), (2.2, 100))
-for z in (26.9, 29.1, 50.5, 53.4, 74.9, 77.1): linea((-80, z), (-3.4, z)); linea((3.4, z), (78 if z < 50 or z > 54 else 90, z))
-linea((X0 + 3, 100.2), (X1 - 3, 100.2)); linea((X0 + 3, 102.6), (X1 - 3, 102.6)); linea((X0 + 6, 112.8), (X1 - 5, 112.8)); linea((-1.5, 104), (-1.5, 112)); linea((60, 104), (60, 112)); linea((-60, 104), (-60, 112)); linea((92, 56), (92, 97))
+for z in (26.9, 29.1, 50.5, 53.4, 74.9, 77.1): linea((-80, z), (-3.4, z)); linea((3.4, z), (78, z))
+linea((79.5, 52), (90.5, 52)); linea((90.8, 53.6), (92, 56), paso=2.)
+linea((X0 + 3, 100.2), (X1 - 3, 100.2)); linea((X0 + 3, 102.6), (X1 - 3, 102.6)); linea((X0 + 6, 112.8), (X1 - 5, 112.8)); linea((-1.5, 104), (-1.5, 112)); linea((60, 104), (60, 112)); linea((-64.9, 104), (-64.9, 112)); linea((92, 56), (92, 97))
 ph = lambda z: np.interp(z, [p[0] + (CZ0 + CZ1) / 2 for p in perfil], [p[4] for p in perfil]); linea((CX + .1, 55.2), (CX + .1, 73.4), ph, 1.5)
 n0 = len(sendas); linea((CX, 32), (CX + 3, 36.5))
 for i, a in enumerate(sendas):

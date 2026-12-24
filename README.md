@@ -7,6 +7,12 @@ Mundo abierto de vida y carreras 3D para iPhone y Android, en horizontal, con co
 
 ## Qué trae
 
+**Estilo animé** (de fábrica; en **Ajustes → Estilo gráfico** se vuelve al realista)
+
+- Cielos, calles, edificios, plantas, mar e interiores pintados, con sombras de dos tonos y contorno en las personas.
+- Gente con cuerpo, peinado y ropa de animé, con siete conjuntos y seis peinados nuevos en el creador de personaje.
+- Tránsito con autos japoneses: hatchbacks, coupé, keis, kei de carga y colectivo.
+
 **Ciudad Neón (mundo abierto)**
 
 - Ciudad de rascacielos con distritos, sierras, costa, marina y aeropuerto. Día y noche, clima y tránsito.
@@ -33,6 +39,7 @@ Mundo abierto de vida y carreras 3D para iPhone y Android, en horizontal, con co
 - Autopista sin pantallas de carga: rampa desde Ciudad Neón, puente colgante iluminado sobre la bahía, isla con parador y túnel hasta cada barrio. Peaje, radares, tránsito y tres carreras de punta a punta.
 - El GPS y el mapa del teléfono abarcan todo. También hay trenes y taxis entre zonas.
 - Modo historia: ocho capítulos y seis crónicas con personajes propios, escenas, carreras y encargos. Se juega solo o de a dos por Wi-Fi.
+- Hoshimi-chō (星見町): barrio de casitas japonesas en la isla, con callecita de locales, santuario, paseo de cerezos frente al mar, trencito con paso a nivel, gatos y cuatro negocios para entrar.
 - Isla Umihoshi: parador con cinco locales, encuentro nocturno de autos, parque y torre mirador.
 
 **Shibuya, Akihabara y Tokio** (en auto por la autopista, en tren o en taxi)
@@ -54,12 +61,12 @@ Mundo abierto de vida y carreras 3D para iPhone y Android, en horizontal, con co
 
 ## Obtener el APK (Android)
 
-1. En GitHub, abrí **Releases → App 1.4 para instalar** y bajá `AkaiYoru-android.apk`.
+1. En GitHub, abrí **Releases → App 1.5 para instalar** y bajá `AkaiYoru-android.apk`.
 2. Seguí [docs/INSTALAR_EN_ANDROID.md](docs/INSTALAR_EN_ANDROID.md).
 
 ## Obtener el IPA (iPhone)
 
-1. En GitHub, abrí **Releases → App 1.4 para instalar** y bajá `AkaiYoru-sin-firmar.ipa`.
+1. En GitHub, abrí **Releases → App 1.5 para instalar** y bajá `AkaiYoru-sin-firmar.ipa`.
 2. Firmalo e instalalo con [docs/INSTALAR_EN_IPHONE.md](docs/INSTALAR_EN_IPHONE.md).
 
 ## Abrir el proyecto en una computadora

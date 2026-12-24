@@ -272,6 +272,8 @@ func _race() -> void:
 	mid.clip_contents = true
 	_page.add_child(mid)
 	var pic := "res://assets/tracks/%s.jpg" % cfg.track
+	if Estilo.anime and ResourceLoader.exists("res://assets/anime/tracks/%s.webp" % cfg.track):
+		pic = "res://assets/anime/tracks/%s.webp" % cfg.track
 	if ResourceLoader.exists(pic):
 		var tr := TextureRect.new()
 		tr.texture = load(pic)
