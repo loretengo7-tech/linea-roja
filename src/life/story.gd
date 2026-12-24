@@ -38,8 +38,13 @@ func next() -> Dictionary:
 
 func open(c: Dictionary) -> bool:
 	if c.has("n"):
-		return int(c.n) == 1 or done("c%d" % (int(c.n) - 1)) or done(c.id)
-	return not c.has("after") and done("c1") or c.has("after") and done(c.after)
+		var i := chapters().find(c)
+		return i == 0 or done(chapters()[i - 1].id) or done(c.id)
+	return done(c.get("after", chapters()[0].id)) or done(c.id) or done({"e8": "c7", "e10": "c8"}.get(c.get("after", ""), "c1"))      # quien jugo la primera historia las conserva
+
+
+## Se termino alguna de las dos historias: el cielo rojo queda para usar cuando se quiera.
+func over() -> bool: return done("e10") or done("c8")
 
 
 ## Lo que se puede empezar ahora: el capitulo que sigue y las cronicas abiertas sin hacer.

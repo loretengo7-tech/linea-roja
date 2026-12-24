@@ -9,6 +9,32 @@ static func make(what: String) -> Node3D:
 	var n := Node3D.new()
 	n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	match what:
+		"hilo":      # un nudo de hilo rojo que flota, con las puntas al viento
+			var s := MeshInstance3D.new()
+			var im := ImmediateMesh.new()
+			im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+			for i in 121:
+				var u := i / 120.0
+				var a := u * TAU * 4.0
+				var r := 0.05 + 0.16 * sin(u * PI)
+				var p := Vector3(cos(a) * r, 0.75 + u * 0.85, sin(a) * r)
+				im.surface_add_vertex(p)
+				im.surface_add_vertex(p + Vector3.UP * 0.035)
+			im.surface_end()
+			s.mesh = im
+			var m := _mat(Color("ff1f2a"), 4.0)
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			s.material_override = m
+			s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			n.add_child(s)
+			var t := s.create_tween().set_loops()
+			t.tween_property(s, "rotation:y", TAU, 3.2).from(0.0)
+			var o := OmniLight3D.new()
+			o.light_color = Color(1.0, 0.16, 0.18)
+			o.light_energy = 1.4
+			o.omni_range = 4.0
+			o.position.y = 1.2
+			n.add_child(o)
 		"luna": n.add_child(_decal("luna", 2.0, 1.6))
 		"huella": n.add_child(_decal("huella", 1.1, 0.4))
 		"cartel":

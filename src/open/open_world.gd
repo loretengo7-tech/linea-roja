@@ -43,6 +43,7 @@ var fx: ActionFx
 var mirrors: Mirrors
 var campus: CampusWorld
 var combat: Combat
+var echoes: Echoes
 var arsenal: Arsenal
 var powers: Powers
 var heat: Heat                     ## estrellas de busqueda
@@ -195,6 +196,10 @@ func _ready() -> void:
 	mirrors.name = "Mirrors"
 	add_child(mirrors)
 	mirrors.setup(self)
+	echoes = Echoes.new()
+	echoes.name = "Echoes"
+	add_child(echoes)
+	echoes.setup(self)
 	combat = Combat.new()
 	add_child(combat)
 	combat.setup(self)
@@ -1168,6 +1173,9 @@ func on_pedestrian_hit(sp: float) -> void:
 
 func _on_fainted(why: String) -> void:
 	if _busy_faint:
+		return
+	if story.on and echoes.fighting:      # en la historia no hay hospital: se vuelve a intentar
+		story.fell()
 		return
 	_busy_faint = true
 	await ui.fade(func() -> void:

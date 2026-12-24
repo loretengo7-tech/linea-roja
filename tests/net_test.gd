@@ -542,7 +542,7 @@ func _telly() -> void:
 func _story(id: int) -> void:
 	var host := role == "host"
 	var s := w.story
-	var c1 := Life.story.find("c1")
+	var c1 := Life.story.find("e1")
 	var money := Life.bank.total()
 	if host:
 		t("sabe que puede invitar", s.mate_ready() == id)
@@ -551,18 +551,26 @@ func _story(id: int) -> void:
 	else:
 		await until("llega la invitacion", func() -> bool: return s._asked.get("f", 0) == id)
 		t("no empieza sin aceptar", not s.on)
-		s._yes.rpc_id(id, "c1")
+		s._yes.rpc_id(id, "e1")
 		w.ui._drop_dialog()
 		w.ui._apply()
-		await until("empieza conmigo", func() -> bool: return s.on and s.mate == id and not s.boss and s.ch.id == "c1")
+		await until("empieza conmigo", func() -> bool: return s.on and s.mate == id and not s.boss and s.ch.id == "e1")
 	await until("escena de cine en los dos", func() -> bool: return s._busy == "cine" and s.shot.current)
 	await get_tree().create_timer(0.6).timeout
 	if host:
 		s.skip()
 	await until("pasan juntos a la llamada", func() -> bool: return s.step.t == "phone" and not s.shot.current)
-	await until("pasan juntos a buscar a Goro", func() -> bool: return s.step.t == "talk", 40.0)
+	await until("pasan juntos a buscar", func() -> bool: return s.step.t == "find", 40.0)
+	var n := s._spots.size()
+	for i in n:
+		if (i % 2 == 0) == host:
+			await _stand(s._spots[i].pos)
+			s.use({"do": "find", "i": i})
+			await get_tree().create_timer(2.2).timeout
+	await until("lo que encuentra el otro cuenta (%d)" % n, func() -> bool: return s.step.t != "find", 25.0)
+	await until("pasan juntos a hablar con Akari", func() -> bool: return s.step.t == "talk", 40.0)
 	await _stand(s.goal)
-	await until("los dos ven a Goro", func() -> bool: return s._cast.has("goro"))
+	await until("los dos ven a Akari", func() -> bool: return s._cast.has("akari"))
 	await until("estamos cerca", func() -> bool: return not s._far_mate())
 	if not host:
 		await get_tree().create_timer(0.6).timeout
@@ -580,14 +588,18 @@ func _story(id: int) -> void:
 			s.tap()
 		await get_tree().create_timer(0.15).timeout
 	t("leyeron el mismo dialogo (%d renglones)" % said.size(), said.size() >= 5)
-	await until("pasan juntos a buscar", func() -> bool: return s.step.t == "find")
-	var n := s._spots.size()
-	for i in n:
-		if (i % 2 == 0) == host:
-			await _stand(s._spots[i].pos)
-			s.use({"do": "find", "i": i})
-			await get_tree().create_timer(2.2).timeout
-	await until("lo que encuentra el otro cuenta (%d)" % n, func() -> bool: return s.step.t != "find", 25.0)
+	await until("pasan juntos a la pelea", func() -> bool: return s.step.t == "fight")
+	await _stand(s.goal)
+	await until("pelean los dos", func() -> bool: return s._busy == "fight", 25.0)
+	await get_tree().create_timer(1.0).timeout
+	e = Time.get_ticks_msec() + 40000
+	while s.step.t == "fight" and Time.get_ticks_msec() < e:
+		w.safe_t = 1.0
+		if host:
+			for q: Array in w.combat.people(w.focus(), 30.0):
+				if q[0] == "eco": w.combat.strike("eco", q[1], Vector3(3, 0, 0), 5.0, "", 40.0)
+		await get_tree().create_timer(0.2).timeout
+	await until("con que gane uno alcanza", func() -> bool: return s.step.t == "talk")
 	await _stand(s.goal)
 	await until("los dos ven a Rin", func() -> bool: return s._cast.has("rin"))
 	await until("estamos cerca otra vez", func() -> bool: return not s._far_mate())
@@ -603,14 +615,14 @@ func _story(id: int) -> void:
 				s.panel.full()
 				s.tap()
 		await get_tree().create_timer(0.15).timeout
-	await until("capitulo completo para los dos", func() -> bool: return not s.on and Life.story.done("c1"))
+	await until("capitulo completo para los dos", func() -> bool: return not s.on and Life.story.done("e1"))
 	t("cobran los dos", Life.bank.total() >= money + float(c1.reward) - 50.0)
 	# Carrera: corren los dos con los mismos rivales y alcanza con que gane uno
 	if host:
-		s.start(Life.story.find("c2"), id)
+		s.start(Life.story.find("e2"), id)
 	else:
-		s._asked = {"id": "c2", "f": id}
-	await until("segundo capitulo", func() -> bool: return s.on and s.ch.id == "c2" and s.mate == id)
+		s._asked = {"id": "e2", "f": id}
+	await until("segundo capitulo", func() -> bool: return s.on and s.ch.id == "e2" and s.mate == id)
 	if host:
 		await get_tree().create_timer(0.6).timeout
 		s.skip()

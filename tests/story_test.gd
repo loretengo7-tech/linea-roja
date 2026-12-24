@@ -1,6 +1,6 @@
 extends Node
 ## Recorre la historia de punta a punta en el mundo real, haciendo lo que haria quien juega (los trayectos largos se saltean).
-## godot --headless --path . res://tests/story_test.tscn -- c1 [c2 ...] | cronicas | carrera
+## godot --headless --path . res://tests/story_test.tscn -- e1 [e2 ...] | viejo | cronicas | carrera
 
 var w: OpenWorld
 var bad := 0
@@ -32,20 +32,20 @@ func _ready() -> void:
 	await wait(0.5)
 	var a := Array(OS.get_cmdline_user_args())
 	if a.is_empty():
-		a = ["c1"]
+		a = ["e1"]
 	for k: String in a:
 		if k == "carrera":
 			await _race()
 		elif k == "cronicas":
-			for i in range(1, 9):
-				if not Life.story.done("c%d" % i):
-					Life.story.rec().done.append("c%d" % i)
+			for i in range(1, 11):
+				if not Life.story.done("e%d" % i):
+					Life.story.rec().done.append("e%d" % i)
 			for c: Dictionary in Life.story.side():
 				await _chapter(c)
 		else:
 			for i in range(1, int(k.substr(1))):
-				if not Life.story.done("c%d" % i):
-					Life.story.rec().done.append("c%d" % i)
+				if not Life.story.done("e%d" % i):
+					Life.story.rec().done.append("e%d" % i)
 			await _chapter(Life.story.find(k))
 	print("RESULTADO historia ", " ".join(a), ": ", good, " bien, ", bad, " mal")
 	get_tree().quit(1 if bad else 0)
@@ -198,6 +198,35 @@ func _chapter(c: Dictionary) -> void:
 				w.fleet.place(w.fleet.driving, Transform3D(Basis.IDENTITY, g + Vector3.UP * 0.6))
 				await wait(3.0)
 				t(n + ": gana y sigue", s.st != was or not s.on)
+			"fight":
+				await _go(s.goal + Vector3(1.5, 0, 0))
+				for i in 80:
+					await wait(0.1)
+					if s._busy == "fight": break
+				t(n + ": empieza la pelea", s._busy == "fight" and w.echoes.fighting and w.echoes.left == int(e.n))
+				await wait(2.0)
+				t(n + ": hay enemigos en la calle", w.combat.people(w.focus(), 25.0).any(func(q: Array) -> bool: return q[0] == "eco"))
+				if e.get("boss", "") == "" and s.st < 6:      # si se cae, vuelve a empezar
+					Life.needs.hurt(500.0, "") if Life.needs.on() else w._on_fainted("")
+					await wait(2.0)
+					t(n + ": si se cae no va al hospital", s.on and s.st == was and w.focus().distance_to(s.goal) < 30.0)
+					for i in 90:
+						await wait(0.1)
+						if s._busy == "fight": break
+					await wait(1.5)
+				var hurt := 0
+				w.safe_t = 0.0
+				for i in 900:
+					if s.st != was or not s.on or not w.echoes.fighting: break
+					await wait(0.1)
+					if i > 25 and i % 3 == 0:
+						for q: Array in w.combat.people(w.focus(), 30.0):
+							if q[0] == "eco":
+								w.combat.strike("eco", q[1], Vector3(3, 0, 0), 5.0, "", 26.0)
+								break
+					hurt += 1
+				await wait(3.0)
+				t(n + ": gana (%.0f s)" % (hurt * 0.1), s.st != was or not s.on)
 			"dash":
 				await _drive(w.focus())
 				var g := s.goal

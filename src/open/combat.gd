@@ -20,6 +20,9 @@ func people(p: Vector3, r: float) -> Array:
 	for b in world.extras.people:
 		if b.on and b.mode != "down" and b.pos.distance_to(p) < r:
 			o.append(["body", b, b.pos])
+	for b in world.echoes.people:
+		if b.on and not b.mode in ["gone", "rise"] and b.pos.distance_to(p) < r:
+			o.append(["eco", b, b.pos])
 	if world.in_tokyo():
 		for f in world.shib.folk.folk:
 			if f.i >= 0 and (f.down == 0 or f.down == 3):
@@ -87,6 +90,10 @@ func strike(kind: String, ref: Variant, push: Vector3, secs: float, crime: Strin
 			world.extras.strike(ref, push, secs)
 			if ref.cop:
 				crime = "cop"
+		"eco":
+			world.echoes.wound(ref, push, dmg)
+			world.powers.charge(6.0)
+			return
 		"folk":
 			at = world.shib.folk.at(ref)
 			world.shib.folk.strike(ref, push, secs)

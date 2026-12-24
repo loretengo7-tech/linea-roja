@@ -440,7 +440,7 @@ func _story(b: VBoxContainer, _a: Dictionary) -> void:
 	for c: Dictionary in Life.story.chapters():
 		var d := Life.story.done(c.id)
 		if not Life.story.open(c):
-			ui.row(b, "Capítulo %d · ???" % int(c.n), "Se abre al terminar el anterior")
+			ui.row(b, "Episodio %d · ???" % int(c.n), "Se abre al terminar el anterior")
 			continue
 		ui.row(b, "Capítulo %d · %s%s" % [int(c.n), c.name, "  ✓" if d else ""], "%s · %s" % [c.zone, c.text], _story_buttons(c, d, f), null, Life.money(float(c.reward)))
 	ui.title(b, "Crónicas")
@@ -448,7 +448,7 @@ func _story(b: VBoxContainer, _a: Dictionary) -> void:
 		var d := Life.story.done(c.id)
 		if Life.story.open(c):
 			ui.row(b, c.name + ("  ✓" if d else ""), "%s · %s" % [c.zone, c.text], _story_buttons(c, d, f), null, Life.money(float(c.reward)))
-	if Life.story.done("c8") and not run.on:
+	if Life.story.over() and not run.on:
 		var red: bool = Life.story.rec().red
 		ui.row(b, "Cielo de la noche roja", "Tiñe el cielo de la bahía cuando quieras.", [["Apagar" if red else "Encender", func() -> void:
 			Life.story.rec().red = not red

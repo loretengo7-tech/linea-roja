@@ -280,7 +280,7 @@ func _shoot(s: Dictionary) -> void:
 			world.fx.beam(tip, end, 0.014, Color(1.0, 0.9, 0.62), 0.07)
 		if h.is_empty():
 			continue
-		if h.kind in ["walk", "body", "folk", "friend"]:
+		if h.kind in ["walk", "body", "folk", "friend", "eco"]:
 			any = true
 			if not struck.has(h.ref):
 				struck[h.ref] = true

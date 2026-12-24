@@ -88,6 +88,10 @@ func setup(w: OpenWorld) -> void:
 	w.sky.omen_to = w.sky.omen
 	if r.id != "" and not Life.story.find(r.id).is_empty():      # quedo un capitulo por la mitad
 		_begin.call_deferred(Life.story.find(r.id), int(r.st), true)
+	else:
+		r.id = ""
+	w.echoes.cleared.connect(_won)
+	w.echoes.fallen.connect(fell)
 
 
 func holds() -> bool: return _busy in ["talk", "cine"]
@@ -103,6 +107,8 @@ func detail() -> String:
 		return "Quedan %d:%02d" % [int(l) / 60, int(l) % 60]
 	if step.get("t", "") == "race" and _busy == "" and world.fleet.driving == null:
 		return "Subite a tu auto para largar"
+	if _busy == "fight":
+		return ("El Revisor  " if step.has("boss") else "") + "▮".repeat(ceili(world.echoes.health() * 10.0)) if step.has("boss") else "Faltan %d" % world.echoes.left
 	return ("Con " + mate_name()) if mate else ""
 
 
@@ -130,7 +136,7 @@ static func look_of(who: String) -> Dictionary:
 	for k: String in ["face", "skin", "hair", "hair_style", "eyes"]:
 		if c.has(k):
 			l[k] = int(c[k])
-	for k: String in ["beard", "build", "height", "top", "bottom", "shoes", "acc", "outfit"]:
+	for k: String in ["beard", "build", "height", "top", "bottom", "shoes", "acc", "outfit", "age", "a_body", "a_de", "a_hair", "a_tex"]:
 		if c.has(k):
 			l[k] = c[k]
 	return l
@@ -167,7 +173,7 @@ func ask_start(c: Dictionary) -> void:
 	var f := mate_ready()
 	if f:
 		o.push_front(["Jugar de a dos con " + world.net.friends[f].name, invite.bind(c, f)])
-	world.ui.choose(("Capítulo %d · %s" % [int(c.n), c.name]) if c.has("n") else c.name, c.text, o)
+	world.ui.choose(("Episodio %d · %s" % [int(c.n), c.name]) if c.has("n") else c.name, c.text, o)
 
 
 func mate_ready() -> int:
@@ -234,6 +240,8 @@ func _drop() -> void:
 	_clear_cast([])
 	_clear_show("")
 	_marker.visible = false
+	world.echoes.stop()
+	_ghost(false)
 
 
 func _clear_spots() -> void:
@@ -260,6 +268,8 @@ func _enter(i: int) -> void:
 			keep.append(w)
 	_clear_cast(keep)
 	_clear_show(step.get("show", ""))
+	world.echoes.stop()
+	_ghost(step.get("train", false))
 	var r := Life.story.rec()
 	r.id = ch.id
 	r.st = i
@@ -315,7 +325,7 @@ func _target() -> void:
 		if world.target.get("kind", "") == "story":
 			world.clear_target()
 		return
-	_marker.visible = step.t in ["find", "talk", "game", "dash"] and not holds()
+	_marker.visible = step.t in ["find", "talk", "game", "dash", "fight"] and not holds()
 	_marker.global_position = to
 	_ring.scale = Vector3.ONE * (6.0 if step.t == "dash" else 1.1)
 	_ring.scale.y = 1.0
@@ -355,12 +365,13 @@ func _finish() -> void:
 	Life.story.finish(c, first)
 	AudioManager.ui("checkpoint", 0.0)
 	var n := Life.story.next()
-	panel.big("CAPÍTULO COMPLETO" if c.has("n") else "CRÓNICA COMPLETA", c.name, c.jp, ("+ " + Life.money(float(c.reward)) if first else "Ya lo habías jugado") + ("" if n.is_empty() or not c.has("n") else "   ·   Sigue: " + n.name))
-	if c.id == "c8" and first:
-		Life.message("Umi", "La sopa está siempre en el mismo lugar. Vengan cuando quieran. — Abuela")
-		Life.message("Historia", "Terminaste la historia de la noche roja. Desde el teléfono, en Historia, podés volver a teñir el cielo cuando quieras y jugar las crónicas.")
+	panel.big("EPISODIO COMPLETO" if c.has("n") else "CRÓNICA COMPLETA", c.name, c.jp, ("+ " + Life.money(float(c.reward)) if first else "Ya lo habías jugado") + ("" if n.is_empty() or not c.has("n") else "   ·   Sigue: " + n.name))
+	_preview(c)
+	if c.id == "e10" and first:
+		Life.message("Akari", "¡Hoy me copié en un examen de verdad! ¿Me esperás a la salida?")
+		Life.message("Historia", "Terminaste El hilo rojo. Desde el teléfono, en Historia, podés volver a teñir el cielo cuando quieras y jugar las crónicas.")
 	elif not n.is_empty() and c.has("n"):
-		Life.message("Historia", "Nuevo capítulo: %s (%s). %s" % [n.name, n.zone, n.text])
+		Life.message("Historia", "Nuevo episodio: %s (%s). %s" % [n.name, n.zone, n.text])
 	mate = 0
 	boss = true
 	ch = {}
@@ -425,6 +436,116 @@ func _omen(yes: bool) -> void:
 		world.sky.snap(Life.hour(), Life.weather())
 
 
+# ---------------------------------------------------------------- peleas
+
+func _fight() -> void:
+	_busy = "fight"
+	_marker.visible = false
+	world.clear_target()
+	var k := _scene
+	world.echoes.begin(world.focus() if goal.distance_to(world.focus()) < 6.0 else goal, int(step.n), step.get("boss", ""), float(step.get("hp", 0.0)))
+	AudioManager.ui("magia_carga", -6.0)
+	if not world.arsenal.out:
+		world.arsenal.draw(true)
+	for e: Array in _pick_lines(step.get("lines", [])):
+		_voice(e[0])
+		var s := 1.4 + String(e[1]).length() * 0.045
+		panel.caption(speaker(e[0]), e[1], s)
+		await get_tree().create_timer(s).timeout
+		if _scene != k or not on:
+			return
+
+
+func _won() -> void:
+	if on and _busy == "fight":
+		_busy = "wait"
+		AudioManager.ui("checkpoint", -4.0)
+		world.arsenal.draw(false)
+		_complete()
+
+
+## Se cayo peleando (o se fue lejos): se recupera y la pelea vuelve a empezar. Sin hospital ni gastos.
+func fell() -> void:
+	if not on or _busy != "fight":
+		return
+	_busy = "wait"
+	world.echoes.stop()
+	var k := _scene
+	var away := world.focus().distance_to(goal) > 60.0
+	await world.ui.fade(func() -> void:
+		if on and _scene == k:
+			world._pain = 0.0
+			if Life.needs.on():
+				Life.needs.add("health", 100.0)
+			world.walker.stand()
+			world.safe_t = 3.0
+			if not away:
+				world.walker.place(_floor(goal + Vector3(0, 0, 12.0)) + Vector3.UP * 0.1, 0.0), 0.5)
+	if on and _scene == k:
+		Life.notify("El hilo no se cortó", "Respirá y volvé a intentarlo. Los poderes y las armas también sirven.", "warn")
+		_after(2.0, func() -> void: _busy = "")
+
+
+# ---------------------------------------------------------------- el Tren Cero
+
+var _train: Node3D
+var _train_u := 0.0
+
+func _ghost(yes: bool) -> void:
+	if not yes:
+		if is_instance_valid(_train):
+			_train.queue_free()
+		_train = null
+		return
+	if _train:
+		return
+	_train = Node3D.new()
+	_train.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	world.add_child(_train)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/eco.gdshader")
+	for i in 6:
+		var n := MeshInstance3D.new()
+		n.mesh = Models.train(i in [0, 5])
+		n.material_override = m
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_train.add_child(n)
+	_train_u = 0.0
+	_fly(0.0)
+
+
+## Da vueltas por el cielo alrededor de lo que se mira, subiendo y bajando como una cinta.
+func _fly(dt: float) -> void:
+	_train_u += dt * (30.0 if _busy == "race" else 17.0)
+	var c := world.focus()
+	var r := 95.0 if _busy == "race" else 70.0
+	for i in _train.get_child_count():
+		var at := func(u: float) -> Vector3:
+			var a := u / r
+			return c + Vector3(cos(a) * r, 46.0 + sin(a * 2.0) * 12.0, sin(a) * r)
+		var u := _train_u - i * 20.4
+		var a: Vector3 = at.call(u + 9.0)
+		var b: Vector3 = at.call(u - 9.0)
+		var x := Transform3D(Basis.looking_at((a - b).normalized(), Vector3.UP), (a + b) * 0.5)
+		if i == 5:
+			x.basis = x.basis.rotated(x.basis.y.normalized(), PI)
+		(_train.get_child(i) as Node3D).global_transform = x
+
+
+## Adelanto del proximo episodio, como al final de un capitulo de anime.
+func _preview(c: Dictionary) -> void:
+	var l: Array = c.get("next", [])
+	if l.is_empty():
+		return
+	await get_tree().create_timer(5.4).timeout
+	for e: Array in l:
+		if on:
+			return
+		_voice(e[0])
+		panel.caption(speaker(e[0]), e[1], 6.0)
+		await get_tree().create_timer(6.2).timeout
+
+
 # ---------------------------------------------------------------- reparto
 
 func _spawn(who: String, at: String, model := "", side := 0.0) -> void:
@@ -441,6 +562,9 @@ func _spawn(who: String, at: String, model := "", side := 0.0) -> void:
 	h.global_position = p + Vector3(-d.z, 0, d.x) * side
 	h.rotation.y = atan2(-d.x, -d.z)      # el frente de Human es -Z
 	h.play("idle")
+	if Life.story.cast(who).get("shade", true) == false and not step.get("shade", false):      # Akari no tiene sombra
+		for n: MeshInstance3D in h.find_children("*", "MeshInstance3D", true, false):
+			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var e := {"node": h, "car": null, "pos": h.global_position, "dir": d, "at": at}
 	if model != "":
 		var v := VehicleVisual.new()
@@ -528,6 +652,8 @@ func _process(dt: float) -> void:
 			_tail_at.rpc_id(mate, st, _u)
 		_target()
 		_stage(p)
+	if _train:
+		_fly(dt)
 	match _busy:
 		"tail": _tail(dt)
 		"dash": _dash(dt, p)
@@ -554,6 +680,10 @@ func _stage(p: Vector3) -> void:
 			if not e[0] in ["yo", "yo2", "?", "voz", step.who] and not _cast.has(e[0]):
 				_spawn(e[0], solo, "", 1.3 * (k if k % 2 == 1 else -k))
 				k += 1
+	if step.t == "fight" and _busy == "" and goal.distance_to(p) < 90.0:
+		world.echoes.boss = step.get("boss", "")
+		if not world.echoes.grow() and goal.distance_to(p) < 16.0 and _loaded(goal) and world.fleet.driving == null and world.walker.mode == Walker.Mode.FOOT and not world.ui.blocked():
+			_fight()
 	for i in _spots.size():
 		var s: Dictionary = _spots[i]
 		if s.node == null and not i in found and s.pos.distance_to(p) < SEE and _loaded(s.pos):
@@ -837,7 +967,7 @@ func _cine() -> void:
 	if step.get("fire", false):
 		_net_t = 0.0
 	if step.get("title", false):
-		_after(0.5, func() -> void: panel.big("CAPÍTULO %d" % int(ch.n) if ch.has("n") else "CRÓNICA", ch.name, ch.jp, "", 4.2))
+		_after(0.5, func() -> void: panel.big("EPISODIO %d" % int(ch.n) if ch.has("n") else "CRÓNICA", ch.name, ch.jp, "", 4.2))
 	var c := _center()
 	for s: Array in step.shots:
 		await _film(s, c, k)

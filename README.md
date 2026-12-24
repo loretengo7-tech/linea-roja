@@ -42,7 +42,8 @@ Mundo abierto de vida y carreras 3D para iPhone, Android y PC con Windows, con c
 
 - Autopista sin pantallas de carga: rampa desde Ciudad Neón, puente colgante iluminado sobre la bahía, isla con parador y túnel hasta cada barrio. Peaje, radares, tránsito y tres carreras de punta a punta.
 - El GPS y el mapa del teléfono abarcan todo. El taxi llega, se sube y se ve el viaje; los trenes salen de andenes de verdad. Los dos se pueden saltear.
-- Modo historia: ocho capítulos y seis crónicas con personajes propios, escenas, carreras y encargos. Se juega solo o de a dos por Wi-Fi.
+- Modo historia, "El hilo rojo": diez episodios y seis crónicas con personajes propios, escenas, carreras, encargos y peleas contra los Ecos. Se juega solo o de a dos.
+- AkaiPhone: el teléfono sube desde la esquina, con pantalla de bloqueo, páginas que se deslizan, centro de control, aplicaciones recientes, gestos y fondos.
 - Hoshimi-chō (星見町): barrio de casitas japonesas en la isla, con callecita de locales, santuario, paseo de cerezos frente al mar, trencito con paso a nivel, gatos y cuatro negocios para entrar.
 - Isla Umihoshi: parador con cinco locales, encuentro nocturno de autos, parque y torre mirador.
 

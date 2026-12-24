@@ -241,7 +241,7 @@ func _scope(yaw: float) -> void:
 		c.fov = lerpf(48.0, 9.0, smoothstep(0.0, 0.3, k)) if k < 0.7 else lerpf(9.0, 48.0, smoothstep(0.75, 1.0, k))
 		c.rotation = Vector3(-0.07 - 0.03 * sin(k * TAU), yaw + PI + sin((k - 0.5) * PI) * 0.55, 0.0), 0.0, 1.0, 8.0)
 	await t.finished
-	if is_instance_valid(back):
+	if is_instance_valid(back) and c.current:
 		back.make_current()
 	c.queue_free()
 	Life.needs.add("stress", -6.0)

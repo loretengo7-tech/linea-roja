@@ -4,7 +4,7 @@
 
 | Prueba | Resultado |
 |---|---|
-| Compilación de scripts | 246 archivos y 132 sombreadores, 0 errores |
+| Compilación de scripts | 281 archivos y 135 sombreadores, 0 errores |
 | Recorrido completo: crear personaje, comprar, comer, trabajar, auto, nafta, carrera, casa, decorar, dormir, mascota, taller, guardar y volver a abrir | 71/71 |
 | Reglas de la vida (banco, negocios, pareja, capital inicial, etc.) | 59/59 |
 | Palanca táctil, motos con conductor, paradas y accesos | 28/28 |
@@ -35,8 +35,12 @@
 | **Akihabara y Tokio**: llegar, centros comerciales con escalera mecánica, monumentos | 4/4, 10/10 y 10/10 |
 | **Los 256 locales** de los tres barrios: se entra a todos, con muebles y algo para usar | 122, 76 y 58, sin fallas |
 | Viviendas de Akihabara y Tokio: todas, compradas y recorridas | 42 y 22, sin fallas |
-| **Historia**: los 8 capítulos y las 6 crónicas, de principio a fin, con los personajes mirándose al hablar | 226/226 y 101/101 |
-| **Historia de a dos**: dos partidas conectadas, con diálogos, objetivos y finales compartidos | 32 + 35, sin fallas |
+| **Historia nueva, "El hilo rojo"**: los 10 episodios y las 6 crónicas, de principio a fin, con las peleas y el jefe | 332/332 y 101/101 |
+| **Historia de a dos**: dos partidas conectadas, con diálogos, objetivos y finales compartidos | 35 + 38, sin fallas |
+| **AkaiPhone**: encender, desbloquear, pasar páginas, abrir y cerrar con gestos, recientes y centro de control | 19/19 |
+| **Taxi y trenes**: llega, se sube, se ve el recorrido, se saltea y se baja | Sin fallas en los tres barrios y la ciudad |
+| **Robo de autos, choques, policía con estrellas, armas y poderes** | Sin fallas |
+| **Jugar por internet**: sala con código, pelea entre jugadores y volver solo si se corta | Sin fallas, contra un servidor de prueba en la misma computadora |
 | **Estilo animé**: se cambia en Ajustes con la partida abierta, ida y vuelta, y todos los sombreadores tienen su versión | 16/16 |
 | **Hoshimi-chō**: 478 puntos de paso libres, se entra a los cuatro locales, vecinos, y el tren respeta la barrera y a quien esté en la vía | 12/12 |
 | **Autos nuevos**: se compran, se suben, aceleran, frenan y se bajan | 15/15 |
@@ -54,7 +58,7 @@
 | Sombreadores compilados de antemano para que el teléfono no lo haga jugando | 218 archivos en el APK y 218 en el IPA, sin fallas del compilador de Metal. Si alguno falla, el IPA sale sin ellos, como en la 1.3 |
 | El APK de la 1.4 se instala encima de la 1.3 | Misma firma y número de versión mayor (22 contra 20), comprobado en los archivos |
 
-La red se probó con dos partidas en la misma computadora, no con dos teléfonos. El toque se probó con eventos simulados y las imágenes con un renderizador por software. La versión 1.0 se jugó en un iPhone y en un Android, conectados entre sí; de ahí salieron los arreglos de esta. **La 1.4 y la 1.5 todavía no se abrieron en ningún teléfono.**
+La red se probó con dos partidas en la misma computadora, no con dos teléfonos. El toque se probó con eventos simulados y las imágenes con un renderizador por software. La versión 1.0 se jugó en un iPhone y en un Android, conectados entre sí; de ahí salieron los arreglos de esta. La 1.5 se jugó en un iPhone 12: anda fluida, con microtirones; de ahí salieron los arreglos de la 1.6. **La 1.6 todavía no se abrió en ningún teléfono ni en una PC con Windows.**
 
 El Android emulado no muestra Vulkan de Godot (un proyecto vacío también queda en negro), así que la prueba usa OpenGL en la calidad mínima. El primer arranque compila los sombreadores con el procesador y a veces Android lo corta por lento; en ese caso la prueba lo abre de nuevo. Sirve para saber que el juego se instala, abre, carga, llega al menú y sale bien; no dice nada de Vulkan ni de velocidad.
 
@@ -117,14 +121,15 @@ Dibujar la mitad ayuda, pero **no dice cuántos FPS da un teléfono**. Para sabe
 - iOS no le da a Godot un selector de archivos: los GIF se pasan por la app Archivos o pegando un enlace.
 - En Shibuya, Akihabara y Tokio los locales, sus nombres y sus interiores son inventados: de los barrios reales salen los edificios, las calles y el relieve. Las distancias entre barrios también: están más cerca que en la realidad.
 - Hay un solo barrio de Tokio en memoria a la vez: cambia a mitad del túnel. Desde lejos se ve su perfil, no sus calles. Los que no tienen puerta marcada no se pueden visitar.
-- El modo de a dos es solo en la misma red Wi-Fi o con internet compartido; no funciona a distancia por internet.
+- Para jugar a distancia hace falta publicar el servidor de salas (`servidor/`). Hasta entonces la opción no aparece y el modo de a varios anda en la misma red Wi-Fi.
+- En las peleas de la historia de a dos, cada teléfono tiene sus propios Ecos; alcanza con que gane uno.
 - Los destinos del aeropuerto son viajes con efecto en la partida, no ciudades para recorrer.
 - La ropa de los personajes prediseñados cambia de color, no de prenda. Frieren además tiene capa, bastón y pijama que se ponen y se sacan.
 - Las fotos se guardan en la carpeta del juego (app Archivos), no en Fotos.
 - Sin trazado de rayos: Godot no lo ofrece en iOS ni en Android. Los reflejos nocturnos de la ciudad son un cálculo propio, no trazado.
 - iOS no informa el estado térmico a Godot. El control reduce la resolución cuando bajan los cuadros, no por temperatura.
 - El LC 500 no tiene interior modelado: su cámara interior usa la del capó.
-- Los retrovisores no reflejan.
+- Los espejos de casas y baños reflejan de verdad en calidad Alta; en Baja reflejan menos detalle. Los retrovisores de los autos no reflejan.
 - En estilo animé el taxi, el furgón, el camión y la moto siguen con su modelo anterior, pintado con el sombreado nuevo. Los 16 autos del garaje también conservan su modelo, a propósito.
 - Los sonidos de motor son sintetizados, no grabaciones.
 - La potencia y el agarre de los rivales se equilibran con tu auto para que haya pelea; no hay aceleración artificial durante la carrera.

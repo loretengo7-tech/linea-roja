@@ -113,6 +113,17 @@ func step(s: String) -> void:
 			Life.s.look = Look.hero_look(p[1])
 			Life.look_changed.emit()
 		"close": w.ui.close()
+		"fono":      # fono lock|unlock|hoja n|centro|recientes
+			var f := AkaiPhone.current
+			match p[1]:
+				"lock": f._make_lock()
+				"unlock": f._unlock()
+				"hoja": f._to_page(int(p[2]))
+				"centro":
+					f._make_centre()
+					f._centre_to(true)
+				"recientes": f._show_recents()
+			await get_tree().create_timer(0.8).timeout
 		"estado": print("ESTADO modo ", w.walker.mode, " en ", w.walker.global_position, " pagina '", w.ui.page, "' haciendo '", w.doing.key, "' ocupado ", w.actions.busy, " casa '", w.insides.at, "' cam ", w.cam.mode, " dist ", w.cam._dist)
 		"tv":      # tv canal [programa]: se sienta frente a la tele de la casa actual
 			for e: Dictionary in w.insides.current().records:
@@ -265,8 +276,8 @@ func step(s: String) -> void:
 		"lamps": print("LUCES ", w.insides.current().lit, " ", w.insides.current().lights.map(func(l: OmniLight3D) -> Array: return [l.visible, l.light_energy, l.global_position, l.light_cull_mask]), " yo ", w.walker.global_position)
 		"at": w.walker.place(w.insides.current().world(float(p[1]), 0.1, float(p[2])), deg_to_rad(float(p[3])))
 		"story":      # story c3 [paso]: abre un capitulo en ese paso, ya en el lugar
-			for i in 8:
-				if i + 1 < int(p[1].substr(1)) and p[1][0] == "c": Life.story.rec().done.append("c%d" % (i + 1))
+			for i in 10:
+				if i + 1 < int(p[1].substr(1)) and p[1][0] == "e": Life.story.rec().done.append("e%d" % (i + 1))
 			var c := Life.story.find(p[1])
 			w.teleport(LifeStory.place(c.steps[int(p[2]) if p.size() > 2 else 0].get("at", c.at)) + Vector3(0.9, 0.2, 0.9), 0.0)
 			await get_tree().create_timer(2.0).timeout
