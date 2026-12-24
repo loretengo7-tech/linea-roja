@@ -41,8 +41,8 @@ var _wait: Array = []
 
 
 func _ready() -> void:
-	DIR = "res://assets/anime/cine/" if Estilo.anime else "res://assets/cine/"
-	SHOTS = ANIME if Estilo.anime else REAL
+	_elegir()
+	Estilo.cambio.connect(_elegir)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
@@ -55,6 +55,11 @@ func _ready() -> void:
 		_at = randi() % SHOTS.size()
 	_ask(_at)
 	_show()
+
+
+static func _elegir() -> void:
+	DIR = "res://assets/anime/cine/" if Estilo.anime else "res://assets/cine/"
+	SHOTS = ANIME if Estilo.anime else REAL
 
 
 static func _path(n: String) -> String: return DIR + n + ".webp"

@@ -94,6 +94,13 @@ void fragment() {
 		float pw = (0.25 + 1.0 * hash(vec3(id.y, id.x, 5.0))) * (shop ? 1.25 : 1.0);
 		vec3 avg = vec3(0.30, 0.25, 0.2) * 0.38 * (0.5 + seed.z) * 0.5;
 		EMISSION = mix(inside * win * pw, avg, far) * mix(shop ? 0.22 : 0.05, 1.0, night);
+#ifdef ANIME
+		if (shop) {      // locales con toldo de color y luz que no se quema
+			vec3 tn = LED_PAL[int(h * 7.99)]; float toldo = smoothstep(0.80 - fw.y, 0.80 + fw.y, f.y) * smoothstep(0.98 + fw.y, 0.98 - fw.y, f.y);
+			EMISSION = tope(EMISSION * 0.48 * mix(vec3(1.0), tn * 1.3 + 0.25, 0.45));
+			vec3 tc = mix(tn, vec3(0.9), step(0.5, fract(pm.x * 1.1)) * 0.7 * (1.0 - far)); wall = mix(wall, tc * 0.7, toldo); ALBEDO = mix(ALBEDO, tc * 0.7, toldo); EMISSION += tc * toldo * 0.30 * night;
+		}
+#endif
 		// Resplandor de la calle en la base de las fachadas
 		EMISSION += wall * vec3(1.0, 0.55, 0.45) * exp(-pm.y / 10.0) * 1.5 * night * step(wy, 60.0) * (1.0 - win);
 		// Torres iluminadas: el mismo repertorio de LED que la ciudad abierta

@@ -15,6 +15,10 @@ func _ready() -> void:
 	var back := CanvasLayer.new()
 	back.layer = 0
 	add_child(back)
+	Estilo.cambio.connect(func() -> void:      # el estudio del garaje es otro en cada estilo
+		if stage and is_instance_valid(stage):
+			stage.queue_free()
+			stage = null)
 	cine = Cinema.new()
 	cine.side = 1.0
 	back.add_child(cine)

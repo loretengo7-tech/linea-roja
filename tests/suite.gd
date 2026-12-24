@@ -485,3 +485,50 @@ func _test_physics() -> void:
 		ok(absf(v.track_coord.y) < 6.0, "%s: se mantiene derecho" % id)
 		race.queue_free()
 		await frames(4)
+
+
+## El estilo grafico: cada variante existe y el cambio de Ajustes llega a los sombreadores que ya estan en uso.
+func _test_estilo() -> void:
+	var faltan: Array = Estilo.LISTA.filter(func(n: String) -> bool: return not FileAccess.file_exists(Estilo.DIR + n + ".gdshader") or not FileAccess.file_exists("res://shaders/" + n + ".gdshader"))
+	ok(faltan.is_empty(), "cada sombreador tiene su version anime %s" % str(faltan))
+	var sueltos: Array = Array(DirAccess.get_files_at("res://shaders/anime")).filter(func(f: String) -> bool: return f.ends_with(".gdshader") and not f.get_basename() in Estilo.LISTA)
+	ok(sueltos.is_empty(), "no sobra ninguna version anime %s" % str(sueltos))
+	var de_fabrica: bool = Estilo.anime
+	ok(de_fabrica, "el estilo de fabrica es anime")
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/city_ground.gdshader")
+	var avisos := [0]
+	Estilo.cambio.connect(func() -> void: avisos[0] += 1)
+	ok("#define ANIME" in m.shader.code, "un material cualquiera arranca con el sombreador anime")
+	Estilo.poner(false)
+	ok(not "#define ANIME" in m.shader.code and avisos[0] == 1, "Realista cambia el mismo material sin volver a cargarlo")
+	var h := Human.create(Look.default_look("f"))
+	add_child(h)
+	await frames(2)
+	ok(h.skeleton != null, "la persona realista se arma")
+	h.free()
+	Estilo.poner(true)
+	ok("#define ANIME" in m.shader.code and avisos[0] == 2, "y Anime lo devuelve")
+	for sexo: String in ["f", "m"]:
+		for ropa: String in Look.ANIME_BODY_NAMES.keys().filter(func(k: String) -> bool: return k.begins_with(sexo)):
+			var l := Look.default_look(sexo)
+			l.a_body = ropa
+			l.a_de = l.outfit if l.has("outfit") else ""
+			l.acc = ["cap", "backpack", "glasses"]
+			var p := Human.create(l)
+			add_child(p)
+			await frames(2)
+			ok(p.skeleton != null and p.find_children("*", "MeshInstance3D", true, false).size() >= 4, "%s se viste con %s" % [sexo, ropa])
+			p.free()
+	SettingsPanel.first = 0
+	var sp := SettingsPanel.new()
+	add_child(sp)
+	sp.build(func() -> void: pass)
+	await frames(3)
+	find_button(sp, "Realista").pressed.emit()
+	await frames(2)
+	ok(not Estilo.anime and not SaveSystem.setting("anime"), "Ajustes: el boton Realista cambia y guarda")
+	find_button(sp, "Animé").pressed.emit()
+	await frames(2)
+	ok(Estilo.anime and SaveSystem.setting("anime"), "Ajustes: el boton Anime vuelve")
+	sp.free()

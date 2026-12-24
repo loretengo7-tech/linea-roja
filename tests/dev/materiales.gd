@@ -43,12 +43,13 @@ func _ready() -> void:
 	var root := Node3D.new()
 	root.name = "Shaders"
 	var n := 0
-	for f in DirAccess.get_files_at("res://shaders"):
-		if f.get_extension() == "gdshader":
-			var m := ShaderMaterial.new()
-			m.shader = load("res://shaders/" + f)
-			_put(root, m, f.get_basename())
-			n += 1
+	for d: String in ["res://shaders/", Estilo.DIR]:      # los de siempre y las variantes anime
+		for f in DirAccess.get_files_at(d):
+			if f.get_extension() == "gdshader":
+				var m := ShaderMaterial.new()
+				m.shader = load(d + f)
+				_put(root, m, f.get_basename() + ("" if d != Estilo.DIR else "_anime"))
+				n += 1
 	for k: String in _by:
 		_put(root, _by[k], "m%d" % root.get_child_count())
 	var p := PackedScene.new()

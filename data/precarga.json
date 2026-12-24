@@ -32,25 +32,31 @@
 
 "res://assets/textures/ads.png",
 
-"res://assets/textures/leaf_broad.png",
-
 "res://assets/textures/greeble.png",
+
+"res://assets/anime/f_verde.png",
 
 "res://assets/textures/art_jp.webp",
 
+"res://assets/anime/f_uni.png",
+
 "res://assets/textures/photocut.png",
+
+"res://assets/anime/m_uni.png",
 
 "res://vehicles/rayo_gt/atlas.png",
 
-"res://assets/people/Female_Adult_15.glb",
+"res://assets/anime/f_buzo.png",
+
+"res://assets/anime/f_rosa.png",
 
 "res://vehicles/nimbo_hatch/atlas.png",
 
 "res://vehicles/centella_coupe/atlas.png",
 
-"res://vehicles/brisa_hatch/atlas.png",
+"res://assets/anime/m_buzo.png",
 
-"res://assets/people/Business_Female_01.glb",
+"res://vehicles/brisa_hatch/atlas.png",
 
 "res://vehicles/aurora_wagon/atlas.png",
 
@@ -60,16 +66,6 @@
 
 "res://vehicles/taxi_neo/atlas.png",
 
-"res://assets/people/Female_Adult_09.glb",
-
-"res://assets/people/Female_Adult_13.glb",
-
-"res://assets/people/Female_Adult_01.glb",
-
-"res://assets/people/Medical_Female_02.glb",
-
-"res://assets/people/Sports_Female_02.glb",
-
 "res://assets/people/Female_Adult_08.glb",
 
 "res://vehicles/pampa_pickup/atlas.png",
@@ -78,261 +74,145 @@
 
 "res://assets/textures/noise.png",
 
-"res://assets/people/Male_Adult_04.glb",
-
 "res://vehicles/duna_4x4/atlas.png",
 
-"res://assets/people/Male_Adult_06.glb",
-
-"res://assets/people/Sports_Male_04.glb",
-
-"res://assets/people/Male_Adult_01.glb",
-
-"res://assets/people/Business_Male_01.glb",
-
-"res://assets/people/Male_Adult_08.glb",
-
-"res://assets/shibuya/gente/07.png",
-
-"res://assets/shibuya/gente/01.png",
+"res://assets/anime/m_buzo.glb",
 
 "res://assets/people/Male_Adult_09.glb",
 
-"res://assets/shibuya/gente/10.png",
+"res://assets/anime/f_buzo.glb",
+
+"res://assets/anime/f_uni.glb",
 
 "res://assets/shibuya/mapa.png",
 
-"res://assets/people/Male_Adult_12.glb",
+"res://assets/anime/m_uni.glb",
+
+"res://assets/anime/f_rosa.glb",
 
 "res://assets/akihabara/mapa.png",
 
+"res://assets/anime/f_verde.glb",
+
 "res://assets/textures/water_normal.png",
-
-"res://assets/people/Business_Male_01_hair_c.png",
-
-"res://assets/shibuya/gente/03.png",
-
-"res://assets/people/Male_Adult_06_hair_c.png",
 
 "res://assets/textures/smoke.png",
 
 "res://assets/textures/bark_albedo.png",
 
-"res://assets/people/Male_Adult_08_hair_c.png",
-
 "res://assets/textures/concrete_albedo.png",
-
-"res://assets/people/Male_Adult_01_hair_c.png",
-
-"res://assets/people/Male_Adult_12_body_n.png",
-
-"res://assets/people/Male_Adult_04_body_n.png",
-
-"res://assets/people/Medical_Female_02_hair_c.png",
 
 "res://assets/textures/vidrieras.webp",
 
-"res://assets/people/Female_Adult_08_head_n.png",
-
 "res://assets/tokio/mapa.png",
 
-"res://assets/people/Male_Adult_04_hair_c.png",
+"res://assets/anime/gente/01.png",
 
-"res://assets/people/Female_Adult_15_hair_c.png",
+"res://vehicles/hako_kei/atlas.png",
 
-"res://assets/people/Female_Adult_13_hair_c.png",
-
-"res://assets/people/Female_Adult_09_body_n.png",
-
-"res://assets/people/Sports_Male_04_head_n.png",
-
-"res://assets/people/Male_Adult_09_hair_c.png",
+"res://assets/anime/gente/03.png",
 
 "res://assets/textures/leaf_palm.png",
 
-"res://assets/people/Sports_Female_02_head_n.png",
+"res://assets/anime/gente/10.png",
 
-"res://assets/people/Female_Adult_01_body_n.png",
+"res://assets/anime/gente/07.png",
 
-"res://assets/people/Business_Male_01_body_n.png",
+"res://assets/anime/pueblo/inakaya_1.webp",
 
-"res://assets/people/Male_Adult_06_head_n.png",
+"res://vehicles/kumo_hatch/atlas.png",
 
-"res://assets/people/Female_Adult_08_hair_c.png",
+"res://assets/anime/pelo_colitas.glb",
 
-"res://assets/people/Male_Adult_09_head_n.png",
+"res://assets/anime/pelo_corto.glb",
 
-"res://assets/people/Female_Adult_15_head_n.png",
+"res://assets/anime/pelo_rodetes.glb",
 
-"res://assets/textures/imp_bush_a.png",
+"res://vehicles/miyako_bus/atlas.png",
 
-"res://assets/textures/imp_broad_b.png",
+"res://vehicles/tsuki_coupe/atlas.png",
 
-"res://assets/people/Male_Adult_06_body_n.png",
+"res://assets/anime/pelo_coleta.glb",
 
-"res://assets/people/Male_Adult_09_body_n.png",
+"res://vehicles/sora_hatch/atlas.png",
 
-"res://assets/people/Sports_Female_02_hair_c.png",
-
-"res://assets/people/Male_Adult_12_body_c.jpg",
-
-"res://assets/people/Female_Adult_13_body_n.png",
-
-"res://assets/people/Business_Female_01_body_n.png",
-
-"res://assets/people/Female_Adult_08_body_n.png",
-
-"res://assets/people/Female_Adult_09_head_n.png",
-
-"res://assets/people/Female_Adult_15_body_n.png",
-
-"res://assets/people/Female_Adult_13_head_n.png",
-
-"res://assets/people/Male_Adult_01_body_n.png",
-
-"res://assets/people/Male_Adult_08_head_n.png",
-
-"res://assets/people/Male_Adult_04_head_n.png",
-
-"res://assets/textures/imp_broad_a.png",
-
-"res://assets/people/Female_Adult_15_head_c.jpg",
-
-"res://assets/people/Medical_Female_02_head_n.png",
-
-"res://assets/people/Male_Adult_12_head_n.png",
-
-"res://assets/people/Male_Adult_01_head_n.png",
-
-"res://assets/people/Business_Male_01_head_n.png",
-
-"res://assets/people/Male_Adult_01_body_c.jpg",
-
-"res://assets/people/Female_Adult_15_head_m.png",
-
-"res://assets/people/Female_Adult_09_body_c.jpg",
+"res://assets/anime/pelo_melena.glb",
 
 "res://assets/fonts/noto-sans-jp-rotulos.otf",
 
-"res://assets/people/Female_Adult_01_body_c.jpg",
+"res://assets/anime/pelo_bob.glb",
 
-"res://assets/people/Female_Adult_08_body_c.jpg",
+"res://vehicles/mori_mini/atlas.png",
 
-"res://assets/people/Female_Adult_13_head_c.jpg",
+"res://vehicles/akane_hatch/atlas.png",
 
 "res://assets/ui/map_icons.png",
 
-"res://assets/people/Male_Adult_09_body_c.jpg",
+"res://assets/estilo/cielo_noche.webp",
 
-"res://assets/people/Male_Adult_04_body_c.jpg",
+"res://assets/anime/pelo_rodetes.png",
 
-"res://assets/people/Female_Adult_08_head_c.jpg",
-
-"res://assets/people/Male_Adult_06_body_c.jpg",
-
-"res://assets/people/Male_Adult_04_head_c.jpg",
-
-"res://assets/people/Sports_Male_04_head_c.jpg",
-
-"res://assets/people/Female_Adult_09_head_c.jpg",
-
-"res://assets/people/Female_Adult_13_body_c.jpg",
-
-"res://assets/people/Male_Adult_06_head_c.jpg",
-
-"res://assets/people/Male_Adult_09_head_c.jpg",
-
-"res://assets/people/Male_Adult_08_head_c.jpg",
-
-"res://assets/people/Male_Adult_01_head_c.jpg",
+"res://assets/estilo/cielo_tarde.webp",
 
 "res://assets/ciudad/cielo.png",
 
-"res://assets/people/Medical_Female_02_head_c.jpg",
+"res://assets/estilo/cielo_dia.webp",
 
-"res://assets/people/Male_Adult_12_head_c.jpg",
+"res://assets/anime/pueblo/inakaya_0.webp",
 
-"res://assets/people/Female_Adult_13_head_m.png",
+"res://assets/anime/plantas/hojas.png",
 
-"res://assets/people/Sports_Female_02_head_c.jpg",
+"res://assets/anime/pelo_bob.png",
 
-"res://assets/people/Business_Male_01_head_c.jpg",
+"res://assets/anime/pelo_colitas.png",
 
-"res://assets/people/Female_Adult_15_body_c.jpg",
-
-"res://assets/people/Business_Female_01_body_c.jpg",
+"res://assets/anime/pelo_corto.png",
 
 "res://assets/textures/imp_pine_a.png",
 
 "res://assets/textures/imp_pine_b.png",
 
-"res://assets/people/Business_Male_01_body_c.jpg",
+"res://assets/anime/gente/conductor_2.res",
 
-"res://assets/people/Female_Adult_08_head_m.png",
+"res://assets/anime/gente/conductor_0.res",
 
-"res://assets/people/Female_Adult_09_head_m.png",
+"res://assets/anime/gente/conductor_1.res",
 
-"res://assets/people/Male_Adult_08_head_m.png",
+"res://assets/anime/pueblo/callecita_4.webp",
 
-"res://assets/people/Male_Adult_06_head_m.png",
+"res://assets/anime/pelo_melena.png",
 
-"res://assets/people/Medical_Female_02_head_m.png",
+"res://assets/anime/pelo_coleta.png",
+
+"res://assets/anime/gente/conductor_3.res",
 
 "res://assets/textures/imp_palm_a.png",
 
 "res://assets/textures/skid.png",
 
-"res://assets/people/Male_Adult_09_head_m.png",
+"res://assets/anime/pueblo/callecita_8.webp",
 
-"res://assets/people/Sports_Female_02_head_m.png",
+"res://vehicles/koto_kei/atlas.png",
 
-"res://assets/people/Male_Adult_01_head_m.png",
+"res://assets/anime/pueblo/callecita_7.webp",
 
-"res://assets/people/Male_Adult_04_head_m.png",
+"res://assets/anime/pueblo/callecita_0.webp",
 
-"res://assets/people/Male_Adult_12_head_m.png",
+"res://assets/anime/pueblo/callecita_5.webp",
 
-"res://assets/people/Business_Male_01_head_m.png",
+"res://assets/anime/pueblo/callecita_1.webp",
 
-"res://assets/models/conductor_2.res",
-
-"res://assets/people/Sports_Male_04_head_m.png",
-
-"res://assets/models/conductor_3.res",
+"res://assets/anime/pueblo/callecita_6.webp",
 
 "res://assets/audio/door.wav",
 
-"res://assets/models/conductor_1.res",
+"res://assets/anime/pueblo/callecita_2.webp",
 
-"res://assets/models/conductor_0.res",
-
-"res://assets/people/Female_Adult_13_body_m.png",
-
-"res://assets/people/Business_Female_01_body_m.png",
-
-"res://assets/people/Female_Adult_15_body_m.png",
-
-"res://assets/people/Female_Adult_09_body_m.png",
-
-"res://assets/people/Male_Adult_04_body_m.png",
-
-"res://assets/people/Male_Adult_12_body_m.png",
-
-"res://assets/people/Business_Male_01_body_m.png",
-
-"res://assets/people/Female_Adult_01_body_m.png",
-
-"res://assets/people/Male_Adult_01_body_m.png",
-
-"res://assets/people/Female_Adult_08_body_m.png",
-
-"res://assets/people/Male_Adult_09_body_m.png",
+"res://assets/anime/pueblo/expendedora_0.webp",
 
 "res://assets/fonts/barlow-condensed-latin-600-italic.woff2",
 
 "res://assets/fonts/barlow-condensed-latin-700-italic.woff2",
-
-"res://assets/people/Male_Adult_06_body_m.png",
 
 "res://assets/fonts/barlow-latin-600-normal.woff2",
 
@@ -340,21 +220,41 @@
 
 "res://assets/fonts/barlow-latin-500-normal.woff2",
 
-"res://assets/people/kid_face.png",
+"res://shaders/shib_facade.gdshaderinc",
 
-"res://assets/textures/glow.png",
+"res://assets/people/kid_face.png",
 
 "res://shaders/city_facade.gdshaderinc",
 
 "res://shaders/sky.gdshader",
 
-"res://shaders/city.gdshaderinc",
+"res://assets/textures/glow.png",
+
+"res://assets/anime/pueblo/panaderia_4.webp",
+
+"res://assets/anime/pueblo/panaderia_0.webp",
+
+"res://assets/anime/pueblo/panaderia_3.webp",
 
 "res://shaders/via.gdshader",
+
+"res://shaders/city.gdshaderinc",
 
 "res://shaders/water.gdshader",
 
 "res://shaders/city_ground.gdshaderinc",
+
+"res://shaders/facade.gdshader",
+
+"res://shaders/shib_ground.gdshaderinc",
+
+"res://assets/anime/pueblo/panaderia_5.webp",
+
+"res://assets/anime/pueblo/panaderia_2.webp",
+
+"res://shaders/road.gdshaderinc",
+
+"res://shaders/hito.gdshader",
 
 "res://shaders/traffic_signal.gdshader",
 
@@ -362,13 +262,23 @@
 
 "res://shaders/person.gdshader",
 
-"res://shaders/hito.gdshader",
-
 "res://shaders/post.gdshader",
+
+"res://assets/anime/pueblo/panaderia_1.webp",
 
 "res://shaders/city_led.gdshaderinc",
 
 "res://shaders/shib_front.gdshader",
+
+"res://shaders/fachada_pintada.gdshaderinc",
+
+"res://shaders/ground.gdshader",
+
+"res://shaders/foliage.gdshader",
+
+"res://shaders/person_anime.gdshader",
+
+"res://shaders/shib_people.gdshader",
 
 "res://shaders/carpaint.gdshader",
 
@@ -376,17 +286,39 @@
 
 "res://shaders/surface.gdshader",
 
-"res://shaders/foliage.gdshader",
+"res://shaders/pueblo.gdshader",
+
+"res://shaders/pack_car.gdshaderinc",
+
+"res://shaders/shib_signal.gdshader",
+
+"res://shaders/road_ssr.gdshader",
+
+"res://shaders/arbol_anime.gdshader",
 
 "res://shaders/traffic_car.gdshader",
 
-"res://shaders/pack_car.gdshaderinc",
+"res://shaders/shib_umbrella.gdshader",
+
+"res://shaders/toon.gdshaderinc",
 
 "res://shaders/pool.gdshader",
 
 "res://shaders/interior.gdshader",
 
+"res://shaders/shib_ground_ssr.gdshader",
+
 "res://shaders/hero.gdshader",
+
+"res://shaders/city_ground_ssr.gdshader",
+
+"res://shaders/shib_train.gdshader",
+
+"res://shaders/shib_ground_lite.gdshader",
+
+"res://shaders/city_ground_lite.gdshader",
+
+"res://shaders/shib_ground.gdshader",
 
 "res://shaders/drones.gdshader",
 
@@ -408,15 +340,29 @@
 
 "res://vehicles/aurora_sedan/vehicle.tres",
 
+"res://vehicles/hako_kei/vehicle.tres",
+
+"res://vehicles/tsuki_coupe/vehicle.tres",
+
 "res://vehicles/rayo_gt/vehicle.tres",
 
 "res://vehicles/cargo_van/vehicle.tres",
 
 "res://vehicles/brisa_hatch/vehicle.tres",
 
+"res://vehicles/akane_hatch/vehicle.tres",
+
 "res://vehicles/halcon_82/vehicle.tres",
 
+"res://vehicles/sora_hatch/vehicle.tres",
+
+"res://shaders/ssr.gdshaderinc",
+
 "res://vehicles/kodiak_suv/vehicle.tres",
+
+"res://vehicles/mori_mini/vehicle.tres",
+
+"res://vehicles/koto_kei/vehicle.tres",
 
 "res://vehicles/titan_truck/vehicle.tres",
 
@@ -426,13 +372,17 @@
 
 "res://vehicles/pampa_pickup/vehicle.tres",
 
-"res://vehicles/raya_moto/vehicle.tres",
+"res://vehicles/kumo_hatch/vehicle.tres",
 
 "res://vehicles/bmw_m4/vehicle.tres",
+
+"res://vehicles/raya_moto/vehicle.tres",
 
 "res://vehicles/laferrari/vehicle.tres",
 
 "res://shaders/kid.gdshader",
+
+"res://vehicles/miyako_bus/vehicle.tres",
 
 "res://vehicles/taxi_neo/vehicle.tres",
 
@@ -440,15 +390,21 @@
 
 "res://vehicles/metro_bus/vehicle.tres",
 
+"res://shaders/pueblo_tex.gdshader",
+
 "res://shaders/pack_car.gdshader",
 
 "res://shaders/neon.gdshader",
+
+"res://shaders/concrete.gdshader",
 
 "res://shaders/tele.gdshader",
 
 "res://shaders/flame.gdshader",
 
 "res://shaders/pack_traffic.gdshader",
+
+"res://shaders/tunnel.gdshader",
 
 "res://shaders/holo.gdshader",
 
@@ -460,23 +416,33 @@
 
 "res://shaders/contact.gdshader",
 
+"res://shaders/curb.gdshader",
+
 "res://shaders/light_glow.gdshader",
+
+"res://shaders/photo.gdshader",
 
 "res://shaders/wheels.gdshaderinc",
 
 "res://shaders/car_glass.gdshader",
 
+"res://shaders/goods.gdshader",
+
 "res://shaders/rain.gdshader",
 
 "res://shaders/carbon.gdshader",
+
+"res://shaders/contorno.gdshader",
+
+"res://shaders/car_driver.gdshader",
 
 "res://shaders/person_hair.gdshader",
 
 "res://shaders/car_part.gdshader",
 
-"res://shaders/car_driver.gdshader",
+"res://shaders/photo_cut.gdshader",
 
-"res://shaders/photo.gdshader",
+"res://shaders/road.gdshader",
 
 "res://assets/materials/water.tres",
 
@@ -488,27 +454,19 @@
 
 "res://assets/materials/leaf_palm.tres",
 
-"res://assets/materials/leaf_broad.tres",
-
-"res://assets/materials/imp_broad_b.tres",
-
-"res://assets/materials/imp_broad_a.tres",
-
-"res://assets/materials/imp_palm_a.tres",
+"res://assets/materials/imp_pine_b.tres",
 
 "res://assets/materials/imp_pine_a.tres",
 
-"res://assets/materials/imp_bush_a.tres",
-
-"res://assets/materials/imp_pine_b.tres",
+"res://assets/materials/imp_palm_a.tres",
 
 "res://assets/materials/leaf_pine.tres",
-
-"res://shaders/photo_cut.gdshader",
 
 "res://shaders/marker.gdshader",
 
 "res://shaders/glow_surface.gdshader",
+
+"res://shaders/crowd.gdshader",
 
 "res://shaders/city_facade.gdshader",
 
@@ -516,5 +474,19 @@
 
 "res://assets/materials/bark.tres",
 
-"res://shaders/city_facade_cut.gdshader"
+"res://shaders/shib_facade_far.gdshader",
+
+"res://shaders/city_facade_cut.gdshader",
+
+"res://shaders/tope.gdshaderinc",
+
+"res://shaders/city_facade_lite.gdshader",
+
+"res://shaders/shib_facade_cut.gdshader",
+
+"res://shaders/shib_facade_lite.gdshader",
+
+"res://shaders/shib_facade.gdshader",
+
+"res://assets/anime/pueblo/callecita_3.webp"
 ]
