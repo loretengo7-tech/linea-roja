@@ -30,11 +30,99 @@ static func seat(c: int, r: int) -> Vector3:
 const CLASS_AT := Vector3(3.56, 0.0, 11.3)      ## esquina del pizarron junto a la puerta
 
 
+## Deja libre el paso de cada puerta: lo que quedo en el medio se corre al costado (con lo que tenga encima y quien lo este usando) y, si no
+## hay lugar, se saca.
+static func clear_way(pl: Dictionary) -> Dictionary:
+	if pl.get("class", false) or not pl.has("base"):
+		return pl
+	for wl: Array in pl.walls:
+		if absf(float(wl[1])) > 0.05 or absf(float(wl[3])) > 0.05:
+			continue
+		for o: Array in wl[4]:
+			if not o[2] in ["slide", "door", "front", "gap"]:
+				continue
+			var x: float = minf(wl[0], wl[2]) + float(o[0]) if wl[0] <= wl[2] else float(wl[0]) - float(o[0])
+			_free_strip(pl, Rect2(x - 0.6, -0.3, 1.2, 2.5))
+	return pl
+
+
+static func _solid_box(e: Array) -> Rect2:
+	var b := Models.furn_box(e[0])
+	var y: float = (float(e[4]) if e.size() > 4 else 0.0) + b.position.y
+	if b.size.y < 0.12 or y > 1.95 or y + b.size.y < 0.1:
+		return Rect2()
+	return HomeFurnish.rect(e[0], e[1], e[2], e[3])
+
+
+static func _free_strip(pl: Dictionary, way: Rect2) -> void:
+	var base: Array = pl.base
+	var gone := {}
+	var room := Rect2(-float(pl.w) * 0.5 + 0.08, 0.06, float(pl.w) - 0.16, float(pl.d) - 0.12)
+	for i in base.size():
+		var r := _solid_box(base[i])
+		if gone.has(i) or r.size == Vector2.ZERO or not r.intersects(way) or r.get_center().y < 0.0:
+			continue
+		var with := [i]          # lo apoyado encima va junto
+		for j in base.size():
+			if j != i and base[j].size() > 4 and float(base[j][4]) > 0.3 and r.has_point(Vector2(base[j][1], base[j][2])):
+				with.append(j)
+		var c := r.get_center().x
+		var best := Vector2.INF
+		for dz: float in [0.0, 0.5, 1.0, 1.5]:
+			for s: float in ([1.0, -1.0] if c >= way.get_center().x else [-1.0, 1.0]):
+				var dx: float = (way.end.x + 0.02 - r.position.x) if s > 0.0 else (way.position.x - 0.02 - r.end.x)
+				var q := Rect2(r.position + Vector2(dx, dz), r.size)
+				if best == Vector2.INF and room.encloses(q) and _alone(base, q, with, gone):
+					best = Vector2(dx, dz)
+			var deep := way.end.y + 0.02 - r.position.y
+			if best == Vector2.INF and dz == 0.0 and deep < 1.2 and _alone(base, Rect2(r.position + Vector2(0, deep), r.size), with, gone) and room.encloses(Rect2(r.position + Vector2(0, deep), r.size)):
+				best = Vector2(0, deep)
+		if best == Vector2.INF:
+			for j: int in with:
+				gone[j] = true
+			best = Vector2.ZERO
+		else:
+			for j: int in with:
+				var e: Array = base[j].duplicate()
+				e[1] = float(e[1]) + best.x
+				e[2] = float(e[2]) + best.y
+				base[j] = e
+		var at := r.get_center()
+		for k: String in ["guests", "do"]:
+			for j in range(pl.get(k, []).size() - 1, -1, -1):
+				var g: Array = pl[k][j]
+				var off := 0 if k == "guests" else 1
+				if g.size() > off + 1 and (g[off] is float or g[off] is int) and Vector2(g[off], g[off + 1]).distance_to(at) < (0.5 if k == "guests" else 0.9):
+					if gone.has(i) and k == "guests":
+						pl[k].remove_at(j)
+					else:
+						var n := g.duplicate()
+						n[off] = float(n[off]) + best.x
+						n[off + 1] = float(n[off + 1]) + best.y
+						pl[k][j] = n
+	if not gone.is_empty():
+		var left := []
+		for i in base.size():
+			if not gone.has(i):
+				left.append(base[i])
+		pl.base = left
+
+
+static func _alone(base: Array, q: Rect2, skip: Array, gone: Dictionary) -> bool:
+	for j in base.size():
+		if j in skip or gone.has(j):
+			continue
+		var r := _solid_box(base[j])
+		if r.size != Vector2.ZERO and r.intersects(q.grow(-0.02)):
+			return false
+	return true
+
+
 static func shop(v: Dictionary) -> Dictionary:
 	if v.has("raw"):
 		var raw: Dictionary = v.raw.duplicate()
 		raw["zona"] = v.zone
-		return ShibShops.plan(raw)
+		return clear_way(ShibShops.plan(raw))
 	var w: float = v.w
 	var d: float = v.d
 	var h: float = minf(v.h - 0.35, 4.0)
@@ -159,4 +247,4 @@ static func shop(v: Dictionary) -> Dictionary:
 		walls.append([3.45, 1.95, x, 1.95, []])
 		spots = spots.filter(func(q: Array) -> bool: return q[0] < 2.6)
 		li = [[-7.5, h - 0.7, 3.4, 1.6, "ffe9c8", 9.0], [-2.0, h - 0.7, 3.4, 1.6, "ffe9c8", 9.0], [-5.0, h - 0.7, 9.0, 1.6, "ffe9c8", 9.0], [6.6, 2.9, 9.0, 1.3, "ffcf90", 7.0], [7.6, 2.9, 5.0, 1.3, "ffcf90", 7.0]]
-	return {"class": v.type == "school", "w": w, "d": d, "h": h, "wall": wall, "floor": floor_, "fcol": fcol, "led": led, "rooms": [[-x, 0, w, d]], "walls": walls, "base": f, "extra": [], "lights": li, "panels": spots, "staff": staff, "guests": guests, "do": act, "shop": true}.merged({"ceil": look.ceil, "band": look.band, "look": look.look} if look else {})
+	return clear_way({"class": v.type == "school", "w": w, "d": d, "h": h, "wall": wall, "floor": floor_, "fcol": fcol, "led": led, "rooms": [[-x, 0, w, d]], "walls": walls, "base": f, "extra": [], "lights": li, "panels": spots, "staff": staff, "guests": guests, "do": act, "shop": true}.merged({"ceil": look.ceil, "band": look.band, "look": look.look} if look else {}))

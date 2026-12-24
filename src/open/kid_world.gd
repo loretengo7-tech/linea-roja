@@ -44,7 +44,7 @@ func mine(k: Dictionary) -> bool:
 func _where(k: Dictionary) -> String:
 	if Life.kids.coming(k) or held == k.id:
 		return ""
-	var hid := world.fleet.driving != null or world.craft.piloting != null or world.net.duo.riding != 0
+	var hid := world.fleet.driving != null or world.craft.piloting != null or world.net.duo.riding != 0 or world.ride.on
 	if leading(k):
 		return "" if hid or world.walker.mode == Walker.Mode.SWIM else "sim"
 	var s := world.net.share.stream(key(k))

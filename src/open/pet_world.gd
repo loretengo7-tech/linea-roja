@@ -52,7 +52,7 @@ func _with_me(p: Dictionary) -> bool:
 ## "" no se ve, "sim" la mueve este telefono, "net" la mueve el otro.
 func _where(p: Dictionary) -> String:
 	if _with_me(p):
-		return "" if world.fleet.driving != null or world.craft.piloting != null or world.net.duo.riding != 0 else "sim"
+		return "" if world.fleet.driving != null or world.craft.piloting != null or world.net.duo.riding != 0 or world.ride.on else "sim"
 	var away: bool = p.get("lead", "") != "" and world.net.share.peer_of(p.lead) != 0
 	if p.has("peer") or away:
 		var st := world.net.share.stream(_key(p))

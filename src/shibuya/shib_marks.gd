@@ -452,6 +452,12 @@ func _torre(far := false) -> void:
 	_wall(Vector3(0, hh * 0.5, z - hd), Vector3(hw * 2.0, hh, 0.5))
 	_wall(Vector3(0, 4.9, z + hd), Vector3(hw * 2.0, 0.6, 0.5))
 	_wall(Vector3(0, -2.9, z), Vector3(hw * 2.0 + 1.0, 6.4, hd * 2.0 + 1.0))
+	# Escalinata de entrada: la explanada esta un metro mas abajo que la galeria
+	var z1 := z + hd + 0.5
+	for i in 7:
+		_box(Vector3(0, 0.3 - 0.16 * (i + 1) - 0.5, z1 + 0.45 * (i + 0.5)), Vector3(14.0, 1.0, 0.45), col(STONE, 5), 0.0, false)
+	var a := atan2(1.12, 3.15)
+	_solid.append([Transform3D(Basis(Vector3.RIGHT, a), Vector3(0, 0.3 - 0.56 - 0.25 / cos(a), z1 + 1.575)), Vector3(14.0, 0.5, Vector2(3.15, 1.12).length() + 0.2)])
 	for f in 4:
 		var bx := Basis(Vector3.UP, f * PI * 0.5)
 		_both(bx * Vector3(33.4, 1.0, 33.4), Vector3(6.4, 5.0, 6.4), col(STONE, 5))

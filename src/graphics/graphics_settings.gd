@@ -28,7 +28,12 @@ var scale := 0.75
 ## Las pruebas y las escenas de carga la detienen para no reaccionar a tirones ajenos al juego.
 var adaptive := true
 
-var _avg := 0.016
+var _avg := 0.016         ## cuadro tipico (mediana): un tiron suelto no es falta de potencia y no tiene que bajar la calidad
+var _ring := PackedFloat32Array()
+var _ri := 0
+var _med_t := 0.0
+var _well := 0.0          ## segundos parejos en un nivel mas bajo que el que corresponde
+var _tries := 0           ## veces que volvio a subir en esta sesion
 var _good := 0.0
 var _bad := 0.0
 var _cooldown := 3.0
@@ -51,7 +56,7 @@ func _ready() -> void:
 	if SaveSystem.setting("learned_ver") != ver:
 		SaveSystem.set_setting("learned_ver", ver)
 		SaveSystem.set_setting("learned_drop", 0)
-	_drop = clampi(int(SaveSystem.setting("learned_drop")), 0, 2)
+	_drop = clampi(int(SaveSystem.setting("learned_drop")), 0, 1)
 	apply()
 
 
@@ -132,6 +137,9 @@ func apply() -> void:
 		profile.merge({"scale": 0.2, "min_scale": 0.2, "fxaa": false, "shadow_size": 256}, true)
 	profile["view"] = VIEW[level]
 	Models.lite = level <= 1
+	if OS.get_name() == "iOS" and level < 2:      # el chip de un iPhone sobra para estos niveles: que la imagen no pierda definicion
+		profile.scale = maxf(profile.scale, 0.78)
+		profile.min_scale = maxf(profile.min_scale, 0.66)
 	if OS.get_name() == "Android":
 		_fit(DisplayServer.window_get_size())
 		profile.ssr = mini(profile.ssr, 10 if level < 3 else 16)
@@ -221,13 +229,24 @@ func _set_scale(s: float) -> void:
 func _process(delta: float) -> void:
 	if not adaptive or not SaveSystem.setting("dynamic_resolution") or delta > 0.25:
 		return
-	_avg = lerpf(_avg, delta, 0.06)
+	if _ring.size() < 72:
+		_ring.append(delta)
+	else:
+		_ring[_ri] = delta
+		_ri = (_ri + 1) % 72
+	_med_t -= delta
+	if _med_t <= 0.0:
+		_med_t = 0.2
+		var l := _ring.duplicate()
+		l.sort()
+		_avg = l[l.size() / 2]
 	_cooldown -= delta
 	if _cooldown > 0.0:
 		return
 	var goal := 1.0 / target_fps()
 	# Con la resolucion ya en el minimo y todavia lento varios segundos: baja un escalon de calidad, y si no queda, fija 30
 	_hold = maxf(_hold - delta, 0.0)
+	_climb(delta, goal)
 	_slow = _slow + delta if _avg > goal * 1.22 and (_hold > 0.0 or scale <= profile.min_scale + 0.005) else maxf(_slow - delta * 2.0, 0.0)
 	if _slow > 6.0 and int(SaveSystem.setting("quality")) < 0 and not _lock30:
 		_slow = 0.0
@@ -235,7 +254,8 @@ func _process(delta: float) -> void:
 		_hold = 0.0
 		if level > 0:
 			_drop += 1
-			SaveSystem.set_setting("learned_drop", mini(_drop, 2))
+			SaveSystem.set_setting("learned_drop", mini(_drop, 1))
+			_well = 0.0
 		else:
 			_lock30 = true
 		apply()
@@ -272,8 +292,29 @@ func _process(delta: float) -> void:
 			_good = 0.0
 
 
+## Si bajo de nivel y despues anda parejo un buen rato, prueba de nuevo el de arriba: lo que freno pudo ser algo pasajero (calor, una
+## carga). Cada intento que no aguanta duplica la espera del siguiente.
+func _climb(delta: float, goal: float) -> void:
+	if _drop <= 0 and not _lock30 or int(SaveSystem.setting("quality")) >= 0:
+		return
+	_well = _well + delta if _avg < goal * 1.04 and scale >= profile.scale - 0.06 else maxf(_well - delta, 0.0)
+	if _well < 25.0 * pow(2.0, _tries):
+		return
+	_well = 0.0
+	_tries += 1
+	if _lock30:
+		_lock30 = false
+	else:
+		_drop -= 1
+	SaveSystem.set_setting("learned_drop", clampi(_drop, 0, 1))
+	apply()
+	settle()
+
+
 ## Al volver de una carga los promedios viejos no valen.
 func settle() -> void:
+	_ring.clear()
+	_ri = 0
 	_avg = 1.0 / target_fps()
 	_good = 0.0
 	_bad = 0.0

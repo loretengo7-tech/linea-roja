@@ -107,9 +107,8 @@ func _process(dt: float) -> void:
 	if w.in_tokyo():
 		_time("barrio: moblaje", w.shib.street.field.update.bind(p))
 		_time("barrio: colisiones", w.shib.street.update.bind(p))
-		_time("barrio: suelo", w.shib.map.update.bind(p))
 		_time("barrio: multitud", w.shib.folk.tick.bind(0.0, w.shib.folk.clock, p, 0.0))
-		_time("barrio: trenes", w.shib._move_trains.bind(w.shib.folk.clock, p))
+		_time("barrio: trenes", w.shib.rail.move.bind(w.shib.folk.clock, p))
 	else:
 		_time("mundo: moblaje", w.sectors.field.update.bind(p))
 	_time("mundo: colisiones", w.sectors.update.bind(p))

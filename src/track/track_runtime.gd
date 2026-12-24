@@ -86,7 +86,6 @@ func _build_shibuya() -> void:
 	_shib = ShibZone.new()
 	add_child(_shib)
 	_shib.build(self, false)
-	_shib.map.hold_all()      # los rivales tambien corren lejos del jugador
 	RenderingServer.global_shader_parameter_set("city_k", 1.0)      # faroles y carteles alumbran autos y arboles, como en el mundo abierto
 	_shib.wet(1.0 if Game.race_config.weather in ["rain", "fog"] else 0.0)
 	_city = _shib.street

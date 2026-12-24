@@ -1221,7 +1221,7 @@ func _choice(i: int, k: int) -> void:
 @rpc("any_peer", "reliable")
 func _race_on(i: int) -> void:
 	if on and _peer(mate) and i == st and step.t == "race" and not world.road.on:
-		if world.fleet.driving or world.net.duo.riding:
+		if world.fleet.driving or world.net.duo.riding or world.ride.on:
 			_race_go()
 
 

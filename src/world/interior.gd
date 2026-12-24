@@ -44,6 +44,7 @@ var windows: MeshInstance3D          ## vidrios de afuera: oscuros si no esta ar
 var editing := false                 ## decorando: un nodo por mueble
 var _task := -1                      ## calculo en otro hilo
 var _data: Dictionary = {}
+var _first: Array = []               ## colisiones pendientes: van antes que cualquier otra cosa
 var _queue: Array = []               ## tandas de nodos por agregar, una por cuadro
 var _fbody: StaticBody3D
 var _probe: ReflectionProbe
@@ -56,7 +57,8 @@ var holding := false                 ## decorando en este telefono
 static var _planes: Dictionary = {}
 
 
-func setup(id_: String, p: Dictionary, xf: Transform3D, colors := {}) -> void:
+## `slow`: el local se levanta de a un paso por cuadro (busy() avisa cuando termino); si no, en el acto.
+func setup(id_: String, p: Dictionary, xf: Transform3D, colors := {}, slow := false) -> void:
 	id = id_
 	plan = p
 	transform = xf
@@ -64,7 +66,9 @@ func setup(id_: String, p: Dictionary, xf: Transform3D, colors := {}) -> void:
 	if plan.has("grid"):
 		grid = plan.grid
 		shell = HomeShell.new(self, grid, plan.style, colors)
-		shell.physics()
+		_first = shell.physics()
+		if not slow:
+			_solidify()
 		if plan.has("pool"):
 			var buf := {}
 			_pool(func(role: String) -> MeshBuffer:
@@ -78,7 +82,12 @@ func setup(id_: String, p: Dictionary, xf: Transform3D, colors := {}) -> void:
 		add_child(body)
 		return
 	add_child(body)
-	_shell(colors)
+	var steps := _shell(colors)
+	if slow:
+		_queue = steps
+		return
+	for f: Callable in steps:
+		f.call()
 
 
 ## Fachada de la vivienda. Sin `now` se calcula en otro hilo y aparece unos cuadros despues.
@@ -96,8 +105,9 @@ func world(x: float, y: float, z: float) -> Vector3: return global_transform * V
 
 
 ## Local comercial: planta unica con muros sueltos.
-func _shell(colors: Dictionary) -> void:
+func _shell(colors: Dictionary) -> Array:
 	var buf := {}
+	var o := []
 	var get := func(role: String) -> MeshBuffer:
 		var m := WorldMaterials.get_role(role)
 		if not buf.has(m):
@@ -106,46 +116,50 @@ func _shell(colors: Dictionary) -> void:
 	var wall := Color(colors.get("wall", plan.wall)).srgb_to_linear()
 	var h: float = plan.h
 	var fc := Color(plan.fcol).srgb_to_linear()
-	for r: Array in plan.rooms:
-		_floor(get, r, plan.floor, fc, 0.0, 0)
-	for k in ["tile", "wood"]:
-		for r: Array in plan.get(k, []):
-			_slab(get.call({"tile": "gloss", "wood": "wood"}[k]), r, 0.006, 0.012, Color("a9b0b2" if k == "tile" else "80603f").srgb_to_linear())
+	o.append(func() -> void:
+		for r: Array in plan.rooms:
+			_floor(get, r, plan.floor, fc, 0.0, 0)
+		for k in ["tile", "wood"]:
+			for r: Array in plan.get(k, []):
+				_slab(get.call({"tile": "gloss", "wood": "wood"}[k]), r, 0.006, 0.012, Color("a9b0b2" if k == "tile" else "80603f").srgb_to_linear()))
 	for w: Array in plan.walls:
-		_wall(get, w, 0.0, h, Color(w[5]).srgb_to_linear() if w.size() > 5 else wall)
+		o.append(func() -> void: _wall(get, w, 0.0, h, Color(w[5]).srgb_to_linear() if w.size() > 5 else wall))
 	if plan.has("zone"):
-		_zone_trim(get, h)
+		o.append(_zone_trim.bind(get, h))
 	elif plan.has("look"):
-		_shop_trim(get, h)
+		o.append(_shop_trim.bind(get, h))
 	var r: Array = plan.rooms[0]
-	var cb: MeshBuffer = get.call("matte")
-	cb.quad_pts(Vector3(r[0], h, r[1]), Vector3(r[0] + r[2], h, r[1]), Vector3(r[0] + r[2], h, r[1] + r[3]), Vector3(r[0], h, r[1] + r[3]), Vector2(r[2], r[3]), Color(plan.ceil).srgb_to_linear() if plan.has("ceil") else Color(0.62, 0.61, 0.59))
-	if plan.has("led"):      # Garganta de luz perimetral
-		var e := WorldMaterials.get_role("emit", Color(plan.led))
-		buf[e] = buf.get(e, MeshBuffer.new())
-		var y := h - 0.07
-		for q: Array in [[0.0, r[1] + r[3] - 0.13, r[2] - 0.3, 0.03], [r[0] + 0.13, r[1] + r[3] * 0.5, 0.03, r[3] - 0.3], [r[0] + r[2] - 0.13, r[1] + r[3] * 0.5, 0.03, r[3] - 0.3]]:
-			buf[e].box(Transform3D(Basis.IDENTITY, Vector3(q[0], y, q[1])), Vector3(q[2], 0.03, q[3]), Color(plan.led).srgb_to_linear())
-	if plan.has("panels"):
-		var e: MeshBuffer = get.call("emit")
-		var c: Color = Color(plan.led).lerp(Color.WHITE, 0.6).srgb_to_linear() * 0.8
-		for s: Array in plan.panels:
-			e.box(Transform3D(Basis.IDENTITY, Vector3(s[0], h - 0.03, s[1])), Vector3(1.5, 0.05, 0.22), c, true)
-	if plan.get("class", false):
-		_classroom()
-	if plan.has("mall"):
-		ShibMall.build(self, get, plan)
-	for q: Array in plan.get("maqueta", []):
-		add_child(ShibDiorama.make(Vector2(q[2], q[3]), body, Transform3D(Basis(Vector3.UP, deg_to_rad(q[4])), Vector3(q[0], 0, q[1]))))
-	if id.begins_with("lobby"):
-		_lift(get, Vector3(0, 0, float(plan.d) - 0.12), PI)
-	var mi := MeshInstance3D.new()
-	mi.mesh = Models.mesh_from(buf)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
-	mi.layers = 1 << 7
-	add_child(mi)
-	Models.box_shape(body, Vector3(float(r[2]), 0.3, float(r[3])), Transform3D(Basis.IDENTITY, Vector3(r[0] + r[2] * 0.5, -0.15, r[1] + r[3] * 0.5)))
-	Models.box_shape(body, Vector3(float(r[2]), 0.2, float(r[3])), Transform3D(Basis.IDENTITY, Vector3(r[0] + r[2] * 0.5, h + 0.12, r[1] + r[3] * 0.5)))
+	o.append(func() -> void:
+		var cb: MeshBuffer = get.call("matte")
+		cb.quad_pts(Vector3(r[0], h, r[1]), Vector3(r[0] + r[2], h, r[1]), Vector3(r[0] + r[2], h, r[1] + r[3]), Vector3(r[0], h, r[1] + r[3]), Vector2(r[2], r[3]), Color(plan.ceil).srgb_to_linear() if plan.has("ceil") else Color(0.62, 0.61, 0.59))
+		if plan.has("led"):      # Garganta de luz perimetral
+			var e := WorldMaterials.get_role("emit", Color(plan.led))
+			buf[e] = buf.get(e, MeshBuffer.new())
+			var y := h - 0.07
+			for q: Array in [[0.0, r[1] + r[3] - 0.13, r[2] - 0.3, 0.03], [r[0] + 0.13, r[1] + r[3] * 0.5, 0.03, r[3] - 0.3], [r[0] + r[2] - 0.13, r[1] + r[3] * 0.5, 0.03, r[3] - 0.3]]:
+				buf[e].box(Transform3D(Basis.IDENTITY, Vector3(q[0], y, q[1])), Vector3(q[2], 0.03, q[3]), Color(plan.led).srgb_to_linear())
+		if plan.has("panels"):
+			var e: MeshBuffer = get.call("emit")
+			var c: Color = Color(plan.led).lerp(Color.WHITE, 0.6).srgb_to_linear() * 0.8
+			for s: Array in plan.panels:
+				e.box(Transform3D(Basis.IDENTITY, Vector3(s[0], h - 0.03, s[1])), Vector3(1.5, 0.05, 0.22), c, true)
+		if plan.get("class", false):
+			_classroom()
+		if plan.has("mall"):
+			ShibMall.build(self, get, plan)
+		for q: Array in plan.get("maqueta", []):
+			add_child(ShibDiorama.make(Vector2(q[2], q[3]), body, Transform3D(Basis(Vector3.UP, deg_to_rad(q[4])), Vector3(q[0], 0, q[1]))))
+		if id.begins_with("lobby"):
+			_lift(get, Vector3(0, 0, float(plan.d) - 0.12), PI))
+	o.append(func() -> void:
+		var mi := MeshInstance3D.new()
+		mi.mesh = Models.mesh_from(buf)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+		mi.layers = 1 << 7
+		add_child(mi)
+		Models.box_shape(body, Vector3(float(r[2]), 0.3, float(r[3])), Transform3D(Basis.IDENTITY, Vector3(r[0] + r[2] * 0.5, -0.15, r[1] + r[3] * 0.5)))
+		Models.box_shape(body, Vector3(float(r[2]), 0.2, float(r[3])), Transform3D(Basis.IDENTITY, Vector3(r[0] + r[2] * 0.5, h + 0.12, r[1] + r[3] * 0.5))))
+	return o
 
 
 ## Terminacion de los locales de la ciudad: zocalo, franja de color con luz, cielorraso segun el estilo.
@@ -564,7 +578,7 @@ func furnish(recs: Array) -> void:
 		_task = WorkerThreadPool.add_task(func() -> void:
 			var d := {"in": shell.inside_data(), "packs": {}}
 			for k: int in by:
-				d.packs[k] = HomePack.gather(by[k])
+				d.packs[k] = HomePack.mesh(HomePack.gather(by[k]))
 			_data = d)
 	elif plan.has("zone"):      # local armado en otro hilo: una malla por material en vez de un nodo por mueble
 		_pieces_body()
@@ -581,7 +595,7 @@ func furnish(recs: Array) -> void:
 		_task = WorkerThreadPool.add_task(func() -> void:
 			var d := {"packs": {}}
 			for k: int in by:
-				d.packs[k] = HomePack.gather_lods(by[k])
+				d.packs[k] = HomePack.mesh_lods(HomePack.gather_lods(by[k]))
 			_data = d)
 	else:
 		var g := {}
@@ -704,11 +718,18 @@ func _pieces_body() -> void:
 
 # ---------------------------------------------------------------- armado por partes
 
-func busy() -> bool: return _task >= 0 or not _queue.is_empty()
+func busy() -> bool: return not _first.is_empty() or _task >= 0 or not _queue.is_empty()
+
+
+func _solidify() -> void:
+	while not _first.is_empty():
+		(_first.pop_front() as Callable).call()
 
 
 func _process(_dt: float) -> void:
-	if _task >= 0:
+	if not _first.is_empty():
+		(_first.pop_front() as Callable).call()
+	elif _task >= 0:
 		if WorkerThreadPool.is_task_completed(_task):
 			WorkerThreadPool.wait_for_task_completion(_task)
 			_task = -1
@@ -728,7 +749,7 @@ func _plan_queue() -> void:
 				_queue.append(func() -> void: shell.attach_room(_furn_root, d, i))
 			_queue.append(func() -> void: shell.attach_doors(_furn_root, d))
 		for k: int in _data.packs:
-			var pk: Variant = _data.packs[k]
+			var pk: ArrayMesh = _data.packs[k]
 			_queue.append(func() -> void: _pack(k, pk))
 		_queue.append(func() -> void:
 			if windows and windows.mesh.get_surface_count() > 0:
@@ -737,10 +758,10 @@ func _plan_queue() -> void:
 	_data = {}
 
 
-func _pack(k: int, by: Variant) -> void:
+func _pack(k: int, m: ArrayMesh) -> void:
 	var n := MeshInstance3D.new()
 	n.name = "Muebles%d" % k
-	n.mesh = HomePack.mesh_lods(by) if by is ImporterMesh else HomePack.mesh(by)
+	n.mesh = m
 	n.layers = k & 0xFFFFF
 	n.set_meta("zone", k >> 21)
 	n.add_to_group("packs_%d" % get_instance_id())
@@ -749,6 +770,7 @@ func _pack(k: int, by: Variant) -> void:
 
 ## Completa ya mismo lo que falte armar.
 func settle() -> void:
+	_solidify()
 	while busy():
 		if _task >= 0:
 			WorkerThreadPool.wait_for_task_completion(_task)
@@ -760,6 +782,7 @@ func settle() -> void:
 
 ## Descarta el armado en curso, salvo la fachada.
 func _flush() -> void:
+	_solidify()
 	if _task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
@@ -805,7 +828,7 @@ func pack_up() -> void:
 	_pieces_body()
 	var by := _by_layer(records)
 	for k: int in by:
-		_pack(k, HomePack.gather(by[k]))
+		_pack(k, HomePack.mesh(HomePack.gather(by[k])))
 	refresh_shadows()
 	_uses()
 

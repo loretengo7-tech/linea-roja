@@ -227,11 +227,11 @@ func travel(_a: Dictionary) -> void:
 	for e: Array in to:
 		var min_: float = Transit.TRAIN_MIN if world.zone == "" or e[0] == "" else 9.0
 		var cost: float = Transit.TRAIN_FARE if min_ > 10.0 else 3.0
-		ui.row(b, "%s%s" % [e[1], "  " + ShibuyaPlan.WARDS[e[0]].jp if e[0] != "" else ""], e[2], [["Tren · %s" % Life.money(cost), func() -> void:
+		ui.row(b, "%s%s" % [e[1], "  " + ShibuyaPlan.WARDS[e[0]].jp if e[0] != "" else ""], e[2], [["Tren · %s" % Life.money(cost), func() -> void: world.ride.train.buy(e[0]), true], ["Directo", func() -> void:
 			if world.fleet.driving or world.jobs.active():
 				Life.notify("Ahora no podés tomar el tren", "Bajá del vehículo o terminá el turno.", "warn")
 			elif Life.bank.pay(cost, "Tren a " + e[1]):
-				trip(e[3], min_, e[1], "bus_door"), true], ["Taxi · %s" % Life.money(fare(e[3])), func() -> void: taxi({"name": e[1], "pos": e[3]})], ["Ir en auto", func() -> void:
+				trip(e[3], min_, e[1], "bus_door")], ["Taxi · %s" % Life.money(fare(e[3])), func() -> void: taxi({"name": e[1], "pos": e[3]})], ["Ir en auto", func() -> void:
 			ui.close()
 			world.set_target(e[1], e[3])]])
 
@@ -546,7 +546,13 @@ func taxi(t: Dictionary) -> void:
 	elif not CityPlan.in_city(p) and p.z > 400.0:
 		p = CityPlan.landmarks["Muelle"] + Vector3(0, 0.2, -30)
 	var f := fare(p)
-	ui.choose("RadioTaxi Neón", "Viaje a %s: %s." % [t.name, Life.money(f)], [["Viajar", func() -> void:
+	ui.choose("RadioTaxi Neón", "Viaje a %s: %s." % [t.name, Life.money(f)], [["Que me pase a buscar", func() -> void:
+		if world.insides.is_flat():
+			Life.notify("El taxi pasa por la calle", "Bajá a la vereda y pedilo de nuevo.", "warn")
+			return
+		ui.close()
+		if not world.ride.call_taxi(_side(p), t.name, f):
+			Life.notify("Por acá no pasa ningún taxi", "Acercate a una calle.", "warn")], ["Ir directo", func() -> void:
 		if Life.bank.pay(f, "Taxi"):
 			trip(_side(p), 3.0 + f * 0.6, t.name, "car_door")]])
 

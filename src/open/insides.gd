@@ -18,12 +18,15 @@ var at := ""                         ## interior donde esta el jugador ("" = cal
 var _t := 0.0
 var _busy := false
 var _npc_nodes: Dictionary = {}      ## personaje -> Human
+var _plans := {}      ## planos ya calculados, a la espera de levantarse
+var _rising := {}     ## local que se esta levantando de a pasos: {v, it}
 var _stock := {}      ## locales que se estan preparando: id -> [muebles que faltan, tarea]
 
 
 func setup(w: Node3D) -> void:
 	world = w
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	Models.furn_ids()      # el indice queda leido antes de que lo pidan otros hilos
 	for id: String in Life.s.props:      # muebles de una version anterior: se ordenan antes de compartirlos
 		if Life.s.props[id].get("started", false):
 			Life.estate.records(id)
@@ -85,7 +88,9 @@ func _raise(id: String, now := false) -> void:
 	var it: Interior = houses[id]
 	if it.plan.is_empty():
 		add_child(it)
-		it.setup(id, it.get_meta("plan"), xf_of(CityPlan.properties[id]), Life.estate.rec(id).get("colors", {}))
+		it.setup(id, it.get_meta("plan"), xf_of(CityPlan.properties[id]), Life.estate.rec(id).get("colors", {}), not now)
+	elif now:
+		it._solidify()
 	it.raise_shell(now)
 
 
@@ -104,6 +109,12 @@ func update(p: Vector3, dt: float) -> void:
 	for k: String in houses:
 		if houses[k].is_live():
 			houses[k].animate(p, dt)
+	if not _rising.is_empty() and (not _rising.it.busy() or p.distance_to(_rising.v.out) < 3.5):
+		_rising.it.settle()
+		var e := _rising
+		_rising = {}
+		_finish(e.v, e.it)
+		return
 	_t -= dt
 	if _t > 0.0:
 		return
@@ -120,8 +131,8 @@ func update(p: Vector3, dt: float) -> void:
 		var has := live.has(v.id)
 		var big: float = maxf(v.w, v.d) * 0.4
 		if not has and not fast and d < SHOP_IN + big:
-			if _stocked(v, d < 7.0):
-				_shop(v)
+			if _rising.is_empty() and _stocked(v, d < 5.0):
+				_shop(v, d > 5.0)
 			return          # uno por vuelta: reparte el costo
 		elif has and d > SHOP_OUT + big and v.id != at:
 			_drop(v.id)
@@ -166,36 +177,50 @@ func _locate(p: Vector3) -> void:
 		world.on_place(was, now)
 
 
-## La mercaderia de un local se lee en otro hilo y sus mallas suben a la placa de a poco, antes de armarlo.
+## El plano de un local y su mercaderia se calculan en otro hilo, y las mallas suben a la placa de a poco, antes de armarlo.
 func _stocked(v: Dictionary, now: bool) -> bool:
 	if not _stock.has(v.id):
-		var ids := {}
-		for f: Array in InteriorPlans.shop(v).base:
-			if not Models.furn_ready(f[0]):
+		var out := {}
+		_stock[v.id] = [[], WorkerThreadPool.add_task(func() -> void:
+			var pl := InteriorPlans.shop(v)
+			var ids := {}
+			for f: Array in pl.base:
 				ids[f[0]] = true
-		if ids.is_empty():
-			return true
-		var l: Array = ids.keys()
-		_stock[v.id] = [l, WorkerThreadPool.add_task(func() -> void: for q: String in l: Models.furn_data(q))]
+			for q: String in ids:
+				Models.furn_data(q)
+			out["plan"] = pl
+			out["ids"] = ids.keys()), out]
 	var e: Array = _stock[v.id]
 	if e[1] >= 0:
 		if not now and not WorkerThreadPool.is_task_completed(e[1]):
 			return false
 		WorkerThreadPool.wait_for_task_completion(e[1])
 		e[1] = -1
+		e[0] = e[2].ids.filter(func(q: String) -> bool: return not Models.furn_ready(q)) if not v.has("zone") else []      # en Tokio van todos en una malla
 	for i in (e[0].size() if now else mini(4, e[0].size())):
 		Models.furn(e[0].pop_back())
 	if e[0].is_empty():
+		_plans[v.id] = e[2].plan
 		_stock.erase(v.id)
 		return true
 	return false
 
 
-func _shop(v: Dictionary) -> void:
+## `slow`: se levanta de a pasos detras de la fachada y recien al terminar la reemplaza (ver update).
+func _shop(v: Dictionary, slow := false) -> void:
 	var it := Interior.new()
 	it.name = v.id
 	add_child(it)
-	it.setup(v.id, InteriorPlans.shop(v), Transform3D(Basis(Vector3.UP, v.yaw), v.front + Vector3(0, 0.15, 0)))
+	var pl: Dictionary = _plans[v.id] if _plans.has(v.id) else InteriorPlans.shop(v)
+	_plans.erase(v.id)
+	it.setup(v.id, pl, Transform3D(Basis(Vector3.UP, v.yaw), v.front + Vector3(0, 0.15, 0)), {}, slow)
+	if slow:
+		_rising = {"v": v, "it": it}
+	else:
+		_finish(v, it)
+
+
+func _finish(v: Dictionary, it: Interior) -> void:
 	it.furnish(Interior.to_records(it.plan.base))
 	live[v.id] = it
 	world.front_of(v.id).set_front(v.id, false)
@@ -419,6 +444,9 @@ func _solid(b: int, on: bool) -> void:
 ## Desarma los locales abiertos (al cambiar de ciudad).
 func empty() -> void:
 	at = ""
+	if not _rising.is_empty():
+		_rising.it.queue_free()
+		_rising = {}
 	_tower()
 	for id: String in live.keys():
 		_drop(id)

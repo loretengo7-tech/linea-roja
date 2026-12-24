@@ -565,7 +565,7 @@ func _telefono() -> void:
 	t("si el teléfono no llega baja la calidad y termina en 30 parejos", from == 2 and g.level == 0 and g.target_fps() == 30)
 	var learned := int(SaveSystem.setting("learned_drop"))
 	SaveSystem.set_setting("quality", 2)
-	t("y la próxima vez arranca con lo aprendido, salvo que se elija a mano", learned == 2 and int(SaveSystem.setting("learned_drop")) == 0)
+	t("y la próxima vez arranca con lo aprendido, salvo que se elija a mano", learned == 1 and int(SaveSystem.setting("learned_drop")) == 0)
 	t("elegirla a mano la deja fija", g.level == 2 and g.target_fps() == 60)
 	for i in 900:
 		g._process(0.005 + 0.045 * g.scale * g.scale)

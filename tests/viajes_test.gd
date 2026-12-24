@@ -1,0 +1,177 @@
+extends Node
+## Viajar de verdad: el taxi viene, sube, recorre y deja en destino; el tren para, sube, pasa por el tunel y llega al anden.
+## Uso: godot --headless --path . --fixed-fps 60 res://tests/viajes_test.tscn -- taxi|taxi2|tren|saltos
+
+var w: OpenWorld
+var bad := 0
+
+
+func t(what: String, ok: bool) -> void:
+	print(("bien  " if ok else "FALLA ") + what)
+	bad += int(not ok)
+
+
+func _ready() -> void:
+	SaveSystem.path = "user://test_viajes_%d.json" % OS.get_process_id()
+	Life.dir = "user://viajes_%d_" % OS.get_process_id()
+	Life.new_game(0, {"name": "Ana", "surname": "Paz", "look": Look.default_look()}, "vida")
+	Life.bank.earn(5000.0, "prueba")
+	w = load("res://scenes/open_world.tscn").instantiate()
+	add_child(w)
+	if not w.is_ready_to_show:
+		await w.ready_to_show
+	var a := OS.get_cmdline_user_args()
+	match a[0] if a.size() else "saltos":
+		"taxi": await _taxi(Vector3(60, 0.2, 13), Vector3(312, 0.2, 189), "por la ciudad")
+		"taxi2":
+			await _taxi(ShibuyaPlan.arrival("shibuya"), ShibuyaPlan.WARDS.shibuya.origin + Vector3(150, 0, -250), "por Shibuya")
+			await _taxi(Vector3(640, 0.2, 289), ShibuyaPlan.arrival("shibuya"), "de la ciudad a Shibuya", 60.0)
+		"tren":
+			await _tren("shibuya")
+			await _tren("akihabara")
+		"tren2":
+			w.teleport(ShibuyaPlan.arrival("akihabara"))
+			await _tren("tokio")
+			await _tren("")
+		"tren3":
+			w.teleport(ShibuyaPlan.arrival("shibuya"))
+			await _tren("akihabara")
+		_: await _saltos()
+	print("RESULTADO viajes: %d mal" % bad)
+	get_tree().quit(bad)
+
+
+func _sec(s: float) -> void:
+	for i in int(s * 60.0):
+		await get_tree().physics_frame
+
+
+func _prompt(have: String) -> int:
+	w._find()
+	for i in w.prompts.size():
+		if String(w.prompts[i].text).begins_with(have):
+			return i
+	return -1
+
+
+func _taxi(from: Vector3, to: Vector3, what: String, only := 0.0) -> void:
+	w.teleport(from)
+	await _sec(1.0)
+	if ShibuyaPlan.here(to):
+		to.y = ShibuyaPlan.height(to.x, to.z)
+	t("taxi %s: hay uno" % what, w.ride.call_taxi(to, "prueba", 12.0))
+	var s := 0.0
+	var far := 0.0
+	while w.ride.state == "come" and s < 90.0:
+		await _sec(0.25)
+		s += 0.25
+		far = maxf(far, w.ride.cab.v)
+	var gap: float = w.ride.cab.global_position.distance_to(from) if w.ride.cab else INF
+	print("    llega en %.0f s, a %.1f m, punta %.0f km/h, parado=%s" % [s, gap, far * 3.6, w.ride.cab.stopped if w.ride.cab else null])
+	t("taxi %s: llega y para cerca" % what, w.ride.state == "wait" and gap < 16.0 and s < 80.0)
+	if w.ride.state != "wait":
+		return
+	var d: Vector3 = w.ride.cab.global_position + w.ride.cab.global_basis.x * 3.0
+	w.walker.place(d + Vector3.UP * 0.3, 0.0)
+	await _sec(0.5)
+	var i := _prompt("Subir al taxi")
+	t("taxi %s: ofrece subir" % what, i >= 0)
+	if i < 0:
+		return
+	var money: float = Life.bank.cash() if Life.bank.has_method("cash") else 0.0
+	w.use_prompt(i)
+	await _sec(0.3)
+	t("taxi %s: voy arriba" % what, w.ride.on and w.walker.mode == Walker.Mode.HIDDEN)
+	s = 0.0
+	var was: Vector3 = w.ride.cab.global_position
+	var jump := 0.0
+	var still := 0.0
+	var worst := 0.0
+	var off := 0
+	var yaw: float = w.ride.cab.global_rotation.y
+	var turn := 0.0
+	while w.ride.on and s < 420.0:
+		await get_tree().physics_frame
+		s += 1.0 / 60.0
+		if not w.ride.on or w.ride.cab == null:
+			break
+		var p: Vector3 = w.ride.cab.global_position
+		jump = maxf(jump, p.distance_to(was))
+		turn = maxf(turn, absf(angle_difference(yaw, w.ride.cab.global_rotation.y)))
+		yaw = w.ride.cab.global_rotation.y
+		still = still + 1.0 / 60.0 if p.distance_to(was) < 0.004 else 0.0
+		worst = maxf(worst, still)
+		was = p
+		if only > 0.0 and s > only:
+			break
+	print("    viaje %.0f s, salto mayor %.2f m, giro mayor por cuadro %.1f grados, quieto como mucho %.0f s" % [s, jump, rad_to_deg(turn), worst])
+	t("taxi %s: anda sin saltos" % what, jump < 0.8 and turn < 0.1)
+	if only > 0.0:
+		var i2 := _prompt("Saltear")
+		t("taxi %s: se puede saltear" % what, i2 >= 0)
+		w.use_prompt(i2)
+		await _sec(3.0)
+	t("taxi %s: me deja en destino" % what, not w.ride.on and w.walker.mode == Walker.Mode.FOOT and w.walker.global_position.distance_to(to) < 45.0)
+	print("    a %.1f m del punto pedido" % w.walker.global_position.distance_to(to))
+	await _sec(1.0)
+	t("taxi %s: quedo parado en el piso" % what, w.walker.is_on_floor())
+
+
+func _tren(z: String) -> void:
+	var n := TrainRide.name_of(z)
+	w.ride.train.buy(z)
+	await _sec(3.0)
+	t("tren a %s: estoy en el anden" % n, w.ride.train.on_platform() and w.walker.is_on_floor())
+	print("    en ", w.walker.global_position, " espera ", w.ride.train.here().wait_time())
+	var s := 0.0
+	while not w.ride.train.here().dwelling() and s < 100.0:
+		await _sec(0.25)
+		s += 0.25
+	t("tren a %s: para en el anden (%.0f s)" % [n, s], s < 60.0)
+	await _sec(1.0)
+	var i := _prompt("Subir al tren")
+	t("tren a %s: ofrece subir" % n, i >= 0)
+	if i < 0:
+		return
+	w.use_prompt(i)
+	s = 0.0
+	var steps := {}
+	var worst := 0
+	while w.ride.on and s < 200.0 or s < 1.0:
+		var a := Time.get_ticks_usec()
+		await get_tree().physics_frame
+		worst = maxi(worst, Time.get_ticks_usec() - a)
+		s += 1.0 / 60.0
+		steps[w.ride.train.step] = float(steps.get(w.ride.train.step, 0.0)) + 1.0 / 60.0
+	print("    tramos ", steps, " cuadro mas largo %d ms" % (worst / 1000))
+	await _sec(1.5)
+	t("tren a %s: llegue a la zona" % n, w.zone == z and not w.ride.on)
+	print("    bajo en ", w.walker.global_position, " anden ", w.ride.train.here().stand, " piso ", w.walker.is_on_floor())
+	t("tren a %s: bajo en el anden" % n, w.ride.train.on_platform() and w.walker.is_on_floor())
+	i = _prompt("Bajar a la calle")
+	w.walker.place(w.ride.train.here().lift_top, 0.0)
+	await _sec(0.3)
+	i = _prompt("Bajar a la calle")
+	t("tren a %s: hay ascensor" % n, i >= 0)
+	if i >= 0:
+		w.use_prompt(i)
+		await _sec(2.5)
+		var g: float = w.ride.train.here().ground_y(w.walker.global_position.x, w.walker.global_position.z)
+		t("tren a %s: salgo a la vereda" % n, absf(w.walker.global_position.y - g) < 0.7 and w.walker.is_on_floor())
+		print("    vereda ", w.walker.global_position, " ", w.surface_at(w.walker.global_position))
+		t("tren a %s: desde la vereda se puede volver a subir" % n, _prompt("Subir al and") >= 0)
+
+
+func _saltos() -> void:
+	for z: String in ["shibuya", "tokio", ""]:
+		w.ride.train.buy(z)
+		await _sec(2.0)
+		var s := 0.0
+		while not w.ride.train.here().dwelling() and s < 100.0:
+			await _sec(0.25)
+			s += 0.25
+		w.use_prompt(_prompt("Subir al tren"))
+		await _sec(4.0)
+		w.use_prompt(_prompt("Saltear"))
+		await _sec(4.0)
+		t("saltear el tren a %s" % TrainRide.name_of(z), w.zone == z and not w.ride.on and w.walker.is_on_floor())

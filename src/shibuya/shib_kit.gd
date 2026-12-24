@@ -135,7 +135,7 @@ static func viaduct(pts: PackedVector3Array, from: int, to: int, deep := 4.6, sl
 			cut.append(p + r * float(q[0]) + Vector3(0, q[1], 0))
 		if not prev.is_empty():
 			for k in cut.size() - 1:
-				var tone := 0.17 if k == 3 else 0.42
+				var tone := 0.10 if k == 3 else 0.24
 				con.quad_pts(prev[1][k], prev[1][k + 1], cut[k + 1], cut[k], Vector2(prev[1][k].distance_to(prev[1][k + 1]), 10.0), Color(tone, tone, tone * 1.02))
 			for x: float in [-3.0, -1.55, 1.55, 3.0]:
 				var a: Vector3 = prev[0] + prev[2] * x + Vector3(0, -0.22, 0)
@@ -151,7 +151,7 @@ static func viaduct(pts: PackedVector3Array, from: int, to: int, deep := 4.6, sl
 
 
 const CAR_L := 20.0
-const CARS := 8
+const CARS := 5
 
 ## Un coche: puntas = tiene cabina adelante (-Z).
 static func train_car(head: bool) -> ArrayMesh:
@@ -191,7 +191,7 @@ static func train_car(head: bool) -> ArrayMesh:
 	bx.call(Vector3(0, 3.3, 3.0), Vector3(1.7, 0.3, 3.4), 3)
 	bx.call(Vector3(0, 3.3, -4.0), Vector3(1.7, 0.3, 3.4), 3)
 	for z: float in [-6.6, 6.6]:
-		bx.call(Vector3(0, 0.15, z), Vector3(2.3, 0.6, 3.0), 3)
+		bx.call(Vector3(0, 0.03, z), Vector3(2.3, 0.84, 3.0), 3)
 	bx.call(Vector3(0, 0.22, 0), Vector3(2.4, 0.5, 7.0), 3)
 	b.quad_pts(Vector3(-hw, 0.35, hl), Vector3(hw, 0.35, hl), Vector3(hw, 3.05, hl), Vector3(-hw, 3.05, hl), Vector2.ONE, c.call(3))
 	b.quad_pts(Vector3(hw, 0.35, -hl), Vector3(-hw, 0.35, -hl), Vector3(-hw, 3.05, -hl), Vector3(hw, 3.05, -hl), Vector2.ONE, c.call(0 if head else 3))

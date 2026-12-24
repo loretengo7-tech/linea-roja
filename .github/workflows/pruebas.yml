@@ -62,6 +62,13 @@ jobs:
             grep -E "FALLA|RESULTADO" shibuya.log
             grep -qE "RESULTADO shibuya $p: [0-9]+ bien, 0 mal" shibuya.log
           done
+      - name: Taxi, trenes y puertas de los locales
+        run: |
+          for p in taxi taxi2 tren tren2 tren3 saltos; do
+            timeout 400 godot --headless --path . --fixed-fps 60 res://tests/viajes_test.tscn -- $p > viajes.log 2>&1 || true
+            grep -E "FALLA|RESULTADO|SCRIPT ERROR" viajes.log
+            grep -qE "RESULTADO viajes: 0 mal" viajes.log
+          done
       - name: Historia
         run: |
           for p in c1 c2 c3 c4 c5 c6 c7 c8 cronicas carrera; do

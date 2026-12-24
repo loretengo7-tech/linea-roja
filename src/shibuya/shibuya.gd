@@ -12,10 +12,8 @@ var facade_far: ShaderMaterial    ## la misma fachada sin interiores ni detalle 
 var ground: ShaderMaterial
 var sign_mat: ShaderMaterial
 var _shade: StandardMaterial3D
-var body: StaticBody3D
 var _wet := false
-var _solids: Dictionary = {}      ## celda -> CollisionShape3D
-var _at := Vector2i(-99, -99)
+var _solids: Dictionary = {}      ## parte -> StaticBody3D
 
 
 func build() -> void:
@@ -44,10 +42,6 @@ func prepare() -> void:
 	if not _see.is_empty():
 		for i in _see.names.size():
 			_bit[_see.names[i]] = i
-	body = StaticBody3D.new()
-	body.collision_layer = 1
-	body.collision_mask = 0
-	add_child(body)
 	apply_quality()
 	if not GraphicsSettings.profile_changed.is_connected(apply_quality):
 		GraphicsSettings.profile_changed.connect(apply_quality)
@@ -58,6 +52,8 @@ func raise(i: int, n: int) -> void:
 	var all: Array = pack.parts.keys()
 	for k: String in all.slice(all.size() * i / n, all.size() * (i + 1) / n):
 		var kind := k.get_slice("_", 0)
+		if kind == "solido":
+			_solid(k)
 		if kind in ["solido", "sombra", "vista"]:
 			continue
 		var m := MeshInstance3D.new()
@@ -183,39 +179,22 @@ func apply_quality() -> void:
 		ground.set_shader_parameter("steps", GraphicsSettings.profile.ssr)
 
 
-## Deja puestas las colisiones de todas las celdas: en una carrera los rivales corren lejos del jugador.
-var _held := false
-func hold_all() -> void:
-	_held = true
-	for k: String in pack.parts:
-		if k.begins_with("solido_"):
-			var c := Vector2i(int(k.get_slice("_", 1)), int(k.get_slice("_", 2)))
-			if not _solids.has(c):
-				var s := CollisionShape3D.new()
-				s.shape = pack.parts[k]
-				body.add_child(s)
-				_solids[c] = s
+## Colisiones: un cuerpo quieto por celda, todos puestos desde la carga. Preparar la malla de una celda tarda varios milisegundos y
+## hacerlo al cruzar de cuadra se notaba como un tiron; ya puestos, los cuerpos quietos y lejanos no cuestan nada.
+func _solid(k: String) -> void:
+	var b := StaticBody3D.new()
+	b.collision_layer = 1 if solid else 0
+	b.collision_mask = 0
+	var s := CollisionShape3D.new()
+	s.shape = pack.parts[k]
+	b.add_child(s)
+	add_child(b)
+	_solids[k] = b
 
 
-## Colisiones de las celdas alrededor de un punto del mundo. Con `all` carga todo de una vez (pantalla de carga).
-func update(p: Vector3, all := false) -> void:
-	if _held:
-		return
-	var c := ShibuyaPlan.cell(p)
-	if c == _at and not all:
-		return
-	_at = c
-	var want := {}
-	for dz in range(-1, 2):
-		for dx in range(-1, 2):
-			want[c + Vector2i(dx, dz)] = true
-	for k: Vector2i in _solids.keys():
-		if not want.has(k):
-			_solids[k].queue_free()
-			_solids.erase(k)
-	for k: Vector2i in want:
-		if not _solids.has(k) and pack.parts.has("solido_%d_%d" % [k.x, k.y]):
-			var s := CollisionShape3D.new()
-			s.shape = pack.parts["solido_%d_%d" % [k.x, k.y]]
-			body.add_child(s)
-			_solids[k] = s
+## Mientras se esta en un departamento la torre deja pasar.
+var solid := true
+func set_solid(on: bool) -> void:
+	solid = on
+	for b: StaticBody3D in _solids.values():
+		b.collision_layer = 1 if on else 0

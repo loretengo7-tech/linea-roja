@@ -34,6 +34,8 @@ var pets: PetWorld
 var kids: KidWorld
 var courier: Courier
 var craft: CraftWorld
+var ride: Ride                     ## taxi y tren, como pasajero
+var metro: RailLine                ## via elevada de la ciudad
 var net: NetPlay
 var ui: LifeUI
 var road: RoadRace                ## carreras de una ciudad a la otra
@@ -160,6 +162,13 @@ func _ready() -> void:
 	kids = KidWorld.new()
 	add_child(kids)
 	kids.setup(self)
+	metro = RailLine.new()
+	add_child(metro)
+	metro.setup(Vector3.ZERO, [RailLine.city_rail()], null, RailLine.STATIONS[""])
+	ride = Ride.new()
+	ride.name = "Ride"
+	add_child(ride)
+	ride.setup(self)
 	await _stage(0.77, "mascotas y barcos")
 	jobs = JobRunner.new()
 	add_child(jobs)
@@ -419,7 +428,7 @@ func _enter_zone(z: String) -> void:
 	sectors = l[1]
 	traffic = l[2]
 	crowd = l[3]
-	for n: Node3D in [city, _own[1], outskirts, show, skyway, _own[2], _own[3]]:
+	for n: Node3D in [city, _own[1], outskirts, show, skyway, metro, _own[2], _own[3]]:
 		n.visible = not there
 		n.process_mode = Node.PROCESS_MODE_DISABLED if there else Node.PROCESS_MODE_INHERIT
 	via.show_city(not there)
@@ -487,6 +496,7 @@ func obstacles() -> Array:
 	crowd.obstacles(o, focus())
 	net.obstacles(o)
 	courier.obstacles(o)
+	ride.obstacles(o)
 	return o
 
 
@@ -508,6 +518,7 @@ func _process(dt: float) -> void:
 		shib.folk.part(walker.global_position if car == null else Vector3(p.x, -99, p.z), net.duo.partner_at(), car, car.config.size if car else Vector3.ZERO)
 		shib.tick(dt, traffic.clock, p, sky.state.get("rain", 0.0))
 	else:
+		metro.move(traffic.clock, p)
 		outskirts.update(p)
 		var eye := get_viewport().get_camera_3d()
 		city.sight(eye.global_position if eye else p)
@@ -547,10 +558,10 @@ func _process(dt: float) -> void:
 ## Autopista: dentro de los tubos se arma el barrio que viene y, a mitad de camino, se cambia de zona sin que se note.
 var tunnel := false
 func _travel(p: Vector3, dt: float) -> void:
-	tunnel = p.x > ViaPlan.HUB.x and ViaPlan.covered(p)
+	tunnel = p.x > ViaPlan.HUB.x and ViaPlan.covered(p) or ride.train.dark()
 	var z := zone_of(p)
 	if z != zone:
-		var smooth := tunnel and (fleet.driving != null or net.duo.riding or walker.mode != Walker.Mode.HIDDEN)
+		var smooth := tunnel and (fleet.driving != null or net.duo.riding or ride.on or walker.mode != Walker.Mode.HIDDEN)
 		if z == "" or ward_ready(z) or not smooth:      # sin tunnel de por medio: llego de acompañante o lo movieron
 			_load_around(p)
 		else:
@@ -871,6 +882,11 @@ func _find() -> void:
 			_add_prompt(o, {"text": "Guardar en el garaje", "act": "store_car", "data": {"uid": fleet.uid}}, 0.0, 0)
 		if fleet.can_leave():
 			_add_prompt(o, {"text": "Bajar", "act": "leave_car"}, 0.0, 5 if o.is_empty() else 9)
+	elif ride.on:
+		var ex: Array = []
+		ride.prompts(ex, p)
+		for t: Dictionary in ex:
+			_add_prompt(o, t, t.d, t.pri)
 	elif net.duo.riding:
 		_add_prompt(o, {"text": "Bajar", "act": "net", "data": {"do": "off"}}, 0.0, 0)
 	elif net.duo.holding:
@@ -891,6 +907,7 @@ func _find() -> void:
 		if net.duo.led:
 			ex.append({"text": "Soltar la mano", "act": "net", "data": {"do": "let_go"}, "pos": p, "d": 1.2, "pri": 3})
 		craft.prompts(ex, self)
+		ride.prompts(ex, p)
 		net.prompts(ex, p)
 		for t: Dictionary in ex:
 			_add_prompt(o, t, t.get("d", 0.0), t.get("pri", 0))
@@ -1068,6 +1085,7 @@ func _on_fainted(why: String) -> void:
 
 ## Traslado con todo cargado alrededor.
 func teleport(p: Vector3, yaw := 0.0) -> void:
+	ride.drop()
 	safe_t = 2.5
 	if insides.is_flat():
 		insides.leave_flat()

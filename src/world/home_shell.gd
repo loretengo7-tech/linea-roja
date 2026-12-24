@@ -361,39 +361,57 @@ func _front_step(b: ShellBuffer) -> void:
 
 # ---------------------------------------------------------------- fisica
 
-func physics() -> void:
-	var bd := it.body
+## Colisiones de la vivienda, en pasos cortos para poder repartirlos en varios cuadros.
+func physics() -> Array:
+	var o := []
 	for l in g.levels():
-		var y := g.floor_y(l)
-		var th := HomeGrid.SLAB if l > 0 else 0.34
-		for r: Rect2i in _rects(func(x: int, z: int) -> bool: return g.cell(l, x, z) >= 0 or g.cell(l, x, z) == HomeGrid.TERR):
-			Models.box_shape(bd, Vector3(r.size.x, th, r.size.y), Transform3D(Basis.IDENTITY, g.at(r.position.x + r.size.x * 0.5, r.position.y + r.size.y * 0.5, y - th * 0.5)))
-		for r: Rect2i in _rects(func(x: int, z: int) -> bool: return _covered(l, x, z) and g.cell(l + 1, x, z) == HomeGrid.OUT):
-			Models.box_shape(bd, Vector3(r.size.x, 0.2, r.size.y), Transform3D(Basis.IDENTITY, g.at(r.position.x + r.size.x * 0.5, r.position.y + r.size.y * 0.5, y + g.h + 0.12)))
-		# Muros por linea, sin importar que ambientes separan
+		o.append(_floor_shapes.bind(l))
 		for ax in 2:
-			for i in g.nz + 1 if ax == 0 else g.nx + 1:
-				var run := {}
-				for j in (g.nx if ax == 0 else g.nz) + 1:
-					var x := j if ax == 0 else i
-					var z := i if ax == 0 else j
-					var e := g.edge(l, ax, x, z) if j < (g.nx if ax == 0 else g.nz) else ""
-					if e == "rail" and j < (g.nx if ax == 0 else g.nz):
-						Models.box_shape(bd, Vector3(1, 1.15, 0.08) if ax == 0 else Vector3(0.08, 1.15, 1), Transform3D(Basis.IDENTITY, g.at(x + (0.5 if ax == 0 else 0.0), z + (0.5 if ax == 1 else 0.0), y + 0.575)))
-					if not HomeGrid.solid(e):
-						if not run.is_empty():
-							_wall_shapes(run, y)
-							run = {}
-						continue
-					if run.is_empty():
-						run = {"a": g.at(x, z), "d": Vector3.RIGHT if ax == 0 else Vector3.BACK, "len": 0, "holes": []}
-					if e != "wall":
-						var id := g.edge_id(l, ax, x, z)
-						if not run.holes.is_empty() and run.holes[-1][3] == id:
-							run.holes[-1][1] += 1.0
-						else:
-							run.holes.append([float(run.len), run.len + 1.0, e, id])
-					run.len += 1
+			o.append(_line_shapes.bind(l, ax))
+	o.append(_extra_shapes)
+	return o
+
+
+func _floor_shapes(l: int) -> void:
+	var bd := it.body
+	var y := g.floor_y(l)
+	var th := HomeGrid.SLAB if l > 0 else 0.34
+	for r: Rect2i in _rects(func(x: int, z: int) -> bool: return g.cell(l, x, z) >= 0 or g.cell(l, x, z) == HomeGrid.TERR):
+		Models.box_shape(bd, Vector3(r.size.x, th, r.size.y), Transform3D(Basis.IDENTITY, g.at(r.position.x + r.size.x * 0.5, r.position.y + r.size.y * 0.5, y - th * 0.5)))
+	for r: Rect2i in _rects(func(x: int, z: int) -> bool: return _covered(l, x, z) and g.cell(l + 1, x, z) == HomeGrid.OUT):
+		Models.box_shape(bd, Vector3(r.size.x, 0.2, r.size.y), Transform3D(Basis.IDENTITY, g.at(r.position.x + r.size.x * 0.5, r.position.y + r.size.y * 0.5, y + g.h + 0.12)))
+
+
+## Muros por linea, sin importar que ambientes separan.
+func _line_shapes(l: int, ax: int) -> void:
+	var bd := it.body
+	var y := g.floor_y(l)
+	for i in g.nz + 1 if ax == 0 else g.nx + 1:
+		var run := {}
+		for j in (g.nx if ax == 0 else g.nz) + 1:
+			var x := j if ax == 0 else i
+			var z := i if ax == 0 else j
+			var e := g.edge(l, ax, x, z) if j < (g.nx if ax == 0 else g.nz) else ""
+			if e == "rail" and j < (g.nx if ax == 0 else g.nz):
+				Models.box_shape(bd, Vector3(1, 1.15, 0.08) if ax == 0 else Vector3(0.08, 1.15, 1), Transform3D(Basis.IDENTITY, g.at(x + (0.5 if ax == 0 else 0.0), z + (0.5 if ax == 1 else 0.0), y + 0.575)))
+			if not HomeGrid.solid(e):
+				if not run.is_empty():
+					_wall_shapes(run, y)
+					run = {}
+				continue
+			if run.is_empty():
+				run = {"a": g.at(x, z), "d": Vector3.RIGHT if ax == 0 else Vector3.BACK, "len": 0, "holes": []}
+			if e != "wall":
+				var id := g.edge_id(l, ax, x, z)
+				if not run.holes.is_empty() and run.holes[-1][3] == id:
+					run.holes[-1][1] += 1.0
+				else:
+					run.holes.append([float(run.len), run.len + 1.0, e, id])
+			run.len += 1
+
+
+func _extra_shapes() -> void:
+	var bd := it.body
 	for s: Array in g.spec.get("stairs", []):
 		_stair_shapes(s)
 	if g.flat:

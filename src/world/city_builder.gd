@@ -466,6 +466,7 @@ static func sign_pair(to: Node, jp: String, es: String, at: Vector3, yaw: float,
 		l.pixel_size = minf(high * (1.0 if k == 0 else 0.36) / l.font_size, wide / maxf(px, 1.0))
 		l.modulate = tint if k == 0 else small
 		l.shaded = false
+		l.double_sided = false
 		used = maxf(used, px * l.pixel_size)
 		l.position = at + Vector3(0, high * (0.24 if k == 0 else -0.55), 0)      # la fuente japonesa cae un poco debajo del centro
 		l.rotation.y = yaw

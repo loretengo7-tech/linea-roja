@@ -177,6 +177,7 @@ func run(act: String, d: Dictionary, pos := Vector3.ZERO) -> void:
 		"courier": world.courier.receive(d)
 		"craft": w.craft.use(d)
 		"net": w.net.use(d)
+		"ride": w.ride.use(d)
 		# ------------------------------------------------ casa
 		"sleep": ui.open("sleep", {"piece": f})
 		"fridge": _then("open", 0.9, d, func() -> void: ui.open("inventory", {"other": "fridge_" + (at if at != "" else "x")}))

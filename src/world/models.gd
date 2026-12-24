@@ -101,12 +101,21 @@ static func furn_trim() -> void:
 	_lock.unlock()
 
 
+## Se consulta miles de veces al calcular un local, tambien desde otros hilos: por eso se guarda y lleva su propio cerrojo.
+static var _boxes: Dictionary = {}
+static var _box_lock := Mutex.new()
 static func furn_box(id: String) -> AABB:
-	var e: Variant = _furn_index().get(id)
-	if e == null or ResourceLoader.exists("res://assets/models/custom/%s.glb" % id):
-		return furn(id).get_aabb()
-	var a: Array = e[4]
-	return AABB(Vector3(a[0], a[1], a[2]), Vector3(a[3], a[4], a[5]))
+	_box_lock.lock()
+	if not _boxes.has(id):
+		var e: Variant = _furn_index().get(id)
+		if e == null or ResourceLoader.exists("res://assets/models/custom/%s.glb" % id):
+			_boxes[id] = furn(id).get_aabb()
+		else:
+			var a: Array = e[4]
+			_boxes[id] = AABB(Vector3(a[0], a[1], a[2]), Vector3(a[3], a[4], a[5]))
+	var b: AABB = _boxes[id]
+	_box_lock.unlock()
+	return b
 
 
 static func furn(id: String) -> Mesh:

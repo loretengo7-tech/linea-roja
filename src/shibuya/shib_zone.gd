@@ -15,9 +15,6 @@ var marks: ShibMarks
 var building_bodies: Dictionary = {}
 var _fronts: MultiMesh
 var _front: Dictionary = {}            ## local -> [indice, transform, forma]
-var _trains: Array = []                ## [MultiMesh de cabezas, MultiMesh de coches, sentido, desfase]
-var _tracks: Array = []                ## {pts, len, from}: vias elevadas del barrio
-var _roar: AudioStreamPlayer3D
 var _screens: Array = []
 
 
@@ -46,8 +43,8 @@ func begin(w: Node3D, life := true) -> void:
 	for f: String in _files:
 		ResourceLoader.load_threaded_request(f, "", false, ResourceLoader.CACHE_MODE_REUSE)
 	_todo.assign([map.prepare])
-	for i in 4:
-		_todo.append(map.raise.bind(i, 4))
+	for i in 60:
+		_todo.append(map.raise.bind(i, 60))
 	_todo.append_array([func() -> void: graph = ShibGraph.of(ward), func() -> void:
 		street = ShibStreet.new()
 		add_child(street)
@@ -198,129 +195,14 @@ func _wires() -> void:
 
 # --------------------------------------------------------------- trenes
 
-const SPEED := 13.5
-const EVERY := 64.0            ## segundos entre trenes de un mismo sentido
 const HIDE := 60.0             ## Shibuya: al sur de aca la via corre dentro de la estacion
+var rail: RailLine
 
-## Las vias elevadas del barrio, con sus pilares, y dos trenes por via.
+## Las vias elevadas del barrio, con sus pilares, los trenes y la estacion.
 func _rail() -> void:
-	for r: Dictionary in ward.data.get("rails", []):
-		var pts := ShibKit.track(r.p)
-		var t := {"pts": pts, "len": StreetGraph.length(pts), "from": 14.0 if not r.piers else 0.0}
-		_tracks.append(t)
-		var a := 1
-		while not r.piers and a < pts.size() and pts[a].z > HIDE + 20.0:
-			a += 1
-		while a < pts.size() - 1:
-			var z := mini(a + 28, pts.size() - 1)
-			var n := MeshInstance3D.new()
-			n.mesh = ShibKit.viaduct(pts, a, z, float(r.deep), r.piers)
-			n.position = ward.origin
-			add_child(n)
-			a = z
-		if r.piers:
-			_piers(pts, float(r.deep))
-		var bb := AABB(pts[0], Vector3.ZERO)
-		for q in pts:
-			bb = bb.expand(q)
-		for s in 2:
-			var h := _many(ShibKit.train_car(true), [Transform3D.IDENTITY, Transform3D.IDENTITY], [], 0.0)
-			var c := _many(ShibKit.train_car(false), Skyway._ident(ShibKit.CARS - 2), [], 0.0)
-			for n: MultiMeshInstance3D in [h, c]:
-				n.custom_aabb = AABB(ward.origin + bb.position, bb.size).grow(14.0)
-			_trains.append([h.multimesh, c.multimesh, s, (s * 0.47 + _tracks.size() * 0.23) * EVERY, t])
-	if _tracks.is_empty():
-		return
-	_roar = AudioStreamPlayer3D.new()
-	_roar.bus = "Ambient"
-	_roar.stream = AudioManager.sound("roll", true)
-	_roar.unit_size = 14.0
-	_roar.max_distance = 170.0
-	_roar.volume_db = -80.0
-	add_child(_roar)
-
-
-## Pilares de a pares cada veinte metros. Donde caerian sobre la calzada no se ponen: la via cruza de un salto.
-func _piers(pts: PackedVector3Array, deep: float) -> void:
-	var b := MeshBuffer.new()
-	var body := StaticBody3D.new()
-	var tone := Color(0.40, 0.40, 0.405)
-	for i in range(2, pts.size() - 2, 2):
-		var p := pts[i] + ward.origin
-		var f := ((pts[i + 1] - pts[i - 1]) * Vector3(1, 0, 1)).normalized()
-		var r := Vector3(-f.z, 0, f.x)
-		var g := ward.height(p.x, p.z)
-		var top := p.y - deep
-		if top - g < 1.0:
-			continue
-		var legs := 0
-		for s: float in [-3.7, 3.7]:
-			var q := p + r * s
-			if ward.inside(q) and (ward.surface(Vector3(q.x, 0, q.z)) == "asphalt" or ward.surface(Vector3(q.x, 0, q.z) + r * signf(s) * 1.2) == "asphalt" or ward.on_crossing(q, 1.0)):
-				continue
-			legs += 1
-			var h := top - g + 1.5
-			b.box(Transform3D(Basis(r, Vector3.UP, -f), Vector3(q.x, top - h * 0.5, q.z)), Vector3(1.3, h, 1.5), tone)
-			var c := CollisionShape3D.new()
-			c.shape = BoxShape3D.new()
-			c.shape.size = Vector3(1.3, h, 1.5)
-			c.transform = Transform3D(Basis(r, Vector3.UP, -f), Vector3(q.x, top - h * 0.5, q.z))
-			body.add_child(c)
-		if legs > 0:
-			b.box(Transform3D(Basis(r, Vector3.UP, -f), Vector3(p.x, top - 0.55, p.z)), Vector3(9.4, 1.2, 1.7), tone.darkened(0.1), true)
-	add_child(body)
-	if not b.empty():
-		var n := MeshInstance3D.new()
-		n.mesh = Models.mesh_from({WorldMaterials.get_role("matte"): b})
-		add_child(n)
-
-
-## Punto de la via a `u` metros de su comienzo, con la curva repartida entre los tramos.
-func _on_track(k: Dictionary, u: float, side: float) -> Transform3D:
-	var pts: PackedVector3Array = k.pts
-	var f := clampf(u / float(k.len), 0.0, 0.9999) * (pts.size() - 1)
-	var i := int(f)
-	var a := pts[i]
-	var b := pts[i + 1]
-	var d := (b - a).normalized()
-	var r := Vector3(-d.z, 0, d.x).normalized()
-	return Transform3D(Basis.looking_at(d, Vector3.UP), a.lerp(b, f - i) + r * side + Vector3.DOWN * 0.12 + ward.origin)
-
-
-func _move_trains(t: float, p: Vector3) -> void:
-	if _trains.is_empty():
-		return
-	var near := INF
-	var at := Vector3.ZERO
-	var long := ShibKit.CAR_L * ShibKit.CARS
-	for e: Array in _trains:
-		var k: Dictionary = e[4]
-		var far: float = k.len
-		var u: float = fposmod((t + e[3]) * SPEED, maxf(EVERY * SPEED, far + long))
-		var south: bool = e[2] == 1
-		for i in ShibKit.CARS:
-			var v: float = u - (i + 0.5) * ShibKit.CAR_L
-			var w := far - v if south else v
-			var x := _on_track(k, w, 2.28 if south else -2.28)      # tambien los trenes van por la izquierda
-			var back := i == ShibKit.CARS - 1
-			if south != back:
-				x.basis = x.basis.rotated(Vector3.UP, PI)
-			if v < 0.0 or v > far or w < float(k.from):
-				x.origin.y = -300.0
-			if i == 0 or back:
-				e[0].set_instance_transform(0 if i == 0 else 1, x)
-			else:
-				e[1].set_instance_transform(i - 1, x)
-			var d := x.origin.distance_to(p)
-			if d < near:
-				near = d
-				at = x.origin
-	_roar.global_position = at if near < 400.0 else p
-	_roar.volume_db = -80.0 if near > 165.0 else -3.0
-	if near < 170.0 and not _roar.playing:
-		_roar.play()
-	elif near > 190.0 and _roar.playing:
-		_roar.stop()
+	rail = RailLine.new()
+	add_child(rail)
+	rail.setup(ward.origin, ward.data.get("rails", []), ward, RailLine.STATIONS[ward.id])
 
 
 # --------------------------------------------------------------- frentes de los locales
@@ -383,22 +265,20 @@ func murmur(p: Vector3, outside: bool) -> void:
 	_voices.volume_db = lerpf(_voices.volume_db, lerpf(-34.0, -15.0, sqrt(k)) if k > 0.0 else -60.0, 0.25)
 
 
-func tower_solid(_b: int, on: bool) -> void: map.body.collision_layer = 1 if on else 0
+func tower_solid(_b: int, on: bool) -> void: map.set_solid(on)
 func wet(w: float) -> void: map.wet(w)
 
 
 # --------------------------------------------------------------- bucle
 
 func load_around(p: Vector3) -> void:
-	map.update(p, true)
 	street.build_now(p)
 
 
 ## `t`: reloj de los semaforos. `p`: donde esta el jugador.
 func tick(dt: float, t: float, p: Vector3, rain: float) -> void:
-	map.update(p)
 	var cam := get_viewport().get_camera_3d()
 	map.sight(cam.global_position if cam else p)
 	folk.tick(dt, t, p, rain)
-	_move_trains(t, p)
+	rail.move(t, p)
 	ShibKit.signal_material().set_shader_parameter("clock", t)

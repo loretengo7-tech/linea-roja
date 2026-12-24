@@ -58,6 +58,7 @@ func _ready() -> void:
 	collision_mask = 1 | 2
 	floor_max_angle = deg_to_rad(50)
 	floor_snap_length = 0.35
+	floor_block_on_wall = false      # rozar el marco de una puerta desvia, no frena
 	platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_DO_NOTHING
 	_shape = CollisionShape3D.new()
 	_caps = CapsuleShape3D.new()
@@ -203,6 +204,9 @@ func _physics_process(dt: float) -> void:
 		_air = 0.0
 		velocity.y = -0.4
 	else:
+		if is_on_wall() and velocity.y < -1.0 and absf(get_real_velocity().y) < 0.05:      # calzado en un filo: no esta cayendo
+			velocity.y = -0.4
+			_fall = 0.0
 		_air += dt
 		velocity.y -= 12.5 * dt
 		_fall = maxf(_fall, -velocity.y)
@@ -223,8 +227,15 @@ func _physics_process(dt: float) -> void:
 		hot = 0.4 if flat.length() > 2.2 else 0.0
 		Life.needs.add("stamina", 9.0 * dt * vig)
 	Life.needs.effort = hot
-	if is_on_floor() and flat.length() > 0.2:
-		_climb(flat * dt)
+	if is_on_wall() and want.length() > 0.2 and flat.length() < 0.9:
+		var e := _ease(want)
+		if e != Vector3.ZERO:
+			flat += e
+			velocity.x += e.x
+			velocity.z += e.z
+	# Apoyado en el filo de un escalon no cuenta como estar en el piso, y ahi es justo cuando hay que subir
+	if want.length() > 0.2 and (is_on_floor() and flat.length() > 0.2 or is_on_wall() and velocity.y <= 0.0 and get_real_velocity().y > -1.5):
+		_climb((flat if flat.length() > 0.2 else want) * dt)
 	move_and_slide()
 	flat = Vector3(velocity.x, 0, velocity.z)
 	speed = flat.length()
@@ -263,20 +274,46 @@ func _turn(dt: float, flat: Vector3, m_len := 1.0) -> void:
 	human.rotation.y = facing
 
 
-## Escalones y cordones: prueba el mismo avance un poco mas arriba y apoya el pie.
+## Escalones y cordones: prueba el mismo avance un poco mas arriba y apoya el pie. La base del cuerpo es redonda: apoyada justo en el
+## borde del escalon parece una pendiente imposible, por eso se mira tambien el piso que hay un paso mas adelante.
 func _climb(motion: Vector3) -> void:
 	var probe := motion.normalized() * maxf(motion.length(), 0.09)
 	if not test_move(global_transform, probe):
 		return
+	if test_move(global_transform, Vector3.UP * STEP_H):
+		return
 	var up := global_transform.translated(Vector3.UP * STEP_H)
-	if test_move(global_transform, Vector3.UP * STEP_H) or test_move(up, probe):
+	if test_move(up, probe):
 		return
 	var k := KinematicCollision3D.new()
-	if test_move(up.translated(probe), Vector3.DOWN * STEP_H, k):
-		var rise := STEP_H + k.get_travel().y
-		if rise > 0.02 and k.get_normal().y > 0.6:
-			global_position.y += rise + 0.004
-			_visual_y -= rise
+	for ahead: Vector3 in [probe, motion.normalized() * 0.2, motion.normalized() * 0.34]:
+		if test_move(up, ahead):
+			return
+		if test_move(up.translated(ahead), Vector3.DOWN * STEP_H, k) and k.get_normal().y > 0.6:
+			var rise := STEP_H + k.get_travel().y
+			if rise > 0.02:
+				global_position.y += rise + 0.004
+				_visual_y -= rise
+				var v := Vector3(velocity.x, 0, velocity.z)      # con envion suficiente para pasar el filo y no resbalar para atras
+				if v.length() < 2.0:
+					v = motion.normalized() * 2.0
+				velocity = Vector3(v.x, 0.0, v.z)
+				return
+
+
+## Ayuda en puertas y esquinas: si empuja contra algo y corriendose menos de medio metro pasaria, lo acomoda solo.
+func _ease(want: Vector3) -> Vector3:
+	var dir := want.normalized()
+	var up := global_transform.translated(Vector3.UP * STEP_H)
+	if test_move(global_transform, Vector3.UP * STEP_H) or not test_move(up, dir * 0.12):
+		return Vector3.ZERO
+	var side := dir.cross(Vector3.UP)
+	for d: float in [0.12, 0.26, 0.42]:
+		for s: float in [1.0, -1.0]:
+			var o := side * s * d
+			if not test_move(up, o) and not test_move(up.translated(o), dir * 0.5):
+				return side * s * 1.9
+	return Vector3.ZERO
 
 
 ## Movimiento de una sola vez: mientras dura, manda sobre el ciclo de caminar.

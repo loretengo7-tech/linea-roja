@@ -74,6 +74,25 @@ func step(s: String) -> void:
 			e.current = true
 			w.post.camera = e
 			w.ui.visible = false
+		"libre":      # vuelve de la camara suelta a la del juego
+			get_node("Ojo").queue_free()
+			w.cam.current = true
+			w.post.camera = w.cam
+			w.ui.visible = true
+		"viaje":      # viaje tren <zona> | taxi x y z : deja al jugador ya arriba; "viaje frena" congela
+			if p[1] == "tren":
+				var l: RailLine = w.ride.train.here()
+				w.ride.train.ticket = {"to": p[2] if p.size() > 2 else ""}
+				w.ride.train.step = "wait"
+				w.walker.place(l.stand, 0.0)
+				l.put(l.halt(l.trains[l.mine]) + 0.0)
+				l.trains[l.mine][3] += l.halt_time(l.trains[l.mine]) + 1.5 - l.since(l.trains[l.mine])
+				w.ride.train._board()
+			elif p[1] == "taxi":
+				w.ride.call_taxi(Vector3(float(p[2]), float(p[3]), float(p[4])), "prueba", 0.0)
+			elif p[1] == "sube":
+				w.ride.state = "wait"
+				w.ride.board()
 		"omen":      # el cielo de la noche roja
 			w.sky.omen = float(p[1])
 			w.sky.omen_to = w.sky.omen
