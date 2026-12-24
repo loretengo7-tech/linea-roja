@@ -53,7 +53,7 @@ func press(text: String) -> bool:
 	var all := w.ui.find_children("*", "BaseButton", true, false)
 	if w.ui._dialog: all.append_array(w.ui._dialog.find_children("*", "BaseButton", true, false))
 	for c: BaseButton in all:
-		if not c.is_queued_for_deletion() and c.is_visible_in_tree() and "text" in c and c.text == text and not c.disabled:
+		if not c.is_queued_for_deletion() and c.is_visible_in_tree() and "text" in c and (c.text == text or text.ends_with("*") and c.text.begins_with(text.trim_suffix("*"))) and not c.disabled:
 			c.pressed.emit()
 			return true
 	return false
@@ -67,7 +67,7 @@ func _viaje() -> void:
 	await wait(0.6)
 	t("en la estación se ofrece el tren", w.prompts.any(func(e: Dictionary) -> bool: return e.act == "travel"))
 	w.ui.open("travel", {})
-	t("se puede pagar el tren", press("Viajar"))
+	t("se puede pagar el tren", press("Tren ·*"))
 	await wait(3.0)
 	t("el tren deja en Shibuya", w.in_tokyo() and ShibuyaPlan.here(w.walker.global_position))
 	t("la ciudad quedó escondida y el barrio visible", not w.city.visible and w.shib.visible)
@@ -116,25 +116,36 @@ func _viaje() -> void:
 	w.ui.open("map", {})
 	await wait(0.3)
 	var m: CityMap = w.ui._screen.find_children("*", "CityMap", true, false)[0]
-	t("el mapa abre en el barrio", m.shibuya() and m._places().size() > 100)
+	t("el mapa abre en el barrio", "shibuya" in m._views() and m._places().size() > 100)
 	var v: Dictionary = CityPlan.nearest_venue(w.walker.global_position, "ramen")
 	m.center = Vector2(v.out.x, v.out.z)
 	m._pick(m.to_px(v.out) + Vector2(2, 2))
 	t("se marca un local (%s)" % w.target.get("name", ""), ShibuyaPlan.here(w.target.get("pos", Vector3.ZERO)))
-	m.other()
-	t("y se puede mirar la otra ciudad", not m.shibuya() and m._places().size() > 55)
+	m.center = CityMap.jumps()[0][1]
+	t("y se puede mirar la ciudad en el mismo mapa", "" in m._views() and m._places().size() > 55)
 	w.ui.close()
 	await wait(1.5)
 	t("traza el camino hasta ahí", w.route.size() >= 2 if "route" in w else true)
 	# volver
 	w.clear_target()
 	w.ui.open("travel", {})
-	press("Viajar")
+	press("Tren ·*")
 	await wait(3.0)
 	t("vuelve a la ciudad", not w.in_tokyo() and w.city.visible and not w.shib.visible)
 	var y := w.walker.global_position.y
 	await wait(0.6)
 	t("en la ciudad hay piso", absf(w.walker.global_position.y - y) < 0.4)
+	# el mismo tren llega a los otros barrios
+	for id: String in ["akihabara", "tokio"]:
+		w.ui.open("travel", {})
+		await wait(0.2)
+		var rows := w.ui.find_children("*", "Button", true, false).filter(func(q: Button) -> bool: return q.text.begins_with("Tren ·") and not q.is_queued_for_deletion())
+		var k := ShibuyaPlan.WARDS.keys().filter(func(z: String) -> bool: return z != w.zone).find(id) + int(w.zone != "")
+		t("hay tren a %s (%d destinos)" % [id, rows.size()], rows.size() == 3)
+		rows[k].pressed.emit()
+		await wait(3.0)
+		t("el tren deja en %s (%s)" % [id, w.zone], w.zone == id)
+		await firm(id)
 
 
 # ------------------------------------------------------------- locales
@@ -468,7 +479,7 @@ func _carrera() -> void:
 	var at: Vector3 = LifeEvents.RACE_AT.shibuya
 	t("la largada esta en Shibuya, a la altura de la calle", ShibuyaPlan.here(at) and absf(at.y - ShibuyaPlan.height(at.x, at.z)) < 0.4)
 	var d := TrackRegistry.data("shibuya_loop")
-	t("queda junto a la pista", at.distance_to(d.pos[0]) < 60.0)
+	t("queda junto a la pista (%s, %s)" % [at, d.pos[0]], at.distance_to(d.pos[0]) < 60.0)
 	w.walker.place(at + Vector3(2.0, 0.4, 0.0))
 	w._load_around(at)
 	await wait(1.5)

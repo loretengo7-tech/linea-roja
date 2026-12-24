@@ -59,7 +59,7 @@ func _ready() -> void:
 	var sp := get_viewport().get_world_3d().direct_space_state
 	for v: Array in pts:
 		v[0] = snappedf(v[0] + ShibuyaPlan.ORIGIN.x, 0.01)
-		v[1] = snappedf(v[1], 0.01)
+		v[1] = snappedf(v[1] + ShibuyaPlan.ORIGIN.z, 0.01)
 		v[2] = snappedf(_ground(sp, v[0], v[1]), 0.01)
 		v[3] = snappedf(v[3], 0.01)
 	var j := {"theme": "city", "half_width": 5.0, "smooth": 1, "surface": "sidewalk", "lamp": 0, "bank": 0, "barrier": "none", "shoulder": [WALL, WALL], "style": 1, "tunnels": [], "bridges": [], "id": "shibuya_loop", "points": pts}

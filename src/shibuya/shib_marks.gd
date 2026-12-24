@@ -3,8 +3,8 @@ extends Node3D
 ## Monumentos de Akihabara y Tokio modelados aparte: la torre roja con su mirador, el templo con su puerta grande, la puerta de la calle
 ## Daimon, el santuario Myojin, toriis, campana y faroles de piedra. Cada uno es una sola malla con el material `hito`.
 
-const RED := "c4341c"
-const WHITE := "efe7d8"
+const RED := "a8351f"
+const WHITE := "d9d0bf"
 const TILE := "3b464e"
 const COPPER := "4d7a68"
 const GOLD := "d9a63a"
@@ -42,6 +42,21 @@ static func frame(w: Ward, e: Array) -> Transform3D:
 	var ahead := {"torre": 38.0, "templo": 34.0, "myojin": 17.0}.get(e[0], 0.0) as float      # la altura es la del frente, por donde se llega
 	var y := w.height(w.origin.x + e[1] + f.x * ahead, w.origin.z + e[2] + f.z * ahead) + 0.12
 	return Transform3D(Basis(Vector3.UP.cross(f), Vector3.UP, f), Vector3(w.origin.x + e[1], y, w.origin.z + e[2]))
+
+
+## Nada de arboles ni postes adentro de un monumento, ni tapando el paso de las puertas.
+static func blocks(w: Ward, at: Vector3) -> bool:
+	for e: Array in PLACES.get(w.id, []):
+		var r: float = {"torre": 36.0, "templo": 30.0, "puerta": 16.0, "daimon": 11.0, "myojin": 18.0, "puerta_chica": 9.0, "torii": 6.0, "campana": 6.0}.get(e[0], 0.0)
+		var d := Vector2(at.x - w.origin.x - e[1], at.z - w.origin.z - e[2])
+		if d.length_squared() < r * r:
+			return true
+		if r > 0.0:      # el eje de llegada, de los dos lados en las puertas
+			var f := Vector2(e[3], e[4]).normalized()
+			var a := d.dot(f)
+			if absf(d.dot(f.orthogonal())) < 6.0 and a < r + 26.0 and a > (-r - 20.0 if e[0] in ["puerta", "daimon", "puerta_chica", "torii"] else 0.0):
+				return true
+	return false
 
 
 static func find(w: Ward, what: String) -> Transform3D:

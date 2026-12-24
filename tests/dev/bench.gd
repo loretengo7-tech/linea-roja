@@ -33,7 +33,7 @@ func _ready() -> void:
 		var v: Array = VIEWS[k]
 		get_viewport().disable_3d = true
 		var p := Vector3(v[0], 0.3, v[1])
-		if not city: p = ShibuyaPlan.at(p.x - 6000.0, p.z, 0.2)
+		if not city: p = ShibuyaPlan.at(p.x - 6000.0, p.z, 0.2)      # las vistas estan anotadas en metros del barrio + 6000
 		w.teleport(p, deg_to_rad(v[2]))
 		w.cam.yaw = deg_to_rad(v[2])
 		w.cam.pitch = deg_to_rad(-2.0)

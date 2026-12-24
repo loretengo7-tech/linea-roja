@@ -45,7 +45,7 @@ Se redujeron triángulos, se unieron texturas y se adaptaron al esqueleto del ju
 | Iluminación del garaje (ferndale_studio_04) | Poly Haven | CC0 |
 | 237 muebles y objetos fotorrealistas (piezas `ph_`), varias fotos de comida de las etiquetas y texturas de madera, piedra, tela y revoque | [Poly Haven](https://polyhaven.com) | CC0 |
 | Comidas y máquinas de arcade (piezas `cm_` y `kn_`) | [Kenney](https://kenney.nl): Food Kit, Mini Arcade y Mini Market | CC0 |
-| Edificios, calles y relieve de Shibuya (modificados: malla reducida, relieve corregido, pasajes, locales e interiores inventados) | 「3D都市モデル（Project PLATEAU）渋谷区（2025年度）」（国土交通省）（https://www.mlit.go.jp/plateau/）を加工して作成 | CC BY 4.0 |
+| Edificios, calles y relieve de Shibuya, Akihabara y Tokio (modificados: malla reducida, relieve corregido, pasajes, locales e interiores inventados) | 「3D都市モデル（Project PLATEAU）渋谷区・千代田区・台東区・文京区・中央区・港区（2025年度）」（国土交通省）（https://www.mlit.go.jp/plateau/）を加工して作成 | CC BY 4.0 |
 | Normales del agua | three.js | MIT |
 | Peatones, perros y captura de movimiento | Microsoft Rocketbox | MIT |
 | Tipografía Barlow | Jeremy Tribby | SIL OFL 1.1 (`assets/fonts/OFL-Barlow.txt`) |

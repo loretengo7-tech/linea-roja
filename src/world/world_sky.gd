@@ -350,15 +350,15 @@ func refresh() -> void:
 
 ## La noche roja: el cielo, las nubes, la niebla y la luna se tiñen; las luces de la calle quedan como estan.
 func _redden(k: float, zen: Color, hor: Color) -> void:
-	_mat.set_shader_parameter("zenith", zen.lerp(Color(0.20, 0.012, 0.018), k))
-	_mat.set_shader_parameter("horizon", hor.lerp(Color(0.95, 0.13, 0.055), k))
-	_mat.set_shader_parameter("cloud_lit", Color(1.0, 0.20, 0.10).lerp(Color(1.0, 0.34, 0.16), 0.5 + 0.5 * sin(_sky_t * 0.05)) * lerpf(0.4, 1.0, k))
-	_mat.set_shader_parameter("cloud_dark", Color(0.24, 0.016, 0.022))
-	_mat.set_shader_parameter("glow_c", Color(0.62, 0.07, 0.035) * k)
+	_mat.set_shader_parameter("zenith", zen.lerp(Color(0.040, 0.0030, 0.0085), k))
+	_mat.set_shader_parameter("horizon", hor.lerp(Color(0.46, 0.050, 0.026), k))
+	_mat.set_shader_parameter("cloud_lit", Color(0.52, 0.075, 0.045).lerp(Color(0.62, 0.15, 0.07), 0.5 + 0.5 * sin(_sky_t * 0.05)) * lerpf(0.4, 1.0, k))
+	_mat.set_shader_parameter("cloud_dark", Color(0.055, 0.004, 0.009))
+	_mat.set_shader_parameter("glow_c", Color(0.34, 0.036, 0.018) * k)
 	sun.light_color = sun.light_color.lerp(Color(1.0, 0.30, 0.20), k * 0.85)
 	sun.light_energy = maxf(sun.light_energy, 0.42 * k * (1.0 - indoor_light))
 	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.95, 0.46, 0.42), k * 0.42 * (1.0 - indoor_light))
-	env.fog_light_color = env.fog_light_color.lerp(Color(0.52, 0.055, 0.035), k * 0.9)
+	env.fog_light_color = env.fog_light_color.lerp(Color(0.22, 0.022, 0.016), k * 0.9)
 	env.fog_density = maxf(env.fog_density, 0.0011 * k)
 
 

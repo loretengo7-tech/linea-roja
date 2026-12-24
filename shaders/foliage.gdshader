@@ -9,8 +9,10 @@ uniform float sway = 0.12;
 uniform float cut = 0.42;
 uniform vec3 trans : source_color = vec3(0.35, 0.42, 0.12);
 varying float var;
+varying float up_l;
 varying vec3 street;
 void vertex() {
+	up_l = VERTEX.y;
 	vec3 o = MODEL_MATRIX[3].xyz;
 	var = fract(sin(dot(o.xz, vec2(12.99, 78.23))) * 4375.85);
 	float k = sway * clamp(VERTEX.y * 0.12, 0.0, 1.0) * (0.4 + UV.y);
@@ -28,9 +30,9 @@ void fragment() {
 	// Compensa la perdida de cobertura de los mips
 	float a = t.a * (1.0 + max(0.0, length(fwidth(UV * 512.0)) - 1.0) * 0.22);
 	ALPHA = a; ALPHA_SCISSOR_THRESHOLD = cut; ALPHA_ANTIALIASING_EDGE = cut * 0.6; ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(tex, 0));      // hojas con el borde suavizado por el MSAA
-	t.rgb = mix(t.rgb, bloom.rgb * clamp(0.30 + 2.6 * dot(t.rgb, vec3(0.3, 0.5, 0.2)), 0.0, 1.15), bloom.a);
+	t.rgb = mix(t.rgb, bloom.rgb * clamp(0.18 + 2.1 * dot(t.rgb, vec3(0.3, 0.5, 0.2)), 0.0, 1.15), bloom.a);
 	ALBEDO = t.rgb * tint * (0.72 + 0.5 * var) * COLOR.rgb * mix(1.0, 0.7, wetness);
-	EMISSION = street * ALBEDO + bloom.rgb * bloom.a * dot(t.rgb, vec3(0.8)) * night * (0.16 + 0.10 * var);      // los arboles en flor tienen su foco al pie
+	EMISSION = street * ALBEDO + bloom.rgb * bloom.a * dot(t.rgb, vec3(0.8)) * night * (0.03 + (0.13 + 0.10 * var) * exp(-max(up_l - 1.8, 0.0) * 0.42));      // los arboles en flor tienen su foco al pie
 	ROUGHNESS = 0.8;
 	SPECULAR = 0.15;
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }

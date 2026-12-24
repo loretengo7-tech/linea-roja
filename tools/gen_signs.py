@@ -162,8 +162,13 @@ def boards():
 
 
 def font():
-    """Recorta Noto Sans CJK JP a los caracteres de los rotulos de locales (data/life/signs.json)."""
-    t = ''.join(sorted(set(''.join(json.load(open(R + '/data/life/signs.json')).values()) + 'バス停ー')))
+    """Recorta Noto Sans CJK JP a los caracteres japoneses que aparecen en cualquier texto del juego."""
+    import glob, re
+    t = set(''.join(json.load(open(R + '/data/life/signs.json')).values()) + 'バス停ー')
+    for g in ('src/**/*.gd', 'data/**/*.json', 'assets/*/plano.json', 'scenes/*.tscn'):
+        for p in glob.glob(R + '/' + g, recursive=True):
+            t |= set(re.findall(r'[\u3000-\u30ff\u4e00-\u9fff\uff00-\uffef々]', open(p, encoding='utf8').read()))
+    t = ''.join(sorted(t))
     subprocess.run(['pyftsubset', N + 'NotoSansCJK-Bold.ttc', '--font-number=0', '--text=' + t + EXTRA, '--output-file=' + R + '/assets/fonts/noto-sans-jp-rotulos.otf', '--no-hinting', '--desubroutinize'], check=True)
 
 

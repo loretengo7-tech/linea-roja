@@ -7,7 +7,7 @@ const DIR := "res://assets/cine/"
 ## [fondo, figura, lugar, japones, hacia donde se mueve]
 const SHOTS := [
 	["shibuya", "rin", "Shibuya", "渋谷", 1.0],
-	["puente", "halcon", "Puente de la Bahía", "橋", -1.0],
+	["puente", "laferrari", "Puente de la Bahía", "橋", -1.0],
 	["akihabara", "denki", "Akihabara", "電気街", 1.0],
 	["ciudad", "kuro", "Ciudad", "赤い夜", -1.0],
 	["tokio", "miyo", "Tokio", "東京", 1.0],

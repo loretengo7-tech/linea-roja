@@ -505,6 +505,17 @@ func _semaforos() -> void:
 # ------------------------------------------------------------- carteles
 
 func _carteles() -> void:
+	var f: FontFile = load("res://assets/fonts/noto-sans-jp-rotulos.otf")      # sin esto el telefono dibuja los kanji con otra letra
+	var miss := {}
+	ShibuyaPlan.ensure()
+	for z: Ward in ShibuyaPlan.wards.values():
+		for v: Dictionary in z.data.venues:
+			for c in str(v.get("jp", "")):
+				if c.unicode_at(0) > 0x3000 and not f.has_char(c.unicode_at(0)): miss[c] = true
+	for c: Dictionary in Life.story.chapters() + Life.story.side():
+		for k in str(c.get("jp", "")):
+			if k.unicode_at(0) > 0x3000 and not f.has_char(k.unicode_at(0)): miss[k] = true
+	t("la letra japonesa tiene todos los signos %s" % [miss.keys()], miss.is_empty())
 	var font: Font = load("res://assets/fonts/noto-sans-jp-rotulos.otf")
 	var missing := []
 	var kana := RegEx.create_from_string("[\\x{3040}-\\x{30ff}\\x{4e00}-\\x{9fff}]")

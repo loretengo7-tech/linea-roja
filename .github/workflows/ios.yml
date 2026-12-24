@@ -77,8 +77,9 @@ jobs:
           set -euo pipefail
           mkdir -p build/ios && touch build/.gdignore
           bash tools/ci/version.sh
-          ~/godot/Godot.app/Contents/MacOS/Godot --headless --path . --export-release iOS "build/ios/$APP.xcodeproj"
+          GODOT=~/godot/Godot.app/Contents/MacOS/Godot LIMITE=1200 bash tools/ci/exportar.sh --export-release iOS "build/ios/$APP.xcodeproj"
           test -s "build/ios/$APP.pck"
+          echo "shaders ya compilados en el paquete: $(python3 -I -c "import sys; sys.path.insert(0, 'tools'); from pck import indice; print(sum('shader_cache' in k for k in indice(sys.argv[1])))" "build/ios/$APP.pck")"
           xcodebuild -list -project "build/ios/$APP.xcodeproj"
 
       - name: Compilar para dispositivo (sin firma)

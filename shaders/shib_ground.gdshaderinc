@@ -26,7 +26,7 @@ void shib_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 #endif
 	a = mix(vec3(0.112, 0.110, 0.106), a, 0.66);      // el grano crudo de la foto se ve como grava
 	if (k == 0 || k == 1 || k == 7 || k == 8) {
-		alb = a * (0.55 + 0.6 * mac.r) * (k == 1 ? vec3(0.62, 0.62, 0.64) : vec3(0.46, 0.47, 0.50)); rough = 0.88 - 0.12 * nh.b;
+		alb = a * (0.55 + 0.6 * mac.r) * (k == 1 ? vec3(0.86, 0.86, 0.87) : vec3(0.46, 0.47, 0.50)); rough = 0.88 - 0.12 * nh.b;
 #ifndef LITE
 		alb *= mix(1.0, 0.80, smoothstep(0.62, 0.64, texture(noise_tex, floor(p / vec2(4.1, 6.0)) * 0.137).g));
 #endif

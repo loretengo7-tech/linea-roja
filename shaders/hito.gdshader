@@ -7,7 +7,8 @@ uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float show = 1.0;             // iluminacion especial de la torre: 0 apagada, 1 encendida
 varying vec3 wpos;
 varying flat float kind;
-void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; kind = floor(COLOR.a * 16.0 + 0.5); }
+varying float tall;                   // alto sobre la base del monumento
+void vertex() { tall = VERTEX.y; wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; kind = floor(COLOR.a * 16.0 + 0.5); }
 void fragment() {
 	int k = int(kind);
 	vec3 vn = FRONT_FACING ? NORMAL : -NORMAL;
@@ -32,7 +33,7 @@ void fragment() {
 	else { alb *= 0.78 + 0.35 * mac.r; }
 	vec3 li = city_light(wpos, n);
 	// Reflectores al pie: de noche los monumentos se ven encendidos desde lejos
-	float up = 0.42 + 0.58 * clamp(0.6 - n.y, 0.0, 1.0);
+	float up = (0.20 + 0.80 * clamp(0.55 - n.y * 0.85, 0.0, 1.0) * (0.45 + 0.55 * abs(dot(n.xz, vec2(0.42, 0.91))))) * mix(0.34, 1.0, exp(-max(tall, 0.0) * 0.075)) * (0.55 + 0.75 * mac.b);
 	emi += alb * vec3(1.0, 0.80, 0.56) * night * (k == 6 ? 1.55 * show * (0.75 + 0.35 * mac.r) : (k == 3 || k == 8 || k == 9 || k == 10 ? 0.0 : (k == 2 ? 0.05 : 0.30 + self) * up));
 	ALBEDO = alb; ROUGHNESS = mix(rough, 0.25, wetness * step(0.5, n.y)); METALLIC = metal; SPECULAR = 0.4; NORMAL = vn;
 	EMISSION = emi + li * alb;

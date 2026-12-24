@@ -72,6 +72,43 @@ static func open_sky(zone: String, r: Rect2) -> void:
 
 static func town() -> void:
 	open_sky("ciudad", Rect2(X0, Z0, 1520.0, 1024.0))
+	_isle()
+
+
+const ISLE_AT := Vector2(1414, 158)
+static var _isle_tex: Array = []
+## Mapa de luz de la isla de la bahia: los charcos de los faroles y el resplandor de los locales del parador. 4 m por punto, igual que los barrios.
+static func _isle() -> void:
+	if _isle_tex.is_empty():
+		var e := PackedVector3Array()
+		e.resize(65536)
+		var fr := Image.create(256, 256, false, Image.FORMAT_RGB8)
+		for q: Array in ViaIsle.POLES:
+			_pool(e, q[0], q[1], 21.0, Vector3(1.0, 0.86, 0.66) * 3.4)
+		for v: Array in ViaIsle.VENUES:
+			var c := Color(v[4])
+			_pool(e, v[5], ViaIsle.FRONT_Z + 5.0, 12.0, Vector3(c.r, c.g, c.b).lerp(Vector3(1.0, 0.85, 0.65), 0.55) * 2.6)
+			fr.fill_rect(Rect2i(int((v[5] - 6.0 - ISLE_AT.x) / 4.0), int((ViaIsle.FRONT_Z - ISLE_AT.y) / 4.0) - 1, 3, 2), c.lerp(Color(1.0, 0.85, 0.65), 0.4))
+		var im := Image.create(256, 256, false, Image.FORMAT_RGBA8)
+		im.fill(Color(0, 0, 0, (ViaPlan.IY + 24.0) / 64.0))
+		for i in e.size():
+			if e[i].x > 0.002:
+				im.set_pixel(i % 256, i / 256, Color(sqrt(minf(e[i].x / 7.0, 1.0)), sqrt(minf(e[i].y / 7.0, 1.0)), sqrt(minf(e[i].z / 7.0, 1.0)), (ViaPlan.IY + 24.0) / 64.0))
+		_isle_tex = [ImageTexture.create_from_image(im), ImageTexture.create_from_image(fr)]
+	RenderingServer.global_shader_parameter_set("shib_light", _isle_tex[0])
+	RenderingServer.global_shader_parameter_set("shib_neon", _isle_tex[1])
+	RenderingServer.global_shader_parameter_set("shib_at", ISLE_AT)
+	ward_light(_isle_tex[0], ISLE_AT)
+
+
+static func _pool(e: PackedVector3Array, x: float, z: float, r: float, c: Vector3) -> void:
+	var u := (x - ISLE_AT.x) / 4.0 - 0.5
+	var v := (z - ISLE_AT.y) / 4.0 - 0.5
+	var k := ceili(r / 2.0)
+	for j in range(maxi(int(v) - k, 0), mini(int(v) + k + 1, 256)):
+		for i in range(maxi(int(u) - k, 0), mini(int(u) + k + 1, 256)):
+			var d := Vector2(i - u, j - v).length() * 4.0 / r
+			e[j * 256 + i] += c * 2.2 / pow(1.0 + d * d * 1.6, 2.0)
 
 
 static func build() -> void:
@@ -114,7 +151,7 @@ static func build() -> void:
 
 ## Color de la luz ambiente nocturna en un punto (lo usa el cielo para teñir a personas y autos).
 static func at(p: Vector3) -> Color:
-	if p.x > 2600.0 and _ward_img:
+	if p.x > 1660.0 and _ward_img:
 		var q := _ward_img.get_pixel(clampi(int((p.x - _ward_at.x) / 8.0), 0, 127), clampi(int((p.z - _ward_at.y) / 8.0), 0, 127))
 		return Color(q.r * q.r, q.g * q.g, q.b * q.b) * 1.6
 	if glow_img == null:

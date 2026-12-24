@@ -60,7 +60,7 @@ void fragment() {
 		emi += alb * vec3(1.0, 0.93, 0.82) * e * 0.72;
 		if (k == 1) { float fr = 0.03 + 0.97 * pow(1.0 - clamp(dot(VIEW, NORMAL), 0.0, 1.0), 5.0); emi += vec3(1.0, 0.95, 0.86) * fr * 0.9 * exp(-pow((abs(x) - 2.6) / 0.9, 2.0)); }
 		alb = vec3(0.0); sp = 0.0; rough = 1.0;
-	} else if (k == 5) { vec3 c = aux.y > 0.5 ? hue(aux.x + cycle + UV.y * 0.0012) : mix(vec3(1.0, 0.95, 0.88), hue(aux.x), 0.85); emi = c * mix(0.25, 2.6, night); alb = vec3(0.2); }
+	} else if (k == 5) { vec3 c = aux.y > 0.5 ? hue(aux.x + cycle + UV.y * 0.0012) : mix(vec3(1.0, 0.95, 0.88), hue(aux.x), 0.85); emi = c * mix(0.25, 2.6, night) * mix(0.42, 1.0, smoothstep(14.0, 110.0, length(VERTEX))); alb = vec3(0.2); }
 	else if (k == 11) {      // frente vidriado: se ve el salon iluminado
 		vec2 g = vec2(UV.x / 2.4, UV.y); vec2 f = fract(g * vec2(1.0, 0.25)); float fr = max(step(f.x, 0.03), step(fract(UV.y / 4.0), 0.06)); float seg = chash(vec2(floor(g.x), floor(UV.y / 4.0)));
 		vec3 room = mix(vec3(1.0, 0.76, 0.48), vec3(0.78, 0.88, 1.0), step(0.62, seg)) * (0.25 + 0.6 * seg) * (0.5 + 0.5 * smoothstep(0.0, 0.9, f.y)); alb = mix(vec3(0.02, 0.03, 0.035) + room * 0.2 * (1.0 - night), vec3(0.08), fr); emi = room * (1.0 - fr) * mix(0.18, 0.85, night); rough = 0.08; sp = 0.9;
@@ -69,7 +69,7 @@ void fragment() {
 		if (k == 0 || k == 2 && aux.y < 0.5) {      // faroles del puente: cada 40 m, a los dos lados, sobre la baranda
 			float s = k == 0 ? UV.y : UV.x; float x = k == 0 ? UV.x : aux.x * 32.0 - 16.0; float ds = (round(s / 40.0) * 40.0) - s;
 			vec3 e = one_lamp(vec3(8.0 - x, 8.6, ds), vec3(0.0, 1.0, 0.0)) + one_lamp(vec3(-8.0 - x, 8.6, ds), vec3(0.0, 1.0, 0.0)); li += WARM * e * 80.0 * night;
-		} else if (k >= 6) { li += WARM * aux.z * 3.2 * night * (k == 9 ? 0.8 : 1.0); }
+		} else if (k >= 6) { li += WARM * aux.z * (wpos.x > ZONE_X ? 0.9 : 3.2) * night * (k == 9 ? 0.8 : 1.0); }
 		else if (k == 4) { li += mix(vec3(0.9), hue(cycle + wpos.y * 0.002), 0.5) * night * (0.30 + 0.5 * smoothstep(20.0, 100.0, wpos.y)); }
 		emi += li * alb;
 		if (road) { float fr = 0.03 + 0.97 * pow(1.0 - clamp(dot(VIEW, normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz)), 0.0, 1.0), 5.0); emi += (li * 0.10 + WARM * 0.05 * night) * fr * (0.4 + wetness); }

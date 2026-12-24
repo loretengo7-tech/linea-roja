@@ -4,7 +4,7 @@ El IPA sale **sin firmar**. iOS no instala aplicaciones sin firma, así que hay 
 
 ## Con Sideloadly (Windows o Mac)
 
-1. En GitHub: **Releases → App 1.3 para instalar → `AkaiYoru-sin-firmar.ipa`**.
+1. En GitHub: **Releases → App 1.4 para instalar → `AkaiYoru-sin-firmar.ipa`**.
 2. Instalá [Sideloadly](https://sideloadly.io). En Windows también pide iTunes e iCloud en las versiones de la web de Apple, no las de Microsoft Store.
 3. Conectá el iPhone por USB y aceptá "Confiar en esta computadora".
 4. Arrastrá el IPA a Sideloadly, escribí tu Apple ID y tocá **Start**.
@@ -25,7 +25,7 @@ El IPA sale **sin firmar**. iOS no instala aplicaciones sin firma, así que hay 
 
 ## Actualizar
 
-Desde la 1.3 las novedades se bajan [desde el propio juego](ACTUALIZAR.md). La firma de 7 días hay que seguir renovándola.
+Desde la 1.4 las novedades se bajan [desde el propio juego](ACTUALIZAR.md). La firma de 7 días hay que seguir renovándola.
 
 ## Tus GIF en la tele
 

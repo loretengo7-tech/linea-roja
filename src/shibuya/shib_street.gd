@@ -24,6 +24,8 @@ func build() -> void:
 			var q := float(l[i + 2])
 			var yaw := atan2(cos(q), sin(q))
 			var at := ShibuyaPlan.at(l[i], l[i + 1], 0.14)
+			if k != "lamp" and ShibMarks.blocks(ShibuyaPlan.cur, at):
+				continue
 			match k:
 				"lamp":
 					if l[i + 3] < 1.5:
