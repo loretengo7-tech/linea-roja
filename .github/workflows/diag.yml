@@ -26,13 +26,14 @@ jobs:
           restore-keys: import-${{ env.GODOT_VERSION }}-
       - name: Hornear y mostrar los errores
         run: |
+          set +e
           G=~/godot/Godot.app/Contents/MacOS/Godot; mkdir -p build/ios; touch build/.gdignore
           xcrun -sdk iphoneos metal --version; xcrun -sdk iphoneos -f metal
           "$G" --headless --path . --import > /dev/null 2>&1
           sed -i.bak 's#^shader_baker/enabled=.*#shader_baker/enabled=true#' export_presets.cfg
           "$G" --path . --rendering-method mobile --audio-driver Dummy --resolution 320x180 --export-release iOS build/ios/LineaRoja.xcodeproj > build/e.log 2>&1 & P=$!
           for i in $(seq 1 150); do sleep 5; kill -0 $P 2>/dev/null || break; done
-          kill $P 2>/dev/null
+          kill $P 2>/dev/null || true
           python3 -I - build/e.log <<'P'
           import re, sys, collections
           l = open(sys.argv[1], errors='replace').read().split('\n')
@@ -48,4 +49,7 @@ jobs:
                   if vistos[k] <= 3:
                       print('-----', i); print('\n'.join(y[:400] for y in l[max(0, i - (12 if 'Failed' in x else 1)):i + 7]))
           print(vistos.most_common(30))
+          nom = collections.Counter(m[1] for x in l for m in [re.search(r'/([A-Za-z0-9_]+?)_-?\d+[^/ ]*\.metal:\d+:\d+: (?:fatal )?error', x)] if m)
+          print(nom.most_common(60))
+          print('\n'.join(x[:200] for x in l[:6]))
           P
