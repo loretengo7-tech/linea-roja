@@ -40,7 +40,7 @@
 | **AkaiPhone**: encender, desbloquear, pasar páginas, abrir y cerrar con gestos, recientes y centro de control | 19/19 |
 | **Taxi y trenes**: llega, se sube, se ve el recorrido, se saltea y se baja | Sin fallas en los tres barrios y la ciudad |
 | **Robo de autos, choques, policía con estrellas, armas y poderes** | Sin fallas |
-| **Jugar por internet**: sala con código, pelea entre jugadores y volver solo si se corta | Sin fallas, contra un servidor de prueba en la misma computadora |
+| **Jugar por internet**: sala con código, pelea entre jugadores y volver solo si se corta | Sin fallas, con dos partidas pasando por el servidor real (sala, vida en pareja, pelea y cortes) |
 | **Estilo animé**: se cambia en Ajustes con la partida abierta, ida y vuelta, y todos los sombreadores tienen su versión | 16/16 |
 | **Hoshimi-chō**: 478 puntos de paso libres, se entra a los cuatro locales, vecinos, y el tren respeta la barrera y a quien esté en la vía | 12/12 |
 | **Autos nuevos**: se compran, se suben, aceleran, frenan y se bajan | 15/15 |
@@ -121,7 +121,7 @@ Dibujar la mitad ayuda, pero **no dice cuántos FPS da un teléfono**. Para sabe
 - iOS no le da a Godot un selector de archivos: los GIF se pasan por la app Archivos o pegando un enlace.
 - En Shibuya, Akihabara y Tokio los locales, sus nombres y sus interiores son inventados: de los barrios reales salen los edificios, las calles y el relieve. Las distancias entre barrios también: están más cerca que en la realidad.
 - Hay un solo barrio de Tokio en memoria a la vez: cambia a mitad del túnel. Desde lejos se ve su perfil, no sus calles. Los que no tienen puerta marcada no se pueden visitar.
-- Para jugar a distancia hace falta publicar el servidor de salas (`servidor/`). Hasta entonces la opción no aparece y el modo de a varios anda en la misma red Wi-Fi.
+- El servidor de salas (`servidor/`) está publicado; la dirección está en `data/red.json`. Falta probarlo entre teléfonos de verdad.
 - En las peleas de la historia de a dos, cada teléfono tiene sus propios Ecos; alcanza con que gane uno.
 - Los destinos del aeropuerto son viajes con efecto en la partida, no ciudades para recorrer.
 - La ropa de los personajes prediseñados cambia de color, no de prenda. Frieren además tiene capa, bastón y pijama que se ponen y se sacan.

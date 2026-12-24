@@ -576,8 +576,16 @@ func _process(dt: float) -> void:
 		var n: Node3D = f.car if f.car else f.node
 		f.node.visible = f.car == null and f.anim != "ride_along" and (f.place == world.insides.at or not (_flat(f.place) or _flat(world.insides.at)))
 		var k := 1.0 - exp(-dt * 11.0)
-		n.global_position = n.global_position.lerp(f.to, k)
-		n.global_basis = Basis(n.global_basis.get_rotation_quaternion().slerp(f.quat, k))
+		var to: Vector3 = f.to
+		var q: Quaternion = f.quat
+		var me := world.walker
+		# Quien va de mi mano se dibuja a mi lado: por internet su posicion llega atrasada
+		if id == duo.led and f.car == null and to.distance_to(me.global_position) < 6.0:
+			q = Quaternion(Vector3.UP, me.facing)
+			to = me.global_position + q * Vector3((f.node as Human).hand_out() + me.human.hand_out(), 0, 0)
+			k = 1.0 - exp(-dt * 30.0)
+		n.global_position = n.global_position.lerp(to, k)
+		n.global_basis = Basis(n.global_basis.get_rotation_quaternion().slerp(q, k))
 		if f.car:
 			if f.fleet.has(f.uid):
 				f.fleet[f.uid].pos = f.to

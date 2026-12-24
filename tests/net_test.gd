@@ -370,6 +370,7 @@ func _together(id: int) -> void:
 		w.walker.move = Vector2.ZERO
 	w.ui.foot.set_process(true)
 	if not host:
+		await get_tree().create_timer(1.0).timeout    # el otro va un poco atrasado: que alcance a controlar
 		q.let_go()
 	await until("se sueltan", func() -> bool: return q.led == 0 and q.holding == 0 and w.walker.mode == Walker.Mode.FOOT, 5.0)
 	# Baile largo con paso elegido

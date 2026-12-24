@@ -110,6 +110,10 @@ Canal "Animé libre": animé con licencia libre o de dominio público, bajado de
 
 Textos de las licencias: https://creativecommons.org/licenses/by/4.0/ y https://creativecommons.org/licenses/by/3.0/. En los dos avances, Wikimedia verificó la licencia en el canal oficial. No se usaron videos cuya licencia figura sin revisar.
 
+## Guías de trabajo (`.claude/skills/`, no van dentro del juego)
+
+Copiadas de proyectos MIT; cada carpeta lleva su licencia: [godot-skill-quality](https://github.com/laurentvv/godot-skill-quality), [godot-skills](https://github.com/EL4CTEO/godot-skills) y [GodotPrompter](https://github.com/jame581/GodotPrompter).
+
 ## Original de este proyecto
 
 Código, shaders, circuitos, Ciudad Neón, edificios, interiores, muebles, objetos, embarcaciones, helicóptero, gato, conejo, ave, pez, vegetación, carteles con marcas ficticias, iconos y los demás sonidos y músicas (sintetizados con `tools/gen_audio.py` y `tools/gen_audio_world.py`).
