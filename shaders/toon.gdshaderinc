@@ -11,6 +11,7 @@ vec3 pintar(vec3 c, float v, float k) {
 	return b > 0.0 ? mix(c, c * vec3(1.14, 1.0, 0.84), min(b * 2.2, 1.0)) : mix(c, c * vec3(0.84, 0.92, 1.24), min(-b * 2.4, 1.0));
 }
 vec3 vivo(vec3 c, float s) { float l = dot(c, vec3(0.3, 0.55, 0.15)); return max(mix(vec3(l), c, s), vec3(0.0)); }
+#include "res://shaders/tope.gdshaderinc"
 #ifndef SIN_LUZ
 void light() {
 	float nl = dot(NORMAL, LIGHT);

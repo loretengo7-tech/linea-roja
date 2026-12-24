@@ -26,6 +26,9 @@ void fragment() {
 	else if (z == 2) { c = paint(c, bottom, bottom_ref, t.a); }
 	else if (z == 3) { c = paint(c, shoes, shoes_ref, t.a); }
 	else if (z == 4) { c = paint(c, hair, hair_ref, t.a); }
+#ifdef ANIME
+	c = tope(c);
+#endif
 	ALBEDO = c * mix(1.0, 0.82, wetness); AO = street_ao(wp); AO_LIGHT_AFFECT = 0.0;
 	ROUGHNESS = 0.85;
 	EMISSION = c * 0.05;

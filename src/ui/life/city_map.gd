@@ -24,7 +24,7 @@ const OWN := {"yatai": ["bowl", "ffb05c", "Puesto de comida"], "train": ["train"
 	"love": ["heart", "ff6fa8", "Tu pareja"], "friend": ["person", "3aff9a", "Otro jugador"], "pet": ["paw", "ffd98a", "Tu mascota"], "kid": ["baby", "ffd98a", "Tu familia"], "heli": ["heli", "ffffff", "Helicóptero"], "boat": ["boat", "6fb8ff", "Barco"], "target": ["pin", "ff4a1c", "Destino"], "story": ["star", "ff3a24", "Historia"]}
 
 const CITY := [["Núcleo", 50, 0], ["Distrito Neón", 300, 60], ["Barrio Residencial", -200, -350], ["Altos del Lago", -550, -100], ["Zona Industrial", -500, 250], ["Distrito Automotor", -280, -440], ["Costanera", -100, 430], ["Aeropuerto", 500, -300], ["Sierras", 0, -1150], ["Lago Espejo", -420, -900]]
-const VIA := [["Puente Umihoshi", 1340, 645], ["Isla Umihoshi", 1760, 620], ["Bahía", 1300, 1500]]
+const VIA := [["Puente Umihoshi", 1340, 645], ["Isla Umihoshi", 1760, 620], ["Hoshimi-chō", 1814, 868], ["Bahía", 1300, 1500]]
 
 var world: OpenWorld
 var mini := true
@@ -79,6 +79,11 @@ class Base extends Node2D:
 				_art[id] = load("res://assets/%s/mapa.png" % id)
 			draw_texture_rect(_art[id], Rect2(w.origin.x + a.position.x, w.origin.z + a.position.y, a.size.x, a.size.y), false)
 		draw_rect(ViaPlan.ISLE, Color("2c323a"))
+		draw_rect(ViaPlan.TOWN, Color("35402f"))
+		for q: Array in [[1797, 804, 6, 98], [1716, 830, 166, 4], [1716, 853.5, 170, 5], [1716, 878, 166, 4]]:
+			draw_rect(Rect2(q[0], q[1], q[2], q[3]), Color("6b727d"))
+		draw_rect(Rect2(1716, 902, 196, 16), Color("c98aa0"))
+		draw_dashed_line(Vector2(1716, 812), Vector2(1912, 812), Color("d8d2c0"), 2.0, 5.0)
 		draw_rect(Rect2(1722, 552, 84, 20), Color("5a6478"))
 		draw_circle(Vector2(ViaPlan.HUB.x, ViaPlan.HUB.z), 28.0, Color("6b727d"))
 		draw_circle(Vector2(ViaPlan.HUB.x, ViaPlan.HUB.z), 18.0, Color("23402c"))
@@ -125,7 +130,7 @@ func _views() -> Array:
 
 ## Centro de cada zona, para saltar de una a otra.
 static func jumps() -> Array:
-	var o := [["Ciudad Neón", Vector2(0, -20)], ["Isla Umihoshi", Vector2(1850, 670)]]
+	var o := [["Ciudad Neón", Vector2(0, -20)], ["Isla Umihoshi", Vector2(1850, 670)], ["Hoshimi-chō", Vector2(1814, 865)]]
 	for id: String in ShibuyaPlan.WARDS:
 		var w: Dictionary = ShibuyaPlan.WARDS[id]
 		o.append([w.name, Vector2(w.origin.x, w.origin.z)])
@@ -377,9 +382,9 @@ func _pick(q: Vector2) -> void:
 			at = e[1]
 	if nm == "":
 		at = to_world(q)
-		if ViaPlan.ISLE.has_point(Vector2(at.x, at.z)):
+		if ViaPlan.isle_has(at):
 			at.y = ViaPlan.IY
-			nm = "Isla Umihoshi"
+			nm = CityPlan.district_at(at)
 		elif ShibuyaPlan.here(at):
 			var wd := ShibuyaPlan.of(at)
 			var c := Vector2(at.x - wd.origin.x, at.z - wd.origin.z)

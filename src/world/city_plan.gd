@@ -111,7 +111,7 @@ static func ensure() -> void:
 
 static func district_at(p: Vector3) -> String:
 	if ViaPlan.on_isle(p):
-		return "Isla Umihoshi"
+		return "Hoshimi-chō" if ViaPlan.in_town(p) else "Isla Umihoshi"
 	if ViaPlan.on(p):
 		return "Autopista de la Bahía"
 	if ShibuyaPlan.here(p):

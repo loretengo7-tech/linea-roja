@@ -218,7 +218,7 @@ static func tree(id: String) -> Array:
 ## Copas de ramilletes (tools/estilo/arboles.py) en lugar de las hojas realistas; pinos y palmeras quedan.
 const HOJAS := {      # sombra, medio, claro y punta
 	"broad_a": ["1d5054", "327a4a", "62a046", "a6c85c"], "broad_b": ["1d4c56", "2f7452", "579a4c", "9cc566"], "bush_a": ["1b4a4a", "2b6c46", "529042", "8fb856"],
-	"sakura": ["9a4a84", "d878a4", "f2a2c0", "ffd2e0"], "ginkgo": ["9a4726", "cc7622", "e8a42e", "f6d060"]}
+	"sakura": ["c870a0", "e68fb4", "f5adc8", "ffd8e4"], "ginkgo": ["9a4726", "cc7622", "e8a42e", "f6d060"]}
 static func _arboles_anime() -> void:
 	var r := (load("res://assets/anime/plantas/arboles.glb") as PackedScene).instantiate()
 	for id: String in HOJAS:
@@ -235,6 +235,34 @@ static func _arboles_anime() -> void:
 			o.append(h)
 		_trees[id] = o
 	r.free()
+
+
+## Piezas de Hoshimi-cho: las propias (pueblo.glb, un solo material) y los edificios con textura.
+static var _pueblo: Dictionary = {}
+static var pueblo_mat: ShaderMaterial
+static func pueblo(id: String) -> Mesh:
+	const DIR := "res://assets/anime/pueblo/"
+	if _pueblo.is_empty():
+		pueblo_mat = ShaderMaterial.new()
+		pueblo_mat.shader = load("res://shaders/pueblo.gdshader")
+		var r := (load(DIR + "pueblo.glb") as PackedScene).instantiate()
+		for n: MeshInstance3D in r.find_children("*", "MeshInstance3D", true, false):
+			n.mesh.surface_set_material(0, pueblo_mat)
+			_pueblo[String(n.name)] = n.mesh
+		r.free()
+	if not _pueblo.has(id):
+		var m := _first(DIR + id + ".glb")
+		for q in m.get_surface_count():
+			var k := m.surface_get_material(q).resource_name
+			var s := ShaderMaterial.new()
+			s.shader = load("res://shaders/pueblo_tex.gdshader")
+			if k != "c":
+				s.set_shader_parameter("con_tex", true)
+				s.set_shader_parameter("tex", load(DIR + "%s_%s.webp" % [id, k.trim_prefix("t")]))
+				s.set_shader_parameter("luces", id == "inakaya" or id == "expendedora")
+			m.surface_set_material(q, s)
+		_pueblo[id] = m
+	return _pueblo[id]
 
 
 ## El mismo arbol con la copa florecida.

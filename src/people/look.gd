@@ -25,6 +25,8 @@ const HEROES := {
 ## Estilo anime: el mismo aspecto guardado se viste con los cuerpos y pelos de assets/anime (tools/build_vroid.py).
 const ANIME_F := ["f_uni", "f_verde", "f_rosa", "f_blanco", "f_buzo"]
 const ANIME_M := ["m_buzo", "m_uni"]
+const ANIME_BODY_NAMES := {"f_uni": "Uniforme", "f_verde": "Conjunto verde", "f_rosa": "Conjunto rosa", "f_blanco": "Vestido claro", "f_buzo": "Buzo y pantalón", "m_buzo": "Buzo y pantalón", "m_uni": "Uniforme"}
+const ANIME_HAIR_NAMES := {"corto": "Corto", "bob": "Carré", "rodetes": "Rodetes", "melena": "Melena", "coleta": "Coleta", "colitas": "Dos colitas"}
 const ANIME_HAIR := ["corto", "bob", "rodetes", "melena", "coleta", "colitas"]
 const ANIME_SKINS := [Color(0.95, 0.68, 0.54), Color(0.88, 0.57, 0.42), Color(0.76, 0.45, 0.31), Color(0.60, 0.33, 0.21), Color(0.43, 0.22, 0.13), Color(0.29, 0.14, 0.08), Color(0.19, 0.09, 0.05)]
 const ANIME_HAIRS := [Color(0.018, 0.016, 0.026), Color(0.060, 0.026, 0.016), Color(0.13, 0.055, 0.025), Color(0.30, 0.14, 0.055), Color(0.72, 0.46, 0.17), Color(0.85, 0.76, 0.56), Color(0.46, 0.085, 0.030), Color(0.55, 0.57, 0.64)]
@@ -40,7 +42,8 @@ static func anime(l: Dictionary) -> Dictionary:
 		f = l.get("kid_sex", "m") == "f"
 		var hs: String = ["bob", "colitas", "rodetes", "coleta", "melena", "bob"][int(l.get("hair_style", 0)) % 6] if f else "corto"
 		return {"body": "f_buzo" if f else "m_buzo", "hair": hs}
-	c = l.get("a_body", c)
+	if l.get("a_de", "") == out and l.get("a_body", "") in (ANIME_F if f else ANIME_M):      # el conjunto elegido vale hasta que se ponga otro
+		c = l.a_body
 	var n := int(l.get("face", 0))
 	var h: String = "corto"
 	if f:
@@ -48,7 +51,7 @@ static func anime(l: Dictionary) -> Dictionary:
 		h = {1: "bob", 2: "corto", 3: "corto", 4: "melena", 5: "corto", 6: "rodetes", 7: "coleta"}.get(int(l.get("hair_style", 0)), h)
 	else:
 		h = {4: "melena"}.get(int(l.get("hair_style", 0)), "corto")
-	return {"body": c, "hair": l.get("a_hair", h)}
+	return {"body": c, "hair": l.a_hair if l.get("a_hair", "") in ANIME_HAIR else h}
 
 
 static func anime_top(l: Dictionary) -> String:
@@ -92,7 +95,7 @@ static func faces(sex: String) -> Array:
 
 static func default_look(sex := "m") -> Dictionary:
 	return {"sex": sex, "face": 4 if sex == "m" else 2, "skin": 1, "hair": 1, "hair_style": 0, "eyes": 0, "beard": 0.0, "brow": 1.0, "height": 1.0, "build": 0.5,
-		"outfit": "Male_Adult_09" if sex == "m" else "Female_Adult_08", "top": "", "bottom": "", "shoes": "", "acc": []}
+		"outfit": "Male_Adult_09" if sex == "m" else "Female_Adult_08", "top": "", "bottom": "", "shoes": "", "acc": [], "a_body": "", "a_de": "", "a_hair": ""}
 
 
 static func random_look(rng: RandomNumberGenerator, outfit := "") -> Dictionary:

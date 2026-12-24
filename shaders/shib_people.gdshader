@@ -51,6 +51,7 @@ void fragment() {
 	c.rgb = mix(c.rgb, dye.rgb * clamp(0.35 + l * 2.2, 0.2, 1.6), top * dye.a);
 #ifdef ANIME
 	if (!hair && c.a < 0.3) { discard; }
+	c.rgb = tope(c.rgb);
 #endif
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	float wet = wetness * (0.4 + 0.6 * clamp(wn.y + 0.4, 0.0, 1.0));

@@ -48,6 +48,15 @@ func _one(k: String, dir: String) -> void:
 	sky.sky_material = pm
 	env.sky = sky
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	if Estilo.anime:
+		env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+		env.ambient_light_color = Color(0.74, 0.70, 0.98)
+		env.ambient_light_energy = 0.62
+		var d := DirectionalLight3D.new()
+		d.light_color = Color(1.0, 0.92, 0.82)
+		d.light_energy = 1.10
+		d.rotation = Vector3(-0.6, 0.6, 0)
+		v.add_child(d)
 	var we := WorldEnvironment.new()
 	we.environment = env
 	v.add_child(we)
@@ -65,10 +74,11 @@ func _one(k: String, dir: String) -> void:
 		h.process_mode = Node.PROCESS_MODE_ALWAYS
 		await get_tree().create_timer(q[1]).timeout
 		h.process_mode = Node.PROCESS_MODE_DISABLED
+		var mas := Vector3(0, 0.03, -0.45) if Estilo.anime and not look.has("hero") else Vector3.ZERO      # mas bajos y con la cabeza grande
 		cam.fov = 27.0
-		cam.look_at_from_position(Vector3(0, q[3] - 0.10, q[4]), Vector3(0, q[3], 0))
+		cam.look_at_from_position(Vector3(0, q[3] - 0.10, q[4]) + mas, Vector3(0, q[3], 0) + Vector3(0, mas.y, 0))
 		_lights(v, 1.0, Color(q[5]), Color(q[6]), q[7] if q.size() > 7 else 1.0)
-		if q.size() > 7:      # los personajes de dibujo ya traen la luz pintada
+		if q.size() > 7 and not Estilo.anime:      # los personajes de dibujo ya traen la luz pintada
 			env.ambient_light_energy = 0.2
 	else:
 		var q: Array = CARS[k]
@@ -89,7 +99,7 @@ func _one(k: String, dir: String) -> void:
 		cam.fov = 30.0
 		cam.look_at_from_position(Vector3(0, 0.95, q[3]), Vector3(0, q[4] + 0.38, 0))
 		_lights(v, 2.6, Color("ff3a1c"), Color("3a7bff"))
-		env.ambient_light_energy = 0.9
+		env.ambient_light_energy = 0.9 if not Estilo.anime else 0.7
 		pm.sky_horizon_color = Color(1.5, 0.55, 0.55)
 		pm.sky_curve = 0.05
 	cam.current = true
@@ -106,7 +116,7 @@ func _lights(v: Node, s: float, left: Color, right: Color, front := 1.0) -> void
 		var l := OmniLight3D.new()
 		l.position = e[0]
 		l.light_color = e[1]
-		l.light_energy = e[2]
+		l.light_energy = e[2] * (0.35 if Estilo.anime else 1.0)
 		l.omni_range = 6.0 * s
 		l.omni_attenuation = 0.8
 		v.add_child(l)

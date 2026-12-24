@@ -78,6 +78,7 @@ func step(s: String) -> void:
 			w.sky.omen = float(p[1])
 			w.sky.omen_to = w.sky.omen
 			w.sky.snap(Life.hour(), Life.weather())
+		"tren": w.via.isle.town._wait = 0.05      # sale el trencito de Hoshimi-cho
 		"clean": w.walker.human.visible = p.size() > 1      # sin el jugador, para los cuadros de la carga
 		"page": w.ui.open(p[1], js)
 		"act": w.actions.run(p[1], js, w.focus())

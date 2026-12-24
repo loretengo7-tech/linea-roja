@@ -526,6 +526,7 @@ func update(p: Vector3, dt: float) -> void:
 	if absf(c - _cyc) > 0.02:
 		_cyc = c
 		mat.set_shader_parameter("cycle", fposmod(c, 1.0))
+	isle.town.tick(p, dt, world)
 	traffic.enabled = true
 	_tolls(dt, p)
 	_radars(p)

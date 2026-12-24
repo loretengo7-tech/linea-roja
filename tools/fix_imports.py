@@ -20,7 +20,7 @@ for f in filter(mine, glob.glob('assets/textures/*.import') + glob.glob('assets/
             s = re.sub(r'process/fix_alpha_border=\w+', 'process/fix_alpha_border=false', s)
     if 'importer="scene"' in s:
         s = re.sub(r'gltf/embedded_image_handling=\d', 'gltf/embedded_image_handling=1', s)
-        s = re.sub(r'meshes/generate_lods=\w+', 'meshes/generate_lods=' + ('true' if 'assets/models' in f else 'false'), s)
+        s = re.sub(r'meshes/generate_lods=\w+', 'meshes/generate_lods=' + ('true' if 'assets/models' in f or 'anime/pueblo' in f else 'false'), s)
         s = re.sub(r'meshes/ensure_tangents=\w+', 'meshes/ensure_tangents=' + ('false' if 'assets/models' in f or 'assets/anime' in f else 'true'), s)
         s = re.sub(r'animation/import=\w+', 'animation/import=' + ('true' if '/anims_' in f else 'false'), s)
         s = re.sub(r'animation/fps=\d+', 'animation/fps=30', s)

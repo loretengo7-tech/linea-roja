@@ -539,8 +539,8 @@ func taxi(t: Dictionary) -> void:
 		Life.notify("Ahora no podés tomar un taxi", "Bajá del vehículo o terminá el turno.", "warn")
 		return
 	var p: Vector3 = t.pos
-	if ViaPlan.ISLE.has_point(Vector2(p.x, p.z)):
-		p = ViaIsle.STOP
+	if ViaPlan.isle_has(p):
+		p = ViaTown.STOP if ViaPlan.in_town(p) else ViaIsle.STOP
 	elif ShibuyaPlan.here(p):
 		p.y = ShibuyaPlan.height(p.x, p.z)
 	elif not CityPlan.in_city(p) and p.z > 400.0:
@@ -553,7 +553,7 @@ func taxi(t: Dictionary) -> void:
 
 ## Punto de vereda junto al destino.
 func _side(p: Vector3) -> Vector3:
-	if ViaPlan.ISLE.has_point(Vector2(p.x, p.z)):
+	if ViaPlan.isle_has(p):
 		return p
 	if ShibuyaPlan.here(p):
 		var g := ShibGraph.of(ShibuyaPlan.of(p))

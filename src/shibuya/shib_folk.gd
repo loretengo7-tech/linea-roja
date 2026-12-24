@@ -3,7 +3,7 @@ extends Node3D
 ## Multitud de Shibuya. Cada persona es una instancia de MultiMesh que camina sola en la placa (shaders/shib_people.gdshader);
 ## aca solo se decide por donde sigue cuando termina un tramo, asi cientos cuestan menos que un punado de personajes completos.
 
-static var DIR := "res://assets/anime/gente/" if Estilo.anime else "res://assets/shibuya/gente/"
+static var DIR := "res://assets/anime/gente/"
 const LAP := 0.33                ## cada cuanto se rearma lo visible
 const TOPS := ["1c1f26", "2b2f3a", "e8e4da", "5a6b52", "7c2a2a", "284a6b", "c9a24a", "d98fa8", "8a8f98", "3b2f4a", "b8c4cc", "6a4a34"]
 
@@ -54,6 +54,7 @@ var _was := PackedVector4Array()
 
 func setup(g: ShibGraph) -> void:
 	graph = g
+	DIR = "res://assets/anime/gente/" if Estilo.anime else "res://assets/shibuya/gente/"
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_rng.seed = 4077
 	var p: ShibPack = load(DIR + "gente.res")
@@ -164,7 +165,7 @@ func _born() -> One:
 ## Lo lleva a un punto de las veredas dentro del alcance; con `far_only`, donde no se lo vea aparecer.
 func _place(o: One, p: Vector3, far_only: bool) -> void:
 	_drop(o)
-	var q := ShibuyaPlan.loc(p)
+	var q := graph.loc(p)
 	var r := reach()
 	var cam := get_viewport().get_camera_3d()
 	var pick := -1

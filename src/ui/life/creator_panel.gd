@@ -108,11 +108,20 @@ func _stage() -> void:
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.6, 0.68, 0.8)
 	e.ambient_light_energy = 0.45
-	e.tonemap_mode = Environment.TONE_MAPPER_ACES
+	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR if Estilo.anime else Environment.TONE_MAPPER_ACES
+	if Estilo.anime:
+		e.background_color = Color("8fb4d8")
+		e.ambient_light_color = Color(0.72, 0.72, 0.98)
+		e.ambient_light_energy = 0.8
+		var s := DirectionalLight3D.new()
+		s.light_color = Color(1.0, 0.95, 0.86)
+		s.light_energy = 1.45
+		s.rotation = Vector3(-0.75, PI + 0.55, 0)
+		_vp.add_child(s)
 	var w := WorldEnvironment.new()
 	w.environment = e
 	_vp.add_child(w)
-	for l: Array in [[Vector3(1.6, 2.6, -2.2), Color(1, 0.93, 0.84), 5.0], [Vector3(-2.0, 1.8, -1.0), Color(0.55, 0.75, 1), 2.4], [Vector3(-0.8, 2.4, 2.2), Color(1, 0.35, 0.2), 6.0], [Vector3(1.4, 1.2, 2.0), Color(0.2, 0.7, 1), 3.0]]:
+	for l: Array in [] if Estilo.anime else [[Vector3(1.6, 2.6, -2.2), Color(1, 0.93, 0.84), 5.0], [Vector3(-2.0, 1.8, -1.0), Color(0.55, 0.75, 1), 2.4], [Vector3(-0.8, 2.4, 2.2), Color(1, 0.35, 0.2), 6.0], [Vector3(1.4, 1.2, 2.0), Color(0.2, 0.7, 1), 3.0]]:
 		var o := OmniLight3D.new()
 		o.omni_range = 7.0
 		o.light_color = l[1]
@@ -128,7 +137,7 @@ func _stage() -> void:
 	fl.mesh = cy
 	fl.position.y = -0.05
 	var fm := StandardMaterial3D.new()
-	fm.albedo_color = Color(0.05, 0.055, 0.065)
+	fm.albedo_color = Color(0.30, 0.34, 0.44) if Estilo.anime else Color(0.05, 0.055, 0.065)
 	fm.roughness = 0.35
 	fl.material_override = fm
 	_vp.add_child(fl)
@@ -146,7 +155,7 @@ func _frame(now := false) -> void:
 	for o in _lamps:          # los personajes prediseñados reciben la luz plena: con la misma potencia se queman los blancos
 		o.light_energy = float(o.get_meta("e")) * (0.3 if Look.hero(look) != "" else 1.0)
 	var eye := _human.skeleton.global_transform * _human.skeleton.get_bone_global_rest(_human.skeleton.find_bone("Bip01 Head")).origin
-	var fy: float = eye.y + 0.09 if Look.hero(look) != "" else 1.62
+	var fy: float = eye.y + 0.09 if Look.hero(look) != "" or Estilo.anime else 1.62
 	var face := _tab in ["Rostro", "Pelo"]
 	var to := Vector3(0, fy, -1.35) if face else Vector3(0, 1.1, -4.4)
 	var at := Vector3(0, fy, 0) if face else Vector3(0, 0.92, 0)
@@ -177,6 +186,7 @@ func _random() -> void:
 	if barber:
 		for k in ["hair", "hair_style", "beard"]:
 			look[k] = n[k]
+		look.a_hair = Look.ANIME_HAIR[r.randi() % Look.ANIME_HAIR.size()] if look.sex == "f" else "corto"
 	else:
 		look = n
 	_apply()
@@ -225,18 +235,30 @@ func _fill() -> void:
 			_chips("Cuerpo", [["Masculino", "m"], ["Femenino", "f"]], "sex", func(v: String) -> void:
 				look.sex = v
 				look.outfit = Look.faces(v)[0]
+				look.a_body = ""
+				look.a_hair = ""
 				look.beard = Look.default_look(v).beard)
-			_colors("Tono de piel", Look.SKINS, "skin")
+			_colors("Tono de piel", Look.ANIME_SKINS if Estilo.anime else Look.SKINS, "skin")
 			_slide("Altura", "height", 0.92, 1.08)
-			_slide("Contextura", "build", 0.0, 1.0)
+			if not Estilo.anime:
+				_slide("Contextura", "build", 0.0, 1.0)
 		"Rostro":
 			var o := []
 			for i in Look.FACE_NAMES.size():
 				o.append([str(i + 1), i])
-			_chips("Tipo de rostro", o, "face")
+			if not Estilo.anime:
+				_chips("Tipo de rostro", o, "face")
 			_colors("Color de ojos", Look.EYES, "eyes")
-			_slide("Cejas", "brow", 0.0, 1.0)
+			if not Estilo.anime:
+				_slide("Cejas", "brow", 0.0, 1.0)
 		"Pelo":
+			if Estilo.anime:
+				var now: String = "" if int(look.hair_style) == 3 else Look.anime(look).hair
+				_pick("Peinado", Look.ANIME_HAIR.map(func(k: String) -> Array: return [Look.ANIME_HAIR_NAMES[k], k]) + [["Rapado", ""]], now, func(k: String) -> void:
+					look.hair_style = 3 if k == "" else 0
+					look.a_hair = k if k != "" else "corto")
+				_colors("Color de pelo", Look.ANIME_HAIRS + Look.HAIRS.slice(Look.ANIME_HAIRS.size()), "hair")
+				return
 			var o := []
 			for i in Look.HAIR_STYLES.size():
 				o.append([Look.HAIR_STYLES[i], i])
@@ -249,8 +271,13 @@ func _fill() -> void:
 			var f := Look.faces(look.sex)
 			for i in 7:
 				o.append(["Conjunto %d" % (i + 1), f[i]])
-			_chips("Ropa inicial", o, "outfit")
-			for k: Array in [["Parte de arriba", "top"], ["Pantalón", "bottom"], ["Calzado", "shoes"]]:
+			if Estilo.anime:
+				_pick("Conjunto", (Look.ANIME_F if look.sex == "f" else Look.ANIME_M).map(func(k: String) -> Array: return [Look.ANIME_BODY_NAMES[k], k]), Look.anime(look).body, func(k: String) -> void:
+					look.a_body = k
+					look.a_de = look.outfit)
+			else:
+				_chips("Ropa inicial", o, "outfit")
+			for k: Array in [["Parte de arriba", "top"], ["Falda o pantalón" if Estilo.anime else "Pantalón", "bottom"], ["Calzado", "shoes"]]:
 				_tints(k[0], k[1])
 			_accs()
 		"Modo":
@@ -325,6 +352,15 @@ func _chips(t: String, o: Array, k: String, f := Callable()) -> void:
 			_apply(), 0)
 		b.custom_minimum_size.x = 56
 		g.add_child(b)
+
+
+func _pick(t: String, o: Array, now: String, f: Callable) -> void:
+	_title(t)
+	var g := _flow()
+	for e: Array in o:
+		g.add_child(Chip.make(e[0], e[1] == now, func() -> void:
+			f.call(e[1])
+			_apply(), 0))
 
 
 func _colors(t: String, list: Array, k: String) -> void:

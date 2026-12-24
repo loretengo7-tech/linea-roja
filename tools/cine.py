@@ -1,13 +1,15 @@
 """Cuadros del menu y de la carga: fondo (captura del juego, apenas fuera de foco) y figura recortada -> assets/cine/*.webp
-   python3 tools/cine.py <carpeta con fondos .png> <carpeta con figuras .png (con transparencia)>"""
+   python3 tools/cine.py <carpeta con fondos .png> <carpeta con figuras .png (con transparencia)> [anime]"""
 import os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-O = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets/cine/'); W, H = 1600, 738
-FIG = {'shibuya': 'rin', 'puente': 'laferrari', 'akihabara': 'denki', 'ciudad': 'kuro', 'tokio': 'miyo', 'isla': 'bmw', 'roja': 'goro'}
+ANIME = 'anime' in sys.argv[3:]
+O = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets/anime/cine/' if ANIME else 'assets/cine/'); W, H = 1600, 738
+FIG = {'shibuya': 'rin', 'puente': 'laferrari', 'akihabara': 'denki', 'ciudad': 'kuro', 'tokio': 'miyo', 'isla': 'bmw', 'roja': 'goro', 'hoshimi': 'miyo'}
 
 
 def grade(a, red=False):
+    if ANIME: y, x = np.mgrid[0:H, 0:W]; return np.clip(a * (1 - 0.35 * np.clip(((x / W - .5) * 1.1) ** 2 + ((y / H - .5)) ** 2 - .12, 0, 1))[..., None], 0, 1)
     a = np.clip(a, 0, 1); l = a.mean(axis=2, keepdims=True)
     a = l + (a - l) * 1.06; a = np.clip(a, 0, 1)
     a = a * 0.72 + 0.28 * (a * a * (3 - 2 * a))                                      # curva en S suave
@@ -33,6 +35,6 @@ if __name__ == '__main__':
             ys, xs = np.nonzero(a[..., 3] > 0.5); x0, x1, y1 = xs.min(), xs.max(), ys.max()
             s = Image.new('L', im.size, 0); ImageDraw.Draw(s).ellipse((x0 - 10, y1 - 74, x1 + 10, y1 + 26), fill=235); s = np.asarray(s.filter(ImageFilter.GaussianBlur(17)), float) / 255
             al = a[..., 3] + s * (1 - a[..., 3]); a[..., :3] = a[..., :3] * (a[..., 3] / np.maximum(al, 1e-4))[..., None]; a[..., 3] = al
-        c = np.clip(a[..., :3], 0, 1); c = c * 0.7 + 0.3 * (c * c * (3 - 2 * c)); a[..., :3] = c
+        c = np.clip(a[..., :3], 0, 1); c = c if ANIME else c * 0.7 + 0.3 * (c * c * (3 - 2 * c)); a[..., :3] = c
         Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype('u1'), 'RGBA').save(O + n + '.webp', quality=88, alpha_quality=92, method=6, exact=False)
     print({f: os.path.getsize(O + f) // 1024 for f in sorted(os.listdir(O)) if f.endswith('.webp')})

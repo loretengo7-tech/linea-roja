@@ -3,9 +3,20 @@ extends Control
 ## Cuadros del propio juego con movimiento de camara: fondo y figura se mueven a distinta velocidad y se funden entre si.
 ## Se usa detras del menu y en la pantalla de carga. Lee de a un cuadro por adelantado, en otro hilo.
 
-const DIR := "res://assets/cine/"
+static var DIR := "res://assets/cine/"
 ## [fondo, figura, lugar, japones, hacia donde se mueve]
-const SHOTS := [
+static var SHOTS: Array = REAL
+const ANIME := [
+	["hoshimi", "miyo", "Hoshimi-chō", "星見町", 1.0],
+	["puente", "laferrari", "Puente de la Bahía", "橋", -1.0],
+	["akihabara", "denki", "Akihabara", "電気街", 1.0],
+	["ciudad", "kuro", "Ciudad", "赤い夜", -1.0],
+	["shibuya", "rin", "Shibuya", "渋谷", 1.0],
+	["isla", "bmw", "Isla Umihoshi", "海星島", -1.0],
+	["tokio", "", "Tokio", "東京", 1.0],
+	["roja", "goro", "La noche roja", "赤い夜", -1.0],
+]
+const REAL := [
 	["shibuya", "rin", "Shibuya", "渋谷", 1.0],
 	["puente", "laferrari", "Puente de la Bahía", "橋", -1.0],
 	["akihabara", "denki", "Akihabara", "電気街", 1.0],
@@ -30,6 +41,8 @@ var _wait: Array = []
 
 
 func _ready() -> void:
+	DIR = "res://assets/anime/cine/" if Estilo.anime else "res://assets/cine/"
+	SHOTS = ANIME if Estilo.anime else REAL
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true

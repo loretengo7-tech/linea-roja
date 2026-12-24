@@ -6,6 +6,8 @@ const LIST := [
 		"Edificios, calles y relieve hechos a partir de los modelos 3D de ciudad del Project PLATEAU, distritos de Shibuya, Chiyoda, Taitō, Bunkyō, Chūō y Minato, Ministerio de Tierra, Infraestructura, Transporte y Turismo de Japón. Modificados. CC BY 4.0. Los locales, los carteles, los interiores y los nombres son inventados."]],
 	["Autos", ["LaFerrari: SC. AMG GT3 Evo: vecarz. Veneno: Jonrss. Sketchfab, modificados, CC BY 4.0."]],
 	["Personajes", ["Toji: Godfrey. Scarlet y chica de ropa casual: agra_aoe. Sketchfab, modificados, CC BY 4.0.", "Peatones, perros y captura de movimiento: Microsoft Rocketbox, MIT."]],
+	["Estilo animé", ["Gente: VRoid Studio, VRoid Project (pixiv), CC0. Cielos y texturas pintadas: FreeStylized.",
+		"Autos de la calle: JUSTGAME, NNXST y bean (alwayshasbean). Hoshimi-chō: callecita de Michał Solarek, izakaya de Jellepostma, panadería de xiverra y expendedora de aumiella. Sketchfab, modificados, CC BY 4.0.", "Colectivo: VRC-IW, Sketchfab, modificado, CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/)."]],
 	["Objetos y texturas", ["Poly Haven, Kenney, ambientCG y cc0textures.com, CC0. Normales del agua: three.js, MIT."]],
 	["Letras", ["Barlow, de Jeremy Tribby. Noto Sans y Noto Serif CJK JP, de Google y Adobe. SIL OFL 1.1."]],
 	["Motor", ["Godot Engine, MIT. MoltenVK, Apache 2.0."]],

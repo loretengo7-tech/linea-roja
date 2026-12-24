@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode specular_disabled, cull_disabled;
 // Persona de estilo anime (tools/build_vroid.py): un atlas, zonas por vertice y luz de dos tonos. La cara recibe la sombra suave para que no se manche.
 #include "res://shaders/city.gdshaderinc"
+#include "res://shaders/tope.gdshaderinc"
 uniform sampler2D tex : source_color, filter_linear_mipmap;
 uniform vec4 top : source_color = vec4(0.0);
 uniform vec4 bottom : source_color = vec4(0.0);
@@ -37,6 +38,7 @@ void fragment() {
 	else if (z == 5) { c = mix(c, clamp(c / skin_ref, vec3(0.0), vec3(1.25)) * skin.rgb, skin.a * t.a); }
 	else if (z == 7) { c = paint(c, iris, iris_ref, 1.0, 0.9); }
 	else if (z == 8) { c = mix(c * 0.25, hair.rgb * 0.35, hair.a * 0.7); }
+	c = tope(c);
 	ALBEDO = c * mix(1.0, 0.88, wetness); AO = mix(street_ao(wp), 1.0, 0.4); AO_LIGHT_AFFECT = 0.0; ROUGHNESS = 0.9;
 	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
 	float f = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);

@@ -257,6 +257,7 @@ func route(from: Vector3, to: Vector3) -> PackedVector3Array:
 
 # --------------------------------------------------------------- veredas
 
+func loc(p: Vector3) -> Vector2: return ShibuyaPlan.loc(p)
 func spot(i: int) -> Vector3:
 	return ward.at(ped[i].x, ped[i].y, 0.14 if _walk[i] == 49 else 0.0)
 

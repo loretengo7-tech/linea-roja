@@ -85,10 +85,13 @@ static func _isle() -> void:
 		var fr := Image.create(256, 256, false, Image.FORMAT_RGB8)
 		for q: Array in ViaIsle.POLES:
 			_pool(e, q[0], q[1], 21.0, Vector3(1.0, 0.86, 0.66) * 3.4)
+		for q: Array in ViaTown.plan().luces:      # farolitos de Hoshimi-cho
+			_pool(e, ViaTown.O.x + q[0], ViaTown.O.z + q[2], 14.0 if q[4] == 0.0 else 7.0, Vector3(1.0, 0.76, 0.48) * (2.6 if q[4] == 0.0 else 2.0))
 		for v: Array in ViaIsle.VENUES:
 			var c := Color(v[4])
-			_pool(e, v[5], ViaIsle.FRONT_Z + 5.0, 12.0, Vector3(c.r, c.g, c.b).lerp(Vector3(1.0, 0.85, 0.65), 0.55) * 2.6)
-			fr.fill_rect(Rect2i(int((v[5] - 6.0 - ISLE_AT.x) / 4.0), int((ViaIsle.FRONT_Z - ISLE_AT.y) / 4.0) - 1, 3, 2), c.lerp(Color(1.0, 0.85, 0.65), 0.4))
+			var fz: float = v[6] if v.size() > 6 else ViaIsle.FRONT_Z
+			_pool(e, v[5], fz + 4.0, 12.0 if v.size() < 7 else 9.0, Vector3(c.r, c.g, c.b).lerp(Vector3(1.0, 0.85, 0.65), 0.55) * 2.6)
+			fr.fill_rect(Rect2i(int((v[5] - 6.0 - ISLE_AT.x) / 4.0), int((fz - ISLE_AT.y) / 4.0) - 1, 3, 2), c.lerp(Color(1.0, 0.85, 0.65), 0.4))
 		var im := Image.create(256, 256, false, Image.FORMAT_RGBA8)
 		im.fill(Color(0, 0, 0, (ViaPlan.IY + 24.0) / 64.0))
 		for i in e.size():

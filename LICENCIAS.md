@@ -55,6 +55,23 @@ Se redujeron triángulos, se unieron texturas y se adaptaron al esqueleto del ju
 
 El juego muestra estas atribuciones en **Ajustes → Créditos**.
 
+## Estilo animé (modificados: malla reducida, colores planos, sin marcas ni patentes reales)
+
+| Recurso | Fuente | Licencia |
+|---|---|---|
+| Cuerpos, ropa y peinados de la gente | [VRoid Studio CC0 models](https://opengameart.org/content/vroid-studio-cc0-models), VRoid Project (pixiv) | CC0 |
+| Autos comunes (cinco modelos) | ["Traffic Car Pack"](https://sketchfab.com/3d-models/916a8b149ae24d8b8c9cf12d4a1c64d4), JUSTGAME | CC BY 4.0 |
+| Kei cuadrado | ["Daihatsu Move Conte (Low Poly)"](https://sketchfab.com/3d-models/eff914331c194de0abe20a33d2c3a2c3), NNXST | CC BY 4.0 |
+| Kei de carga | ["Suzuki Carry kei truck low poly"](https://sketchfab.com/3d-models/6bc99e709e9748da98cc9ac676684510), bean (alwayshasbean) | CC BY 4.0 |
+| Colectivo | ["Japanese bus "Toei Bus" (Tokyo)"](https://sketchfab.com/3d-models/654cd8ac7cc84c2e9b1ceb14ca0e6dee), VRC-IW | CC BY-NC 4.0: no permite uso comercial |
+| Callecita de colores de Hoshimi-chō | ["Stylized Little Japanese Town Street"](https://sketchfab.com/3d-models/200fc33b8a2b4da98e71590feeb255a8), Michał Solarek | CC BY 4.0 |
+| Izakaya | ["Japanese Restaurant "Inakaya""](https://sketchfab.com/3d-models/97594e92c418491ab7f032ed2abbf596), Jellepostma | CC BY 4.0 |
+| Panadería | ["Japanese Bakery shop"](https://sketchfab.com/3d-models/87cb93f1b80c481d8f36c1c611a11488), xiverra | CC BY 4.0 |
+| Expendedora | ["Drink Machine"](https://sketchfab.com/3d-models/ba7704105ee247b48ddbbbdc9ef0d598), aumiella | CC BY 4.0 |
+| Cielos y texturas pintadas a mano | [FreeStylized](https://freestylized.com) | Licencia propia: uso libre, sin revender los archivos |
+
+Las demás casas, el tren, el santuario, los árboles y los sombreadores del estilo son propios (`tools/pueblito.py`, `tools/estilo/`).
+
 ## La tele
 
 Los cortos de "Akai Anime", la radio Lo-Fi, los avisos y el noticiero son originales: personajes, guiones, dibujos y música están hechos para este juego (`tools/anime/`). No se incluyen fragmentos de series comerciales. Lo que cada uno carga en "Mis GIF" queda solo en su teléfono (y en el de quien mira la tele con él) y no forma parte del repositorio.

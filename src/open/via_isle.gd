@@ -4,7 +4,10 @@ extends Node3D
 
 const VENUES := [   ## tipo, tema, nombre, japones, color, x del frente
 	["ramen", "llamas", "Ramen del Puente", "橋の拉麺", "ff5a2a", 1732.0], ["convenience", "konbini", "Umi Mart", "海マート", "2ab0ff", 1748.0], ["zakka", "zakka", "Recuerdos Umihoshi", "土産 海星", "ffd23a", 1764.0],
-	["cafe", "kissa", "Café Mirador", "展望カフェ", "ff9a5a", 1780.0], ["gacha", "gacha", "Gacha Bahía", "湾ガチャ", "ff4ac0", 1796.0]]
+	["cafe", "kissa", "Café Mirador", "展望カフェ", "ff9a5a", 1780.0], ["gacha", "gacha", "Gacha Bahía", "湾ガチャ", "ff4ac0", 1796.0],
+	# Hoshimi-cho: ademas, z del frente, ancho y fondo
+	["ramen", "luna", "Ramen Tsukimi", "月見らーめん", "ffb03a", 1756.5, 853.2, 9.0, 10.4], ["dulces", "dagashi", "Dagashi Hoshi", "星の駄菓子", "ff7a5a", 1767.5, 853.2, 9.0, 10.4],
+	["libros", "libros", "Librería Tsukiyo", "月夜書店", "6ab0ff", 1778.5, 853.2, 9.0, 10.4], ["sento", "sento", "Sento Yukemuri", "湯けむり湯", "5ad0e8", 1789.5, 853.2, 9.0, 10.4]]
 const FRONT_Z := 572.0
 const W := 12.0
 const D := 15.0
@@ -14,6 +17,7 @@ const STOP := Vector3(1772, Y + 0.3, 576.5)      ## vereda del parador: donde de
 const TOWER := Vector3(2112, Y, 670)
 
 var via: Expressway
+var town: ViaTown
 var lamps := PackedVector3Array()
 var _front: Dictionary = {}
 var _fronts: MultiMesh
@@ -24,10 +28,12 @@ var _lift: Array = []
 static func register(venues: Dictionary) -> void:
 	for i in VENUES.size():
 		var e: Array = VENUES[i]
-		var f := Vector3(e[5], Y, FRONT_Z)
-		var raw := {"tipo": e[0], "tema": e[1], "nombre": e[2], "jp": e[3], "color": e[4], "cel": i, "x": f.x, "y": f.y, "z": f.z, "ox": 0.0, "oz": 1.0, "w": W, "d": D}
+		var f := Vector3(e[5], Y, e[6] if e.size() > 6 else FRONT_Z)
+		var w: float = e[7] if e.size() > 6 else W
+		var dp: float = e[8] if e.size() > 6 else D
+		var raw := {"tipo": e[0], "tema": e[1], "nombre": e[2], "jp": e[3], "color": e[4], "cel": i, "x": f.x, "y": f.y, "z": f.z, "ox": 0.0, "oz": 1.0, "w": w, "d": dp}
 		var id := "is_%d" % i
-		venues[id] = {"id": id, "type": ShibuyaPlan.TYPE.get(e[1], e[0]), "name": e[2], "block": Vector2i(-99, -99), "building": -1, "side": 2, "yaw": atan2(0.0, -1.0), "front": f, "w": W, "d": D, "h": 4.4, "center": f - Vector3(0, 0, D * 0.5), "out": f + Vector3(0, 0, 1.8), "zone": "isla", "raw": raw}
+		venues[id] = {"id": id, "type": ShibuyaPlan.TYPE.get(e[1], e[0]), "name": e[2], "block": Vector2i(-99, -99), "building": -1, "side": 2, "yaw": atan2(0.0, -1.0), "front": f, "w": w, "d": dp, "h": 4.4, "center": f - Vector3(0, 0, dp * 0.5), "out": f + Vector3(0, 0, 1.8), "zone": "isla", "raw": raw}
 
 
 static func light_at(p: Vector3) -> float:
@@ -113,7 +119,7 @@ func build() -> void:
 						_quad(g, x1, z1, x1 + sx / 8.0, z1 + sz / 8.0, Y - 0.03, 6)
 						_quad(ground, x1, z1, x1 + sx / 8.0, z1 + sz / 8.0, Y - 0.03, 6)
 	# Murallon
-	for e: Array in [[r.position, Vector2(r.end.x, r.position.y)], [Vector2(r.end.x, r.position.y), r.end], [r.end, Vector2(r.position.x, r.end.y)], [Vector2(r.position.x, r.end.y), Vector2(r.position.x, 680.0)], [Vector2(r.position.x, 660.0), r.position]]:
+	for e: Array in [[r.position, Vector2(r.end.x, r.position.y)], [Vector2(r.end.x, r.position.y), r.end], [r.end, Vector2(ViaTown.O.x + 7.0, r.end.y)], [Vector2(ViaTown.O.x - 7.0, r.end.y), Vector2(r.position.x, r.end.y)], [Vector2(r.position.x, r.end.y), Vector2(r.position.x, 680.0)], [Vector2(r.position.x, 660.0), r.position]]:
 		var a := Vector3(e[0].x, Y, e[0].y)
 		var b := Vector3(e[1].x, Y, e[1].y)
 		var l := a.distance_to(b)
@@ -147,6 +153,11 @@ func build() -> void:
 	_tower()
 	_poles()
 	_life()
+	if not Warm.stop:
+		town = ViaTown.new()
+		add_child(town)
+		town.build(via)
+		lamps.append_array(town.lamps)
 
 
 ## Cocheras, borde de la rotonda y flechas.
@@ -215,13 +226,13 @@ func _building() -> void:
 	add_child(body)
 	for i in VENUES.size():
 		var v: Dictionary = CityPlan.venues["is_%d" % i]
-		var t := Transform3D(Basis(Vector3(W, 0, 0), Vector3.UP * 4.5, Vector3.BACK), v.front - Vector3(0, 0, 0.12))
-		var c := Models.box_shape(body, Vector3(W, 4.5, 0.2), Transform3D(Basis.IDENTITY, t.origin + up * 2.25))
+		var t := Transform3D(Basis(Vector3(v.w, 0, 0), Vector3.UP * 4.5, Vector3.BACK), v.front - Vector3(0, 0, 0.12))
+		var c := Models.box_shape(body, Vector3(v.w, 4.5, 0.2), Transform3D(Basis.IDENTITY, t.origin + up * 2.25))
 		_front[v.id] = [i, t, c]
 		xf.append(t)
 		col.append(Color(String(v.raw.color)).srgb_to_linear())
 		cus.append(Color(ShibKit.sight(v), 1.0, float(i * 37 % 100) / 100.0, 0.0))
-		via._sign("%s\n%s" % [v.raw.jp, v.name], v.front + Vector3(0, 5.1, 0.72), Basis.IDENTITY, 0.62)
+		via._sign("%s\n%s" % [v.raw.jp, v.name], v.front + (Vector3(0, 5.1, 0.72) if v.d == D else Vector3(0, 4.05, 1.05)), Basis.IDENTITY, 0.62 if v.d == D else 0.5)
 	if Warm.stop:
 		return
 	var n := Models.multi(ShibKit.front_mesh(), xf, col, cus)
@@ -348,6 +359,7 @@ func _life() -> void:
 func fixtures(w: OpenWorld) -> void:
 	if w == null:
 		return
+	town.fixtures(w)
 	w.add_fixture(Vector3(1764, Y + 6.2, FRONT_Z - 1.2), "Contemplar la bahía", "view", {}, 6.0)
 	w.add_fixture(TOWER + Vector3(-7.0, 1.0, 0), "Contemplar la bahía", "view", {}, 7.0)
 	for i in 4:

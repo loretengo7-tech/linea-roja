@@ -9,6 +9,7 @@ const CITY_NODE := Vector2i(14, 8)
 const HUB := Vector3(1850, 4.0, 670)        ## centro de la rotonda de la isla
 const RING := 24.0
 const ISLE := Rect2(1696, 536, 460, 268)    ## plataforma de la isla
+const TOWN := Rect2(1716, 804, 196, 118)    ## Hoshimi-cho, pegado al sur de la isla (via_town.gd)
 const IY := 4.0                             ## altura de la isla
 const DEEP := {"in": -17.0, "out": -8.5}    ## los tubos de ida y vuelta se cruzan a distinta profundidad
 const SLOPE := 0.082
@@ -185,7 +186,9 @@ static func on(p: Vector3) -> bool:
 	return not n.is_empty() and not n.past and n.d < float(n.half) + 1.6 and p.y > n.y - 2.5 and p.y < n.y + 9.0
 
 
-static func on_isle(p: Vector3) -> bool: return ISLE.grow(1.0).has_point(Vector2(p.x, p.z)) and p.y > IY - 1.5
+static func in_town(p: Vector3) -> bool: return TOWN.has_point(Vector2(p.x, p.z))
+static func isle_has(p: Vector3) -> bool: return ISLE.has_point(Vector2(p.x, p.z)) or in_town(p)
+static func on_isle(p: Vector3) -> bool: return (ISLE.grow(1.0).has_point(Vector2(p.x, p.z)) or in_town(p)) and p.y > IY - 1.5
 
 
 ## Debajo de un techo: metros recorridos dentro de un tubo, o -1.

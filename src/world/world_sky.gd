@@ -382,8 +382,9 @@ func _a_lo_anime(grey: float, out: float, day: float, sunny: bool, over: Color) 
 	env.glow_intensity = lerpf(0.35, 0.75, night)
 	env.glow_hdr_threshold = lerpf(lerpf(1.10, 0.95, night), 1.2, indoor_light)
 	env.adjustment_color_correction = null
-	env.adjustment_contrast = 1.03
+	env.adjustment_contrast = 1.03 + 0.09 * grey * (1.0 - indoor_light)      # la lluvia no lava el dibujo
 	env.adjustment_saturation = 1.16
+	env.fog_density *= 1.0 - 0.45 * grey
 
 
 var _giro := 0.0

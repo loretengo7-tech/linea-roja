@@ -488,6 +488,8 @@ func _dress(n: MeshInstance3D, m: Material) -> void:
 
 
 ## Accesorio modelado en el espacio de la cabeza/torso (metros); queda pegado al hueso.
+const ANIME_ACC := {"cap": [Vector3(1.46, 1.55, 1.56), Vector3(0, 0.030, -0.030)], "beanie": [Vector3(1.42, 1.42, 1.46), Vector3(0, 0.020, 0.0)], "headphones": [Vector3(1.30, 1.12, 1.2), Vector3(0, 0.0, 0.0)], "visor": [Vector3(1.12, 1.05, 1.08), Vector3(0, 0, -0.006)],
+	"backpack": [Vector3(0.74, 0.88, 0.82), Vector3(0, 0, 0.0)]}
 func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 	if _acc.is_empty():
 		var root := (load("res://assets/models/accessories.glb") as PackedScene).instantiate() if ResourceLoader.exists("res://assets/models/accessories.glb") else null
@@ -519,6 +521,10 @@ func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 		var d := (at - skeleton.get_bone_global_rest(skeleton.find_bone("Bip01 L Forearm")).origin).normalized()
 		basis_at = Basis(Quaternion(Vector3.UP, d))
 		at -= d * 0.035
+	if Estilo.anime and Look.hero(look) == "":      # cabezas mas grandes, con mas pelo, y hombros angostos
+		var k: Array = ANIME_ACC.get(id, [Vector3.ONE, Vector3.ZERO])
+		basis_at = basis_at.scaled(k[0])
+		at += k[1]
 	mi.transform = rest.affine_inverse() * Transform3D(basis_at, at)
 	att.add_child(mi)
 	for s in mi.mesh.get_surface_count():
