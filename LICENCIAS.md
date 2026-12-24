@@ -68,9 +68,31 @@ El juego muestra estas atribuciones en **Ajustes → Créditos**.
 | Izakaya | ["Japanese Restaurant "Inakaya""](https://sketchfab.com/3d-models/97594e92c418491ab7f032ed2abbf596), Jellepostma | CC BY 4.0 |
 | Panadería | ["Japanese Bakery shop"](https://sketchfab.com/3d-models/87cb93f1b80c481d8f36c1c611a11488), xiverra | CC BY 4.0 |
 | Expendedora | ["Drink Machine"](https://sketchfab.com/3d-models/ba7704105ee247b48ddbbbdc9ef0d598), aumiella | CC BY 4.0 |
+| Tren (exterior; franja y rótulos cambiados) | ["JR東日本E231系電車"](https://sketchfab.com/3d-models/98d47a9e4aca454d9c02eb2c690fdaee), own.guest (texturas de masayu-i) | CC BY 4.0 |
+| Tren (interior) | ["Subway_[interior]"](https://sketchfab.com/3d-models/b7f25426ac674a9291ba092fb9fe8406), yuuuusukeeee | CC BY 4.0 |
+| Refugio de andén | ["Nazo no eki"](https://sketchfab.com/3d-models/6cbd6ce6354f44a4b6517e8176d8741b), thomasnguyen | CC BY 4.0 |
+| Patrullero (sin insignias reales) | ["Japanese Police Car low poly"](https://sketchfab.com/3d-models/07bc7b73bf4541d1bb4683af771bf2f2), julian.minblocks | CC BY 4.0 |
+| Armas de fuego y bate | ["Stylized guns and weapons"](https://sketchfab.com/3d-models/4b554cd71ff34170b6a68591d697aad7), haykel1993 | CC BY 4.0 |
+| Katana | ["No Name - Katana"](https://sketchfab.com/3d-models/80d9caaa1fa04502af666135196456e1), Wawann | CC BY 4.0 |
+| Placares | ["Low-Poly PSX Style Wardrobe with Clothes"](https://sketchfab.com/3d-models/ecd06988e0de4b0dbfd96045be2c18a9), vanillao03 | CC BY 4.0 |
+| Inodoro, bañera, cama y silla | [inodoro](https://sketchfab.com/3d-models/646d83cec8fe4b77abfb5ba885a085ca), [baño](https://sketchfab.com/3d-models/3009212ea2fd464dbf8dfffa1051798d), [cama](https://sketchfab.com/3d-models/3140404d59d34f3791e491f588d939de), [silla](https://sketchfab.com/3d-models/42393cbcaedc4eb38c1c3af2d83b1ad4), yuuuusukeeee | CC BY 4.0 |
+| Animaciones de movimiento y pelea | [Universal Animation Library](https://quaternius.com) 1 y 2, Quaternius | CC0 |
 | Cielos y texturas pintadas a mano | [FreeStylized](https://freestylized.com) | Licencia propia: uso libre, sin revender los archivos |
 
-Las demás casas, el tren, el santuario, los árboles y los sombreadores del estilo son propios (`tools/pueblito.py`, `tools/estilo/`).
+Las demás casas, el santuario, los árboles y los sombreadores del estilo son propios (`tools/pueblito.py`, `tools/estilo/`).
+
+## Sonidos de terceros (recortados, filtrados y mezclados con `tools/pasos.py` y `tools/accion_sonidos.py`)
+
+| Recurso | Fuente (opengameart.org) | Licencia |
+|---|---|---|
+| Pasos en asfalto y arena | "Fantozzi's Footsteps (Grass/Sand & Stone)", Fantozzi | CC0 |
+| Pasos en baldosa, pasto, tierra, metal y agua | "Footsteps on different surfaces", congusbongus, a partir de grabaciones de swuing, ceberation, Ali_6868, EminYILDIRIM y Eelke | CC BY 3.0 |
+| Pasos en madera y roce de la ropa | "Footsteps, Leather, Cloth, Armor", HaelDB | CC0 |
+| Disparos | "Chaingun, pistol, rifle, shotgun shots", Michel Baradari (apollo-music.de) | CC BY 3.0 |
+| Explosiones | "2 High Quality Explosions", Michel Baradari (apollo-music.de) | CC BY 3.0 |
+| Golpes | "37 hits/punches", Independent.nu | CC0 |
+| Golpes al aire, espada, recarga y magia | "Swishes Sound Pack" y "RPG Sound Pack", artisticdude | CC0 |
+| Rayo y hielo | "Ice & Electricity Magic", Iwan 'qubodup' Gabovitch (http://qubodup.net) | CC BY 3.0 |
 
 ## La tele
 
@@ -90,4 +112,4 @@ Textos de las licencias: https://creativecommons.org/licenses/by/4.0/ y https://
 
 ## Original de este proyecto
 
-Código, shaders, circuitos, Ciudad Neón, edificios, interiores, muebles, objetos, embarcaciones, helicóptero, gato, conejo, ave, pez, vegetación, carteles con marcas ficticias, iconos y todos los sonidos y músicas (sintetizados con `tools/gen_audio.py` y `tools/gen_audio_world.py`).
+Código, shaders, circuitos, Ciudad Neón, edificios, interiores, muebles, objetos, embarcaciones, helicóptero, gato, conejo, ave, pez, vegetación, carteles con marcas ficticias, iconos y los demás sonidos y músicas (sintetizados con `tools/gen_audio.py` y `tools/gen_audio_world.py`).
