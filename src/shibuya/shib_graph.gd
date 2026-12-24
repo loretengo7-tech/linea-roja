@@ -1,13 +1,13 @@
 class_name ShibGraph
 extends StreetGraph
-## Calles y sendas de Shibuya: carriles por la izquierda, fases de los semaforos (con cruce peatonal total) y red de veredas.
+## Calles y sendas de un barrio de Tokio: carriles por la izquierda, fases de los semaforos (con cruce peatonal total) y red de veredas.
 
 const AMBER := 1.6
 ## Ciclo comun y el del gran cruce: [duracion, [inicio, verde] de cada fase de autos, [inicio, largo] de los peatones]
 const PLAN := [40.0, [0.0, 10.0], [13.0, 9.0], [25.0, 13.5]]
 const PLAN_A := [66.0, [0.0, 15.0], [18.5, 10.5], [31.5, 33.0]]
 const STEP := 2.0
-
+var ward: Ward
 var edges: Array = []                ## de plano.json
 var arms: Dictionary = {}            ## nodo -> [[tramo, sentido de llegada, rumbo], ...]
 var phase: Dictionary = {}           ## tramo * 2 + punta -> fase 0 o 1
@@ -22,9 +22,22 @@ var _paths: Dictionary = {}
 var _bends: Dictionary = {}
 
 
+static var _made: Dictionary = {}
+## El grafo de cada barrio se arma una sola vez: lo usan el barrio y el GPS desde cualquier lado.
+static func of(w: Ward) -> ShibGraph:
+	if not _made.has(w.id):
+		_made[w.id] = ShibGraph.new(w)
+	return _made[w.id]
+
+
+func _init(w: Ward = null) -> void:
+	ward = w if w else ShibuyaPlan.cur
+	super()
+
+
 func _build() -> void:
-	ShibuyaPlan._streets()
-	var d: Dictionary = ShibuyaPlan.data
+	ward.build_streets()
+	var d: Dictionary = ward.data
 	edges = d.edges
 	for i in edges.size():
 		var e: Dictionary = edges[i]
@@ -44,9 +57,9 @@ func _build() -> void:
 	# Ruta para el GPS: un punto cada ocho metros por el eje de cada calle
 	for i in d.nodes.size():
 		var q: Array = d.nodes[i]
-		astar.add_point(i, ShibuyaPlan.at(q[0], q[1]))
-	for i in ShibuyaPlan.streets.size():
-		var s: Dictionary = ShibuyaPlan.streets[i]
+		astar.add_point(i, ward.at(q[0], q[1]))
+	for i in ward.streets.size():
+		var s: Dictionary = ward.streets[i]
 		var last: int = s.a
 		var k := 1
 		for j in range(4, s.pts.size() - 3, 4):
@@ -160,7 +173,7 @@ func path(e: int, s: int, k: int) -> Dictionary:
 		var a: Array = q[maxi(i - 2, 0)]
 		var b: Array = q[mini(i + 2, n - 1)]
 		var f := Vector2(float(b[0]) - float(a[0]), float(b[1]) - float(a[1])).normalized() * (1.0 if s == 0 else -1.0)
-		pts.append(ShibuyaPlan.at(float(q[i][0]) + f.y * off, float(q[i][1]) - f.x * off))
+		pts.append(ward.at(float(q[i][0]) + f.y * off, float(q[i][1]) - f.x * off))
 	if s == 1:
 		pts.reverse()
 	_paths[key] = _even(pts)
@@ -180,7 +193,7 @@ func bend(a: Dictionary, b: Dictionary, key: int) -> Dictionary:
 	var n := maxi(3, int(l / 1.5))
 	for i in n + 1:
 		var q := p0.bezier_interpolate(p0 + d0 * l * 0.42, p3 - d1 * l * 0.42, p3, i / float(n))
-		pts.append(ShibuyaPlan.at(q.x - ShibuyaPlan.ORIGIN.x, q.z))
+		pts.append(ward.at(q.x - ward.origin.x, q.z - ward.origin.z))
 	_bends[key] = _even(pts)
 	return _bends[key]
 
@@ -221,7 +234,7 @@ func near_edges(_p: Vector3, _r: float) -> Array: return []
 
 
 func _snap(p: Vector3) -> Array:
-	var s := ShibuyaPlan.nearest_street(p)
+	var s := ward.nearest_street(p)
 	var id := astar.get_closest_point(s[1])
 	return [id, id, s[1]]
 
@@ -245,11 +258,11 @@ func route(from: Vector3, to: Vector3) -> PackedVector3Array:
 # --------------------------------------------------------------- veredas
 
 func spot(i: int) -> Vector3:
-	return ShibuyaPlan.at(ped[i].x, ped[i].y, 0.14 if _walk[i] == 49 else 0.0)
+	return ward.at(ped[i].x, ped[i].y, 0.14 if _walk[i] == 49 else 0.0)
 
 
 func nearest_ped(p: Vector3) -> int:
-	var q := Vector2(p.x - ShibuyaPlan.ORIGIN.x, p.z)
+	var q := Vector2(p.x - ward.origin.x, p.z - ward.origin.z)
 	var best := 0
 	var bd := INF
 	for i in ped.size():
@@ -284,7 +297,7 @@ func wander(i: int, prev: int, rng: RandomNumberGenerator, pull: float) -> Array
 	return best
 
 
-func cross_node(c: int) -> int: return int(ShibuyaPlan.data.cross[c][5])
+func cross_node(c: int) -> int: return int(ward.data.cross[c][5])
 
 
 ## Si se puede empezar a cruzar esa senda: segundos disponibles, o menos de cero.

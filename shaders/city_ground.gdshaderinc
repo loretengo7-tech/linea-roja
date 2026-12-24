@@ -15,14 +15,20 @@ void city_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 	vec2 ax = round(q / CPITCH) * CPITCH;
 	vec2 d = q - ax;                       // distancia con signo al eje de cada calle
 	vec2 ad = abs(d);
+#ifdef LITE
+	vec4 mac = texture(noise_tex, p * 0.031); vec4 mid = mac.gbra;
+#else
 	vec4 mac = texture(noise_tex, p * 0.017);
 	vec4 mid = texture(noise_tex, p * 0.11);
+#endif
 	vec3 nh = texture(nh_tex, p * 0.31).rgb;
 	n = vec3(nh.x * 2.0 - 1.0, 0.0, nh.y * 2.0 - 1.0);
 	float dip = 0.0;
 	if (!walk) {
 		vec3 a = texture(albedo_tex, p * 0.31).rgb;
+#ifndef LITE
 		a = mix(a, texture(albedo_tex, p.yx * 0.083 + 0.37).rgb, 0.42);
+#endif
 		alb = a * (0.55 + 0.6 * mac.r) * vec3(0.44, 0.45, 0.48);
 		rough = 0.88 - 0.12 * nh.b;
 		bool vert = ad.x < ad.y;           // tramo de calle norte-sur
@@ -48,12 +54,16 @@ void city_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 		float lid = smoothstep(0.42, 0.40, m) * city;
 		alb = mix(alb, vec3(0.045) * (0.7 + 0.5 * step(0.5, fract(mh.x * 9.0)) * step(0.5, fract(mh.y * 9.0))), lid);
 		rough = mix(rough, 0.4, lid);
+#ifndef LITE
 		alb *= mix(1.0, 0.78, smoothstep(0.62, 0.64, texture(noise_tex, floor(p / vec2(4.1, 6.0)) * 0.137).g));
+#endif
 		alb *= 0.72 + 0.28 * smoothstep(8.95, 7.6, abs(lat));     // canaleta sucia
 		dip = 0.30 * smoothstep(6.2, 8.8, abs(lat)) * city;
 	} else if (kind > 3.5 && kind < 6.5) {      // playones, accesos y su pintura
 		vec3 a = texture(albedo_tex, p * 0.31).rgb;
+#ifndef LITE
 		a = mix(a, texture(albedo_tex, p.yx * 0.083 + 0.37).rgb, 0.42);
+#endif
 		alb = a * (0.60 + 0.6 * mac.r) * vec3(0.50, 0.51, 0.53);
 		alb *= 1.0 - 0.35 * smoothstep(0.62, 0.8, mid.g);        // manchas de aceite
 		rough = 0.86 - 0.12 * nh.b;

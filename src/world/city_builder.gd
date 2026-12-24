@@ -7,6 +7,7 @@ const WALK_Y := 0.14
 const ACCENTS := [Color(1.0, 0.12, 0.6), Color(0.05, 0.75, 1.0), Color(1.0, 0.36, 0.08), Color(0.5, 0.25, 1.0), Color(0.1, 1.0, 0.65), Color(1.0, 0.75, 0.2)]
 
 var facade_mat: ShaderMaterial
+var facade_far: ShaderMaterial      ## la misma sin interiores ni detalle fino, para las torres a mas de una cuadra
 var ground_mat: ShaderMaterial
 var walk_mat: ShaderMaterial
 var body: StaticBody3D
@@ -49,9 +50,10 @@ func wet(w: float) -> void:
 
 
 func apply_quality() -> void:
-	facade_mat.shader = load("res://shaders/city_facade.gdshader") if GraphicsSettings.level > 0 else load("res://shaders/city_facade_lite.gdshader")
+	_seen_at = Vector3.INF
+	facade_mat.shader = load("res://shaders/city_facade.gdshader") if GraphicsSettings.level > 1 else load("res://shaders/city_facade_lite.gdshader")
 	var ssr: bool = GraphicsSettings.profile.ssr > 0 and _wet
-	var s: Shader = load("res://shaders/city_ground_ssr.gdshader") if ssr else load("res://shaders/city_ground.gdshader")
+	var s: Shader = load("res://shaders/city_ground%s.gdshader" % ("_ssr" if ssr else "_lite" if GraphicsSettings.level < 2 else ""))
 	for m: ShaderMaterial in [ground_mat, walk_mat]:
 		m.shader = s
 		if ssr:
@@ -67,6 +69,8 @@ func _materials() -> void:
 	facade_mat.set_shader_parameter("noise_tex", load("res://assets/textures/noise.png"))
 	facade_mat.set_shader_parameter("shop_tex", load("res://assets/textures/vidrieras.webp"))
 	facade_mat.set_shader_parameter("ads_tex", load("res://assets/textures/ads.png"))
+	facade_far = facade_mat.duplicate()
+	facade_far.shader = load("res://shaders/city_facade_far.gdshader")
 	ground_mat = ShaderMaterial.new()
 	ground_mat.shader = load("res://shaders/city_ground.gdshader")
 	for k: Array in [["albedo_tex", "asphalt_albedo"], ["nh_tex", "asphalt_nh"], ["noise_tex", "noise"], ["grass_tex", "grass_albedo"]]:
@@ -124,7 +128,8 @@ func _ground() -> void:
 			Lots.build(w, body, b, kind)
 	# Vereda perimetral y rambla
 	_slab(w, Vector3(-711.5, 0, -50), Vector3(5, WALK_Y, 882), 0)
-	_slab(w, Vector3(711.5, 0, 105), Vector3(5, WALK_Y, 572), 0)
+	_slab(w, Vector3(711.5, 0, 54.5), Vector3(5, WALK_Y, 471), 0)      # cortada: por ahi sale la autopista
+	_slab(w, Vector3(711.5, 0, 350.5), Vector3(5, WALK_Y, 81), 0)
 	for r: Vector2 in [Vector2(-714, -409), Vector2(-391, 191), Vector2(209, 312)]:
 		_slab(w, Vector3((r.x + r.y) * 0.5, 0, -511.5), Vector3(r.y - r.x, WALK_Y, 5), 0)
 	_slab(w, Vector3(0, 0, 414.5), Vector3(1428, WALK_Y, 11), 3)
@@ -255,6 +260,24 @@ func _front_shapes() -> void:
 		_front_body[id] = cs
 
 
+## Cada grupo de manzanas usa la fachada que corresponde a su distancia.
+var _seen_at := Vector3.INF
+func sight(eye: Vector3) -> void:
+	if eye.distance_squared_to(_seen_at) < 25.0:
+		return
+	_seen_at = eye
+	var near: float = [40.0, 90.0, 130.0, 200.0][GraphicsSettings.level]
+	for k: Vector2i in _towers:
+		var n: GeometryInstance3D = _towers[k]
+		if n == _cut:
+			continue
+		var b := n.get_aabb()
+		var d := (eye.clamp(b.position, b.end) - eye).length()
+		var far := n.material_override == facade_far
+		if far != (d > near + (0.0 if far else 12.0)):
+			n.material_override = facade_mat if far else facade_far
+
+
 ## El volumen macizo de una torre deja pasar mientras se esta en uno de sus departamentos.
 func tower_solid(b: int, on: bool) -> void:
 	var sb: Variant = building_bodies.get(b)
@@ -276,6 +299,7 @@ func open_facade(b: int, xf := Transform3D.IDENTITY, lo := Vector3.ZERO, hi := V
 	if is_instance_valid(_cut):
 		_cut.material_override = facade_mat
 	_cut = null
+	_seen_at = Vector3.INF
 	if b < 0 or b >= CityPlan.buildings.size():
 		return
 	var bk: Vector2i = CityPlan.buildings[b].block
@@ -536,7 +560,7 @@ func _skyline() -> void:
 		col.append(CityGlow.pack(CityGlow.PAL[rng.randi() % 8], [CityGlow.Led.CASCADE, CityGlow.Led.WAVE, CityGlow.Led.SCREEN, CityGlow.Led.EQUALIZER, CityGlow.Led.GOLD][rng.randi() % 5], rng.randi() % 8))
 		cus.append(Color(rng.randf(), [0, 3, 5][rng.randi() % 3] / 8.0, rng.randf(), rng.randf()))
 	var n := Models.multi(_cube, xf, col, cus)
-	n.material_override = facade_mat
+	n.material_override = facade_far
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(n)
 

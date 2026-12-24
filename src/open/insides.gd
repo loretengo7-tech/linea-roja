@@ -194,7 +194,7 @@ func _shop(v: Dictionary) -> void:
 	it.setup(v.id, InteriorPlans.shop(v), Transform3D(Basis(Vector3.UP, v.yaw), v.front + Vector3(0, 0.15, 0)))
 	it.furnish(Interior.to_records(it.plan.base))
 	live[v.id] = it
-	world.town().set_front(v.id, false)
+	world.front_of(v.id).set_front(v.id, false)
 	var open := CityPlan.is_open(v.type, Life.hour())
 	it.set_lights(open or v.type == "lobby")
 	people[v.id] = []
@@ -270,7 +270,7 @@ func _drop(id: String) -> void:
 	live.erase(id)
 	people.erase(id)
 	if CityPlan.venues.has(id):
-		world.town().set_front(id, true)
+		world.front_of(id).set_front(id, true)
 
 
 ## Al abrir o cerrar un local cambia la gente y la luz.

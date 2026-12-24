@@ -17,8 +17,7 @@ var nitro_burning := false
 
 var _zones := {}        ## nombre -> {c: centro, r: radio}
 var _fingers := {}      ## indice -> nombre
-var _wheel_start := 0.0
-var _wheel_base := 0.0
+var _wheel_last := Vector2.ZERO
 var _press := {}        ## nombre -> 0..1 animado
 var _style := ""
 
@@ -98,9 +97,7 @@ func _input(e: InputEvent) -> void:
 				"pause": pause_pressed.emit()
 				"camera": camera_pressed.emit()
 				"reset": reset_pressed.emit()
-				"wheel":
-					_wheel_start = p.x
-					_wheel_base = wheel
+				"wheel": _wheel_last = p
 			Haptics.pulse(6, 0.25)
 			if z in ["pause", "camera", "reset"]:
 				_fingers.erase(e.index)
@@ -113,13 +110,30 @@ func _input(e: InputEvent) -> void:
 		var p := _local(e.position)
 		var z: String = _fingers[e.index]
 		if z == "wheel":
-			wheel = clampf(_wheel_base + (p.x - _wheel_start) / 130.0, -1.0, 1.0)
+			_turn_wheel(p)
 		elif z in ["left", "right", "throttle", "brake", "handbrake", "nitro"]:
 			# Deslizar el dedo entre controles vecinos los cambia sin levantarlo
 			var n := _zone_at(p)
 			if n != "" and n not in ["pause", "camera", "reset", "wheel"]:
 				_fingers[e.index] = n
 		_refresh()
+
+
+const LOCK := 2.0          ## radianes de volante hasta el tope
+const HUB := 0.34          ## cerca del centro no hay giro que seguir: vale el movimiento horizontal
+
+## El aro acompaña al dedo como un volante de verdad: agarrado de arriba, de un costado o de abajo, gira lo que gira el dedo.
+func _turn_wheel(p: Vector2) -> void:
+	var c: Vector2 = _zones.wheel.c
+	var r: float = _zones.wheel.r
+	var a := _wheel_last - c
+	var b := p - c
+	if a.length() < r * HUB or b.length() < r * HUB:
+		wheel += (p.x - _wheel_last.x) / (r * LOCK * 0.5)
+	else:
+		wheel += a.angle_to(b) / LOCK
+	wheel = clampf(wheel, -1.0, 1.0)
+	_wheel_last = p
 
 
 func _local(p: Vector2) -> Vector2:
@@ -210,7 +224,7 @@ func _draw_wheel(c: Vector2, r: float, a: float) -> void:
 	var col := Color(UITheme.TEXT, 0.55 + 0.35 * a)
 	draw_arc(c, r * 0.9, 0, TAU, 96, Color(0.03, 0.03, 0.035, 0.7), 24.0, true)
 	draw_arc(c, r * 0.9, 0, TAU, 96, col, 3.0, true)
-	var rot := wheel * deg_to_rad(110.0)
+	var rot := wheel * LOCK
 	for ang: float in [0.0, PI * 0.5, PI]:
 		var d := Vector2.from_angle(ang + rot)
 		draw_line(c + d * r * 0.22, c + d * r * 0.80, col, 13.0, true)

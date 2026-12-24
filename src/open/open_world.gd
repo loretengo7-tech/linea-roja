@@ -20,7 +20,8 @@ var fleet: Fleet
 var traffic: Traffic
 var crowd: Crowd
 var skyway: Skyway
-var shib: ShibZone                ## Shibuya: se arma la primera vez que se viaja
+var shib: ShibZone                ## el barrio de Tokio que esta en memoria: se arma al viajar
+var via: Expressway
 var walker: Walker
 var cam: WorldCamera
 var car_cam: RaceCamera
@@ -65,6 +66,7 @@ func _ready() -> void:
 	add_child(city)
 	city.build()
 	await get_tree().process_frame
+	ViaPlan.ensure()
 	var start := _saved_pos()
 	var at := start if not ShibuyaPlan.here(start) else Transit.STOPS[3].pos as Vector3      # la ciudad se arma igual; despues se pasa a Shibuya
 	sectors = CitySectors.new()
@@ -143,6 +145,10 @@ func _ready() -> void:
 	net.name = "Net"
 	add_child(net)
 	net.setup(self)
+	_own = [streets, sectors, traffic, crowd]
+	via = Expressway.new()
+	add_child(via)
+	via.build(self)
 	_fixtures()
 	for i in 6:
 		var l := OmniLight3D.new()
@@ -314,22 +320,47 @@ func heading() -> float:
 	return cam.yaw
 
 
-func in_shibuya() -> bool: return shib != null and streets == shib.graph
-func town() -> Node3D: return shib if in_shibuya() else city      ## quien maneja frentes, fachadas y torres donde se esta
+func in_tokyo() -> bool: return zone != ""
+func town() -> Node3D: return shib if in_tokyo() else city      ## quien maneja frentes, fachadas y torres donde se esta
+func front_of(id: String) -> Node3D: return via.isle if via.isle.has(id) else town()
 
 
-## Pasa las calles, el transito, la gente y el mobiliario al barrio donde queda `p`. Lo que no se usa queda apagado y escondido.
+## Barrio que corresponde a un punto; "" = ciudad, puente e isla. Bajo la bahia los tubos pasan unos sobre otros: ahi manda el tubo.
+func zone_of(p: Vector3) -> String:
+	var t := ViaPlan.ward_at(p)
+	return t if t != "?" else ShibuyaPlan.zone(p)
+
+
+func ward_ready(w: String) -> bool: return shib != null and shib.ward.id == w and shib.done
+
+
+## Arma un barrio a escondidas, de a poco por cuadro, mientras se viaja hacia el. Solo hay uno en memoria.
+func _prepare(w: String) -> void:
+	if in_tokyo() or shib != null and shib.ward.id == w:
+		return
+	if shib:
+		shib.queue_free()
+	ShibuyaPlan.use(w)
+	shib = ShibZone.new()
+	shib.visible = false
+	add_child(shib)
+	shib.begin(self)
+
+
+## Pasa las calles, el transito, la gente y el mobiliario al barrio `z`. Lo que no se usa queda apagado y escondido.
+var zone := ""
 var _own: Array = []
-func _enter_zone(p: Vector3) -> void:
-	var there := ShibuyaPlan.here(p)
-	if there == in_shibuya():
+func _enter_zone(z: String) -> void:
+	if z == zone:
 		return
 	insides.empty()
-	if shib == null:
-		_own = [streets, sectors, traffic, crowd]
-		shib = ShibZone.new()
-		add_child(shib)
-		shib.build(self)
+	if z != "" and zone != "":      # de un barrio a otro (tren): primero se sale del que esta
+		_enter_zone("")
+	if z != "":
+		_prepare(z)
+		shib.work(INF)
+	zone = z
+	var there := z != ""
 	var l: Array = [shib.graph, shib.street, shib.traffic, shib.crowd] if there else _own
 	crowd.lend(l[3])
 	streets = l[0]
@@ -339,18 +370,17 @@ func _enter_zone(p: Vector3) -> void:
 	for n: Node3D in [city, _own[1], outskirts, show, skyway, _own[2], _own[3]]:
 		n.visible = not there
 		n.process_mode = Node.PROCESS_MODE_DISABLED if there else Node.PROCESS_MODE_INHERIT
+	via.show_city(not there)
 	shib.set_active(there)
 	_lamp_at.clear()
-	target = {} if not target.is_empty() and target.kind == "mission" else target
-	route = PackedVector3Array()
 	if there:
 		shib.on_hour()
 
 
 ## Arma lo que rodea a un punto antes de mostrarlo.
 func _load_around(p: Vector3) -> void:
-	_enter_zone(p)
-	if in_shibuya():
+	_enter_zone(zone_of(p))
+	if in_tokyo():
 		shib.load_around(p)
 		shib.folk.prime(p, sky.state.get("rain", 0.0))
 	else:
@@ -358,10 +388,13 @@ func _load_around(p: Vector3) -> void:
 		outskirts.build_now(p)
 
 
-func solid_at(p: Vector3) -> bool: return ShibuyaPlan.inside(p, -30.0) if ShibuyaPlan.here(p) else CityPlan.in_city(p) or outskirts.ready_at(p)
+func solid_at(p: Vector3) -> bool: return ViaPlan.on(p) or ViaPlan.on_isle(p) or solid_land(p)
+func solid_land(p: Vector3) -> bool: return ShibuyaPlan.inside(p, -30.0) if ShibuyaPlan.here(p) else CityPlan.in_city(p) or outskirts.ready_at(p)
 
 
 func surface_at(p: Vector3) -> String:
+	if p.x > 704.0 and (ViaPlan.on(p) or ViaPlan.on_isle(p)):
+		return "asphalt" if p.y < ViaPlan.IY + 0.08 or not ViaPlan.on_isle(p) else "sidewalk"
 	if ShibuyaPlan.here(p):
 		return ShibuyaPlan.surface(p)
 	if CityPlan.in_city(p) and p.z < 414.0 and p.y < 0.6:
@@ -377,6 +410,8 @@ func surface_at(p: Vector3) -> String:
 
 
 func water_at(p: Vector3) -> float:
+	if p.x > 704.0 and (ViaPlan.on(p) or ViaPlan.on_isle(p)):
+		return -1000.0
 	if ShibuyaPlan.here(p):
 		return insides.water_at(p)
 	if p.z > 412.0 and Terrain.height(p.x, p.z) < CityPlan.WATER_Y:
@@ -414,15 +449,16 @@ func _process(dt: float) -> void:
 	ready_t += dt
 	safe_t = maxf(0.0, safe_t - dt)
 	var p := focus()
-	if ShibuyaPlan.here(p) != in_shibuya():      # llego de acompañante en el auto de la pareja
-		_load_around(p)
+	_travel(p, dt)
 	sectors.update(p)
-	if in_shibuya():
+	if in_tokyo():
 		var car := fleet.driving
 		shib.folk.part(walker.global_position if car == null else Vector3(p.x, -99, p.z), net.duo.partner_at(), car, car.config.size if car else Vector3.ZERO)
 		shib.tick(dt, traffic.clock, p, sky.state.get("rain", 0.0))
 	else:
 		outskirts.update(p)
+		var eye := get_viewport().get_camera_3d()
+		city.sight(eye.global_position if eye else p)
 	insides.update(walker.global_position if not fleet.driving else p, dt)
 	fleet.update(p, dt)
 	if walker.mode != Walker.Mode.HIDDEN:
@@ -435,14 +471,14 @@ func _process(dt: float) -> void:
 	_fade_lamps(dt)
 	var here := insides.current()
 	var ins := here != null and here.covered(focus())
-	sky.indoor = ins
-	sky.sun_inside = not ins or insides.houses.has(insides.at)
-	sky.indoor_light = lerpf(sky.indoor_light, 1.0 if ins else 0.0, 1.0 - exp(-dt * 5.0))
+	sky.indoor = ins or tunnel
+	sky.sun_inside = not ins and not tunnel or insides.houses.has(insides.at)
+	sky.indoor_light = lerpf(sky.indoor_light, 1.0 if sky.indoor else 0.0, 1.0 - exp(-dt * 5.0))
 	cam.indoor = ins
 	var c := get_viewport().get_camera_3d()
 	if c:
 		var vel := fleet.driving.linear_velocity if fleet.driving else craft.velocity() if craft.piloting else Vector3.ZERO
-		sky.follow(c.global_transform, vel, Vector3(p.x, (minf(p.y, ShibuyaPlan.height(p.x, p.z)) if p.y < ShibuyaPlan.height(p.x, p.z) + 3.0 else p.y) if in_shibuya() else p.y if p.y > 2.0 else 0.0, p.z))
+		sky.follow(c.global_transform, vel, Vector3(p.x, (minf(p.y, ShibuyaPlan.height(p.x, p.z)) if p.y < ShibuyaPlan.height(p.x, p.z) + 3.0 else p.y) if in_tokyo() else p.y if p.y > 2.0 else 0.0, p.z))
 	_find_t -= dt
 	if _find_t <= 0.0:
 		_find_t = 0.12
@@ -451,9 +487,29 @@ func _process(dt: float) -> void:
 	if _route_t <= 0.0 and not target.is_empty():
 		_route_t = 1.2
 		_reroute(p)
-	if not in_shibuya():
+	if not in_tokyo():
 		SignalKit.material().set_shader_parameter("clock", traffic.clock)
 	_rescue(p)
+
+
+## Autopista: dentro de los tubos se arma el barrio que viene y, a mitad de camino, se cambia de zona sin que se note.
+var tunnel := false
+func _travel(p: Vector3, dt: float) -> void:
+	tunnel = p.x > ViaPlan.HUB.x and ViaPlan.covered(p)
+	var z := zone_of(p)
+	if z != zone:
+		var smooth := tunnel and (fleet.driving != null or net.duo.riding or walker.mode != Walker.Mode.HIDDEN)
+		if z == "" or ward_ready(z) or not smooth:      # sin tunnel de por medio: llego de acompañante o lo movieron
+			_load_around(p)
+		else:
+			_prepare(z)
+	elif zone == "" and p.x > ViaPlan.HUB.x + 60.0:
+		var n := ViaPlan.near(p)
+		if not n.is_empty() and String(n.id).ends_with("_in") and n.d < 8.0:
+			_prepare(ViaPlan.roads[n.id].ward)
+	if shib and not shib.done:
+		shib.work(5.0)
+	via.update(p, dt)
 
 
 func _environment(p: Vector3) -> void:
@@ -467,7 +523,7 @@ func _environment(p: Vector3) -> void:
 	var a := "city"
 	if insides.at != "":
 		a = "crowd" if CityPlan.venues.has(insides.at) and CityPlan.venues[insides.at].type in ["restaurant", "bar", "club", "fastfood", "supermarket", "arcade", "airport"] else ""
-	elif in_shibuya():
+	elif in_tokyo():
 		a = "city"
 	elif p.z > 375.0:
 		a = "coast"
@@ -476,15 +532,15 @@ func _environment(p: Vector3) -> void:
 	if a != _amb:
 		_amb = a
 		AudioManager.play_ambient(a, -9.0 if a != "city" else -12.0)
-	if in_shibuya():
+	if in_tokyo():
 		shib.murmur(p, insides.at == "")
 	var low: bool = CityPlan.blocks.get(CityPlan.block_at(p), {}).get("kind", "") in ["park", "school", "houses", "villas", "plaza"]
 	sky.spot = p
-	if not in_shibuya():
+	if not in_tokyo():
 		show.refresh(sky.hour, sky.state, 0.25)
 	town().wet(sky.wetness)
 	post.sun_power = clampf(sky.sun.light_energy / 3.0, 0.0, 1.0) * (1.0 - sky.night) * float(sky.sun.shadow_enabled)
-	sky.open = move_toward(sky.open, 0.15 if in_shibuya() else 1.0 if not CityPlan.in_city(p) or p.z > 375.0 else 0.75 if low else 0.0, 0.05 if ready_t > 1.0 else 1.0)
+	sky.open = move_toward(sky.open, 0.15 if in_tokyo() else 1.0 if not CityPlan.in_city(p) or p.z > 375.0 else 0.75 if low else 0.0, 0.05 if ready_t > 1.0 else 1.0)
 	_street_lights(p)
 
 
@@ -497,8 +553,8 @@ func _street_lights(p: Vector3) -> void:
 	if _lamp_at.size() != _lights.size():
 		_lamp_at = _lights.map(func(_l: OmniLight3D) -> Array: return [Vector3.INF, 0.0])
 	var near: Array = []
-	if sky.dark() and insides.at == "" and n > 0:
-		near = sectors.lamps(p)
+	if (sky.dark() or tunnel) and insides.at == "" and n > 0:
+		near = via.lamps(p) if p.x > 704.0 and (tunnel or ViaPlan.on(p) or ViaPlan.on_isle(p)) else sectors.lamps(p)
 		near.sort_custom(func(a: Array, b: Array) -> bool: return a[0].distance_squared_to(p) < b[0].distance_squared_to(p))
 	# El brillo llega a cero justo a la distancia del primero que se queda sin luz: al cambiar de farol no hay saltos
 	var end := minf(near[n][0].distance_to(p) if near.size() > n else 55.0, 55.0)
@@ -532,7 +588,7 @@ func _rescue(p: Vector3) -> void:
 		if fleet.driving:
 			fleet.recover()
 		else:
-			walker.place(ShibuyaPlan.arrival() if in_shibuya() else CityPlan.properties.room_start.entry + Vector3.UP * 0.2)
+			walker.place(ShibuyaPlan.arrival() if in_tokyo() else CityPlan.properties.room_start.entry + Vector3.UP * 0.2)
 			on_place(insides.at, "")
 
 
@@ -571,7 +627,8 @@ func _reached(now: String) -> void:
 
 func _on_hour(_h: int) -> void:
 	insides.on_hour()
-	if in_shibuya():
+	via.isle.on_hour()
+	if in_tokyo():
 		shib.on_hour()
 	_event_props()
 
@@ -601,15 +658,36 @@ func _auto_target() -> void:
 		set_target(h.name, h.out, "mission")
 
 
-## Donde se toma el tren a la otra ciudad.
-func gateway(p: Vector3) -> Vector3: return ShibuyaPlan.arrival() if ShibuyaPlan.here(p) else Transit.TRAIN
+func graph_of(w: String) -> StreetGraph: return _own[0] if w == "" else ShibGraph.of(ShibuyaPlan.wards[w])
+
+
+## Camino entre dos puntos cualesquiera del mapa: calles, y si hace falta la autopista de punta a punta.
+func find_route(a: Vector3, b: Vector3) -> PackedVector3Array:
+	var za := zone_of(a)
+	var zb := zone_of(b)
+	var on_a := ViaPlan.on(a) or ViaPlan.on_isle(a)
+	var on_b := ViaPlan.on(b) or ViaPlan.on_isle(b)
+	if za == zb and not on_a and not on_b:
+		return graph_of(za).route(a, b)
+	if on_a and not on_b:
+		var n := ViaPlan.near(a)
+		if not n.is_empty() and ViaPlan.on(a):      # ya va por la mano que lleva: no lo manda a la rotonda
+			if n.id == "puente" and zb == "" and n.side < 0.0:
+				var o := ViaPlan._part("puente", n.u, 0.0)
+				o.append_array(graph_of("").route(ViaPlan.CITY, b))
+				return o
+			if n.id == zb + "_in":
+				var r: Dictionary = ViaPlan.roads[n.id]
+				var o := ViaPlan._part(n.id, n.u, r.len)
+				o.append_array(graph_of(zb).route(r.pts[r.pts.size() - 1], b))
+				return o
+	var o := ViaPlan.to_hub(a, za, graph_of)
+	o.append_array(ViaPlan.from_hub(b, zb, graph_of))
+	return o
 
 
 func _reroute(p: Vector3) -> void:
 	var d := Vector2(target.pos.x - p.x, target.pos.z - p.z).length()
-	if ShibuyaPlan.here(p) != ShibuyaPlan.here(target.pos):      # queda en la otra ciudad: la guia lleva hasta el tren
-		route = streets.route(p, gateway(p))
-		return
 	if d < 7.0:
 		if target.kind == "user":
 			Life.notify("Llegaste a destino", target.name, "good")
@@ -618,7 +696,7 @@ func _reroute(p: Vector3) -> void:
 		else:
 			route = PackedVector3Array()
 		return
-	route = streets.route(p, target.pos)
+	route = find_route(p, target.pos)
 
 
 # ------------------------------------------------------------- acciones al alcance
@@ -633,7 +711,7 @@ func add_fixture(pos: Vector3, text: String, act: String, data := {}, r := 2.0) 
 func _fixtures() -> void:
 	var atm: Array = []
 	for v: Dictionary in CityPlan.venues.values():
-		if v.get("zone", "") == "shibuya":
+		if v.has("zone"):
 			continue
 		var o := CityPlan.side_dir(v.side)
 		var lat := Vector3(-o.z, 0, o.x)
@@ -732,7 +810,7 @@ func _find() -> void:
 		for t: Dictionary in ex:
 			_add_prompt(o, t, 0.0, 0)
 		for t: Dictionary in _near_fixtures(p):
-			if t.act in ["pump", "charger", "wash", "race", "highway"]:
+			if t.act in ["pump", "charger", "wash", "race", "meet"]:
 				_add_prompt(o, t, 1.0, 1)
 		if fleet.uid != "job" and OwnGarage.at_door(p) and absf(fleet.driving.speed) < 4.0:
 			_add_prompt(o, {"text": "Guardar en el garaje", "act": "store_car", "data": {"uid": fleet.uid}}, 0.0, 0)
@@ -777,7 +855,7 @@ func _find() -> void:
 						continue
 					_add_prompt(o, t, d.length() - d.normalized().dot(fw) * 0.7, 2)
 		for t: Dictionary in _near_fixtures(p):
-			if t.act == "highway" or t.act in ["wash", "race"] and p.distance_to(t.pos) > 4.0:
+			if t.act in ["wash", "race", "meet"] and p.distance_to(t.pos) > 4.0:
 				continue
 			_add_prompt(o, t, p.distance_to(t.pos), 3)
 		for id: String in fleet.cars:

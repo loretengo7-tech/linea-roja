@@ -397,8 +397,18 @@ for f, h, z in FARB:
 for k in range(900):
     a, r = rng.uniform(0, 6.283), 1050 + 2300 * rng.random() ** 1.3; c = np.array([math.cos(a), math.sin(a)]) * r; th = rng.uniform(0, 3.14); clump = 1 + 2.2 * max(0, math.sin(a * 3 + 1)) ** 6
     fbox(c, np.array([math.cos(th), math.sin(th)]), rng.uniform(18, 46), rng.uniform(18, 46), -30, 34 + rng.exponential(22) * clump + (110 * rng.random() if rng.random() < .05 * clump else 0), [0, 1, 3, 4][rng.integers(4)])
-arr = [np.vstack(FP).astype('<f4'), np.vstack(FN).astype('<f4'), np.vstack(FU).astype('<f4'), np.vstack(FC).astype('<f4'), np.vstack(FV).astype('<f4'), np.round(np.vstack(FQ) * 255).astype('u1')]; idx = np.vstack(FI).astype('<i4')
-put('lejos', arr + [idx], dict(t='edif', v=len(arr[0]), i=int(idx.size))); print('horizonte', nf, 'edificios', len(idx), 'triangulos')
+# Por gajos (lo que queda a la espalda no se dibuja) y sin las paredes que miran para el otro lado: desde el barrio nadie las ve
+rim = np.array([(V[0], -V[1]), (V[2], -V[1]), (V[2], -V[3]), (V[0], -V[3])], float); SEC = {}
+for k in range(len(FP)):
+    m = FP[k].mean(0); n = FN[k][0]
+    if n[1] < .5 and ((rim - m[[0, 2]]) @ n[[0, 2]]).max() <= 0: continue
+    SEC.setdefault(int((math.atan2(m[2], m[0]) / (2 * math.pi) % 1) * 12), []).append(k)
+nt = 0
+for g, L in sorted(SEC.items()):
+    c4 = lambda Q, t='<f4': np.vstack([Q[k] for k in L]).astype(t); m = len(L)
+    idx = (np.tile([0, 2, 1, 0, 3, 2], m) + np.repeat(np.arange(m) * 4, 6)).astype('<i4'); nt += 2 * m
+    put(f'lejos_{g}', [c4(FP), c4(FN), c4(FU), c4(FC), c4(FV), np.round(np.vstack([FQ[k] for k in L]) * 255).astype('u1'), idx], dict(t='edif', v=4 * m, i=int(idx.size)))
+print('horizonte', nf, 'edificios', nt, 'triangulos')
 gp, gi = [], []
 st = 60.; xs = np.arange(-3600, 3601, st); big = box(V[0] + .5, V[1] + .5, V[2] - .5, V[3] - .5)
 xs = np.unique(np.concatenate((np.array([-4000, -2600, -1700, -1100, -800, -620]), np.linspace(V[0], V[2], 9), np.array([560, 760, 1100, 1700, 2600, 4000])))); ys = np.unique(np.concatenate((np.array([-4000, -2600, -1700, -1100, -800, -600]), np.linspace(V[1], V[3], 9), np.array([600, 780, 1100, 1700, 2600, 4000]))))

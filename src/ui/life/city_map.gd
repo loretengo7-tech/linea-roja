@@ -20,11 +20,11 @@ const POI := {
 	"flores": ["flower", "8ff0a8", "Florería"], "koban": ["badge", "6fb8ff", "Comisaría de barrio"], "juku": ["cap", "ffe27a", "Academia"],
 	"business": ["office", "c0ccd8", "Negocios"], "office": ["office", "c0ccd8", "Oficinas"]}
 ## Lo que no es un local: [icono, color, nombre].
-const OWN := {"yatai": ["bowl", "ffb05c", "Puesto de comida"], "train": ["train", "8ff0a8", "Tren entre ciudades"], "home": ["home", "6fe08a", "Tu casa"], "forsale": ["forsale", "ffffff", "En venta o alquiler"], "car": ["car", "ffffff", "Tu vehículo"], "race": ["flag", "ff7a45", "Carrera"], "stop": ["bus", "3ac0d8", "Parada"], "courier": ["box", "ffd23a", "Tu pedido"],
+const OWN := {"yatai": ["bowl", "ffb05c", "Puesto de comida"], "train": ["train", "8ff0a8", "Estación de tren"], "home": ["home", "6fe08a", "Tu casa"], "forsale": ["forsale", "ffffff", "En venta o alquiler"], "car": ["car", "ffffff", "Tu vehículo"], "race": ["flag", "ff7a45", "Carrera"], "stop": ["bus", "3ac0d8", "Parada"], "courier": ["box", "ffd23a", "Tu pedido"],
 	"love": ["heart", "ff6fa8", "Tu pareja"], "friend": ["person", "3aff9a", "Otro jugador"], "pet": ["paw", "ffd98a", "Tu mascota"], "kid": ["baby", "ffd98a", "Tu familia"], "heli": ["heli", "ffffff", "Helicóptero"], "boat": ["boat", "6fb8ff", "Barco"], "target": ["pin", "ff4a1c", "Destino"]}
 
 const CITY := [["Núcleo", 50, 0], ["Distrito Neón", 300, 60], ["Barrio Residencial", -200, -350], ["Altos del Lago", -550, -100], ["Zona Industrial", -500, 250], ["Distrito Automotor", -280, -440], ["Costanera", -100, 430], ["Aeropuerto", 500, -300], ["Sierras", 0, -1150], ["Lago Espejo", -420, -900]]
-const SHIBUYA := [["Cruce de Shibuya", 6000, -8], ["Center-gai", 5930, -72], ["Dogenzaka", 5820, 60], ["Maruyamacho", 5650, 20], ["Udagawa-cho", 5800, -230], ["Shoto", 5560, -160], ["Miyamasuzaka", 6250, -60], ["Sakuragaoka", 6060, 330], ["Hikarie", 6250, 40], ["Cat Street", 6330, -300], ["Miyashita Park", 6110, -300], ["Ruta 246", 6180, 165]]
+const VIA := [["Puente Umihoshi", 1340, 645], ["Isla Umihoshi", 1760, 620], ["Bahía", 1300, 1500]]
 
 var world: OpenWorld
 var mini := true
@@ -39,17 +39,15 @@ var _moved := 0.0
 var _zoom0 := 0.0
 var _wait := 0.0
 var _used := PackedVector2Array()          ## iconos ya puestos en este cuadro
-static var _list: Array = []
+static var _list: Dictionary = {}
 
 
 ## Node2D y no Control: un Control se descarta por su rectangulo propio y al girar el mapa mas de 90 grados desaparecia.
 class Base extends Node2D:
 	func _draw() -> void:
-		var a := ShibuyaPlan.MAP_RECT      # el barrio, visto de arriba (tools/shibuya/mapa.py)
-		var o := ShibuyaPlan.ORIGIN
-		draw_rect(Rect2(o.x - 3000, -3000, 6000, 6000), Color("20242b"))
-		draw_texture_rect(preload("res://assets/shibuya/mapa.png"), Rect2(o.x + a.position.x, a.position.y, a.size.x, a.size.y), false)
-		draw_rect(Rect2(-3000, 412, 5900, 3000), Color("0d2836"))
+		draw_rect(Rect2(-9000, -9000, 18000, 18000), Color("0d2836"))
+		draw_rect(Rect2(-3000, -3000, 4300, 3412), Color("1d2a24"))                    # las sierras
+		draw_colored_polygon(PackedVector2Array([Vector2(1299, -3000), Vector2(1560, -2100), Vector2(1420, -1100), Vector2(1500, -400), Vector2(1299, 0)]), Color("1d2a24"))
 		draw_rect(Rect2(-CityPlan.NX * 50.0, CityPlan.Z0 - 0.0, CityPlan.NX * 100.0, CityPlan.COAST_Z - CityPlan.Z0 + 14), Color("20242b"))
 		for b: Vector2i in CityPlan.blocks:
 			var c := CityPlan.center(b)
@@ -65,6 +63,30 @@ class Base extends Node2D:
 			draw_polyline(r, Color("5b616b"), 9.0)
 		draw_rect(Rect2(55, 415, 9, 140), Color("6a5a44"))
 		draw_circle(Vector2(-420, -900), 72.0, Color("0d2836"))
+		# La otra orilla: cada barrio visto de arriba (tools/shibuya/mapa.py) y la autopista que los une
+		draw_rect(Rect2(2840, -1400, 6000, 4200), Color("20242b"))
+		ViaPlan.ensure()
+		for id: String in ViaPlan.roads:
+			if id != "puente":
+				var t := _line(ViaPlan.roads[id].pts)
+				for i in range(0, t.size() - 1, 2):      # bajo el agua: a rayas
+					draw_line(t[i], t[i + 1], Color("4a5a68"), 7.0)
+		for id: String in ShibuyaPlan.WARDS:
+			var w: Dictionary = ShibuyaPlan.WARDS[id]
+			var a: Rect2 = w.map
+			draw_texture_rect(load("res://assets/%s/mapa.png" % id), Rect2(w.origin.x + a.position.x, w.origin.z + a.position.y, a.size.x, a.size.y), false)
+		draw_rect(ViaPlan.ISLE, Color("2c323a"))
+		draw_rect(Rect2(1722, 552, 84, 20), Color("5a6478"))
+		draw_circle(Vector2(ViaPlan.HUB.x, ViaPlan.HUB.z), 28.0, Color("6b727d"))
+		draw_circle(Vector2(ViaPlan.HUB.x, ViaPlan.HUB.z), 18.0, Color("23402c"))
+		draw_polyline(_line(ViaPlan.roads.puente.pts), Color("6b727d"), 18.0)
+
+	func _line(p: PackedVector3Array) -> PackedVector2Array:
+		var o := PackedVector2Array()
+		for i in range(0, p.size(), 3):
+			o.append(Vector2(p[i].x, p[i].z))
+		o.append(Vector2(p[-1].x, p[-1].z))
+		return o
 
 
 class Over extends Control:
@@ -85,13 +107,26 @@ func _ready() -> void:
 	add_child(_over)
 
 
-## El mapa esta mostrando el barrio de Shibuya (y no la ciudad principal).
-func shibuya() -> bool: return center.x > ShibuyaPlan.ORIGIN.x * 0.5
+## Zonas del mapa: "" = ciudad e isla, y cada barrio. Devuelve las que entran en la vista.
+func _views() -> Array:
+	var r := Rect2(center, Vector2.ZERO).grow(size.length() * 0.5 / scale_px)
+	var o := []
+	if r.position.x < ViaPlan.ISLE.end.x:
+		o.append("")
+	for id: String in ShibuyaPlan.WARDS:
+		var w: Dictionary = ShibuyaPlan.WARDS[id]
+		if r.intersects(Rect2(w.origin.x + w.map.position.x, w.origin.z + w.map.position.y, w.map.size.x, w.map.size.y)):
+			o.append(id)
+	return o
 
 
-## Pasa a mirar la otra ciudad.
-func other() -> void:
-	center = Vector2(CityPlan.X0 + 700.0, 0) if shibuya() else Vector2(ShibuyaPlan.ORIGIN.x, 0)
+## Centro de cada zona, para saltar de una a otra.
+static func jumps() -> Array:
+	var o := [["Ciudad Neón", Vector2(0, -20)], ["Isla Umihoshi", Vector2(1850, 670)]]
+	for id: String in ShibuyaPlan.WARDS:
+		var w: Dictionary = ShibuyaPlan.WARDS[id]
+		o.append([w.name, Vector2(w.origin.x, w.origin.z)])
+	return o
 
 
 func to_px(p: Vector3) -> Vector2:
@@ -162,7 +197,7 @@ func _draw_over(o: Control) -> void:
 		var l := PackedVector2Array()
 		var from := world.focus()
 		l.append(to_px(from))
-		for p in world.route:
+		for p in world.route if not mini else world.route.slice(0, 90):
 			l.append(to_px(p))
 		o.draw_polyline(l, Color(0, 0, 0, 0.6), 8.0 if mini else 9.0)
 		o.draw_polyline(l, UITheme.ACCENT, 4.5 if mini else 5.5)
@@ -188,12 +223,14 @@ func _draw_over(o: Control) -> void:
 	for v: Dictionary in _places():
 		if _shown(v.type) and (scale_px > 0.3 or filter != ""):
 			_mark(o, v.out, POI[v.type], r, mini and v.type == "garaje")
-	var there := shibuya()
-	if there and (filter == "" or filter == "ramen"):
-		for e: Array in ShibuyaPlan.data.yatai:
-			_mark(o, ShibuyaPlan.at(e[0], e[1]), OWN.yatai, r * 0.72)
-	if filter in ["", "bus"]:
-		_mark(o, ShibuyaPlan.arrival() if there else Transit.TRAIN, OWN.train, r, false, not mini)
+	var seen := _views()
+	for z: String in seen:
+		if z != "" and scale_px > 0.45 and (filter == "" or filter == "ramen"):
+			var wd: Ward = ShibuyaPlan.wards[z]
+			for e: Array in wd.data.yatai:
+				_mark(o, wd.at(e[0], e[1]), OWN.yatai, r * 0.72)
+		if filter in ["", "bus"]:
+			_mark(o, ShibuyaPlan.arrival(z) if z != "" else Transit.TRAIN, OWN.train, r, false, not mini)
 	if not mini:
 		if filter in ["", "race"]:
 			for id: String in LifeEvents.RACE_AT:
@@ -219,8 +256,17 @@ func _draw_over(o: Control) -> void:
 	o.draw_colored_polygon(t, Color.WHITE)
 	if not mini:
 		var f := UITheme.font("num")
-		for lb: Array in SHIBUYA if there else CITY:
-			var q := to_px(Vector3(lb[1], 0, lb[2]))
+		var names: Array = []
+		if scale_px > 0.3:
+			names = (CITY + VIA) if "" in seen else []
+			for z: String in seen:
+				if z != "":
+					var w: Dictionary = ShibuyaPlan.WARDS[z]
+					names = names + w.labels.map(func(e: Array) -> Array: return [e[0], w.origin.x + e[1], w.origin.z + e[2]])
+		else:
+			names = jumps().map(func(e: Array) -> Array: return [e[0], e[1].x, e[1].y])
+		for lb: Array in names:
+			var q := to_px(Vector3(lb[1], 0, lb[2])) - Vector2(f.get_string_size(lb[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x * 0.5, 0)
 			o.draw_string_outline(f, q, lb[0], HORIZONTAL_ALIGNMENT_CENTER, -1, 20, 6, Color(0, 0, 0, 0.7))
 			o.draw_string(f, q, lb[0], HORIZONTAL_ALIGNMENT_CENTER, -1, 20, Color(1, 1, 1, 0.75))
 
@@ -229,20 +275,26 @@ static func _vehicle_icon(model: String) -> String:
 	return "moto" if "moto" in model else "truck" if model in ["titan_truck", "cargo_van"] else "bus" if "bus" in model else "taxi" if "taxi" in model else "car"
 
 
-## Locales con icono de la ciudad que se esta mirando, en orden de prioridad. Se arma una sola vez.
+## Locales con icono de las zonas que se estan mirando, en orden de prioridad. Se arma una sola vez.
 func _places() -> Array:
 	if _list.is_empty():
 		CityPlan.ensure()
-		_list = [[], []]
 		for t: String in POI:
 			for v: Dictionary in CityPlan.venues.values():
 				if v.type == t:
-					_list[int(v.get("zone", "") == "shibuya")].append(v)
-	return _list[int(shibuya())]
+					var z: String = v.get("zone", "")
+					z = "" if z == "isla" else z
+					if not _list.has(z):
+						_list[z] = []
+					_list[z].append(v)
+	var o := []
+	for z: String in _views():
+		o = o + _list.get(z, [])
+	return o
 
 
 func zoom(k: float) -> void:
-	scale_px = clampf(scale_px * k, 0.18, 3.0)
+	scale_px = clampf(scale_px * k, 0.14, 3.0)
 
 
 func _gui_input(e: InputEvent) -> void:
@@ -269,10 +321,7 @@ func _gui_input(e: InputEvent) -> void:
 			_touch[e.index] = e.position
 			zoom(clampf(_touch[k[0]].distance_to(_touch[k[1]]) / maxf(d0, 20.0), 0.8, 1.25))
 		_touch[e.index] = e.position
-		if shibuya():
-			center = center.clamp(Vector2(ShibuyaPlan.ORIGIN.x - 560, -520), Vector2(ShibuyaPlan.ORIGIN.x + 520, 520))
-		else:
-			center = center.clamp(Vector2(-1500, -1750), Vector2(1500, 1100))
+		center = center.clamp(Vector2(-1500, -1750), Vector2(4100, 2300))
 		accept_event()
 
 
@@ -284,10 +333,14 @@ func _pick(q: Vector2) -> void:
 	if filter in ["", "race"]:
 		for id: String in LifeEvents.RACE_AT:
 			o.append([Life.data.races[id].name, LifeEvents.RACE_AT[id]])
-	if shibuya():
-		for e: Array in ShibuyaPlan.data.yatai:
-			o.append([["Puesto de ramen", "Puesto de takoyaki", "Puesto de oden y sake"][int(e[3])], ShibuyaPlan.at(e[0], e[1])])
-	o.append(["Tren a " + ("Ciudad Neón" if shibuya() else "Shibuya"), ShibuyaPlan.arrival() if shibuya() else Transit.TRAIN])
+	o.append(["Estación de trenes a Tokio", Transit.TRAIN])
+	for z: String in _views():
+		if z == "":
+			continue
+		var wd: Ward = ShibuyaPlan.wards[z]
+		for e: Array in wd.data.yatai:
+			o.append([["Puesto de ramen", "Puesto de takoyaki", "Puesto de oden y sake"][int(e[3])], wd.at(e[0], e[1])])
+		o.append(["Estación de " + wd.info.name, wd.arrival()])
 	if filter == "bus":
 		for s: Dictionary in Transit.STOPS:
 			o.append(["Parada " + s.name, s.pos])
@@ -311,9 +364,18 @@ func _pick(q: Vector2) -> void:
 			at = e[1]
 	if nm == "":
 		at = to_world(q)
-		if shibuya():
-			at.y = ShibuyaPlan.height(at.x, at.z)
-			nm = ShibuyaPlan.address(at)
+		if ViaPlan.ISLE.has_point(Vector2(at.x, at.z)):
+			at.y = ViaPlan.IY
+			nm = "Isla Umihoshi"
+		elif ShibuyaPlan.here(at):
+			var wd := ShibuyaPlan.of(at)
+			var c := Vector2(at.x - wd.origin.x, at.z - wd.origin.z)
+			if not (wd.info.map as Rect2).has_point(c):
+				return
+			at.y = wd.height(at.x, at.z)
+			nm = wd.address(at)
+		elif at.x > 760.0 and at.z > -400.0:
+			return      # en el medio de la bahia no hay a donde ir
 		else:
 			nm = CityPlan.address(CityPlan.block_at(at), at) if CityPlan.in_city(at) else "Punto marcado"
 	picked.emit(nm, at)

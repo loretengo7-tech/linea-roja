@@ -62,6 +62,18 @@ func step(s: String) -> void:
 		"inlook":      # mirar respecto de la vivienda: 0 = hacia la fachada
 			w.cam.yaw = w.insides.current().global_rotation.y + deg_to_rad(float(p[1]))
 			w.cam.pitch = deg_to_rad(float(p[2]))
+		"eye":      # camara suelta: x y z hacia_x hacia_y hacia_z [campo]
+			var e := get_node_or_null("Ojo") as Camera3D
+			if e == null:
+				e = Camera3D.new()
+				e.name = "Ojo"
+				e.far = w.cam.far
+				add_child(e)
+			e.fov = float(p[7]) if p.size() > 7 else 60.0
+			e.look_at_from_position(Vector3(float(p[1]), float(p[2]), float(p[3])), Vector3(float(p[4]), float(p[5]), float(p[6])))
+			e.current = true
+			w.post.camera = e
+			w.ui.visible = false
 		"page": w.ui.open(p[1], js)
 		"act": w.actions.run(p[1], js, w.focus())
 		"hero":

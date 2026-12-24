@@ -1,11 +1,13 @@
 class_name Shibuya
 extends Node3D
-## Barrio de Shibuya con los volumenes reales de PLATEAU: calles, edificios, carteles, pantallas, horizonte y colisiones.
-## Es autonomo: lo usan el mundo abierto y la carrera nocturna. Vive en ShibuyaPlan.ORIGIN.
+## Un barrio de Tokio con los volumenes reales de PLATEAU: calles, edificios, carteles, pantallas, horizonte y colisiones.
+## Es autonomo: lo usan el mundo abierto y la carrera nocturna. Arma el barrio que este puesto en ShibuyaPlan.cur.
 
+var ward: Ward
 var pack: ShibPack
 var _light: Texture2D
 var facade: ShaderMaterial
+var facade_far: ShaderMaterial    ## la misma fachada sin interiores ni detalle fino, para lo que esta a mas de una cuadra
 var ground: ShaderMaterial
 var sign_mat: ShaderMaterial
 var _shade: StandardMaterial3D
@@ -16,35 +18,30 @@ var _at := Vector2i(-99, -99)
 
 
 func build() -> void:
+	prepare()
+	raise(0, 1)
+
+
+## Lo pesado que conviene leer en otro hilo antes de armar el barrio.
+func files() -> Array:
+	var dir := "res://assets/%s/" % ward.id
+	return [dir + "mallas.res", dir + "luz.png", dir + "carteles.png", "res://assets/textures/vidrieras.webp"]
+
+
+func prepare() -> void:
 	name = "Shibuya"
 	position = ShibuyaPlan.ORIGIN
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	ShibuyaPlan.ensure()
-	_light = load("res://assets/shibuya/luz.png")      # se guarda: si nadie la retiene, la placa la suelta y todo queda a oscuras
-	RenderingServer.global_shader_parameter_set("shib_light", _light)
-	pack = load("res://assets/shibuya/mallas.res")
+	ward = ShibuyaPlan.cur
+	var dir := "res://assets/%s/" % ward.id
+	_light = load(dir + "luz.png")      # se guarda: si nadie la retiene, la placa la suelta y todo queda a oscuras
+	pack = load(dir + "mallas.res")
 	_materials()
-	for k: String in pack.parts:
-		var kind := k.get_slice("_", 0)
-		if kind == "solido":
-			continue
-		var m := MeshInstance3D.new()
-		m.name = k
-		m.mesh = pack.parts[k]
-		m.material_override = {"edif": facade, "lejos": facade, "cartel": sign_mat, "suelo": ground, "campo": ground}[kind]
-		m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if kind == "cartel":
-			m.visibility_range_end = 330.0
-		add_child(m)
-		if kind == "edif":      # la sombra la dan las caras de atras: las de adelante se rayaban a si mismas
-			var h := MeshInstance3D.new()
-			h.name = k + "_sombra"
-			h.mesh = m.mesh
-			h.material_override = _shade
-			h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-			h.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-			add_child(h)
+	_see = pack.parts.get("vista", {})
+	if not _see.is_empty():
+		for i in _see.names.size():
+			_bit[_see.names[i]] = i
 	body = StaticBody3D.new()
 	body.collision_layer = 1
 	body.collision_mask = 0
@@ -54,12 +51,49 @@ func build() -> void:
 		GraphicsSettings.profile_changed.connect(apply_quality)
 
 
+## Agrega una parte de las mallas: la `i` de `n`.
+func raise(i: int, n: int) -> void:
+	var all: Array = pack.parts.keys()
+	for k: String in all.slice(all.size() * i / n, all.size() * (i + 1) / n):
+		var kind := k.get_slice("_", 0)
+		if kind in ["solido", "sombra", "vista"]:
+			continue
+		var m := MeshInstance3D.new()
+		m.name = k
+		m.mesh = pack.parts[k]
+		m.material_override = {"edif": facade, "lejos": facade_far, "cartel": sign_mat, "suelo": ground, "campo": ground}[kind]
+		m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if kind == "cartel":
+			m.visibility_range_end = 330.0
+		add_child(m)
+		_cells.append([m, m.mesh.get_aabb(), _bit.get(k, -1), kind == "edif"])
+		if kind == "edif":      # la sombra la dan las caras de atras: las de adelante se rayaban a si mismas
+			var h := MeshInstance3D.new()
+			h.name = k + "_sombra"
+			h.mesh = pack.parts["sombra" + k.trim_prefix("edif")]
+			h.material_override = _shade
+			h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			h.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			add_child(h)
+	if i == n - 1:
+		light()
+
+
+## El mapa de luz es uno solo para todos los materiales: lo pone el barrio que se esta mostrando.
+func light() -> void:
+	RenderingServer.global_shader_parameter_set("shib_light", _light)
+	RenderingServer.global_shader_parameter_set("shib_at", Vector2(ward.origin.x - 544.0, ward.origin.z - 512.0))
+
+
 func _materials() -> void:
 	facade = ShaderMaterial.new()
 	facade.shader = load("res://shaders/shib_facade.gdshader")
 	for k: Array in [["concrete_tex", "concrete_albedo"], ["greeble_tex", "greeble"], ["noise_tex", "noise"]]:
 		facade.set_shader_parameter(k[0], load("res://assets/textures/%s.png" % k[1]))
 	facade.set_shader_parameter("shop_tex", load("res://assets/textures/vidrieras.webp"))
+	facade_far = facade.duplicate()
+	facade_far.shader = load("res://shaders/shib_facade_far.gdshader")
 	_shade = StandardMaterial3D.new()
 	_shade.cull_mode = BaseMaterial3D.CULL_FRONT
 	ground = ShaderMaterial.new()
@@ -68,7 +102,7 @@ func _materials() -> void:
 		ground.set_shader_parameter(k[0], load("res://assets/textures/%s.png" % k[1]))
 	sign_mat = ShaderMaterial.new()
 	sign_mat.shader = load("res://shaders/shib_sign.gdshader")
-	sign_mat.set_shader_parameter("atlas", load("res://assets/shibuya/carteles.png"))
+	sign_mat.set_shader_parameter("atlas", load("res://assets/%s/carteles.png" % ward.id))
 
 
 ## Abre la fachada a la altura de un departamento, para que desde su balcon se vea el interior. -1 la cierra.
@@ -77,6 +111,7 @@ func open_facade(b: int, xf := Transform3D.IDENTITY, lo := Vector3.ZERO, hi := V
 	for n: MeshInstance3D in _cut:
 		n.material_override = facade
 	_cut.clear()
+	_seen_at = Vector3.INF
 	if b < 0:
 		return
 	var m := facade.duplicate() as ShaderMaterial
@@ -91,6 +126,42 @@ func open_facade(b: int, xf := Transform3D.IDENTITY, lo := Vector3.ZERO, hi := V
 			_cut.append(n)
 
 
+# ---------------------------------------------------------------- lo que se dibuja desde donde esta la camara
+
+var _cells: Array = []            ## [malla, caja, bit de vista, es fachada]
+var _bit: Dictionary = {}
+var _see: Dictionary = {}
+var _seen_at := Vector3.INF
+var _row := -2
+
+## Esconde lo que tapan los edificios (tools/shibuya/vista.py lo calcula de antemano para cada baldosa de calle) y le pone a cada
+## manzana la fachada que corresponde a su distancia. Desde un balcon o volando no hay nada tapado de antemano: se ve todo.
+func sight(eye: Vector3) -> void:
+	if eye.distance_squared_to(_seen_at) < 9.0:
+		return
+	_seen_at = eye
+	var p := eye - ShibuyaPlan.ORIGIN
+	var row := -1
+	if not _see.is_empty() and eye.y - ShibuyaPlan.height(eye.x, eye.z) < 9.0:
+		var i := floori((p.x - float(_see.x)) / float(_see.t))
+		var j := floori((p.z - float(_see.z)) / float(_see.t))
+		if i >= 0 and j >= 0 and i < int(_see.nx) and j < int(_see.nz):
+			row = (j * int(_see.nx) + i) * int(_see.row)
+	var bits: PackedByteArray = _see.get("bits", PackedByteArray())
+	var near: float = [45.0, 100.0, 140.0, 200.0][GraphicsSettings.level]
+	for e: Array in _cells:
+		var n: MeshInstance3D = e[0]
+		if row != _row:
+			n.visible = row < 0 or e[2] < 0 or bits[row + (e[2] >> 3)] & (128 >> (e[2] & 7)) != 0
+		if e[3] and n not in _cut:
+			var b: AABB = e[1]
+			var d := (p.clamp(b.position, b.end) - p).length()
+			var far := n.material_override == facade_far
+			if far != (d > near + (0.0 if far else 12.0)):
+				n.material_override = facade if far else facade_far
+	_row = row
+
+
 func wet(w: float) -> void:
 	var on := w > 0.05
 	if on != _wet:
@@ -99,9 +170,10 @@ func wet(w: float) -> void:
 
 
 func apply_quality() -> void:
-	facade.shader = load("res://shaders/shib_facade.gdshader") if GraphicsSettings.level > 0 else load("res://shaders/shib_facade_lite.gdshader")
+	_seen_at = Vector3.INF
+	facade.shader = load("res://shaders/shib_facade.gdshader") if GraphicsSettings.level > 1 else load("res://shaders/shib_facade_lite.gdshader")
 	var ssr: bool = GraphicsSettings.profile.ssr > 0 and _wet
-	ground.shader = load("res://shaders/shib_ground_ssr.gdshader") if ssr else load("res://shaders/shib_ground.gdshader")
+	ground.shader = load("res://shaders/shib_ground%s.gdshader" % ("_ssr" if ssr else "_lite" if GraphicsSettings.level < 2 else ""))
 	if ssr:
 		ground.set_shader_parameter("steps", GraphicsSettings.profile.ssr)
 

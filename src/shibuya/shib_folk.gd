@@ -87,7 +87,7 @@ func watch(path: PackedVector3Array, free: PackedFloat32Array) -> void:
 		var q := graph.ped[j]
 		var best := INF
 		for i in path.size():
-			var v := Vector2(path[i].x - ShibuyaPlan.ORIGIN.x, path[i].z)
+			var v := ShibuyaPlan.loc(path[i])
 			var d := v.distance_to(q) - free[i]
 			if d < best:
 				best = d
@@ -164,7 +164,7 @@ func _born() -> One:
 ## Lo lleva a un punto de las veredas dentro del alcance; con `far_only`, donde no se lo vea aparecer.
 func _place(o: One, p: Vector3, far_only: bool) -> void:
 	_drop(o)
-	var q := Vector2(p.x - ShibuyaPlan.ORIGIN.x, p.z)
+	var q := ShibuyaPlan.loc(p)
 	var r := reach()
 	var cam := get_viewport().get_camera_3d()
 	var pick := -1

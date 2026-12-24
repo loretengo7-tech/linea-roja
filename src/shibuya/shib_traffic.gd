@@ -115,6 +115,10 @@ func _advance(c: Dictionary) -> void:
 	if c.u < total:
 		return
 	if c.p1.is_empty():
+		if world.get("via") and world.via.traffic.take(c, graph.ward.id):      # sigue viaje por la autopista
+			c["gone"] = true
+			c.xf.origin.y = -500.0
+			return
 		c.xf.origin = Vector3(0, -500, 0)          # salio del barrio: se retira en la proxima vuelta
 		c.u = total
 		c["gone"] = true
@@ -125,6 +129,27 @@ func _advance(c: Dictionary) -> void:
 	c.k = c.nk
 	c.p0 = c.np
 	_plan(c)
+
+
+## Auto que entra al barrio por la boca de la autopista.
+func enter(from: Dictionary) -> void:
+	var g := ViaPlan.gate(graph.ward.id)
+	var e: int = graph.ward.streets.find(g[3])
+	var c := _make(Vector2i.ZERO, Vector2i.ZERO, 0.0)
+	for k in ["m", "len", "w", "h", "r", "roll", "who", "col", "dirt", "v", "xf"]:
+		c[k] = from[k]
+	c["e"] = e
+	c["s"] = 1
+	c["k"] = 0
+	c["p0"] = graph.path(e, 1, 0)
+	var best := INF
+	for i in 40:
+		var d := ShibGraph.along(c.p0, i * 2.0).origin.distance_squared_to(from.xf.origin)
+		if d < best:
+			best = d
+			c.u = i * 2.0
+	_plan(c)
+	list.append(c)
 
 
 func _populate(p: Vector3) -> void:

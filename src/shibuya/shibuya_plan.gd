@@ -1,53 +1,18 @@
 class_name ShibuyaPlan
 extends RefCounted
-## Datos del barrio: relieve, calles, senderos, locales, viviendas. Coordenadas locales en metros (x = este, z = sur) y ORIGIN en el mundo.
+## Los barrios de Tokio. `cur` es el que esta cargado; las consultas por un punto del mundo van al barrio donde cae ese punto.
 
-const LIVE := true
-const ORIGIN := Vector3(6000, 0, 0)
-
-static var data: Dictionary = {}
-static var _h := PackedFloat32Array()
-static var _r := {}
-
-
-static func ensure() -> void:
-	if not data.is_empty():
-		return
-	data = JSON.parse_string(FileAccess.get_file_as_string("res://assets/shibuya/plano.json"))
-	_r = data.relief
-	_h = PackedFloat32Array(_r.h)
-
-
-static func here(p: Vector3) -> bool: return p.x > 3000.0
-
-
-## Altura de la calzada en un punto del mundo.
-static func height(x: float, z: float) -> float:
-	var gx := clampf((x - ORIGIN.x - float(_r.x)) / float(_r.g), 0.0, float(_r.nx) - 1.001)
-	var gz := clampf((-(z - ORIGIN.z) - float(_r.n)) / float(_r.g), 0.0, float(_r.ny) - 1.001)
-	var i := int(gx)
-	var j := int(gz)
-	var u := gx - i
-	var v := gz - j
-	var w := int(_r.nx)
-	return lerpf(lerpf(_h[j * w + i], _h[j * w + i + 1], u), lerpf(_h[(j + 1) * w + i], _h[(j + 1) * w + i + 1], u), v)
-
-
-static func at(x: float, z: float, dy := 0.0) -> Vector3:
-	var p := ORIGIN + Vector3(x, 0, z)
-	p.y = height(p.x, p.z) + dy
-	return p
-
-
-static func cell(p: Vector3) -> Vector2i:
-	var c: Array = data.cells
-	return Vector2i(floori((p.x - ORIGIN.x - float(c[2])) / float(c[4])), floori((ORIGIN.z - p.z - float(c[3])) / float(c[4])))
-
-
-# ---------------------------------------------------------------- locales y viviendas
-
+const ZONE_X := 2350.0             ## al este de aca (dentro de los tuneles) empieza Tokio; igual que en shaders/city.gdshaderinc
+## Cada barrio con su lugar en el mundo. `ids`: prefijos de locales, departamentos y casas; no cambian nunca, estan en las partidas guardadas.
+const WARDS := {
+	"shibuya": {"name": "Shibuya", "jp": "渋谷", "origin": Vector3(3400, 0, 640), "ids": ["sh", "sf", "sc"], "tower": 10000, "map": Rect2(-500, -450, 960, 910), "station": Vector3(52.0, 0, 6.0), "meet": Vector3(33.0, 0, 9.0), "gate": ["e_dg", 14.0], "bend": [Vector2(2560, 930), Vector2(2720, 1140)],
+		"back": "Udagawa-cho", "alley": "Callejones de Shibuya", "streets": STREET, "sub": "El cruce, 122 locales, templos, trenes y departamentos con vista",
+		"labels": [["Cruce de Shibuya", 0, -8], ["Center-gai", -70, -72], ["Dogenzaka", -180, 60], ["Maruyamacho", -350, 20], ["Udagawa-cho", -200, -230], ["Shoto", -440, -160], ["Miyamasuzaka", 250, -60], ["Sakuragaoka", 60, 330], ["Hikarie", 250, 40], ["Cat Street", 330, -300], ["Miyashita Park", 110, -300], ["Ruta 246", 180, 165]]},
+}
+const STREET := {"A-B": "Dogenzaka", "B-Q2": "Bunkamura-dori", "Q2-P": "Bunkamura-dori", "P-e_bk": "Bunkamura-dori", "B-O": "Dogenzaka", "O-M": "Dogenzaka", "O-e_dg": "Dogenzaka", "M-e_246w": "Ruta 246 Tamagawa", "M-U": "Ruta 246 Tamagawa", "U-K": "Ruta 246 Tamagawa", "K-J": "Ruta 246 Aoyama", "J-e_246e": "Ruta 246 Aoyama",
+	"J-e_ms": "Meiji-dori", "J-G": "Meiji-dori", "A-G": "Miyamasuzaka", "A-C": "Koen-dori", "C-D": "Koen-dori", "D-E": "Koen-dori", "D-X": "Inokashira-dori", "X-E": "Orugan-zaka", "X-R": "Inokashira-dori", "X-e_xn": "Inokashira-dori", "R-e_ri": "Udagawa-cho", "R-Z": "Spain-zaka", "Z-Q": "Center-gai", "Q-C": "Inokashira-dori", "Q-Q2": "Center-gai",
+	"E-F": "Fire-dori", "E-e_kn": "Koen-dori", "F-e_mn": "Meiji-dori", "F-H": "Meiji-dori", "H-G": "Meiji-dori", "F-e_fe": "Cat Street", "G-e_my": "Miyamasuzaka", "K-e_ks": "Sakuragaoka"}
 ## tema -> tipo de lugar (horario, etiqueta e icono del mapa). Lo que no figura usa el tipo del catalogo.
-const MAP_RECT := Rect2(-500, -450, 960, 910)      ## lo que cubre mapa.png, en metros desde ORIGIN
 const TYPE := {
 	"yokocho": "izakaya", "whisky": "izakaya", "discobar": "izakaya", "nabe": "restaurant", "takoyaki": "dulces", "crepes": "dulces", "taiyaki": "dulces", "perlas": "dulces", "helados": "dulces", "dulces": "dulces", "donas": "dulces", "panaderia": "dulces", "wagashi": "dulces",
 	"manga": "anime", "mandala": "anime", "shonen": "anime", "idols": "anime", "figuras": "anime", "robots": "anime", "monstruos": "anime", "juguetes": "anime", "consolas": "anime", "retro": "anime", "cartas": "anime", "gacha": "anime", "cosplay": "anime",
@@ -66,163 +31,83 @@ const LOTS := {   ## diseño -> [plantilla, nombres, precio, estilos]
 }
 
 
-## Suma los locales y las viviendas del barrio a los del resto del mundo.
-static func register(venues: Dictionary, properties: Dictionary) -> void:
-	ensure()
-	var i := 0
-	var lobby := {}
-	for v: Dictionary in data.venues:
-		var o := Vector3(v.ox, 0, v.oz)
-		var f := ORIGIN + Vector3(v.x, v.y, v.z)
-		var id := "sh_%d" % i
-		i += 1
-		var out := ORIGIN + Vector3(v.out[0], 0, v.out[1])
-		out.y = height(out.x, out.z)
-		var yaw := atan2(-o.x, -o.z)
-		var e := {"id": id, "type": TYPE.get(v.tema, v.tipo), "name": v.nombre, "block": Vector2i(-99, -99), "building": -1, "side": _side(o), "yaw": yaw, "front": f, "w": float(v.w), "d": float(v.d), "h": 4.4, "center": f - o * float(v.d) * 0.5, "out": out, "zone": "shibuya", "raw": v}
-		if v.tema == "barra" and v.tipo == "sushi":
-			e.type = "sushi"
-		if v.tipo == "lobby":
-			e.building = 10000 + int(v.cel)
-			lobby[int(v.cel)] = e
-		venues[id] = e
-	var n := 0
-	for h: Dictionary in data.homes:
-		var lb: Dictionary = lobby[int(h.slot)]
-		for p: Dictionary in h.pisos:
-			var o := Vector3(p.ox, 0, p.oz)
-			var st: Array = FLAT_STYLE[p.tipo]
-			var id := "sf_%d_%d" % [int(h.slot), int(p.piso)]
-			var price := snappedf(float(PRICE[p.tipo]) * (1.0 + float(p.piso) * 0.012) * (1.15 if p.ultimo else 1.0), 500.0)
-			properties[id] = {"id": id, "name": "%s · %s%s" % [h.torre, FLAT_NAME[p.tipo], " en el último piso" if p.ultimo else ", piso %d" % int(p.piso)], "template": p.tipo, "style": st[n % st.size()], "price": int(price), "origin": ORIGIN + Vector3(p.x, p.y, p.z), "yaw": atan2(-o.x, -o.z), "floor": int(p.piso),
-				"building": lb.building, "lobby": lb.id, "address": address(lb.out), "entry": lb.out, "district": "Shibuya", "kind": "flat", "span": 16.0, "block_id": Vector2i(-99, -99), "side": _side(o), "zone": "shibuya"}
-			n += 1
-	var c := {}
-	for h: Dictionary in data.houses:
-		var k: Array = LOTS[h.kind]
-		var m: int = c.get(h.kind, 0)
-		c[h.kind] = m + 1
-		var o := Vector3(h.ox, 0, h.oz)
-		var id := "sc_%s_%d" % [h.kind, m]
-		var out := ORIGIN + Vector3(h.out[0], 0, h.out[1]) + o * 0.6
-		out.y = height(out.x, out.z)
-		properties[id] = {"id": id, "name": k[1][m % k[1].size()] + (" II" if m >= k[1].size() else ""), "template": k[0], "style": k[3][m % k[3].size()], "price": int(k[2]) + m * 12000, "origin": ORIGIN + Vector3(h.x, h.y, h.z), "yaw": atan2(-o.x, -o.z), "floor": 0, "building": -1, "address": address(out), "entry": out,
-			"district": "Shibuya", "kind": "house", "span": float(h.w), "deep": float(h.d), "zone": "shibuya"}
+static var wards: Dictionary = {}
+static var cur: Ward
+static var ORIGIN: Vector3:
+	get: return cur.origin
+static var data: Dictionary:
+	get: return cur.data
+static var streets: Array:
+	get:
+		cur.build_streets()
+		return cur.streets
 
 
-static func _side(o: Vector3) -> int:
-	return (0 if o.z < 0.0 else 2) if absf(o.z) > absf(o.x) else (1 if o.x > 0.0 else 3)
-
-
-# ---------------------------------------------------------------- calles
-
-const STREET := {"A-B": "Dogenzaka", "B-Q2": "Bunkamura-dori", "Q2-P": "Bunkamura-dori", "P-e_bk": "Bunkamura-dori", "B-O": "Dogenzaka", "O-M": "Dogenzaka", "O-e_dg": "Dogenzaka", "M-e_246w": "Ruta 246 Tamagawa", "M-U": "Ruta 246 Tamagawa", "U-K": "Ruta 246 Tamagawa", "K-J": "Ruta 246 Aoyama", "J-e_246e": "Ruta 246 Aoyama",
-	"J-e_ms": "Meiji-dori", "J-G": "Meiji-dori", "A-G": "Miyamasuzaka", "A-C": "Koen-dori", "C-D": "Koen-dori", "D-E": "Koen-dori", "D-X": "Inokashira-dori", "X-E": "Orugan-zaka", "X-R": "Inokashira-dori", "X-e_xn": "Inokashira-dori", "R-e_ri": "Udagawa-cho", "R-Z": "Spain-zaka", "Z-Q": "Center-gai", "Q-C": "Inokashira-dori", "Q-Q2": "Center-gai",
-	"E-F": "Fire-dori", "E-e_kn": "Koen-dori", "F-e_mn": "Meiji-dori", "F-H": "Meiji-dori", "H-G": "Meiji-dori", "F-e_fe": "Cat Street", "G-e_my": "Miyamasuzaka", "K-e_ks": "Sakuragaoka"}
-static var streets: Array = []        ## por tramo: {name, main, w, a, b, pts: PackedVector3Array}
-
-
-static func _streets() -> void:
-	if not streets.is_empty():
+static func ensure() -> void:
+	if not wards.is_empty():
 		return
+	for k: String in WARDS:
+		wards[k] = Ward.new(k, WARDS[k])
+	cur = wards.shibuya
+
+
+static func use(id: String) -> Ward:
 	ensure()
-	var n: Array = data.names
-	for e: Dictionary in data.edges:
-		var pts := PackedVector3Array()
-		for q: Array in e.p:
-			pts.append(at(float(q[0]), float(q[1])))
-		streets.append({"name": STREET.get("%s-%s" % [n[e.a], n[e.b]], "Udagawa-cho"), "main": e.main, "w": float(e.w), "a": int(e.a), "b": int(e.b), "pts": pts})
+	cur = wards[id]
+	return cur
 
 
-## Calle mas cercana: [indice, punto, distancia].
-static func nearest_street(p: Vector3, only_main := false) -> Array:
-	_streets()
-	var best := [-1, p, INF]
-	for i in streets.size():
-		var s: Dictionary = streets[i]
-		if only_main and not s.main:
-			continue
-		var q: PackedVector3Array = s.pts
-		for k in range(0, q.size(), 3):
-			var d := Vector2(q[k].x - p.x, q[k].z - p.z).length_squared()
-			if d < best[2]:
-				best = [i, q[k], d]
-	best[2] = sqrt(best[2])
+## Barrio donde cae un punto del mundo; "" en la ciudad, la autopista y las afueras.
+static func zone(p: Vector3) -> String:
+	if p.x < ZONE_X:
+		return ""
+	var best := ""
+	var d := INF
+	for k: String in WARDS:
+		var o: Vector3 = WARDS[k].origin
+		var q := Vector2(o.x - p.x, o.z - p.z).length_squared()
+		if q < d:
+			d = q
+			best = k
 	return best
 
 
-static func street_name(p: Vector3) -> String:
-	var s := nearest_street(p)
-	return streets[s[0]].name if s[2] < 45.0 else "Callejones de Shibuya"
+static func here(p: Vector3) -> bool: return p.x > ZONE_X
 
 
-static func address(p: Vector3) -> String:
-	return "%s %d, Shibuya" % [street_name(p), 1 + absi(int(p.x * 0.5) + int(p.z * 0.3)) % 40]
+static func of(p: Vector3) -> Ward:
+	ensure()
+	if absf(p.z - cur.origin.z) < 700.0:
+		return cur
+	return wards.get(zone(Vector3(maxf(p.x, ZONE_X + 1.0), 0, p.z)), cur)
 
 
-## Que se pisa: calzada, callejon o vereda. Lo consultan el jugador y las ruedas.
-static var _asphalt := {}
-static func surface(p: Vector3) -> String:
-	_streets()
-	if p.y > height(p.x, p.z) + 0.6:
-		return "sidewalk"
-	if _asphalt.is_empty():      # baldosas de 2 m cubiertas por las calzadas: medir contra las curvas en cada paso era caro
-		for s: Dictionary in streets:
-			var r := float(s.w) * 0.5
-			for i in s.pts.size():
-				var q: Vector3 = s.pts[i]
-				for dz in range(-int(r / 2.0) - 1, int(r / 2.0) + 2):
-					for dx in range(-int(r / 2.0) - 1, int(r / 2.0) + 2):
-						if Vector2(dx, dz).length() * 2.0 <= r + 0.6:
-							_asphalt[Vector2i(floori(q.x / 2.0) + dx, floori(q.z / 2.0) + dz)] = true
-	return "asphalt" if _asphalt.has(Vector2i(floori(p.x / 2.0), floori(p.z / 2.0))) else "sidewalk"
+static func name_of(p: Vector3) -> String: return of(p).info.name if here(p) else "Ciudad Neón"
 
 
-static func on_crossing(p: Vector3, m := 0.0) -> bool:
-	var q := Vector2(p.x - ORIGIN.x, p.z)
-	for c: Array in data.cross:
-		var a := Vector2(c[0], c[1])
-		if Geometry2D.get_closest_point_to_segment(q, a, Vector2(c[2], c[3])).distance_to(q) < float(c[4]) * 0.5 + m:
-			return true
-	return false
+static func loc(p: Vector3) -> Vector2: return Vector2(p.x - cur.origin.x, p.z - cur.origin.z)
+static func height(x: float, z: float) -> float: return (cur if absf(z - cur.origin.z) < 700.0 else of(Vector3(x, 0, z))).height(x, z)
+static func at(x: float, z: float, dy := 0.0) -> Vector3: return cur.at(x, z, dy)      ## punto local del barrio cargado
+static func cell(p: Vector3) -> Vector2i: return cur.cell(p)
+static func inside(p: Vector3, m := 0.0) -> bool: return of(p).inside(p, m)
+static func nearest_street(p: Vector3, only_main := false) -> Array: return of(p).nearest_street(p, only_main)
+static func street_name(p: Vector3) -> String: return of(p).street_name(p)
+static func address(p: Vector3) -> String: return of(p).address(p)
+static func surface(p: Vector3) -> String: return of(p).surface(p)
+static func on_crossing(p: Vector3, m := 0.0) -> bool: return of(p).on_crossing(p, m)
+static func exits() -> Array: return cur.exits()
+static func arrival(id := "") -> Vector3: return (wards[id] as Ward if id != "" else cur).arrival()
+static func doors(p := Vector3.INF) -> Array: return (cur if p == Vector3.INF else of(p)).doors()
 
 
-## Donde cada calle llega al borde del barrio: [punto, nombre de la calle, rumbo hacia adentro].
-static func exits() -> Array:
-	_streets()
-	var o := []
-	for i in data.edges.size():
-		var s: Dictionary = streets[i]
-		if not String(data.names[s.b]).begins_with("e_"):
-			continue
-		for k in range(s.pts.size() - 2, 1, -1):
-			if inside(s.pts[k], 9.0):
-				o.append([s.pts[k], s.name, (s.pts[k - 1] - s.pts[k + 1] as Vector3).normalized(), i])
-				break
-	return o
+## Suma los locales y las viviendas de los barrios a los del resto del mundo.
+static func register(venues: Dictionary, properties: Dictionary) -> void:
+	ensure()
+	for w: Ward in wards.values():
+		w.register(venues, properties)
 
 
-## Adentro de la zona jugable, con `m` metros de margen.
-static func inside(p: Vector3, m := 0.0) -> bool:
-	var r: Array = data.play
-	return p.x - ORIGIN.x > float(r[0]) + m and p.x - ORIGIN.x < float(r[2]) - m and p.z > float(r[1]) + m and p.z < float(r[3]) - m
-
-
-const STATION := Vector3(52.0, 0, 6.0)          ## salida Hachiko de la estacion (local)
-const HACHIKO := Vector3(33.0, 0, 9.0)
-
-
-## Puertas del barrio: locales, torres y casas, para repartos y pasajeros.
-static func doors() -> Array:
-	if _doors.is_empty():
-		for v: Dictionary in CityPlan.venues.values():
-			if v.get("zone", "") == "shibuya":
-				_doors.append(v.out)
-		for p: Dictionary in CityPlan.properties.values():
-			if p.get("zone", "") == "shibuya" and p.kind == "house":
-				_doors.append(p.entry)
-	return _doors
-
-
-static var _doors: Array = []
-static func arrival() -> Vector3: return at(STATION.x, STATION.z, 0.2)
+## Partidas de antes de unir los mapas: Shibuya estaba en x = 6000.
+const OLD := Vector3(6000, 0, 0)
+static func moved(p: Vector3) -> Vector3:
+	return p - OLD + WARDS.shibuya.origin if p.x > 5000.0 else p

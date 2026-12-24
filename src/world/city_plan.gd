@@ -104,13 +104,18 @@ static func ensure() -> void:
 	_houses()
 	_rural()
 	_landmarks()
-	if ShibuyaPlan.LIVE:
-		ShibuyaPlan.register(venues, properties)
+	ShibuyaPlan.ensure()
+	ShibuyaPlan.register(venues, properties)
+	ViaIsle.register(venues)
 
 
 static func district_at(p: Vector3) -> String:
+	if ViaPlan.on_isle(p):
+		return "Isla Umihoshi"
+	if ViaPlan.on(p):
+		return "Autopista de la Bahía"
 	if ShibuyaPlan.here(p):
-		return "Shibuya"
+		return ShibuyaPlan.name_of(p)
 	if p.z > COAST_Z + WALK:
 		return "Playa Coral"
 	if p.z < Z0 - 20.0 or absf(p.x) > 720.0:
@@ -411,6 +416,8 @@ const STREETS_Z := ["Ruta Norte", "Calle Olmo", "Calle Cedro", "Av. Horizonte", 
 
 
 static func address(_b: Vector2i, p: Vector3) -> String:
+	if ViaPlan.on_isle(p) or ViaPlan.on(p):
+		return district_at(p)
 	if ShibuyaPlan.here(p):
 		return ShibuyaPlan.address(p)
 	var ix := (p.x - X0) / PITCH
@@ -423,6 +430,8 @@ static func address(_b: Vector2i, p: Vector3) -> String:
 
 
 static func street_name(p: Vector3) -> String:
+	if ViaPlan.on_isle(p) or ViaPlan.on(p):
+		return district_at(p)
 	if ShibuyaPlan.here(p):
 		return ShibuyaPlan.street_name(p)
 	if not in_city(p):
@@ -440,15 +449,14 @@ static func venue(id: String) -> Dictionary:
 	return venues.get(id, {})
 
 
-## El mas cercano de un tipo. Se prefiere el de la ciudad donde se esta; si ahi no hay, el de la otra.
 ## Local mas cercano de alguno de esos tipos en la misma ciudad que `p` (vacio si no hay).
 static func venue_here(p: Vector3, types: Array) -> Dictionary:
 	ensure()
 	var best := {}
 	var bd := INF
-	var jp := ShibuyaPlan.here(p)
+	var z := ShibuyaPlan.zone(p)
 	for v: Dictionary in venues.values():
-		if v.type in types and (v.get("zone", "") == "shibuya") == jp and p.distance_squared_to(v.out) < bd:
+		if v.type in types and v.get("zone", "") == z and p.distance_squared_to(v.out) < bd:
 			bd = p.distance_squared_to(v.out)
 			best = v
 	return best

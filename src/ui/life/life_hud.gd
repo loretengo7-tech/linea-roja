@@ -306,7 +306,7 @@ func _process(dt: float) -> void:
 	if _place_t <= 0.0 and world.insides.at == "":
 		_place_t = 1.0
 		var p := world.focus()
-		_place.text = CityPlan.street_name(p) if world.in_shibuya() else CityPlan.district_at(p) if CityPlan.in_city(p) else ("Costa" if p.z > 400 else "Sierras")
+		_place.text = CityPlan.street_name(p) if world.in_tokyo() else CityPlan.district_at(p) if CityPlan.in_city(p) or p.x > 704.0 and (ViaPlan.on(p) or ViaPlan.on_isle(p)) else ("Costa" if p.z > 400 else "Sierras")
 	_fps.visible = SaveSystem.setting("show_fps")
 	if _fps.visible:
 		_fps.text = GraphicsSettings.report()

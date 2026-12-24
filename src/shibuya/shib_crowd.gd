@@ -22,7 +22,7 @@ func wanted() -> int:
 
 
 func _place(k: Walk, p: Vector3, far_only: bool) -> bool:
-	var q := Vector2(p.x - ShibuyaPlan.ORIGIN.x, p.z)
+	var q := ShibuyaPlan.loc(p)
 	for tries in 60:
 		var j := _rng.randi() % graph.ped.size()
 		var d := graph.ped[j].distance_to(q)

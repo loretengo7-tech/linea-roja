@@ -36,7 +36,11 @@ void fragment() {
 	if (all(greaterThan(cq, cut_lo)) && all(lessThan(cq, cut_hi))) { discard; }
 #endif
 	int st = int(seed.y * 8.0 + 0.5);
+#ifdef FAR
+	vec3 con = vec3(0.44);
+#else
 	vec3 con = mix(vec3(0.44), texture(concrete_tex, pm * 0.17).rgb, 0.28);      // revoque parejo: la foto cruda se ve rayada
+#endif
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec3 emi = vec3(0.0);
 	vec3 alb; float rough = 0.8; float metal = 0.0; float sp = 0.35;
@@ -45,7 +49,11 @@ void fragment() {
 		alb = con * 0.17 * (0.6 + 0.7 * g.r); rough = mix(0.9, 0.3, wetness * step(g.g, 0.5));
 	} else {
 		vec3 wall; vec2 cs = vec2(1.7, 3.4); vec2 lo = vec2(0.03, 0.05); vec2 hi = vec2(0.97, 0.90); float litp = 0.32; float cur = 0.0;
+#ifdef FAR
+		vec3 gr = vec3(0.45, 0.5, 0.06);
+#else
 		vec3 gr = texture(greeble_tex, pm * 0.07 + seed.x).rgb;
+#endif
 		if (st == 0) { wall = vec3(0.045, 0.05, 0.06); cs.x = 1.45; cur = 1.0; litp = 0.30; }
 		else if (st == 1) { wall = seed.z < 0.25 ? vec3(0.42, 0.36, 0.30) : (seed.z < 0.5 ? vec3(0.34, 0.19, 0.14) : (seed.z < 0.75 ? vec3(0.23, 0.27, 0.30) : vec3(0.44, 0.43, 0.41))); cs = vec2(3.3, 3.4); lo = vec2(0.13, 0.12); hi = vec2(0.87, 0.80); litp = 0.42; }
 		else if (st == 2) { wall = mix(vec3(0.13, 0.125, 0.12), vec3(0.20, 0.14, 0.11), seed.z); cs = vec2(2.5, 3.4); lo = vec2(0.24, 0.30); hi = vec2(0.76, 0.80); litp = 0.30; }
@@ -74,7 +82,9 @@ void fragment() {
 		vec3 warm = h2 < 0.45 ? vec3(1.0, 0.62, 0.30) : (h2 < 0.80 ? vec3(0.62, 0.84, 1.0) : (h2 < 0.92 ? accent * 0.9 + 0.1 : vec3(0.85, 0.35, 1.0)));
 		vec2 rub = vec2(h3(vec3(floor(id.x / 2.0), seed.x * 47.0, 11.0)), h3(vec3(id.x, seed.z * 29.0, 3.0))); float mpp = max(fwidth(pm.x), fwidth(pm.y));
 		float near_lamp = 1.0 - smoothstep(0.03, 0.11, max(fw.x, fw.y));      // de lejos los tubos del cielorraso titilan: se funden en el brillo medio
-#ifdef LITE
+#ifdef FAR
+		vec3 room = shop ? shop_mean(rub.x, f.y * 1.2) : mix(vec3(0.42, 0.38, 0.34), vec3(0.28, 0.33, 0.38), h2) * (0.45 + 0.75 * f.y);
+#elif defined(LITE)
 		vec3 room = mix(vec3(0.42, 0.38, 0.34), vec3(0.28, 0.33, 0.38), h2) * (0.45 + 0.75 * f.y);
 		if (shop) { room = shop_wall(rub.y > 0.5 ? f.x : 1.0 - f.x, f.y * cs.y * 0.80, rub.x, mpp); }
 #else
@@ -99,7 +109,9 @@ void fragment() {
 		// Muro
 		wall *= con * 1.6;
 		if (st == 2 || st == 3 || service > 0.5) { wall *= 0.45 + 0.95 * gr.r; metal = st == 3 ? 0.55 : 0.2; rough = 0.62 - 0.25 * gr.r; emi += accent * gr.b * 0.35 * night * (1.0 - win) * (1.0 - far); }
+#ifndef FAR
 		wall *= mix(1.0, 0.55, smoothstep(0.50, 0.80, texture(noise_tex, vec2(pm.x * 0.05, pm.y * 0.016) + seed.x).b) * (st == 0 ? 0.1 : 0.35));   // chorreaduras
+#endif
 		wall *= 0.65 + 0.35 * smoothstep(0.0, 9.0, wpos.y);
 		if (st == 1 || st == 4) {   // Losa de balcon con baranda
 			float bal = step(0.4, h3(vec3(id.x, seed.x * 13.0, 9.0))) * (1.0 - service);

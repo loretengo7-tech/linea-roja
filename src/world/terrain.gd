@@ -131,7 +131,7 @@ static func height(x: float, z: float) -> float:
 	var r := road_info(x, z)
 	if r.x < 34.0:
 		h = lerpf(r.y - 0.12, h, smoothstep(ROAD_HW + 1.6, 34.0, r.x))
-	return h
+	return h if x < 716.0 else ViaPlan.carve(x, z, h)
 
 
 static func normal(x: float, z: float) -> Vector3:

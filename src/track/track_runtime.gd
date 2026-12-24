@@ -25,6 +25,7 @@ func setup(id: String, night: bool) -> void:
 	_night = night
 	data = TrackRegistry.data(id)
 	if TrackRegistry.info(id).get("zone", "") == "shibuya":
+		ShibuyaPlan.use("shibuya")
 		_build_shibuya()
 	elif TrackRegistry.info(id).get("city", false):
 		_build_city()

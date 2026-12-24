@@ -1,6 +1,6 @@
 extends Node
 ## Perfil de procesador manejando por la ciudad: cuanto tarda cada script por cuadro y sus picos.
-## godot --headless --path . --fixed-fps 60 res://tests/dev/cpu.tscn -- [segundos] [hora] [a pie]
+## godot --headless --path . --fixed-fps 60 res://tests/dev/cpu.tscn -- [segundos] [hora] [pie|barrio|barrio_pie]
 var w: OpenWorld
 var acc := {}          ## script -> [suma, pico, llamadas]
 var frame := {}
@@ -20,10 +20,16 @@ func _ready() -> void:
 	w = load("res://scenes/open_world.tscn").instantiate()
 	add_child(w)
 	if not w.is_ready_to_show: await w.ready_to_show
-	w.teleport(Vector3(-300, 0.3, -103), PI * 0.5)
+	var jp := String(a[2]).begins_with("barrio")
+	var foot := String(a[2]).ends_with("pie")
+	w.teleport(Vector3(-300, 0.3, -103) if not jp else ShibuyaPlan.at(-20, -25, 0.3), PI * 0.5)
 	await get_tree().create_timer(2.0).timeout
 	var z := -300.0
-	if a[2] == "":
+	var way := PackedVector3Array()
+	if jp:
+		for s: Dictionary in ShibuyaPlan.streets:
+			if s.name.begins_with("Meiji") or s.name.begins_with("Dogen"): way.append_array(s.pts)
+	if not foot:
 		w.jobs.kind = ""
 		var id := w.fleet.cars.keys()
 		if id.is_empty():
@@ -42,9 +48,12 @@ func _ready() -> void:
 		t += 1.0 / 60.0
 		if w.fleet.driving:
 			z += 25.0 / 60.0
-			w.fleet.driving.global_position = Vector3(z, 0.45, -102.4)
+			w.fleet.driving.global_position = Vector3(z, 0.45, -102.4) if not jp else way[int((z + 300.0) / 2.0) % way.size()] + Vector3.UP * 0.4
 			w.fleet.driving.linear_velocity = Vector3(25, 0, 0)
 			w.cam.current = false
+		elif jp:
+			z += 5.0 / 60.0
+			w.walker.global_position = way[int((z + 300.0) / 2.0) % way.size()] + Vector3.UP * 0.1
 		var sum := 0
 		for k: String in frame: sum += frame[k]
 		worst.append([sum, frame.duplicate()])
@@ -95,7 +104,14 @@ func _call_all(m: String, i: int, dt: float) -> void:
 func _process(dt: float) -> void:
 	if not on: return
 	var p := w.focus()      # lo mas pesado de OpenWorld por separado: al repetirlo adentro ya no cuesta
-	_time("mundo: moblaje", w.sectors.field.update.bind(p))
+	if w.in_tokyo():
+		_time("barrio: moblaje", w.shib.street.field.update.bind(p))
+		_time("barrio: colisiones", w.shib.street.update.bind(p))
+		_time("barrio: suelo", w.shib.map.update.bind(p))
+		_time("barrio: multitud", w.shib.folk.tick.bind(0.0, w.shib.folk.clock, p, 0.0))
+		_time("barrio: trenes", w.shib._move_trains.bind(w.shib.folk.clock, p))
+	else:
+		_time("mundo: moblaje", w.sectors.field.update.bind(p))
 	_time("mundo: colisiones", w.sectors.update.bind(p))
 	_time("mundo: afueras", w.outskirts.update.bind(p))
 	_time("mundo: interiores", w.insides.update.bind(p, dt))

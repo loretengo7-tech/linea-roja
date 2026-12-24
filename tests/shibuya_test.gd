@@ -62,14 +62,14 @@ func press(text: String) -> bool:
 # ------------------------------------------------------------- viajes
 
 func _viaje() -> void:
-	t("arranca en la ciudad", not w.in_shibuya())
+	t("arranca en la ciudad", not w.in_tokyo())
 	w.teleport(Transit.TRAIN + Vector3(0, 0.3, 0.5), 0.0)
 	await wait(0.6)
 	t("en la estación se ofrece el tren", w.prompts.any(func(e: Dictionary) -> bool: return e.act == "travel"))
 	w.ui.open("travel", {})
 	t("se puede pagar el tren", press("Viajar"))
 	await wait(3.0)
-	t("el tren deja en Shibuya", w.in_shibuya() and ShibuyaPlan.here(w.walker.global_position))
+	t("el tren deja en Shibuya", w.in_tokyo() and ShibuyaPlan.here(w.walker.global_position))
 	t("la ciudad quedó escondida y el barrio visible", not w.city.visible and w.shib.visible)
 	await firm("llegada")
 	t("la dirección es del barrio: " + ShibuyaPlan.address(w.walker.global_position), ShibuyaPlan.address(w.walker.global_position) != "")
@@ -131,7 +131,7 @@ func _viaje() -> void:
 	w.ui.open("travel", {})
 	press("Viajar")
 	await wait(3.0)
-	t("vuelve a la ciudad", not w.in_shibuya() and w.city.visible and not w.shib.visible)
+	t("vuelve a la ciudad", not w.in_tokyo() and w.city.visible and not w.shib.visible)
 	var y := w.walker.global_position.y
 	await wait(0.6)
 	t("en la ciudad hay piso", absf(w.walker.global_position.y - y) < 0.4)
@@ -238,7 +238,7 @@ func _torres(part: int) -> void:
 		t("%s (%s, piso %s): %s" % [id, CityPlan.properties[id].template, CityPlan.properties[id].get("floor", "?"), "bien" if good else "MAL %s %s" % [w.insides.at, p]], good)
 	w.actions._ride("", "lobby")
 	await wait(1.6)
-	t("se baja al palier", not w.insides.is_flat() and w.in_shibuya())
+	t("se baja al palier", not w.insides.is_flat() and w.in_tokyo())
 	await firm("palier") if w.insides.at == "" else null
 
 
@@ -322,11 +322,11 @@ func _manejo() -> void:
 	w.actions.run("nada", {})
 	await w.actions.shib.drive_over()
 	await wait(2.0)
-	printerr("        ", car.global_position, " ", w.in_shibuya(), " ", w.fleet.driving == car)
-	t("sale por la autopista a la ciudad", not w.in_shibuya() and w.fleet.driving == car and absf(car.global_position.y) < 3.0)
+	printerr("        ", car.global_position, " ", w.in_tokyo(), " ", w.fleet.driving == car)
+	t("sale por la autopista a la ciudad", not w.in_tokyo() and w.fleet.driving == car and absf(car.global_position.y) < 3.0)
 	await w.actions.shib.drive_over()
 	await wait(2.0)
-	t("y vuelve a Shibuya", w.in_shibuya() and ShibuyaPlan.here(car.global_position))
+	t("y vuelve a Shibuya", w.in_tokyo() and ShibuyaPlan.here(car.global_position))
 	g = ShibuyaPlan.height(car.global_position.x, car.global_position.z)
 	t("sobre la 246 (%.2f)" % (car.global_position.y - g), absf(car.global_position.y - g) < 1.5)
 	# acelera derecho unos segundos

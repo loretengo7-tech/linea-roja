@@ -124,6 +124,10 @@ shib_light={
 "type": "sampler2D",
 "value": ""
 }
+shib_at={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
 
 [threading]
 

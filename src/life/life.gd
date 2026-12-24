@@ -156,6 +156,13 @@ func _migrate(d: Dictionary) -> Dictionary:
 		d["home"] = d.get("home", "room_start")
 	if v < 3:
 		d.index["cars"] = 1.0
+	if d.get("pos", []).size() == 3 and float(d.pos[0]) > 5000.0:      # Shibuya cambio de lugar al unirse los mapas
+		var p := ShibuyaPlan.moved(Vector3(d.pos[0], d.pos[1], d.pos[2]))
+		d.pos = [p.x, p.y, p.z]
+	for c: Dictionary in d.get("cars", []):
+		if c.get("pos", []).size() == 3 and float(c.pos[0]) > 5000.0:
+			var p := ShibuyaPlan.moved(Vector3(c.pos[0], c.pos[1], c.pos[2]))
+			c.pos = [p.x, p.y, p.z]
 	for k: String in data.skills:
 		if not d.skills.has(k):
 			d.skills[k] = 0.0

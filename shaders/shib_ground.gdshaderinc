@@ -13,12 +13,22 @@ vec3 pave(vec2 p, vec2 s, vec3 a, vec3 b, float j) {      // baldosas trabadas
 }
 void shib_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float puddle) {
 	vec2 p = wpos.xz; int k = int(kind + 0.5);
-	vec4 mac = texture(noise_tex, p * 0.017); vec4 mid = texture(noise_tex, p * 0.11); vec3 nh = texture(nh_tex, p * 0.31).rgb;
+#ifdef LITE
+	vec4 mac = texture(noise_tex, p * 0.031); vec4 mid = mac.gbra;
+#else
+	vec4 mac = texture(noise_tex, p * 0.017); vec4 mid = texture(noise_tex, p * 0.11);
+#endif
+	vec3 nh = texture(nh_tex, p * 0.31).rgb;
 	n = vec3(nh.x * 2.0 - 1.0, 0.0, nh.y * 2.0 - 1.0); float dip = 0.0;
-	vec3 a = texture(albedo_tex, p * 0.31).rgb; a = mix(a, texture(albedo_tex, p.yx * 0.083 + 0.37).rgb, 0.42);
+	vec3 a = texture(albedo_tex, p * 0.31).rgb;
+#ifndef LITE
+	a = mix(a, texture(albedo_tex, p.yx * 0.083 + 0.37).rgb, 0.42);
+#endif
 	if (k == 0 || k == 1 || k == 7 || k == 8) {
 		alb = a * (0.55 + 0.6 * mac.r) * (k == 1 ? vec3(0.62, 0.62, 0.64) : vec3(0.46, 0.47, 0.50)); rough = 0.88 - 0.12 * nh.b;
+#ifndef LITE
 		alb *= mix(1.0, 0.80, smoothstep(0.62, 0.64, texture(noise_tex, floor(p / vec2(4.1, 6.0)) * 0.137).g));
+#endif
 		if (k >= 7) { float worn = 0.62 + 0.38 * smoothstep(0.34, 0.55, mid.b + nh.b * 0.3); alb = mix(alb, k == 7 ? vec3(0.56) : vec3(0.62, 0.38, 0.07), worn); rough = 0.5; }
 		dip = 0.10;
 	} else if (k == 2) { alb = pave(p, vec2(0.60, 0.30), vec3(0.17, 0.167, 0.16), vec3(0.245, 0.235, 0.22), 0.012) * (0.62 + 0.6 * mac.r); rough = 0.78; dip = 0.04; }

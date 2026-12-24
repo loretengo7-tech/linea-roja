@@ -40,25 +40,23 @@ func _init(a: WorldActions, w: OpenWorld) -> void:
 # ---------------------------------------------------------------- lugares
 
 static func fixtures(w: OpenWorld) -> void:
-	w.add_fixture(Transit.TRAIN + Vector3.UP, "Tren a Shibuya", "travel", {}, 4.0)
-	w.add_fixture(Transit.HIGHWAY + Vector3.UP, "Ir a Shibuya por la autopista", "highway", {}, 11.0)
-	w.add_fixture(ShibuyaPlan.arrival() + Vector3.UP, "Tren a la ciudad", "travel", {}, 5.0)
-	for e: Array in ShibuyaPlan.exits():
-		w.add_fixture(e[0] + Vector3.UP, "Salir de Shibuya", "travel", {}, 9.0)
-		w.add_fixture(e[0] + Vector3.UP, "Volver a la ciudad por la autopista", "highway", {}, 12.0)
-	var at := func(v: Array) -> Vector3: return ShibuyaPlan.at(float(v[0]), float(v[1]), 0.14)
-	for v: Array in ShibuyaPlan.data.yatai:
-		var f := Vector3(cos(v[2]), 0, sin(v[2]))
-		w.add_fixture(at.call(v) + f * 1.35 + Vector3.UP, YATAI[int(v[3])][1], "yatai", {"k": int(v[3]), "face": atan2(f.x, f.z)}, 1.9)
-	for v: Array in ShibuyaPlan.data.vend:
-		var f := Vector3(cos(v[2]), 0, sin(v[2]))
-		w.add_fixture(at.call(v) + f * 0.75 + Vector3.UP, VEND[int(v[3]) % VEND.size()][0], "vend_jp", {"k": int(v[3]) % VEND.size()}, 1.15)
-	for v: Array in ShibuyaPlan.data.extra:
-		var p: Vector3 = at.call([v[1], v[2]]) + Vector3(cos(v[3]), 0, sin(v[3])) * 1.0 + Vector3.UP
-		match v[0]:
-			"jp_santuario": w.add_fixture(p, "Rezar en el altar ($1)", "shrine", {}, 1.8)
-			"jp_perro": w.add_fixture(p, "Foto con el perro fiel", "loyal_dog", {}, 2.6)
-			"jp_piedras": w.add_fixture(p, "Mirar el jardín", "garden_jp", {}, 1.6)
+	w.add_fixture(Transit.TRAIN + Vector3.UP, "Trenes a Tokio", "travel", {}, 4.0)
+	for id: String in ShibuyaPlan.wards:
+		var wd: Ward = ShibuyaPlan.wards[id]
+		w.add_fixture(wd.arrival() + Vector3.UP, "Tomar el tren", "travel", {}, 5.0)
+		var at := func(v: Array) -> Vector3: return wd.at(float(v[0]), float(v[1]), 0.14)
+		for v: Array in wd.data.yatai:
+			var f := Vector3(cos(v[2]), 0, sin(v[2]))
+			w.add_fixture(at.call(v) + f * 1.35 + Vector3.UP, YATAI[int(v[3])][1], "yatai", {"k": int(v[3]), "face": atan2(f.x, f.z)}, 1.9)
+		for v: Array in wd.data.vend:
+			var f := Vector3(cos(v[2]), 0, sin(v[2]))
+			w.add_fixture(at.call(v) + f * 0.75 + Vector3.UP, VEND[int(v[3]) % VEND.size()][0], "vend_jp", {"k": int(v[3]) % VEND.size()}, 1.15)
+		for v: Array in wd.data.extra:
+			var p: Vector3 = at.call([v[1], v[2]]) + Vector3(cos(v[3]), 0, sin(v[3])) * 1.0 + Vector3.UP
+			match v[0]:
+				"jp_santuario": w.add_fixture(p, "Rezar en el altar ($1)", "shrine", {}, 1.8)
+				"jp_perro": w.add_fixture(p, "Foto con el perro fiel", "loyal_dog", {}, 2.6)
+				"jp_piedras": w.add_fixture(p, "Mirar el jardín", "garden_jp", {}, 1.6)
 
 
 ## Devuelve falso si la accion no es de aca.
@@ -66,7 +64,7 @@ func run(act: String, d: Dictionary, v: Dictionary) -> bool:
 	var ui := world.ui
 	match act:
 		"travel": ui.open("travel", {})
-		"highway": _highway()
+		"meet": _meet()
 		"yatai":
 			var y: Array = YATAI[d.k]
 			ui.open("shop", {"type": "fastfood", "name": y[0], "stock": y[2], "eat": true})
@@ -307,45 +305,33 @@ func _koban() -> void:
 			var q := CityPlan.nearest_venue(world.walker.global_position, e[1])
 			if not q.is_empty():
 				world.set_target(q.name, q.out)
-				Life.notify("Seguí la línea hasta " + q.name, ShibuyaPlan.address(q.out) if ShibuyaPlan.here(q.out) else "Queda en la otra ciudad.", "good")])
+				Life.notify("Seguí la línea hasta " + q.name, CityPlan.address(q.block, q.out), "good")])
 	world.ui.choose("Kōban", "«Buenas. ¿Qué estás buscando?»", o)
 
 
-# ---------------------------------------------------------------- viajes
+# ---------------------------------------------------------------- encuentro de autos
 
-## Pasa a la otra ciudad manejando.
-func _highway() -> void:
-	var back := world.in_shibuya()
-	if world.fleet.driving == null or world.jobs.active():
-		Life.notify("Ahora no podés salir a la autopista", "Terminá el turno o subite a un auto.", "warn")
-		return
-	world.ui.choose("Autopista 246", "Son 18 minutos hasta %s." % ("la ciudad" if back else "Shibuya"), [["Ir", drive_over]])
-
-
-func drive_over() -> void:
+## Playa de la isla: de noche se juntan los tuneados. Mostrar el auto propio suma reputacion una vez por noche.
+func _meet() -> void:
 	var v := world.fleet.driving
-	if v == null:
+	var h := Life.hour()
+	if h > 5.0 and h < 19.0:
+		Life.notify("Todavía no llegó nadie", "Los autos se juntan de noche, desde las 19.", "warn")
 		return
-	acts.busy = true
-	AudioManager.ui("wind", -8.0)
-	await world.ui.fade(func() -> void:
-		var xf := way_in(not world.in_shibuya())
-		world._load_around(xf.origin)
-		world.fleet.place(v, xf)
-		Life.advance(18.0)
-		world.sky.snap(Life.hour(), Life.weather()), 0.8)
-	acts.busy = false
-	Life.notify("Llegaste a " + ("Shibuya" if world.in_shibuya() else "Akai Yoru"), "Acá se maneja por la izquierda." if world.in_shibuya() else Life.time_text())
-
-
-## Donde aparece el auto al salir de la autopista.
-static func way_in(to_shibuya: bool) -> Transform3D:
-	if not to_shibuya:
-		return Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(660.0, 0.1, 197.55))
-	for e: Array in ShibuyaPlan.exits():
-		if e[1].begins_with("Ruta 246") and e[0].x < ShibuyaPlan.ORIGIN.x:
-			var f: Vector3 = e[2]
-			var at: Vector3 = e[0] + f * 14.0 + Vector3(f.z, 0, -f.x) * 2.6
-			at.y = ShibuyaPlan.height(at.x, at.z) + 0.1
-			return Transform3D(Basis.looking_at(Vector3(f.x, 0, f.z), Vector3.UP), at)
-	return Transform3D(Basis.IDENTITY, ShibuyaPlan.arrival())
+	if v == null:
+		acts.perform("clap", 4.0, 10.0, func() -> void:
+			Life.needs.add("stress", -14.0)
+			_together("Pasaron la noche mirando autos en la isla")
+			Life.notify("Qué máquinas", "Charlaste de motores un rato largo.", "good"))
+		return
+	var night := Life.day() if h >= 19.0 else Life.day() - 1
+	if int(Life.s.get("meet_day", -9)) == night:
+		Life.notify("Ya lo mostraste esta noche", "Volvé mañana con algo nuevo.")
+		return
+	Life.s["meet_day"] = night
+	var c: Dictionary = world.fleet.rec()
+	var q := clampf(Life.garage.value(c) / 1000.0, 5.0, 400.0)
+	AudioManager.ui("shutter", -4.0)
+	Life.add_rep(snappedf(3.0 + sqrt(q), 1.0))
+	Life.gain("driving", 6.0)
+	Life.notify("Todos sacaron el celular", "%s se llevó las fotos de la noche." % Life.garage.title(c), "good")

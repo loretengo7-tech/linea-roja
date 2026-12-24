@@ -1,7 +1,8 @@
 class_name ShibZone
 extends Node3D
-## Shibuya funcionando: junta el barrio, su mobiliario, el transito, la gente, los semaforos y los trenes.
-## Se crea la primera vez que se viaja. Mientras se esta aca, el mundo abierto usa estas calles, este transito y esta gente en lugar de los de la ciudad.
+## Un barrio de Tokio funcionando: junta el barrio, su mobiliario, el transito, la gente, los semaforos y los trenes.
+## Se arma la primera vez que se viaja, de a pasos si hace falta (mientras se maneja por el tunel). Mientras se esta aca, el mundo
+## abierto usa estas calles, este transito y esta gente en lugar de los de la ciudad.
 
 var world: Node3D
 var map: Shibuya
@@ -22,34 +23,66 @@ var _screens: Array = []
 
 ## `w` puede ser el mundo abierto o la escena de la carrera: solo hace falta con `life`.
 func build(w: Node3D, life := true) -> void:
+	begin(w, life)
+	work(INF)
+
+
+var ward: Ward
+var done := false
+var _todo: Array[Callable] = []
+var _files: Array = []
+
+
+## Prepara el armado: `work` lo va haciendo.
+func begin(w: Node3D, life := true) -> void:
 	world = w
-	name = "ZonaShibuya"
+	ward = ShibuyaPlan.cur
+	name = "Zona" + ward.id.capitalize()
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	map = Shibuya.new()
+	map.ward = ward
 	add_child(map)
-	map.build()
-	graph = ShibGraph.new()
-	street = ShibStreet.new()
-	add_child(street)
-	street.build()
-	_signals()
-	_wires()
-	_rail()
-	_shop_fronts()
-	_limits()
-	folk = ShibFolk.new()
-	add_child(folk)
-	folk.setup(graph)
+	_files = map.files()
+	for f: String in _files:
+		ResourceLoader.load_threaded_request(f, "", false, ResourceLoader.CACHE_MODE_REUSE)
+	_todo.assign([map.prepare])
+	for i in 4:
+		_todo.append(map.raise.bind(i, 4))
+	_todo.append_array([func() -> void: graph = ShibGraph.of(ward), func() -> void:
+		street = ShibStreet.new()
+		add_child(street)
+		street.build(), _signals, _wires, _rail, _shop_fronts, _limits, func() -> void:
+		folk = ShibFolk.new()
+		add_child(folk)
+		folk.setup(graph)])
 	if not life:
 		return
-	traffic = ShibTraffic.new()
-	traffic.graph = graph
-	add_child(traffic)
-	traffic.setup(world)
-	crowd = ShibCrowd.new()
-	crowd.graph = graph
-	add_child(crowd)
-	crowd.setup(world)
+	_todo.append_array([func() -> void:
+		traffic = ShibTraffic.new()
+		traffic.graph = graph
+		add_child(traffic)
+		traffic.setup(world), func() -> void:
+		crowd = ShibCrowd.new()
+		crowd.graph = graph
+		add_child(crowd)
+		crowd.setup(world)])
+
+
+## Avanza el armado durante `ms` milisegundos como mucho (un paso puede pasarse). Devuelve si ya termino.
+func work(ms: float) -> bool:
+	if done:
+		return true
+	if ms != INF:      # lo pesado lo lee otro hilo: hasta que no este, no se traba el juego esperandolo
+		for f: String in _files:
+			if ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				return false
+	var t0 := Time.get_ticks_usec()
+	while not _todo.is_empty():
+		_todo.pop_front().call()
+		if (Time.get_ticks_usec() - t0) / 1000.0 > ms:
+			break
+	done = _todo.is_empty()
+	return done
 
 
 ## Paredes invisibles en el borde de lo que se puede recorrer.
@@ -69,9 +102,31 @@ func _limits() -> void:
 		c.position = ShibuyaPlan.ORIGIN + m + q[0]
 		b.add_child(c)
 	add_child(b)
+	if ViaPlan.ARMS.has(ward.id) and not ward.info.gate.is_empty():      # por aca se entra y se sale: se corre la pared al costado de la boca
+		var g := ViaPlan.gate(ward.id)
+		for c: CollisionShape3D in b.get_children():
+			var s: BoxShape3D = c.shape
+			var on_x: bool = s.size.x < 5.0
+			var hit: bool = absf(c.position.x - g[0].x) < 40.0 if on_x else absf(c.position.z - g[0].z) < 40.0
+			if not hit:
+				continue
+			var half: float = (g[2] as float) + 1.6
+			var mid: float = g[0].z if on_x else g[0].x
+			var lo: float = (c.position.z - s.size.z * 0.5) if on_x else (c.position.x - s.size.x * 0.5)
+			var hi: float = (c.position.z + s.size.z * 0.5) if on_x else (c.position.x + s.size.x * 0.5)
+			for e: Array in [[lo, mid - half], [mid + half, hi]]:
+				var q := CollisionShape3D.new()
+				q.shape = BoxShape3D.new()
+				q.shape.size = Vector3(s.size.x, s.size.y, e[1] - e[0]) if on_x else Vector3(e[1] - e[0], s.size.y, s.size.z)
+				q.position = Vector3(c.position.x, c.position.y, (e[0] + e[1]) * 0.5) if on_x else Vector3((e[0] + e[1]) * 0.5, c.position.y, c.position.z)
+				b.add_child(q)
+			c.queue_free()
+			break
 
 
 func set_active(on: bool) -> void:
+	if on:
+		map.light()
 	visible = on
 	process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
 
@@ -218,7 +273,7 @@ func _shop_fronts() -> void:
 	add_child(body)
 	for v: Dictionary in ShibuyaPlan.data.venues:
 		var o := Vector3(v.ox, 0, v.oz)
-		var id := "sh_%d" % int(v.cel)
+		var id := "%s_%d" % [map.ward.info.ids[0], int(v.cel)]
 		var w := float(v.w)
 		var t := Transform3D(Basis(Vector3(o.z, 0, -o.x) * w, Vector3.UP * 4.36, o), ShibuyaPlan.ORIGIN + Vector3(v.x, v.y, v.z) - o * 0.12)
 		var s := CollisionShape3D.new()
@@ -247,7 +302,7 @@ func set_front(id: String, on: bool) -> void:
 func on_hour() -> void: world_hour(Life.hour())
 func world_hour(h: float) -> void:
 	for v: Dictionary in ShibuyaPlan.data.venues:
-		var e: Array = _front["sh_%d" % int(v.cel)]
+		var e: Array = _front["%s_%d" % [map.ward.info.ids[0], int(v.cel)]]
 		var c := _fronts.get_instance_custom_data(e[0])
 		c.g = float(CityPlan.is_open(ShibuyaPlan.TYPE.get(v.tema, v.tipo), h) or v.tipo == "lobby")
 		_fronts.set_instance_custom_data(e[0], c)
@@ -282,6 +337,8 @@ func load_around(p: Vector3) -> void:
 ## `t`: reloj de los semaforos. `p`: donde esta el jugador.
 func tick(dt: float, t: float, p: Vector3, rain: float) -> void:
 	map.update(p)
+	var cam := get_viewport().get_camera_3d()
+	map.sight(cam.global_position if cam else p)
 	folk.tick(dt, t, p, rain)
 	_move_trains(t, p)
 	ShibKit.signal_material().set_shader_parameter("clock", t)

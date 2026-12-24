@@ -15,6 +15,7 @@ var list: Array[Dictionary] = []
 var clock := 0.0
 var density := 1.0
 var enabled := true
+var reach := 215.0            ## hasta donde se ven los autos
 var _mm: Dictionary = {}
 var _bodies: Array[AnimatableBody3D] = []
 var _rng := RandomNumberGenerator.new()
@@ -73,7 +74,10 @@ static func _dir(a: Vector2i, b: Vector2i) -> Vector3: return Vector3(b.x - a.x,
 static func _right(f: Vector3) -> Vector3: return Vector3(-f.z, 0, f.x)
 
 
+const VIA_NODE := ViaPlan.CITY_NODE + Vector2i(1, 0)      ## cruce que no existe: seguir derecho hacia el este es la rampa
 func _pick_next(a: Vector2i, b: Vector2i) -> Vector2i:
+	if b == ViaPlan.CITY_NODE and world.get("via") and _rng.randf() < 0.55:
+		return VIA_NODE
 	var o: Array = streets.nodes[b].filter(func(n: Vector2i) -> bool: return n != a)
 	if o.is_empty():
 		return a
@@ -177,8 +181,9 @@ func prime(p: Vector3) -> void:
 
 
 func _populate(p: Vector3) -> void:
+	list = list.filter(func(c: Dictionary) -> bool: return not c.has("gone"))
 	for i in range(list.size() - 1, -1, -1):
-		if list[i].xf.origin.distance_to(p) > 215.0 and list[i].xf.origin != Vector3.ZERO:
+		if list[i].xf.origin.distance_to(p) > reach and list[i].xf.origin != Vector3.ZERO:
 			list.remove_at(i)
 	var want := target_count()
 	var eye: Camera3D = get_viewport().get_camera_3d()
@@ -197,9 +202,9 @@ func _populate(p: Vector3) -> void:
 			return
 		c.xf = _pose(c, c.u)
 		var d: float = c.xf.origin.distance_to(p)
-		if d < (30.0 if _prime else 70.0) or d > 205.0:
+		if d < (30.0 if _prime else 70.0) or d > reach - 10.0:
 			continue
-		if cam and not _prime and d < 150.0 and world.ready_t > 3.0 and (c.xf.origin - cam.global_position).normalized().dot(-cam.global_basis.z) > 0.3:      # ni en el borde de la vista
+		if cam and not _prime and d < reach - 65.0 and world.ready_t > 3.0 and (c.xf.origin - cam.global_position).normalized().dot(-cam.global_basis.z) > 0.3:      # ni en el borde de la vista
 			continue
 		var ok := true
 		for o: Dictionary in list:
@@ -310,6 +315,11 @@ func _advance(c: Dictionary) -> void:
 		c.u -= total
 		c.a = c.b
 		c.b = c.n
+		if c.b == VIA_NODE:      # subio a la autopista: lo sigue el transito de alla
+			c["gone"] = true
+			c.xf = _pose(c, c.u)
+			world.via.traffic.take(c, "")
+			return
 		c.n = _pick_next(c.a, c.b)
 
 

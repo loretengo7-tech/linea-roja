@@ -104,6 +104,8 @@ func _park_new(c: Dictionary) -> void:
 
 ## Lugar libre junto al cordon, cerca de `p`, en el sentido de circulacion.
 func street_spot(p: Vector3, length := 4.8) -> Transform3D:
+	if ViaPlan.on_isle(p):
+		return Transform3D(Basis.IDENTITY, Vector3(1708.2 + 2.8 * (randi() % 34), ViaPlan.IY + 0.05, 642.6))
 	if ShibuyaPlan.here(p):
 		return _shibuya_spot(p, length)
 	if not CityPlan.in_city(p, 30.0) or p.z < CityPlan.Z0 - 14.0:
@@ -130,10 +132,9 @@ func street_spot(p: Vector3, length := 4.8) -> Transform3D:
 
 ## En Shibuya las calles son curvas: se busca sobre el cordon de cada tramo, lejos de esquinas y sendas, por la izquierda.
 func _shibuya_spot(p: Vector3, length: float) -> Transform3D:
-	ShibuyaPlan._streets()
 	var best := Transform3D(Basis.IDENTITY, p)
 	var score := INF
-	for s: Dictionary in ShibuyaPlan.streets:
+	for s: Dictionary in ShibuyaPlan.of(p).lanes():
 		var q: PackedVector3Array = s.pts
 		if float(s.w) < 7.5 or q[q.size() / 2].distance_to(p) > 260.0:
 			continue
@@ -426,7 +427,7 @@ func _physics_process(dt: float) -> void:
 	if _flip > 2.2:
 		_flip = 0.0
 		upright()
-	if v.global_position.y < CityPlan.WATER_Y - 1.2 and v.global_position.z > 410.0 and not ShibuyaPlan.here(v.global_position):
+	if v.global_position.y < CityPlan.WATER_Y - 1.2 and v.global_position.z > 410.0 and not ShibuyaPlan.here(v.global_position) and world.water_at(v.global_position) > -10.0:
 		Life.notify("El auto cayó al agua", "La grúa lo sacó por $90.", "bad")
 		Life.bank.pay(minf(90.0, Life.bank.total()), "Grúa")
 		Life.garage.crash(c, 1.2)

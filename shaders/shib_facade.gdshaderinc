@@ -34,7 +34,11 @@ void fragment() {
 #endif
 	int code = int(seed.y * 32.0 + 0.5); bool shopw = code >= 16; int st = code >= 16 ? code - 16 : code;
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+#ifdef FAR
+	vec3 con = vec3(0.46);
+#else
 	vec3 con = mix(vec3(0.46), vec3(dot(texture(concrete_tex, pm * 0.17).rgb, vec3(0.33))), 0.34);
+#endif
 	vec3 alb; vec3 emi = vec3(0.0); float rough = 0.8; float metal = 0.0; float sp = 0.35;
 	float low = pm.y - (acc.a * 16.0 - 8.0);                 // alto sobre la vereda
 	if (st == 7 && abs(wn.y) > 0.35) {                       // azotea
@@ -86,7 +90,9 @@ void fragment() {
 		if (st == 3 || st == 8) { warm = h2 < 0.72 ? vec3(1.0, 0.76, 0.50) : vec3(0.90, 0.96, 1.0); }
 		vec2 rub = vec2(h3(vec3(floor(id.x / 2.0), seed.x * 47.0, 11.0)), h3(vec3(id.x, seed.z * 29.0, 3.0))); float mpp = max(fwidth(pm.x), fwidth(pm.y));
 		float near_lamp = 1.0 - smoothstep(0.03, 0.11, max(fw.x, fw.y));      // de lejos los tubos del cielorraso titilan: se funden en el brillo medio
-#ifdef LITE
+#ifdef FAR
+		vec3 room = shop ? shop_mean(rub.x, f.y * 1.4) : mix(vec3(0.46, 0.42, 0.38), vec3(0.36, 0.40, 0.44), h2) * (0.45 + 0.75 * f.y);
+#elif defined(LITE)
 		vec3 room = mix(vec3(0.46, 0.42, 0.38), vec3(0.36, 0.40, 0.44), h2) * (0.45 + 0.75 * f.y);
 		if (shop) { room = shop_wall(rub.y > 0.5 ? f.x : 1.0 - f.x, f.y * cs.y, rub.x, mpp); }
 #else
@@ -107,6 +113,9 @@ void fragment() {
 		vec3 inside = room * (shop ? mix(vec3(1.0), warm, 0.22) : warm) * lit;
 		// muro
 		wall *= con * 0.72;
+#ifdef FAR
+		wall *= st == 0 ? 0.98 : 0.92; if (tile > 0.5) { rough = 0.5; }
+#else
 		if (tile > 0.5) { vec2 tq = q / vec2(0.30, 0.10); tq.x += 0.5 * step(1.0, mod(tq.y, 2.0)); vec2 tf = fract(tq); vec2 tw = fwidth(tq); float jn = max(1.0 - smoothstep(0.0, 0.10 + tw.x, min(tf.x, 1.0 - tf.x)), 1.0 - smoothstep(0.0, 0.14 + tw.y, min(tf.y, 1.0 - tf.y))); float fade = 1.0 - clamp(max(tw.x, tw.y) * 1.6, 0.0, 1.0); wall *= 1.0 - 0.24 * jn * fade; wall *= 1.0 + 0.07 * (h3(vec3(floor(tq), 2.0)) - 0.5) * fade; rough = 0.5; }
 		if (st == 8 && k >= 0.35) { wall *= 0.75 + 0.35 * smoothstep(0.0, 0.18, fract(q.y * 5.0)); }
 		wall *= mix(1.0, 0.60, smoothstep(0.50, 0.82, texture(noise_tex, vec2(pm.x * 0.06, pm.y * 0.018) + seed.x).b) * (st == 0 ? 0.1 : 0.45));
@@ -115,14 +124,17 @@ void fragment() {
 			vec2 aq = vec2(cx * 4.6 - 2.9, fract(pm.y / 3.6) * 3.6 - 1.2); float ac = step(abs(aq.x), 0.42) * step(abs(aq.y), 0.30) * step(0.45, h3(vec3(floor(pm.y / 3.6), floor(pm.x / 4.6 + seed.x), 8.0))) * step(3.0, low);
 			wall = mix(wall, mix(vec3(0.34), vec3(0.09), smoothstep(0.25, 0.22, length(aq - vec2(0.1, 0.0)))), ac * (1.0 - smoothstep(0.05, 0.16, fwidth(pm.y))));
 		}
+#endif
 		if (st == 3) {   // balcon con baranda, tabique y ropa tendida
 			float bal = 1.0 - blank; float slab = smoothstep(0.05 + fw.y, 0.05 - fw.y, f.y); float bar = step(f.y, 0.36) * step(0.05, f.y);
 			float solidb = step(0.5, seed.x); float rk = bar * bal * mix((step(0.78, fract(pm.x * 7.5)) + step(0.335, f.y)) * (1.0 - far) + 0.35 * far, 1.0, solidb); rk = clamp(rk, 0.0, 1.0);
 			wall = mix(wall, vec3(0.60) * con, slab * bal); win *= 1.0 - slab * bal;
 			vec3 rc = solidb > 0.5 ? wall * 1.12 : vec3(0.10); inside *= 1.0 - rk; room *= 1.0 - rk; win *= 1.0 - rk; wall = mix(wall, rc, rk);
 			float div = step(0.965, f.x) * step(f.y, 0.75); wall = mix(wall, vec3(0.62), div * bal); win *= 1.0 - div;
+#ifndef FAR
 			vec2 cl = vec2(fract(f.x * 5.0), f.y); float hang = step(0.80, h3(vec3(id, 5.0))) * step(0.36, f.y) * step(f.y, 0.66) * step(0.2, cl.x) * step(cl.x, 0.8) * step(0.2, f.x) * step(f.x, 0.8);
 			vec3 cc = vec3(h3(vec3(floor(f.x * 5.0), id)), h3(vec3(floor(f.x * 5.0), id.yx)), h3(vec3(id, floor(f.x * 5.0)))); wall = mix(wall, 0.25 + 0.5 * cc, hang * (1.0 - night) * (1.0 - far)); win *= 1.0 - hang * (1.0 - night) * (1.0 - far);
+#endif
 		}
 		vec3 glass = mix(vec3(0.014, 0.02, 0.026), vec3(0.035, 0.055, 0.065), seed.w);
 		if (st == 0) { vec2 sp2 = smoothstep(vec2(0.02) + fw, vec2(0.0), min(f, 1.0 - f)); wall = mix(glass * 1.8, wall, max(max(sp2.x, sp2.y), 0.35)); metal = 0.35; rough = 0.3; }

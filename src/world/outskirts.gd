@@ -338,6 +338,8 @@ func _plants() -> void:
 		if d < 0.0 or Vector2(x + 420, z + 900).length() < 80 or Vector2(x + 640, z + 760).length() < 62:
 			continue
 		var r := Terrain.road_info(x, z)
+		if x > 700.0 and x < 1000.0 and z > 240.0 and ViaPlan.carve(x, z, 99.0) < 60.0:      # la rampa de la autopista
+			continue
 		if r.x < 9.0 or Terrain._noise.get_noise_2d(x * 2.2, z * 2.2) < -0.12 + (0.25 if d < 60.0 else 0.0):
 			continue
 		if Vector2(x - 120, z + 1330).length() < 22 or Vector2(x + 260, z + 920).length() < 15 or Vector2(x - 210, z + 1180).length() < 15:
