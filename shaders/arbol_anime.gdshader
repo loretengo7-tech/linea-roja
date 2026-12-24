@@ -5,7 +5,7 @@ render_mode cull_disabled, specular_disabled, alpha_to_coverage;
 #include "res://shaders/city.gdshaderinc"
 #include "res://shaders/grow.gdshaderinc"
 // Arboles del estilo anime (tools/estilo/arboles.py): manchas de luz por la forma de cada bola de hojas y ramilletes calados.
-uniform sampler2D tex : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D tex : filter_linear_mipmap, repeat_disable;
 uniform vec3 sombra : source_color = vec3(0.10, 0.30, 0.34);
 uniform vec3 medio : source_color = vec3(0.24, 0.52, 0.30);
 uniform vec3 claro : source_color = vec3(0.50, 0.74, 0.26);

@@ -28,6 +28,7 @@ func _ready() -> void:
 	var which := a[3] if a.size() > 3 else "todo"
 	for k: String in VIEWS:
 		var city := k.begins_with("c_")
+		if OS.has_environment("VISTAS") and not k in OS.get_environment("VISTAS").split(","): continue
 		if k == "alto" or (which == "ciudad" and not city) or (which == "shibuya" and city):
 			continue
 		var v: Array = VIEWS[k]
@@ -48,6 +49,10 @@ func _ready() -> void:
 				await _parts(rid, base)
 			elif a.size() > 4:
 				await _groups(rid, base, {"moblaje": [w.sectors.field], "gente": [w.crowd], "transito": [w.traffic], "ciudad": [w.city], "afueras": [w.outskirts]})
+				var sueltos := {}      # el resto del mundo, pieza por pieza
+				for n: Node in w.city.get_children() + w.outskirts.get_children() + w.get_children():
+					if n is GeometryInstance3D or n is Node3D and n.get_child_count() and not n in [w.city, w.outskirts, w.crowd, w.traffic]: sueltos[String(n.name)] = [n]
+				await _groups(rid, base, sueltos)
 			get_viewport().disable_3d = true
 	printerr("MEMORIA video %d MB texturas %d buferes %d, ram %d" % [_mb(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED), _mb(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED), _mb(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED), OS.get_static_memory_usage() >> 20])
 	if OS.has_environment("TEXTURAS_LISTA"): _loaded("res://")

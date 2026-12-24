@@ -37,6 +37,9 @@
 | Viviendas de Akihabara y Tokio: todas, compradas y recorridas | 42 y 22, sin fallas |
 | **Historia**: los 8 capítulos y las 6 crónicas, de principio a fin, con los personajes mirándose al hablar | 226/226 y 101/101 |
 | **Historia de a dos**: dos partidas conectadas, con diálogos, objetivos y finales compartidos | 32 + 35, sin fallas |
+| **Estilo animé**: se cambia en Ajustes con la partida abierta, ida y vuelta, y todos los sombreadores tienen su versión | 16/16 |
+| **Hoshimi-chō**: 478 puntos de paso libres, se entra a los cuatro locales, vecinos, y el tren respeta la barrera y a quien esté en la vía | 12/12 |
+| **Autos nuevos**: se compran, se suben, aceleran, frenan y se bajan | 15/15 |
 | Carreras de punta a punta con rivales | 24/24 |
 | Salir del juego en cualquier momento del menú sin que quede colgado | 7 momentos distintos |
 | Shibuya: llegar y volver en tren, usar puestos, máquinas y juegos | 39/39 y 21/21 |
@@ -51,7 +54,7 @@
 | Sombreadores compilados de antemano para que el teléfono no lo haga jugando | 218 archivos en el APK y 218 en el IPA, sin fallas del compilador de Metal. Si alguno falla, el IPA sale sin ellos, como en la 1.3 |
 | El APK de la 1.4 se instala encima de la 1.3 | Misma firma y número de versión mayor (22 contra 20), comprobado en los archivos |
 
-La red se probó con dos partidas en la misma computadora, no con dos teléfonos. El toque se probó con eventos simulados y las imágenes con un renderizador por software. La versión 1.0 se jugó en un iPhone y en un Android, conectados entre sí; de ahí salieron los arreglos de esta. **La 1.4 todavía no se abrió en ningún teléfono.**
+La red se probó con dos partidas en la misma computadora, no con dos teléfonos. El toque se probó con eventos simulados y las imágenes con un renderizador por software. La versión 1.0 se jugó en un iPhone y en un Android, conectados entre sí; de ahí salieron los arreglos de esta. **La 1.4 y la 1.5 todavía no se abrieron en ningún teléfono.**
 
 El Android emulado no muestra Vulkan de Godot (un proyecto vacío también queda en negro), así que la prueba usa OpenGL en la calidad mínima. El primer arranque compila los sombreadores con el procesador y a veces Android lo corta por lento; en ese caso la prueba lo abre de nuevo. Sirve para saber que el juego se instala, abre, carga, llega al menú y sale bien; no dice nada de Vulkan ni de velocidad.
 
@@ -84,6 +87,7 @@ Dibujar la mitad ayuda, pero **no dice cuántos FPS da un teléfono**. Para sabe
 
 - **Rendimiento: no se midió ningún FPS.** Hay objetivo de 60 y modo de 30, pero son objetivos, no resultados.
 - Aspecto con Metal y MetalFX (iPhone) y con Vulkan de cada marca (Android), temperatura, batería y memoria.
+- El estilo animé entero: las imágenes salieron de un renderizador por software. En pantalla de teléfono los colores pueden verse más o menos fuertes.
 - La ciudad nocturna nueva: las capturas de control se hicieron con un renderizador por software.
 - Sensación táctil, inclinación, vibración, zonas seguras y sonido.
 - La actualización desde el juego en un iPhone y en un Android de verdad: hasta ahora se probó en una computadora.
@@ -108,5 +112,6 @@ Dibujar la mitad ayuda, pero **no dice cuántos FPS da un teléfono**. Para sabe
 - iOS no informa el estado térmico a Godot. El control reduce la resolución cuando bajan los cuadros, no por temperatura.
 - El LC 500 no tiene interior modelado: su cámara interior usa la del capó.
 - Los retrovisores no reflejan.
+- En estilo animé el taxi, el furgón, el camión y la moto siguen con su modelo anterior, pintado con el sombreado nuevo. Los 16 autos del garaje también conservan su modelo, a propósito.
 - Los sonidos de motor son sintetizados, no grabaciones.
 - La potencia y el agarre de los rivales se equilibran con tu auto para que haya pelea; no hay aceleración artificial durante la carrera.

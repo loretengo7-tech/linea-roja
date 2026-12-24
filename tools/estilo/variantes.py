@@ -10,7 +10,7 @@ shib_people hero person person_hair kid crowd fur shib_train shib_signal traffic
 LUZ.update({k: "#define BRILLO 0.9\n" for k in "carpaint car_part car_driver carbon pack_car pack_traffic traffic_car".split()})
 LUZ["foliage"] = "#define HOJA\n"
 for k in LUZ:
-    if "ground" in k or k in ("terrain", "road", "road_ssr", "via", "curb"): LUZ[k] = "#define PISO\n"
+    if "ground" in k or k in ("terrain", "road", "road_ssr", "via", "curb"): LUZ[k] = "#define PISO\n" + ("#define CAMPO\n" if k in ("terrain", "ground") else "")
 # Sin luz de escena, pero con dibujo propio
 SOLO = ["sky", "post", "water", "pool"]
 

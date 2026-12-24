@@ -10,7 +10,11 @@ uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
 #endif
 #ifdef ANIME
 // Mancha de pincel del suelo en dos escalas: 0,5 = sin cambio
+#ifdef LITE
+float pincel(vec2 p) { return texture(pint_piso, p * 0.085).r; }
+#else
 float pincel(vec2 p) { return texture(pint_piso, p * 0.075).r * 0.72 + texture(pint_piso, p.yx * 0.23 + 0.4).r * 0.28; }
+#endif
 #endif
 uniform bool walk = false;
 varying vec3 wpos;
@@ -29,7 +33,11 @@ void city_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 	vec4 mac = texture(noise_tex, p * 0.017);
 	vec4 mid = texture(noise_tex, p * 0.11);
 #endif
+#if defined(ANIME) && defined(LITE)
+	vec3 nh = vec3(0.5);      // el suelo pintado casi no usa el relieve: en Bajo ni se lee
+#else
 	vec3 nh = texture(nh_tex, p * 0.31).rgb;
+#endif
 	n = vec3(nh.x * 2.0 - 1.0, 0.0, nh.y * 2.0 - 1.0);
 #ifdef ANIME
 	float pt = pincel(p); mac = mix(mac, vec4(0.5), 0.75); mid = mix(mid, vec4(0.5), 0.5); n *= 0.15; nh = vec3(0.5);

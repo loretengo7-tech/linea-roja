@@ -621,6 +621,12 @@ func play(n: String, speed := 1.0, fade := FADE) -> void:
 		_pieces()
 
 
+## Cuanto se abre hacia el costado la mano que va tomada: con la del otro da la distancia justa para que se toquen.
+func hand_out() -> float:
+	var x := absf(to_local(skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("Bip01 %s Hand" % ("R" if hand == "R" else "L"))).origin).x)
+	return clampf(x, 0.10, 0.34)
+
+
 ## Elige el ciclo por velocidad y lo sincroniza con el avance real.
 func locomote(v: float, crouched := false, loaded := false) -> void:
 	var h := float(look.get("height", 1.0))

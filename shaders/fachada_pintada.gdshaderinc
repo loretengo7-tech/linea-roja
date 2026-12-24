@@ -15,9 +15,13 @@ vec3 tono_pared(vec3 w, vec4 sd) {
 void pintar_fachada(inout vec3 wall, inout vec3 glass, vec2 p, vec2 f, vec2 cs, vec2 lo, vec2 hi, vec2 tam, float blank, float h2, vec4 sd, float tile) {
 	wall = tono_pared(wall, sd);
 	float dt = 1.0 - smoothstep(0.02, 0.10, max(fwidth(p.x), fwidth(p.y)));
-	vec4 a = texture(pint_pared, p * 0.085 + sd.xz); float b = texture(pint_pared, p.yx * 0.21 + sd.zx).r;
-	float v = a.r;
+	vec4 a = texture(pint_pared, p * 0.085 + sd.xz); float v = a.r;
+#ifdef LITE      // una sola lectura por pixel
+	float b = v; if (tile > 0.5) { v = mix(v, a.g, 0.45 * dt); }
+#else
+	float b = texture(pint_pared, p.yx * 0.21 + sd.zx).r;
 	if (tile > 0.5) { v = mix(v, texture(pint_pared, p * 0.40).g, 0.45 * dt); }
+#endif
 	wall = pintar(wall, v, 0.55); wall *= 1.0 + (b - 0.5) * 0.20 * dt;
 	wall *= 0.86 + 0.24 * f.y;
 	vec2 m = f * cs; vec2 lm = lo * cs; vec2 hm = hi * cs; float ab = 1.0 - blank;

@@ -4,6 +4,7 @@ shader_type spatial;
 // Terreno: base + secundaria + roca triplanar, mezcladas por color de vertice (R roca, G secundaria, B oclusion). UV = mundo XZ.
 render_mode specular_disabled;
 #define PISO
+#define CAMPO
 #include "res://shaders/toon.gdshaderinc"
 global uniform float wetness;
 uniform sampler2D a_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;

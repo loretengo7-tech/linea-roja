@@ -1,6 +1,8 @@
 // Estilo anime: pintura a mano y luz de dos tonos. Lo incluyen las variantes de shaders/anime (tools/estilo/variantes.py).
 // Cada canal es el valor de un material alrededor de 0,5 (tools/estilo/texturas.py).
-#ifdef PISO
+#ifdef CAMPO      // pasto y sierra: son manchas grandes, el filtro caro no se nota
+global uniform sampler2D pint_piso : filter_linear_mipmap, repeat_enable;
+#elif defined(PISO)
 global uniform sampler2D pint_piso : filter_linear_mipmap_anisotropic, repeat_enable;       // asfalto, losas, pasto, mosaico
 #else
 global uniform sampler2D pint_pared : filter_linear_mipmap, repeat_enable;      // revoque, ladrillo, chapa, teja

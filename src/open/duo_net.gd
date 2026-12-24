@@ -17,6 +17,7 @@ var net: NetPlay
 var world: OpenWorld
 var peers: Dictionary = {}        ## par -> {id, adult}
 var asks: Dictionary = {}         ## par -> [pedido, tiempo]
+var _gap := 0.56
 var holding := 0                  ## par al que sigo de la mano
 var led := 0                      ## par que va de mi mano. Los dos manejan: se suman las dos palancas
 var with := 0                     ## par con el que bailo
@@ -587,12 +588,14 @@ func _follow(dt: float) -> void:
 		_steer.rpc_id(holding, Vector3(m.x, 0, -m.y).rotated(Vector3.UP, w.view_yaw))
 	var n: Node3D = f.node
 	var yaw := n.global_rotation.y
-	w.global_position = n.global_position + Basis(Vector3.UP, yaw) * Vector3(0.56, 0, 0)
+	w.global_position = n.global_position + Basis(Vector3.UP, yaw) * Vector3(_gap, 0, 0)
 	w.facing = yaw
 	w.human.rotation.y = yaw
 	w.speed = f.v
 	w.human.hand = "L"
 	w.human.locomote(f.v)
+	if f.node is Human:      # cada cuerpo tiene su ancho: se acercan hasta que las manos se juntan
+		_gap = lerpf(_gap, (f.node as Human).hand_out() + w.human.hand_out(), 1.0 - exp(-4.0 * dt))
 
 
 func prompts(o: Array, p: Vector3) -> void:

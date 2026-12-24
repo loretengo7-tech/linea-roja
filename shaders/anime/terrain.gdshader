@@ -4,6 +4,7 @@ shader_type spatial;
 // Sierras, pradera, playa y ruta: mezcla por pendiente, altura y distancia a la ruta (COLOR.r = ruta, COLOR.g = senda, COLOR.b = arena).
 render_mode specular_disabled;
 #define PISO
+#define CAMPO
 #include "res://shaders/toon.gdshaderinc"
 #include "res://shaders/city.gdshaderinc"
 #ifndef ANIME
