@@ -75,7 +75,10 @@ func begin(at: Vector3, n: int, who := "", hp := 0.0) -> void:
 	_slam_cd = 4.0
 	if boss != "":
 		_calls = 0
-		_rise(_chief, at)
+		var f := -world.cam.global_basis.z * Vector3(1, 0, 1)      # de frente y a unos pasos, nunca encima
+		var p := world.focus() + f.normalized() * 6.0
+		var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(world.focus() + Vector3.UP, p + Vector3.UP, 1))
+		_rise(_chief, _place(world.focus()) if hit or absf(_floor(p).y - world.focus().y) > 1.2 else p)
 		_hp[_chief] = hp
 
 

@@ -235,6 +235,7 @@ func _drop() -> void:
 		world.road.quit()
 	_free_cam()
 	_busy = ""
+	panel.bars(false)
 	panel.clear()
 	_clear_spots()
 	_clear_cast([])
@@ -325,7 +326,7 @@ func _target() -> void:
 		if world.target.get("kind", "") == "story":
 			world.clear_target()
 		return
-	_marker.visible = step.t in ["find", "talk", "game", "dash", "fight"] and not holds()
+	_marker.visible = step.t in ["find", "talk", "game", "dash", "fight"] and not holds() and not world.echoes.fighting
 	_marker.global_position = to
 	_ring.scale = Vector3.ONE * (6.0 if step.t == "dash" else 1.1)
 	_ring.scale.y = 1.0
@@ -441,6 +442,7 @@ func _omen(yes: bool) -> void:
 func _fight() -> void:
 	_busy = "fight"
 	_marker.visible = false
+	world.ui._apply()
 	world.clear_target()
 	var k := _scene
 	world.echoes.begin(world.focus() if goal.distance_to(world.focus()) < 6.0 else goal, int(step.n), step.get("boss", ""), float(step.get("hp", 0.0)))
@@ -1020,27 +1022,46 @@ func _film(s: Array, c: Vector3, k: int) -> void:
 	var base := c + dir * minf(_reach(c, dir, 9.0) * 0.6, 6.0)
 	var top := minf(_headroom(base), 24.0)
 	var away := _long_dir(base, top) if s[0] == "rise" else dir
+	if s[0] == "train" and _train:      # entra por un costado y cruza por donde hay mas cielo
+		away = _long_dir(base, minf(top, 9.0))
+		_train_u = (atan2(away.z, away.x) - 1.0) * 70.0
+		_fly(0.0)
 	var t := 0.0
-	shot.fov = 42.0
+	shot.fov = 58.0 if s[0] == "train" else 42.0
 	while t < secs and _scene == k and on and _busy == "cine":
 		var u := smoothstep(0.0, 1.0, t / secs)
 		match String(s[0]):
 			"rise":
 				shot.global_position = base + Vector3.UP * lerpf(1.3, top, u)
 				shot.look_at(base + away * 60.0 + Vector3.UP * lerpf(9.0, top * 0.82, u), Vector3.UP)
+			"train":
+				shot.global_position = base + Vector3.UP * lerpf(1.6, minf(top, 9.0), u)
+				if _train:
+					shot.look_at((_train.get_child(1) as Node3D).global_position.lerp(base + away * 70.0 + Vector3.UP * 34.0, 0.35), Vector3.UP)
 			"push":
 				var far := _reach(c, dir, 15.0)
 				shot.global_position = c + dir * lerpf(far, far * 0.42, u) + Vector3.UP * lerpf(2.6, 1.6, u) + side * lerpf(0.8, -0.3, u)
+				_clear_shot(c)
 				shot.look_at(c + Vector3.UP * 1.9, Vector3.UP)
 			_:
 				var a := lerpf(-0.42, 0.42, u)
 				var d := dir.rotated(Vector3.UP, a)
 				shot.global_position = c + d * _reach(c, d, 9.5) + Vector3.UP * lerpf(2.2, 4.2, u)
+				_clear_shot(c)
 				shot.look_at(c + Vector3.UP * 2.6, Vector3.UP)
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return
 		t += get_process_delta_time()
+
+
+## Si entre lo que se mira y la camara hay algo (el techo de un porton, un toldo), la acerca hasta quedar de este lado.
+func _clear_shot(c: Vector3) -> void:
+	var a := c + Vector3.UP * 1.9
+	var to := shot.global_position - a
+	var h := _ray(a, shot.global_position + to.normalized() * 0.6)
+	if h:
+		shot.global_position = a + to.normalized() * maxf(a.distance_to(h.position) - 0.6, 1.2)
 
 
 func _ray(a: Vector3, b: Vector3) -> Dictionary: return world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1))

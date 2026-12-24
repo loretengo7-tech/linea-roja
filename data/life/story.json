@@ -66,7 +66,7 @@
   {"t": "fight", "at": "m:tokio:shrine", "n": 5, "text": "La campana despertó a los Ecos", "lines": [["miyo", "No corran en el templo. …Bueno, hoy sí."]]},
   {"t": "use", "act": "deck_up", "at": "m:tokio:deck_up", "text": "Subí al mirador de la Torre Akai", "wait": 5.0},
   {"t": "use", "act": "scope", "at": "m:tokio:scope", "text": "Mirá la bahía por el telescopio", "wait": 8.6},
-  {"t": "cine", "shots": [["push", 9, "Ahí estaba. Sin vías, sin horario, sin una sola luz prendida."], ["orbit", 10, "El Tren Cero. Dando vueltas, esperando a que el cielo se abra."]], "train": true},
+  {"t": "cine", "shots": [["train", 9, "Ahí estaba. Sin vías, sin horario, sin una sola luz prendida."], ["train", 10, "El Tren Cero. Dando vueltas, esperando a que el cielo se abra."]], "train": true},
   {"t": "phone", "lines": [["yo", "Rin. Lo vi. Es de verdad."], ["rin", "¿Y cómo se alcanza un tren que vuela?"], ["akari", "La última vez, alguien lo corrió con un auto. Uno rojo."], ["rin", "…Conozco a un mecánico. Hace doce años que no me deja mirar abajo de una lona."]]}
  ]},
  {"id": "e7", "n": 7, "name": "El auto dormido", "jp": "眠る車", "zone": "Autopista", "at": "i:1986:706", "text": "Goro guarda, bajo una lona, lo único que alguna vez fue más rápido que el Tren Cero.", "reward": 15000, "rep": 6, "next": [["umi", "En el próximo episodio cuento lo que tendría que haber contado el primer día. Traigan hambre."]], "steps": [
@@ -99,7 +99,7 @@
  ]},
  {"id": "e10", "n": 10, "name": "La noche roja", "jp": "赤い夜", "zone": "Tokio", "at": "m:tokio:deck_up", "text": "Una noche cada doce años. Un auto rojo, un tren sin vías y una promesa.", "reward": 250000, "rep": 15, "next": [], "steps": [
   {"t": "sky", "on": true},
-  {"t": "cine", "shots": [["rise", 10, "Empezó sobre la torre, como una brasa."], ["orbit", 9, "En diez minutos, toda la bahía estaba roja."], ["push", 9, "Y de adentro del rojo, sin hacer ruido, salió el Tren Cero."]], "title": true, "train": true},
+  {"t": "cine", "shots": [["rise", 10, "Empezó sobre la torre, como una brasa."], ["orbit", 9, "En diez minutos, toda la bahía estaba roja."], ["train", 9, "Y de adentro del rojo, sin hacer ruido, salió el Tren Cero."]], "title": true, "train": true},
   {"t": "talk", "who": "kuro", "at": "m:tokio:deck_up", "text": "Hablá con todos al pie de la torre", "car": "bmw_m4", "lines": [["kuro", "La puerta se abre donde las vías tocan el mar. La Playa Coral."], ["miyo", "Yo sostengo el hilo desde acá. Pesa muchísimo. Apúrense."], ["denki", "¡36.5 abierta! ¡Todo Tokio está escuchando!"], ["rin", "De la torre a la playa. Túnel, isla, puente, ciudad. Sin reglas, salvo una…"], ["yo", "Se llega."], ["kuro", "Doce años esperé esta noche. No me dejen ganar."]]},
   {"t": "race", "to": "c:-300:396", "text": "Corré contra el Tren Cero hasta la Playa Coral", "rivals": [["kuro", "bmw_m4", 0.92, "101014"], ["rin", "raya_moto", 0.86, ""]], "need": 2, "name": "Contra el Tren Cero", "train": true},
   {"t": "fight", "at": "c:-300:414", "n": 5, "text": "Abrite paso entre los Ecos", "lines": [["rin", "¡La puerta! ¡Se está abriendo! ¡Andá, éstos son nuestros!"]]},
