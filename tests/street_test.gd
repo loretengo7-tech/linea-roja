@@ -1333,3 +1333,52 @@ func _tele() -> void:
 ## Realista: cabeza propia. Anime: el mismo cuerpo de dibujo, mas bajo y con la cabeza mas grande.
 func _es_chico(h: Human) -> bool:
 	return h.kid_head != null or Estilo.anime and h.skeleton.get_bone_pose_scale(h.skeleton.find_bone("Bip01 Head")).x > 1.05 and float(h.look.get("height", 1.0)) < 0.95
+
+
+## Los autos del estilo anime: se compran, se suben, arrancan, frenan y se bajan como cualquier otro.
+func _nuevos() -> void:
+	Life.bank.earn(1.0e6, "prueba")
+	w.traffic.list.clear()      # calle vacia: un choque con el transito no dice nada del auto
+	w.traffic.enabled = false
+	for id: String in ["koto_kei", "mori_mini", "kumo_hatch", "sora_hatch", "akane_hatch", "tsuki_coupe", "hako_kei", "miyako_bus"]:
+		var had: int = Life.s.cars.size()
+		if id == "miyako_bus": Life.garage.add(id) if Life.garage.has_method("add") else null
+		else: Life.garage.buy(id)
+		if Life.s.cars.size() == had:
+			t("%s: se consigue" % id, id == "miyako_bus")      # el colectivo es de la empresa, no se vende
+			continue
+		var uid := str(int(Life.s.cars.back().uid))
+		w.teleport(Vector3(0, 0.3, -140), 0.0)
+		await wait(0.4)
+		w.fleet.bring(uid, 0.0, "")
+		await wait(0.8)
+		w.fleet.enter(uid)
+		await wait(1.2)
+		var car := w.fleet.driving
+		if car == null:
+			t("%s: se sube" % id, false)
+			continue
+		w.ui.input.enabled = false
+		car.global_transform = Transform3D(Basis.IDENTITY, Vector3(740, 1.0, 292)).rotated_local(Vector3.UP, PI * 0.5)
+		car.linear_velocity = Vector3.ZERO
+		await wait(0.8)
+		var a := car.global_position
+		var top := 0.0
+		for k in 200:
+			car.throttle = 0.8
+			await get_tree().physics_frame
+			top = maxf(top, car.kmh())
+		for k in 240:
+			car.throttle = 0.0
+			car.brake = 1.0
+			await get_tree().physics_frame
+			if car.kmh() < 2.0: break
+		var up := car.global_basis.y.y
+		car.brake = 0.0
+		car.linear_velocity = Vector3.ZERO
+		t("%s: anda y frena (%.0f m, %.0f km/h, derecho %.2f)" % [id, a.distance_to(car.global_position), top, up], a.distance_to(car.global_position) > 8.0 and top > 15.0 and up > 0.9 and absf(car.global_position.y - a.y) < 2.0)
+		w.ui.input.enabled = true
+		t("%s: se baja" % id, w.leave_car(true))
+		await wait(0.4)
+		w.fleet._free(uid)      # despeja la calle para el siguiente
+		Life.s.cars.pop_back()
