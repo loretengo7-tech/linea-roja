@@ -148,6 +148,7 @@ void fragment() {
 		if (dims.y < 40.0 || true) { emi += vec3(3.4, 0.06, 0.02) * step(dims.y - 0.7, pm.y) * step(120.0, wpos.y) * step(abs(f.x - 0.5), 0.12) * step(0.8, h) * (0.5 + 0.5 * sin(TIME * 2.0 + seed.x * 6.0)) * night; }
 	}
 	ALBEDO = alb; ROUGHNESS = rough; METALLIC = metal; SPECULAR = sp;
+	AO = facade_ao(wpos, wn, pm.y, dims.y); AO_LIGHT_AFFECT = 0.0;
 	// Luz de calle solo donde llega; arriba queda un velo de neon que sube desde la ciudad
 	emi += city_light(wpos, wn) * alb * (is_roof > 0.5 ? 0.7 : 0.45);
 	EMISSION = emi;

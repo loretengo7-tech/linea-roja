@@ -120,28 +120,26 @@ func setup(w: OpenWorld) -> void:
 		c.add_child(l)
 	# Botones de arriba a la derecha
 	_top = HBoxContainer.new()
-	_top.add_theme_constant_override("separation", 10)
+	_top.add_theme_constant_override("separation", 6)
 	_top.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_top.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_top.offset_right = -m.z
 	_top.offset_left = -m.z
 	_top.offset_top = m.y + 6
 	add_child(_top)
-	for e: Array in [["Cámara", func() -> void: world.cam.next()], ["Gestos", func() -> void: ui.open("moves")], ["Mochila", func() -> void: ui.open("inventory")], ["Teléfono", func() -> void: ui.open("phone")], ["Menú", func() -> void: ui.open("menu")]]:
-		_top.add_child(Chip.make(e[0], false, e[1], 0))
+	for e: Array in [["camera", "Cámara", func() -> void: world.cam.next()], ["moves", "Gestos", func() -> void: ui.open("moves")], ["bag", "Mochila", func() -> void: ui.open("inventory")], ["phone", "Teléfono", func() -> void: ui.open("phone")], ["menu", "Menú", func() -> void: ui.open("menu")]]:
+		_top.add_child(HudIcon.make(e[0], e[1], e[2]))
 	# Botones del vehiculo
 	_car = HBoxContainer.new()
-	_car.add_theme_constant_override("separation", 8)
+	_car.add_theme_constant_override("separation", 2)
 	_car.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_car.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_car.offset_right = -m.z
 	_car.offset_left = -m.z
 	_car.offset_top = m.y + 84
 	add_child(_car)
-	for e: Array in [["phone", "Tel.", func() -> void: ui.open("phone")], ["engine", "Motor", func() -> void: world.fleet.toggle_engine()], ["lights", "Luces", func() -> void: world.fleet.toggle_lights()], ["l", "◀", func() -> void: world.fleet.set_turn(-1)], ["h", "▲", func() -> void: world.fleet.set_turn(2)], ["r", "▶", func() -> void: world.fleet.set_turn(1)], ["horn", "Bocina", func() -> void: world.fleet.horn()]]:
-		var b := Chip.make(e[1], false, e[2], 0)
-		b.custom_minimum_size = Vector2(54, 46)
-		b.add_theme_font_size_override("font_size", 19)
+	for e: Array in [["phone", "Tel.", func() -> void: ui.open("phone")], ["engine", "Motor", func() -> void: world.fleet.toggle_engine()], ["lights", "Luces", func() -> void: world.fleet.toggle_lights()], ["l", "", func() -> void: world.fleet.set_turn(-1)], ["h", "", func() -> void: world.fleet.set_turn(2)], ["r", "", func() -> void: world.fleet.set_turn(1)], ["horn", "Bocina", func() -> void: world.fleet.horn()]]:
+		var b := HudIcon.make(e[0], e[1], e[2], 22.0)
 		_car.add_child(b)
 		_car_b[e[0]] = b
 	tach = Tachometer.new()

@@ -61,6 +61,6 @@ void fragment() {
 		float fr = 0.05 + 0.95 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
 		EMISSION += (city_light(wp, wn) * (base * 0.42 + 0.01) + min(city_reflect(wp, reflect(wv, wn)), vec3(1.5)) * mix(vec3(fr), base + fr, met * 0.6) * gloss * night * 0.8) * COLOR.r;
 	}
-	AO = COLOR.r;
+	AO = COLOR.r * street_ao(wp);
 	AO_LIGHT_AFFECT = 0.35;
 }

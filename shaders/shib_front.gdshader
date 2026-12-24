@@ -45,6 +45,6 @@ void fragment() {
 		float s = fract(p.y * 9.0); float bump = mix(smoothstep(0.0, 0.35, s) * (1.0 - smoothstep(0.75, 1.0, s)), 0.6, clamp(px * 9.0, 0.0, 1.0));
 		a = mix(vec3(0.36, 0.37, 0.375), tint * 0.5 + 0.1, 0.12) * (0.55 + 0.45 * bump); me = 0.3; ro = 0.45;
 	}
-	ALBEDO = a; ROUGHNESS = mix(ro, 0.2, wetness * 0.3); METALLIC = me; SPECULAR = 0.5;
+	ALBEDO = a; ROUGHNESS = mix(ro, 0.2, wetness * 0.3); METALLIC = me; SPECULAR = 0.5; AO = street_ao(wp); AO_LIGHT_AFFECT = 0.0;
 	EMISSION = e + city_light(wp, wn) * a * 0.8;
 }

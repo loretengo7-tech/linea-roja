@@ -2,14 +2,16 @@ class_name MenuScreens
 extends Control
 ## Pantallas del menu: principal, preparar carrera, garaje, ajustes y estadisticas.
 
-var stage: GarageStage
+var menu: Node                    ## MenuScene
+var stage: GarageStage:
+	get:
+		return menu.stage
 var _page: Control
 var _m := Vector4.ZERO
 var current := ""
 
 
-func setup(s: GarageStage) -> void:
-	stage = s
+func setup() -> void:
 	theme = UITheme.get_theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -25,8 +27,10 @@ func open(name: String) -> void:
 	_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_page)
-	stage.free_look = name == "garage"
-	stage.offset_x = {"main": 0.95, "garage": -1.0, "race": 0.0}.get(name, 0.0)
+	menu.studio(name in ["garage", "race"])
+	if stage:
+		stage.free_look = name == "garage"
+		stage.offset_x = -1.0 if name == "garage" else 0.0
 	match name:
 		"main": _main()
 		"race": _race()
@@ -86,7 +90,10 @@ func _main() -> void:
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(gap)
-	v.add_child(_big("Vida en la ciudad", func() -> void: open("life"), true))
+	var last := Life.latest_slot()
+	if last >= 0:
+		v.add_child(_big("Continuar", func() -> void: _enter(last), true))
+	v.add_child(_big("Vida en la ciudad", func() -> void: open("life"), last < 0))
 	v.add_child(_big("Jugar", func() -> void: open("race")))
 	v.add_child(_big("Carrera rápida", func() -> void:
 		Game.quick_config()
@@ -97,20 +104,6 @@ func _main() -> void:
 	v.add_child(_big("Garaje", func() -> void: open("garage")))
 	v.add_child(_big("Ajustes", func() -> void: open("settings")))
 	v.add_child(_big("Estadísticas", func() -> void: open("stats")))
-	var c := VehicleRegistry.config(Game.race_config.car)
-	var car := VBoxContainer.new()
-	car.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	car.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	car.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	car.offset_right = -_m.z - 30
-	car.offset_bottom = -_m.w - 18
-	car.add_theme_constant_override("separation", -6)
-	var a := UITheme.label(c.full_name(), 36, UITheme.TEXT, true)
-	var b := UITheme.label("%d CV, tracción %s" % [c.horsepower(), c.drive_name().to_lower()], 21, UITheme.MUTED)
-	for l: Label in [a, b]:
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		car.add_child(l)
-	_page.add_child(car)
 	_news()
 
 

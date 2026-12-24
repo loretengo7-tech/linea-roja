@@ -130,6 +130,8 @@ func _limits() -> void:
 func set_active(on: bool) -> void:
 	if on:
 		map.light()
+	else:
+		CityGlow.town()
 	visible = on
 	process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
 

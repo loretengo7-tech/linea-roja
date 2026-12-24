@@ -145,7 +145,6 @@ func build() -> void:
 	_tower()
 	_poles()
 	_life()
-	_fixtures()
 
 
 ## Cocheras, borde de la rotonda y flechas.
@@ -337,8 +336,7 @@ func _life() -> void:
 		add_child(n)
 
 
-func _fixtures() -> void:
-	var w: OpenWorld = via.world as OpenWorld
+func fixtures(w: OpenWorld) -> void:
 	if w == null:
 		return
 	w.add_fixture(Vector3(1764, Y + 6.2, FRONT_Z - 1.2), "Contemplar la bahía", "view", {}, 6.0)

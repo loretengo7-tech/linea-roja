@@ -73,7 +73,7 @@ void fragment() {
 		rough = mix(mix(0.86, 0.5, m.r), 0.45, m.a);
 	}
 	float wet = wetness * (0.4 + 0.6 * clamp((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y + 0.4, 0.0, 1.0));
-	ALBEDO = clamp(c, 0.0, 1.0) * (1.0 - 0.22 * wet);
+	ALBEDO = clamp(c, 0.0, 1.0) * (1.0 - 0.22 * wet); AO = street_ao(wp); AO_LIGHT_AFFECT = 0.0;
 	NORMAL_MAP = n;
 	ROUGHNESS = mix(rough, rough * 0.6, wet);
 	SPECULAR = spec;

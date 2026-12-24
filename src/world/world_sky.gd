@@ -228,11 +228,12 @@ func refresh() -> void:
 	var b: Dictionary = WeatherSystem.TIME[m[1]]
 	var u: float = m[2]
 	# Resplandor de la ciudad: fuerte en las avenidas, menos en plazas y barrios, nada lejos
-	var out := Vector2(maxf(absf(spot.x) - 700.0, 0.0), maxf(maxf(-500.0 - spot.z, spot.z - 400.0), 0.0)).length()
+	# (los barrios de Tokio son tan ciudad como el centro)
+	var out := 0.0 if spot.x > 2600.0 else Vector2(maxf(absf(spot.x) - 700.0, 0.0), maxf(maxf(-500.0 - spot.z, spot.z - 400.0), 0.0)).length()
 	var here := CityGlow.at(spot)
 	var peak := maxf(maxf(here.r, here.g), maxf(here.b, 0.05))
 	var pol := smoothstep(520.0, 0.0, out) * lerpf(0.62, 1.0, smoothstep(0.05, 0.55, peak))
-	if spot.x > 3000.0:
+	if spot.x > 2600.0:
 		pol = 1.0
 	pollution = pol if _px == 0.0 else lerpf(pollution, pol, 0.12)
 	var veil := smoothstep(0.0, 0.62, pollution)
@@ -267,6 +268,8 @@ func refresh() -> void:
 	sun.light_energy = maxf(e * float(state.sun) * edge, 0.02) if not moon else lerpf(0.25, 0.55, smoothstep(0.6, 1.0, night)) * (1.0 - 0.5 * grey)
 	if moon:      # sin luna alta queda la claridad del cielo; en el cambio la luz pasa por cero y no saltan las sombras
 		sun.light_energy *= lerpf(0.55, 1.0, lit_part) * smoothstep(4.0, 14.0, mh) if by_moon else 0.5 * smoothstep(4.0, -2.0, mh if lit_part > 0.12 else -90.0)
+	if moon:      # en pleno centro la luna no compite con los carteles
+		sun.light_energy *= lerpf(1.0, 0.45, smoothstep(420.0, 20.0, out))
 	sun.light_color = (c.call("sun") as Color).lerp(Color(0.85, 0.89, 0.95), grey * 0.7)
 	# Adentro de una casa el sol entra por las ventanas (con sombras); en departamentos y locales no llega
 	var beam: bool = sun_inside and GraphicsSettings.profile.splits > 1
@@ -312,7 +315,7 @@ func refresh() -> void:
 	_px = 2.0 * tan(deg_to_rad((cam.fov if cam else 60.0) * 0.5)) / maxf(get_viewport().get_visible_rect().size.y if not is_inside_tree() else float(get_window().size.y) * get_viewport().scaling_3d_scale, 200.0)
 	_mat.set_shader_parameter("px", _px)
 	_mat.set_shader_parameter("energy", 1.0 + _flash * 2.0)
-	env.ambient_light_energy = lerpf(lerpf(f.call("ambient"), lerpf(2.2, 1.05, smoothstep(420.0, 20.0, Vector2(maxf(absf(spot.x) - 700.0, 0.0), maxf(maxf(-500.0 - spot.z, spot.z - 400.0), 0.0)).length())), night), lerpf(0.62, 0.36, night), indoor_light) * (1.0 + _flash)
+	env.ambient_light_energy = lerpf(lerpf(f.call("ambient"), lerpf(2.2, 0.62, smoothstep(420.0, 20.0, out)), night), lerpf(0.62, 0.36, night), indoor_light) * (1.0 + _flash)
 	# De dia las calles son canones en sombra: el rebote de fachadas y piso calienta y aclara la luz del cielo
 	var bounce := (1.0 - night) * (1.0 - indoor_light) * (1.0 - open)
 	here = Color(here.r / peak, here.g / peak, here.b / peak).lerp(Color(0.80, 0.78, 0.92), 0.68) * clampf(0.45 + peak * 0.55, 0.45, 1.25)
@@ -341,6 +344,7 @@ func refresh() -> void:
 	RenderingServer.global_shader_parameter_set("wetness", wetness)
 	RenderingServer.global_shader_parameter_set("night", lit)
 	RenderingServer.global_shader_parameter_set("rain_amount", state.rain)
+	RenderingServer.global_shader_parameter_set("indoors", indoor_light)
 	_night_props(lit)
 
 

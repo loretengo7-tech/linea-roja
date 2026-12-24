@@ -34,6 +34,7 @@ static var _acc: Dictionary = {}
 static func create(l: Dictionary, is_npc := false) -> Human:
 	var h := Human.new()
 	h.npc = is_npc
+	h.add_to_group("gente")
 	h.apply(l)
 	return h
 

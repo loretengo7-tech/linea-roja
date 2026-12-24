@@ -22,7 +22,7 @@ void fragment() {
 	else { a = vec3(0.6); e = vec3(0.4, 0.8, 1.0) * (0.8 + 2.0 * st.y); }
 	if (abs(st.z) > 0.3 && (r == 3 || r == 4) && lx * st.z > 0.0) { e += vec3(1.0, 0.36, 0.0) * 6.0 * step(0.5, fract(TIME * 1.4)); }
 	a = mix(a, vec3(0.12, 0.10, 0.08), st.w * 0.4 * float(r == 0));
-	ALBEDO = a; ROUGHNESS = mix(ro, ro * 0.6, wetness); METALLIC = me; CLEARCOAT = cc; CLEARCOAT_ROUGHNESS = 0.05;
+	ALBEDO = a; ROUGHNESS = mix(ro, ro * 0.6, wetness); METALLIC = me; CLEARCOAT = cc; CLEARCOAT_ROUGHNESS = 0.05; AO = street_ao(wp); AO_LIGHT_AFFECT = 0.0;
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	EMISSION = e + city_light(wp, wn) * (a * 0.8 + 0.03 + 0.2 * float(r == 2 || r == 0) * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0));
 }

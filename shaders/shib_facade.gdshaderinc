@@ -159,5 +159,6 @@ void fragment() {
 	}
 	alb *= mix(1.0, 0.72, wetness * step(0.5, wn.y));
 	ALBEDO = alb; ROUGHNESS = rough; METALLIC = metal; SPECULAR = sp;
+	AO = facade_ao(wpos, wn, low, dims.y); AO_LIGHT_AFFECT = 0.0;
 	EMISSION = emi + city_light(wpos, wn) * alb * 0.8 + alb * vec3(0.020, 0.022, 0.034) * night;
 }

@@ -304,7 +304,7 @@ func _target() -> void:
 		if world.target.get("kind", "") == "story":
 			world.clear_target()
 		return
-	_marker.visible = step.t in ["find", "talk", "game", "dash"]
+	_marker.visible = step.t in ["find", "talk", "game", "dash"] and not holds()
 	_marker.global_position = to
 	_ring.scale = Vector3.ONE * (6.0 if step.t == "dash" else 1.1)
 	_ring.scale.y = 1.0
@@ -801,6 +801,7 @@ func _physics_process(_dt: float) -> void:
 # ---------------------------------------------------------------- escenas
 
 func _take_cam() -> void:
+	_marker.visible = false
 	world.car_cam.current = false
 	shot.current = true
 	world.post.camera = shot

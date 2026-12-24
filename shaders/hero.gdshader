@@ -26,7 +26,7 @@ void fragment() {
 	else if (z == 2) { c = paint(c, bottom, bottom_ref, t.a); }
 	else if (z == 3) { c = paint(c, shoes, shoes_ref, t.a); }
 	else if (z == 4) { c = paint(c, hair, hair_ref, t.a); }
-	ALBEDO = c * mix(1.0, 0.82, wetness);
+	ALBEDO = c * mix(1.0, 0.82, wetness); AO = street_ao(wp); AO_LIGHT_AFFECT = 0.0;
 	ROUGHNESS = 0.85;
 	EMISSION = c * 0.05;
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.5);

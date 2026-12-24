@@ -9,6 +9,7 @@ void fragment() {
 	vec3 up = NORMAL;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ALBEDO = alb; ROUGHNESS = r; METALLIC = 0.0; SPECULAR = mix(0.35, 0.5, wetness);
+	vec2 so = open_at(wpos.xz); AO = mix(so.x, 1.0, mix(0.62, 0.24, night)) * (1.0 - mix(0.3, 0.5, night) * so.y * step(0.5, wn.y)); AO_LIGHT_AFFECT = 0.0;
 	vec3 li = city_light(wpos, n);
 	li *= 1.0 + 4.2 * smoothstep(22.0, 130.0, CAMERA_POSITION_WORLD.y - wpos.y);      // desde un piso alto las calles se ven encendidas
 	EMISSION = li * alb;

@@ -1,0 +1,956 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://shaders/beam.gdshader" id="1_so0ll"]
+[ext_resource type="Shader" path="res://shaders/car_driver.gdshader" id="2_x1ja5"]
+[ext_resource type="Shader" path="res://shaders/car_glass.gdshader" id="3_cxhme"]
+[ext_resource type="Shader" path="res://shaders/car_part.gdshader" id="4_733fb"]
+[ext_resource type="Shader" path="res://shaders/carbon.gdshader" id="5_of6ht"]
+[ext_resource type="Shader" path="res://shaders/carpaint.gdshader" id="6_us7vy"]
+[ext_resource type="Shader" path="res://shaders/city_facade.gdshader" id="7_wttts"]
+[ext_resource type="Shader" path="res://shaders/city_facade_cut.gdshader" id="8_ayf3r"]
+[ext_resource type="Shader" path="res://shaders/city_facade_far.gdshader" id="9_vq4px"]
+[ext_resource type="Shader" path="res://shaders/city_facade_lite.gdshader" id="10_7rx28"]
+[ext_resource type="Shader" path="res://shaders/city_ground.gdshader" id="11_0omng"]
+[ext_resource type="Shader" path="res://shaders/city_ground_lite.gdshader" id="12_kvo5c"]
+[ext_resource type="Shader" path="res://shaders/city_ground_ssr.gdshader" id="13_ti2f1"]
+[ext_resource type="Shader" path="res://shaders/classroom.gdshader" id="14_gv7kp"]
+[ext_resource type="Shader" path="res://shaders/concrete.gdshader" id="15_5kpw3"]
+[ext_resource type="Shader" path="res://shaders/contact.gdshader" id="16_j5x5x"]
+[ext_resource type="Shader" path="res://shaders/crowd.gdshader" id="17_mmwcf"]
+[ext_resource type="Shader" path="res://shaders/curb.gdshader" id="18_j0knt"]
+[ext_resource type="Shader" path="res://shaders/dof.gdshader" id="19_en1kl"]
+[ext_resource type="Shader" path="res://shaders/drones.gdshader" id="20_jjhgi"]
+[ext_resource type="Shader" path="res://shaders/facade.gdshader" id="21_kr8nl"]
+[ext_resource type="Shader" path="res://shaders/flame.gdshader" id="22_5wgg7"]
+[ext_resource type="Shader" path="res://shaders/foliage.gdshader" id="23_gvk4b"]
+[ext_resource type="Shader" path="res://shaders/fur.gdshader" id="24_6vmqd"]
+[ext_resource type="Shader" path="res://shaders/glow_surface.gdshader" id="25_23ahw"]
+[ext_resource type="Shader" path="res://shaders/goods.gdshader" id="26_v6n6u"]
+[ext_resource type="Shader" path="res://shaders/ground.gdshader" id="27_x5ivb"]
+[ext_resource type="Shader" path="res://shaders/hero.gdshader" id="28_6bc3i"]
+[ext_resource type="Shader" path="res://shaders/hito.gdshader" id="29_nbvjh"]
+[ext_resource type="Shader" path="res://shaders/holo.gdshader" id="30_2b00h"]
+[ext_resource type="Shader" path="res://shaders/interior.gdshader" id="31_a4gdv"]
+[ext_resource type="Shader" path="res://shaders/kid.gdshader" id="32_hougm"]
+[ext_resource type="Shader" path="res://shaders/lamp_halo.gdshader" id="33_w6r7g"]
+[ext_resource type="Shader" path="res://shaders/light_glow.gdshader" id="34_7equ0"]
+[ext_resource type="Shader" path="res://shaders/marker.gdshader" id="35_64h6s"]
+[ext_resource type="Shader" path="res://shaders/neon.gdshader" id="36_bwjuh"]
+[ext_resource type="Shader" path="res://shaders/pack_car.gdshader" id="37_37um4"]
+[ext_resource type="Shader" path="res://shaders/pack_traffic.gdshader" id="38_r3jqe"]
+[ext_resource type="Shader" path="res://shaders/person.gdshader" id="39_1vw08"]
+[ext_resource type="Shader" path="res://shaders/person_hair.gdshader" id="40_hqqg0"]
+[ext_resource type="Shader" path="res://shaders/photo.gdshader" id="41_ky3tf"]
+[ext_resource type="Shader" path="res://shaders/photo_cut.gdshader" id="42_vccxg"]
+[ext_resource type="Shader" path="res://shaders/pool.gdshader" id="43_41ysi"]
+[ext_resource type="Shader" path="res://shaders/post.gdshader" id="44_i6dmu"]
+[ext_resource type="Shader" path="res://shaders/rain.gdshader" id="45_0k1kv"]
+[ext_resource type="Shader" path="res://shaders/road.gdshader" id="46_armeb"]
+[ext_resource type="Shader" path="res://shaders/road_ssr.gdshader" id="47_wql47"]
+[ext_resource type="Shader" path="res://shaders/shib_facade.gdshader" id="48_ewwyc"]
+[ext_resource type="Shader" path="res://shaders/shib_facade_cut.gdshader" id="49_vbv4b"]
+[ext_resource type="Shader" path="res://shaders/shib_facade_far.gdshader" id="50_rk8kw"]
+[ext_resource type="Shader" path="res://shaders/shib_facade_lite.gdshader" id="51_4a5tr"]
+[ext_resource type="Shader" path="res://shaders/shib_front.gdshader" id="52_hq5b7"]
+[ext_resource type="Shader" path="res://shaders/shib_ground.gdshader" id="53_4lbn0"]
+[ext_resource type="Shader" path="res://shaders/shib_ground_lite.gdshader" id="54_y30a5"]
+[ext_resource type="Shader" path="res://shaders/shib_ground_ssr.gdshader" id="55_gd1kq"]
+[ext_resource type="Shader" path="res://shaders/shib_people.gdshader" id="56_2t383"]
+[ext_resource type="Shader" path="res://shaders/shib_sign.gdshader" id="57_5qicx"]
+[ext_resource type="Shader" path="res://shaders/shib_signal.gdshader" id="58_ducn4"]
+[ext_resource type="Shader" path="res://shaders/shib_train.gdshader" id="59_ecofn"]
+[ext_resource type="Shader" path="res://shaders/shib_umbrella.gdshader" id="60_kyggi"]
+[ext_resource type="Shader" path="res://shaders/shib_wire.gdshader" id="61_n01e0"]
+[ext_resource type="Shader" path="res://shaders/sky.gdshader" id="62_pix4q"]
+[ext_resource type="Shader" path="res://shaders/studio_floor.gdshader" id="63_jm34a"]
+[ext_resource type="Shader" path="res://shaders/surface.gdshader" id="64_gh2to"]
+[ext_resource type="Shader" path="res://shaders/tele.gdshader" id="65_p7ykh"]
+[ext_resource type="Shader" path="res://shaders/terrain.gdshader" id="66_l0qsa"]
+[ext_resource type="Shader" path="res://shaders/traffic_car.gdshader" id="67_p5432"]
+[ext_resource type="Shader" path="res://shaders/traffic_signal.gdshader" id="68_84sos"]
+[ext_resource type="Shader" path="res://shaders/tunnel.gdshader" id="69_n5l7v"]
+[ext_resource type="Shader" path="res://shaders/via.gdshader" id="70_dmno1"]
+[ext_resource type="Shader" path="res://shaders/water.gdshader" id="71_ewmwi"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5el7i"]
+render_priority = 0
+shader = ExtResource("1_so0ll")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_p13f2"]
+render_priority = 0
+shader = ExtResource("2_x1ja5")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_hf8ji"]
+render_priority = 0
+shader = ExtResource("3_cxhme")
+shader_parameter/base = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vgi7u"]
+render_priority = 0
+shader = ExtResource("4_733fb")
+shader_parameter/tint = null
+shader_parameter/metallic = null
+shader_parameter/roughness = null
+shader_parameter/clear = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_t55ad"]
+render_priority = 0
+shader = ExtResource("5_of6ht")
+shader_parameter/scale = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_mtikk"]
+render_priority = 0
+shader = ExtResource("6_us7vy")
+shader_parameter/paint = null
+shader_parameter/metallic = null
+shader_parameter/gloss = null
+shader_parameter/flake = null
+shader_parameter/livery = null
+shader_parameter/recolor = null
+shader_parameter/key = null
+shader_parameter/wet = null
+shader_parameter/dirt = null
+shader_parameter/damage = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_u6qxx"]
+render_priority = 0
+shader = ExtResource("7_wttts")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_56pgu"]
+render_priority = 0
+shader = ExtResource("8_ayf3r")
+shader_parameter/cut_inv = null
+shader_parameter/cut_lo = null
+shader_parameter/cut_hi = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_h5jds"]
+render_priority = 0
+shader = ExtResource("9_vq4px")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ty6l2"]
+render_priority = 0
+shader = ExtResource("10_7rx28")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ji7ls"]
+render_priority = 0
+shader = ExtResource("11_0omng")
+shader_parameter/walk = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_6mmra"]
+render_priority = 0
+shader = ExtResource("12_kvo5c")
+shader_parameter/walk = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_3fq18"]
+render_priority = 0
+shader = ExtResource("13_ti2f1")
+shader_parameter/walk = null
+shader_parameter/steps = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_eehcu"]
+render_priority = 0
+shader = ExtResource("14_gv7kp")
+shader_parameter/gain = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_4gyxe"]
+render_priority = 0
+shader = ExtResource("15_5kpw3")
+shader_parameter/tint = null
+shader_parameter/scale = null
+shader_parameter/joints = null
+shader_parameter/lamp_spacing = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5iyvv"]
+render_priority = 0
+shader = ExtResource("16_j5x5x")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_r4vhh"]
+render_priority = 0
+shader = ExtResource("17_mmwcf")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_s260k"]
+render_priority = 0
+shader = ExtResource("18_j0knt")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_e16um"]
+render_priority = 0
+shader = ExtResource("19_en1kl")
+shader_parameter/far_start = null
+shader_parameter/far_range = null
+shader_parameter/radius = null
+shader_parameter/skip_ground = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tv7x5"]
+render_priority = 0
+shader = ExtResource("20_jjhgi")
+shader_parameter/count = null
+shader_parameter/power = null
+shader_parameter/hold = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_0aqwo"]
+render_priority = 0
+shader = ExtResource("21_kr8nl")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_st2pr"]
+render_priority = 0
+shader = ExtResource("22_5wgg7")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_t0ufl"]
+render_priority = 0
+shader = ExtResource("23_gvk4b")
+shader_parameter/tint = null
+shader_parameter/bloom = null
+shader_parameter/sway = null
+shader_parameter/cut = null
+shader_parameter/trans = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_s7k4e"]
+render_priority = 0
+shader = ExtResource("24_6vmqd")
+shader_parameter/use_tex = null
+shader_parameter/tint = null
+shader_parameter/dirt = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_gxsiu"]
+render_priority = 0
+shader = ExtResource("25_23ahw")
+shader_parameter/tint = null
+shader_parameter/energy = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_kfwdk"]
+render_priority = 0
+shader = ExtResource("26_v6n6u")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_s465n"]
+render_priority = 0
+shader = ExtResource("27_x5ivb")
+shader_parameter/a_tint = null
+shader_parameter/b_tint = null
+shader_parameter/rock_tint = null
+shader_parameter/a_scale = null
+shader_parameter/b_scale = null
+shader_parameter/rock_scale = null
+shader_parameter/strata = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_8lp7p"]
+render_priority = 0
+shader = ExtResource("28_6bc3i")
+shader_parameter/top = null
+shader_parameter/bottom = null
+shader_parameter/shoes = null
+shader_parameter/hair = null
+shader_parameter/top_ref = null
+shader_parameter/bottom_ref = null
+shader_parameter/shoes_ref = null
+shader_parameter/hair_ref = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_01ika"]
+render_priority = 0
+shader = ExtResource("29_nbvjh")
+shader_parameter/show = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_u3jmi"]
+render_priority = 0
+shader = ExtResource("30_2b00h")
+shader_parameter/cut = null
+shader_parameter/tint = null
+shader_parameter/textured = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_g8v3d"]
+render_priority = 0
+shader = ExtResource("31_a4gdv")
+shader_parameter/inside = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_eradf"]
+render_priority = 0
+shader = ExtResource("32_hougm")
+shader_parameter/skin = null
+shader_parameter/tint = null
+shader_parameter/iris = null
+shader_parameter/half_size = null
+shader_parameter/blink = null
+shader_parameter/hair = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_4t62h"]
+render_priority = 0
+shader = ExtResource("33_w6r7g")
+shader_parameter/tint = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ioxqd"]
+render_priority = 0
+shader = ExtResource("34_7equ0")
+shader_parameter/color = null
+shader_parameter/dir = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_51dk3"]
+render_priority = 0
+shader = ExtResource("35_64h6s")
+shader_parameter/tint = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_etglg"]
+render_priority = 0
+shader = ExtResource("36_bwjuh")
+shader_parameter/hologram = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_oucgw"]
+render_priority = 0
+shader = ExtResource("37_37um4")
+shader_parameter/paint = null
+shader_parameter/metallic = null
+shader_parameter/gloss = null
+shader_parameter/brake = null
+shader_parameter/lit = null
+shader_parameter/turn = null
+shader_parameter/dirt = null
+shader_parameter/damage = null
+shader_parameter/wet = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tm614"]
+render_priority = 0
+shader = ExtResource("38_r3jqe")
+shader_parameter/wheel = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_n8yme"]
+render_priority = 0
+shader = ExtResource("39_1vw08")
+shader_parameter/head = null
+shader_parameter/skin_ref = null
+shader_parameter/skin = null
+shader_parameter/hair_ref = null
+shader_parameter/hair = null
+shader_parameter/iris = null
+shader_parameter/iris_mix = null
+shader_parameter/beard = null
+shader_parameter/brow = null
+shader_parameter/bald = null
+shader_parameter/volume = null
+shader_parameter/crest = null
+shader_parameter/top_ref = null
+shader_parameter/top = null
+shader_parameter/bottom_ref = null
+shader_parameter/bottom = null
+shader_parameter/shoes_ref = null
+shader_parameter/shoes = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_apwaa"]
+render_priority = 0
+shader = ExtResource("40_hqqg0")
+shader_parameter/hair_ref = null
+shader_parameter/hair = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_n5stu"]
+render_priority = 0
+shader = ExtResource("41_ky3tf")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_u3wcr"]
+render_priority = 0
+shader = ExtResource("42_vccxg")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_16rh3"]
+render_priority = 0
+shader = ExtResource("43_41ysi")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_nkr6r"]
+shader = ExtResource("44_i6dmu")
+shader_parameter/inv_view_proj = null
+shader_parameter/prev_view_proj = null
+shader_parameter/cam = null
+shader_parameter/ground_y = null
+shader_parameter/strength = null
+shader_parameter/heat = null
+shader_parameter/horizon = null
+shader_parameter/car_rect = null
+shader_parameter/sharp = null
+shader_parameter/lens = null
+shader_parameter/vignette = null
+shader_parameter/shaft = null
+shader_parameter/shaft_col = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_b2xv6"]
+render_priority = 0
+shader = ExtResource("45_0k1kv")
+shader_parameter/col = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_wkyqw"]
+render_priority = 0
+shader = ExtResource("46_armeb")
+shader_parameter/tint = null
+shader_parameter/line_style = null
+shader_parameter/center_color = null
+shader_parameter/lamp_spacing = null
+shader_parameter/lamp_color = null
+shader_parameter/tunnel_period = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_1dotx"]
+render_priority = 0
+shader = ExtResource("47_wql47")
+shader_parameter/tint = null
+shader_parameter/line_style = null
+shader_parameter/center_color = null
+shader_parameter/lamp_spacing = null
+shader_parameter/lamp_color = null
+shader_parameter/tunnel_period = null
+shader_parameter/steps = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_d1ody"]
+render_priority = 0
+shader = ExtResource("48_ewwyc")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tylbv"]
+render_priority = 0
+shader = ExtResource("49_vbv4b")
+shader_parameter/cut_inv = null
+shader_parameter/cut_lo = null
+shader_parameter/cut_hi = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_0bgq4"]
+render_priority = 0
+shader = ExtResource("50_rk8kw")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_0loyt"]
+render_priority = 0
+shader = ExtResource("51_4a5tr")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_djll2"]
+render_priority = 0
+shader = ExtResource("52_hq5b7")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_p8ukq"]
+render_priority = 0
+shader = ExtResource("53_4lbn0")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_iy32k"]
+render_priority = 0
+shader = ExtResource("54_y30a5")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_aj8rn"]
+render_priority = 0
+shader = ExtResource("55_gd1kq")
+shader_parameter/steps = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_2ndqr"]
+render_priority = 0
+shader = ExtResource("56_2t383")
+shader_parameter/base = null
+shader_parameter/stride = null
+shader_parameter/clock = null
+shader_parameter/reach = null
+shader_parameter/push = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_bsy4x"]
+render_priority = 0
+shader = ExtResource("57_5qicx")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_1ku8j"]
+render_priority = 0
+shader = ExtResource("58_ducn4")
+shader_parameter/clock = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_jxbjg"]
+render_priority = 0
+shader = ExtResource("59_ecofn")
+shader_parameter/line = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_k5u0m"]
+render_priority = 0
+shader = ExtResource("60_kyggi")
+shader_parameter/clock = null
+shader_parameter/reach = null
+shader_parameter/push = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_yhtx4"]
+render_priority = 0
+shader = ExtResource("61_n01e0")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_i5trr"]
+shader = ExtResource("62_pix4q")
+shader_parameter/zenith = null
+shader_parameter/horizon = null
+shader_parameter/ground_c = null
+shader_parameter/sun_c = null
+shader_parameter/cloud_lit = null
+shader_parameter/cloud_dark = null
+shader_parameter/glow_c = null
+shader_parameter/energy = null
+shader_parameter/coverage = null
+shader_parameter/cirrus = null
+shader_parameter/sun_size = null
+shader_parameter/haze = null
+shader_parameter/stars = null
+shader_parameter/dark = null
+shader_parameter/milky = null
+shader_parameter/galaxy = null
+shader_parameter/turn = null
+shader_parameter/sun_dir = null
+shader_parameter/moon_dir = null
+shader_parameter/moon_sun = null
+shader_parameter/moon_k = null
+shader_parameter/moon_lit = null
+shader_parameter/meteor_a = null
+shader_parameter/meteor_b = null
+shader_parameter/px = null
+shader_parameter/wind = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_py4av"]
+render_priority = 0
+shader = ExtResource("63_jm34a")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_lojfg"]
+render_priority = 0
+shader = ExtResource("64_gh2to")
+shader_parameter/tint = null
+shader_parameter/metallic = null
+shader_parameter/roughness = null
+shader_parameter/clear = null
+shader_parameter/kind = null
+shader_parameter/dirt = null
+shader_parameter/street = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ipisx"]
+render_priority = 0
+shader = ExtResource("65_p7ykh")
+shader_parameter/fit = null
+shader_parameter/energy = null
+shader_parameter/snow = null
+shader_parameter/open = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_hvprk"]
+render_priority = 0
+shader = ExtResource("66_l0qsa")
+shader_parameter/season = null
+shader_parameter/snow = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_imhya"]
+render_priority = 0
+shader = ExtResource("67_p5432")
+shader_parameter/wheel = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_3sxki"]
+render_priority = 0
+shader = ExtResource("68_84sos")
+shader_parameter/clock = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_8fg22"]
+render_priority = 0
+shader = ExtResource("69_n5l7v")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_n8kbp"]
+render_priority = 0
+shader = ExtResource("70_dmno1")
+shader_parameter/cycle = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_6s4cx"]
+render_priority = 0
+shader = ExtResource("71_ewmwi")
+shader_parameter/deep = null
+shader_parameter/shallow = null
+shader_parameter/sand = null
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_hanjc"]
+particle_flag_align_y = true
+emission_shape = 3
+emission_box_extents = Vector3(15, 1.5, 19)
+direction = Vector3(0.12, -1, 0)
+spread = 2.0
+initial_velocity_min = 21.0
+initial_velocity_max = 26.0
+gravity = Vector3(0, 0, 0)
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_qh82e"]
+emission_shape = 3
+emission_box_extents = Vector3(10, 0.02, 14)
+direction = Vector3(0, 1, 0)
+spread = 40.0
+initial_velocity_min = 0.3
+initial_velocity_max = 1.0
+gravity = Vector3(0, -6, 0)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_aue36"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.8, 0.85, 0.95, 0.25)
+billboard_mode = 3
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_m24jb"]
+albedo_color = Color(0.018, 0.018, 0.024, 1)
+roughness = 0.35
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_a0gh4"]
+vertex_color_use_as_albedo = true
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6g80r"]
+transparency = 1
+cull_mode = 2
+albedo_color = Color(0.55, 0.68, 0.72, 0.22)
+metallic_specular = 0.8
+roughness = 0.04
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_iur3i"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 1, 1, 0.8)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wnwuk"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_f2jru"]
+resource_name = "P_hair"
+cull_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3amt6"]
+albedo_color = Color(0.043137256, 0.3529412, 0.21176471, 1)
+roughness = 0.6
+emission_enabled = true
+emission = Color(0.043137256, 0.3529412, 0.21176471, 1)
+emission_energy_multiplier = 0.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_52fwj"]
+vertex_color_use_as_albedo = true
+emission_enabled = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0xysy"]
+cull_mode = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4x85p"]
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.2509804, 0.2509804, 0.25882354, 1)
+metallic = 0.92
+roughness = 0.28
+clearcoat_enabled = true
+clearcoat = 0.6
+clearcoat_roughness = 0.1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fqbxl"]
+render_priority = 1
+transparency = 1
+shading_mode = 0
+disable_receive_shadows = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_e1pem"]
+resource_name = "LR_tex_console"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+roughness = 0.5
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fh1x4"]
+resource_name = "LR_tex_exterior"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+metallic = 0.2
+roughness = 0.35
+normal_enabled = true
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2l8fr"]
+resource_name = "LR_tex_grille"
+transparency = 4
+cull_mode = 2
+vertex_color_use_as_albedo = true
+metallic = 0.8
+roughness = 0.3
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xqjd3"]
+resource_name = "LR_tex_lights"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+metallic = 0.3
+roughness = 0.15
+emission_enabled = true
+emission_energy_multiplier = 0.35
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_122lk"]
+transparency = 1
+albedo_color = Color(0.75, 0.78, 0.8, 0.12)
+metallic_specular = 0.8
+roughness = 0.02
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_c4bkc"]
+shading_mode = 0
+albedo_color = Color(9, 8.7300005, 8.28, 9)
+
+[node name="Shaders" type="Node3D" unique_id=1373062959]
+
+[node name="beam" type="MeshInstance3D" parent="." unique_id=630226402]
+material_override = SubResource("ShaderMaterial_5el7i")
+
+[node name="car_driver" type="MeshInstance3D" parent="." unique_id=929101964]
+material_override = SubResource("ShaderMaterial_p13f2")
+
+[node name="car_glass" type="MeshInstance3D" parent="." unique_id=990391699]
+material_override = SubResource("ShaderMaterial_hf8ji")
+
+[node name="car_part" type="MeshInstance3D" parent="." unique_id=195353328]
+material_override = SubResource("ShaderMaterial_vgi7u")
+
+[node name="carbon" type="MeshInstance3D" parent="." unique_id=572311618]
+material_override = SubResource("ShaderMaterial_t55ad")
+
+[node name="carpaint" type="MeshInstance3D" parent="." unique_id=40684882]
+material_override = SubResource("ShaderMaterial_mtikk")
+
+[node name="city_facade" type="MeshInstance3D" parent="." unique_id=661053906]
+material_override = SubResource("ShaderMaterial_u6qxx")
+
+[node name="city_facade_cut" type="MeshInstance3D" parent="." unique_id=811999257]
+material_override = SubResource("ShaderMaterial_56pgu")
+
+[node name="city_facade_far" type="MeshInstance3D" parent="." unique_id=1770015104]
+material_override = SubResource("ShaderMaterial_h5jds")
+
+[node name="city_facade_lite" type="MeshInstance3D" parent="." unique_id=2127959716]
+material_override = SubResource("ShaderMaterial_ty6l2")
+
+[node name="city_ground" type="MeshInstance3D" parent="." unique_id=488309183]
+material_override = SubResource("ShaderMaterial_ji7ls")
+
+[node name="city_ground_lite" type="MeshInstance3D" parent="." unique_id=2118030830]
+material_override = SubResource("ShaderMaterial_6mmra")
+
+[node name="city_ground_ssr" type="MeshInstance3D" parent="." unique_id=169216909]
+material_override = SubResource("ShaderMaterial_3fq18")
+
+[node name="classroom" type="MeshInstance3D" parent="." unique_id=1750215196]
+material_override = SubResource("ShaderMaterial_eehcu")
+
+[node name="concrete" type="MeshInstance3D" parent="." unique_id=1295156306]
+material_override = SubResource("ShaderMaterial_4gyxe")
+
+[node name="contact" type="MeshInstance3D" parent="." unique_id=131639474]
+material_override = SubResource("ShaderMaterial_5iyvv")
+
+[node name="crowd" type="MeshInstance3D" parent="." unique_id=875897911]
+material_override = SubResource("ShaderMaterial_r4vhh")
+
+[node name="curb" type="MeshInstance3D" parent="." unique_id=412829623]
+material_override = SubResource("ShaderMaterial_s260k")
+
+[node name="dof" type="MeshInstance3D" parent="." unique_id=1193282287]
+material_override = SubResource("ShaderMaterial_e16um")
+
+[node name="drones" type="MeshInstance3D" parent="." unique_id=922723377]
+material_override = SubResource("ShaderMaterial_tv7x5")
+
+[node name="facade" type="MeshInstance3D" parent="." unique_id=96151041]
+material_override = SubResource("ShaderMaterial_0aqwo")
+
+[node name="flame" type="MeshInstance3D" parent="." unique_id=1484572184]
+material_override = SubResource("ShaderMaterial_st2pr")
+
+[node name="foliage" type="MeshInstance3D" parent="." unique_id=2010711811]
+material_override = SubResource("ShaderMaterial_t0ufl")
+
+[node name="fur" type="MeshInstance3D" parent="." unique_id=894027487]
+material_override = SubResource("ShaderMaterial_s7k4e")
+
+[node name="glow_surface" type="MeshInstance3D" parent="." unique_id=803221063]
+material_override = SubResource("ShaderMaterial_gxsiu")
+
+[node name="goods" type="MeshInstance3D" parent="." unique_id=768929474]
+material_override = SubResource("ShaderMaterial_kfwdk")
+
+[node name="ground" type="MeshInstance3D" parent="." unique_id=324882878]
+material_override = SubResource("ShaderMaterial_s465n")
+
+[node name="hero" type="MeshInstance3D" parent="." unique_id=978595988]
+material_override = SubResource("ShaderMaterial_8lp7p")
+
+[node name="hito" type="MeshInstance3D" parent="." unique_id=106144313]
+material_override = SubResource("ShaderMaterial_01ika")
+
+[node name="holo" type="MeshInstance3D" parent="." unique_id=635109821]
+material_override = SubResource("ShaderMaterial_u3jmi")
+
+[node name="interior" type="MeshInstance3D" parent="." unique_id=986846388]
+material_override = SubResource("ShaderMaterial_g8v3d")
+
+[node name="kid" type="MeshInstance3D" parent="." unique_id=1584420680]
+material_override = SubResource("ShaderMaterial_eradf")
+
+[node name="lamp_halo" type="MeshInstance3D" parent="." unique_id=265465126]
+material_override = SubResource("ShaderMaterial_4t62h")
+
+[node name="light_glow" type="MeshInstance3D" parent="." unique_id=1742241361]
+material_override = SubResource("ShaderMaterial_ioxqd")
+
+[node name="marker" type="MeshInstance3D" parent="." unique_id=952207756]
+material_override = SubResource("ShaderMaterial_51dk3")
+
+[node name="neon" type="MeshInstance3D" parent="." unique_id=781710062]
+material_override = SubResource("ShaderMaterial_etglg")
+
+[node name="pack_car" type="MeshInstance3D" parent="." unique_id=1586031230]
+material_override = SubResource("ShaderMaterial_oucgw")
+
+[node name="pack_traffic" type="MeshInstance3D" parent="." unique_id=345424275]
+material_override = SubResource("ShaderMaterial_tm614")
+
+[node name="person" type="MeshInstance3D" parent="." unique_id=1134264460]
+material_override = SubResource("ShaderMaterial_n8yme")
+
+[node name="person_hair" type="MeshInstance3D" parent="." unique_id=1037066958]
+material_override = SubResource("ShaderMaterial_apwaa")
+
+[node name="photo" type="MeshInstance3D" parent="." unique_id=1700462160]
+material_override = SubResource("ShaderMaterial_n5stu")
+
+[node name="photo_cut" type="MeshInstance3D" parent="." unique_id=28670539]
+material_override = SubResource("ShaderMaterial_u3wcr")
+
+[node name="pool" type="MeshInstance3D" parent="." unique_id=175479198]
+material_override = SubResource("ShaderMaterial_16rh3")
+
+[node name="post" type="MeshInstance3D" parent="." unique_id=420431520]
+material_override = SubResource("ShaderMaterial_nkr6r")
+
+[node name="rain" type="MeshInstance3D" parent="." unique_id=1790731108]
+material_override = SubResource("ShaderMaterial_b2xv6")
+
+[node name="road" type="MeshInstance3D" parent="." unique_id=1162589691]
+material_override = SubResource("ShaderMaterial_wkyqw")
+
+[node name="road_ssr" type="MeshInstance3D" parent="." unique_id=1718691028]
+material_override = SubResource("ShaderMaterial_1dotx")
+
+[node name="shib_facade" type="MeshInstance3D" parent="." unique_id=1139563766]
+material_override = SubResource("ShaderMaterial_d1ody")
+
+[node name="shib_facade_cut" type="MeshInstance3D" parent="." unique_id=1818767087]
+material_override = SubResource("ShaderMaterial_tylbv")
+
+[node name="shib_facade_far" type="MeshInstance3D" parent="." unique_id=1082289633]
+material_override = SubResource("ShaderMaterial_0bgq4")
+
+[node name="shib_facade_lite" type="MeshInstance3D" parent="." unique_id=311797712]
+material_override = SubResource("ShaderMaterial_0loyt")
+
+[node name="shib_front" type="MeshInstance3D" parent="." unique_id=1139353087]
+material_override = SubResource("ShaderMaterial_djll2")
+
+[node name="shib_ground" type="MeshInstance3D" parent="." unique_id=1676433829]
+material_override = SubResource("ShaderMaterial_p8ukq")
+
+[node name="shib_ground_lite" type="MeshInstance3D" parent="." unique_id=402394085]
+material_override = SubResource("ShaderMaterial_iy32k")
+
+[node name="shib_ground_ssr" type="MeshInstance3D" parent="." unique_id=348123667]
+material_override = SubResource("ShaderMaterial_aj8rn")
+
+[node name="shib_people" type="MeshInstance3D" parent="." unique_id=1007075545]
+material_override = SubResource("ShaderMaterial_2ndqr")
+
+[node name="shib_sign" type="MeshInstance3D" parent="." unique_id=1698337114]
+material_override = SubResource("ShaderMaterial_bsy4x")
+
+[node name="shib_signal" type="MeshInstance3D" parent="." unique_id=1331780834]
+material_override = SubResource("ShaderMaterial_1ku8j")
+
+[node name="shib_train" type="MeshInstance3D" parent="." unique_id=1897702192]
+material_override = SubResource("ShaderMaterial_jxbjg")
+
+[node name="shib_umbrella" type="MeshInstance3D" parent="." unique_id=1088216556]
+material_override = SubResource("ShaderMaterial_k5u0m")
+
+[node name="shib_wire" type="MeshInstance3D" parent="." unique_id=1715646186]
+material_override = SubResource("ShaderMaterial_yhtx4")
+
+[node name="sky" type="MeshInstance3D" parent="." unique_id=205810821]
+material_override = SubResource("ShaderMaterial_i5trr")
+
+[node name="studio_floor" type="MeshInstance3D" parent="." unique_id=1419752158]
+material_override = SubResource("ShaderMaterial_py4av")
+
+[node name="surface" type="MeshInstance3D" parent="." unique_id=650754072]
+material_override = SubResource("ShaderMaterial_lojfg")
+
+[node name="tele" type="MeshInstance3D" parent="." unique_id=1140459041]
+material_override = SubResource("ShaderMaterial_ipisx")
+
+[node name="terrain" type="MeshInstance3D" parent="." unique_id=1694362143]
+material_override = SubResource("ShaderMaterial_hvprk")
+
+[node name="traffic_car" type="MeshInstance3D" parent="." unique_id=1421412200]
+material_override = SubResource("ShaderMaterial_imhya")
+
+[node name="traffic_signal" type="MeshInstance3D" parent="." unique_id=1236952781]
+material_override = SubResource("ShaderMaterial_3sxki")
+
+[node name="tunnel" type="MeshInstance3D" parent="." unique_id=1041834341]
+material_override = SubResource("ShaderMaterial_8fg22")
+
+[node name="via" type="MeshInstance3D" parent="." unique_id=731880822]
+material_override = SubResource("ShaderMaterial_n8kbp")
+
+[node name="water" type="MeshInstance3D" parent="." unique_id=378513668]
+material_override = SubResource("ShaderMaterial_6s4cx")
+
+[node name="m71" type="GPUParticles3D" parent="." unique_id=975658745]
+emitting = false
+process_material = SubResource("ParticleProcessMaterial_hanjc")
+
+[node name="m72" type="GPUParticles3D" parent="." unique_id=135034024]
+emitting = false
+process_material = SubResource("ParticleProcessMaterial_qh82e")
+
+[node name="m73" type="MeshInstance3D" parent="." unique_id=643291327]
+material_override = SubResource("StandardMaterial3D_aue36")
+
+[node name="m74" type="MeshInstance3D" parent="." unique_id=1837057514]
+material_override = SubResource("StandardMaterial3D_m24jb")
+
+[node name="m75" type="MeshInstance3D" parent="." unique_id=246654206]
+material_override = SubResource("StandardMaterial3D_a0gh4")
+
+[node name="m76" type="MeshInstance3D" parent="." unique_id=49944728]
+material_override = SubResource("StandardMaterial3D_6g80r")
+
+[node name="m77" type="MeshInstance3D" parent="." unique_id=1446103802]
+material_override = SubResource("StandardMaterial3D_iur3i")
+
+[node name="m78" type="MeshInstance3D" parent="." unique_id=1016160902]
+material_override = SubResource("StandardMaterial3D_wnwuk")
+
+[node name="m79" type="MeshInstance3D" parent="." unique_id=256387178]
+material_override = SubResource("StandardMaterial3D_f2jru")
+
+[node name="m80" type="MeshInstance3D" parent="." unique_id=892380858]
+material_override = SubResource("StandardMaterial3D_3amt6")
+
+[node name="m81" type="MeshInstance3D" parent="." unique_id=757861515]
+material_override = SubResource("StandardMaterial3D_52fwj")
+
+[node name="m82" type="MeshInstance3D" parent="." unique_id=2105957176]
+material_override = SubResource("StandardMaterial3D_0xysy")
+
+[node name="m83" type="MeshInstance3D" parent="." unique_id=730406926]
+material_override = SubResource("StandardMaterial3D_4x85p")
+
+[node name="m84" type="MeshInstance3D" parent="." unique_id=125395096]
+material_override = SubResource("StandardMaterial3D_fqbxl")
+
+[node name="m85" type="MeshInstance3D" parent="." unique_id=1703040126]
+material_override = SubResource("StandardMaterial3D_e1pem")
+
+[node name="m86" type="MeshInstance3D" parent="." unique_id=592307382]
+material_override = SubResource("StandardMaterial3D_fh1x4")
+
+[node name="m87" type="MeshInstance3D" parent="." unique_id=480621606]
+material_override = SubResource("StandardMaterial3D_2l8fr")
+
+[node name="m88" type="MeshInstance3D" parent="." unique_id=248460052]
+material_override = SubResource("StandardMaterial3D_xqjd3")
+
+[node name="m89" type="MeshInstance3D" parent="." unique_id=1909744995]
+material_override = SubResource("StandardMaterial3D_122lk")
+
+[node name="m90" type="MeshInstance3D" parent="." unique_id=722486510]
+material_override = SubResource("StandardMaterial3D_c4bkc")

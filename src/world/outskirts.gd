@@ -19,6 +19,8 @@ var _lock := Mutex.new()
 
 
 func build() -> void:
+	if field:
+		return
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	Terrain.ensure()
 	mat = ShaderMaterial.new()
@@ -46,8 +48,23 @@ func _exit_tree() -> void:
 func build_now(p: Vector3) -> void:
 	build()
 	var want := _wanted(p)
-	for c: Vector3i in want:
-		_make(c, want[c])
+	WorkerThreadPool.wait_for_group_task_completion(_group(want))
+	_collect()
+	field.update(p, true)
+
+
+func _group(want: Dictionary) -> int:
+	var l: Array = want.keys()
+	return WorkerThreadPool.add_group_task(func(i: int) -> void: _make(l[i], want[l[i]]), l.size(), -1, true)
+
+
+## Lo mismo, sin frenar la pantalla de carga.
+func build_smooth(p: Vector3) -> void:
+	build()
+	var g := _group(_wanted(p))
+	while not WorkerThreadPool.is_group_task_completed(g):
+		await get_tree().process_frame
+	WorkerThreadPool.wait_for_group_task_completion(g)
 	_collect()
 	field.update(p, true)
 

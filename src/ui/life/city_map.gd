@@ -44,6 +44,7 @@ static var _list: Dictionary = {}
 
 ## Node2D y no Control: un Control se descarta por su rectangulo propio y al girar el mapa mas de 90 grados desaparecia.
 class Base extends Node2D:
+	static var _art: Dictionary = {}      ## barrio -> su mapa. Se guarda: si nadie la retiene, la textura se suelta y el mapa queda en blanco
 	func _draw() -> void:
 		draw_rect(Rect2(-9000, -9000, 18000, 18000), Color("0d2836"))
 		draw_rect(Rect2(-3000, -3000, 4300, 3412), Color("1d2a24"))                    # las sierras
@@ -74,7 +75,9 @@ class Base extends Node2D:
 		for id: String in ShibuyaPlan.WARDS:
 			var w: Dictionary = ShibuyaPlan.WARDS[id]
 			var a: Rect2 = w.map
-			draw_texture_rect(load("res://assets/%s/mapa.png" % id), Rect2(w.origin.x + a.position.x, w.origin.z + a.position.y, a.size.x, a.size.y), false)
+			if not _art.has(id):
+				_art[id] = load("res://assets/%s/mapa.png" % id)
+			draw_texture_rect(_art[id], Rect2(w.origin.x + a.position.x, w.origin.z + a.position.y, a.size.x, a.size.y), false)
 		draw_rect(ViaPlan.ISLE, Color("2c323a"))
 		draw_rect(Rect2(1722, 552, 84, 20), Color("5a6478"))
 		draw_circle(Vector2(ViaPlan.HUB.x, ViaPlan.HUB.z), 28.0, Color("6b727d"))

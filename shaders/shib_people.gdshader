@@ -51,6 +51,6 @@ void fragment() {
 	c.rgb = mix(c.rgb, dye.rgb * clamp(0.35 + l * 2.2, 0.2, 1.6), top * dye.a);
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	float wet = wetness * (0.4 + 0.6 * clamp(wn.y + 0.4, 0.0, 1.0));
-	ALBEDO = c.rgb * (1.0 - 0.22 * wet); ROUGHNESS = mix(0.78, 0.5, wet); SPECULAR = 0.3;
+	ALBEDO = c.rgb * (1.0 - 0.22 * wet); ROUGHNESS = mix(0.78, 0.5, wet); SPECULAR = 0.3; AO = street_ao(wp); AO_LIGHT_AFFECT = 0.0;
 	if (night > 0.02) { EMISSION = city_light(wp, wn) * (ALBEDO * 0.55 + 0.08 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0)); }
 }

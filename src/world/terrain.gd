@@ -17,7 +17,10 @@ const CONTROL := [Vector2(-400, -500), Vector2(-400, -560), Vector2(-420, -640),
 	Vector2(120, -830), Vector2(130, -750), Vector2(210, -700), Vector2(220, -620), Vector2(200, -560), Vector2(200, -500)]
 
 
+static var _ok := false
 static func ensure() -> void:
+	if _ok:      # sin candado: lo llaman miles de veces a la vez desde los hilos
+		return
 	_lock.lock()
 	if _noise == null:
 		var n := FastNoiseLite.new()
@@ -33,6 +36,7 @@ static func ensure() -> void:
 		_ridge = r
 		_noise = n
 		_build_road()
+		_ok = true
 	_lock.unlock()
 
 

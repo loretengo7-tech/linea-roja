@@ -38,6 +38,7 @@ func build() -> void:
 func _exit_tree() -> void:
 	GraphicsSettings.use_depth("ssr", false)
 	RenderingServer.global_shader_parameter_set("city_k", 0.0)
+	RenderingServer.global_shader_parameter_set("sky_at", Vector4.ZERO)
 
 
 var _wet := false

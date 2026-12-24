@@ -6,6 +6,7 @@ extends Node3D
 var ward: Ward
 var pack: ShibPack
 var _light: Texture2D
+var _neon: Texture2D
 var facade: ShaderMaterial
 var facade_far: ShaderMaterial    ## la misma fachada sin interiores ni detalle fino, para lo que esta a mas de una cuadra
 var ground: ShaderMaterial
@@ -25,7 +26,7 @@ func build() -> void:
 ## Lo pesado que conviene leer en otro hilo antes de armar el barrio.
 func files() -> Array:
 	var dir := "res://assets/%s/" % ward.id
-	return [dir + "mallas.res", dir + "luz.png", dir + "carteles.png", "res://assets/textures/vidrieras.webp"]
+	return [dir + "mallas.res", dir + "luz.png", dir + "cielo.png", dir + "neon.png", dir + "carteles.png", "res://assets/textures/vidrieras.webp"]
 
 
 func prepare() -> void:
@@ -35,6 +36,7 @@ func prepare() -> void:
 	ShibuyaPlan.ensure()
 	ward = ShibuyaPlan.cur
 	var dir := "res://assets/%s/" % ward.id
+	_neon = load(dir + "neon.png")
 	_light = load(dir + "luz.png")      # se guarda: si nadie la retiene, la placa la suelta y todo queda a oscuras
 	pack = load(dir + "mallas.res")
 	_materials()
@@ -83,7 +85,10 @@ func raise(i: int, n: int) -> void:
 ## El mapa de luz es uno solo para todos los materiales: lo pone el barrio que se esta mostrando.
 func light() -> void:
 	RenderingServer.global_shader_parameter_set("shib_light", _light)
+	RenderingServer.global_shader_parameter_set("shib_neon", _neon)
 	RenderingServer.global_shader_parameter_set("shib_at", Vector2(ward.origin.x - 544.0, ward.origin.z - 512.0))
+	CityGlow.ward_light(_light, Vector2(ward.origin.x - 544.0, ward.origin.z - 512.0))
+	CityGlow.open_sky(ward.id, Rect2(ward.origin.x - 544.0, ward.origin.z - 512.0, 1024.0, 1024.0))
 
 
 func _materials() -> void:

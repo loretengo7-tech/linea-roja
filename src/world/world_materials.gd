@@ -3,6 +3,7 @@ extends RefCounted
 ## Materiales por rol (W_<rol> en los GLB). Compartidos: miles de objetos usan una decena de materiales.
 
 static var _cache: Dictionary = {}
+static var _lock := Mutex.new()
 
 
 static func role_of(m: Material) -> String:
@@ -16,6 +17,13 @@ static func for_slot(m: Material, tint := Color(0, 0, 0, 0)) -> Material:
 
 
 static func get_role(role: String, tint := Color(0, 0, 0, 0)) -> Material:
+	_lock.lock()      # tambien los piden los hilos que arman geometria
+	var m := _role(role, tint)
+	_lock.unlock()
+	return m
+
+
+static func _role(role: String, tint: Color) -> Material:
 	var use_tint := tint.a > 0.0 and role in ["tint", "fabric", "leather", "wood", "paint", "emit", "marble"]
 	var key := role + (tint.to_html() if use_tint else "")
 	if _cache.has(key):

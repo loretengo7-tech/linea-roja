@@ -51,7 +51,31 @@ static func _splat(f: PackedFloat32Array, x0: float, z0: float, x1: float, z1: f
 			f[k + 2] += c.b * e
 
 
+static var _ward_img: Image
+static var _ward_at := Vector2.ZERO
+## Mapa de luz del barrio de Tokio que se muestra, achicado: 8 m por punto.
+static func ward_light(t: Texture2D, at_: Vector2) -> void:
+	_ward_at = at_
+	_ward_img = t.get_image()
+	if _ward_img.is_compressed():
+		_ward_img.decompress()
+	_ward_img.resize(128, 128, Image.INTERPOLATE_BILINEAR)
+
+
+static var _open: Texture2D
+## Cuanto cielo se ve desde cada calle de la zona que se muestra (tools/shibuya/cielo.py). Cada zona pone el suyo al aparecer.
+static func open_sky(zone: String, r: Rect2) -> void:
+	_open = load("res://assets/%s/cielo.png" % zone)      # se guarda: la placa no la retiene
+	RenderingServer.global_shader_parameter_set("sky_open", _open)
+	RenderingServer.global_shader_parameter_set("sky_at", Vector4(r.position.x, r.position.y, 1.0 / r.size.x, 1.0 / r.size.y))
+
+
+static func town() -> void:
+	open_sky("ciudad", Rect2(X0, Z0, 1520.0, 1024.0))
+
+
 static func build() -> void:
+	town()
 	var face := Image.create(W, H, false, Image.FORMAT_RGBA8)
 	var src := PackedFloat32Array()
 	src.resize(W * H * 3)
@@ -90,6 +114,9 @@ static func build() -> void:
 
 ## Color de la luz ambiente nocturna en un punto (lo usa el cielo para teñir a personas y autos).
 static func at(p: Vector3) -> Color:
+	if p.x > 2600.0 and _ward_img:
+		var q := _ward_img.get_pixel(clampi(int((p.x - _ward_at.x) / 8.0), 0, 127), clampi(int((p.z - _ward_at.y) / 8.0), 0, 127))
+		return Color(q.r * q.r, q.g * q.g, q.b * q.b) * 1.6
 	if glow_img == null:
 		return Color(0.25, 0.2, 0.35)
 	var c := glow_img.get_pixel(clampi(int((clampf(p.x, -690.0, 690.0) - X0) / CELL), 0, W - 1), clampi(int((clampf(p.z, -490.0, 366.0) - Z0) / CELL), 0, H - 1))

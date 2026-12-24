@@ -27,6 +27,9 @@ func _ready() -> void:
 
 
 ## Boton o gesto "atras" de Android: cierra lo que este abierto; en el juego abre la pausa y en el menu principal sale.
+func _exit_tree() -> void: Warm.clear()
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and not _loading:
 		go_back()
@@ -100,9 +103,18 @@ func change_scene(path: String) -> void:
 	get_tree().root.add_child(veil)
 	await veil.cover(path.contains("race"))
 	SaveSystem.save_now()
+	if path.contains("open_world"):      # lee lo que falte sin trabar la imagen; despues el mundo se arma
+		Warm.begin()
+		while Warm.busy():
+			veil.progress(0.5 * Warm.pump(4))
+			await get_tree().process_frame
+	else:
+		Warm.drop()
 	get_tree().change_scene_to_file(path)
 	await get_tree().scene_changed
 	var scene := get_tree().current_scene
+	if scene.has_signal(&"loading"):
+		scene.connect(&"loading", func(p: float, _w: String) -> void: veil.progress(0.5 + 0.5 * p))
 	# Las escenas pesadas avisan cuando estan listas para mostrarse.
 	if scene.has_signal(&"ready_to_show") and not scene.get("is_ready_to_show"):
 		await scene.ready_to_show

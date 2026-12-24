@@ -230,6 +230,25 @@ func _test_touch() -> void:
 	await frames(20)
 	ok(race.player.steer > 0.5, "volante virtual (%.2f)" % race.player.steer)
 	touch(w, false, 0)
+	await frames(30)
+	# El volante gira con el dedo desde donde se lo agarre: tomarlo de un costado o de arriba no pega un volantazo
+	var rad: float = tc._zones.wheel.r
+	for g: Array in [["de arriba", Vector2(0, -0.8), Vector2(0.55, -0.55)], ["del costado derecho", Vector2(0.8, 0), Vector2(0.5, 0.6)], ["de abajo", Vector2(0, 0.8), Vector2(-0.6, 0.5)], ["del costado izquierdo", Vector2(-0.8, 0), Vector2(-0.5, -0.6)]]:
+		touch(w + g[1] * rad, true, 0)
+		await frames(6)
+		ok(absf(race.player.steer) < 0.08, "agarrar el volante %s no dobla solo (%.2f)" % [g[0], race.player.steer])
+		for q in 6:
+			var e := InputEventScreenDrag.new()
+			e.index = 0
+			e.position = get_viewport().get_final_transform() * (w + (g[1] as Vector2).slerp(g[2], (q + 1) / 6.0) * rad)
+			Input.parse_input_event(e)
+			Input.flush_buffered_events()
+			await frames(2)
+		await frames(14)
+		ok(race.player.steer > 0.12, "girarlo %s en el sentido del reloj dobla a la derecha (%.2f)" % [g[0], race.player.steer])
+		touch(w + g[2] * rad, false, 0)
+		await frames(40)
+		ok(absf(race.player.steer) < 0.08, "al soltarlo vuelve al centro")
 	# Ningun control tapa a otro ni queda fuera de la pantalla en tamaños reales de iPhone
 	for st in ["buttons", "wheel", "tilt"]:
 		SaveSystem.set_setting("steering", st)

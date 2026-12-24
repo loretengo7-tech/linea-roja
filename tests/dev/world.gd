@@ -74,6 +74,7 @@ func step(s: String) -> void:
 			e.current = true
 			w.post.camera = e
 			w.ui.visible = false
+		"clean": w.walker.human.visible = p.size() > 1      # sin el jugador, para los cuadros de la carga
 		"page": w.ui.open(p[1], js)
 		"act": w.actions.run(p[1], js, w.focus())
 		"hero":
@@ -163,6 +164,27 @@ func step(s: String) -> void:
 		"game": w.ui.game(p[1], {"title": "Prueba", "rounds": 5}, func(_s: float) -> void: pass)
 		"lamps": print("LUCES ", w.insides.current().lit, " ", w.insides.current().lights.map(func(l: OmniLight3D) -> Array: return [l.visible, l.light_energy, l.global_position, l.light_cull_mask]), " yo ", w.walker.global_position)
 		"at": w.walker.place(w.insides.current().world(float(p[1]), 0.1, float(p[2])), deg_to_rad(float(p[3])))
+		"story":      # story c3 [paso]: abre un capitulo en ese paso, ya en el lugar
+			for i in 8:
+				if i + 1 < int(p[1].substr(1)) and p[1][0] == "c": Life.story.rec().done.append("c%d" % (i + 1))
+			var c := Life.story.find(p[1])
+			w.teleport(LifeStory.place(c.steps[int(p[2]) if p.size() > 2 else 0].get("at", c.at)) + Vector3(0.9, 0.2, 0.9), 0.0)
+			await get_tree().create_timer(2.0).timeout
+			w.story.start(c, 0)
+			if p.size() > 2:
+				w.story._drop()
+				w.story._enter(int(p[2]))
+			await get_tree().create_timer(1.2).timeout
+		"say":      # abre el dialogo del paso y avanza hasta ese renglon
+			var e: Dictionary = w.story._cast[w.story.step.who]
+			w.walker.place(e.node.global_position + e.dir * 1.5 + Vector3.UP * 0.1, 0.0)
+			await get_tree().create_timer(0.5).timeout
+			w.story._go()
+			for i in int(p[1]):
+				w.story.panel.full()
+				w.story.tap()
+			w.story.panel.full()
+			await get_tree().create_timer(0.5).timeout
 		"print":
 			var e := Expression.new()
 			e.parse(s.substr(6), ["w", "Life", "CityPlan"])

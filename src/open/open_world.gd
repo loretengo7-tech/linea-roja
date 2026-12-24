@@ -51,49 +51,73 @@ var _lights: Array[OmniLight3D] = []
 var _busy_faint := false
 
 
+signal loading(part: float, what: String)      ## para la pantalla de carga
+
+static var log_load := false
+var _mark := 0
+
+
+## Fin de una etapa de la carga: avisa cuanto va y deja dibujar la pantalla de carga.
+func _stage(part: float, what: String) -> void:
+	if log_load:
+		print("ETAPA %5d ms  %s" % [Time.get_ticks_msec() - _mark, what])
+	loading.emit(part, what)
+	await get_tree().process_frame
+	_mark = Time.get_ticks_msec()
+
+
 func _ready() -> void:
+	_mark = Time.get_ticks_msec()
 	GraphicsSettings.adaptive = false
 	if not Life.active:             # abierta directamente desde el editor
 		if not Life.load_game(maxi(Life.latest_slot(), 0)):
 			Life.new_game(0, {"name": "Alex", "surname": "Vega", "look": Look.default_look()}, "vida")
 	CityPlan.ensure()
+	await _stage(0.04, "plano")
 	streets = StreetGraph.new()
 	sky = WorldSky.new()
 	add_child(sky)
 	sky.days = Life.s.minutes / 1440.0
 	sky.snap(Life.hour(), Life.weather())
+	await _stage(0.08, "cielo")
 	city = CityBuilder.new()
 	city.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	sky.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(city)
 	city.build()
-	await get_tree().process_frame
+	await _stage(0.28, "edificios")
 	ViaPlan.ensure()
+	await _stage(0.33, "autopista")
 	var start := _saved_pos()
 	var at := start if not ShibuyaPlan.here(start) else Transit.STOPS[3].pos as Vector3      # la ciudad se arma igual; despues se pasa a Shibuya
 	sectors = CitySectors.new()
 	add_child(sectors)
 	sectors.build()
+	await _stage(0.42, "calles")
 	for e: Array in sectors.parked:
 		var i := TrafficKit.info(e[0])
 		sectors.field.add("p_" + e[0], TrafficKit.mesh(e[0]), e[1], 1, e[2])
 		sectors._solid(Vector3(i.W, float(i.H) * 0.9, i.L), e[1].origin, (e[1] as Transform3D).basis.get_euler().y)
 	sectors.build_now(at)
-	await get_tree().process_frame
+	await _stage(0.50, "mobiliario")
 	outskirts = Outskirts.new()
 	add_child(outskirts)
-	outskirts.build_now(at)
-	await get_tree().process_frame
+	outskirts.build()
+	await _stage(0.52, "naturaleza")
+	await outskirts.build_smooth(at)
+	await _stage(0.58, "afueras")
 	show = NightShow.new()
 	show.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(show)
 	insides = Insides.new()
 	add_child(insides)
-	insides.setup(self)
+	await insides.setup(self)
+	await _stage(0.62, "interiores")
 	fleet = Fleet.new()
 	add_child(fleet)
 	fleet.setup(self)
 	insides.built.connect(fleet.show_room)
+	await _stage(0.66, "flota")
 	walker = Walker.new()
 	add_child(walker)
 	walker.ground = self
@@ -109,12 +133,17 @@ func _ready() -> void:
 	post.sun = sky.sun
 	post.target = walker
 	post.car_size = Vector3(0.6, 1.8, 0.6)
+	await _stage(0.70, "personaje")
 	traffic = Traffic.new()
 	add_child(traffic)
 	traffic.setup(self)
 	crowd = Crowd.new()
 	add_child(crowd)
 	crowd.setup(self)
+	var feet := ContactShadows.new()
+	feet.world = self
+	add_child(feet)
+	await _stage(0.74, "trafico y gente")
 	skyway = Skyway.new()
 	add_child(skyway)
 	skyway.setup(self)
@@ -130,6 +159,7 @@ func _ready() -> void:
 	kids = KidWorld.new()
 	add_child(kids)
 	kids.setup(self)
+	await _stage(0.77, "mascotas y barcos")
 	jobs = JobRunner.new()
 	add_child(jobs)
 	jobs.setup(self)
@@ -148,9 +178,12 @@ func _ready() -> void:
 	add_child(net)
 	net.setup(self)
 	_own = [streets, sectors, traffic, crowd]
-	via = Expressway.new()
+	via = await Warm.take_via(get_tree())
+	if via == null:
+		via = Expressway.new()
 	add_child(via)
 	via.build(self)
+	await _stage(0.82, "via")
 	_fixtures()
 	for i in 6:
 		var l := OmniLight3D.new()
@@ -160,9 +193,11 @@ func _ready() -> void:
 		l.light_color = Color(1.0, 0.82, 0.62)
 		add_child(l)
 		_lights.append(l)
+	await _stage(0.84, "cosas")
 	ui = LifeUI.new()
 	add_child(ui)
 	ui.setup(self)
+	await _stage(0.88, "interfaz")
 	road = RoadRace.new()
 	road.name = "Road"
 	add_child(road)
@@ -173,18 +208,22 @@ func _ready() -> void:
 	add_child(story)
 	story.setup(self)
 	_connect()
+	await _stage(0.90, "historia")
 	if start != at:
 		_load_around(start)
+		await _stage(0.94, "barrio")
 	_start(start)
-	await get_tree().process_frame
+	await _stage(0.96, "inicio")
 	while crowd.grow():
 		if crowd.folk.size() % 3 == 0:
 			await get_tree().process_frame
+	await _stage(0.99, "multitud")
 	ready_ok = true
 	traffic.prime(focus())
 	crowd.prime(focus())
 	for i in 10:
 		await get_tree().process_frame
+	Warm.drop()
 	is_ready_to_show = true
 	GraphicsSettings.adaptive = true
 	GraphicsSettings.settle()

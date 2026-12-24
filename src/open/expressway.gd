@@ -21,8 +21,23 @@ var _signs: Array = []
 var tower: MeshInstance3D
 
 
+## Se conecta con el mundo. La geometria pudo haberse armado antes, en otro hilo (Warm).
 func build(w: Node3D) -> void:
 	world = w
+	prepare()
+	_skyline()
+	isle.fixtures(world as OpenWorld)
+	traffic = ViaTraffic.new()
+	add_child(traffic)
+	traffic.setup(world)
+
+
+var _made := false
+## Toda la geometria: no toca el mundo ni el arbol de nodos, asi que puede correr en otro hilo.
+func prepare() -> void:
+	if _made:
+		return
+	_made = true
 	name = "Autopista"
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	ViaPlan.ensure()
@@ -41,10 +56,6 @@ func build(w: Node3D) -> void:
 		if id != "puente":
 			_tube(ViaPlan.roads[id])
 	_isle()
-	_skyline()
-	traffic = ViaTraffic.new()
-	add_child(traffic)
-	traffic.setup(world)
 
 
 static func _c(kind: int, g := 0.0, b := 0.0, a := 0.0) -> Color: return Color(kind * KIND, g, b, a)
@@ -334,7 +345,7 @@ func _sign(t: String, at: Vector3, bs: Basis, size := 1.0, board := Vector2.ZERO
 	l.double_sided = false
 	l.visibility_range_end = 260.0
 	add_child(l)
-	l.global_transform = Transform3D(bs, at)
+	l.transform = Transform3D(bs, at)
 	if board != Vector2.ZERO:
 		var m := MeshInstance3D.new()
 		var q := BoxMesh.new()
@@ -343,7 +354,7 @@ func _sign(t: String, at: Vector3, bs: Basis, size := 1.0, board := Vector2.ZERO
 		m.material_override = _green()
 		m.visibility_range_end = 420.0
 		add_child(m)
-		m.global_transform = Transform3D(bs, at - bs.z * 0.08)
+		m.transform = Transform3D(bs, at - bs.z * 0.08)
 
 
 var _g: StandardMaterial3D
@@ -378,13 +389,13 @@ func _toll(r: Dictionary) -> void:
 	arm.mesh = Models.mesh_from({WorldMaterials.get_role("matte"): a})
 	arm.visibility_range_end = 260.0
 	add_child(arm)
-	arm.global_transform = Transform3D(bs, x[0] + bs * Vector3(-h + 0.1, 1.05, 0))
+	arm.transform = Transform3D(bs, x[0] + bs * Vector3(-h + 0.1, 1.05, 0))
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
 	var c := Models.box_shape(body, Vector3(h * 2.0, 4.6, 0.25), Transform3D(Basis.IDENTITY, Vector3(h, 1.2, 0)))
 	add_child(body)
-	body.global_transform = arm.global_transform
-	_gates[r.ward] = {"arm": arm, "xf": arm.global_transform, "shape": c, "k": 0.0, "paid": false, "at": x[0], "f": f}
+	body.transform = arm.transform
+	_gates[r.ward] = {"arm": arm, "xf": arm.transform, "shape": c, "k": 0.0, "paid": false, "at": x[0], "f": f}
 
 
 const TOLL := 8.0

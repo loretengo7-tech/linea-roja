@@ -27,9 +27,13 @@ func setup(w: Node3D) -> void:
 	for id: String in Life.s.props:      # muebles de una version anterior: se ordenan antes de compartirlos
 		if Life.s.props[id].get("started", false):
 			Life.estate.records(id)
+	var t := Time.get_ticks_msec()
 	for id: String in CityPlan.properties:
 		if CityPlan.properties[id].kind == "house":
 			_house(id)
+			if Time.get_ticks_msec() - t > 24:      # de a tandas: la pantalla de carga sigue moviendose
+				await get_tree().process_frame
+				t = Time.get_ticks_msec()
 	_clear_lots()
 
 

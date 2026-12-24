@@ -4,22 +4,27 @@ extends Node3D
 signal ready_to_show
 
 var is_ready_to_show := false
-var stage: GarageStage
+var stage: GarageStage            ## el estudio 3D del garaje: se arma recien cuando hace falta
+var cine: Cinema
 var screens: MenuScreens
 
 
 func _ready() -> void:
 	if OS.has_feature("prueba"):
 		_heartbeat()
-	stage = GarageStage.new()
-	add_child(stage)
-	stage.show_car(Game.race_config.car)
+	var back := CanvasLayer.new()
+	back.layer = 0
+	add_child(back)
+	cine = Cinema.new()
+	cine.side = 1.0
+	back.add_child(cine)
 	var layer := CanvasLayer.new()
 	layer.layer = 1
 	add_child(layer)
 	screens = MenuScreens.new()
+	screens.menu = self
 	layer.add_child(screens)
-	screens.setup(stage)
+	screens.setup()
 	AudioManager.play_ambient("")
 	AudioManager.play_music("music_menu" if SaveSystem.setting("music_menu") else "")
 	for i in 3:
@@ -31,6 +36,25 @@ func _ready() -> void:
 	ready_to_show.emit()
 	if OS.has_feature("prueba"):
 		_self_shot()
+	await get_tree().create_timer(0.7).timeout      # con el menu ya a la vista
+	Warm.begin()
+
+
+func _process(_dt: float) -> void: Warm.pump()
+
+
+## Estudio 3D con el auto elegido, o los cuadros del juego de fondo.
+func studio(on: bool) -> void:
+	if on and stage == null:
+		stage = GarageStage.new()
+		add_child(stage)
+		stage.show_car(Game.race_config.car)
+	get_viewport().disable_3d = not on
+	cine.visible = not on
+	cine.set_process(not on)
+
+
+func _exit_tree() -> void: get_viewport().disable_3d = false
 
 
 ## Solo en el APK de prueba: cuanto tarda cada uno de los primeros cuadros.

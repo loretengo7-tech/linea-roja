@@ -9,6 +9,14 @@ global uniform sampler2D city_face : filter_nearest, repeat_disable;
 const vec2 CITY0 = vec2(-700.0, -500.0);
 const float CPITCH = 100.0;
 const float LAMP_STEP = 33.3333;
+// Cuanto cielo se ve desde la calle (tools/shibuya/cielo.py): x = parte visible, y = cercania de una pared. Lo pone la zona que se muestra.
+global uniform sampler2D sky_open : filter_linear, repeat_disable;
+global uniform vec4 sky_at;        // esquina y 1 / tamaño; en cero, a cielo abierto
+vec2 open_at(vec2 p) { vec2 u = (p - sky_at.xy) * sky_at.zw; vec2 c = textureLod(sky_open, clamp(u, 0.002, 0.998), 0.0).rg; vec2 in_ = step(vec2(0.001), u) * step(u, vec2(0.999)); return mix(vec2(1.0, 0.0), vec2(c.r * c.r, c.g), in_.x * in_.y); }
+// Sombra ambiente de algo que esta en la calle a la altura `h` del suelo
+global uniform float indoors;       // 1 bajo techo: ahi la sombra de la calle no cuenta
+float street_ao(vec3 p) { return mix(mix(open_at(p.xz).x, 1.0, mix(0.60, 0.34, night)), 1.0, max(clamp(p.y * 0.012 - 0.1, 0.0, 1.0), indoors)); }
+float facade_ao(vec3 p, vec3 n, float y, float tall) { return abs(n.y) > 0.35 ? 1.0 : mix(mix(open_at(p.xz + n.xz * 3.0).x, 1.0, mix(0.60, 0.30, night)), 1.0, smoothstep(0.0, max(tall * 0.8, 9.0), y)); }
 float chash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float in_city(vec2 p) {
 	vec2 a = step(CITY0 - 16.0, p) * step(p, vec2(716.0, 416.0));
@@ -20,15 +28,16 @@ vec3 glow_at(vec2 p) { return textureLod(city_glow, map_uv(p), 0.0).rgb; }
 vec3 one_lamp(vec3 d, vec3 n) { float l2 = dot(d, d) + 1.0; return vec3(max(dot(n, d) * inversesqrt(l2), 0.0) / l2); }
 // Barrios de Tokio: viven al este del tunel (x > ZONE_X) y cada uno trae su propio mapa de luz (RGB = raiz de la irradiancia / 2, A = altura del suelo)
 global uniform sampler2D shib_light : filter_linear, repeat_disable;
+global uniform sampler2D shib_neon : filter_linear, repeat_disable;      // lo que brilla en los frentes, para los reflejos
 global uniform vec2 shib_at;       // esquina del mapa de luz del barrio cargado
 const float ZONE_X = 2350.0;
-vec4 shib_map(vec2 p) { vec4 c = textureLod(shib_light, clamp((p - shib_at) / 1024.0, 0.001, 0.999), 0.0); vec3 e = c.rgb * c.rgb * 7.0; e /= 1.0 + 0.55 * max(e.r, max(e.g, e.b)); return vec4(max(mix(vec3(dot(e, vec3(0.33))), e, 1.55), vec3(0.0)), c.a * 64.0 - 24.0); }
+vec4 shib_map(vec2 p) { vec4 c = textureLod(shib_light, clamp((p - shib_at) / 1024.0, 0.001, 0.999), 0.0); vec3 e = c.rgb * c.rgb * 7.0; e /= 1.0 + 0.42 * max(e.r, max(e.g, e.b)); return vec4(max(mix(vec3(dot(e, vec3(0.33))), e, 1.55), vec3(0.0)), c.a * 64.0 - 24.0); }
 vec3 shib_irr(vec3 p, vec3 n) {
 	if (night < 0.01) { return vec3(0.0); }
 	vec4 a = shib_map(p.xz + n.xz * 2.6);
 	float h = max(p.y - a.a, 0.0);
 	float up = 0.62 + 0.38 * n.y;                      // las luces quedan a la altura de los ojos: piso y paredes reciben, el techo casi nada
-	return a.rgb * up * (exp(-h * 0.14) * 0.50 + exp(-h * 0.026) * 0.14) * night;
+	return a.rgb * up * (exp(-h * 0.14) * 0.58 + exp(-h * 0.026) * 0.13) * night;
 }
 // Irradiancia nocturna en un punto de la ciudad
 vec3 city_light(vec3 p, vec3 n) {
@@ -49,16 +58,24 @@ vec3 city_light(vec3 p, vec3 n) {
 		e += one_lamp(vec3(ax.x + o - q.x, 7.6 - p.y, lz.y - q.y), n);
 		e += one_lamp(vec3(lz.x - q.x, 7.6 - p.y, ax.y + o - q.y), n);
 	}
-	return (vec3(1.0, 0.74, 0.48) * e * 92.0 + g) * night;
+	return (vec3(1.0, 0.74, 0.48) * e * 135.0 + g * 1.15) * night;
 }
 // Reflejo de la calle iluminada sin trazar la pantalla: la ciudad es una grilla, asi que el rayo choca contra la linea de
 // edificacion de la cuadra y ahi se lee el color y la altura del edificio que esta en ese lugar.
 vec3 city_reflect(vec3 p, vec3 r) {
 	if (r.y < 0.01) { return vec3(0.0); }
 	if (p.x > ZONE_X) {      // el barrio no es una grilla: se lee la luz de los frentes a dos distancias
-		vec4 a = shib_map(p.xz + r.xz * 7.0); vec4 b = shib_map(p.xz + r.xz * 17.0);
-		float ya = p.y + r.y * 7.0 - a.a; float yb = p.y + r.y * 17.0 - b.a;
-		vec3 m = (a.rgb * smoothstep(9.0, 1.0, ya) * 0.12 + b.rgb * smoothstep(16.0, 2.0, yb) * 0.11) * night; return m * mix(1.0, 0.42, wetness);      // mojado refleja en franjas, no parejo
+		vec2 h = r.xz / max(length(r.xz), 0.05); float k = r.y / max(length(r.xz), 0.05); vec3 m = vec3(0.0); float t = 4.5;
+#ifdef LITE
+		const int STEPS = 2; t = 7.0;
+#else
+		const int STEPS = 4;
+#endif
+		for (int i = 0; i < STEPS; i++) {
+			vec3 c = textureLod(shib_neon, clamp((p.xz + h * t - shib_at) / 1024.0, 0.001, 0.999), 0.0).rgb; float y = k * t;
+			m += c * c * smoothstep(13.0, 3.0, y) * (0.5 + 0.5 * smoothstep(0.2, 1.6, y)); t *= 1.85;
+		}
+		return m * (4.0 / float(STEPS)) * night * mix(1.0, 0.75, wetness);
 	}
 	vec2 q = p.xz - CITY0;
 	vec2 d = q - round(q / CPITCH) * CPITCH;
