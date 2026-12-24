@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c2i5v5jtu38xg"
-path="res://.godot/imported/mapa.png-1ef1c518b11b42671060703c1364ad86.ctex"
+path.bptc="res://.godot/imported/mapa.png-1ef1c518b11b42671060703c1364ad86.bptc.ctex"
+path.astc="res://.godot/imported/mapa.png-1ef1c518b11b42671060703c1364ad86.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/akihabara/mapa.png"
-dest_files=["res://.godot/imported/mapa.png-1ef1c518b11b42671060703c1364ad86.ctex"]
+dest_files=["res://.godot/imported/mapa.png-1ef1c518b11b42671060703c1364ad86.bptc.ctex", "res://.godot/imported/mapa.png-1ef1c518b11b42671060703c1364ad86.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

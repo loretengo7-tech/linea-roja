@@ -55,7 +55,7 @@ jobs:
           done
       - name: Shibuya
         run: |
-          for p in viaje locales0 locales1 locales2 usos0 usos1 torres0 torres1 torres2 casas trabajos manejo carrera via0 via1 via2 barrio0 barrio1 barrio2; do
+          for p in viaje locales0 locales1 locales2 locales3 locales4 locales5 locales6 locales7 locales8 hogares1 hogares2 usos0 usos1 torres0 torres1 torres2 casas trabajos manejo carrera via0 via1 via2 barrio0 barrio1 barrio2; do
             timeout 300 godot --headless --path . --fixed-fps 60 res://tests/shibuya_test.tscn -- $p > shibuya.log 2>&1 || true
             grep -E "FALLA|RESULTADO" shibuya.log
             grep -qE "RESULTADO shibuya $p: [0-9]+ bien, 0 mal" shibuya.log

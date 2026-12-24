@@ -164,8 +164,11 @@ func _enter(v: Dictionary) -> Interior:
 	return it
 
 
+## Partes 0 a 2 Shibuya, 3 a 5 Akihabara, 6 a 8 Tokio: entre todas pasan por la puerta de cada local.
 func _locales(part: int) -> void:
-	w.teleport(ShibuyaPlan.arrival() + Vector3(0, 0.3, 0), 0.0)
+	w.teleport(ShibuyaPlan.arrival(WARDS[part / 3]) + Vector3(0, 0.3, 0), 0.0)
+	await wait(1.0)
+	part %= 3
 	Life.s.minutes = Life.day() * 1440.0 + 19.0 * 60.0      # casi todo abierto
 	Life.s.minutes += 0.0
 	var l := here()
@@ -182,7 +185,7 @@ func _locales(part: int) -> void:
 		n += int(good)
 		if not good:
 			t("%s (%s): adentro=%s muebles=%d alto=%.2f usos=%d" % [v.name, v.type, w.insides.at, it.records.size(), y, acts], false)
-	t("se entra a los locales (%d de %d)" % [n, range(part, l.size(), 3).size()], n == range(part, l.size(), 3).size())
+	t("%s: se entra a los locales (%d de %d)" % [ShibuyaPlan.cur.id, n, range(part, l.size(), 3).size()], n == range(part, l.size(), 3).size())
 
 
 ## Cada accion distinta de los locales, una vez.
@@ -251,6 +254,38 @@ func _torres(part: int) -> void:
 	await wait(1.6)
 	t("se baja al palier", not w.insides.is_flat() and w.in_tokyo())
 	await firm("palier") if w.insides.at == "" else null
+
+
+## Todos los departamentos y casas de Akihabara (1) y Tokio (2): se compran, se arman, se pisa firme y la altura es la del piso.
+func _hogares(n: int) -> void:
+	w.teleport(ShibuyaPlan.arrival(WARDS[n]) + Vector3(0, 0.3, 0), 0.0)
+	await wait(1.0)
+	var l := CityPlan.properties.keys().filter(func(k: String) -> bool: return CityPlan.properties[k].get("zone", "") == WARDS[n] and CityPlan.properties[k].template != "own")
+	t("hay viviendas (%d)" % l.size(), l.size() > 10)
+	for id: String in l:
+		var pr: Dictionary = CityPlan.properties[id]
+		if not Life.estate.buy(id):
+			t("%s: se compra" % id, false)
+			continue
+		var it: Interior
+		if pr.kind == "flat":
+			w.actions._ride(id, "")
+			await wait(1.7)
+			it = w.insides.current()
+		else:
+			w.teleport(Life.estate.door(id) + Vector3(0, 0.2, 0), 0.0)
+			for k in 500:
+				await get_tree().process_frame
+				it = w.insides.get_live(id)
+				if it and it.is_live(): break
+			if it: w.walker.place(it.door_spot(), 0.0)
+			await wait(0.8)
+		var y := w.walker.global_position.y - it.global_position.y if it else 99.0
+		t("%s (%s, piso %s): %d muebles, pisa a %.2f" % [id, pr.template, pr.get("floor", "?"), it.records.size() if it else 0, y], it != null and w.insides.at == id and it.records.size() > 12 and absf(y) < 0.5)
+	if w.insides.is_flat():
+		w.actions._ride("", "lobby")
+		await wait(1.6)
+	t("sale al barrio", not w.insides.is_flat() and ShibuyaPlan.cur.id == WARDS[n])
 
 
 func _casas() -> void:

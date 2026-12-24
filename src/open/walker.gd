@@ -164,7 +164,7 @@ func _physics_process(dt: float) -> void:
 		dir = (dir + pull).limit_length(1.0)
 		m = Vector2(0.0, dir.length())
 	var depth := water - global_position.y
-	if depth > 1.25 and mode == Mode.FOOT:
+	if depth > 1.25 and water > -900.0 and mode == Mode.FOOT:
 		mode = Mode.SWIM
 		_fall = 0.0
 		AudioManager.at(self, "splash", global_position, -2.0)

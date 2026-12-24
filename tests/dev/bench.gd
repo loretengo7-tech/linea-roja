@@ -50,6 +50,7 @@ func _ready() -> void:
 				await _groups(rid, base, {"moblaje": [w.sectors.field], "gente": [w.crowd], "transito": [w.traffic], "ciudad": [w.city], "afueras": [w.outskirts]})
 			get_viewport().disable_3d = true
 	printerr("MEMORIA video %d MB texturas %d buferes %d, ram %d" % [_mb(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED), _mb(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED), _mb(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED), OS.get_static_memory_usage() >> 20])
+	if OS.has_environment("TEXTURAS_LISTA"): _loaded("res://")
 	Life.delete_game(0)
 	get_tree().quit()
 
@@ -102,3 +103,16 @@ func _parts(rid: RID, base: Array) -> void:
 	for n in w.shib.get_children():
 		if n is MultiMeshInstance3D or n is MeshInstance3D: g.varios.append(n)
 	await _groups(rid, base, g)
+
+
+## Que texturas del proyecto quedaron en memoria (TEXTURAS_LISTA=1): sirve para comparar versiones.
+func _loaded(dir: String) -> void:
+	for f in DirAccess.get_directories_at(dir):
+		if not f.begins_with("."): _loaded(dir.path_join(f))
+	for f in DirAccess.get_files_at(dir):
+		var p := dir.path_join(f)
+		if f.get_extension() in ["png", "webp", "jpg", "jpeg", "exr", "hdr", "svg", "res", "tres", "ctex"] and ResourceLoader.has_cached(p):
+			var t := load(p) as Texture2D
+			if t:
+				var im := t.get_image()
+				printerr("TEX %7d KB %dx%d %s" % [im.get_data_size() >> 10 if im else 0, t.get_width(), t.get_height(), p])

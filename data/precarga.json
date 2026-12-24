@@ -36,8 +36,6 @@
 
 "res://assets/textures/greeble.png",
 
-"res://assets/people/Female_Party_02.glb",
-
 "res://assets/textures/art_jp.webp",
 
 "res://assets/textures/photocut.png",
@@ -58,9 +56,9 @@
 
 "res://vehicles/nido_van/atlas.png",
 
-"res://vehicles/taxi_neo/atlas.png",
-
 "res://vehicles/aurora_sedan/atlas.png",
+
+"res://vehicles/taxi_neo/atlas.png",
 
 "res://assets/people/Female_Adult_09.glb",
 
@@ -75,8 +73,6 @@
 "res://assets/people/Female_Adult_08.glb",
 
 "res://vehicles/pampa_pickup/atlas.png",
-
-"res://assets/people/Female_Adult_17.glb",
 
 "res://vehicles/kodiak_suv/atlas.png",
 
@@ -104,9 +100,11 @@
 
 "res://assets/shibuya/gente/10.png",
 
-"res://assets/people/Male_Adult_17.glb",
+"res://assets/shibuya/mapa.png",
 
 "res://assets/people/Male_Adult_12.glb",
+
+"res://assets/akihabara/mapa.png",
 
 "res://assets/textures/water_normal.png",
 
@@ -126,11 +124,7 @@
 
 "res://assets/people/Male_Adult_01_hair_c.png",
 
-"res://assets/people/Female_Party_02_head_n.png",
-
 "res://assets/people/Male_Adult_12_body_n.png",
-
-"res://assets/people/Male_Adult_17_body_n.png",
 
 "res://assets/people/Male_Adult_04_body_n.png",
 
@@ -140,15 +134,19 @@
 
 "res://assets/people/Female_Adult_08_head_n.png",
 
-"res://assets/people/Female_Adult_17_hair_c.png",
-
-"res://assets/people/Female_Party_02_hair_c.png",
+"res://assets/tokio/mapa.png",
 
 "res://assets/people/Male_Adult_04_hair_c.png",
 
 "res://assets/people/Female_Adult_15_hair_c.png",
 
+"res://assets/people/Female_Adult_13_hair_c.png",
+
+"res://assets/people/Female_Adult_09_body_n.png",
+
 "res://assets/people/Sports_Male_04_head_n.png",
+
+"res://assets/people/Male_Adult_09_hair_c.png",
 
 "res://assets/textures/leaf_palm.png",
 
@@ -166,21 +164,15 @@
 
 "res://assets/people/Female_Adult_15_head_n.png",
 
-"res://assets/people/Female_Adult_01_head_n.png",
-
 "res://assets/textures/imp_bush_a.png",
 
 "res://assets/textures/imp_broad_b.png",
 
 "res://assets/people/Male_Adult_06_body_n.png",
 
-"res://assets/people/Female_Adult_17_head_n.png",
-
 "res://assets/people/Male_Adult_09_body_n.png",
 
 "res://assets/people/Sports_Female_02_hair_c.png",
-
-"res://assets/people/Female_Party_02_body_n.png",
 
 "res://assets/people/Male_Adult_12_body_c.jpg",
 
@@ -194,6 +186,8 @@
 
 "res://assets/people/Female_Adult_15_body_n.png",
 
+"res://assets/people/Female_Adult_13_head_n.png",
+
 "res://assets/people/Male_Adult_01_body_n.png",
 
 "res://assets/people/Male_Adult_08_head_n.png",
@@ -204,13 +198,7 @@
 
 "res://assets/people/Female_Adult_15_head_c.jpg",
 
-"res://assets/people/Female_Party_02_body_c.jpg",
-
 "res://assets/people/Medical_Female_02_head_n.png",
-
-"res://assets/people/Female_Adult_17_body_n.png",
-
-"res://assets/people/Female_Party_02_head_c.jpg",
 
 "res://assets/people/Male_Adult_12_head_n.png",
 
@@ -222,17 +210,15 @@
 
 "res://assets/people/Female_Adult_15_head_m.png",
 
-"res://assets/people/Male_Adult_17_body_c.jpg",
-
-"res://assets/people/Female_Adult_01_body_c.jpg",
-
-"res://assets/people/Female_Adult_01_head_c.jpg",
-
-"res://assets/people/Female_Adult_17_head_c.jpg",
+"res://assets/people/Female_Adult_09_body_c.jpg",
 
 "res://assets/fonts/noto-sans-jp-rotulos.otf",
 
+"res://assets/people/Female_Adult_01_body_c.jpg",
+
 "res://assets/people/Female_Adult_08_body_c.jpg",
+
+"res://assets/people/Female_Adult_13_head_c.jpg",
 
 "res://assets/ui/map_icons.png",
 
@@ -243,8 +229,6 @@
 "res://assets/people/Female_Adult_08_head_c.jpg",
 
 "res://assets/people/Male_Adult_06_body_c.jpg",
-
-"res://assets/people/Female_Adult_17_body_c.jpg",
 
 "res://assets/people/Male_Adult_04_head_c.jpg",
 
@@ -260,13 +244,15 @@
 
 "res://assets/people/Male_Adult_08_head_c.jpg",
 
-"res://assets/people/Female_Adult_17_head_m.png",
-
 "res://assets/people/Male_Adult_01_head_c.jpg",
+
+"res://assets/ciudad/cielo.png",
 
 "res://assets/people/Medical_Female_02_head_c.jpg",
 
 "res://assets/people/Male_Adult_12_head_c.jpg",
+
+"res://assets/people/Female_Adult_13_head_m.png",
 
 "res://assets/people/Sports_Female_02_head_c.jpg",
 
@@ -274,11 +260,7 @@
 
 "res://assets/people/Female_Adult_15_body_c.jpg",
 
-"res://assets/people/Female_Adult_01_head_m.png",
-
 "res://assets/people/Business_Female_01_body_c.jpg",
-
-"res://assets/people/Female_Party_02_head_m.png",
 
 "res://assets/textures/imp_pine_a.png",
 
@@ -320,8 +302,6 @@
 
 "res://assets/audio/door.wav",
 
-"res://assets/people/Female_Party_02_body_m.png",
-
 "res://assets/models/conductor_1.res",
 
 "res://assets/models/conductor_0.res",
@@ -332,15 +312,13 @@
 
 "res://assets/people/Female_Adult_15_body_m.png",
 
+"res://assets/people/Female_Adult_09_body_m.png",
+
 "res://assets/people/Male_Adult_04_body_m.png",
 
 "res://assets/people/Male_Adult_12_body_m.png",
 
-"res://assets/people/Female_Adult_17_body_m.png",
-
 "res://assets/people/Business_Male_01_body_m.png",
-
-"res://assets/people/Male_Adult_17_body_m.png",
 
 "res://assets/people/Female_Adult_01_body_m.png",
 
@@ -356,6 +334,8 @@
 
 "res://assets/people/Male_Adult_06_body_m.png",
 
+"res://assets/fonts/barlow-latin-600-normal.woff2",
+
 "res://assets/fonts/barlow-condensed-latin-600-normal.woff2",
 
 "res://assets/fonts/barlow-latin-500-normal.woff2",
@@ -368,13 +348,13 @@
 
 "res://shaders/sky.gdshader",
 
+"res://shaders/city.gdshaderinc",
+
 "res://shaders/via.gdshader",
 
 "res://shaders/water.gdshader",
 
 "res://shaders/city_ground.gdshaderinc",
-
-"res://shaders/city.gdshaderinc",
 
 "res://shaders/traffic_signal.gdshader",
 
@@ -382,13 +362,13 @@
 
 "res://shaders/person.gdshader",
 
+"res://shaders/hito.gdshader",
+
 "res://shaders/post.gdshader",
 
 "res://shaders/city_led.gdshaderinc",
 
 "res://shaders/shib_front.gdshader",
-
-"res://shaders/hito.gdshader",
 
 "res://shaders/carpaint.gdshader",
 
@@ -416,11 +396,13 @@
 
 "res://vehicles/lexus_lc500/vehicle.tres",
 
+"res://shaders/city_ground.gdshader",
+
 "res://vehicles/nimbo_hatch/vehicle.tres",
 
-"res://vehicles/veneno/vehicle.tres",
-
 "res://shaders/lamp_halo.gdshader",
+
+"res://vehicles/veneno/vehicle.tres",
 
 "res://vehicles/aurora_wagon/vehicle.tres",
 
@@ -436,9 +418,9 @@
 
 "res://vehicles/kodiak_suv/vehicle.tres",
 
-"res://vehicles/nido_van/vehicle.tres",
-
 "res://vehicles/titan_truck/vehicle.tres",
+
+"res://vehicles/nido_van/vehicle.tres",
 
 "res://vehicles/duna_4x4/vehicle.tres",
 
@@ -458,8 +440,6 @@
 
 "res://vehicles/metro_bus/vehicle.tres",
 
-"res://shaders/city_ground.gdshader",
-
 "res://shaders/pack_car.gdshader",
 
 "res://shaders/neon.gdshader",
@@ -474,9 +454,11 @@
 
 "res://shaders/vidriera.gdshaderinc",
 
+"res://shaders/beam.gdshader",
+
 "res://shaders/fur.gdshader",
 
-"res://shaders/beam.gdshader",
+"res://shaders/contact.gdshader",
 
 "res://shaders/light_glow.gdshader",
 
@@ -508,17 +490,17 @@
 
 "res://assets/materials/leaf_broad.tres",
 
-"res://assets/materials/imp_broad_a.tres",
-
 "res://assets/materials/imp_broad_b.tres",
 
-"res://assets/materials/imp_pine_b.tres",
+"res://assets/materials/imp_broad_a.tres",
+
+"res://assets/materials/imp_palm_a.tres",
 
 "res://assets/materials/imp_pine_a.tres",
 
 "res://assets/materials/imp_bush_a.tres",
 
-"res://assets/materials/imp_palm_a.tres",
+"res://assets/materials/imp_pine_b.tres",
 
 "res://assets/materials/leaf_pine.tres",
 

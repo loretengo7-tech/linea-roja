@@ -619,6 +619,12 @@ emission_enabled = true
 cull_mode = 1
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4x85p"]
+render_priority = 1
+transparency = 1
+shading_mode = 0
+disable_receive_shadows = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fqbxl"]
 vertex_color_use_as_albedo = true
 albedo_color = Color(0.2509804, 0.2509804, 0.25882354, 1)
 metallic = 0.92
@@ -627,20 +633,38 @@ clearcoat_enabled = true
 clearcoat = 0.6
 clearcoat_roughness = 0.1
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fqbxl"]
-render_priority = 1
-transparency = 1
-shading_mode = 0
-disable_receive_shadows = true
-
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_e1pem"]
-resource_name = "LR_tex_console"
+resource_name = "LR_tex_logos"
+transparency = 4
 cull_mode = 2
 vertex_color_use_as_albedo = true
-roughness = 0.5
+roughness = 0.35
 metadata/_gltf_primary_texture_coord = 0
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fh1x4"]
+transparency = 1
+albedo_color = Color(0.75, 0.78, 0.8, 0.12)
+metallic_specular = 0.8
+roughness = 0.02
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2l8fr"]
+resource_name = "LR_trim"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.15170372, 0.15170372, 0.15170372, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xqjd3"]
+resource_name = "LR_tex_lamp"
+cull_mode = 2
+vertex_color_use_as_albedo = true
+metallic = 0.3
+roughness = 0.2
+emission_enabled = true
+emission_energy_multiplier = 0.35
+metadata/_gltf_primary_texture_coord = 0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_122lk"]
 resource_name = "LR_tex_exterior"
 cull_mode = 2
 vertex_color_use_as_albedo = true
@@ -649,308 +673,283 @@ roughness = 0.35
 normal_enabled = true
 metadata/_gltf_primary_texture_coord = 0
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2l8fr"]
-resource_name = "LR_tex_grille"
-transparency = 4
-cull_mode = 2
-vertex_color_use_as_albedo = true
-metallic = 0.8
-roughness = 0.3
-metadata/_gltf_primary_texture_coord = 0
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xqjd3"]
-resource_name = "LR_tex_lights"
-cull_mode = 2
-vertex_color_use_as_albedo = true
-metallic = 0.3
-roughness = 0.15
-emission_enabled = true
-emission_energy_multiplier = 0.35
-metadata/_gltf_primary_texture_coord = 0
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_122lk"]
-transparency = 1
-albedo_color = Color(0.75, 0.78, 0.8, 0.12)
-metallic_specular = 0.8
-roughness = 0.02
-
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_c4bkc"]
 shading_mode = 0
 albedo_color = Color(9, 8.7300005, 8.28, 9)
 
-[node name="Shaders" type="Node3D" unique_id=1373062959]
+[node name="Shaders" type="Node3D" unique_id=953302243]
 
-[node name="beam" type="MeshInstance3D" parent="." unique_id=630226402]
+[node name="beam" type="MeshInstance3D" parent="." unique_id=126609502]
 material_override = SubResource("ShaderMaterial_5el7i")
 
-[node name="car_driver" type="MeshInstance3D" parent="." unique_id=929101964]
+[node name="car_driver" type="MeshInstance3D" parent="." unique_id=1555401794]
 material_override = SubResource("ShaderMaterial_p13f2")
 
-[node name="car_glass" type="MeshInstance3D" parent="." unique_id=990391699]
+[node name="car_glass" type="MeshInstance3D" parent="." unique_id=821631965]
 material_override = SubResource("ShaderMaterial_hf8ji")
 
-[node name="car_part" type="MeshInstance3D" parent="." unique_id=195353328]
+[node name="car_part" type="MeshInstance3D" parent="." unique_id=1130299526]
 material_override = SubResource("ShaderMaterial_vgi7u")
 
-[node name="carbon" type="MeshInstance3D" parent="." unique_id=572311618]
+[node name="carbon" type="MeshInstance3D" parent="." unique_id=1853131707]
 material_override = SubResource("ShaderMaterial_t55ad")
 
-[node name="carpaint" type="MeshInstance3D" parent="." unique_id=40684882]
+[node name="carpaint" type="MeshInstance3D" parent="." unique_id=2008098713]
 material_override = SubResource("ShaderMaterial_mtikk")
 
-[node name="city_facade" type="MeshInstance3D" parent="." unique_id=661053906]
+[node name="city_facade" type="MeshInstance3D" parent="." unique_id=538836828]
 material_override = SubResource("ShaderMaterial_u6qxx")
 
-[node name="city_facade_cut" type="MeshInstance3D" parent="." unique_id=811999257]
+[node name="city_facade_cut" type="MeshInstance3D" parent="." unique_id=1934957914]
 material_override = SubResource("ShaderMaterial_56pgu")
 
-[node name="city_facade_far" type="MeshInstance3D" parent="." unique_id=1770015104]
+[node name="city_facade_far" type="MeshInstance3D" parent="." unique_id=881005331]
 material_override = SubResource("ShaderMaterial_h5jds")
 
-[node name="city_facade_lite" type="MeshInstance3D" parent="." unique_id=2127959716]
+[node name="city_facade_lite" type="MeshInstance3D" parent="." unique_id=383785968]
 material_override = SubResource("ShaderMaterial_ty6l2")
 
-[node name="city_ground" type="MeshInstance3D" parent="." unique_id=488309183]
+[node name="city_ground" type="MeshInstance3D" parent="." unique_id=500268345]
 material_override = SubResource("ShaderMaterial_ji7ls")
 
-[node name="city_ground_lite" type="MeshInstance3D" parent="." unique_id=2118030830]
+[node name="city_ground_lite" type="MeshInstance3D" parent="." unique_id=2105776801]
 material_override = SubResource("ShaderMaterial_6mmra")
 
-[node name="city_ground_ssr" type="MeshInstance3D" parent="." unique_id=169216909]
+[node name="city_ground_ssr" type="MeshInstance3D" parent="." unique_id=2138244862]
 material_override = SubResource("ShaderMaterial_3fq18")
 
-[node name="classroom" type="MeshInstance3D" parent="." unique_id=1750215196]
+[node name="classroom" type="MeshInstance3D" parent="." unique_id=2096863439]
 material_override = SubResource("ShaderMaterial_eehcu")
 
-[node name="concrete" type="MeshInstance3D" parent="." unique_id=1295156306]
+[node name="concrete" type="MeshInstance3D" parent="." unique_id=1384462509]
 material_override = SubResource("ShaderMaterial_4gyxe")
 
-[node name="contact" type="MeshInstance3D" parent="." unique_id=131639474]
+[node name="contact" type="MeshInstance3D" parent="." unique_id=1526030492]
 material_override = SubResource("ShaderMaterial_5iyvv")
 
-[node name="crowd" type="MeshInstance3D" parent="." unique_id=875897911]
+[node name="crowd" type="MeshInstance3D" parent="." unique_id=1153940020]
 material_override = SubResource("ShaderMaterial_r4vhh")
 
-[node name="curb" type="MeshInstance3D" parent="." unique_id=412829623]
+[node name="curb" type="MeshInstance3D" parent="." unique_id=1576005805]
 material_override = SubResource("ShaderMaterial_s260k")
 
-[node name="dof" type="MeshInstance3D" parent="." unique_id=1193282287]
+[node name="dof" type="MeshInstance3D" parent="." unique_id=2136123426]
 material_override = SubResource("ShaderMaterial_e16um")
 
-[node name="drones" type="MeshInstance3D" parent="." unique_id=922723377]
+[node name="drones" type="MeshInstance3D" parent="." unique_id=53592169]
 material_override = SubResource("ShaderMaterial_tv7x5")
 
-[node name="facade" type="MeshInstance3D" parent="." unique_id=96151041]
+[node name="facade" type="MeshInstance3D" parent="." unique_id=1712061108]
 material_override = SubResource("ShaderMaterial_0aqwo")
 
-[node name="flame" type="MeshInstance3D" parent="." unique_id=1484572184]
+[node name="flame" type="MeshInstance3D" parent="." unique_id=649993993]
 material_override = SubResource("ShaderMaterial_st2pr")
 
-[node name="foliage" type="MeshInstance3D" parent="." unique_id=2010711811]
+[node name="foliage" type="MeshInstance3D" parent="." unique_id=281221204]
 material_override = SubResource("ShaderMaterial_t0ufl")
 
-[node name="fur" type="MeshInstance3D" parent="." unique_id=894027487]
+[node name="fur" type="MeshInstance3D" parent="." unique_id=1406014249]
 material_override = SubResource("ShaderMaterial_s7k4e")
 
-[node name="glow_surface" type="MeshInstance3D" parent="." unique_id=803221063]
+[node name="glow_surface" type="MeshInstance3D" parent="." unique_id=504501163]
 material_override = SubResource("ShaderMaterial_gxsiu")
 
-[node name="goods" type="MeshInstance3D" parent="." unique_id=768929474]
+[node name="goods" type="MeshInstance3D" parent="." unique_id=1233485427]
 material_override = SubResource("ShaderMaterial_kfwdk")
 
-[node name="ground" type="MeshInstance3D" parent="." unique_id=324882878]
+[node name="ground" type="MeshInstance3D" parent="." unique_id=145451047]
 material_override = SubResource("ShaderMaterial_s465n")
 
-[node name="hero" type="MeshInstance3D" parent="." unique_id=978595988]
+[node name="hero" type="MeshInstance3D" parent="." unique_id=1745645035]
 material_override = SubResource("ShaderMaterial_8lp7p")
 
-[node name="hito" type="MeshInstance3D" parent="." unique_id=106144313]
+[node name="hito" type="MeshInstance3D" parent="." unique_id=966220037]
 material_override = SubResource("ShaderMaterial_01ika")
 
-[node name="holo" type="MeshInstance3D" parent="." unique_id=635109821]
+[node name="holo" type="MeshInstance3D" parent="." unique_id=1088147853]
 material_override = SubResource("ShaderMaterial_u3jmi")
 
-[node name="interior" type="MeshInstance3D" parent="." unique_id=986846388]
+[node name="interior" type="MeshInstance3D" parent="." unique_id=1045195465]
 material_override = SubResource("ShaderMaterial_g8v3d")
 
-[node name="kid" type="MeshInstance3D" parent="." unique_id=1584420680]
+[node name="kid" type="MeshInstance3D" parent="." unique_id=904812943]
 material_override = SubResource("ShaderMaterial_eradf")
 
-[node name="lamp_halo" type="MeshInstance3D" parent="." unique_id=265465126]
+[node name="lamp_halo" type="MeshInstance3D" parent="." unique_id=632672769]
 material_override = SubResource("ShaderMaterial_4t62h")
 
-[node name="light_glow" type="MeshInstance3D" parent="." unique_id=1742241361]
+[node name="light_glow" type="MeshInstance3D" parent="." unique_id=1857532683]
 material_override = SubResource("ShaderMaterial_ioxqd")
 
-[node name="marker" type="MeshInstance3D" parent="." unique_id=952207756]
+[node name="marker" type="MeshInstance3D" parent="." unique_id=1703748658]
 material_override = SubResource("ShaderMaterial_51dk3")
 
-[node name="neon" type="MeshInstance3D" parent="." unique_id=781710062]
+[node name="neon" type="MeshInstance3D" parent="." unique_id=1566084620]
 material_override = SubResource("ShaderMaterial_etglg")
 
-[node name="pack_car" type="MeshInstance3D" parent="." unique_id=1586031230]
+[node name="pack_car" type="MeshInstance3D" parent="." unique_id=161257802]
 material_override = SubResource("ShaderMaterial_oucgw")
 
-[node name="pack_traffic" type="MeshInstance3D" parent="." unique_id=345424275]
+[node name="pack_traffic" type="MeshInstance3D" parent="." unique_id=331061629]
 material_override = SubResource("ShaderMaterial_tm614")
 
-[node name="person" type="MeshInstance3D" parent="." unique_id=1134264460]
+[node name="person" type="MeshInstance3D" parent="." unique_id=1812897706]
 material_override = SubResource("ShaderMaterial_n8yme")
 
-[node name="person_hair" type="MeshInstance3D" parent="." unique_id=1037066958]
+[node name="person_hair" type="MeshInstance3D" parent="." unique_id=1204024229]
 material_override = SubResource("ShaderMaterial_apwaa")
 
-[node name="photo" type="MeshInstance3D" parent="." unique_id=1700462160]
+[node name="photo" type="MeshInstance3D" parent="." unique_id=1439307361]
 material_override = SubResource("ShaderMaterial_n5stu")
 
-[node name="photo_cut" type="MeshInstance3D" parent="." unique_id=28670539]
+[node name="photo_cut" type="MeshInstance3D" parent="." unique_id=1406717635]
 material_override = SubResource("ShaderMaterial_u3wcr")
 
-[node name="pool" type="MeshInstance3D" parent="." unique_id=175479198]
+[node name="pool" type="MeshInstance3D" parent="." unique_id=45553052]
 material_override = SubResource("ShaderMaterial_16rh3")
 
-[node name="post" type="MeshInstance3D" parent="." unique_id=420431520]
+[node name="post" type="MeshInstance3D" parent="." unique_id=1428850530]
 material_override = SubResource("ShaderMaterial_nkr6r")
 
-[node name="rain" type="MeshInstance3D" parent="." unique_id=1790731108]
+[node name="rain" type="MeshInstance3D" parent="." unique_id=76832938]
 material_override = SubResource("ShaderMaterial_b2xv6")
 
-[node name="road" type="MeshInstance3D" parent="." unique_id=1162589691]
+[node name="road" type="MeshInstance3D" parent="." unique_id=34762166]
 material_override = SubResource("ShaderMaterial_wkyqw")
 
-[node name="road_ssr" type="MeshInstance3D" parent="." unique_id=1718691028]
+[node name="road_ssr" type="MeshInstance3D" parent="." unique_id=1720424549]
 material_override = SubResource("ShaderMaterial_1dotx")
 
-[node name="shib_facade" type="MeshInstance3D" parent="." unique_id=1139563766]
+[node name="shib_facade" type="MeshInstance3D" parent="." unique_id=745835827]
 material_override = SubResource("ShaderMaterial_d1ody")
 
-[node name="shib_facade_cut" type="MeshInstance3D" parent="." unique_id=1818767087]
+[node name="shib_facade_cut" type="MeshInstance3D" parent="." unique_id=1789139287]
 material_override = SubResource("ShaderMaterial_tylbv")
 
-[node name="shib_facade_far" type="MeshInstance3D" parent="." unique_id=1082289633]
+[node name="shib_facade_far" type="MeshInstance3D" parent="." unique_id=537659518]
 material_override = SubResource("ShaderMaterial_0bgq4")
 
-[node name="shib_facade_lite" type="MeshInstance3D" parent="." unique_id=311797712]
+[node name="shib_facade_lite" type="MeshInstance3D" parent="." unique_id=312848297]
 material_override = SubResource("ShaderMaterial_0loyt")
 
-[node name="shib_front" type="MeshInstance3D" parent="." unique_id=1139353087]
+[node name="shib_front" type="MeshInstance3D" parent="." unique_id=549267613]
 material_override = SubResource("ShaderMaterial_djll2")
 
-[node name="shib_ground" type="MeshInstance3D" parent="." unique_id=1676433829]
+[node name="shib_ground" type="MeshInstance3D" parent="." unique_id=1130306710]
 material_override = SubResource("ShaderMaterial_p8ukq")
 
-[node name="shib_ground_lite" type="MeshInstance3D" parent="." unique_id=402394085]
+[node name="shib_ground_lite" type="MeshInstance3D" parent="." unique_id=720209098]
 material_override = SubResource("ShaderMaterial_iy32k")
 
-[node name="shib_ground_ssr" type="MeshInstance3D" parent="." unique_id=348123667]
+[node name="shib_ground_ssr" type="MeshInstance3D" parent="." unique_id=1011515796]
 material_override = SubResource("ShaderMaterial_aj8rn")
 
-[node name="shib_people" type="MeshInstance3D" parent="." unique_id=1007075545]
+[node name="shib_people" type="MeshInstance3D" parent="." unique_id=1235216219]
 material_override = SubResource("ShaderMaterial_2ndqr")
 
-[node name="shib_sign" type="MeshInstance3D" parent="." unique_id=1698337114]
+[node name="shib_sign" type="MeshInstance3D" parent="." unique_id=803683122]
 material_override = SubResource("ShaderMaterial_bsy4x")
 
-[node name="shib_signal" type="MeshInstance3D" parent="." unique_id=1331780834]
+[node name="shib_signal" type="MeshInstance3D" parent="." unique_id=502950465]
 material_override = SubResource("ShaderMaterial_1ku8j")
 
-[node name="shib_train" type="MeshInstance3D" parent="." unique_id=1897702192]
+[node name="shib_train" type="MeshInstance3D" parent="." unique_id=1823077037]
 material_override = SubResource("ShaderMaterial_jxbjg")
 
-[node name="shib_umbrella" type="MeshInstance3D" parent="." unique_id=1088216556]
+[node name="shib_umbrella" type="MeshInstance3D" parent="." unique_id=1032523279]
 material_override = SubResource("ShaderMaterial_k5u0m")
 
-[node name="shib_wire" type="MeshInstance3D" parent="." unique_id=1715646186]
+[node name="shib_wire" type="MeshInstance3D" parent="." unique_id=1760240979]
 material_override = SubResource("ShaderMaterial_yhtx4")
 
-[node name="sky" type="MeshInstance3D" parent="." unique_id=205810821]
+[node name="sky" type="MeshInstance3D" parent="." unique_id=2122579631]
 material_override = SubResource("ShaderMaterial_i5trr")
 
-[node name="studio_floor" type="MeshInstance3D" parent="." unique_id=1419752158]
+[node name="studio_floor" type="MeshInstance3D" parent="." unique_id=320674541]
 material_override = SubResource("ShaderMaterial_py4av")
 
-[node name="surface" type="MeshInstance3D" parent="." unique_id=650754072]
+[node name="surface" type="MeshInstance3D" parent="." unique_id=1551205950]
 material_override = SubResource("ShaderMaterial_lojfg")
 
-[node name="tele" type="MeshInstance3D" parent="." unique_id=1140459041]
+[node name="tele" type="MeshInstance3D" parent="." unique_id=1872322112]
 material_override = SubResource("ShaderMaterial_ipisx")
 
-[node name="terrain" type="MeshInstance3D" parent="." unique_id=1694362143]
+[node name="terrain" type="MeshInstance3D" parent="." unique_id=1599451675]
 material_override = SubResource("ShaderMaterial_hvprk")
 
-[node name="traffic_car" type="MeshInstance3D" parent="." unique_id=1421412200]
+[node name="traffic_car" type="MeshInstance3D" parent="." unique_id=112872531]
 material_override = SubResource("ShaderMaterial_imhya")
 
-[node name="traffic_signal" type="MeshInstance3D" parent="." unique_id=1236952781]
+[node name="traffic_signal" type="MeshInstance3D" parent="." unique_id=1848975682]
 material_override = SubResource("ShaderMaterial_3sxki")
 
-[node name="tunnel" type="MeshInstance3D" parent="." unique_id=1041834341]
+[node name="tunnel" type="MeshInstance3D" parent="." unique_id=1354998225]
 material_override = SubResource("ShaderMaterial_8fg22")
 
-[node name="via" type="MeshInstance3D" parent="." unique_id=731880822]
+[node name="via" type="MeshInstance3D" parent="." unique_id=819883636]
 material_override = SubResource("ShaderMaterial_n8kbp")
 
-[node name="water" type="MeshInstance3D" parent="." unique_id=378513668]
+[node name="water" type="MeshInstance3D" parent="." unique_id=1335019855]
 material_override = SubResource("ShaderMaterial_6s4cx")
 
-[node name="m71" type="GPUParticles3D" parent="." unique_id=975658745]
+[node name="m71" type="GPUParticles3D" parent="." unique_id=1394100807]
 emitting = false
 process_material = SubResource("ParticleProcessMaterial_hanjc")
 
-[node name="m72" type="GPUParticles3D" parent="." unique_id=135034024]
+[node name="m72" type="GPUParticles3D" parent="." unique_id=1318196198]
 emitting = false
 process_material = SubResource("ParticleProcessMaterial_qh82e")
 
-[node name="m73" type="MeshInstance3D" parent="." unique_id=643291327]
+[node name="m73" type="MeshInstance3D" parent="." unique_id=1283209462]
 material_override = SubResource("StandardMaterial3D_aue36")
 
-[node name="m74" type="MeshInstance3D" parent="." unique_id=1837057514]
+[node name="m74" type="MeshInstance3D" parent="." unique_id=785313979]
 material_override = SubResource("StandardMaterial3D_m24jb")
 
-[node name="m75" type="MeshInstance3D" parent="." unique_id=246654206]
+[node name="m75" type="MeshInstance3D" parent="." unique_id=1420164363]
 material_override = SubResource("StandardMaterial3D_a0gh4")
 
-[node name="m76" type="MeshInstance3D" parent="." unique_id=49944728]
+[node name="m76" type="MeshInstance3D" parent="." unique_id=647296330]
 material_override = SubResource("StandardMaterial3D_6g80r")
 
-[node name="m77" type="MeshInstance3D" parent="." unique_id=1446103802]
+[node name="m77" type="MeshInstance3D" parent="." unique_id=1823336241]
 material_override = SubResource("StandardMaterial3D_iur3i")
 
-[node name="m78" type="MeshInstance3D" parent="." unique_id=1016160902]
+[node name="m78" type="MeshInstance3D" parent="." unique_id=371588259]
 material_override = SubResource("StandardMaterial3D_wnwuk")
 
-[node name="m79" type="MeshInstance3D" parent="." unique_id=256387178]
+[node name="m79" type="MeshInstance3D" parent="." unique_id=1187856858]
 material_override = SubResource("StandardMaterial3D_f2jru")
 
-[node name="m80" type="MeshInstance3D" parent="." unique_id=892380858]
+[node name="m80" type="MeshInstance3D" parent="." unique_id=337905647]
 material_override = SubResource("StandardMaterial3D_3amt6")
 
-[node name="m81" type="MeshInstance3D" parent="." unique_id=757861515]
+[node name="m81" type="MeshInstance3D" parent="." unique_id=471450532]
 material_override = SubResource("StandardMaterial3D_52fwj")
 
-[node name="m82" type="MeshInstance3D" parent="." unique_id=2105957176]
+[node name="m82" type="MeshInstance3D" parent="." unique_id=248524117]
 material_override = SubResource("StandardMaterial3D_0xysy")
 
-[node name="m83" type="MeshInstance3D" parent="." unique_id=730406926]
+[node name="m83" type="MeshInstance3D" parent="." unique_id=2113154285]
 material_override = SubResource("StandardMaterial3D_4x85p")
 
-[node name="m84" type="MeshInstance3D" parent="." unique_id=125395096]
+[node name="m84" type="MeshInstance3D" parent="." unique_id=880297138]
 material_override = SubResource("StandardMaterial3D_fqbxl")
 
-[node name="m85" type="MeshInstance3D" parent="." unique_id=1703040126]
+[node name="m85" type="MeshInstance3D" parent="." unique_id=1410604818]
 material_override = SubResource("StandardMaterial3D_e1pem")
 
-[node name="m86" type="MeshInstance3D" parent="." unique_id=592307382]
+[node name="m86" type="MeshInstance3D" parent="." unique_id=1467488240]
 material_override = SubResource("StandardMaterial3D_fh1x4")
 
-[node name="m87" type="MeshInstance3D" parent="." unique_id=480621606]
+[node name="m87" type="MeshInstance3D" parent="." unique_id=772667562]
 material_override = SubResource("StandardMaterial3D_2l8fr")
 
-[node name="m88" type="MeshInstance3D" parent="." unique_id=248460052]
+[node name="m88" type="MeshInstance3D" parent="." unique_id=810367834]
 material_override = SubResource("StandardMaterial3D_xqjd3")
 
-[node name="m89" type="MeshInstance3D" parent="." unique_id=1909744995]
+[node name="m89" type="MeshInstance3D" parent="." unique_id=146293105]
 material_override = SubResource("StandardMaterial3D_122lk")
 
-[node name="m90" type="MeshInstance3D" parent="." unique_id=722486510]
+[node name="m90" type="MeshInstance3D" parent="." unique_id=361554002]
 material_override = SubResource("StandardMaterial3D_c4bkc")

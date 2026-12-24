@@ -38,7 +38,7 @@ Mundo abierto de vida y carreras 3D para iPhone y Android, en horizontal, con co
 **Shibuya, Akihabara y Tokio** (en auto por la autopista, en tren o en taxi)
 
 - Los barrios de verdad, con los edificios, las calles y el relieve del modelo 3D de Tokio (Project PLATEAU). Shibuya: el gran cruce, Center-gai, la 246 con la autopista elevada y los trenes. Akihabara: Chūō-dōri, el canal y el santuario. Tokio: la torre roja con mirador, el templo, la puerta del farol y la calle comercial.
-- 279 locales para entrar, cada uno con su decoración, y cuatro centros comerciales de dos pisos con negocios, patio de comidas y juegos. Hay ramen de varios estilos, sushi, izakaya, animé, figuras, manga, cartas, arcade, garras, karaoke, maid café, café de gatos, sento, kimono, discos, templo de la electrónica y más. Los nombres son inventados.
+- 256 locales para entrar en los tres barrios, cada uno con su decoración, y cuatro centros comerciales de dos pisos con negocios, patio de comidas y juegos. Hay ramen de varios estilos, sushi, izakaya, animé, figuras, manga, cartas, arcade, garras, karaoke, maid café, café de gatos, sento, kimono, discos, templo de la electrónica y más. Los nombres son inventados.
 - 115 puestos de comida en la calle y más de 450 máquinas expendedoras.
 - Departamentos en 24 edificios, hasta el último piso (el más alto, en el 62), con vista real por las ventanas; y 34 casas japonesas y terrenos.
 - Multitud que cruza con el semáforo, tránsito por la izquierda, y trabajos dentro de cada barrio.

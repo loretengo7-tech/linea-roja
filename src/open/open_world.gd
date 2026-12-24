@@ -120,6 +120,7 @@ func _ready() -> void:
 	await _stage(0.66, "flota")
 	walker = Walker.new()
 	add_child(walker)
+	walker.set_physics_process(false)      # quieto hasta que haya mundo: si no, cae al vacio durante toda la carga
 	walker.ground = self
 	cam = WorldCamera.new()
 	add_child(cam)
@@ -219,6 +220,7 @@ func _ready() -> void:
 			await get_tree().process_frame
 	await _stage(0.99, "multitud")
 	ready_ok = true
+	walker.set_physics_process(true)
 	traffic.prime(focus())
 	crowd.prime(focus())
 	for i in 10:

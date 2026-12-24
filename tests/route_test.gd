@@ -416,6 +416,7 @@ func _d() -> void:
 	t("abre la ultima partida", press("Continuar"))
 	await world_ready()
 	var after := [Life.s.cash, Life.s.bank, bought().model, Life.s.pets[0].name, Life.estate.rec("flat_1").furniture.size(), Life.s.job.id, Life.s.look.h_top, int(Life.s.stats.get("races", 0))]
+	t("no cayo al vacio mientras cargaba (%.1f)" % w.walker.global_position.y, w.walker.global_position.y > -1.0 and w.walker.velocity.length() < 5.0)
 	t("todo sigue ahi", str(before) == str(after))
 	if str(before) != str(after): printerr("    ", before, "\n    ", after)
 

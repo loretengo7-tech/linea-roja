@@ -69,8 +69,12 @@ func _drive(p: Vector3) -> void:
 		return
 	var c := Life.garage.car(str(int(Life.s.cars[0].uid)))
 	w.fleet.place_near(str(int(c.uid)), p)
-	await wait(0.4)
-	w.fleet.enter(str(int(c.uid)))
+	for i in 20:      # el modelo del auto se carga en segundo plano: con la maquina ocupada tarda mas
+		await wait(0.4)
+		w.fleet.enter(str(int(c.uid)))
+		if w.fleet.driving: break
+		OS.delay_msec(50)
+	t("se sube al auto", w.fleet.driving != null) if w.fleet.driving == null else null
 	await wait(0.4)
 
 
