@@ -29,8 +29,8 @@ const STALL := {
 	"consolas": ["Mundo Consola", "ゲーム館", "e01030", "jp_estante_juegos*3", "jp_pared_teles,jp_estante_juegos", "jp_estante_juegos*2", "jp_mesa_manga", "jp_mostrador0", "furniture", "Consolas y juegos", "jp_afiche4,jp_neon_estrella"],
 	"cienyen": ["Todo a cien", "百円均一", "ff5a8a", "jp_estante0*3", "jp_estante0*2", "jp_estante1*2", "jp_gondola0", "jp_mostrador0", "shop", "Todo a $1", "jp_menu_luz3,jp_koinobori"],
 	"perlas": ["Té con perlas", "タピオカ", "c08050", "jp_estante_botellas,fridge,coffee_machine", "jp_banqueta2*3", "ph_maceta_grande", "ph_mesa_redonda", "jp_mostrador3", "food", "Pedir un té", "jp_menu_luz2,jp_neon_gato"],
-	"figuras": ["Casa de Figuras", "フィギュア", "4a6aff", "jp_vitrina_figuras*4", "jp_vitrina_figuras*3", "jp_estante_cubos*2", "jp_vitrina_figuras", "jp_mostrador2", "furniture", "Comprar para tu casa", "jp_afiche6,jp_afiche2"],
-	"gacha": ["Mil cápsulas", "ガチャの森", "ffb81c", "jp_gachas*4", "jp_gachas*3", "jp_gachas*3", "jp_gachas", "", "gacha", "Girar una cápsula ($4)", "jp_neon_estrella,jp_koinobori"],
+	"figuras": ["Casa de Figuras", "フィギュア", "4a6aff", "jp_vitrina_figuras*2,jp_estante_juegos*2", "jp_vitrina_figuras,jp_peluches,jp_estante_juegos", "jp_estante_cubos*2", "jp_vitrina_figuras", "jp_mostrador2", "furniture", "Comprar para tu casa", "jp_afiche6,jp_afiche2"],
+	"gacha": ["Mil cápsulas", "ガチャの森", "ffb81c", "jp_gachas*4", "jp_gachas*2", "jp_gachas*2", "", "", "gacha", "Girar una cápsula ($4)", "jp_neon_estrella,jp_koinobori"],
 	"garras": ["Garras Neko", "クレーンゲーム", "ff2a9a", "jp_garra0,jp_garra1,jp_garra0,jp_garra1", "jp_garra1,jp_garra0,jp_garra1", "jp_garra0,jp_garra1,jp_garra0", "jp_garra1", "", "claw", "Jugar a la garra ($2)", "jp_neon_gato,jp_afiche5"],
 	"libros": ["Librería Kumo", "書店", "3a6ea0", "jp_estante_manga*3", "bookcase_wide,jp_estante_manga", "jp_estante_manga*2", "jp_mesa_manga", "jp_mostrador1", "shop", "Comprar libros", "art_city,ph_reloj_pared"],
 	"retro": ["Retro 8 bits", "レトロゲーム", "ff8a1c", "jp_candy0,jp_candy1,kn_fichin", "jp_candy1,kn_flipper", "jp_candy0*2", "ph_mesa_rustica", "", "arcade", "Jugar una ficha ($1)", "jp_afiche4,jp_neon_estrella"],
@@ -78,7 +78,7 @@ static func plan(v: Dictionary) -> Dictionary:
 	var walk := 3.0                                      # ancho de las galerias
 	var hole := x - deep - walk                          # medio ancho del vacio
 	var z1 := d - BACK - 2.6                             # borde del vacio donde llegan las escaleras
-	var m := {"deep": deep, "hole": hole, "z0": 4.6, "z1": z1, "cells": [], "color": String(v.color), "walk": walk}
+	var m := {"deep": deep, "hole": hole, "z0": 4.6, "z1": z1, "cells": [], "color": String(v.color), "walk": walk, "jp": String(v.jp)}
 	var o := {"f": [], "staff": [], "guests": [], "act": []}
 	var n := 4
 	var span := (d - BACK - 0.7) / n
@@ -189,10 +189,8 @@ static func _atrium(star: String, m: Dictionary, o: Dictionary, v: Dictionary) -
 	var h: float = m.hole
 	var z0: float = m.z1 - LONG
 	var mid := (4.0 + z0) * 0.5
-	put.call(star, 0.0, mid, 180.0)
+	m["star"] = [star, mid]
 	for s: float in [-1.0, 1.0]:
-		put.call("ph_maceta_grande", s * 1.5, mid - 1.0, 0.0)
-		put.call("ph_maceta_grande", s * 1.5, mid + 1.0, 0.0)
 		put.call("ph_banco", s * (h - 0.2), mid, 90.0 * s)
 		put.call("plant_ficus", s * (h + 0.4), 2.2, 0.0)
 		put.call("jp_expendedora%d" % (0 if s < 0.0 else 1), s * (h - 0.6), 0.75, 0.0) if h > 3.6 else null
@@ -265,6 +263,31 @@ static func build(it: Interior, get: Callable, p: Dictionary) -> void:
 		for s: float in [-1.0, 1.0]:
 			for k in 6:
 				emit.box(at.call(Vector3(s * (hole + float(m.walk) * 0.5), y, d * (k + 0.5) / 6.6)), Vector3(0.24, 0.05, 1.7), Color(1.0, 0.94, 0.84) * 0.85, true)
+	# La pieza del patio: grande, sobre una tarima redonda con luz
+	var mid: float = m.star[1]
+	for k in 2:
+		var rr := 1.75 - k * 0.35
+		it._pipe(gloss if k == 1 else matte, Vector3(0, k * 0.22, mid), Vector3(0, k * 0.22 + 0.22, mid), rr, Color(0.24, 0.24, 0.26) if k == 0 else white, 32)
+		it._pipe(emit, Vector3(0, k * 0.22 + 0.16, mid), Vector3(0, k * 0.22 + 0.18, mid), rr + 0.012, accent.lerp(Color.WHITE, 0.4) * 1.3, 32)
+	Models.box_shape(body, Vector3(2.7, 1.2, 2.7), at.call(Vector3(0, 0.6, mid)))
+	var bb := Models.furn_box(m.star[0])
+	var big_ := clampf(3.4 / bb.size.y, 1.0, 2.6)
+	var st := MeshInstance3D.new()
+	st.mesh = Models.furn(m.star[0])
+	st.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * big_), Vector3(0, 0.44 - bb.position.y * big_, mid))
+	st.layers = 1 << 7
+	it.add_child(st)
+	# Banderas colgadas con el nombre del lugar
+	for s: float in [-1.0, 1.0]:
+		for k in 2:
+			var c := Vector3(s * (hole - 0.7), 7.2, lerpf(z0 + 1.6, z1 - 1.8, float(k)))
+			matte.box(at.call(c), Vector3(1.0, 3.6, 0.03), accent * 0.85, true)
+			matte.box(at.call(c + Vector3(0, 1.72, 0)), Vector3(1.0, 0.16, 0.036), white, true)
+			metal.box(at.call(Vector3(c.x, (9.0 + TOP) * 0.5, c.z)), Vector3(0.015, TOP - 9.0, 0.015), Color(0.2, 0.2, 0.2))
+			var t := _text("\n".join(String(m.jp).substr(0, 7).split("")), 0.0062 if String(m.jp).length() < 6 else 0.0050)
+			t.position = c + Vector3(0, -0.05, -0.02)
+			t.rotation.y = PI
+			it.add_child(t)
 	# Tabiques y carteles de cada local
 	for q: Array in m.cells:
 		var xf: Transform3D = q[3]
@@ -275,6 +298,12 @@ static func build(it: Interior, get: Callable, p: Dictionary) -> void:
 		matte.box(xf * at.call(Vector3(0, (3.35 + hi) * 0.5, 0.06)), Vector3(half * 2.0, hi - 3.35, 0.14), white * 0.75, true)
 		matte.box(xf * at.call(Vector3(0, 3.02, -0.02)), Vector3(half * 2.0 - 0.3, 0.62, 0.16), col * 0.9, true)
 		emit.box(xf * at.call(Vector3(0, 2.68, -0.02)), Vector3(half * 2.0 - 0.3, 0.035, 0.18), col.lerp(Color.WHITE, 0.45) * 1.1, true)
+		var deep_: float = q[5]
+		var paint := white.lerp(col, 0.42 if absf(col.get_luminance() - 0.4) < 0.45 else 0.2) * 0.72
+		matte.box(xf * at.call(Vector3(0, 1.75, deep_ - 0.13)), Vector3(half * 2.0 - 0.14, 3.3, 0.02), paint, true)
+		(gloss if big else it_floor(get, col)).box(xf * at.call(Vector3(0, 0.006, deep_ * 0.5 + 0.1)), Vector3(half * 2.0 - 0.14, 0.012, deep_ - 0.24), Color(0.52, 0.42, 0.32) if col.v < 0.75 else tone.lerp(col, 0.22), true)
+		for k in 2:
+			emit.box(xf * at.call(Vector3(0, hi - 0.06, deep_ * (0.3 + k * 0.4))), Vector3(half * 1.1, 0.05, 0.12), Color(1.0, 0.95, 0.88), true)
 		for s: float in [-1.0, 1.0]:
 			if big:
 				continue
@@ -284,19 +313,26 @@ static func build(it: Interior, get: Callable, p: Dictionary) -> void:
 			var j := Vector3(s * (half - 0.1), 1.6, 0.0)
 			metal.box(xf * at.call(j), Vector3(0.2, 3.2, 0.22), col * 0.5, true)
 			Models.box_shape(body, Vector3(0.2, 3.2, 0.22), xf * at.call(j))
-		var l := Label3D.new()
-		l.text = "%s  %s" % [q[1], q[0]]
-		l.font = load("res://assets/fonts/noto-sans-jp-rotulos.otf")
-		l.font_size = 64
-		l.pixel_size = 0.0052 if not big else 0.0066
-		l.outline_size = 0
-		l.modulate = Color(1.25, 1.2, 1.12)
-		l.no_depth_test = false
+		var l := _text("%s  %s" % [q[1], q[0]], 0.0052 if not big else 0.0066)
 		l.transform = xf * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 3.03, -0.115))
-		l.visibility_range_end = 34.0
-		l.width = 4000
 		it.add_child(l)
 	_stairs(it, get, m, accent)
+
+
+static func it_floor(get: Callable, col: Color) -> MeshBuffer: return get.call("wood" if col.v < 0.75 else "gloss")
+
+
+static func _text(t: String, px: float) -> Label3D:
+	var l := Label3D.new()
+	l.text = t
+	l.font = load("res://assets/fonts/noto-sans-jp-rotulos.otf")
+	l.font_size = 64
+	l.pixel_size = px
+	l.outline_size = 0
+	l.modulate = Color(1.25, 1.2, 1.12)
+	l.line_spacing = -14.0
+	l.visibility_range_end = 34.0
+	return l
 
 
 const LANE := 1.25             ## eje de cada escalera respecto del centro
@@ -370,10 +406,35 @@ static func _stairs(it: Interior, get: Callable, m: Dictionary, accent: Color) -
 		it.add_child(mi)
 
 
-## Los escalones avanzan siempre un paso y vuelven a empezar.
-static func roll(it: Interior) -> void:
+## Mueve los escalones y esconde lo que no se alcanza a ver: el otro piso (salvo desde el patio) y la gente lejana.
+static func roll(it: Interior, l: Vector3) -> void:
 	var t := Time.get_ticks_msec() / 1000.0 * SPEED / Vector2(RISE, RUN).length()
 	for n: Node3D in it.get_tree().get_nodes_in_group("esc_%d" % it.get_instance_id()):
 		var e: Array = n.get_meta("esc")
-		var k := fposmod(t * float(e[1]), 1.0)
-		n.position = e[0] + Vector3(0, RISE, RUN) * k
+		n.position = e[0] + Vector3(0, RISE, RUN) * fposmod(t * float(e[1]), 1.0)
+	var f := Engine.get_process_frames()
+	if f % 9 != 0 and it.has_meta("seen"):
+		return
+	it.set_meta("seen", true)
+	var m: Dictionary = it.plan.mall
+	var high := l.y > UP - 1.0
+	var poor := GraphicsSettings.level <= 1      # telefonos modestos: menos cosas a la vez
+	var open := absf(l.x) < float(m.hole) + 0.8 and l.z > float(m.z0) - 1.5 and l.z < float(m.z1) + 1.5 or l.y > 0.9 and l.y < UP - 0.6
+	for n: Node in it.get_tree().get_nodes_in_group("packs_%d" % it.get_instance_id()):
+		var top := int(n.get_meta("zone", 0)) >= 64
+		(n as Node3D).visible = (open or top == high) and (not poor or _pack_near(n, l))
+	for h: Node in it.get_children():
+		if h is Human:
+			var p := (h as Node3D).position
+			var same := (p.y > UP - 1.0) == high
+			var on := p.distance_to(l) < ((19.0 if same else 13.0) if not poor else 10.0) and (same or open)
+			if on != (h as Node3D).visible:
+				(h as Node3D).visible = on
+				h.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+
+
+static func _pack_near(n: Node, l: Vector3) -> bool:
+	if not n.has_meta("mid"):
+		n.set_meta("mid", (n as MeshInstance3D).mesh.get_aabb().get_center())
+	var c: Vector3 = n.get_meta("mid")
+	return Vector2(c.x - l.x, c.z - l.z).length() < 17.0

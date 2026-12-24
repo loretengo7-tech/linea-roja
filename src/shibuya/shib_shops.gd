@@ -580,7 +580,7 @@ static func _recipe(t: String, v: Dictionary, r: Room, c: Dictionary) -> void:
 			_look(c, "tile", "a8acb0", "dfe4dc", "f4ffff", "open", true, String(v.color)); c.power = 1.6; r.ask("furniture", r.counter("B", "jp_mostrador2", "ph_rack*2,jp_estante_cubos*2", "", 0.3, r.w * 0.75), "Armar tu computadora"); r.row("L", "jp_estante_cubos*2,ph_rack,jp_estante_cubos*3,ph_pc_vieja", 1.5, d - 2.2); r.row("R", "ph_rack,jp_estante_cubos*3,jp_camaras,jp_estante_cubos", 1.5, d - 2.0); r.isl("ph_mesa_rustica,ph_mesa_madera", 0, 0.9, 0.8, -1.8, 2.0, 2.4, d - 2.6)
 			for q: Array in r.f.duplicate():
 				if String(q[0]).begins_with("ph_mesa_"):
-					for k in 4: r.f.append([["ph_tablero", "ph_walkman", "ph_casetera", "ph_boombox"][(k + r.f.size()) % 4], q[1] + (k - 1.5) * 0.36, q[2] + (k % 2) * 0.16 - 0.08, 180.0 - 20.0 * (k % 3), 0.8])
+					for k in 4: r.f.append([["ph_walkman", "ph_casetera", "ph_camara", "ph_canasto"][(k + r.f.size()) % 4], q[1] + (k - 1.5) * 0.36, q[2] + (k % 2) * 0.16 - 0.08, 180.0 - 20.0 * (k % 3), 0.8])
 			r.ask("shop", Vector2(0.0, 2.0), "Revolver los cajones de repuestos"); r.art("jp_menu_luz3,jp_afiche7,ph_reloj_pared", "LRB", 0.4, 0.4); r.hang("ph_lampara_fabrica", 4, 0.0, 0.0); _awning(r, 2); _ware(r, "jp_atril3", "jp_nobori0", "ph_cajon_b")
 		"gamer":
 			_look(c, "carpet", "16181e", "20242e", "b0ffe8", "glass", false, String(v.color)); c.power = 1.25; r.ask("furniture", r.counter("B", "jp_mostrador2", "jp_estante_juegos*2,jp_pared_teles", "", 0.3, r.w * 0.7), "Ver computadoras y sillas"); r.row("L", "setup_gamer*3", 1.7, d - 2.2, 0.5); r.row("R", "jp_escritorio_otaku,setup_gamer,jp_escritorio_otaku", 1.7, d - 2.0, 0.5)

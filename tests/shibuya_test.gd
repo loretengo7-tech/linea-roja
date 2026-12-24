@@ -38,7 +38,7 @@ func _ready() -> void:
 	get_tree().quit(1 if bad else 0)
 
 
-func here() -> Array: return CityPlan.venues.values().filter(func(v: Dictionary) -> bool: return v.get("zone", "") == "shibuya" and v.type != "lobby")
+func here() -> Array: return CityPlan.venues.values().filter(func(v: Dictionary) -> bool: return v.get("zone", "") == ShibuyaPlan.cur.id and v.type != "lobby")
 
 
 ## Pisa el suelo del barrio: ni cae ni queda enterrado.
@@ -318,17 +318,6 @@ func _manejo() -> void:
 	var g := ShibuyaPlan.height(car.global_position.x, car.global_position.z)
 	t("el auto apoya en la calle (%.2f)" % (car.global_position.y - g), absf(car.global_position.y - g) < 1.2)
 	t("estaciona sobre la calzada (%s)" % w.surface_at(car.global_position), w.surface_at(car.global_position) != "")
-	# recorre la autopista de salida y vuelve
-	w.actions.run("nada", {})
-	await w.actions.shib.drive_over()
-	await wait(2.0)
-	printerr("        ", car.global_position, " ", w.in_tokyo(), " ", w.fleet.driving == car)
-	t("sale por la autopista a la ciudad", not w.in_tokyo() and w.fleet.driving == car and absf(car.global_position.y) < 3.0)
-	await w.actions.shib.drive_over()
-	await wait(2.0)
-	t("y vuelve a Shibuya", w.in_tokyo() and ShibuyaPlan.here(car.global_position))
-	g = ShibuyaPlan.height(car.global_position.x, car.global_position.z)
-	t("sobre la 246 (%.2f)" % (car.global_position.y - g), absf(car.global_position.y - g) < 1.5)
 	# acelera derecho unos segundos
 	w.ui.input.enabled = false
 	var a := car.global_position
@@ -341,6 +330,137 @@ func _manejo() -> void:
 	car.linear_velocity = Vector3.ZERO
 	t("se baja", w.leave_car(true))
 	await firm("al bajar")
+
+
+const WARDS := ["shibuya", "akihabara", "tokio"]
+
+
+## La autopista de punta a punta con un auto: va por el tubo de entrada, cambia el barrio a mitad del tunel y vuelve por el de salida.
+func _via(n: int) -> void:
+	var id: String = WARDS[n]
+	w.teleport(Vector3(700, 1.0, 292), PI * 0.5)
+	await wait(0.4)
+	var c: Dictionary = Life.s.cars[0]
+	w.fleet.bring(str(int(c.uid)), 0.0, "")
+	await wait(0.8)
+	w.fleet.enter(str(int(c.uid)))
+	await wait(1.4)
+	var car := w.fleet.driving
+	t("se sube al auto en la ciudad", car != null and not w.in_tokyo())
+	if car == null: return
+	w.ui.input.enabled = false
+	for way: String in (["puente", id + "_in", id + "_out"] if n == 0 else [id + "_in", id + "_out"]):
+		var r: Dictionary = ViaPlan.roads[way]
+		var pts: PackedVector3Array = r.pts
+		var space := car.get_world_3d().direct_space_state
+		var holes := 0
+		var walls := 0
+		var fell := 0.0
+		var swap := -1.0
+		var was: String = w.zone
+		var u := 6.0
+		var i := 0
+		while u < float(r.len) - 6.0:
+			while i < pts.size() - 2 and r.at[i + 1] < u:
+				i += 1
+			var k: float = (u - r.at[i]) / maxf(r.at[i + 1] - r.at[i], 0.01)
+			var p := pts[i].lerp(pts[i + 1], k)
+			var f := (pts[i + 1] - pts[i]).normalized()
+			var side := Vector3(-f.z, 0, f.x)
+			car.global_transform = Transform3D(Basis.looking_at(f, Vector3.UP), p + Vector3.UP * 0.55)
+			car.linear_velocity = f * 38.0
+			car.angular_velocity = Vector3.ZERO
+			await get_tree().physics_frame
+			await get_tree().physics_frame
+			if not is_instance_valid(car) or w.fleet.driving != car:
+				printerr("        perdio el auto en ", way, " a ", int(u), " m ", p, " zona '", w.zone, "'")
+				t("%s: sigue al volante" % way, false)
+				return
+			fell = maxf(fell, p.y - car.global_position.y)
+			for s: float in [-0.8, 0.0, 0.8]:
+				var q := PhysicsRayQueryParameters3D.create(p + side * s * (float(r.half[i]) - 1.2) + Vector3.UP * 2.0, p + side * s * (float(r.half[i]) - 1.2) + Vector3.DOWN * 1.2, 1, [car.get_rid()])
+				var h := space.intersect_ray(q)
+				if h.is_empty() or absf(h.position.y - p.y) > 0.6:
+					holes += 1
+					if holes < 5: printerr("        hueco en ", way, " a ", int(u), " m, lado ", s, " ", p, " ", h.get("position", "nada"))
+				q = PhysicsRayQueryParameters3D.create(p + side * s * (float(r.half[i]) - 1.4) + Vector3.UP * 1.1, p + side * s * (float(r.half[i]) - 1.4) + Vector3.UP * 1.1 + f * 7.0, 1, [car.get_rid()])
+				h = space.intersect_ray(q)
+				if not h.is_empty() and not (h.collider as Node).has_meta("gate"):
+					walls += 1
+					if walls < 5: printerr("        choca en ", way, " a ", int(u), " m, lado ", s, " ", h.position, " ", h.collider, " ", (h.collider as Node).get_parent())
+			if w.zone != was:
+				swap = u
+				was = w.zone
+				printerr("        cambio a '", w.zone, "' a ", int(u), " de ", int(r.len), " m")
+			u += 5.0
+		car.linear_velocity *= 0.05
+		await wait(0.6)
+		var fw := -car.global_transform.basis.z
+		var hq := space.intersect_ray(PhysicsRayQueryParameters3D.create(car.global_position + Vector3.UP, car.global_position + Vector3.UP + fw * 45.0, 1, [car.get_rid()]))
+		printerr("        adelante a la salida de ", way, ": ", "libre" if hq.is_empty() else "%.0f m %s de %s" % [car.global_position.distance_to(hq.position), hq.collider, (hq.collider as Node).get_parent()])
+		t("%s: calzada entera (%d huecos)" % [way, holes], holes == 0)
+		t("%s: sin nada atravesado (%d)" % [way, walls], walls == 0)
+		t("%s: el auto no se cae (%.2f)" % [way, fell], fell < 1.0 and w.fleet.driving == car)
+		if way != "puente":
+			t("%s: cambia de barrio adentro del tunel (%.0f de %.0f)" % [way, swap, r.len], swap > r.len * 0.25 and swap < r.len * 0.75)
+			t("%s: queda del lado que va (%s)" % [way, w.zone], w.zone == (id if way.ends_with("_in") else ""))
+		if way.ends_with("_in"):
+			t("la ciudad quedo escondida", not w.city.visible and w.shib.visible and ShibuyaPlan.cur.id == id)
+			var g := ShibuyaPlan.height(car.global_position.x, car.global_position.z)
+			t("sale a la calle de %s (%.2f)" % [id, car.global_position.y - g], absf(car.global_position.y - g) < 1.6)
+		elif way.ends_with("_out"):
+			t("la ciudad volvio", w.city.visible)
+
+
+## Los barrios nuevos: llegar, pisar firme, entrar al centro comercial y subir por la escalera mecanica.
+func _barrio(n: int) -> void:
+	var id: String = WARDS[n]
+	w.teleport(ShibuyaPlan.arrival(id), 0.0)
+	await wait(2.5)
+	t("llega a " + id, w.zone == id and ShibuyaPlan.cur.id == id)
+	await firm("llegada")
+	var shops := CityPlan.venues.values().filter(func(v: Dictionary) -> bool: return v.get("zone", "") == id)
+	t("tiene locales (%d)" % shops.size(), shops.size() > 50)
+	for m: Dictionary in shops.filter(func(v: Dictionary) -> bool: return v.type == "mall"):
+		var it := await _enter(m)
+		t("%s: se levanta" % m.name, it != null)
+		if it == null: continue
+		var q: Dictionary = it.plan.mall
+		var zb: float = q.z1 - ShibMall.LONG
+		w.walker.place(it.world(-ShibMall.LANE, 0.1, zb - 0.35), 0.0)
+		await wait(0.3)
+		w.ui.input.enabled = false
+		var top := 0.0
+		var a := it.world(-ShibMall.LANE, 0, zb)
+		var b := it.world(-ShibMall.LANE, 0, q.z1)
+		var dir := (b - a).normalized()
+		for k in 60 * 14:
+			var l := it.global_transform.affine_inverse() * w.walker.global_position
+			top = maxf(top, l.y)
+			if k < 30: w.walker.global_position += dir * 0.03
+			if l.y > ShibMall.UP - 0.05: w.walker.global_position += dir * 0.02
+			if l.z > q.z1 + 0.9: break
+			await get_tree().physics_frame
+		await wait(0.4)
+		var l := it.global_transform.affine_inverse() * w.walker.global_position
+		t("%s: la escalera sube al primer piso (%.2f, z %.1f)" % [m.name, l.y, l.z], absf(l.y - ShibMall.UP) < 0.3 and w.walker.is_on_floor())
+		var eat: Array = it.plan["do"].filter(func(e: Array) -> bool: return e[0] == "food" and e.size() > 5 and e[5] > 4.0)
+		w.walker.place(it.world(eat[0][1], ShibMall.UP + 0.1, eat[0][2]), 0.0)
+		await wait(0.5)
+		t("%s: hay algo para usar arriba" % m.name, w.prompts.any(func(e: Dictionary) -> bool: return e.act == "food"))
+	var spots := ShibMarks.spots(ShibuyaPlan.cur)
+	var falls := 0
+	for s: Array in spots:
+		w.teleport((s[0] as Vector3) + Vector3(0, 0.1, 0), 0.0)
+		await wait(0.7)
+		var p := w.walker.global_position
+		if not w.walker.is_on_floor() or p.distance_to(s[0]) > 3.4:
+			falls += 1
+			printerr("        mal parado en ", s[1], " ", s[0], " -> ", p)
+		if not w.prompts.any(func(e: Dictionary) -> bool: return e.act == s[2]):
+			falls += 1
+			printerr("        no se ofrece ", s[1], " en ", s[0])
+	t("los puntos de los monumentos se pisan y se ofrecen (%d de %d)" % [spots.size() - falls, spots.size()], falls == 0)
 
 
 ## La largada en el barrio: el cartel aparece, se anota con el auto propio y queda todo listo para correr de noche.

@@ -570,18 +570,18 @@ func furnish(recs: Array) -> void:
 		_pieces_body()
 		var all := recs.filter(func(f: Dictionary) -> bool: return Models.has_furn(f.id))
 		_data = {}
-		var by := {1 << 7: all}
-		if plan.has("mall"):      # una tanda por piso y por costado, asi lo que queda atras no se dibuja
-			by = {}
-			for f: Dictionary in all:
-				var k := (1 << 7) | (1 << (21 + (4 if f.y > 4.0 else 0) + (3 if f.z > float(plan.d) - 6.6 else (0 if f.x < -float(plan.mall.hole) else (1 if f.x > float(plan.mall.hole) else 2)))))
-				if not by.has(k):
-					by[k] = []
-				by[k].append(f)
+		var by := {}      # tandas de unos seis metros: lo que queda atras no se dibuja y lo lejano usa su version liviana
+		var gx := maxi(1, roundi(float(plan.w) / 6.5))
+		var gz := maxi(1, roundi(float(plan.d) / 6.5))
+		for f: Dictionary in all:
+			var k := (1 << 7) | (clampi(int((f.x / float(plan.w) + 0.5) * gx), 0, gx - 1) + 8 * clampi(int(f.z / float(plan.d) * gz), 0, gz - 1) + (64 if f.y > 4.0 else 0)) << 21
+			if not by.has(k):
+				by[k] = []
+			by[k].append(f)
 		_task = WorkerThreadPool.add_task(func() -> void:
 			var d := {"packs": {}}
 			for k: int in by:
-				d.packs[k] = HomePack.gather(by[k])
+				d.packs[k] = HomePack.gather_lods(by[k])
 			_data = d)
 	else:
 		var g := {}
@@ -728,7 +728,7 @@ func _plan_queue() -> void:
 				_queue.append(func() -> void: shell.attach_room(_furn_root, d, i))
 			_queue.append(func() -> void: shell.attach_doors(_furn_root, d))
 		for k: int in _data.packs:
-			var pk: Dictionary = _data.packs[k]
+			var pk: Variant = _data.packs[k]
 			_queue.append(func() -> void: _pack(k, pk))
 		_queue.append(func() -> void:
 			if windows and windows.mesh.get_surface_count() > 0:
@@ -737,11 +737,12 @@ func _plan_queue() -> void:
 	_data = {}
 
 
-func _pack(k: int, by: Dictionary) -> void:
+func _pack(k: int, by: Variant) -> void:
 	var n := MeshInstance3D.new()
 	n.name = "Muebles%d" % k
-	n.mesh = HomePack.mesh(by)
-	n.layers = k
+	n.mesh = HomePack.mesh_lods(by) if by is ImporterMesh else HomePack.mesh(by)
+	n.layers = k & 0xFFFFF
+	n.set_meta("zone", k >> 21)
 	n.add_to_group("packs_%d" % get_instance_id())
 	_furn_root.add_child(n)
 
@@ -948,7 +949,7 @@ func animate(p: Vector3, dt: float) -> void:
 		if want == 1.0 and was == 0.0:
 			AudioManager.at(self, "door", global_transform * at, -8.0)
 	if plan.has("mall"):
-		ShibMall.roll(self)
+		ShibMall.roll(self, l)
 	if grid == null or not _live:
 		return
 	if editing and not holding:

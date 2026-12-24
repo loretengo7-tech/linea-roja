@@ -18,6 +18,7 @@ var _radar := {}
 var _lamps: PackedVector3Array = []
 var _city_side: Node3D            ## lo que solo se ve desde el lado de la ciudad
 var _signs: Array = []
+var tower: MeshInstance3D
 
 
 func build(w: Node3D) -> void:
@@ -399,7 +400,7 @@ func _tolls(dt: float, p: Vector3) -> void:
 		if want and not g.paid and al < 0.0 and al > -40.0 and world.fleet.driving:
 			g.paid = true
 			Life.bank.pay(TOLL, "Peaje a " + ShibuyaPlan.WARDS[w].name)
-			AudioManager.ui("ui_confirm", -8.0)
+			AudioManager.ui("beep_high", -8.0)
 			Life.notify("ETC · Peaje cobrado", "%s · %s" % [ShibuyaPlan.WARDS[w].name, Life.money(TOLL)], "good")
 		elif close and not ready and al > -30.0 and al < 0.0 and not g.get("said", false):
 			g["said"] = true
@@ -477,11 +478,17 @@ func _skyline() -> void:
 	n.material_override = world.city.facade_far
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_city_side.add_child(n)
+	tower = MeshInstance3D.new()
+	tower.mesh = ShibMarks.far_tower()
+	tower.transform = ShibMarks.find(ShibuyaPlan.wards.tokio, "torre")
+	tower.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(tower)
 
 
 ## Barrio cargado o ciudad: del otro lado de los tubos no se dibuja lo que no se puede ver.
 func show_city(on: bool) -> void:
 	_city_side.visible = on
+	tower.visible = on or ShibuyaPlan.cur.id != "tokio"      # la torre roja se ve desde todos lados
 	isle.visible = on
 	for k in _signs:
 		k.visible = on

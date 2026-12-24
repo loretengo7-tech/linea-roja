@@ -116,12 +116,12 @@ func build() -> void:
 		var b := Vector3(e[1].x, Y, e[1].y)
 		var l := a.distance_to(b)
 		for q: MeshBuffer in [g, solid]:
-			via._wall(q, a, b, -14.0, 0.95, 0.0, l, Expressway._c(10, 0, 0, 0.12), false)
+			via._wall(q, a, b, -6.4, 0.95, 0.0, l, Expressway._c(10, 0, 0, 0.12), false)
 			via._wall(q, a, b, -0.2, 0.95, 0.0, l, Expressway._c(10, 0, 0, 0.3), true)
 		var n := (b - a).normalized()
 		g.quad_pts(a + Vector3.UP * 0.95, b + Vector3.UP * 0.95, b + Vector3.UP * 0.95 + Vector3(-n.z, 0, n.x) * -0.5, a + Vector3.UP * 0.95 + Vector3(-n.z, 0, n.x) * -0.5, Vector2(l, 0.5), Expressway._c(10, 0, 0, 0.3))
 	var bw := Vector3(r.position.x, Y, 670)
-	via._wall(g, bw + Vector3(0, 0, 10), bw - Vector3(0, 0, 10), -14.0, -1.6, 0, 20, Expressway._c(10, 0, 0, 0.12), false)
+	via._wall(g, bw + Vector3(0, 0, 10), bw - Vector3(0, 0, 10), -6.4, -1.6, 0, 20, Expressway._c(10, 0, 0, 0.12), false)
 	# Veredas, jardines y el centro de la rotonda
 	for q: Array in [[Rect2(1700, 572, 126, 9), 8], [Rect2(1700, 540, 126, 32), 8], [Rect2(1700, 612, 118, 3), 8], [Rect2(1846, 545, 50, 60), 9], [Rect2(1700, 684, 116, 3), 8], [Rect2(1830, 745, 90, 50), 9], [Rect2(2085, 625, 60, 90), 8], [Rect2(1952, 654.5, 34, 5), 9], [Rect2(1952, 680.5, 34, 5), 9], [Rect2(2050, 600, 30, 45), 9], [Rect2(2050, 695, 30, 45), 9]]:
 		_slab(g, q[0], q[1], solid)

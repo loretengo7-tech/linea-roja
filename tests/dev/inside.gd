@@ -39,7 +39,7 @@ func _ready() -> void:
 		print("#amueblar ", (Time.get_ticks_usec() - t) / 1000, " ms, ", recs.size(), " muebles, ", p.grid.area(), " m2")
 	elif w[0] == "shib":      # shib:<tema o nombre>
 		var key := a[1].substr(5)
-		for v: Dictionary in ShibuyaPlan.data.venues:
+		for v: Dictionary in ShibuyaPlan.wards.shibuya.data.venues + ShibuyaPlan.wards.akihabara.data.venues + ShibuyaPlan.wards.tokio.data.venues:
 			if v.tema == key or v.nombre == key:
 				p = ShibShops.plan(v)
 				print("#", v.nombre, " ", v.w, "x", v.d)
@@ -61,13 +61,13 @@ func _ready() -> void:
 	var t2 := Time.get_ticks_usec()
 	n.settle()
 	print("#setup %d ms, furnish %d ms, armado %d ms" % [(t1 - t0) / 1000, (t2 - t1) / 1000, (Time.get_ticks_usec() - t2) / 1000])
-	for e: Array in p.get("staff", []) + p.get("guests", []):
+	for e: Array in (p.get("staff", []) + p.get("guests", []) if not OS.has_environment("SOLO") else []):
 		var r := RandomNumberGenerator.new()
 		r.seed = hash(e)
 		var h := Human.create(Look.random_look(r, e[3] if e in p.get("staff", []) else ""), true)
-		add_child(h)
+		n.add_child(h)
 		var gu: bool = e in p.get("guests", [])
-		h.position = Vector3(e[0], 0.15 + (float(e[4]) if gu and e.size() > 4 else 0.0), e[1])
+		h.position = Vector3(e[0], float(e[4]) if gu and e.size() > 4 else (float(e[5]) if not gu and e.size() > 5 else 0.0), e[1])
 		h.rotation_degrees.y = float(e[2]) + 180.0
 		h.play(e[3] if gu else e[4])
 	var g := MeshInstance3D.new()
@@ -95,4 +95,13 @@ func _ready() -> void:
 		print("#draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " prim ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 		get_viewport().get_texture().get_image().save_png(a[0] if k == 1 else a[0].replace(".png", "_%d.png" % k))
 		k += 1
+	if OS.has_environment("SOLO"):      # cuanto aporta cada parte
+		for q: Node in n.find_children("*", "GeometryInstance3D", true, false) + find_children("*", "GeometryInstance3D", false, false) + s.find_children("*", "GeometryInstance3D", true, false):
+			var was := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+			(q as Node3D).visible = false
+			for i in 2:
+				await get_tree().process_frame
+			var now := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+			if was - now > 6000:
+				print("#pesa ", was - now, " ", q.name, " ", q.get_parent().name, " ", (q as MeshInstance3D).mesh.get_faces().size() / 3 if q is MeshInstance3D and (q as MeshInstance3D).mesh else -1)
 	get_tree().quit()

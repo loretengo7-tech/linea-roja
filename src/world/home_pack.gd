@@ -52,3 +52,30 @@ static func mesh(by: Dictionary) -> ArrayMesh:
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 		am.surface_set_material(am.get_surface_count() - 1, WorldMaterials.get_role(role))
 	return am
+
+
+## Igual que `gather` + `mesh`, con versiones livianas para verlo de lejos (se calcula en el hilo; se sube con get_mesh()).
+static func gather_lods(recs: Array) -> ImporterMesh:
+	var by := gather(recs)
+	var im := ImporterMesh.new()
+	for role: String in by:
+		var o: Array = by[role]
+		if o[4].is_empty():
+			continue
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = o[0]
+		a[Mesh.ARRAY_NORMAL] = o[1]
+		a[Mesh.ARRAY_COLOR] = o[2]
+		a[Mesh.ARRAY_TEX_UV] = o[3]
+		a[Mesh.ARRAY_INDEX] = o[4]
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, null, role)
+	im.generate_lods(25.0, 60.0, [])
+	return im
+
+
+static func mesh_lods(im: ImporterMesh) -> ArrayMesh:
+	var am := im.get_mesh()
+	for i in am.get_surface_count():
+		am.surface_set_material(i, WorldMaterials.get_role(im.get_surface_name(i)))
+	return am

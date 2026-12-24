@@ -101,7 +101,8 @@ static func _tubes(w: String) -> void:
 			var q := Vector3(bend[i].x, 0, bend[i].y)
 			var to: Vector3 = Vector3(bend[i + 1].x, 0, bend[i + 1].y) if i + 1 < bend.size() else (g[0] as Vector3) - f * 170.0
 			var t := ((to - q) * Vector3(1, 0, 1)).normalized()
-			p.append(q + Vector3(-t.z, 0, t.x) * 9.0 * s)
+			# en la isla se maneja por la derecha y en los barrios por la izquierda: los tubos se cruzan antes de la primera curva, bien abajo
+			p.append(q + Vector3(-t.z, 0, t.x) * 9.0 * s * -1.0)
 		p.append(g[0] - f * 170.0 - gr * 5.4 * s)
 		p.append(g[0] - f * 60.0 - gr * 5.4 * s)
 		p.append(g[0] - gr * off * s)

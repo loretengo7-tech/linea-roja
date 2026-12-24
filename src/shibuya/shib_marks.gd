@@ -16,7 +16,7 @@ const PALE := "f1eee6"
 ## Por barrio: [que es, x, z, rumbo hacia donde mira (x, z)]. Coordenadas locales.
 const PLACES := {
 	"akihabara": [["myojin", -325.0, -338.0, -0.55, 0.835], ["puerta_chica", -346.0, -306.0, -0.55, 0.835], ["torii", -322.0, -272.0, 0.35, 0.94], ["campana", -300.0, -352.0, -0.55, 0.835], ["faroles", -325.0, -338.0, -0.55, 0.835]],
-	"tokio": [["torre", -267.5, -154.5, 0.832, 0.555], ["templo", -14.0, -26.0, 0.993, 0.12], ["puerta", 142.0, -8.0, 0.993, 0.12], ["daimon", 376.5, 22.0, 0.99, 0.10], ["campana", 96.0, -44.0, -0.12, 0.993], ["torii", -262.0, -262.0, 0.3, 0.95], ["faroles", -14.0, -26.0, 0.993, 0.12]],
+	"tokio": [["torre", -267.5, -154.5, 0.832, 0.555], ["templo", -14.0, -26.0, 0.993, 0.12], ["puerta", 142.0, -8.0, 0.993, 0.12], ["daimon", 376.5, 22.0, 0.99, 0.10], ["campana", 96.0, -44.0, -0.12, 0.993], ["torii", -248.0, -270.0, 0.3, 0.95], ["faroles", -14.0, -26.0, 0.993, 0.12]],
 }
 const DECK := 146.0              ## piso del mirador de la torre, sobre su base
 const NAMES := {"torre": "Torre Akai", "templo": "Templo Zōjō", "puerta": "Gran puerta roja", "daimon": "Puerta Daimon", "myojin": "Santuario Myōjin"}
@@ -83,7 +83,7 @@ static func spots(w: Ward) -> Array:
 				o.append([t * Vector3(6.0, y, z), "Comprar un amuleto ($6)", "amulet", {"k": e[0]}, 2.0])
 				o.append([t * Vector3(-6.0, y, z), "Escribir un deseo ($4)", "ema", {"k": e[0]}, 2.0])
 			"campana": o.append([t * Vector3(0, 2.0, 2.6), "Tocar la campana ($2)", "bell", {}, 2.4])
-			"torii": o.append([t * Vector3(0, 1.2, 0.0), "Foto bajo el torii", "mark_photo", {"n": "el torii"}, 2.2])
+			"torii": o.append([t * Vector3(0, 1.2, 0.0), "Foto bajo el torii", "mark_photo", {"n": "el torii"}, 2.6])
 			"puerta": o.append([t * Vector3(0, 1.2, 10.5), "Foto con la gran puerta", "mark_photo", {"n": "la gran puerta"}, 2.6])
 	return o
 
