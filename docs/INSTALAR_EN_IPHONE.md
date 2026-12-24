@@ -2,6 +2,8 @@
 
 El IPA sale **sin firmar**. iOS no instala aplicaciones sin firma, así que hay que firmarlo con tu Apple ID gratuito desde una computadora. No hace falta Mac ni pagar la cuenta de desarrollador.
 
+Desde la 1.4 hace falta **iOS 16 o posterior** (se ve en Ajustes → General → Información). El iPhone 12 lo admite.
+
 ## Con Sideloadly (Windows o Mac)
 
 1. En GitHub: **Releases → App 1.4 para instalar → `AkaiYoru-sin-firmar.ipa`**.
@@ -9,7 +11,7 @@ El IPA sale **sin firmar**. iOS no instala aplicaciones sin firma, así que hay 
 3. Conectá el iPhone por USB y aceptá "Confiar en esta computadora".
 4. Arrastrá el IPA a Sideloadly, escribí tu Apple ID y tocá **Start**.
 5. En el iPhone: **Ajustes → General → VPN y gestión de dispositivos →** tu Apple ID **→ Confiar**.
-6. En iOS 16 o posterior: **Ajustes → Privacidad y seguridad → Modo desarrollador**, activalo y reiniciá.
+6. **Ajustes → Privacidad y seguridad → Modo desarrollador**, activalo y reiniciá.
 
 ## Con AltStore
 

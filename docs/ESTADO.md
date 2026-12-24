@@ -48,6 +48,7 @@
 | Reglas de carrera, guardado, física | 13/13, 7/7, 15/15 |
 | Carrera completa, contrarreloj, modo libre | 19/19, 4/4, 3/3 |
 | APK firmado, instalado y abierto en un Android 14 emulado, con OpenGL | Ver la última corrida de **APK de Android** en Actions |
+| Sombreadores compilados de antemano para que el teléfono no lo haga jugando | 218 en el APK; en el IPA se comprueba uno por uno con el compilador de Metal, y si alguno falla el IPA sale sin ellos, como en la 1.3 |
 
 La red se probó con dos partidas en la misma computadora, no con dos teléfonos. El toque se probó con eventos simulados y las imágenes con un renderizador por software. La versión 1.0 se jugó en un iPhone y en un Android, conectados entre sí; de ahí salieron los arreglos de esta. **La 1.4 todavía no se abrió en ningún teléfono.**
 

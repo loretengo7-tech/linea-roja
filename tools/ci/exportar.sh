@@ -13,7 +13,11 @@ hornear() {
   "${cmd[@]}" > "$LOG" 2>&1 & local p=$!
   for ((i = 0; i < LIMITE; i += 5)); do sleep 5; kill -0 $p 2>/dev/null || break; done
   if kill -0 $p 2>/dev/null; then echo "horneado: se paso de $LIMITE s"; pkill -P $p 2>/dev/null; kill $p 2>/dev/null; wait $p 2>/dev/null; return 1; fi
-  wait $p
+  wait $p || return 1
+  # En iPhone cada shader pasa por el compilador de Metal. Si uno falla, el paquete lleva su codigo armado para el iOS minimo y ese material se
+  # veria mal en el telefono: mejor sin hornear nada. (Con minimo iOS 15 fallaban 440 por el limite de 16 samplers; desde iOS 16 no existe.)
+  local mal; mal=$(grep -cE "Metal compiler (exited with|returned) error code|created empty library|Unable to create temporary" "$LOG")
+  if [ "$mal" != 0 ]; then echo "horneado: $mal fallas del compilador de Metal"; grep -E "\.metal:[0-9]+:[0-9]+: (fatal )?error" "$LOG" | sed 's/.*error: //' | sort | uniq -c | sort -rn | head -8; return 1; fi
 }
 T0=$SECONDS; OK=1
 if hornear "$@"; then echo "Exportado con shaders compilados en $((SECONDS - T0)) s"; else OK=0; echo "::warning::No se pudieron hornear los shaders; se exporta sin ellos"; tail -25 "$LOG"; fi

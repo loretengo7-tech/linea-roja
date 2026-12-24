@@ -112,14 +112,7 @@ jobs:
           ls -la "$A"
           du -h "build/$IPA"
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: AkaiYoru-IPA-sin-firmar
-          path: build/AkaiYoru-sin-firmar.ipa
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 30
-
+      # Directo a Releases: los artefactos de Actions tienen un cupo chico y cuando se llena la corrida falla con la app ya compilada
       - name: Dejarlo en Releases
         env:
           GH_TOKEN: ${{ github.token }}
@@ -127,6 +120,7 @@ jobs:
 
       - name: Guardar el registro si falla
         if: failure()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: registro-xcode

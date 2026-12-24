@@ -3,12 +3,9 @@ name: APK de Android
 on:
   workflow_dispatch:
     inputs:
-      desde:
-        description: "Numero de una corrida anterior: prueba su APK en el emulador sin volver a compilar"
-        default: ""
       casos:
-        description: "Que probar en el emulador (lista JSON): opengl, vulkan, control"
-        default: '["opengl"]'
+        description: "Que probar en el emulador, separado por espacios: opengl vulkan control"
+        default: "opengl"
   push:
     branches: [main]
     paths-ignore: ["**.md", "docs/**"]
@@ -29,9 +26,8 @@ env:
 
 jobs:
   apk:
-    if: ${{ !inputs.desde }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       # La firma nunca esta en el repositorio. Si existe el secreto se usa ese; si no, se crea una al azar en el servidor y queda
       # en la cache privada de Actions: asi cada version nueva se instala encima de la anterior sin perder la partida.
@@ -148,71 +144,49 @@ jobs:
           for f in assets/project.binary assets/data/life/signs.json lib/arm64-v8a/libgodot_android.so; do grep -q "$f" lista.txt; done
           du -h "build/android/$APK"
 
-      - uses: actions/upload-artifact@v4
-        if: github.event_name != 'schedule'
-        with:
-          name: AkaiYoru-APK-Android
-          path: build/android/AkaiYoru-android.apk
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 30
-
+      # Directo a Releases: los artefactos de Actions tienen un cupo chico y cuando se llena la corrida falla con la app ya compilada
       - name: Dejarlo en Releases
         if: github.event_name != 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash tools/ci/subir_app.sh build/android/AkaiYoru-android.apk
 
-      - uses: actions/upload-artifact@v4
-        if: github.event_name != 'schedule'
-        with:
-          name: prueba-x86_64
-          path: build/pruebas/*.apk
-          compression-level: 0
-          retention-days: 1
-
-  emulador:
-    # Abre el juego en un Android emulado. Con OpenGL: ahi Vulkan no se puede mostrar, ni siquiera con un proyecto vacio (caso "control")
-    needs: apk
-    if: ${{ !cancelled() && github.event_name != 'schedule' && (needs.apk.result == 'success' || inputs.desde) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        caso: ${{ fromJSON(inputs.casos || '["opengl"]') }}
-    env:
-      ANDROID_USER_HOME: /home/runner/.android
-      ANDROID_AVD_HOME: /home/runner/.android/avd
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: tools/ci
-      - uses: actions/download-artifact@v4
-        with:
-          name: prueba-x86_64
-          run-id: ${{ inputs.desde || github.run_id }}
-          github-token: ${{ github.token }}
+      # Abre el juego en un Android emulado, en esta misma maquina (pasar 1 GB a otra gastaria el cupo de artefactos).
+      # Con OpenGL: ahi Vulkan no se puede mostrar, ni siquiera con un proyecto vacio (caso "control")
       - name: Preparar el emulador
+        if: github.event_name != 'schedule'
         run: |
           set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/emu"; mv build/pruebas/*.apk "$RUNNER_TEMP/emu/"; cp -R tools "$RUNNER_TEMP/emu/"; rm -rf build/android
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           # el emulador necesita 7,4 GB libres: se sacan herramientas de la maquina de GitHub que esta prueba no usa
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost "$ANDROID_HOME"/ndk /opt/hostedtoolcache/CodeQL; df -h /home | tail -1
+          export ANDROID_USER_HOME=$HOME/.android ANDROID_AVD_HOME=$HOME/.android/avd
+          echo "ANDROID_USER_HOME=$ANDROID_USER_HOME" >> "$GITHUB_ENV"; echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
           SM="$ANDROID_HOME/cmdline-tools/latest/bin"; mkdir -p "$ANDROID_AVD_HOME"
           yes | "$SM/sdkmanager" --licenses > /dev/null || true
           "$SM/sdkmanager" --install "platform-tools" "emulator" "system-images;android-34;google_apis;x86_64" > /dev/null
           echo no | "$SM/avdmanager" create avd -n prueba -k "system-images;android-34;google_apis;x86_64" -d pixel_6 --force
-      - name: Abrir el juego
-        run: bash tools/ci/emulador.sh "${{ matrix.caso }}"
+
+      - name: Abrir el juego en el emulador
+        if: github.event_name != 'schedule'
+        timeout-minutes: 25
+        env:
+          CASOS: ${{ inputs.casos || 'opengl' }}
+        run: |
+          cd "$RUNNER_TEMP/emu"; MAL=0
+          for c in $CASOS; do bash tools/ci/emulador.sh "$c" || MAL=1; "$ANDROID_HOME/platform-tools/adb" emu kill || true; sleep 5; done
+          exit $MAL
+
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && github.event_name != 'schedule'
+        continue-on-error: true
         with:
-          name: captura-android-${{ matrix.caso }}
+          name: captura-android
           path: |
-            captura_*.png
-            logcat.txt
-            emulador.log
+            ${{ runner.temp }}/emu/captura_*.png
+            ${{ runner.temp }}/emu/logcat.txt
+            ${{ runner.temp }}/emu/emulador.log
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 3
