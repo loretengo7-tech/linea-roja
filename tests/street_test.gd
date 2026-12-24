@@ -948,7 +948,7 @@ func _hijos() -> void:
 	k.born = Life.s.minutes / 1440.0 - LifeKids.YEAR * 6.2
 	Life.advance(5.0)
 	await wait(0.6)
-	t("crecio: %s" % Life.kids.age_text(k), not Life.kids.baby(k) and w.kids.live.has(k.id) and w.kids.live[k.id].h != null and w.kids.live[k.id].h.kid_head != null)
+	t("crecio: %s" % Life.kids.age_text(k), not Life.kids.baby(k) and w.kids.live.has(k.id) and w.kids.live[k.id].h != null and _es_chico(w.kids.live[k.id].h))
 	t("tiene cama", Life.estate.records(home).any(func(f: Dictionary) -> bool: return f.id in ["bed_kid", "bed_bunk"]) or Life.estate.depot().any(func(f: Dictionary) -> bool: return f.id == "bed_kid"))
 	w.ui.open("kid", {"id": k.id})
 	await wait(0.3)
@@ -1328,3 +1328,8 @@ func _tele() -> void:
 	w.actions._ride("", "lobby")
 	await wait(1.5)
 	t("fuera de casa se corta", not tv.on() and tv.home == "" and Life.estate.rec(id).tv.on)
+
+
+## Realista: cabeza propia. Anime: el mismo cuerpo de dibujo, mas bajo y con la cabeza mas grande.
+func _es_chico(h: Human) -> bool:
+	return h.kid_head != null or Estilo.anime and h.skeleton.get_bone_pose_scale(h.skeleton.find_bone("Bip01 Head")).x > 1.05 and float(h.look.get("height", 1.0)) < 0.95
