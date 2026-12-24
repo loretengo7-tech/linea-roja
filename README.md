@@ -2,8 +2,8 @@
 
 Mundo abierto de vida y carreras 3D para iPhone y Android, en horizontal, con controles táctiles y sin conexión. Hecho con Godot 4.7.2 (licencia MIT), renderizador Mobile (Metal en iPhone, Vulkan en Android) y física Jolt. Proyecto personal: **mantené este repositorio privado**, porque incluye modelos de autos y personajes de terceros.
 
-![Professional Raceway](docs/captura_circuito.png)
-![Tokyo Night](docs/captura_tokyo.png)
+![Hoshimi-chō](docs/captura_hoshimi.jpg)
+![Shibuya de noche](docs/captura_shibuya.jpg)
 
 ## Qué trae
 
