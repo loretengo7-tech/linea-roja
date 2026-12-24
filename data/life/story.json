@@ -1,15 +1,15 @@
 {
 "cast": {
- "goro": {"name": "Goro", "sex": "m", "face": 8, "skin": 1, "hair": 9, "hair_style": 1, "beard": 0.7, "build": 0.9, "outfit": "Construction_Male_02", "top": "2b3a55", "bottom": "26262b", "acc": ["cap"], "pitch": 0.8},
+ "goro": {"name": "Goro", "sex": "m", "face": 8, "skin": 1, "hair": 7, "hair_style": 1, "beard": 0.7, "build": 0.9, "outfit": "Construction_Male_02", "top": "2b3a55", "bottom": "26262b", "acc": ["cap"], "pitch": 0.8},
  "rin": {"name": "Rin", "sex": "f", "hero": "scarlet", "alt": "casual", "h_hair": "3a0d18", "pitch": 1.08},
  "kuro": {"name": "Kurokawa", "sex": "m", "face": 7, "skin": 0, "hair": 0, "hair_style": 0, "build": 0.45, "height": 1.05, "outfit": "Business_Male_01", "top": "101014", "bottom": "0c0c10", "acc": ["glasses"], "pitch": 0.88},
  "agente": {"name": "Hombre de traje", "sex": "m", "face": 3, "skin": 1, "hair": 0, "hair_style": 1, "build": 0.7, "outfit": "Business_Male_01", "top": "23252c", "bottom": "17181d", "acc": ["visor"], "pitch": 0.9},
- "umi": {"name": "Abuela Umi", "sex": "f", "face": 6, "skin": 0, "hair": 9, "hair_style": 6, "height": 0.94, "build": 0.5, "outfit": "Female_Adult_15", "top": "6a2430", "bottom": "2a2430", "acc": ["glasses"], "pitch": 0.94},
+ "umi": {"name": "Abuela Umi", "sex": "f", "face": 6, "skin": 0, "hair": 7, "hair_style": 6, "height": 0.94, "build": 0.5, "outfit": "Female_Adult_15", "top": "6a2430", "bottom": "2a2430", "acc": ["glasses"], "pitch": 0.94},
  "denki": {"name": "Denki", "sex": "m", "face": 1, "skin": 0, "hair": 11, "hair_style": 4, "build": 0.2, "outfit": "Male_Adult_06", "top": "c9a227", "bottom": "26262b", "acc": ["headphones", "backpack"], "pitch": 1.12},
  "miyo": {"name": "Miyo", "sex": "f", "face": 1, "skin": 0, "hair": 0, "hair_style": 7, "outfit": "Female_Adult_09", "top": "e8e2d6", "bottom": "a3221c", "acc": [], "pitch": 1.0},
  "tomo": {"name": "Tomo", "sex": "m", "face": 2, "skin": 1, "hair": 1, "hair_style": 4, "outfit": "Male_Adult_04", "top": "2d4a34", "bottom": "2b3a55", "acc": ["glasses"], "pitch": 1.05},
  "hana": {"name": "Hana", "sex": "f", "face": 3, "skin": 0, "hair": 10, "hair_style": 4, "outfit": "Female_Adult_13", "top": "e07aa0", "bottom": "e8e2d6", "acc": [], "pitch": 1.12},
- "sato": {"name": "Señor Satō", "sex": "m", "face": 9, "skin": 1, "hair": 9, "hair_style": 3, "beard": 0.5, "outfit": "Business_Male_01", "top": "4a4238", "bottom": "2b2822", "acc": ["glasses"], "pitch": 0.84},
+ "sato": {"name": "Señor Satō", "sex": "m", "face": 9, "skin": 1, "hair": 7, "hair_style": 3, "beard": 0.5, "outfit": "Business_Male_01", "top": "4a4238", "bottom": "2b2822", "acc": ["glasses"], "pitch": 0.84},
  "voz": {"name": "Voz en la radio", "sex": "f", "pitch": 0.94}
 },
 "chapters": [

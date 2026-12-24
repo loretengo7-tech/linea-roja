@@ -1,7 +1,7 @@
 shader_type spatial;
 // Reflectores de las torres mas altas: conos aditivos que barren el cielo.
 render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, cull_disabled, fog_disabled;
-global uniform float night;
+global uniform float night; global uniform float rain_amount;
 varying flat vec3 col; varying float up;
 void vertex() {
 	col = COLOR.rgb; up = VERTEX.y;
@@ -14,5 +14,5 @@ void vertex() {
 }
 void fragment() {
 	float f = pow(abs(dot(normalize(NORMAL), VIEW)), 1.6);
-	ALBEDO = col * f * pow(1.0 - up, 1.5) * 0.30 * smoothstep(0.3, 0.8, night);
+	ALBEDO = col * f * pow(1.0 - up, 1.5) * 0.30 * smoothstep(0.3, 0.8, night) * (1.0 - 0.8 * rain_amount);
 }

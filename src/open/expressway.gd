@@ -259,7 +259,7 @@ func _tube(r: Dictionary) -> void:
 			var from: float = u0 if into else r.len - u0
 			var gate: float = r.len - from
 			var sky := from < open - 1.0
-			_strip(b, a, z, ra, rz, -h0, h0, u0, u1, _c(0 if sky else 1, h0 / 32.0, 1.0 if not into else 1.0), -h1, h1)
+			_strip(b, a, z, ra, rz, -h0, h0, u0, u1, _c(0 if sky else 1, h0 / 32.0, 1.0, 1.0 if sky else 0.0), -h1, h1)
 			_strip(solid, a, z, ra, rz, -h0, h0, u0, u1, _c(1), -h1, h1)
 			if from > 30.0:
 				for s: float in [-1.0, 1.0]:
@@ -281,12 +281,12 @@ func _tube(r: Dictionary) -> void:
 			var cz := _section(h1)
 			for k in ca.size() - 1:
 				var q := [a + ra * ca[k].x + Vector3.UP * ca[k].y, a + ra * ca[k + 1].x + Vector3.UP * ca[k + 1].y, z + rz * cz[k + 1].x + Vector3.UP * cz[k + 1].y, z + rz * cz[k].x + Vector3.UP * cz[k].y]
-				var nr := ((q[1] - q[0]) as Vector3).cross(q[3] - q[0]).normalized()
+				var nr := ((q[3] - q[0]) as Vector3).cross(q[1] - q[0]).normalized()      # hacia adentro: el tubo se ve desde la calzada
 				var j := b.vert(q[0], nr, Vector2(ca[k].x, u0), _c(3, ca[k].y / 8.0, hue, h0 * 0.52 / 8.0))
 				b.vert(q[1], nr, Vector2(ca[k + 1].x, u0), _c(3, ca[k + 1].y / 8.0, hue, h0 * 0.52 / 8.0))
 				b.vert(q[2], nr, Vector2(cz[k + 1].x, u1), _c(3, cz[k + 1].y / 8.0, hue, h1 * 0.52 / 8.0))
 				b.vert(q[3], nr, Vector2(cz[k].x, u1), _c(3, cz[k].y / 8.0, hue, h1 * 0.52 / 8.0))
-				b.quad(j, j + 1, j + 2, j + 3)
+				b.quad(j + 1, j, j + 3, j + 2)
 			if gate < 130.0:      # cascara de afuera: solo donde asoma
 				for s: float in [-1.0, 1.0]:
 					_wall(sh, a + ra * (h0 + 0.5) * s, z + rz * (h1 + 0.5) * s, -3.0, 6.1, u0, u1, _c(10), s > 0)

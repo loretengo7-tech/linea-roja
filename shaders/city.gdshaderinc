@@ -95,14 +95,25 @@ vec3 city_reflect(vec3 p, vec3 r) {
 	vec2 h = q + r.xz * tm;
 	float y = p.y + r.y * tm;
 	vec2 inw = tx < tz ? vec2(sg.x, 0.0) : vec2(0.0, sg.y);
-	vec4 f = textureLod(city_face, map_uv(h + CITY0 + inw * 6.0), 0.0);
+	vec2 fc = h + CITY0 + inw * 6.0;
+#ifdef LITE
+	vec4 f = textureLod(city_face, map_uv(fc), 0.0);
+#else
+	vec2 so = inw.yx * (1.2 + min(tm * 0.03, 1.6));      // el piso mojado mezcla los frentes vecinos: sin esto, cada edificio corta en seco
+	vec4 f = textureLod(city_face, map_uv(fc - so), 0.0); vec4 f1 = textureLod(city_face, map_uv(fc + so), 0.0);
+	f = f.a < 0.001 ? f1 * 0.6 : (f1.a < 0.001 ? f * 0.6 : (f + f1) * 0.5);
+#endif
 	float al = tx < tz ? h.y : h.x;
 	float w = clamp(fwidth(al) * 0.35, 0.0, 1.0);
-	float col = mix(chash(vec2(floor(al / 1.7), f.a * 61.0)), 0.5, w);
+	float wy = clamp(fwidth(y) * 0.30, 0.0, 1.0);
+	// Manchas de luz largas y sin borde, como en el asfalto mojado de verdad: columnas suaves con pisos apenas marcados
+	float cu = al / 2.6; float cf = fract(cu); cu = floor(cu); cf = cf * cf * (3.0 - 2.0 * cf);
+	float col = mix(chash(vec2(cu, 7.0)), chash(vec2(cu + 1.0, 7.0)), cf); col = mix(0.30 + 0.45 * col, 0.5, w);
+	col *= 1.0 - 0.22 * (1.0 - wy) * smoothstep(0.30, 0.50, abs(fract(y / 3.2) - 0.5));
 	float seg = chash(vec2(floor(al / 5.2), 3.0));
 	float sn = chash(vec2(floor(al / 5.2) + 1.0, 3.0)); float sf = smoothstep(0.1, 0.9, fract(al / 5.2)); seg = mix(seg, sn, sf);
 	vec3 shop = mix(vec3(1.0, 0.72, 0.44), vec3(0.72, 0.80, 0.95), smoothstep(0.45, 0.8, seg)) * (0.10 + 0.55 * seg);
-	vec3 up = f.rgb * (0.18 + 1.0 * col * col) * smoothstep(f.a * 340.0 + 4.0, f.a * 340.0 - 8.0, y);
+	vec3 up = f.rgb * (0.18 + 1.0 * col * col) * smoothstep(f.a * 340.0 + 4.0, f.a * 340.0 - 8.0, y) * exp(-y * 0.016);
 	up += f.rgb * 1.3 * smoothstep(1.2, 0.0, abs(y - 5.6));         // dintel luminoso
 	return mix(up, shop, smoothstep(6.0, 3.6, y)) * step(0.001, f.a) * exp(-tm * 0.006);
 }

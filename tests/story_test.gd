@@ -138,6 +138,9 @@ func _chapter(c: Dictionary) -> void:
 				t(n + ": se le puede hablar (%s)" % _names(), await _press("story"))
 				await wait(0.4)
 				t(n + ": dialogo abierto", s._busy == "talk" and s.shot.current)
+				await wait(0.8)
+				var face: Vector3 = ((w.walker.global_position - h.global_position) * Vector3(1, 0, 1)).normalized()
+				t(n + ": se miran de frente", -h.global_basis.z.dot(face) > 0.7 and w.walker.human.global_basis.z.dot(face) > 0.5)
 				for i in 80:
 					if s.st != was or not s.on: break
 					if s.panel.choosing():

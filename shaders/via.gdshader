@@ -30,7 +30,8 @@ void fragment() {
 		float x = UV.x; float hw = aux.x * 32.0;
 		if (k == 0) {
 			w = line(abs(x), hw - 0.45, 0.075) + line(abs(x), 4.55, 0.07) * step(fract(UV.y / 12.0), 0.5);
-			yel = line(abs(x), 0.55, 0.06); w += yel;
+			yel = line(abs(x), 0.55, 0.06) * step(aux.z, 0.5); w += yel;      // en la bajada a un tubo no hay doble linea: es de una sola mano
+
 		} else if (k == 1) {
 			w = line(abs(x), hw - 0.35, 0.075) + (hw > 3.6 ? line(x, 0.0, 0.07) * step(fract(UV.y / 12.0), 0.5) : 0.0);
 			float ar = mod(UV.y, 90.0) - 40.0; vec2 q = vec2(abs(abs(x) - hw * 0.5), ar * (aux.y > 0.5 ? 1.0 : -1.0));      // flecha del sentido en cada carril
@@ -47,18 +48,18 @@ void fragment() {
 	vec3 li = vec3(0.0);
 	if (k == 1 || k == 3) {      // adentro del tubo no entra el sol: la luz sale entera de las tiras del techo
 		float x = UV.x; float h = k == 1 ? 0.0 : aux.x * 8.0; float e;
-		if (k == 1) { e = 1.15 + 0.35 * exp(-pow((abs(x) - 2.2) / 1.6, 2.0)); }
+		if (k == 1) { e = 1.25 + 0.55 * exp(-pow((abs(x) - 2.2) / 1.6, 2.0)); }
 		else {
 			alb = vec3(0.52, 0.53, 0.54) * (0.72 + 0.35 * mac.r);
 			float tile = step(h, 3.05) * step(0.95, h); vec2 q = abs(fract(vec2(UV.y * 0.8, h * 1.6)) - 0.5); float gr = smoothstep(0.47, 0.492, max(q.x, q.y)) * clamp(1.0 - fwidth(UV.y) * 1.6, 0.0, 1.0);
-			alb = mix(alb, mix(vec3(0.80, 0.80, 0.77), vec3(0.45), gr), tile); alb = mix(alb, vec3(0.30), step(h, 0.95)); e = 0.55 + 0.55 * smoothstep(0.0, 4.6, h);
-			vec3 band = aux.y < 0.2 ? vec3(0.05, 0.75, 1.0) : aux.y < 0.5 ? vec3(1.0, 0.12, 0.42) : vec3(1.0, 0.35, 0.06);      // cada barrio tiene su color de guia
-			emi += band * line(h, 3.22, 0.07) * 2.6;
+			alb = mix(alb, mix(vec3(0.80, 0.80, 0.77), vec3(0.45), gr), tile); alb = mix(alb, vec3(0.30), step(h, 0.95)); e = 0.50 + 0.40 * smoothstep(0.0, 4.6, h) + 0.45 * exp(-pow((h - 4.3) / 0.9, 2.0));
+			vec3 band = aux.y < 0.2 ? vec3(0.0, 0.55, 1.0) : aux.y < 0.5 ? vec3(1.0, 0.03, 0.30) : vec3(1.0, 0.24, 0.01);      // cada barrio tiene su color de guia
+			emi += band * line(h, 3.22, 0.07) * 1.5; alb = mix(alb, alb * (0.5 + band), exp(-pow((h - 3.22) / 0.42, 2.0)) * 0.55);
 			emi += vec3(1.0, 0.95, 0.86) * 4.2 * line(abs(UV.x), aux.z * 8.0, 0.13) * step(4.6, h) * step(fract(UV.y / 6.0), 0.72);
 			float ex = mod(UV.y + 20.0, 80.0); emi += vec3(0.06, 0.95, 0.35) * 1.8 * step(ex, 1.1) * step(abs(h - 2.35), 0.22);       // carteles de salida de emergencia
 		}
-		emi += alb * vec3(1.0, 0.93, 0.82) * e * 0.72;
-		if (k == 1) { float fr = 0.03 + 0.97 * pow(1.0 - clamp(dot(VIEW, NORMAL), 0.0, 1.0), 5.0); emi += vec3(1.0, 0.95, 0.86) * fr * 0.9 * exp(-pow((abs(x) - 2.6) / 0.9, 2.0)); }
+		emi += alb * vec3(1.0, 0.90, 0.76) * e * 0.40;
+		if (k == 1) { float fr = 0.03 + 0.97 * pow(1.0 - clamp(dot(VIEW, NORMAL), 0.0, 1.0), 5.0); emi += vec3(1.0, 0.95, 0.86) * fr * 0.62 * exp(-pow((abs(x) - 2.6) / 0.9, 2.0)); }
 		alb = vec3(0.0); sp = 0.0; rough = 1.0;
 	} else if (k == 5) { vec3 c = aux.y > 0.5 ? hue(aux.x + cycle + UV.y * 0.0012) : mix(vec3(1.0, 0.95, 0.88), hue(aux.x), 0.85); emi = c * mix(0.25, 2.6, night) * mix(0.42, 1.0, smoothstep(14.0, 110.0, length(VERTEX))); alb = vec3(0.2); }
 	else if (k == 11) {      // frente vidriado: se ve el salon iluminado

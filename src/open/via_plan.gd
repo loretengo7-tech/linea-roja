@@ -33,7 +33,11 @@ static func ensure() -> void:
 			var b: Array = BRIDGE[mini(i + 1, BRIDGE.size() - 1)]
 			var t := (Vector3(b[0], b[2], b[1]) - Vector3(a[0], a[2], a[1])).normalized()
 			c.add_point(p, -t * p.distance_to(Vector3(a[0], a[2], a[1])) * 0.33, t * p.distance_to(Vector3(b[0], b[2], b[1])) * 0.33)
-		_road("puente", "", "", _even(c), 9.0)
+		var deck := _even(c)
+		for i in deck.size():
+			if deck[i].x > 1690.0:      # la curva bajaba 15 cm de mas al llegar y el piso de la isla tapaba la calzada
+				deck[i].y = maxf(deck[i].y, IY)
+		_road("puente", "", "", deck, 9.0)
 		ShibuyaPlan.ensure()
 		for w: String in ARMS:
 			if ShibuyaPlan.wards.has(w):

@@ -169,8 +169,7 @@ func big(top: String, name_: String, jp: String, foot := "", secs := 5.0) -> voi
 	kanji.text = jp
 	kanji.add_theme_font_override("font", load("res://assets/fonts/noto-sans-jp-rotulos.otf"))
 	kanji.add_theme_font_size_override("font_size", 150)
-	kanji.add_theme_color_override("font_color", Color(1.0, 0.16, 0.08, 0.32))
-	kanji.position = Vector2(x + 90.0, cy - 128.0)
+	kanji.add_theme_color_override("font_color", Color(1.0, 0.16, 0.08, 0.62))
 	_big.add_child(kanji)
 	var a := UITheme.label(top, 25, UITheme.ACCENT)
 	a.add_theme_font_override("font", UITheme.font("cond"))
@@ -180,6 +179,8 @@ func big(top: String, name_: String, jp: String, foot := "", secs := 5.0) -> voi
 	b.add_theme_font_override("font", UITheme.font("cond_i"))
 	b.position = Vector2(x, cy - 14.0)
 	_big.add_child(b)
+	var wide := maxf(b.get_minimum_size().x, 200.0)
+	kanji.position = Vector2(x + wide + 74.0, cy - 92.0)      # a la derecha del titulo, sin pisarlo
 	var line := ColorRect.new()
 	line.color = UITheme.ACCENT
 	line.position = Vector2(x + 4.0, cy + 92.0)
@@ -200,8 +201,8 @@ func big(top: String, name_: String, jp: String, foot := "", secs := 5.0) -> voi
 	var t := n.create_tween()
 	t.set_parallel()
 	t.tween_property(n, "modulate:a", 1.0, 0.5)
-	t.tween_property(line, "size:x", 380.0, 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	t.tween_property(kanji, "position:x", x + 30.0, secs)
+	t.tween_property(line, "size:x", wide + 30.0, 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.tween_property(kanji, "position:x", x + wide + 40.0, secs)
 	t.set_parallel(false)
 	t.tween_interval(maxf(secs - 1.6, 0.4))
 	t.tween_property(n, "modulate:a", 0.0, 0.7)

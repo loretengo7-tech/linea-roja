@@ -346,6 +346,55 @@ func _manejo() -> void:
 const WARDS := ["shibuya", "akihabara", "tokio"]
 
 
+## Lo que se ve de la autopista (no solo lo que se choca): el revestimiento de los tubos mira hacia la calzada y ningun piso la tapa.
+func _via_look() -> void:
+	var seen := 0
+	var back := 0
+	var tm: Array = []
+	for n: Node in w.via.find_children("*", "MeshInstance3D", true, false):
+		var m := (n as MeshInstance3D).mesh as ArrayMesh
+		if m == null: continue
+		tm.append([(n as MeshInstance3D).global_transform * m.get_aabb(), m, n])
+		for k in m.get_surface_count():
+			if m.surface_get_material(k) != w.via.mat: continue
+			var a := m.surface_get_arrays(k)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			if a[Mesh.ARRAY_COLOR] == null: continue
+			var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+			var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+			for i in range(0, ix.size(), 3):
+				if roundi(c[ix[i]].r * 32.0) != 3: continue
+				var x := (v[ix[i]] + v[ix[i + 1]] + v[ix[i + 2]]) / 3.0
+				seen += 1
+				var nr := (v[ix[i + 2]] - v[ix[i]]).cross(v[ix[i + 1]] - v[ix[i]])      # en Godot el frente gira como el reloj
+				var good := false
+				for id: String in ViaPlan.roads:      # puede haber dos tubos pegados: alcanza con que mire hacia alguno
+					if id == "puente" or good: continue
+					for q: Vector3 in ViaPlan.roads[id].pts:
+						if q.distance_squared_to(x) < 90.0 and nr.dot(q + Vector3.UP * 2.4 - x) > 0.0:
+							good = true
+							break
+				if not good:
+					back += 1
+					if back % 9 == 1: printerr("        cara al reves en ", v[ix[i]], v[ix[i + 1]], v[ix[i + 2]])
+	t("los tubos se ven por dentro (%d caras, %d al reves)" % [seen, back], seen > 1000 and back == 0)
+	var over := 0
+	for id: String in ViaPlan.roads:
+		var r: Dictionary = ViaPlan.roads[id]
+		for i in range(0, r.pts.size(), 2):
+			var fw: Vector3 = r.pts[mini(i + 1, r.pts.size() - 1)] - r.pts[maxi(i - 1, 0)]
+			var p: Vector3 = r.pts[i] + Vector3(-fw.z, 0, fw.x).normalized() * 2.2      # en el medio del puente esta el separador
+			for e: Array in tm:
+				if not (e[0] as AABB).grow(0.5).has_point(p): continue
+				if not e.size() > 3: e.append((e[1] as ArrayMesh).generate_triangle_mesh())
+				var inv := (e[2] as Node3D).global_transform.affine_inverse()
+				var h: Dictionary = (e[3] as TriangleMesh).intersect_ray(inv * (p + Vector3.UP * 1.6), inv.basis * Vector3.DOWN)
+				if h and ((e[2] as Node3D).global_transform * (h.position as Vector3)).y > p.y + 0.05:
+					over += 1
+					if over % 9 == 1: printerr("        algo tapa la calzada de ", id, " a ", int(r.at[i]), " m en ", p, " alto ", snappedf(((e[2] as Node3D).global_transform * (h.position as Vector3)).y - p.y, 0.01), " ", e[2], " ", (e[2] as Node).get_parent())
+	t("nada tapa la calzada (%d)" % over, over == 0)
+
+
 ## La autopista de punta a punta con un auto: va por el tubo de entrada, cambia el barrio a mitad del tunel y vuelve por el de salida.
 func _via(n: int) -> void:
 	var id: String = WARDS[n]
@@ -359,6 +408,7 @@ func _via(n: int) -> void:
 	var car := w.fleet.driving
 	t("se sube al auto en la ciudad", car != null and not w.in_tokyo())
 	if car == null: return
+	if n == 0: _via_look()
 	w.ui.input.enabled = false
 	for way: String in (["puente", id + "_in", id + "_out"] if n == 0 else [id + "_in", id + "_out"]):
 		var r: Dictionary = ViaPlan.roads[way]

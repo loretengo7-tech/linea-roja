@@ -70,9 +70,11 @@ static func _hole(x: float, z: float) -> bool:
 			if not ViaPlan.roads.has(w + way):
 				continue
 			var r: Dictionary = ViaPlan.roads[w + way]
-			for i in range(18, 37):      # de 90 a 180 m desde la rotonda
+			for i in range(8, 37):      # hasta 180 m desde la rotonda, donde la calzada va por debajo del piso
 				var k: int = i if way == "_in" else r.pts.size() - 1 - i
 				var q: Vector3 = r.pts[k]
+				if q.y > Y - 0.015:
+					continue
 				var f := Expressway._dir(r.pts, k)
 				var v := p - q
 				if absf(v.dot(f)) < 3.2 and absf(v.dot(Vector3(-f.z, 0, f.x))) < ViaPlan.TUBE + 0.75:

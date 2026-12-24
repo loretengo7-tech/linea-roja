@@ -17,6 +17,7 @@ var mate := 0
 var boss := true
 var found: Array = []
 var shot: Camera3D
+var _key: OmniLight3D
 var _asked := {}
 var _replay := false
 var _spots: Array = []            ## {pos, line, node}
@@ -51,6 +52,14 @@ func setup(w: OpenWorld) -> void:
 	shot.far = 3200.0
 	shot.near = 0.08
 	add_child(shot)
+	_key = OmniLight3D.new()      # luz de relleno en la cara de quien habla
+	_key.omni_range = 3.4
+	_key.omni_attenuation = 1.4
+	_key.light_specular = 0.25
+	_key.light_color = Color(1.0, 0.90, 0.80)
+	_key.shadow_enabled = false
+	_key.visible = false
+	add_child(_key)
 	_marker = Node3D.new()
 	add_child(_marker)
 	_ring = MeshInstance3D.new()
@@ -428,7 +437,7 @@ func _spawn(who: String, at: String, model := "", side := 0.0) -> void:
 		d = (world.focus() - p) * Vector3(1, 0, 1)
 	d = d.normalized() if d.length() > 0.1 else Vector3.FORWARD
 	h.global_position = p + Vector3(-d.z, 0, d.x) * side
-	h.rotation.y = atan2(d.x, d.z)
+	h.rotation.y = atan2(-d.x, -d.z)      # el frente de Human es -Z
 	h.play("idle")
 	var e := {"node": h, "car": null, "pos": h.global_position, "dir": d, "at": at}
 	if model != "":
@@ -525,7 +534,7 @@ func _process(dt: float) -> void:
 		if is_instance_valid(e.node) and _busy != "tail":
 			var d := (p - (e.node as Node3D).global_position) * Vector3(1, 0, 1)
 			var f: Vector3 = d.normalized() if d.length() < 9.0 and d.length() > 0.3 else e.dir
-			e.node.rotation.y = lerp_angle(e.node.rotation.y, atan2(f.x, f.z), 1.0 - exp(-dt * 4.0))
+			e.node.rotation.y = lerp_angle(e.node.rotation.y, atan2(-f.x, -f.z), 1.0 - exp(-dt * 4.0))
 
 
 ## Arma lo que hay en el lugar cuando ya esta cargado y cerca.
@@ -730,15 +739,15 @@ func _tail(dt: float) -> void:
 	_u += sp * dt
 	var q := StoryProps.at(_path, _u)
 	var f := (StoryProps.at(_path, _u + 1.0) - q) * Vector3(1, 0, 1)
-	f = f.normalized() if f.length() > 0.05 else h.global_basis.z
+	f = f.normalized() if f.length() > 0.05 else -h.global_basis.z
 	if turn:
 		f = -f
 	q.y = ShibuyaPlan.of(q).height(q.x, q.z) + 0.02
 	h.global_position = q
-	h.rotation.y = lerp_angle(h.rotation.y, atan2(f.x, f.z), 1.0 - exp(-dt * 6.0))
+	h.rotation.y = lerp_angle(h.rotation.y, atan2(-f.x, -f.z), 1.0 - exp(-dt * 6.0))
 	h.locomote(sp)
 	var dist := d.length()
-	var facing := h.global_basis.z.dot(d.normalized()) if dist > 0.1 else 1.0
+	var facing := -h.global_basis.z.dot(d.normalized()) if dist > 0.1 else 1.0
 	var bad := dist < 4.0 or facing > 0.55 and dist < 17.0 and (turn or dist < 8.0) or world.fleet.driving != null and dist < 25.0
 	if bad and dist > 4.0:      # detras de una esquina, un auto o un cartel no lo ve
 		bad = _ray(h.global_position + Vector3.UP * 1.6, p + Vector3.UP * 1.3).is_empty()
@@ -811,6 +820,7 @@ func _free_cam() -> void:
 	if world == null or not shot.current:
 		return
 	shot.current = false
+	_key.visible = false
 	var c: Camera3D = world.car_cam if world.fleet.driving else world.cam
 	c.current = true
 	world.post.camera = c
@@ -875,16 +885,17 @@ func _film(s: Array, c: Vector3, k: int) -> void:
 	_take_cam()
 	var dir := _open_dir(c, 15.0 if s[0] != "orbit" else 10.0)
 	var side := Vector3(-dir.z, 0, dir.x)
-	var top := _headroom(c + dir * 6.0)
+	var base := c + dir * minf(_reach(c, dir, 9.0) * 0.6, 6.0)
+	var top := minf(_headroom(base), 24.0)
+	var away := _long_dir(base, top) if s[0] == "rise" else dir
 	var t := 0.0
 	shot.fov = 42.0
 	while t < secs and _scene == k and on and _busy == "cine":
 		var u := smoothstep(0.0, 1.0, t / secs)
 		match String(s[0]):
 			"rise":
-				var p := c + dir * 6.0 + Vector3.UP * lerpf(1.3, minf(24.0, top), u)
-				shot.global_position = p
-				shot.look_at(c + Vector3.UP * lerpf(4.5, 8.0, u) - dir * lerpf(4.0, 26.0, u), Vector3.UP)
+				shot.global_position = base + Vector3.UP * lerpf(1.3, top, u)
+				shot.look_at(base + away * 60.0 + Vector3.UP * lerpf(9.0, top * 0.82, u), Vector3.UP)
 			"push":
 				var far := _reach(c, dir, 15.0)
 				shot.global_position = c + dir * lerpf(far, far * 0.42, u) + Vector3.UP * lerpf(2.6, 1.6, u) + side * lerpf(0.8, -0.3, u)
@@ -911,6 +922,26 @@ func _open_dir(c: Vector3, r: float) -> Vector3:
 		var d := Vector3.BACK.rotated(Vector3.UP, i * TAU / 16.0)
 		var s := minf(_reach(c, d, r), r) + 0.5 * minf(_reach(c, d.rotated(Vector3.UP, 0.4), r), r) + 0.5 * minf(_reach(c, d.rotated(Vector3.UP, -0.4), r), r)
 		s += 2.0 * _reach(c, -d, 40.0) / 40.0 * 4.0      # que del otro lado se vea lejos
+		if s > bs:
+			bs = s
+			best = d
+	return best
+
+
+## Hacia donde se ve mas lejos desde el suelo y desde lo alto de la toma: la que sube mira a lo largo de la calle, no a una pared,
+## y si puede, hacia el centro de la zona, que es donde estan las luces.
+func _long_dir(p: Vector3, top: float) -> Vector3:
+	var best := Vector3.BACK
+	var bs := -1.0
+	var mid := ((ShibuyaPlan.of(p).origin if ShibuyaPlan.here(p) else Vector3.ZERO) - p) * Vector3(1, 0, 1)
+	var pull := 0.5 * smoothstep(40.0, 200.0, mid.length())
+	for i in 24:
+		var d := Vector3.BACK.rotated(Vector3.UP, i * TAU / 24.0)
+		var s := 0.0
+		for a: float in [-0.35, 0.0, 0.35]:
+			for y: float in [0.2, maxf(top * 0.6, 2.0) - 1.9]:
+				s += _reach(p + Vector3.UP * y, d.rotated(Vector3.UP, a), 160.0) * (1.0 if a == 0.0 else 0.4)
+		s *= 1.0 + pull * d.dot(mid.normalized())
 		if s > bs:
 			bs = s
 			best = d
@@ -1062,6 +1093,9 @@ func _frame(who: String) -> void:
 		best = a + d * 0.9 + Vector3.UP * 0.1
 	shot.fov = 34.0
 	shot.global_position = best
+	_key.global_position = a + d * 1.25 + Vector3(-d.z, 0, d.x) * 0.95 * signf((best - a).dot(Vector3(-d.z, 0, d.x)) + 0.001) + Vector3.UP * 0.5
+	_key.light_energy = 1.55 if Life.hour() < 6.5 or Life.hour() > 18.5 else 0.35
+	_key.visible = true
 	shot.look_at(a + Vector3(d.z, 0, -d.x) * 0.10 * s + Vector3.DOWN * 0.06, Vector3.UP)
 
 
