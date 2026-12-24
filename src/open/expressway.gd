@@ -53,9 +53,10 @@ func prepare() -> void:
 	add_child(_city_side)
 	_bridge()
 	for id: String in ViaPlan.roads:
-		if id != "puente":
+		if id != "puente" and not Warm.stop:
 			_tube(ViaPlan.roads[id])
-	_isle()
+	if not Warm.stop:
+		_isle()
 
 
 static func _c(kind: int, g := 0.0, b := 0.0, a := 0.0) -> Color: return Color(kind * KIND, g, b, a)

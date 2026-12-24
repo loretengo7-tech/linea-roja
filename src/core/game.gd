@@ -52,6 +52,7 @@ func go_back() -> void:
 		return
 	if get_tree().current_scene.scene_file_path.ends_with("menu.tscn"):
 		SaveSystem.save_now()
+		await Warm.finish(get_tree())
 		get_tree().quit()
 		return
 	for down in [true, false]:

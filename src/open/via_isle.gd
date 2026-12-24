@@ -220,6 +220,8 @@ func _building() -> void:
 		col.append(Color(String(v.raw.color)).srgb_to_linear())
 		cus.append(Color(ShibKit.sight(v), 1.0, float(i * 37 % 100) / 100.0, 0.0))
 		via._sign("%s\n%s" % [v.raw.jp, v.name], v.front + Vector3(0, 5.1, 0.72), Basis.IDENTITY, 0.62)
+	if Warm.stop:
+		return
 	var n := Models.multi(ShibKit.front_mesh(), xf, col, cus)
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.visibility_range_end = 500.0
@@ -295,6 +297,8 @@ func _poles() -> void:
 			var p := Vector3(a.position.x + rng.randf() * a.size.x, Y + 0.1, a.position.y + rng.randf() * a.size.y)
 			by[r[2]].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.75, 1.1)), p))
 	for k: String in by:
+		if Warm.stop:
+			return
 		var t := Models.multi(Models.tree(k)[0], by[k])
 		t.visibility_range_end = 320.0
 		add_child(t)
@@ -331,6 +335,8 @@ func _life() -> void:
 			by[id][1].append(TrafficKit.PAINTS[rng.randi() % TrafficKit.PAINTS.size()])
 			Models.box_shape(body, Vector3(i2.W, float(i2.H), i2.L), Transform3D(xf.basis, xf.origin + Vector3.UP * float(i2.H) * 0.5))
 	for id: String in by:
+		if Warm.stop:
+			return
 		var n := Models.multi(TrafficKit.mesh(id), by[id][0], by[id][1])
 		n.visibility_range_end = 260.0
 		add_child(n)

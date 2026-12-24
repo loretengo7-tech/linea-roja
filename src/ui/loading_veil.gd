@@ -41,6 +41,7 @@ func cover(is_race: bool) -> void:
 	add_child(_root)
 	_cine = Cinema.new()
 	_cine.quiet = is_race
+	_cine.side = 0.7      # deja lugar al consejo
 	_root.add_child(_cine)
 	var m := UITheme.safe_margins(_root)
 	var x := 54.0 + m.x
