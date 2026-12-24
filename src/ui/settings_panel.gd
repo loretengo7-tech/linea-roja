@@ -64,8 +64,11 @@ func _refresh() -> void:
 					SaveSystem.set_setting("anime", o[1])
 					Estilo.poner(o[1])
 					_refresh()))
-			_choice("Calidad", "quality", [["Automática", -1], ["Bajo", 0], ["Medio", 1], ["Alto", 2], ["Ultra", 3]], "Automática elige según el teléfono (acá: %s) y baja sola si no llega" % GraphicsSettings.NAMES[GraphicsSettings.auto_level()])
-			_choice("Cuadros por segundo", "fps", [["30", 30], ["60", 60]], "30 calienta menos el teléfono y gasta menos batería")
+			_choice("Calidad", "quality", [["Automática", -1], ["Bajo", 0], ["Medio", 1], ["Alto", 2], ["Ultra", 3]], "Automática elige según el equipo (acá: %s) y baja sola si no llega" % GraphicsSettings.NAMES[GraphicsSettings.auto_level()])
+			_choice("Cuadros por segundo", "fps", [["30", 30], ["60", 60]] + ([["120", 120], ["144", 144], ["Sin límite", 0]] if Pc.on else []), "" if Pc.on else "30 calienta menos el teléfono y gasta menos batería")
+			if Pc.on:
+				_toggle("Pantalla completa", "fullscreen", "También con F11")
+				_toggle("Sincronización vertical", "vsync", "Evita que la imagen se corte; limita los cuadros a los del monitor")
 			_choice("Nitidez", "render_scale", [["Automática", 0.0], ["Fluida", 0.6], ["Nítida", 0.9], ["Máxima", 1.0]], "Definición de la imagen 3D. Nítida y Máxima exigen más a la gráfica")
 			_toggle("Resolución dinámica", "dynamic_resolution", "Baja la resolución 3D cuando el teléfono no llega o se calienta")
 			_toggle("Toma de la técnica definitiva", "power_cut", "Primer plano del personaje antes del ataque; un toque la saltea")
@@ -74,6 +77,14 @@ func _refresh() -> void:
 			_toggle("Resplandor", "bloom", "Desde calidad Medio")
 			_toggle("Mostrar FPS", "show_fps", "Abajo a la izquierda: cuadros, calidad, definición y cuánto tardan el procesador y la gráfica")
 			_choice("Velocidad en", "units", [["km/h", "kmh"], ["mph", "mph"]], "")
+		1 when Pc.on:
+			_slider("Sensibilidad del mouse", "mouse_sens", 0.2, 2.5, "%d %%", 100.0)
+			_toggle("Invertir cámara vertical", "invert_look", "")
+			_slider("Sensibilidad del volante", "sensitivity", 0.5, 1.6, "%d %%", 100.0)
+			for t: Array in [["Teclado y mouse", Pc.HINTS], ["Mando", Pc.PAD]]:
+				_body.add_child(UITheme.label(t[0], 26, UITheme.TEXT, true))
+				for h: Array in t[1]:
+					_text("%s:  %s" % [h[0], h[1]])
 		1:
 			_choice("Dirección", "steering", [["Botones", "buttons"], ["Volante", "wheel"], ["Inclinación", "tilt"]], "Con inclinación, el centro se toma al largar")
 			_slider("Sensibilidad", "sensitivity", 0.5, 1.6, "%d %%", 100.0)

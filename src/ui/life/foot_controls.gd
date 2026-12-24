@@ -13,6 +13,8 @@ var _origin := Vector2.ZERO
 var _knob := Vector2.ZERO
 var _keys := {}
 var _armed := false
+var _knob_pad := Vector2.ZERO    ## palanca del mando
+var _was_pad := false
 var _hold := 0.0                 ## cuanto lleva apretado el boton de armas
 var wheel: ArmsWheel
 
@@ -68,6 +70,8 @@ func release() -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not is_visible_in_tree():
+		return
+	if Pc.on and mode == "foot":
 		return
 	if e is InputEventScreenTouch:
 		var p := _local(e.position)
@@ -147,7 +151,12 @@ func _process(dt: float) -> void:
 	if mode == "foot" and _armed:
 		queue_redraw()
 	var k := Vector2(float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)), float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
-	stick = k.limit_length(1.0) if k != Vector2.ZERO else (_knob if _knob.length() > 0.14 else Vector2.ZERO)
+	if k == Vector2.ZERO and not Input.get_connected_joypads().is_empty():
+		_knob_pad = Pc._axis(JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y)
+		if mode == "foot" and _knob_pad == Vector2.ZERO and _was_pad:
+			world.walker.sprint = false
+		_was_pad = _knob_pad != Vector2.ZERO
+	stick = k.limit_length(1.0) if k != Vector2.ZERO else _knob_pad if _knob_pad != Vector2.ZERO else (_knob if _knob.length() > 0.14 else Vector2.ZERO)
 	var on := _fingers.values()
 	lift = float("up" in on or Input.is_physical_key_pressed(KEY_SPACE)) - float("down" in on or Input.is_physical_key_pressed(KEY_CTRL))
 	match mode:
@@ -165,6 +174,8 @@ func _look_of() -> String: return "%s/%s/%s/%s" % [world.arsenal.out, world.arse
 
 
 func _draw() -> void:
+	if Pc.on:
+		return
 	var ink := Color(1, 1, 1, 0.9)
 	draw_circle(_origin, 92, Color(0.04, 0.05, 0.06, 0.32))
 	draw_arc(_origin, 92, 0, TAU, 56, Color(1, 1, 1, 0.35), 2.0, true)

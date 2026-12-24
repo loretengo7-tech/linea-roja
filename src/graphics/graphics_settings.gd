@@ -100,9 +100,11 @@ static func level_for(system: String, model: String, gpu: String, ram_gb: float)
 	if system == "iOS":
 		var n := int(model.trim_prefix("iPhone").get_slice(",", 0)) if model.begins_with("iPhone") else 13
 		return 1 if n < 13 else (2 if n < 16 else 3)      # iPhone13,x es la familia del iPhone 12
-	if system != "Android":
-		return 2
 	var g := gpu.to_lower()
+	if system != "Android":
+		var weak := "llvmpipe" in g or "microsoft basic" in g
+		var inside := "intel" in g and not "arc" in g or "radeon(tm) graphics" in g or "vega" in g and "graphics" in g
+		return 0 if weak else 1 if inside else 3
 	var num := 0
 	var re := RegEx.create_from_string("[0-9]{2,4}")
 	var hit := re.search(g)

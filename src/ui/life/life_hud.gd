@@ -129,7 +129,7 @@ func setup(w: OpenWorld) -> void:
 	_top.offset_top = m.y + 6
 	add_child(_top)
 	for e: Array in [["camera", "Cámara", func() -> void: world.cam.next()], ["moves", "Gestos", func() -> void: ui.open("moves")], ["bag", "Mochila", func() -> void: ui.open("inventory")], ["phone", "Teléfono", func() -> void: ui.open("phone")], ["menu", "Menú", func() -> void: ui.open("menu")]]:
-		_top.add_child(HudIcon.make(e[0], e[1], e[2]))
+		_top.add_child(HudIcon.make(e[0], e[1] + (" · " + {"camera": "V", "moves": "J", "bag": "I", "phone": "P", "menu": "Esc"}[e[0]] if Pc.on else ""), e[2]))
 	# Botones del vehiculo
 	_car = HBoxContainer.new()
 	_car.add_theme_constant_override("separation", 2)
@@ -278,8 +278,11 @@ func _process(dt: float) -> void:
 	for i in _btns.size():
 		var on := i < world.prompts.size()
 		_btns[i].visible = on
-		if on and _btns[i].text != world.prompts[i].text:
-			_btns[i].text = world.prompts[i].text
+		if not on:
+			continue
+		var tx: String = Pc.key(world.prompts[i].text, "EFY"[i])
+		if _btns[i].text != tx:
+			_btns[i].text = tx
 	_t -= dt
 	if _t > 0.0:
 		return

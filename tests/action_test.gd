@@ -464,3 +464,100 @@ func _escuela() -> void:
 	Life.s.campus.on = false
 	Life.s.erase("campus")
 	t("partida vieja sin escuela no rompe", not Life.campus.enrolled())
+
+
+## Version de escritorio (con --pc): mouse, clics, rueda de armas, mando y teclas en los botones.
+func _pc() -> void:
+	t("modo PC encendido", Pc.on)
+	w.walker.place(Vector3(-206, 0.2, -190), 0.0)
+	await wait(0.5)
+	t("jugando, el mouse queda tomado", Pc.held)
+	var y := w.cam.yaw
+	var m := InputEventMouseMotion.new()
+	m.relative = Vector2(120, 0)
+	Input.parse_input_event(m)
+	await wait(0.1)
+	t("mover el mouse gira la camara", absf(wrapf(w.cam.yaw - y, -PI, PI)) > 0.1)
+	Arsenal.data().own["pistola"] = 30
+	Arsenal.data().mag["pistola"] = 10
+	w.arsenal.choose("pistola")
+	w.arsenal.draw(true)
+	await wait(0.5)
+	_boton(MOUSE_BUTTON_RIGHT, true)
+	await wait(0.1)
+	t("clic derecho apunta", w.arsenal.aiming)
+	var mag: int = w.arsenal.mag()
+	_boton(MOUSE_BUTTON_LEFT, true)
+	await wait(0.3)
+	_boton(MOUSE_BUTTON_LEFT, false)
+	_boton(MOUSE_BUTTON_RIGHT, false)
+	await wait(0.2)
+	t("clic izquierdo dispara", w.arsenal.mag() < mag)
+	t("soltar deja de apuntar", not w.arsenal.aiming and not w.arsenal.trigger)
+	var was := w.arsenal.cur()
+	_boton(MOUSE_BUTTON_WHEEL_DOWN, true)
+	await wait(0.1)
+	t("la rueda cambia de arma", w.arsenal.cur() != was)
+	w.arsenal.draw(false)
+	_tecla(KEY_Q, true)
+	await wait(0.1)
+	t("Q abre la rueda de armas", w.ui.foot.wheel.visible)
+	_tecla(KEY_Q, false)
+	await wait(0.1)
+	t("soltar Q la cierra y el tiempo vuelve", not w.ui.foot.wheel.visible and Engine.time_scale == 1.0)
+	_tecla(KEY_P, true)
+	_tecla(KEY_P, false)
+	await wait(0.3)
+	t("con el telefono abierto el mouse queda libre", w.ui.page == "phone" and not Pc.held)
+	_tecla(KEY_ESCAPE, true)
+	_tecla(KEY_ESCAPE, false)
+	await wait(0.3)
+	t("Esc lo cierra", w.ui.page == "" and Pc.held)
+	_tecla(KEY_ESCAPE, true)
+	_tecla(KEY_ESCAPE, false)
+	await wait(0.3)
+	t("Esc abre el menu", w.ui.page == "menu")
+	w.ui.close()
+	var got := [0]
+	w.ui.choose("Prueba", "", [["Uno", func() -> void: got[0] = 1], ["Dos", func() -> void: got[0] = 2]])
+	await wait(0.1)
+	_tecla(KEY_2, true)
+	_tecla(KEY_2, false)
+	await wait(0.1)
+	t("los numeros eligen en un dialogo", got[0] == 2 and not w.ui.blocked())
+	w.ui.choose("Prueba", "", [["Uno", func() -> void: got[0] = 1]])
+	_tecla(KEY_ESCAPE, true)
+	_tecla(KEY_ESCAPE, false)
+	await wait(0.2)
+	t("Esc cierra un dialogo sin elegir", got[0] == 2 and not w.ui.blocked())
+	_tecla(KEY_W, true)
+	var p := w.focus()
+	await wait(1.0)
+	_tecla(KEY_W, false)
+	t("W camina", w.focus().distance_to(p) > 0.8)
+	var j := InputEventJoypadButton.new()
+	j.button_index = JOY_BUTTON_B
+	j.pressed = true
+	Input.parse_input_event(j)
+	await wait(0.2)
+	t("el mando agacha", w.walker.crouched)
+	t("con el mando no se muestran teclas", Pc.key("Entrar", "E") == "Entrar")
+	_tecla(KEY_C, true)
+	_tecla(KEY_C, false)
+	await wait(0.1)
+	t("con el teclado si", Pc.key("Entrar", "E").contains("[E]") and not w.walker.crouched)
+
+
+func _boton(b: MouseButton, down: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = b
+	e.pressed = down
+	Input.parse_input_event(e)
+
+
+func _tecla(k: Key, down: bool) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = k
+	e.keycode = k
+	e.pressed = down
+	Input.parse_input_event(e)

@@ -81,8 +81,10 @@ func setup(w: OpenWorld) -> void:
 
 
 func _pause() -> void:
-	if page != "":
+	if _dialog == null and page != "":
 		close()
+	elif blocked():
+		Game.press_closer()
 	else:
 		open("menu")
 
@@ -514,9 +516,17 @@ func end_photo() -> void:
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not e is InputEventKey or not e.pressed or e.echo:
 		return
+	if _dialog != null and e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_9:      # elegir una respuesta con los numeros
+		var l := _dialog.find_children("*", "Button", true, false)
+		var i: int = e.physical_keycode - KEY_1
+		if i < l.size() - 1:
+			(l[i] as Button).pressed.emit()
+		return
 	match e.physical_keycode:
 		KEY_E, KEY_ENTER: world.use_prompt(0)
 		KEY_F: world.use_prompt(1)
+		KEY_Y: world.use_prompt(2)
+		KEY_J: _toggle("moves")
 		KEY_M: _toggle("map")
 		KEY_P: _toggle("phone")
 		KEY_I, KEY_TAB: _toggle("inventory")

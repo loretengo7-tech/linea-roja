@@ -1,0 +1,99 @@
+name: Juego de PC (Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+
+concurrency:
+  group: pc
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: 4.7.2
+
+jobs:
+  pc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache de Godot
+        id: godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-windows-v1
+
+      - name: Descargar Godot y la plantilla de Windows
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          BASE="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          mkdir -p ~/godot && cd ~/godot
+          for f in "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" SHA512-SUMS.txt; do
+            curl -fL --retry 4 --retry-delay 5 -O "$BASE/$f"
+          done
+          grep -E "  Godot_v${GODOT_VERSION}-stable_(linux\.x86_64\.zip|export_templates\.tpz)$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" && mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+          DEST="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"; mkdir -p "$DEST"
+          unzip -q -j "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" templates/windows_release_x86_64.exe templates/version.txt -d "$DEST"
+          rm -f ./*.zip ./*.tpz
+
+      - uses: actions/cache@v4
+        with:
+          path: .godot/imported
+          key: import-linux-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'vehicles/**') }}
+          restore-keys: import-linux-${{ env.GODOT_VERSION }}-
+
+      - name: Importar recursos y comprobar scripts
+        run: |
+          set -euo pipefail
+          ~/godot/godot --headless --path . --import
+          ~/godot/godot --headless --path . res://tests/check_scripts.tscn
+
+      - name: Exportar
+        run: |
+          set -euo pipefail
+          mkdir -p build/pc && touch build/.gdignore; bash tools/ci/version.sh
+          sudo apt-get update -qq || true; sudo apt-get install -y -qq mesa-vulkan-drivers xvfb > /dev/null || true
+          GODOT=~/godot/godot LIMITE=1500 bash tools/ci/exportar.sh --export-release "Windows" build/pc/AkaiYoru.exe
+          ls -la build/pc; test -s build/pc/AkaiYoru.exe; test -s build/pc/AkaiYoru.pck
+
+      - name: Empaquetar y dejarlo en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          printf 'AKAI YORU para PC\r\n\r\n1. Descomprimi toda la carpeta (no lo abras desde adentro del zip).\r\n2. Abri AkaiYoru.exe.\r\n3. Si Windows avisa que no conoce al autor: "Mas informacion" y "Ejecutar de todas formas". Pasa porque el juego no esta firmado.\r\n\r\nF11: pantalla completa. Los controles estan en Ajustes, Controles.\r\n' > build/pc/LEEME.txt
+          mv build/pc build/AkaiYoru; cd build; zip -q -r -1 AkaiYoru-PC-Windows.zip AkaiYoru; du -h AkaiYoru-PC-Windows.zip; cd ..
+          bash tools/ci/subir_app.sh build/AkaiYoru-PC-Windows.zip
+
+  # En un Windows de verdad: que el .exe abra, cargue el juego y llegue al menu, sin dibujar y despues dibujando con el procesador.
+  # Los FPS solo se pueden medir en una PC con placa de video.
+  probar:
+    needs: pc
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Abrir el juego en Windows
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/contents/project.godot?ref=$GITHUB_SHA" -H "Accept: application/vnd.github.raw" > p.txt
+          B=$(sed -n 's/^base=//p' p.txt | tr -d '\r' | head -1)
+          gh release download "base-$B" -p AkaiYoru-PC-Windows.zip; 7z x -y AkaiYoru-PC-Windows.zip > /dev/null; cd AkaiYoru; ls -la
+          ./AkaiYoru.exe --headless --quit-after 1500 --log-file "$PWD/uno.log" || true; tail -25 uno.log
+          grep -q "AKAI YORU menu listo | Windows" uno.log; ! grep -E "SCRIPT ERROR|Parse Error" uno.log
+          timeout 300 ./AkaiYoru.exe --rendering-driver d3d12 --windowed --resolution 640x360 --quit-after 300 --log-file "$PWD/dos.log" || true; grep -vi "at:" dos.log | head -25
+          grep -q "AKAI YORU menu listo" dos.log && echo "Tambien dibuja" || echo "::warning::En la maquina de GitHub no llego a dibujar el menu"

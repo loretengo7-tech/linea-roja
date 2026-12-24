@@ -28,6 +28,7 @@ AudioManager="*res://src/audio/audio_manager.gd"
 Life="*res://src/life/life.gd"
 Game="*res://src/core/game.gd"
 Updater="*res://src/core/updater.gd"
+Pc="*res://src/core/desk.gd"
 
 [audio]
 
@@ -90,6 +91,7 @@ occlusion_culling/use_occlusion_culling=true
 anti_aliasing/quality/msaa_3d=1
 environment/defaults/default_clear_color=Color(0.055, 0.06, 0.068, 1)
 rendering_device/driver.ios="metal"
+rendering_device/driver.windows="vulkan"
 
 [shader_globals]
 

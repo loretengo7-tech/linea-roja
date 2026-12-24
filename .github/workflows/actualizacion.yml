@@ -80,27 +80,34 @@ jobs:
           if ! gh release view "base-$B" > /dev/null 2>&1; then
             bash tools/ci/version.sh
             godot --headless --path . --export-pack Android "build/base-$B.pck"
-            gh release create "base-$B" "build/base-$B.pck" --prerelease --target "$GITHUB_SHA" --title "App $V para instalar" \
-              --notes "Acá están la app de Android (.apk) y la de iPhone (.ipa, sin firmar). El archivo .pck es interno: sirve para armar las actualizaciones."
+            godot --headless --path . --export-pack Windows "build/base-$B-pc.pck"
+            gh release create "base-$B" "build/base-$B.pck" "build/base-$B-pc.pck" --prerelease --target "$GITHUB_SHA" --title "App $V para instalar" \
+              --notes "Acá están la app de Android (.apk), la de iPhone (.ipa, sin firmar) y el juego para PC con Windows (.zip). Los archivos .pck son internos: sirven para armar las actualizaciones."
             echo "Base $B creada: las próximas subidas salen como actualización."; exit 0
           fi
           gh release view "v$V" > /dev/null 2>&1 && V="$V.${{ github.run_number }}"
           bash tools/ci/version.sh "$V"
-          gh release download "base-$B" -p "base-$B.pck" -D build
-          P="akai-$B-$V.pck"
-          godot --headless --path . --export-patch Android "build/$P" --patches "build/base-$B.pck"
-          python3 -I tools/pck.py "build/$P" | head -12
-          python3 - "$B" "$P" <<'FIN'
+          umask 077; openssl pkcs12 -in ~/firma/firma.keystore -passin file:"$HOME/firma/clave" -nocerts -nodes 2>/dev/null | openssl pkey > "$RUNNER_TEMP/k.pem"
+          SUBIR=()
+          # un paquete para los telefonos y otro para la PC: cambian las texturas
+          for par in "Android:" "Windows:-pc"; do
+            PRE="${par%%:*}"; SUF="${par#*:}"; P="akai-$B-$V$SUF.pck"; M="build/manifiesto$SUF"
+            gh release download "base-$B" -p "base-$B$SUF.pck" -D build || { echo "::warning::La base $B no tiene paquete para $PRE"; continue; }
+            godot --headless --path . --export-patch "$PRE" "build/$P" --patches "build/base-$B$SUF.pck"
+            python3 -I tools/pck.py "build/$P" | head -12
+            python3 - "$B" "$P" "$M.json" <<'FIN'
           import hashlib, json, os, sys
-          b, p = sys.argv[1:]; v = json.load(open('data/version.json')); h = hashlib.sha256()
+          b, p, m = sys.argv[1:]; v = json.load(open('data/version.json')); h = hashlib.sha256()
           with open('build/' + p, 'rb') as f:
               for c in iter(lambda: f.read(1 << 20), b''): h.update(c)
           notas = open('docs/NOVEDADES.txt', encoding='utf-8').read().strip()[:600] if os.path.exists('docs/NOVEDADES.txt') else ''
-          json.dump({'v': v['v'], 'n': v['n'], 'base': int(b), 'motor': os.environ['GODOT_VERSION'], 'pck': p, 'bytes': os.path.getsize('build/' + p), 'sha': h.hexdigest(), 'notas': notas}, open('build/manifiesto.json', 'w'), ensure_ascii=False)
+          json.dump({'v': v['v'], 'n': v['n'], 'base': int(b), 'motor': os.environ['GODOT_VERSION'], 'pck': p, 'bytes': os.path.getsize('build/' + p), 'sha': h.hexdigest(), 'notas': notas}, open(m, 'w'), ensure_ascii=False)
           FIN
-          umask 077; openssl pkcs12 -in ~/firma/firma.keystore -passin file:"$HOME/firma/clave" -nocerts -nodes 2>/dev/null | openssl pkey > "$RUNNER_TEMP/k.pem"
-          openssl dgst -sha256 -sign "$RUNNER_TEMP/k.pem" -out build/manifiesto.firma build/manifiesto.json; rm -f "$RUNNER_TEMP/k.pem"
-          openssl dgst -sha256 -verify data/firma_publica.pem -signature build/manifiesto.firma build/manifiesto.json
-          gh release create "v$V" "build/$P" build/manifiesto.json build/manifiesto.firma --latest --target "$GITHUB_SHA" --title "Actualización $V" --notes-file <(cat docs/NOVEDADES.txt 2>/dev/null || true)
+            openssl dgst -sha256 -sign "$RUNNER_TEMP/k.pem" -out "$M.firma" "$M.json"
+            openssl dgst -sha256 -verify data/firma_publica.pem -signature "$M.firma" "$M.json"
+            SUBIR+=("build/$P" "$M.json" "$M.firma")
+          done
+          rm -f "$RUNNER_TEMP/k.pem"; [ ${#SUBIR[@]} -gt 0 ]
+          gh release create "v$V" "${SUBIR[@]}" --latest --target "$GITHUB_SHA" --title "Actualización $V" --notes-file <(cat docs/NOVEDADES.txt 2>/dev/null || true)
           # quedan las ultimas cinco
           gh release list --limit 60 --json tagName,createdAt -q 'map(select(.tagName | startswith("v"))) | sort_by(.createdAt) | reverse | .[5:] | .[].tagName' | while read -r t; do gh release delete "$t" --cleanup-tag --yes; done

@@ -162,6 +162,10 @@ func press(k: int) -> void:
 		2: _reload()
 
 
+## Apuntar mientras se mantiene apretado (mouse y mando).
+func aim(on: bool) -> void: aiming = on and out and gun()
+
+
 func release(k: int) -> void:
 	if k == 0:
 		trigger = false

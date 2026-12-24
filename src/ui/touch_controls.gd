@@ -84,7 +84,7 @@ func _zone_at(p: Vector2) -> String:
 
 
 func _input(e: InputEvent) -> void:
-	if not is_visible_in_tree():
+	if not is_visible_in_tree() or Pc.on:
 		return
 	if e is InputEventScreenTouch:
 		var p := _local(e.position)
@@ -163,6 +163,8 @@ func _process(dt: float) -> void:
 
 
 func _draw() -> void:
+	if Pc.on:
+		return
 	for k: String in _zones:
 		var c: Vector2 = _zones[k].c
 		var r: float = _zones[k].r

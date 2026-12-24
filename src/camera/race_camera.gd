@@ -9,6 +9,9 @@ var vehicle: Vehicle
 var mode := Mode.CHASE
 var orbit := 0.0             ## giro extra (presentacion y mirar atras)
 var look_back := false
+var _view := 0.0             ## mirar alrededor con el mouse o la palanca derecha
+var _view_up := 0.0
+var _view_t := 0.0
 var _pos := Vector3.ZERO
 var _yaw := 0.0
 var _fov := 62.0
@@ -47,6 +50,13 @@ func set_mode(m: int) -> void:
 	vehicle.visual.visible = mode != Mode.BUMPER
 
 
+## Mirar alrededor del auto; a los dos segundos de soltar vuelve atras solo.
+func turn_view(d: Vector2) -> void:
+	_view = wrapf(_view - d.x * 0.0036, -PI, PI)
+	_view_up = clampf(_view_up + d.y * 0.0024, -0.12, 0.75)
+	_view_t = 2.0
+
+
 func next() -> void:
 	set_mode((mode + 1) % 5)
 	SaveSystem.set_setting("camera", int(mode))
@@ -56,6 +66,10 @@ func _process(dt: float) -> void:
 	if vehicle == null or not is_instance_valid(vehicle):
 		return
 	_t += dt
+	_view_t -= dt
+	if _view_t < 0.0 and absf(vehicle.speed) > 4.0:
+		_view = lerp_angle(_view, 0.0, 1.0 - exp(-dt * 3.0))
+		_view_up = lerpf(_view_up, 0.0, 1.0 - exp(-dt * 3.0))
 	var xf := vehicle.get_global_transform_interpolated()
 	var v := vehicle.linear_velocity
 	var sp := absf(vehicle.speed)
@@ -96,11 +110,14 @@ func _chase(dt: float, xf: Transform3D, v: Vector3, sp: float, k: float) -> void
 	var dist := half + (3.6 if far_mode else 2.35) + k * 0.55 + _accel * 0.32
 	var h := (1.95 if far_mode else 1.42) + (0.18 if vehicle.config.size.y > 1.2 else 0.0)
 	var pitch := asin(clampf(fwd.y, -0.6, 0.6))
-	var turn := _yaw + orbit + (PI if look_back else 0.0)
+	var turn := _yaw + orbit + _view + (PI if look_back else 0.0)
 	var back := Vector3(sin(turn), 0, cos(turn))
 	var t := Vector3(xf.origin.x, _height, xf.origin.z)
 	_pos = t + back * dist + Vector3.UP * (h - sin(pitch) * dist * (1.0 if not look_back else -1.0))
 	var look := t + Vector3.UP * (h * 0.60) - back * (4.0 + 4.0 * k) + Vector3.UP * sin(pitch) * 4.0
+	if _view_up != 0.0 or _view != 0.0:
+		_pos += (Vector3.UP * dist * sin(_view_up)) - back * dist * (1.0 - cos(_view_up))
+		look = look.lerp(t + Vector3.UP * h * 0.6, minf(1.0, absf(_view_up) + absf(_view) * 0.5))
 	global_position = _pos
 	look_at(look, Vector3.UP)
 
@@ -116,6 +133,7 @@ func _mounted(dt: float, xf: Transform3D, k: float) -> void:
 	if mode == Mode.COCKPIT:
 		head = -vehicle.steer_angle * 0.45
 		p += Vector3(0, 0, -_accel * 0.04)
+	head += _view
 	var want := Basis.looking_at(f.rotated(up, head) if not look_back else -f, up)
 	if not _init_done:
 		global_basis = want

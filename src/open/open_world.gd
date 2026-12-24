@@ -183,6 +183,7 @@ func _ready() -> void:
 	extras = Extras.new()
 	extras.name = "Extras"
 	add_child(extras)
+	Pc._world = self
 	extras.setup(self)
 	while extras.grow():
 		await get_tree().process_frame

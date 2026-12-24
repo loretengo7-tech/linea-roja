@@ -37,18 +37,7 @@ func _notification(what: int) -> void:
 
 const CLOSERS := ["Cerrar", "Volver", "Cancelar", "Listo", "Seguir", "Salir", "Continuar"]
 func go_back() -> void:
-	var top: BaseButton = null
-	var layer := -1000
-	for n: Node in get_tree().root.find_children("*", "Button", true, false):
-		var b := n as Button
-		if b.text in CLOSERS and b.is_visible_in_tree() and not b.disabled and not b.is_queued_for_deletion():
-			var c := b.get_canvas_layer_node()
-			var l := c.layer if c else 0
-			if l >= layer:
-				layer = l
-				top = b
-	if top and not (top.text == "Continuar" and get_tree().current_scene.scene_file_path.ends_with("menu.tscn")):
-		top.pressed.emit()
+	if press_closer():
 		return
 	if get_tree().current_scene.scene_file_path.ends_with("menu.tscn"):
 		SaveSystem.save_now()
@@ -61,6 +50,24 @@ func go_back() -> void:
 		e.keycode = KEY_ESCAPE
 		e.pressed = down
 		Input.parse_input_event(e)
+
+
+## Aprieta el boton de cerrar de lo que este mas arriba en la pantalla.
+func press_closer() -> bool:
+	var top: BaseButton = null
+	var layer := -1000
+	for n: Node in get_tree().root.find_children("*", "Button", true, false):
+		var b := n as Button
+		if b.text in CLOSERS and b.is_visible_in_tree() and not b.disabled and not b.is_queued_for_deletion():
+			var c := b.get_canvas_layer_node()
+			var l := c.layer if c else 0
+			if l >= layer:
+				layer = l
+				top = b
+	if top and not (top.text == "Continuar" and get_tree().current_scene.scene_file_path.ends_with("menu.tscn")):
+		top.pressed.emit()
+		return true
+	return false
 
 
 func select_car(id: String) -> void:
