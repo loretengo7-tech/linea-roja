@@ -2,7 +2,7 @@ class_name PagesPhone
 extends LifePages
 ## Telefono: cada aplicacion usa los mismos sistemas que los locales.
 
-const APPS := [["maps", "Mapas", "2f9e6e"], ["bank", "Banco", "2f6fd0"], ["props", "Propiedades", "c0508a"], ["cars", "Vehículos", "c9302c"], ["jobs", "Empleos", "8a6d2f"], ["shop", "Delivery", "d0802f"], ["pets", "Mascotas", "3f9aa8"], ["races", "Carreras", "FF4A1C"], ["weather", "Clima", "4a86c8"], ["calendar", "Calendario", "b0413a"], ["msgs", "Mensajes", "3aa85a"], ["camera", "Cámara", "55595f"], ["biz", "Negocios", "6a4fc0"], ["smart", "Mi casa", "4f8f8a"], ["help", "Asistencia", "b8952f"], ["friends", "Amigos", "7a54b8"], ["duo", "Juntos", "d0446e"], ["family", "Familia", "e0873a"], ["contacts", "Contactos", "587a3a"], ["missions", "Objetivos", "9a5a2f"], ["story", "Historia", "8e0a10"], ["arms", "Armería", "3a3f55"]]
+const APPS := [["maps", "Mapas", "2f9e6e"], ["bank", "Banco", "2f6fd0"], ["props", "Propiedades", "c0508a"], ["cars", "Vehículos", "c9302c"], ["jobs", "Empleos", "8a6d2f"], ["shop", "Delivery", "d0802f"], ["pets", "Mascotas", "3f9aa8"], ["races", "Carreras", "FF4A1C"], ["weather", "Clima", "4a86c8"], ["calendar", "Calendario", "b0413a"], ["msgs", "Mensajes", "3aa85a"], ["camera", "Cámara", "55595f"], ["biz", "Negocios", "6a4fc0"], ["smart", "Mi casa", "4f8f8a"], ["help", "Asistencia", "b8952f"], ["friends", "Amigos", "7a54b8"], ["duo", "Juntos", "d0446e"], ["family", "Familia", "e0873a"], ["contacts", "Contactos", "587a3a"], ["missions", "Objetivos", "9a5a2f"], ["story", "Historia", "8e0a10"], ["arms", "Armería", "3a3f55"], ["school", "Escuela", "2f7a9a"]]
 
 
 class AppIcon extends Button:
@@ -30,6 +30,10 @@ class AppIcon extends Button:
 				for x in [-14, 0, 14]:
 					line.call([Vector2(x, -4), Vector2(x, 14)])
 				line.call([Vector2(-22, 20), Vector2(22, 20)], 5.0)
+			"school":
+				line.call([Vector2(-26, -6), Vector2(0, -20), Vector2(26, -6), Vector2(0, 8), Vector2(-26, -6)], 4.0)
+				line.call([Vector2(-15, 1), Vector2(-15, 15), Vector2(0, 22), Vector2(15, 15), Vector2(15, 1)], 4.0)
+				line.call([Vector2(26, -6), Vector2(26, 12)], 4.0)
 			"arms":
 				draw_texture_rect_region(ArmsWheel.sheet(), Rect2(o - Vector2(38, 19), Vector2(76, 38)), Rect2(0, 768, 256, 128))
 			"props", "smart":
@@ -660,6 +664,35 @@ func _arms(b: VBoxContainer, _a: Dictionary) -> void:
 					Life.notify("No alcanza la plata", s.name, "bad")
 				ui.open("phone", {"app": "arms"}), true])
 		ui.row(b, "%s  %s" % [s.name, s.jp], ("%d cargadas y %d de reserva" % [int(d.mag.get(n, 0)), int(d.own[n])] if s.has("ammo") else "Tuya") if own else ("Solo para mayores de 18" if not Arsenal.allowed(n) else "Cuerpo a cuerpo" if s.get("melee", false) else "%d tiros por cargador" % s.mag), btns, pic)
+
+
+func _school(b: VBoxContainer, _a: Dictionary) -> void:
+	var cs := Life.campus
+	var v: Dictionary = CityPlan.venues[LifeCampus.AT]
+	var n := cs.now()
+	if not cs.enrolled():
+		ui.note(b, "Instituto Neón · %s. Clases de lunes a viernes de 8:30 a 14:10 y clubes hasta las 16. Te anotás en la secretaría%s." % [cs.level(), "" if Look.years(Life.s.look) < 18 else " (matrícula %s)" % Life.money(LifeCampus.FEE)])
+		ui.buttons(b, [["Ir con GPS", func() -> void: go(v.name, v.out), true]])
+		return
+	var c := cs.d()
+	ui.note(b, "%s · ahora: %s · promedio %.1f · faltas %d" % [cs.level(), LifeCampus.NAMES[n.kind], cs.average(), int(c.missed)])
+	ui.buttons(b, [["Ir con GPS", func() -> void: go(v.name, v.out), true]])
+	if cs.school_day():
+		for i in 3:
+			var s: Dictionary = Life.data.campus.subjects[cs.subject(i)]
+			ui.row(b, "%s  %s  %s" % [["8:30", "10:20", "12:40"][i], s.name, s.jp], "Examen semanal" if cs.exam() and i == 2 else "Presente" if cs.attended(i) else "Ahora" if n.i == i else "", [])
+	else:
+		ui.note(b, "Hoy no hay clases.")
+	for k: String in Life.data.campus.subjects:
+		if c.marks.has(k):
+			ui.row(b, Life.data.campus.subjects[k].name, "Promedio %.1f" % float(c.marks[k]), [])
+	var club: Array = Life.data.campus.clubs.filter(func(q: Dictionary) -> bool: return q.id == c.club)
+	ui.row(b, "Club: " + (club[0].name + "  " + club[0].jp if not club.is_empty() else "ninguno todavía"), "De 14:10 a 16:00", [["Cambiar", func() -> void:
+		c.club = ""
+		ui.open("phone", {"app": "school"})]] if not club.is_empty() else [])
+	for p: Dictionary in Life.data.campus.pals:
+		if cs.pal(p.id) > 0.0:
+			ui.row(b, p.name, "%s · amistad %d de 100" % [p.role, int(cs.pal(p.id))], [])
 
 
 func _take(n: String) -> void:

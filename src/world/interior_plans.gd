@@ -198,10 +198,7 @@ static func shop(v: Dictionary) -> Dictionary:
 			f = [["reception", -6.5, 5.6, 180], ["file_cabinet", -x + 0.5, 8.6, 90], ["file_cabinet", -x + 0.5, 9.4, 90], ["bookcase", -x + 0.4, 6.4, 90], ["school_board", -x + 0.1, 3.4, 90], ["vending", 2.9, 3.1, -90], ["plant_large", 2.8, 0.9, 0], ["picture_1", -3.0, d - 0.12, 180], ["picture_3", -6.0, d - 0.12, 180]] + _line("chair_modern", -5.0, d - 0.7, 6, 0.75, 180)
 			clerk.call(-6.5, 6.6, 180, "Business_Female_01")
 			staff.append([6.9, 9.9, 180, "Business_Male_01", "talk"])
-			for q: Array in [[1, 1], [3, 1], [0, 2], [4, 2], [2, 3], [1, 4], [3, 3]]:
-				var st_ := seat(q[0], q[1])
-				guests.append([st_.x, st_.z, 0, "sit_table"])
-			act = [["study", -6.5, 4.4, "Anotarse en un curso"], ["class_in", 2.2, 9.7, "Entrar al aula"], ["class_out", 5.2, 9.7, "Salir al hall"], ["study_seat", seat(2, 1).x, seat(2, 1).z, "Sentarse a estudiar"], ["study_seat", seat(2, 2).x, seat(2, 2).z, "Sentarse a estudiar"]]
+			act = [["study", -6.5, 4.4, "Secretaría: inscripción, notas y cursos"], ["class_in", 2.2, 9.7, "Entrar al aula"], ["class_out", 5.2, 9.7, "Salir al hall"], ["study_seat", seat(2, 1).x, seat(2, 1).z, "Sentarse en clase"], ["study_seat", seat(2, 2).x, seat(2, 2).z, "Sentarse en clase"]]
 		"depot", "busdepot", "airport", "marina":
 			floor_ = "concrete"; fcol = "55585a"; wall = "7b8084"; led = "ffb060"
 			f = [["reception", 0, 4.4, 180], ["sofa_2", -x + 0.8, 2.6, 90], ["file_cabinet", x - 0.5, 3.0, -90], ["vending", x - 0.6, 5.2, -90]]

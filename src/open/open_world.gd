@@ -41,6 +41,7 @@ var ui: LifeUI
 var extras: Extras                 ## conductores que se bajan y policias
 var fx: ActionFx
 var mirrors: Mirrors
+var campus: CampusWorld
 var combat: Combat
 var arsenal: Arsenal
 var powers: Powers
@@ -185,6 +186,10 @@ func _ready() -> void:
 	extras.setup(self)
 	while extras.grow():
 		await get_tree().process_frame
+	campus = CampusWorld.new()
+	campus.name = "Campus"
+	add_child(campus)
+	campus.setup(self)
 	mirrors = Mirrors.new()
 	mirrors.name = "Mirrors"
 	add_child(mirrors)
@@ -959,6 +964,7 @@ func _find() -> void:
 		jobs.prompts(ex, p, false)
 		pets.prompts(ex, p)
 		kids.prompts(ex, p)
+		campus.prompts(ex, p)
 		courier.prompts(ex, p)
 		if net.duo.led:
 			ex.append({"text": "Soltar la mano", "act": "net", "data": {"do": "let_go"}, "pos": p, "d": 1.2, "pri": 3})

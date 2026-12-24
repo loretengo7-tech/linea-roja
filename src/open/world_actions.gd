@@ -157,8 +157,9 @@ func run(act: String, d: Dictionary, pos := Vector3.ZERO) -> void:
 							Life.s.needs.health = 100.0
 							Life.notify("Alta médica", "Salud completa.", "good"))]])
 		"lift", "leave": _lift(at)
-		"study": _study(false)
-		"study_seat": _study(true)
+		"study": w.campus.use({"do": "desk"})
+		"study_seat": w.campus.use({"do": "class"})
+		"campus": w.campus.use(d)
 		"class_in", "class_out":
 			var it := w.insides.current()
 			var into := act == "class_in"

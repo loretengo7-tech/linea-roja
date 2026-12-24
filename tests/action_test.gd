@@ -353,3 +353,114 @@ func _poderes() -> void:
 					t(k + ": " + kind + " lo voltea", await until(func() -> bool: return v.state == "down", 2.5))
 			await wait(0.3)
 	t("el tiempo quedo normal", Engine.time_scale == 1.0)
+
+
+## La toma de la tecnica definitiva, y que las seis formas de ataque salgan y peguen.
+func _tecnica() -> void:
+	w.walker.place(Vector3(-206, 0.2, -190), 0.0)
+	await wait(0.6)
+	Arsenal.data().own["pistola"] = 5
+	w.heat.points = 0.0
+	Life.s.look = Look.hero_look("scarlet")
+	Life.look_changed.emit()
+	await wait(0.3)
+	w.arsenal.choose("poderes")
+	await wait(0.3)
+	w.powers.ult = 40.0
+	w.arsenal.press(3)
+	t("sin carga completa no sale", not w.powers.cut.on)
+	w.powers.ult = 100.0
+	w.arsenal.press(3)
+	t("empieza la toma", w.powers.cut.on and get_viewport().get_camera_3d() == w.powers.cut._cam)
+	t("durante la toma nada lo toca", w.powers.blocks(w.focus() + Vector3.FORWARD * 3.0))
+	await wait(1.1)
+	t("segundo plano: la cara, con los ojos encendidos", w.powers.cut._shot == 1 and w.powers.cut._back.visible)
+	t("la toma termina y vuelve la camara", await until(func() -> bool: return not w.powers.cut.on, 3.0) and get_viewport().get_camera_3d() == w.cam and not w.walker.locked)
+	t("gasto la carga", w.powers.ult < 5.0)
+	SaveSystem.data.settings.power_cut = false
+	for h: String in ["toji", "frieren", "scarlet", "casual", "gura"]:
+		await wait(2.4)
+		w.heat.points = 0.0
+		Life.s.look = Look.hero_look(h)
+		Life.look_changed.emit()
+		w.walker.place(Vector3(-206, 0.2, -190), 0.0)
+		await wait(0.4)
+		w.arsenal.choose("poderes")
+		w.arsenal.draw(true)
+		var k = w.crowd.folk[0]
+		if not k.used: w.crowd._place(k, w.focus(), false)
+		k.state = "phone"
+		k.t = 60.0
+		k.pos = w.focus() + w.powers.flat() * 5.0
+		w.cam.pitch = -0.25
+		w.powers.ult = 100.0
+		w.powers.last()
+		t("%s: %s alcanza a alguien" % [h, Powers.LAST[h][1]], await until(func() -> bool: return k.state == "down" or k.state != "phone", 2.6))
+	Engine.time_scale = 1.0
+	SaveSystem.data.settings.power_cut = true
+
+
+## Edad, escuela, notas, compañeros y alumnos que van y vienen.
+func _escuela() -> void:
+	Life.s.look.age = 16
+	Life.look_changed.emit()
+	t("con 16 no hay armas de fuego", not Arsenal.allowed("pistola"))
+	t("con 16 no compra alcohol", not Life.bag.buy("beer"))
+	t("con 16 la ducha es con ropa", not Look.towel(Life.s.look).has("a_toalla"))
+	t("con 16 no hay hijos ni pareja", Life.kids.adopt({}).is_empty() and not LifeDuo.adult(Life.s.look))
+	t("con 24 el aspecto viejo es adulto", Look.years({"sex": "m"}) == 24)
+	t("mas bajo de chico", Look.tall({"age": 12}) < Look.tall({"age": 16}) and Look.tall({"age": 30}) == 1.0)
+	Life.s.minutes = 8.0 * 60.0
+	var v: Dictionary = CityPlan.venues.school_0
+	w.walker.place(v.out + Vector3(0, 0.3, 6), 0.0)
+	t("llegan alumnos a la mañana", await until(func() -> bool: return w.campus.phase == "arrive" and w.campus.kids.size() >= 4, 9.0))
+	var k0 := w.campus.kids[0]
+	var from := k0.pos
+	await wait(4.0)
+	t("caminan hacia la puerta", w.campus.kids.any(func(k: CampusWorld.Kid) -> bool: return k.h.visible and k.h.current.contains("walk")) or k0.pos.distance_to(from) > 1.0)
+	t("inscripcion gratis de menor", Life.campus.enroll() and Life.campus.enrolled())
+	t("nivel segun la edad", Life.campus.level().begins_with("Preparatoria"))
+	Life.s.minutes = 8.6 * 60.0
+	await wait(1.2)
+	t("a las 8:36 hay clase", Life.campus.now().kind == "class" and Life.campus.now().i == 0)
+	w.walker.place(v.front - Vector3(0, -0.2, 3.0), 0.0)
+	t("adentro del instituto", await until(func() -> bool: return w.insides.at == "school_0" and w.insides.current() != null, 12.0))
+	await wait(2.0)
+	t("alumnos sentados en el aula", w.campus.kids.filter(func(k: CampusWorld.Kid) -> bool: return k.h.visible and k.h.current == "sit_table").size() >= 3)
+	w.actions.run("study_seat", {})
+	var asked := 0
+	for i in 60 * 40:
+		await get_tree().process_frame
+		if w.ui._dialog != null and i % 20 == 0:
+			var b := w.ui._dialog.find_children("*", "Button", true, false)
+			if not b.is_empty():
+				asked += 1
+				(b[0] as Button).pressed.emit()
+		if not w.campus.busy and asked > 0:
+			break
+	t("tres preguntas en clase", asked == 3)
+	t("queda la nota y la asistencia", Life.campus.attended(0) and Life.campus.d().marks.size() == 1)
+	t("la hora paso hasta el recreo", absf(Life.hour() - 10.0) < 0.2)
+	await wait(1.5)
+	t("en el recreo salen al patio", w.campus.phase == "break" and w.campus.kids.all(func(k: CampusWorld.Kid) -> bool: return k.want == "yard"))
+	var was := Life.campus.pal("sora")
+	Life.campus.befriend("sora", 60.0)
+	t("amistad con compañeros", Life.campus.pal("sora") > was)
+	Life.campus.on_day(Life.day() + 1)
+	t("dia con asistencia: sin falta", int(Life.campus.d().missed) == 0)
+	Life.campus.d().last = -1
+	Life.campus.on_day(Life.day() + 2)
+	t("dia sin ir: falta y clases para recuperar", int(Life.campus.d().missed) == 1 and Life.campus.d().skipped.size() >= 3)
+	Life.s.minutes = Life.day() * 1440.0 + 16.1 * 60.0
+	await wait(1.5)
+	t("a la salida se van", w.campus.phase == "leave" and w.campus.kids.all(func(k: CampusWorld.Kid) -> bool: return k.want == "out"))
+	Life.s.minutes = Life.day() * 1440.0 + 20.0 * 60.0
+	await wait(1.5)
+	t("de noche no queda nadie", w.campus.kids.is_empty())
+	w.ui.open("phone", {"app": "school"})
+	await wait(0.4)
+	t("app Escuela", w.ui.page == "phone")
+	w.ui.close()
+	Life.s.campus.on = false
+	Life.s.erase("campus")
+	t("partida vieja sin escuela no rompe", not Life.campus.enrolled())

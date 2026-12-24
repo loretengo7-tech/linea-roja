@@ -1,0 +1,565 @@
+{
+ "subjects": {
+  "mate": {
+   "name": "Matemática",
+   "jp": "数学",
+   "color": "e0873a",
+   "skill": "business",
+   "topics": [
+    "Fracciones y proporciones",
+    "Funciones lineales",
+    "Geometría de triángulos",
+    "Probabilidad"
+   ],
+   "q": [
+    [
+     "¿Cuánto es 3/4 + 1/8?",
+     "7/8",
+     "4/12",
+     "1"
+    ],
+    [
+     "Si f(x) = 2x + 3, ¿cuánto vale f(4)?",
+     "11",
+     "14",
+     "9"
+    ],
+    [
+     "Los ángulos de un triángulo suman…",
+     "180°",
+     "360°",
+     "90°"
+    ],
+    [
+     "¿Probabilidad de sacar par en un dado?",
+     "1/2",
+     "1/3",
+     "1/6"
+    ],
+    [
+     "¿Cuánto es el 15 % de 200?",
+     "30",
+     "15",
+     "45"
+    ],
+    [
+     "La hipotenusa de un triángulo de catetos 3 y 4 mide…",
+     "5",
+     "7",
+     "6"
+    ],
+    [
+     "¿Cuál es primo?",
+     "29",
+     "27",
+     "33"
+    ],
+    [
+     "¿Cuánto es 2 elevado a la 6?",
+     "64",
+     "32",
+     "12"
+    ],
+    [
+     "Si 5 trenes llevan 600 personas, ¿cuántas llevan 8?",
+     "960",
+     "800",
+     "1.000"
+    ]
+   ]
+  },
+  "kokugo": {
+   "name": "Japonés",
+   "jp": "国語",
+   "color": "c9302c",
+   "skill": "style",
+   "topics": [
+    "Hiragana y katakana",
+    "Kanji de la ciudad",
+    "Saludos según la hora",
+    "Haiku"
+   ],
+   "q": [
+    [
+     "¿Qué significa 猫 (neko)?",
+     "Gato",
+     "Perro",
+     "Pájaro"
+    ],
+    [
+     "¿Cómo se dice «gracias»?",
+     "Arigatō",
+     "Sayōnara",
+     "Ohayō"
+    ],
+    [
+     "¿Qué dice el cartel 出口?",
+     "Salida",
+     "Entrada",
+     "Prohibido"
+    ],
+    [
+     "¿Qué significa 駅 (eki)?",
+     "Estación",
+     "Escuela",
+     "Puente"
+    ],
+    [
+     "¿Cuántas sílabas tiene un haiku clásico?",
+     "17 (5-7-5)",
+     "21 (7-7-7)",
+     "12 (4-4-4)"
+    ],
+    [
+     "«Ohayō gozaimasu» se dice…",
+     "A la mañana",
+     "Antes de dormir",
+     "Al comer"
+    ],
+    [
+     "¿Qué significa 赤い夜 (akai yoru)?",
+     "Noche roja",
+     "Luna llena",
+     "Fuego azul"
+    ],
+    [
+     "Antes de comer se dice…",
+     "Itadakimasu",
+     "Tadaima",
+     "Omedetō"
+    ],
+    [
+     "¿Qué escritura se usa para palabras extranjeras?",
+     "Katakana",
+     "Hiragana",
+     "Rōmaji"
+    ]
+   ]
+  },
+  "ciencias": {
+   "name": "Ciencias",
+   "jp": "理科",
+   "color": "2f9e6e",
+   "skill": "mechanics",
+   "topics": [
+    "El agua y sus estados",
+    "La célula",
+    "Fuerzas y movimiento",
+    "El sistema solar"
+   ],
+   "q": [
+    [
+     "¿Qué planeta es el más grande del sistema solar?",
+     "Júpiter",
+     "Saturno",
+     "Neptuno"
+    ],
+    [
+     "¿Qué gas toman las plantas para la fotosíntesis?",
+     "Dióxido de carbono",
+     "Oxígeno",
+     "Nitrógeno"
+    ],
+    [
+     "¿A cuántos grados hierve el agua al nivel del mar?",
+     "100 °C",
+     "90 °C",
+     "120 °C"
+    ],
+    [
+     "La fuerza que nos atrae al piso es…",
+     "La gravedad",
+     "El magnetismo",
+     "La inercia"
+    ],
+    [
+     "¿Qué parte de la célula guarda el ADN?",
+     "El núcleo",
+     "La membrana",
+     "El citoplasma"
+    ],
+    [
+     "¿Qué viaja más rápido?",
+     "La luz",
+     "El sonido",
+     "Un avión"
+    ],
+    [
+     "¿Cuántos huesos tiene un adulto, más o menos?",
+     "206",
+     "120",
+     "340"
+    ],
+    [
+     "Los terremotos se miden con…",
+     "Un sismógrafo",
+     "Un barómetro",
+     "Un termómetro"
+    ]
+   ]
+  },
+  "historia": {
+   "name": "Historia",
+   "jp": "歴史",
+   "color": "8a6d2f",
+   "skill": "trade",
+   "topics": [
+    "El período Edo",
+    "La apertura de Japón",
+    "Los primeros trenes",
+    "Tokio reconstruida"
+   ],
+   "q": [
+    [
+     "¿Cómo se llamaba antes Tokio?",
+     "Edo",
+     "Kioto",
+     "Nara"
+    ],
+    [
+     "¿Quiénes gobernaban en el período Edo?",
+     "Los shōgun Tokugawa",
+     "Los emperadores Meiji",
+     "Los monjes"
+    ],
+    [
+     "¿En qué año abrió el primer tren de Japón?",
+     "1872",
+     "1825",
+     "1912"
+    ],
+    [
+     "¿Qué tren empezó a andar en 1964?",
+     "El Shinkansen",
+     "El tranvía",
+     "El monorriel"
+    ],
+    [
+     "¿Qué ciudad fue capital antes de Tokio?",
+     "Kioto",
+     "Osaka",
+     "Sapporo"
+    ],
+    [
+     "Los guerreros del Japón antiguo eran…",
+     "Los samuráis",
+     "Los vikingos",
+     "Los hoplitas"
+    ],
+    [
+     "¿Qué fenómeno golpeó Tokio en 1923?",
+     "Un gran terremoto",
+     "Un volcán",
+     "Una sequía"
+    ],
+    [
+     "¿Qué grabados se hicieron famosos en Edo?",
+     "Ukiyo-e",
+     "Frescos",
+     "Mosaicos"
+    ]
+   ]
+  },
+  "ingles": {
+   "name": "Inglés",
+   "jp": "英語",
+   "color": "2f6fd0",
+   "skill": "trade",
+   "topics": [
+    "Presente simple",
+    "Pedir en un café",
+    "Indicaciones en la calle",
+    "Pasado irregular"
+   ],
+   "q": [
+    [
+     "¿Cómo se dice «semáforo»?",
+     "Traffic light",
+     "Street lamp",
+     "Crosswalk"
+    ],
+    [
+     "Pasado de «go»:",
+     "Went",
+     "Goed",
+     "Gone to"
+    ],
+    [
+     "«Turn left» significa…",
+     "Doblá a la izquierda",
+     "Seguí derecho",
+     "Doblá a la derecha"
+    ],
+    [
+     "She ___ music every day.",
+     "listens to",
+     "listen",
+     "listening"
+    ],
+    [
+     "¿Cuál es el plural de «child»?",
+     "Children",
+     "Childs",
+     "Childes"
+    ],
+    [
+     "«I'm starving» quiere decir…",
+     "Me muero de hambre",
+     "Estoy aburrido",
+     "Tengo frío"
+    ],
+    [
+     "¿Cómo pedís la cuenta?",
+     "The check, please",
+     "The menu again",
+     "Take my table"
+    ],
+    [
+     "«Yesterday» es…",
+     "Ayer",
+     "Mañana",
+     "Hoy"
+    ]
+   ]
+  },
+  "arte": {
+   "name": "Arte y música",
+   "jp": "芸術",
+   "color": "b04a9a",
+   "skill": "style",
+   "topics": [
+    "Teoría del color",
+    "Perspectiva",
+    "Ritmo y compás",
+    "Historia del manga"
+   ],
+   "q": [
+    [
+     "Azul y amarillo forman…",
+     "Verde",
+     "Violeta",
+     "Naranja"
+    ],
+    [
+     "¿Cuáles son los colores primarios de la luz?",
+     "Rojo, verde y azul",
+     "Rojo, amarillo y azul",
+     "Cian, magenta y negro"
+    ],
+    [
+     "El manga japonés se lee…",
+     "De derecha a izquierda",
+     "De izquierda a derecha",
+     "De abajo hacia arriba"
+    ],
+    [
+     "¿Cuántas líneas tiene un pentagrama?",
+     "5",
+     "4",
+     "6"
+    ],
+    [
+     "Las líneas en perspectiva se juntan en…",
+     "El punto de fuga",
+     "El horizonte negro",
+     "El margen"
+    ],
+    [
+     "¿Cuál es un instrumento japonés de cuerdas?",
+     "Koto",
+     "Taiko",
+     "Shakuhachi"
+    ],
+    [
+     "El color opuesto al rojo es…",
+     "Verde",
+     "Naranja",
+     "Rosa"
+    ],
+    [
+     "Un compás de vals tiene…",
+     "3 tiempos",
+     "4 tiempos",
+     "2 tiempos"
+    ]
+   ]
+  },
+  "gym": {
+   "name": "Educación física",
+   "jp": "体育",
+   "color": "3f9aa8",
+   "skill": "fitness",
+   "topics": [
+    "Entrada en calor",
+    "Relevos",
+    "Vóley",
+    "Salto en largo"
+   ],
+   "q": []
+  }
+ },
+ "week": [
+  [
+   "mate",
+   "kokugo",
+   "gym"
+  ],
+  [
+   "ciencias",
+   "ingles",
+   "arte"
+  ],
+  [
+   "historia",
+   "mate",
+   "kokugo"
+  ],
+  [
+   "gym",
+   "ciencias",
+   "ingles"
+  ],
+  [
+   "arte",
+   "historia",
+   "mate"
+  ]
+ ],
+ "pals": [
+  {
+   "id": "sora",
+   "name": "Sora Hanabusa",
+   "sex": "f",
+   "face": 2,
+   "hair": 1,
+   "role": "El corazón del curso",
+   "say": [
+    "¿Viste el cielo hoy? Parecía pintado.",
+    "Si te sentás conmigo te presto los marcadores.",
+    "Quiero que el festival de este año sea el mejor de todos."
+   ]
+  },
+  {
+   "id": "ren",
+   "name": "Ren Kuroda",
+   "sex": "m",
+   "face": 4,
+   "hair": 0,
+   "role": "Capitán del equipo",
+   "say": [
+    "Corro antes de clases. Vos deberías probar.",
+    "El profe de gimnasia me tiene en la mira.",
+    "Si ganamos el sábado, invito helado."
+   ]
+  },
+  {
+   "id": "yui",
+   "name": "Yui Asakawa",
+   "sex": "f",
+   "face": 6,
+   "hair": 3,
+   "role": "La que siempre sabe la respuesta",
+   "say": [
+    "¿Estudiaste para el viernes? Yo hice resúmenes.",
+    "Me gustan los números porque no mienten.",
+    "Shh, estoy en la mejor parte del libro."
+   ]
+  },
+  {
+   "id": "haru",
+   "name": "Haru Minase",
+   "sex": "m",
+   "face": 7,
+   "hair": 2,
+   "role": "Dibuja en todos los márgenes",
+   "say": [
+    "Te dibujé en el cuaderno. No quedó tan mal.",
+    "Estoy haciendo un manga sobre un tren fantasma.",
+    "¿Me prestás un lápiz? El mío ya es un puntito."
+   ]
+  },
+  {
+   "id": "mei",
+   "name": "Mei Tachibana",
+   "sex": "f",
+   "face": 9,
+   "hair": 5,
+   "role": "Baterista de la banda",
+   "say": [
+    "Tac-tac-pum. Perdón, estoy practicando.",
+    "Nos falta alguien en la banda, ¿eh?",
+    "La sala de música es el mejor lugar de la escuela."
+   ]
+  },
+  {
+   "id": "kaito",
+   "name": "Kaito Ono",
+   "sex": "m",
+   "face": 1,
+   "hair": 4,
+   "role": "Desarma todo lo que encuentra",
+   "say": [
+    "Arreglé el proyector con un clip.",
+    "Si se corta la luz, no fui yo.",
+    "Estoy armando un robot que haga la tarea."
+   ]
+  }
+ ],
+ "clubs": [
+  {
+   "id": "musica",
+   "name": "Música",
+   "jp": "軽音部",
+   "game": "beat",
+   "args": {
+    "title": "Ensayo de la banda",
+    "rounds": 30
+   },
+   "skill": "style"
+  },
+  {
+   "id": "deporte",
+   "name": "Deportes",
+   "jp": "運動部",
+   "game": "wrench",
+   "args": {
+    "title": "Pases: justo a tiempo",
+    "rounds": 6,
+    "do": "¡Pase!"
+   },
+   "skill": "fitness"
+  },
+  {
+   "id": "arte",
+   "name": "Arte y manga",
+   "jp": "美術部",
+   "game": "memory",
+   "args": {
+    "title": "Copiá la secuencia de trazos",
+    "rounds": 4
+   },
+   "skill": "style"
+  },
+  {
+   "id": "cocina",
+   "name": "Cocina",
+   "jp": "料理部",
+   "game": "order",
+   "args": {
+    "title": "Club de cocina"
+   },
+   "skill": "cooking"
+  },
+  {
+   "id": "robots",
+   "name": "Robótica",
+   "jp": "ロボ部",
+   "game": "wrench",
+   "args": {
+    "title": "Soldá en el punto justo",
+    "rounds": 6
+   },
+   "skill": "mechanics"
+  }
+ ]
+}
