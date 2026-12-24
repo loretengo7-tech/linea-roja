@@ -264,7 +264,27 @@ func _connect() -> void:
 	for sex in ["m", "f"]:
 		Human.warm(sex)
 	walker.stepped.connect(func(surf: String) -> void:
-		AudioManager.at(walker, "step_soft" if surf in ["grass", "sand", "dirt"] else "step", walker.global_position, -19.0 + walker.speed * 1.4, 1.0, 16.0))
+		_step_sound(surf))
+
+
+## Un paso: la grabacion de esa superficie, nunca dos veces la misma, mas fuerte y mas aguda al correr.
+const STEPS := {"asphalt": "asfalto", "curb": "asfalto", "sidewalk": "asfalto", "grass": "pasto", "sand": "arena", "dirt": "tierra", "gravel": "tierra"}
+var _last_step := -1
+func _step_sound(surf: String) -> void:
+	var k: String = STEPS.get(surf, "asfalto")
+	if walker.depth_here() > 0.05:
+		k = "agua"
+	elif cam.indoor:
+		var it := insides.current()
+		k = "madera" if it and CityPlan.properties.has(it.id) else "piso"
+	elif ride.train.on_platform():
+		k = "piso"
+	var n := 5 if k == "agua" else 4 if k == "madera" else 6
+	var i := randi() % n
+	if i == _last_step:
+		i = (i + 1) % n
+	_last_step = i
+	AudioManager.at(walker, "paso_%s_%d" % [k, i], walker.global_position, (-22.0 if walker.crouched else -15.0) + walker.speed * 1.3, 0.94 + walker.speed * 0.015, 18.0)
 
 
 func _exit_tree() -> void:

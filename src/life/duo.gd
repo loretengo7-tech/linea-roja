@@ -40,7 +40,7 @@ static func now() -> float: return floorf(Time.get_unix_time_from_system() * 100
 
 static func adult(look: Dictionary) -> bool:
 	var h := Look.hero(look)
-	return h == "" or Look.HEROES[h].adult
+	return int(look.get("age", Look.AGE)) >= 18 and (h == "" or Look.HEROES[h].adult)
 
 
 func begin(id: String, name_: String, kind: String) -> void:

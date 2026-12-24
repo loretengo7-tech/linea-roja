@@ -57,10 +57,10 @@ static func _role(role: String, tint: Color) -> Material:
 			t.roughness = 0.82
 			t.metallic_specular = 0.25
 			out = t
-		"photo", "photo2", "photocut":      # modelos fotorrealistas: textura de un atlas comun, rugosidad y metal en el color del vertice
+		"photo", "photo2", "photocut", "muebles":      # modelos fotorrealistas: textura de un atlas comun, rugosidad y metal en el color del vertice
 			var q := ShaderMaterial.new()
 			q.shader = load("res://shaders/photo.gdshader") if role != "photocut" else load("res://shaders/photo_cut.gdshader")
-			q.set_shader_parameter("tex", load("res://assets/textures/" + {"photo": "photo.webp", "photo2": "photo2.webp", "photocut": "photocut.png"}[role]))
+			q.set_shader_parameter("tex", load("res://assets/textures/" + {"photo": "photo.webp", "photo2": "photo2.webp", "muebles": "muebles.webp", "photocut": "photocut.png"}[role]))
 			out = q
 		"goods", "goods2":      # mercaderia de las tiendas (tools/productos.py)
 			var g := ShaderMaterial.new()

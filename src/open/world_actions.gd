@@ -28,7 +28,7 @@ func perform(anim: String, seconds: float, minutes: float, done := Callable(), i
 
 ## Un gesto corto frente al mueble y despues se abre la pantalla.
 func _then(anim: String, seconds: float, d: Dictionary, open: Callable, prop := "", gap := 0.4) -> void:
-	world.doing.begin({"a": anim, "s": seconds, "gap": gap, "p": prop}, "", d, open)
+	world.doing.begin({"a": anim, "s": seconds, "gap": gap, "p": prop}, "abrir", d, open)
 
 
 ## Se queda haciendo algo mientras dura el minijuego.
@@ -186,7 +186,19 @@ func run(act: String, d: Dictionary, pos := Vector3.ZERO) -> void:
 		"computer":
 			w.doing.begin({"a": "scroll_up", "sit": "scroll", "at": "seat", "gap": 0.5, "screen": true}, "pc", d)
 			ui.open("phone", {"app": "home", "pc": true})
-		"wardrobe": _then("open", 0.9, d, func() -> void: ui.open("wardrobe", {}))
+		"wardrobe": _then("open", 0.9, d, func() -> void:
+			var it := world.doing._home(d)
+			var out := world.walker.facing + PI
+			if it and not f.is_empty():      # un paso atras, de espaldas al placard abierto
+				var x := it.global_transform * Interior.xf_of(f)
+				out = x.basis.get_euler().y
+				for g: float in [0.95, 0.75, 0.55]:
+					var p := x * Vector3(0, 0, Models.furn_box(f.id).end.z + g)
+					p.y = world.walker.global_position.y
+					if it.stand_ok(p):
+						world.walker.place(p, out + PI)
+						break
+			ui.open("wardrobe", {"out": out}))
 		"piano":
 			_playing("piano", d, "memory", {"title": "Repetí la melodía", "rounds": 3, "piano": true}, func(s: float) -> void:
 				Life.advance(25.0)

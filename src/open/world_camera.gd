@@ -27,6 +27,8 @@ var _ready_pos := false
 var _q := PhysicsRayQueryParameters3D.new()
 var _ball := SphereShape3D.new()
 var _keep := 0
+var pan := 0.0                          ## giro extra para correr al personaje a la mitad libre de la pantalla (guardarropa)
+var _pan := 0.0
 var kick := 0.0                         ## hundimiento al caer: vuelve solo
 
 
@@ -68,6 +70,25 @@ func back() -> void: set_mode(_keep)
 
 
 func snap() -> void: _ready_pos = false
+
+
+## Se pone delante del personaje, del lado con mas lugar (el pedido es `toward`), y lo deja mirando a camara.
+func face(toward: float) -> void:
+	if mode != Mode.NEAR:
+		set_mode(Mode.NEAR)
+	var piv := target.global_position + Vector3.UP * 1.5
+	var best := toward
+	var top := -INF
+	for a: float in [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2.2, -2.2, PI]:
+		var free := _cast(piv, Basis(Vector3.UP, toward + a).z * 2.0) * 2.0
+		var sc := minf(free, 1.8) - absf(a) * 0.12
+		if sc > top + 0.01:
+			top = sc
+			best = toward + a
+	yaw = wrapf(best, -PI, PI)
+	pitch = -0.22
+	target.facing = wrapf(best + PI, -PI, PI)
+	_ready_pos = false
 
 
 func behind() -> void:
@@ -126,7 +147,8 @@ func _process(dt: float) -> void:
 	var k := _cast(from, arm * want_d)
 	var d := maxf(want_d * k, 0.25)
 	_dist = d if d < _dist else lerpf(_dist, d, 1.0 - exp(-dt * 4.5))
-	global_transform = Transform3D(b, from + arm * _dist)
+	_pan = lerpf(_pan, pan, 1.0 - exp(-dt * 7.0))
+	global_transform = Transform3D(Basis(Vector3.UP, _pan) * b, from + arm * _dist)
 	target.human.visible = _dist > 0.6 and target.mode != Walker.Mode.HIDDEN
 	fov = lerpf(fov, base_fov + clampf(target.speed - 3.5, 0.0, 3.0) * 1.8, 1.0 - exp(-dt * 4.0))
 	h_offset = 0.0

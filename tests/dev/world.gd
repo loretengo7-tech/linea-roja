@@ -93,6 +93,14 @@ func step(s: String) -> void:
 			elif p[1] == "sube":
 				w.ride.state = "wait"
 				w.ride.board()
+		"anden":      # anden a|b|c: camara suelta en la estacion, con el tren parado
+			var l: RailLine = w.ride.train.here()
+			l.trains[l.mine][3] += l.halt_time(l.trains[l.mine]) + 2.0 - l.since(l.trains[l.mine])
+			var c0: float = l.station.u
+			var v: Array = {"a": [l.spot(c0 + 20.0, 5.0, 2.6), l.spot(c0 - 14.0, 4.2, 1.9)], "b": [l.spot(c0 + 4.0, 5.2, 2.4), l.spot(c0 - 3.0, 9.0, 1.9)], "c": [l.spot(c0 + 66.0, 13.0, 7.0), l.spot(c0 + 30.0, 2.0, 1.0)]}[p[1]]
+			var g: Vector3 = v[0].origin
+			var h: Vector3 = v[1].origin
+			await step("eye %f %f %f %f %f %f 62" % [g.x, g.y, g.z, h.x, h.y, h.z])
 		"omen":      # el cielo de la noche roja
 			w.sky.omen = float(p[1])
 			w.sky.omen_to = w.sky.omen
@@ -105,6 +113,7 @@ func step(s: String) -> void:
 			Life.s.look = Look.hero_look(p[1])
 			Life.look_changed.emit()
 		"close": w.ui.close()
+		"estado": print("ESTADO modo ", w.walker.mode, " en ", w.walker.global_position, " pagina '", w.ui.page, "' haciendo '", w.doing.key, "' ocupado ", w.actions.busy, " casa '", w.insides.at, "' cam ", w.cam.mode, " dist ", w.cam._dist)
 		"tv":      # tv canal [programa]: se sienta frente a la tele de la casa actual
 			for e: Dictionary in w.insides.current().records:
 				if Tele.SCREEN.has(e.id):
@@ -147,6 +156,16 @@ func step(s: String) -> void:
 				if w.insides.get_live(p[1]) and w.insides.get_live(p[1]).is_live(): break
 			w.walker.place(w.insides.get_live(p[1]).door_spot(), 0.0)
 			await get_tree().create_timer(1.0).timeout
+		"mueble":      # mueble <id> [accion]: se para delante del primero que haya en la casa y lo usa
+			var it: Interior = w.insides.current()
+			for f: Dictionary in it.records:
+				if String(f.id).begins_with(p[1]):
+					var xf := it.global_transform * Interior.xf_of(f)
+					w.walker.place(xf * Vector3(0, 0.05, Models.furn_box(f.id).end.z + 0.4), xf.basis.get_euler().y)
+					await get_tree().create_timer(0.5).timeout
+					if p.size() > 2: w.actions.run(p[2], {"piece": f, "home": it.id})
+					print("MUEBLE ", f.id)
+					break
 		"design":      # plano de un modelo en el editor
 			w.ui.builder.d = HomeDesign.from_plan(p[1], p[2])
 			w.ui.builder._changed()

@@ -133,13 +133,13 @@ func _movimiento() -> void:
 	var y0 := q.global_position.y
 	q.want_jump = true
 	var s: Array = await _watch(1.5)
-	t("salto parado: impulso, caida y aterrizaje %s" % [s], s.find("jump_up") >= 0 and s.find("fall") > s.find("jump_up") and s.find("land") > s.find("fall") and s[-1] == "idle" and absf(q.global_position.y - y0) < 0.1)
+	t("salto parado: impulso, caida y aterrizaje %s" % [s], s.find("u_jump") >= 0 and s.find("u_air") > s.find("u_jump") and s.find("u_land") > s.find("u_air") and s[-1] == "idle" and absf(q.global_position.y - y0) < 0.1)
 	q.move = Vector2(0, 1)
 	s = await _watch(1.2)
-	t("corre %s" % [s], s[-1] == "a_run")
+	t("corre %s" % [s], s[-1] == "u_jog")
 	q.want_jump = true
 	s = await _watch(1.1)
-	t("salta corriendo y sigue %s" % [s], "jump_run" in s and "land_run" in s and s[-1] == "a_run")
+	t("salta corriendo y sigue %s" % [s], "u_njump" in s and "land_run" in s and s[-1] == "u_jog")
 	q.move = Vector2.ZERO
 	s = await _watch(0.9)
 	t("frena derrapando %s" % [s], "skid" in s and s[-1] == "idle" and q.speed < 0.05)
@@ -149,7 +149,7 @@ func _movimiento() -> void:
 	var fast := q.speed
 	q.move = Vector2(0, 1)
 	s += await _watch(0.8)
-	t("a fondo (%.1f m/s) pega la media vuelta %s" % [fast, s], fast > 5.0 and "a_sprint" in s and "pivot" in s)
+	t("a fondo (%.1f m/s) pega la media vuelta %s" % [fast, s], fast > 5.0 and "u_sprint" in s and "pivot" in s)
 	q.move = Vector2.ZERO
 	s = await _watch(1.0)
 	t("frenada fuerte %s" % [s], "skid_fast" in s and s[-1] == "idle")
@@ -158,13 +158,13 @@ func _movimiento() -> void:
 	q.sprint = false
 	q.place(q.global_position + Vector3(0, 2.2, 0), 0.0)
 	s = await _watch(2.2)
-	t("caida alta quieto: tres apoyos %s" % [s], "land_hard" in s and s[-1] == "idle")
+	t("caida alta quieto: tres apoyos %s" % [s], "u_land" in s and s[-1] == "idle")
 	q.move = Vector2(0, 1)
 	await wait(0.8)
 	var g := q.global_position
 	q.global_position.y += 2.2
 	s = await _watch(2.2)
-	t("caida alta corriendo: rueda y sigue %s" % [s], "roll" in s and s[-1] == "a_run" and g.distance_to(q.global_position) > 4.0)
+	t("caida alta corriendo: rueda y sigue %s" % [s], "u_roll" in s and s[-1] == "u_jog" and g.distance_to(q.global_position) > 4.0)
 	q.move = Vector2.ZERO
 	await wait(0.6)
 	# Salto apretado un instante antes de tocar el piso

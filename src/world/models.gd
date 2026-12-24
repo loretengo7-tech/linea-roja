@@ -34,8 +34,9 @@ static func _first(path: String) -> Mesh:
 
 # ---------------------------------------------------------------- muebles (furniture.bin: cada uno se lee al usarlo)
 
-## Muebles propios, modelos de dominio publico (tools/import_libs.py) tanda japonesa (tools/models/furniture_japan.py) y mercaderia de tiendas (tools/productos.py)
-const FURN := ["res://assets/models/furniture.bin", "res://assets/models/furniture_libs.bin", "res://assets/models/furniture_japan.bin", "res://assets/models/furniture_tiendas.bin"]
+## Muebles propios, modelos de dominio publico (tools/import_libs.py) tanda japonesa (tools/models/furniture_japan.py) mercaderia de tiendas (tools/productos.py)
+## y muebles de estilo anime (tools/muebles_anime.py), que reemplazan a los propios del mismo nombre
+const FURN := ["res://assets/models/furniture.bin", "res://assets/models/furniture_libs.bin", "res://assets/models/furniture_japan.bin", "res://assets/models/furniture_tiendas.bin", "res://assets/models/furniture_anime.bin"]
 static var _furn_at: Dictionary = {}      ## id -> [desde, comprimido, crudo, [[rol, vertices, indices]], aabb, archivo]
 static var _furn_mesh: Dictionary = {}
 static var lite := false      ## calidad baja o media: en las gondolas solo se dibuja la primera fila (lo fija GraphicsSettings)
@@ -244,6 +245,30 @@ static func _arboles_anime() -> void:
 			o.append(h)
 		_trees[id] = o
 	r.free()
+
+
+## Coche del tren: el de la punta o uno del medio (tools/tren_modelo.py). La franja lleva el color de la linea.
+static var _train: Dictionary = {}
+static func train(head: bool) -> Mesh:
+	var id := "cabecera" if head else "vagon"
+	if not _train.has(id):
+		var m := _first("res://assets/anime/tren/%s.glb" % id)
+		var s := ShaderMaterial.new()
+		s.shader = load("res://shaders/tren_tex.gdshader")
+		s.set_shader_parameter("tex", load("res://assets/anime/tren/%s.webp" % id))
+		m.surface_set_material(0, s)
+		_train[id] = m
+	return _train[id]
+
+
+static func train_inside() -> Mesh:
+	if not _train.has("interior"):
+		var m := _first("res://assets/anime/tren/interior.glb")
+		var s := ShaderMaterial.new()
+		s.shader = load("res://shaders/pueblo_tex.gdshader")
+		m.surface_set_material(0, s)
+		_train["interior"] = m
+	return _train["interior"]
 
 
 ## Piezas de Hoshimi-cho: las propias (pueblo.glb, un solo material) y los edificios con textura.

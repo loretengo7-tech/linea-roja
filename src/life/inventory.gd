@@ -265,7 +265,11 @@ func on_day() -> void:
 
 # -------------------------------------------------- ropa
 
-func owns_clothes(id: String) -> bool: return id in Life.s.clothes
+## Ropa que ya viene en el placard, para que nunca este vacio.
+const BASICS := ["m_0", "m_3", "m_4", "f_0", "f_2", "f_3", "top_0", "top_1", "top_3", "bottom_0", "bottom_1", "bottom_3", "shoes_0", "shoes_1"]
+
+
+func owns_clothes(id: String) -> bool: return id in Life.s.clothes or id in BASICS
 
 
 func buy_clothes(id: String) -> bool:
@@ -291,6 +295,7 @@ func wear(id: String) -> void:
 	match String(c.slot):
 		"outfit":
 			Life.s.look.outfit = c.outfit
+			Life.s.look.erase("a_de")
 			for k in ["top", "bottom", "shoes"]:
 				Life.s.look[k] = ""
 		"acc":

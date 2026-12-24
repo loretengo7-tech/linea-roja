@@ -127,6 +127,7 @@ func open(id: String, a := {}) -> void:
 		_scroll = 0
 	page = id
 	args = a
+	world.cam.pan = 0.0
 	if id == "phone" and not a.get("pc", false) and world.walker.mode == Walker.Mode.FOOT and not world.walker.loaded:
 		world.walker.stance = "phone"
 		world.walker.human.prop("phone")

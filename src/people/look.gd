@@ -33,6 +33,22 @@ const ANIME_HAIRS := [Color(0.018, 0.016, 0.026), Color(0.060, 0.026, 0.016), Co
 const ANIME_FALDA := ["f_uni", "f_verde", "f_rosa", "f_blanco"]
 
 
+## Edad de quien no la eligio (partidas viejas incluidas).
+const AGE := 24
+
+
+## El mismo aspecto con una toalla larga, para la ducha y la bañera. Solo adultos: los menores y los personajes con cuerpo propio se quedan vestidos.
+static func towel(l: Dictionary) -> Dictionary:
+	if l.has("kid") or l.get("hero", "") != "" or not LifeDuo.adult(l) or not Estilo.anime:
+		return l
+	var o := l.duplicate()
+	var b: String = anime(l).body
+	o["a_toalla"] = {"f_buzo": "f_toalla_blanco"}.get(b, b.left(2) + "toalla_" + b.substr(2))
+	o["top"] = "faf6f0"
+	o["acc"] = []
+	return o
+
+
 static func anime(l: Dictionary) -> Dictionary:
 	var f: bool = l.get("sex", "m") == "f"
 	var out: String = l.get("outfit", "")
@@ -51,7 +67,7 @@ static func anime(l: Dictionary) -> Dictionary:
 		h = {1: "bob", 2: "corto", 3: "corto", 4: "melena", 5: "corto", 6: "rodetes", 7: "coleta"}.get(int(l.get("hair_style", 0)), h)
 	else:
 		h = {4: "melena"}.get(int(l.get("hair_style", 0)), "corto")
-	return {"body": c, "hair": l.a_hair if l.get("a_hair", "") in ANIME_HAIR else h}
+	return {"body": l.get("a_toalla", c), "hair": l.a_hair if l.get("a_hair", "") in ANIME_HAIR else h}
 
 
 static func anime_top(l: Dictionary) -> String:

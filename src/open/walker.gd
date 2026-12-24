@@ -9,8 +9,8 @@ signal dusty(k: float)          ## levanta polvo (o agua si llovio): salto, caid
 
 enum Mode { FOOT, SWIM, POSE, HIDDEN }
 const WALK := 1.55
-const RUN := 3.3
-const SPRINT := 5.9
+const RUN := 4.3
+const SPRINT := 7.2
 const STEP_H := 0.36
 const FALL_SAFE := 7.5
 
@@ -249,7 +249,7 @@ func _physics_process(dt: float) -> void:
 		pass
 	elif _air >= 0.18:
 		if velocity.y < -1.2:
-			human.play("fall", 1.0, 0.25)
+			human.play("u_air", 1.0, 0.25)
 	else:
 		if stance != "" and speed < 0.12 and not crouched and not loaded:
 			human.play(stance)
@@ -258,7 +258,12 @@ func _physics_process(dt: float) -> void:
 	_visual_y = lerpf(_visual_y, 0.0, 1.0 - exp(-dt * 14.0))
 	human.position.y = _visual_y
 	_stride += speed * dt
-	if is_on_floor() and _stride > (0.74 if speed < 2.2 else 1.25):
+	var ph := human.step_phase()
+	if ph >= 0.0:      # el sonido sale cuando el pie toca de verdad
+		if int(ph) != _foot and is_on_floor() and speed > 0.4:
+			stepped.emit(surface)
+		_foot = int(ph)
+	elif is_on_floor() and _stride > (0.74 if speed < 2.2 else 1.25):
 		_stride = 0.0
 		stepped.emit(surface)
 
@@ -316,6 +321,9 @@ func _ease(want: Vector3) -> Vector3:
 	return Vector3.ZERO
 
 
+## Movimiento -> [animacion libre, velocidad, desde que segundo].
+const MOVES := {"jump_up": ["u_jump", 1.5, 0.28], "jump_run": ["u_njump", 1.2, 0.16], "land": ["u_land", 1.5, 0.06], "land_hard": ["u_land", 0.95, 0.0], "roll": ["u_roll", 1.9, 0.10], "roll_f": ["u_land", 1.6, 0.0], "jump_run_f": ["u_jump", 1.4, 0.30]}
+var _foot := 0
 ## Movimiento de una sola vez: mientras dura, manda sobre el ciclo de caminar.
 func _do(n: String, t: float) -> void:
 	if _act_t > 0.0:
@@ -326,7 +334,11 @@ func _do(n: String, t: float) -> void:
 		dusty.emit(1.0)
 	elif n in ["land", "land_run"]:
 		dusty.emit(0.6)
-	human.play(n, 1.0, 0.09)
+	var m: Array = MOVES.get(n + ("_f" if human.look.get("sex", "m") == "f" else ""), MOVES.get(n, [n, 1.0, 0.0]))
+	human.current = ""
+	human.play(m[0], m[1], 0.09)
+	if m[2] > 0.0:
+		human.anim.seek(m[2])
 
 
 ## El cuerpo acompaña: se inclina al acelerar y hacia adentro de la curva.

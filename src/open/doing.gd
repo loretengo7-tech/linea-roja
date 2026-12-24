@@ -190,6 +190,11 @@ func begin(recipe: Dictionary, k: String, q := {}, done := Callable()) -> void:
 		return
 	if d.get("at", "") == "path":
 		_slide(it, run)
+	if k in ["shower", "bath", "soak"]:
+		var bare := Look.towel(Life.s.look)
+		if bare.has("a_toalla"):
+			_towel = true
+			w.set_look(bare)
 	w.pose(anim, _spot, go[1])
 	w.human.prop(hand)
 	if k == "tv" and it:
@@ -200,10 +205,57 @@ func begin(recipe: Dictionary, k: String, q := {}, done := Callable()) -> void:
 	if d.has("snd") and not d.has("fxn") or d.get("snd", "") == "shower":
 		AudioManager.at(world, d.snd, _spot, -8.0)
 	if d.get("fxn", "") in ["shower", "steam"]:
-		_fx = _spray(d.fxn)
+		_fx = Node3D.new()
 		world.add_child(_fx)
-		_fx.global_position = _spot + (Vector3(0, 2.0, 0) if d.fxn == "shower" else Vector3(0, 0.55, 0))
+		_fx.global_transform = Transform3D(Basis(Vector3.UP, float(go[1])), _spot)
+		if d.fxn == "shower":
+			_add(_spray("shower"), Vector3(0, 2.0, 0))
+			_add(_foam(26, Vector3(0.20, 0.03, 0.16)), Vector3(0, 0.03, 0))
+			var cap := _foam(9, Vector3(0.075, 0.03, 0.075), 0.55)      # espuma en la cabeza
+			w.human.attach("Bip01 Head").add_child(cap)
+			cap.position = Vector3(0, 0.19, 0.01)
+			_cap = cap
+		else:
+			_add(_foam(70, Vector3(0.30, 0.02, 0.62)), Vector3(0, 0.50, 0.25))
+		var fog := _spray("steam")
+		fog.amount = 26
+		fog.emission_box_extents = Vector3(0.45, 0.35, 0.45)
+		fog.color = Color(1, 1, 1, 0.22)
+		_add(fog, Vector3(0, 0.75, 0))
+		_add(_spray("bubble"), Vector3(0, 0.6, 0))
+		_add(_spray("spark"), Vector3(0, 1.1, 0))
+	elif k == "toilet":      # cartelito de "ocupado" delante, como en los dibujos
+		_fx = Node3D.new()
+		world.add_child(_fx)
+		_fx.global_transform = Transform3D(Basis(Vector3.UP, float(go[1])), _spot)
+		var sg := Sprite3D.new()
+		sg.texture = preload("res://assets/textures/cartel_bano.webp")
+		sg.pixel_size = 0.60 / 256.0
+		sg.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		sg.layers = 2
+		sg.no_depth_test = false
+		_add(sg, Vector3(0, 0.62, -0.62))
 	w.human.reset_physics_interpolation()
+
+
+var _towel := false
+var _cap: Node3D
+func _add(n: Node3D, at: Vector3) -> void:
+	_fx.add_child(n)
+	n.position = at
+
+
+## Saca vapor, espuma y toalla, y devuelve la ropa.
+func _dry() -> void:
+	if is_instance_valid(_fx):
+		_fx.queue_free()
+	_fx = null
+	if is_instance_valid(_cap):
+		_cap.queue_free()
+	_cap = null
+	if _towel:
+		_towel = false
+		world.walker.set_look(Life.s.look)
 
 
 ## Donde y hacia donde. Un tercer elemento avisa que quedo sentado en un asiento cercano.
@@ -346,9 +398,7 @@ func stop(ok := false) -> void:
 	_run += 1
 	if _tw and _tw.is_valid():
 		_tw.kill()
-	if is_instance_valid(_fx):
-		_fx.queue_free()
-	_fx = null
+	_dry()
 	world.actions.busy = false
 	var w := world.walker
 	w.human.prop("")
@@ -401,8 +451,7 @@ func _process(dt: float) -> void:
 		_run += 1
 		w.human.prop("")
 		world.actions.busy = false
-		if is_instance_valid(_fx):
-			_fx.queue_free()
+		_dry()
 		d = {}
 		_done = Callable()
 		return
@@ -560,6 +609,35 @@ static func _spray(kind: String) -> CPUParticles3D:
 		c.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 		c.emission_sphere_radius = 0.13
 		c.color = Color(0.80, 0.92, 1.0, 0.55)
+	elif kind == "bubble":
+		q.size = Vector2(0.07, 0.07)
+		c.amount = 14
+		c.lifetime = 2.6
+		c.direction = Vector3.UP
+		c.spread = 40.0
+		c.gravity = Vector3(0, 0.12, 0)
+		c.initial_velocity_min = 0.1
+		c.initial_velocity_max = 0.3
+		c.scale_amount_min = 0.4
+		c.scale_amount_max = 1.2
+		c.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		c.emission_box_extents = Vector3(0.45, 0.2, 0.45)
+		mt.albedo_texture = preload("res://assets/textures/burbuja.webp")
+	elif kind == "spark":
+		q.size = Vector2(0.10, 0.10)
+		c.amount = 7
+		c.lifetime = 1.1
+		c.spread = 180.0
+		c.gravity = Vector3.ZERO
+		c.initial_velocity_max = 0.05
+		c.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		c.emission_box_extents = Vector3(0.55, 0.6, 0.55)
+		var cu := Curve.new()
+		cu.add_point(Vector2(0, 0))
+		cu.add_point(Vector2(0.4, 1))
+		cu.add_point(Vector2(1, 0))
+		c.scale_amount_curve = cu
+		mt.albedo_texture = preload("res://assets/textures/brillo.webp")
 	else:
 		q.size = Vector2(0.34, 0.34)
 		c.amount = 12
@@ -576,6 +654,35 @@ static func _spray(kind: String) -> CPUParticles3D:
 	q.material = mt
 	c.mesh = q
 	return c
+
+
+## Montoncito de espuma: bolas blancas en un radio.
+static func _foam(n: int, r: Vector3, k := 1.0) -> MultiMeshInstance3D:
+	var s := SphereMesh.new()
+	s.radius = 0.055 * k
+	s.height = 0.095 * k
+	s.radial_segments = 8
+	s.rings = 4
+	var mt := StandardMaterial3D.new()
+	mt.albedo_color = Color(0.97, 0.98, 1.0)
+	mt.roughness = 0.9
+	mt.emission_enabled = true
+	mt.emission = Color(0.25, 0.27, 0.30)
+	s.material = mt
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = s
+	mm.instance_count = n
+	for i in n:
+		var a := i * 2.399
+		var d_ := sqrt((i + 0.5) / n)
+		var z := 0.6 + 0.8 * absf(sin(i * 7.3))
+		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * z), Vector3(cos(a) * d_ * r.x, sin(i * 3.1) * r.y, sin(a) * d_ * r.z)))
+	var o := MultiMeshInstance3D.new()
+	o.multimesh = mm
+	o.layers = 2
+	o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return o
 
 
 static var _soft_tex: GradientTexture2D

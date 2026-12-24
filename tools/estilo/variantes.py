@@ -6,7 +6,7 @@ R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "shader
 # Reciben luz: se les cambia por la de dos tonos. BRILLO = fuerza del destello en lo pulido
 LUZ = {k: "" for k in """city_facade city_facade_cut city_facade_far city_facade_lite city_ground city_ground_lite city_ground_ssr shib_facade shib_facade_cut
 shib_facade_far shib_facade_lite shib_ground shib_ground_lite shib_ground_ssr shib_front hito via tunnel facade ground road road_ssr terrain concrete curb interior
-shib_people hero person person_hair kid crowd fur shib_train shib_signal traffic_signal shib_umbrella photo photo_cut goods surface""".split()}
+shib_people hero person person_hair kid crowd fur shib_signal traffic_signal shib_umbrella photo photo_cut goods surface""".split()}
 LUZ.update({k: "#define BRILLO 0.9\n" for k in "carpaint car_part car_driver carbon pack_car pack_traffic traffic_car".split()})
 LUZ["foliage"] = "#define HOJA\n"
 for k in LUZ:

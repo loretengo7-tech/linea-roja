@@ -14,6 +14,8 @@ CUERPOS = {   # vrm del cuerpo, vrm de la cara, sexo, altura
  'f_uni': ('base_female', 'avatarsample_d_0', 'f', 1.62), 'f_verde': ('avatarsample_e', 'avatarsample_e', 'f', 1.58), 'f_rosa': ('avatarsample_g', 'avatarsample_g', 'f', 1.60),
  'f_blanco': ('hairsample_female', 'hairsample_female', 'f', 1.63), 'm_uni': ('base_male', 'base_male', 'm', 1.76), 'm_buzo': ('hairsample_male', 'hairsample_male', 'm', 1.77),
  'f_buzo': ('hairsample_male', 'hairsample_female', 'f', 1.64)}
+# recien baniado: sin ropa que se vea, con una toalla larga hecha sobre el cuerpo (lo que queda debajo no se dibuja). <sexo>_toalla_<cuerpo de la misma cara>
+CUERPOS.update({f'{k[0]}_toalla_{k[2:]}': ('base_female' if k[0] == 'f' else 'base_male', *CUERPOS[k][1:]) for k in ('f_uni', 'f_verde', 'f_rosa', 'f_blanco', 'm_uni', 'm_buzo')})
 PELOS = {'bob': 'avatarsample_d_0', 'rodetes': 'avatarsample_e', 'melena': 'avatarsample_f', 'coleta': 'avatarsample_g', 'colitas': 'hairsample_female', 'corto': 'hairsample_male'}
 CT = {5121: 'u1', 5123: '<u2', 5125: '<u4', 5126: '<f4'}; NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 BONES = {'C_Hips': 'Pelvis', 'C_Spine': 'Spine', 'C_Chest': 'Spine1', 'C_UpperChest': 'Spine2', 'C_Neck': 'Neck', 'C_Head': 'Head'}
@@ -119,6 +121,33 @@ def export(p, objs, keep):
     bpy.ops.export_scene.gltf(filepath=p, export_format='GLB', export_animations=False, export_yup=True, export_skins=True, export_all_influences=False, export_materials='EXPORT', export_vertex_color='ACTIVE', export_image_format='NONE')
 
 
+def toalla(cuerpo, h, sex):
+    """Tubo de tela alrededor del cuerpo: de las axilas (o la cintura) a las rodillas, un poco despegado, con el borde doblado y dos franjas."""
+    used = np.unique(cuerpo['T']); V = cuerpo['V'][used]; arm = sum(w for b, w in cuerpo['W'].items() if any(k in b for k in ('Arm', 'Hand', 'Finger', 'Clavicle', 'Forearm')))[used]
+    V = V[arm < .35]; hi, lo = (.752 if sex == 'f' else .60) * h, .30 * h; NA, NZ = 40, 15; R = np.zeros((NZ, NA)); zs = np.linspace(hi, lo, NZ); an = np.arange(NA) / NA * 2 * np.pi; D = np.stack([np.cos(an), np.sin(an)], 1)
+    cy = np.zeros(NZ)
+    for i, z in enumerate(zs):
+        q = V[np.abs(V[:, 2] - z) < .03 * h][:, :2]; cy[i] = (q[:, 1].min() + q[:, 1].max()) / 2; R[i] = ((q - [0, cy[i]]) @ D.T).max(0)      # casco convexo (radio de apoyo)
+    for i in range(1, NZ): R[i] = np.maximum(R[i], R[i - 1] * .985)      # cuelga: hacia abajo no se mete
+    cy = np.convolve(np.pad(cy, 2, 'edge'), np.ones(5) / 5, 'valid'); out = []
+    for i in range(NZ):
+        r = R[i] + .012 + .010 * i / NZ; k = np.array([min(r[j] / max(D[j] @ D[a], 1e-3) for j in range(NA) if D[j] @ D[a] > .2) for a in range(NA)]); k = k + .006 * np.sin(an * 9 + 1) * i / NZ
+        out.append(np.column_stack([D * k[:, None] + [0, cy[i]], np.full(NA, zs[i])]))
+    top = out[0].copy(); inn = top.copy(); inn[:, :2] = (inn[:, :2] - [0, cy[0]]) * .90 + [0, cy[0]]; inn[:, 2] -= .02 * h; roll = top.copy(); roll[:, :2] = (roll[:, :2] - [0, cy[0]]) * 1.05 + [0, cy[0]]; roll[:, 2] -= .012 * h
+    low = out[-1].copy(); low[:, :2] = (low[:, :2] - [0, cy[-1]]) * .93 + [0, cy[-1]]; low[:, 2] += .01
+    G = np.stack([inn, top, roll] + out[1:] + [low]); n = len(G); vs = np.concatenate([[0, .02, .06], np.linspace(.1, .98, NZ - 1), [1]]); P = np.concatenate([G, G[:, :1]], 1); T = []
+    for i in range(n - 1):
+        for a in range(NA): q = i * (NA + 1) + a; T += [[q, q + NA + 1, q + 1], [q + 1, q + NA + 1, q + NA + 2]]
+    U = np.stack([np.tile(np.linspace(0, 1, NA + 1), n), np.repeat(vs, NA + 1)], 1); X = P.reshape(-1, 3); T = np.array(T); nr = np.cross(X[T[:, 1]] - X[T[:, 0]], X[T[:, 2]] - X[T[:, 0]]); c = X[T].mean(1)
+    if (nr[:, :2] * c[:, :2]).sum() < 0: T = T[:, ::-1]
+    N = np.column_stack([X[:, :2], np.zeros(len(X))]); N /= np.linalg.norm(N, axis=1, keepdims=True)
+    # pesos: los del cuerpo mas cercano (sin brazos)
+    full = cuerpo['V'][used][arm < .35]; W = {}; near = np.array([np.argmin(((full - v) ** 2).sum(1)) for v in X])
+    for b, w in cuerpo['W'].items(): W[b] = w[used][arm < .35][near]
+    im = np.full((128, 128, 4), 255, np.uint8); im[..., :3] = [250, 247, 242]; im[96:101, :, :3] = im[106:111, :, :3] = [240, 160, 176] if sex == 'f' else [120, 160, 214]
+    return dict(kind='Tops', V=X, N=N, U=U, W=W, sp=np.zeros(len(X)), T=T, im=Image.fromarray(im, 'RGBA'))
+
+
 def cuerpo(id):
     nb, nf, sex, h = CUERPOS[id]; vb = Vrm(nb); vf = Vrm(nf) if nf != nb else vb
     arm, P, par, order = donor(sex); bi = {b: i for i, b in enumerate(order)}
@@ -134,6 +163,12 @@ def cuerpo(id):
         kind = next((c for c in ('FaceMouth', 'EyeWhite', 'FaceEyeline', 'FaceEyelash', 'FaceBrow', 'EyeIris', 'EyeHighlight', 'Face_00', 'HairBack', 'Body', 'Tops', 'Onepice', 'Bottoms', 'Shoes', 'Accessory') if c in k), k)
         P2.append(dict(kind=kind, V=(V - [0, 0, z0]) * s, N=N, U=U, W=W, sp=sp, T=T, im=vb.img(m) if (k, m) in [(r[0], r[1]) for r in raw] else vf.img(m)))
     P2 = [p for p in P2 if p['kind'] != 'HairBack']
+    if '_toalla' in id:
+        P2 = [p for p in P2 if p['kind'] not in ('Tops', 'Onepice', 'Bottoms', 'Shoes', 'Accessory')]; cu = next(p for p in P2 if p['kind'] == 'Body'); hh = (top - z0) * s; P2.append(toalla(cu, hh, sex))
+        # bajo la toalla no hay cuerpo; lo que la textura trae pintado (medias, breteles) pasa a tono de piel
+        z = cu['V'][cu['T']].mean(1)[:, 2]; bz = sum(w for b, w in cu['W'].items() if any(k in b for k in ('Arm', 'Hand', 'Finger', 'Forearm')))[cu['T']].mean(1); cu['T'] = cu['T'][~((z > .33 * hh) & (z < (.715 if sex == 'f' else .565) * hh) & (bz < .35))]
+        a = np.array(cu['im'].convert('RGB')).astype(float); mx, mn = a.max(2), a.min(2); bad = ((mx - mn) < .10 * mx) | (mx < 170); bad = np.array(Image.fromarray(np.uint8(bad * 255)).filter(ImageFilter.MaxFilter(13))) > 0; a[bad] = [244, 205, 184]
+        cu['im'] = Image.fromarray(np.uint8(a)).convert('RGBA')
     # --- lo que la textura deja transparente (monios y puntillas que ese modelo no usa) no se dibuja
     for p in P2:
         if p['kind'] not in ('Tops', 'Onepice', 'Bottoms', 'Shoes', 'Accessory') or not p['im']: continue
@@ -147,7 +182,7 @@ def cuerpo(id):
     for p in P2:
         if p['kind'] != 'Body': continue
         used = np.unique(p['T']); cov = np.zeros(len(p['V']), bool)
-        for i in used:
+        for i in used if '_toalla' not in id else []:
             v, n = p['V'][i], p['N'][i]; hit = tree.ray_cast(Vector(v - n * .004), Vector(n), .05)
             if hit[0] is None and .30 * h < v[2] < .60 * h: hit = tree.ray_cast(Vector(v), Vector((v[0] * .0 + n[0], n[1], 0)).normalized() if abs(n[2]) < .95 else Vector((0, 1, 0)), .30)
             cov[i] = hit[0] is not None
@@ -200,7 +235,7 @@ def cuerpo(id):
         for b, w in p['W'].items():
             while b not in bi: b = b[:-1] if 'Finger' in b and len(b) > 9 else b[0] + ' Hand' if 'Finger' in b else 'Pelvis'
             W[:, bi[b]] += w
-        if p['kind'] in ('Onepice', 'Tops') and id != 'm_buzo' and id != 'f_buzo' and id != 'm_uni':      # pollera: cuelga de la cadera y acompania a cada muslo hacia el ruedo
+        if p['kind'] in ('Onepice', 'Tops') and id != 'm_buzo' and id != 'f_buzo' and id != 'm_uni' or '_toalla' in id:      # pollera: cuelga de la cadera y acompania a cada muslo hacia el ruedo
             v = p['V']; hip = J['Pelvis'][2]; sk = (v[:, 2] < hip + .02) & (np.abs(v[:, 0]) < .34) & ((W[:, bi['L Hand']] + W[:, bi['R Hand']] + W[:, bi['L Forearm']] + W[:, bi['R Forearm']]) < .01)
             low = v[sk][:, 2].min() if sk.any() else 0; dn = np.clip((hip + .02 - v[:, 2]) / max(hip + .02 - low, .05), 0, 1); lr = np.clip(.5 + v[:, 0] / .20, 0, 1); g = (dn * .72)[:, None]
             one = lambda b: np.eye(len(order))[bi[b]]; W = np.where(sk[:, None], one('Pelvis') * (1 - g) + g * (lr[:, None] * one('L Thigh') + (1 - lr[:, None]) * one('R Thigh')), W)

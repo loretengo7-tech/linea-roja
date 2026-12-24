@@ -43,6 +43,7 @@ var _roar: AudioStreamPlayer3D
 var _doors: MultiMeshInstance3D
 var _board: Label3D
 var _said := ""
+var aboard := false              ## viajando: las puertas de afuera no se dibujan
 
 
 func setup(o: Vector3, rails: Array, ground: RefCounted, st: Dictionary) -> void:
@@ -54,13 +55,17 @@ func setup(o: Vector3, rails: Array, ground: RefCounted, st: Dictionary) -> void
 		var pts := _evenly(ShibKit.track(r.p))
 		var t := {"pts": pts, "len": StreetGraph.length(pts), "from": 14.0 if not r.piers else 0.0}
 		tracks.append(t)
+		var stop := Vector3.ZERO
+		if tracks.size() - 1 == int(st.line):
+			var k := (pts.size() - 1) / float(t.len)
+			stop = Vector3((float(st.u) - HALF) * k - 0.3, (float(st.u) + HALF) * k + 0.3, signf(float(st.side)))
 		var a := 1
 		while not r.piers and a < pts.size() and pts[a].z > ShibZone.HIDE + 20.0:
 			a += 1
 		while a < pts.size() - 1:
 			var z := mini(a + 28, pts.size() - 1)
 			var n := MeshInstance3D.new()
-			n.mesh = ShibKit.viaduct(pts, a, z, float(r.deep), r.piers)
+			n.mesh = ShibKit.viaduct(pts, a, z, float(r.deep), r.piers, stop)
 			n.position = origin
 			add_child(n)
 			a = z
@@ -70,8 +75,8 @@ func setup(o: Vector3, rails: Array, ground: RefCounted, st: Dictionary) -> void
 		for q in pts:
 			bb = bb.expand(q)
 		for s in 2:
-			var h := _many(ShibKit.train_car(true), 2)
-			var c := _many(ShibKit.train_car(false), ShibKit.CARS - 2)
+			var h := _many(Models.train(true), 2)
+			var c := _many(Models.train(false), ShibKit.CARS - 2)
 			for n: MultiMeshInstance3D in [h, c]:
 				n.custom_aabb = AABB(origin + bb.position, bb.size).grow(14.0)
 			var stops: bool = tracks.size() - 1 == int(st.line) and (s == 1) == (float(st.side) > 0.0)
@@ -207,14 +212,6 @@ func _platform() -> void:
 		steel.box(x.call(OUT - 0.08, FLOOR + 1.12), Vector3(0.08, 0.07, long), pale.darkened(0.3))
 		steel.box(x.call(OUT - 0.08, FLOOR + 0.55), Vector3(0.05, 1.1, 0.06), pale.darkened(0.3))
 		glass.box(x.call(OUT - 0.08, FLOOR + 0.56), Vector3(0.02, 0.98, long - 0.1), Color(1, 1, 1))
-		# Techo
-		if i > 0 and i < n - 1:
-			con.box(x.call(mid + 0.35, FLOOR + 3.35), Vector3(OUT - IN + 0.2, 0.14, long), _c(0.62, 0.64, 0.66), true)
-			steel.box(x.call(IN + 0.72, FLOOR + 3.36), Vector3(0.10, 0.30, long), line)
-			if i % 2 == 0:
-				steel.box(x.call(OUT - 0.55, FLOOR + 1.65), Vector3(0.18, 3.3, 0.18), pale)
-				steel.box(x.call(mid + 0.35, FLOOR + 3.18), Vector3(OUT - IN, 0.18, 0.14), pale)
-			glow.box(x.call(mid - 0.2, FLOOR + 3.25), Vector3(0.22, 0.05, 2.6), Color(0.95, 0.97, 1.0), true)
 		Models.box_shape(body, Vector3(OUT - IN, 1.2, step * 2.0 + 0.3), x.call(mid, FLOOR - 0.6))      # se pisan de a dos: sin juntas donde hundirse
 		Models.box_shape(body, Vector3(0.3, 2.6, long), x.call(IN + 0.10, FLOOR + 1.3))
 		var gate := absf(u - _lift_u()) < 3.4
@@ -224,14 +221,17 @@ func _platform() -> void:
 		var e := spot(c0 + s * HALF, mid, FLOOR + 0.6)
 		steel.box(e, Vector3(OUT - IN, 1.2, 0.08), pale)
 		Models.box_shape(body, Vector3(OUT - IN, 2.6, 0.2), e)
-	# Bancos y maquinas
-	for k: float in [-30.0, -12.0, 12.0, 30.0]:
-		var b := spot(c0 + k, OUT - 1.0, FLOOR)
-		con.box(b * Transform3D(Basis.IDENTITY, Vector3(0, 0.44, 0)), Vector3(0.46, 0.07, 1.9), _c(0.25, 0.55, 0.72), true)
-		con.box(b * Transform3D(Basis.IDENTITY, Vector3(0.25, 0.72, 0)), Vector3(0.06, 0.5, 1.9), _c(0.25, 0.55, 0.72))
-		for q: float in [-0.8, 0.8]:
-			steel.box(b * Transform3D(Basis.IDENTITY, Vector3(0, 0.21, q)), Vector3(0.36, 0.42, 0.06), pale)
-		Models.box_shape(body, Vector3(0.6, 0.9, 1.9), b * Transform3D(Basis.IDENTITY, Vector3(0, 0.45, 0)))
+	# Refugios con bancos y reloj, uno al lado del otro
+	var roofs: Array = []
+	for k in 8:
+		var b := spot(c0 + (k - 3.5) * 11.2, OUT - 1.75, FLOOR)
+		roofs.append(b * Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3.ZERO))
+		if absf(c0 + (k - 3.5) * 11.2 - _lift_u()) > 7.5:
+			Models.box_shape(body, Vector3(0.7, 0.9, 2.4), b * Transform3D(Basis.IDENTITY, Vector3(0.85, 0.45, 0)))
+		glow.box(b * Transform3D(Basis.IDENTITY, Vector3(0.1, 2.72, 0)), Vector3(0.12, 0.04, 6.0), Color(0.95, 0.97, 1.0), true)
+	var roof := Models.multi(Models.pueblo("refugio"), roofs)
+	roof.visibility_range_end = 420.0
+	add_child(roof)
 	_lift(con, steel, glow, glass, body)
 	add_child(body)
 	for e: Array in [["matte", con], ["metal", steel], ["emit", glow], ["glass", glass]]:
@@ -270,13 +270,13 @@ func _platform() -> void:
 	add_child(_board)
 	# Puertas abiertas mientras para
 	var d := MeshBuffer.new()
-	d.box(Transform3D.IDENTITY, Vector3(0.03, 2.02, 1.28), Color(0.80, 0.78, 0.70), true)
+	d.box(Transform3D.IDENTITY, Vector3(0.03, 2.02, 1.28), _c(0.34, 0.30, 0.27), true)
 	var xf: Array = []
 	for car in ShibKit.CARS:
 		for q in 4:
-			var u := c0 + (car - (ShibKit.CARS - 1) * 0.5) * ShibKit.CAR_L + (-7.2 + q * 4.8)
+			var u := c0 + (car - (ShibKit.CARS - 1) * 0.5) * ShibKit.CAR_L + (-7.38 + q * 4.92)
 			xf.append(spot(u, 2.28 + 1.47, LIFT + 1.46))
-	_doors = Models.multi(Models.mesh_from({WorldMaterials.get_role("emit", Color(0.55, 0.52, 0.45)): d}), xf)
+	_doors = Models.multi(Models.mesh_from({WorldMaterials.get_role("matte"): d}), xf)
 	_doors.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_doors.visible = false
 	add_child(_doors)
@@ -492,7 +492,7 @@ func move(t: float, p: Vector3) -> void:
 		_roar.stop()
 	if p.distance_squared_to(stand) < 62500.0:
 		var w := wait_time()
-		_doors.visible = w == 0.0 and dwell_left() < DWELL - 0.8 and dwell_left() > 0.8
+		_doors.visible = not aboard and w == 0.0 and dwell_left() < DWELL - 0.8 and dwell_left() > 0.8
 		var s := "Tren en el andén" if w == 0.0 else "Próximo tren  %d:%02d" % [int(w) / 60, int(w) % 60]
 		if s != _said:
 			_said = s

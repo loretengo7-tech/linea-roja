@@ -109,9 +109,9 @@ static func track(p: Array) -> PackedVector3Array:
 	return c.tessellate_even_length(6, 10.0)
 
 
-## Losa con balasto, rieles, parapetos y columnas de catenaria sobre el viaducto, del punto `from` al `to`. `deep`: cuanto baja el costado;
+## Losa con balasto, rieles, parapetos y columnas de catenaria sobre el viaducto, del punto `from` al `to`. `deep`: cuanto baja el costado; `stop`: puntos (del x al y) y lado del anden, que va sin columnas;
 ## con `slab` se cierra por abajo, para donde no hay un tablero real.
-static func viaduct(pts: PackedVector3Array, from: int, to: int, deep := 4.6, slab := false) -> ArrayMesh:
+static func viaduct(pts: PackedVector3Array, from: int, to: int, deep := 4.6, slab := false, stop := Vector3.ZERO) -> ArrayMesh:
 	var con := MeshBuffer.new()
 	var steel := MeshBuffer.new()
 	var u := 0.0
@@ -144,65 +144,16 @@ static func viaduct(pts: PackedVector3Array, from: int, to: int, deep := 4.6, sl
 		if i % 4 == 0:
 			var up := Vector3.UP
 			for s in [-1.0, 1.0]:
+				if s == stop.z and i >= stop.x and i <= stop.y:      # ahi esta el anden
+					continue
 				steel.box(Transform3D(Basis(r, up, -f), p + r * 4.7 * s + up * 3.3), Vector3(0.22, 7.2, 0.22), Color(0.22, 0.24, 0.25))
 			steel.box(Transform3D(Basis(r, up, -f), p + up * 6.4), Vector3(9.4, 0.3, 0.18), Color(0.22, 0.24, 0.25))
 		prev = [p, cut, r]
 	return Models.mesh_from({WorldMaterials.get_role("matte"): con, WorldMaterials.get_role("metal"): steel})
 
 
-const CAR_L := 20.0
+const CAR_L := 20.0            ## largo de un coche del tren (Models.train)
 const CARS := 5
-
-## Un coche: puntas = tiene cabina adelante (-Z).
-static func train_car(head: bool) -> ArrayMesh:
-	var key := "car%d" % int(head)
-	if _cache.has(key):
-		return _cache[key]
-	var b := MeshBuffer.new()
-	var hw := 1.45
-	var hl := CAR_L * 0.5 - 0.25
-	var c := func(k: int) -> Color: return SignalKit._c(k)
-	var side := func(s: float, z0: float, z1: float, y0: float, y1: float, k: int, out := 0.0) -> void:
-		var x := s * (hw + out)
-		var a := Vector3(x, y0, z0)
-		var d := Vector3(x, y0, z1)
-		if s > 0.0:
-			var w := a
-			a = d
-			d = w
-		var up := Vector3(0, y1 - y0, 0)
-		var n := Vector3(s, 0, 0)
-		var i := b.vert(a, n, Vector2(a.z + 20.0, y0), c.call(k))
-		b.vert(d, n, Vector2(d.z + 20.0, y0), c.call(k))
-		b.vert(d + up, n, Vector2(d.z + 20.0, y1), c.call(k))
-		b.vert(a + up, n, Vector2(a.z + 20.0, y1), c.call(k))
-		b.quad(i, i + 1, i + 2, i + 3)
-	for s: float in [-1.0, 1.0]:
-		side.call(s, -hl, hl, 0.35, 3.05, 0)
-		for d in 4:
-			var z := -7.2 + d * 4.8
-			side.call(s, z - 0.65, z + 0.65, 1.15, 2.4, 2, 0.012)
-			for q: float in [-0.65, 0.0, 0.65]:
-				side.call(s, z + q - 0.02, z + q + 0.02, 0.45, 2.5, 3, 0.02)
-			if d < 3:
-				side.call(s, z + 1.1, z + 3.7, 1.25, 2.4, 1, 0.012)
-	var bx := func(o: Vector3, sz: Vector3, k: int) -> void: b.box(Transform3D(Basis.IDENTITY, o), sz, c.call(k), true)
-	bx.call(Vector3(0, 3.13, 0), Vector3(2.7, 0.2, hl * 2.0), 3)
-	bx.call(Vector3(0, 3.3, 3.0), Vector3(1.7, 0.3, 3.4), 3)
-	bx.call(Vector3(0, 3.3, -4.0), Vector3(1.7, 0.3, 3.4), 3)
-	for z: float in [-6.6, 6.6]:
-		bx.call(Vector3(0, 0.03, z), Vector3(2.3, 0.84, 3.0), 3)
-	bx.call(Vector3(0, 0.22, 0), Vector3(2.4, 0.5, 7.0), 3)
-	b.quad_pts(Vector3(-hw, 0.35, hl), Vector3(hw, 0.35, hl), Vector3(hw, 3.05, hl), Vector3(-hw, 3.05, hl), Vector2.ONE, c.call(3))
-	b.quad_pts(Vector3(hw, 0.35, -hl), Vector3(-hw, 0.35, -hl), Vector3(-hw, 3.05, -hl), Vector3(hw, 3.05, -hl), Vector2.ONE, c.call(0 if head else 3))
-	if head:
-		var z := -hl - 0.01
-		b.quad_pts(Vector3(1.25, 1.35, z), Vector3(-1.25, 1.35, z), Vector3(-1.25, 2.6, z), Vector3(1.25, 2.6, z), Vector2(2.5, 1.0), c.call(1))
-		for x: float in [-1.0, 1.0]:
-			SignalKit._face(b, Vector3(x, 0.85, z - 0.01), Vector3.FORWARD, Vector2(0.3, 0.2), 4)
-		b.quad_pts(Vector3(0.6, 2.68, z - 0.01), Vector3(-0.6, 2.68, z - 0.01), Vector3(-0.6, 2.95, z - 0.01), Vector3(0.6, 2.95, z - 0.01), Vector2.ONE, c.call(5))
-	_cache[key] = _done(b, _shader("shib_train"))
-	return _cache[key]
 
 
 # --------------------------------------------------------------- frentes

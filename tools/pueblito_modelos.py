@@ -2,7 +2,7 @@
 """Aliviana para el celular los edificios bajados de Sketchfab (creditos en LICENCIAS.md) y les pinta la textura.
 Uso: python3 -I tools/pueblito_modelos.py CARPETA id [id...]    (CARPETA/<id>/m.glb; necesita bpy)
 Sale assets/anime/pueblo/<id>.glb + <id>_<n>.webp. Superficie "t<n>": usa esa textura; "c": color por vertice. COLOR.a = 0 si da luz."""
-import sys, os, json, struct
+import sys, os, json, struct, re
 import numpy as np
 from PIL import Image, ImageFilter
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'estilo'))
@@ -10,9 +10,11 @@ from leer_glb import leer
 import bpy
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/assets/anime/pueblo/'
 # id: triangulos, escala, giro en planta, tamaño de textura, saturacion, cuanto se recorta el frente (calle propia del modelo)
-D = {'inakaya': (15000, 1.0, 0, 2048, 1.35, None), 'panaderia': (9000, 1.0, 0, 512, 1.2, None), 'callecita': (30000, .0125, 0, 512, 1.0, None), 'expendedora': (1800, 1.0, 0, 512, 1.2, None)}
+D = {'inakaya': (15000, 1.0, 0, 2048, 1.35, None), 'panaderia': (9000, 1.0, 0, 512, 1.2, None), 'callecita': (30000, .0125, 0, 512, 1.0, None), 'expendedora': (1800, 1.0, 0, 512, 1.2, None),
+     'refugio': (6500, 28.0, 0, 256, 1.15, None), 'placard': (5200, 1.0, 0, 512, 1.15, None)}
 PESO = {('callecita', 't21'): 4.5}      # las baldosas sueltas necesitan mas triangulos
-FUENTE = {'callecita': 'pueblo'}
+FUENTE = {'callecita': 'pueblo', 'refugio': 'nazo'}
+PARTES = {'refugio': r'^(polySurface8_|Awning_Support|Seat\d_|Seat_|LongLight|Long_Bulb|Clock|Minute|Hour|String)', 'placard': r'^(?!Fabric_Blanket|Cardboard Box.00[89]|Cardboard Box.010)'}      # que nodos del original se usan
 
 
 def simplificar(V, U, C, T, n):
@@ -53,7 +55,7 @@ def guardar(p, sup):
 
 
 for id in sys.argv[2:]:
-    n, esc, giro, tam, sat, _ = D[id]; P, imgs, tex, j = leer(f'{sys.argv[1]}/{FUENTE.get(id, id)}/m.glb'); by = {}; tot = sum(len(p[5]) for p in P)
+    n, esc, giro, tam, sat, _ = D[id]; P, imgs, tex, j = leer(f'{sys.argv[1]}/{FUENTE.get(id, id)}/m.glb'); P = [p for p in P if re.search(PARTES.get(id, ''), p[0]) and not (id == 'refugio' and p[2][:, 0].max() > -.09)]; by = {}; tot = sum(len(p[5]) for p in P)
     for _, m, V, N, U, T in P:
         mt = j['materials'][m]; pb = mt.get('pbrMetallicRoughness', {}); t = pb.get('baseColorTexture'); f = np.array(pb.get('baseColorFactor', [1, 1, 1, 1]), float); e = max(mt.get('emissiveFactor', [0])) > .05 and 'emissiveTexture' not in mt; vid = mt.get('alphaMode') == 'BLEND' and t is None
         rgb = np.clip(f[:3], 0, 1) ** (1 / 2.2)

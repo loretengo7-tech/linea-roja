@@ -116,6 +116,7 @@ func _board() -> void:
 	if step != "wait" or ticket.is_empty() or not l.dwelling():
 		return
 	line = l
+	line.aboard = true
 	step = "out"
 	ride.state = "train"
 	AudioManager.ui("bus_door", -4.0)
@@ -289,6 +290,8 @@ func _arrive() -> void:
 
 func _clear() -> void:
 	step = ""
+	if is_instance_valid(line):
+		line.aboard = false
 	ticket = {}
 	_hum.stop()
 	for n: Node3D in [_cabin, _tube]:
@@ -326,54 +329,10 @@ func _build_cabin() -> void:
 	_cabin = Node3D.new()
 	add_child(_cabin)
 	_cabin.global_transform = line.car_xf(CAR)
-	var wall := MeshBuffer.new()
-	var steel := MeshBuffer.new()
-	var soft := MeshBuffer.new()
-	var glow := MeshBuffer.new()
-	var hl := ShibKit.CAR_L * 0.5 - 0.3
-	var at := func(p: Vector3) -> Transform3D: return Transform3D(Basis.IDENTITY, p)
-	var cream := _c(0.80, 0.79, 0.75)
-	var green := _c(0.16, 0.36, 0.13)
-	wall.box(at.call(Vector3(0, 0.50, 0)), Vector3(2.82, 0.08, hl * 2.0), _c(0.33, 0.33, 0.35), true)
-	wall.box(at.call(Vector3(0, 2.98, 0)), Vector3(2.82, 0.06, hl * 2.0), _c(0.86, 0.86, 0.84), true)
-	for s: float in [-1.0, 1.0]:
-		wall.box(at.call(Vector3(1.38 * s, 0.90, 0)), Vector3(0.05, 0.72, hl * 2.0), cream, true)
-		wall.box(at.call(Vector3(1.38 * s, 2.70, 0)), Vector3(0.05, 0.56, hl * 2.0), cream, true)
-		for q: float in [-1.0, 1.0]:
-			wall.box(at.call(Vector3(1.38 * s, 1.83, q * (hl - 0.65))), Vector3(0.05, 1.18, 1.3), cream, true)
-		for d in 4:
-			var z := -7.2 + d * 4.8
-			for q: float in [-0.76, 0.76]:
-				wall.box(at.call(Vector3(1.38 * s, 1.83, z + q)), Vector3(0.05, 1.18, 0.24), cream, true)
-				steel.box(at.call(Vector3(1.24 * s, 1.72, z + q * 1.12)), Vector3(0.035, 2.4, 0.035), _c(0.8, 0.8, 0.82), true)
-			for q: float in [-0.02, 0.02]:      # hojas de la puerta con su vidrio
-				wall.box(at.call(Vector3(1.37 * s, 1.83, z + q)), Vector3(0.04, 1.18, 0.05), _c(0.6, 0.6, 0.6), true)
-			glow.box(at.call(Vector3(1.33 * s, 2.74, z)), Vector3(0.02, 0.24, 0.62), Color(0.10, 0.22, 0.16), true)
-			if d < 3:
-				var m := z + 2.4
-				soft.box(at.call(Vector3(1.12 * s, 0.93, m)), Vector3(0.52, 0.14, 2.9), green, true)
-				soft.box(at.call(Vector3(1.32 * s, 1.18, m)), Vector3(0.10, 0.46, 2.9), green, true)
-				wall.box(at.call(Vector3(1.14 * s, 0.70, m)), Vector3(0.44, 0.32, 2.9), cream.darkened(0.25), true)
-				steel.box(at.call(Vector3(1.0 * s, 2.42, m)), Vector3(0.035, 0.035, 2.9), _c(0.8, 0.8, 0.82), true)
-				steel.box(at.call(Vector3(1.22 * s, 2.36, m)), Vector3(0.30, 0.03, 2.8), _c(0.7, 0.7, 0.72), true)
-				for k in 5:                  # manijas colgantes
-					var hz := m - 1.2 + k * 0.6
-					steel.box(at.call(Vector3(0.62 * s, 2.52, hz)), Vector3(0.025, 0.34, 0.02), _c(0.85, 0.82, 0.7), true)
-					steel.box(at.call(Vector3(0.62 * s, 2.32, hz)), Vector3(0.02, 0.11, 0.13), _c(0.93, 0.92, 0.88), true)
-				for k in 2:                  # afiches
-					var c: Color = [_c(0.9, 0.42, 0.40), _c(0.32, 0.55, 0.85), _c(0.95, 0.75, 0.30), _c(0.55, 0.78, 0.55), _c(0.80, 0.55, 0.85)][(d * 2 + k + int(s + 1.0)) % 5]
-					wall.box(at.call(Vector3(1.34 * s, 2.70, m - 0.7 + k * 1.4)), Vector3(0.02, 0.36, 1.1), c, true)
-					wall.box(at.call(Vector3(1.325 * s, 2.64, m - 0.7 + k * 1.4)), Vector3(0.02, 0.06, 0.8), _c(0.97, 0.97, 0.95), true)
-		steel.box(at.call(Vector3(0.62 * s, 2.70, 0)), Vector3(0.035, 0.035, hl * 2.0 - 0.6), _c(0.8, 0.8, 0.82), true)
-		glow.box(at.call(Vector3(0.45 * s, 2.935, 0)), Vector3(0.16, 0.03, hl * 2.0 - 1.2), Color(0.42, 0.43, 0.44), true)
-	for q: float in [-1.0, 1.0]:
-		wall.box(at.call(Vector3(0, 1.74, q * hl)), Vector3(2.82, 2.5, 0.06), cream.darkened(0.08), true)
-		wall.box(at.call(Vector3(0, 1.5, q * (hl - 0.05))), Vector3(0.8, 1.95, 0.05), _c(0.62, 0.63, 0.65), true)
-	for e: Array in [["matte", wall], ["metal", steel], ["fabric", soft], ["emit", glow]]:
-		var n := MeshInstance3D.new()
-		n.mesh = Models.mesh_from({WorldMaterials.get_role(e[0]): e[1]})
-		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_cabin.add_child(n)
+	var n := MeshInstance3D.new()
+	n.mesh = Models.train_inside()
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_cabin.add_child(n)
 	var lamp := OmniLight3D.new()
 	lamp.position = Vector3(0, 2.4, 1.6)
 	lamp.omni_range = 7.0
@@ -384,16 +343,12 @@ func _build_cabin() -> void:
 	_seat_folk()
 
 
-## Color pintado (como se ve) a valor de luz, un poco apagado: adentro no pega el sol.
-static func _c(r: float, g: float, b: float) -> Color: return Color(r, g, b).srgb_to_linear() * 0.62
-
-
 ## Otros pasajeros: se suman de a uno por cuadro para no trabar.
 func _seat_folk() -> void:
 	var r := RandomNumberGenerator.new()
 	r.randomize()
 	var c := _cabin
-	for e: Array in [[-1.0, 4.4, "sit"], [-1.0, 1.4, "sit"], [1.0, 1.5, "sit"], [-1.0, -2.0, "sit"], [1.0, -3.0, "sit"], [-1.0, -6.4, "sit"]].slice(0, [3, 4, 5, 6][GraphicsSettings.level]):
+	for e: Array in [[-1.0, 4.5, "sit"], [-1.0, 1.9, "sit"], [1.0, 1.9, "sit"], [-1.0, -2.0, "sit"], [1.0, -3.0, "sit"], [-1.0, -8.3, "sit"]].slice(0, [3, 4, 5, 6][GraphicsSettings.level]):
 		await get_tree().process_frame
 		if not is_instance_valid(c) or c != _cabin:
 			return

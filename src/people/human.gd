@@ -85,9 +85,13 @@ static func _library(sex: String) -> AnimationLibrary:
 		a.loop_mode = Animation.LOOP_NONE if n in ["yawn", "sit_down", "stand_up", "wave", "photo", "cheer", "cheer2", "laugh", "shrug", "think", "warmup", "knock"] else Animation.LOOP_LINEAR
 		lib.add_animation(n, a)
 	root.free()
+	var libre: AnimationLibrary = load(DIR + "libre_%s.res" % sex)      # Universal Animation Library (Quaternius, CC0): tools/anim/universal.gd
+	for n in libre.get_animation_list():
+		lib.add_animation(n, libre.get_animation(n))
 	_make_extra(lib, sex)
 	_libs[sex] = lib
 	_gaits[sex] = JSON.parse_string(FileAccess.get_file_as_string(DIR + "anims_%s.json" % sex))
+	_gaits[sex].merge(JSON.parse_string(FileAccess.get_file_as_string(DIR + "libre.json"))[sex])
 	return lib
 
 
@@ -639,17 +643,24 @@ func locomote(v: float, crouched := false, loaded := false) -> void:
 	if hand != "" and v < 4.0 and not crouched:      # hasta 4: el que se atrasa apura el paso sin soltar la mano
 		play("idle_" + hand if v < 0.12 else "walk_" + hand, 1.0 if v < 0.12 else minf(v / gait.walk / h, 2.0))
 	elif v < 0.12:
-		play("crouch" if crouched else "idle")
+		play("u_crouch" if crouched else "idle")
 	elif crouched:
-		play("walk_slow", v / gait.walk_slow / h)
+		play("u_crouch_walk", v / gait.u_crouch_walk / h)
 	elif v < 0.85:
 		play("stroll", v / gait.stroll / h)
-	elif v < 1.75:
-		play("walk", v / gait.walk / h)
-	elif v < 4.0:
-		play("a_run", v / gait.run / h)
+	elif v < 2.3:
+		var k := "u_walk_f" if _sex == "f" else "u_walk"
+		play(k, v / gait[k] / h)
+	elif v < 5.6:
+		play("u_jog", v / gait.u_jog / h * JOG)
 	else:
-		play("a_sprint", v / gait.sprint / h)
+		play("u_sprint", v / gait.u_sprint / h * JOG)
+
+
+const JOG := 1.14      # cadencia un poco mas viva que la medida: se lee mejor y casi no patina
+## En la carrera y la caminata nuevas el pie toca el piso al empezar y a la mitad del ciclo.
+func step_phase() -> float:
+	return fposmod(anim.current_animation_position / anim.current_animation_length * 2.0 + 0.12, 2.0) if anim.is_playing() and current in ["u_walk", "u_walk_f", "u_jog", "u_sprint", "u_crouch_walk"] else -1.0
 
 
 func set_shadow(on: bool) -> void:
