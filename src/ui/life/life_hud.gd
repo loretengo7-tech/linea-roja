@@ -331,6 +331,15 @@ func _goals() -> void:
 		var l := world.jobs.time_left()
 		_goal2.text = far + ("   ·   %d:%02d" % [int(l) / 60, int(l) % 60] if l >= 0.0 else "")
 		return
+	if world.road.on:
+		_goal.text = world.road.text()
+		_goal2.text = far + "   ·   " + RoadRace.stamp(world.road.clock)
+		return
+	if world.story.on and (world.target.is_empty() or world.target.kind != "user"):
+		_goal.text = world.story.text()
+		var dt := world.story.detail()
+		_goal2.text = far + ("   ·   " if far != "" and dt != "" else "") + dt
+		return
 	if not world.target.is_empty() and world.target.kind == "user":
 		_goal.text = "Destino: " + world.target.name
 		_goal2.text = far

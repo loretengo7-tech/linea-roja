@@ -2,6 +2,8 @@ class_name WorldActions
 extends Node
 ## Lo que pasa al tocar el boton de accion. Une el mundo con los sistemas de Life y abre pantallas cuando hace falta.
 
+signal ran(act: String, d: Dictionary)      ## se uso algo del mundo
+
 var shib: ShibActs
 var world: OpenWorld
 var busy := false
@@ -55,6 +57,7 @@ func run(act: String, d: Dictionary, pos := Vector3.ZERO) -> void:
 	var at: String = w.insides.at
 	var v: Dictionary = CityPlan.venues.get(at, {})
 	var f := _piece_kind(d)
+	ran.emit(act, d)
 	if shib.run(act, d, v):
 		return
 	if act.begins_with("do:"):
@@ -100,6 +103,8 @@ func run(act: String, d: Dictionary, pos := Vector3.ZERO) -> void:
 		"bus": ui.open("bus", {"stop": d.stop})
 		"taxi_stop": ui.open("phone", {"app": "maps", "taxi": true})
 		"race": ui.open("race", {"id": d.id})
+		"road_race": w.road.enter(d.id)
+		"story": w.story.use(d)
 		"view":
 			perform("camera", 3.6, 15.0, func() -> void:
 				Life.needs.add("stress", -18.0)

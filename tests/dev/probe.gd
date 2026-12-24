@@ -6,6 +6,17 @@ func _ready() -> void:
 	if a.size() > 0 and a[0] == "alto":
 		for i in range(1, a.size() - 1, 2):
 			print(a[i], ",", a[i + 1], " -> ", snappedf(Terrain.height(float(a[i]), float(a[i + 1])), 0.01))
+	elif a.size() > 0 and a[0] == "lugares":
+		CityPlan.ensure()
+		for id in ["workshop_0", "arcade_0", "club_0", "marina_0", "cityhall_0", "restaurant_0", "hotel_1", "gas_0", "racing", "hospital_0", "school_0", "cafe_0", "gym_0", "pawn_0", "library_0", "musicshop_0"]:
+			var v: Dictionary = CityPlan.venues.get(id, {})
+			if not v.is_empty():
+				print("# ", id, " ", v.name, " ", v.type, " out ", v.out, " yaw ", snappedf(v.yaw, 0.01), " front ", v.front)
+		var tp := {}
+		for id: String in CityPlan.venues:
+			tp[CityPlan.venues[id].type] = tp.get(CityPlan.venues[id].type, 0) + 1
+		print("# ", tp)
+		print("# pension ", CityPlan.properties.room_start.entry, " ", CityPlan.landmarks)
 	elif a.size() > 0 and a[0] == "piso":
 		CityPlan.ensure()
 		var w := ShibuyaPlan.use(a[1])

@@ -17,7 +17,7 @@ func car(uid: String) -> Dictionary:
 
 
 func current() -> Dictionary: return car(Life.s.car)
-func title(c: Dictionary) -> String: return VehicleRegistry.config(c.model).display_name
+func title(c: Dictionary) -> String: return c.get("alias", VehicleRegistry.config(c.model).display_name)
 
 
 func price(model: String) -> float:
@@ -162,8 +162,8 @@ func up(c: Dictionary, k: String) -> float: return int(c.up.get(k, 0)) * float(U
 
 ## Multiplicadores que se aplican a la fisica.
 func factors(c: Dictionary) -> Dictionary:
-	return {"power": (0.62 + 0.38 * minf(1.0, float(c.engine) / 70.0)) * (1.0 + up(c, "power")) * (1.0 + up(c, "weight")) * (1.03 if c.get("quality", "") == "premium" else 1.0),
-		"grip": (0.80 + 0.20 * minf(1.0, float(c.tyres) / 60.0)) * (1.0 + up(c, "grip") + up(c, "susp") * 0.5) * (0.95 + 0.05 * minf(1.0, float(c.susp) / 50.0)), "brake": (0.68 + 0.32 * minf(1.0, float(c.brakes) / 60.0)) * (1.0 + up(c, "brakes"))}
+	return {"power": float(c.get("tune", 1.0)) * (0.62 + 0.38 * minf(1.0, float(c.engine) / 70.0)) * (1.0 + up(c, "power")) * (1.0 + up(c, "weight")) * (1.03 if c.get("quality", "") == "premium" else 1.0),
+		"grip": lerpf(1.0, float(c.get("tune", 1.0)), 0.12) * (0.80 + 0.20 * minf(1.0, float(c.tyres) / 60.0)) * (1.0 + up(c, "grip") + up(c, "susp") * 0.5) * (0.95 + 0.05 * minf(1.0, float(c.susp) / 50.0)), "brake": lerpf(1.0, float(c.get("tune", 1.0)), 0.18) * (0.68 + 0.32 * minf(1.0, float(c.brakes) / 60.0)) * (1.0 + up(c, "brakes"))}
 
 
 func fuel_price(kind: String) -> float:

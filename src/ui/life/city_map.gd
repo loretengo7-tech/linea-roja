@@ -17,11 +17,11 @@ const POI := {
 	"arcade": ["joystick", "d77bff", "Arcade"], "electronics": ["bolt", "ffe27a", "Electrónica"], "hardware": ["hammer", "d0c0a0", "Ferretería"], "barber": ["scissors", "ff9ad5", "Peluquería"], "hotel": ["bed", "ffb05c", "Hotel"], "school": ["cap", "ffffff", "Escuela"],
 	"restoration": ["star", "c9b6ff", "Restauración"], "depot": ["truck", "ffffff", "Depósito"], "busdepot": ["bus", "ffffff", "Terminal"], "ramen": ["bowl", "ff8a4a", "Ramen"], "sushi": ["sushi", "ff9a8a", "Sushi"], "izakaya": ["lantern", "ff5a4a", "Izakaya"], "anime": ["robot", "7ad8ff", "Animé y figuras"], "karaoke": ["mic", "ff6fc8", "Karaoke"], "sento": ["onsen", "ff8a8a", "Baño público"],
 	"cine": ["film", "ffe27a", "Cine"], "mangacafe": ["book", "c9b6ff", "Café manga"], "dulces": ["sweet", "ff9ad5", "Dulces"], "zakka": ["gift", "ffd98a", "Variedades"], "discos": ["disc", "d77bff", "Discos e instrumentos"], "libros": ["book", "8fd8ff", "Librería"],
-	"flores": ["flower", "8ff0a8", "Florería"], "koban": ["badge", "6fb8ff", "Comisaría de barrio"], "juku": ["cap", "ffe27a", "Academia"],
+	"mall": ["bag", "ff7ad0", "Centro comercial"], "flores": ["flower", "8ff0a8", "Florería"], "koban": ["badge", "6fb8ff", "Comisaría de barrio"], "juku": ["cap", "ffe27a", "Academia"],
 	"business": ["office", "c0ccd8", "Negocios"], "office": ["office", "c0ccd8", "Oficinas"]}
 ## Lo que no es un local: [icono, color, nombre].
 const OWN := {"yatai": ["bowl", "ffb05c", "Puesto de comida"], "train": ["train", "8ff0a8", "Estación de tren"], "home": ["home", "6fe08a", "Tu casa"], "forsale": ["forsale", "ffffff", "En venta o alquiler"], "car": ["car", "ffffff", "Tu vehículo"], "race": ["flag", "ff7a45", "Carrera"], "stop": ["bus", "3ac0d8", "Parada"], "courier": ["box", "ffd23a", "Tu pedido"],
-	"love": ["heart", "ff6fa8", "Tu pareja"], "friend": ["person", "3aff9a", "Otro jugador"], "pet": ["paw", "ffd98a", "Tu mascota"], "kid": ["baby", "ffd98a", "Tu familia"], "heli": ["heli", "ffffff", "Helicóptero"], "boat": ["boat", "6fb8ff", "Barco"], "target": ["pin", "ff4a1c", "Destino"]}
+	"love": ["heart", "ff6fa8", "Tu pareja"], "friend": ["person", "3aff9a", "Otro jugador"], "pet": ["paw", "ffd98a", "Tu mascota"], "kid": ["baby", "ffd98a", "Tu familia"], "heli": ["heli", "ffffff", "Helicóptero"], "boat": ["boat", "6fb8ff", "Barco"], "target": ["pin", "ff4a1c", "Destino"], "story": ["star", "ff3a24", "Historia"]}
 
 const CITY := [["Núcleo", 50, 0], ["Distrito Neón", 300, 60], ["Barrio Residencial", -200, -350], ["Altos del Lago", -550, -100], ["Zona Industrial", -500, 250], ["Distrito Automotor", -280, -440], ["Costanera", -100, 430], ["Aeropuerto", 500, -300], ["Sierras", 0, -1150], ["Lago Espejo", -420, -900]]
 const VIA := [["Puente Umihoshi", 1340, 645], ["Isla Umihoshi", 1760, 620], ["Bahía", 1300, 1500]]
@@ -206,6 +206,9 @@ func _draw_over(o: Control) -> void:
 	# Primero lo propio: si no entran todos, los locales son los que ceden
 	if not world.target.is_empty():
 		_mark(o, world.target.pos, OWN.target, r * 1.15, true, true)
+	if world.story and filter == "" and not world.road.on:
+		for e: Array in world.story.marks():
+			_mark(o, e[1], OWN.story, r * (1.1 if e[2] else 0.95), e[2], true)
 	for k: int in world.net.friends:
 		var f: Dictionary = world.net.friends[k]
 		if f.to != Vector3.INF:
@@ -235,6 +238,8 @@ func _draw_over(o: Control) -> void:
 		if filter in ["", "race"]:
 			for id: String in LifeEvents.RACE_AT:
 				_mark(o, LifeEvents.RACE_AT[id], OWN.race if Life.events.open(id) else ["flag", "8a8a8a"], r, false, filter == "race")
+			for id: String in RoadRace.LIST:
+				_mark(o, RoadRace.start_of(id), ["flag", "ffd23a"], r, false, filter == "race")
 		if filter == "bus" or filter == "" and scale_px > 0.7:
 			for s: Dictionary in Transit.STOPS:
 				_mark(o, s.pos, OWN.stop, r * 0.85, false, filter == "bus")
@@ -333,6 +338,11 @@ func _pick(q: Vector2) -> void:
 	if filter in ["", "race"]:
 		for id: String in LifeEvents.RACE_AT:
 			o.append([Life.data.races[id].name, LifeEvents.RACE_AT[id]])
+		for id: String in RoadRace.LIST:
+			o.append([RoadRace.LIST[id][0], RoadRace.start_of(id)])
+	if filter == "":
+		for e: Array in world.story.marks():
+			o.append(["Historia: " + e[0], e[1]])
 	o.append(["Estación de trenes a Tokio", Transit.TRAIN])
 	for z: String in _views():
 		if z == "":

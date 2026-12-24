@@ -161,12 +161,17 @@ func _process(dt: float) -> void:
 	_sky_t = fmod(_sky_t + dt * (1.0 + 2.5 * float(state.wind)), 36000.0)
 	RenderingServer.global_shader_parameter_set("sky_t", _sky_t)
 	_meteor(dt)
+	if omen != omen_to:
+		omen = move_toward(omen, omen_to, dt * 0.08)
+		_grade = -1.0
 	_t -= dt
 	if _t <= 0.0 or _flash > 0.0:
 		_t = 0.25
 		refresh()
 
 
+var omen := 0.0                   ## la noche roja: 0 a 1
+var omen_to := 0.0
 var _sky_t := randf() * 3000.0
 
 
@@ -331,10 +336,26 @@ func refresh() -> void:
 		var dusk := 1.0 - absf(gn - 0.45) / 0.45 if gn < 0.9 else 0.0
 		dusk = clampf(dusk, 0.0, 1.0)
 		env.adjustment_color_correction = ColorGrade.texture((1.0 - dusk) * float(gn < 0.45), dusk, (1.0 - dusk) * float(gn >= 0.45))
+	if omen > 0.001:
+		_redden(omen * lerpf(0.55, 1.0, night), c.call("zenith"), c.call("horizon"))
 	RenderingServer.global_shader_parameter_set("wetness", wetness)
 	RenderingServer.global_shader_parameter_set("night", lit)
 	RenderingServer.global_shader_parameter_set("rain_amount", state.rain)
 	_night_props(lit)
+
+
+## La noche roja: el cielo, las nubes, la niebla y la luna se tiñen; las luces de la calle quedan como estan.
+func _redden(k: float, zen: Color, hor: Color) -> void:
+	_mat.set_shader_parameter("zenith", zen.lerp(Color(0.20, 0.012, 0.018), k))
+	_mat.set_shader_parameter("horizon", hor.lerp(Color(0.95, 0.13, 0.055), k))
+	_mat.set_shader_parameter("cloud_lit", Color(1.0, 0.20, 0.10).lerp(Color(1.0, 0.34, 0.16), 0.5 + 0.5 * sin(_sky_t * 0.05)) * lerpf(0.4, 1.0, k))
+	_mat.set_shader_parameter("cloud_dark", Color(0.24, 0.016, 0.022))
+	_mat.set_shader_parameter("glow_c", Color(0.62, 0.07, 0.035) * k)
+	sun.light_color = sun.light_color.lerp(Color(1.0, 0.30, 0.20), k * 0.85)
+	sun.light_energy = maxf(sun.light_energy, 0.42 * k * (1.0 - indoor_light))
+	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.95, 0.46, 0.42), k * 0.42 * (1.0 - indoor_light))
+	env.fog_light_color = env.fog_light_color.lerp(Color(0.52, 0.055, 0.035), k * 0.9)
+	env.fog_density = maxf(env.fog_density, 0.0011 * k)
 
 
 var _last_lit := -1.0

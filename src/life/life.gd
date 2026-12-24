@@ -41,6 +41,7 @@ var social: LifeSocial
 var missions: LifeMissions
 var business: LifeBusiness
 var events: LifeEvents
+var story: LifeStory
 var race_return: Dictionary = {}    ## carrera en curso iniciada desde el mundo
 var _hour := -1
 var _day := -1
@@ -57,10 +58,10 @@ var rich := OS.get_name() == "iOS"   ## este telefono arranca con el capital com
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
-	for f in ["items", "recipes", "clothes", "vehicles", "jobs", "businesses", "furniture", "pets", "races", "missions", "skills", "npcs", "dialogue", "school"]:
+	for f in ["items", "recipes", "clothes", "vehicles", "jobs", "businesses", "furniture", "pets", "races", "missions", "skills", "npcs", "dialogue", "school", "story"]:
 		data[f] = JSON.parse_string(FileAccess.get_file_as_string("res://data/life/%s.json" % f))
 	bank = LifeBank.new(); needs = LifeNeeds.new(); bag = LifeInventory.new(); estate = LifeEstate.new(); garage = LifeGarage.new(); work = LifeWork.new()
-	pets = LifePets.new(); kids = LifeKids.new(); social = LifeSocial.new(); missions = LifeMissions.new(); business = LifeBusiness.new(); events = LifeEvents.new(); duo = LifeDuo.new()
+	pets = LifePets.new(); kids = LifeKids.new(); social = LifeSocial.new(); missions = LifeMissions.new(); business = LifeBusiness.new(); events = LifeEvents.new(); story = LifeStory.new(); duo = LifeDuo.new()
 	deed.connect(missions.on_deed)
 
 

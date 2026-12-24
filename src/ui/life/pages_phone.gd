@@ -2,7 +2,7 @@ class_name PagesPhone
 extends LifePages
 ## Telefono: cada aplicacion usa los mismos sistemas que los locales.
 
-const APPS := [["maps", "Mapas", "2f9e6e"], ["bank", "Banco", "2f6fd0"], ["props", "Propiedades", "c0508a"], ["cars", "Vehículos", "c9302c"], ["jobs", "Empleos", "8a6d2f"], ["shop", "Delivery", "d0802f"], ["pets", "Mascotas", "3f9aa8"], ["races", "Carreras", "FF4A1C"], ["weather", "Clima", "4a86c8"], ["calendar", "Calendario", "b0413a"], ["msgs", "Mensajes", "3aa85a"], ["camera", "Cámara", "55595f"], ["biz", "Negocios", "6a4fc0"], ["smart", "Mi casa", "4f8f8a"], ["help", "Asistencia", "b8952f"], ["friends", "Amigos", "7a54b8"], ["duo", "Juntos", "d0446e"], ["family", "Familia", "e0873a"], ["contacts", "Contactos", "587a3a"], ["missions", "Objetivos", "9a5a2f"]]
+const APPS := [["maps", "Mapas", "2f9e6e"], ["bank", "Banco", "2f6fd0"], ["props", "Propiedades", "c0508a"], ["cars", "Vehículos", "c9302c"], ["jobs", "Empleos", "8a6d2f"], ["shop", "Delivery", "d0802f"], ["pets", "Mascotas", "3f9aa8"], ["races", "Carreras", "FF4A1C"], ["weather", "Clima", "4a86c8"], ["calendar", "Calendario", "b0413a"], ["msgs", "Mensajes", "3aa85a"], ["camera", "Cámara", "55595f"], ["biz", "Negocios", "6a4fc0"], ["smart", "Mi casa", "4f8f8a"], ["help", "Asistencia", "b8952f"], ["friends", "Amigos", "7a54b8"], ["duo", "Juntos", "d0446e"], ["family", "Familia", "e0873a"], ["contacts", "Contactos", "587a3a"], ["missions", "Objetivos", "9a5a2f"], ["story", "Historia", "8e0a10"]]
 
 
 class AppIcon extends Button:
@@ -87,6 +87,11 @@ class AppIcon extends Button:
 				for e: Array in [[-13, -12, 8, 13], [13, -12, 8, 13], [0, 1, 6, 10]]:
 					draw_circle(o + Vector2(e[0], e[1]), e[2], w)
 					draw_arc(o + Vector2(e[0], e[1] + e[2] + e[3] + 3), e[3], PI, TAU, 20, w, 5.0, true)
+			"story":
+				draw_circle(o + Vector2(0, -1), 22, Color(1.0, 0.30, 0.18))
+				draw_circle(o + Vector2(-7, -8), 4.5, Color(0.80, 0.16, 0.10))
+				draw_circle(o + Vector2(8, 3), 6, Color(0.80, 0.16, 0.10))
+				draw_circle(o + Vector2(-6, 10), 3, Color(0.80, 0.16, 0.10))
 			"missions":
 				line.call([Vector2(-18, 0), Vector2(-5, 14), Vector2(20, -14)], 6.0)
 		if badge > 0:
@@ -273,6 +278,12 @@ func _pets(b: VBoxContainer, _a: Dictionary) -> void:
 
 
 func _races(b: VBoxContainer, _a: Dictionary) -> void:
+	ui.title(b, "De ciudad a ciudad")
+	for k: String in RoadRace.LIST:
+		var l: Array = RoadRace.LIST[k]
+		var best := float(Life.s.get("road", {}).get(k, 0.0))
+		ui.row(b, l[0], "%s · inscripción %s · premio %s%s" % [l[6], Life.money(l[3]), Life.money(l[4][0]), " · récord " + RoadRace.stamp(best) if best > 0.0 else ""], [["Ir", func() -> void: go(l[0], RoadRace.start_of(k)), true]])
+	ui.title(b, "Circuitos y fechas del club")
 	ui.note(b, "Competición nivel %d   ·   %d victorias" % [Life.skill("racing"), int(Life.s.stats.get("race_wins", 0))], UITheme.TEXT)
 	for id: String in Life.data.races:
 		var r: Dictionary = Life.data.races[id]
@@ -350,6 +361,51 @@ func _missions(b: VBoxContainer, _a: Dictionary) -> void:
 		var d := Life.missions.done(m.id)
 		if d or m == Life.missions.current() or m in Life.missions.side():
 			ui.row(b, m.name + ("  ✓" if d else ""), m.text, [], null, "" if d else "%d/%d" % [Life.missions.count(m), int(m.count)])
+
+
+## Capitulos y cronicas: por donde va, empezar, seguir o volver a jugar; solo o de a dos.
+func _story(b: VBoxContainer, _a: Dictionary) -> void:
+	var run := world.story
+	if run.on:
+		var who := " · con " + run.mate_name() if run.mate else ""
+		ui.row(b, "Ahora: " + run.ch.name + who, run.text(), [["Ver en el mapa", func() -> void:
+			var m := run.marks()
+			if not m.is_empty():
+				go(run.ch.name, m[0][1]), true], ["Dejar para después", act(func() -> void: run.quit())]])
+	var f := run.mate_ready()
+	ui.note(b, "%s está en la ciudad: pueden jugarla de a dos desde el lugar donde empieza cada capítulo, o desde acá." % world.net.friends[f].name if f else "Se juega en solitario o de a dos: conectate con tu pareja o un amigo (Amigos) y van a ver los mismos objetivos, escenas y diálogos.")
+	for c: Dictionary in Life.story.chapters():
+		var d := Life.story.done(c.id)
+		if not Life.story.open(c):
+			ui.row(b, "Capítulo %d · ???" % int(c.n), "Se abre al terminar el anterior")
+			continue
+		ui.row(b, "Capítulo %d · %s%s" % [int(c.n), c.name, "  ✓" if d else ""], "%s · %s" % [c.zone, c.text], _story_buttons(c, d, f), null, Life.money(float(c.reward)))
+	ui.title(b, "Crónicas")
+	for c: Dictionary in Life.story.side():
+		var d := Life.story.done(c.id)
+		if Life.story.open(c):
+			ui.row(b, c.name + ("  ✓" if d else ""), "%s · %s" % [c.zone, c.text], _story_buttons(c, d, f), null, Life.money(float(c.reward)))
+	if Life.story.done("c8") and not run.on:
+		var red: bool = Life.story.rec().red
+		ui.row(b, "Cielo de la noche roja", "Tiñe el cielo de la bahía cuando quieras.", [["Apagar" if red else "Encender", func() -> void:
+			Life.story.rec().red = not red
+			world.sky.omen_to = 0.0 if red else 1.0
+			Life.touch()
+			ui.refresh(), true]])
+
+
+func _story_buttons(c: Dictionary, d: bool, f: int) -> Array:
+	if world.story.on and world.story.ch.id == c.id:
+		return []
+	var o := [["Ir", func() -> void: go(c.name, LifeStory.place(c.at)), not d]]
+	o.append(["Jugar otra vez" if d else "Empezar", func() -> void:
+		ui.close()
+		world.story.start(c, 0)])
+	if f:
+		o.append(["De a dos", func() -> void:
+			ui.close()
+			world.story.invite(c, f)])
+	return o
 
 
 ## Servicios por telefono.

@@ -36,6 +36,8 @@ var courier: Courier
 var craft: CraftWorld
 var net: NetPlay
 var ui: LifeUI
+var road: RoadRace                ## carreras de una ciudad a la otra
+var story: StoryRun
 var prompts: Array = []           ## acciones al alcance, la primera es la principal
 var fixtures: Dictionary = {}     ## celda -> [cosas fijas]
 var target := {}                  ## destino del GPS {name, pos, kind}
@@ -161,6 +163,15 @@ func _ready() -> void:
 	ui = LifeUI.new()
 	add_child(ui)
 	ui.setup(self)
+	road = RoadRace.new()
+	road.name = "Road"
+	add_child(road)
+	road.setup(self)
+	RoadRace.fixtures(self)
+	story = StoryRun.new()
+	story.name = "Story"
+	add_child(story)
+	story.setup(self)
 	_connect()
 	if start != at:
 		_load_around(start)
@@ -651,6 +662,8 @@ func clear_target() -> void:
 func _auto_target() -> void:
 	if not target.is_empty() and target.kind != "mission":
 		return
+	if story and story.on or road and road.on:
+		return
 	var h := Life.missions.hint(focus())
 	if h.is_empty():
 		clear_target()
@@ -806,11 +819,12 @@ func _find() -> void:
 		craft.prompts(o, self)
 	elif fleet.driving:
 		var ex: Array = []
+		story.prompts(ex, p, true)
 		jobs.prompts(ex, p, true)
 		for t: Dictionary in ex:
 			_add_prompt(o, t, 0.0, 0)
 		for t: Dictionary in _near_fixtures(p):
-			if t.act in ["pump", "charger", "wash", "race", "meet"]:
+			if t.act in ["pump", "charger", "wash", "race", "meet"] or t.act == "road_race" and not road.on:
 				_add_prompt(o, t, 1.0, 1)
 		if fleet.uid != "job" and OwnGarage.at_door(p) and absf(fleet.driving.speed) < 4.0:
 			_add_prompt(o, {"text": "Guardar en el garaje", "act": "store_car", "data": {"uid": fleet.uid}}, 0.0, 0)
@@ -828,6 +842,7 @@ func _find() -> void:
 				_add_prompt(o, {"text": "Pantalla completa", "act": "tele_full"}, 0.0, 2)
 	else:
 		var ex: Array = []
+		story.prompts(ex, p, false)
 		jobs.prompts(ex, p, false)
 		pets.prompts(ex, p)
 		kids.prompts(ex, p)
@@ -855,7 +870,7 @@ func _find() -> void:
 						continue
 					_add_prompt(o, t, d.length() - d.normalized().dot(fw) * 0.7, 2)
 		for t: Dictionary in _near_fixtures(p):
-			if t.act in ["wash", "race", "meet"] and p.distance_to(t.pos) > 4.0:
+			if t.act in ["wash", "race", "meet", "road_race"] and p.distance_to(t.pos) > 4.0:
 				continue
 			_add_prompt(o, t, p.distance_to(t.pos), 3)
 		for id: String in fleet.cars:

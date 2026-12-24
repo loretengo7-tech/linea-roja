@@ -232,6 +232,8 @@ static func carve(x: float, z: float, h: float) -> float:
 static func _part(id: String, u0: float, u1: float) -> PackedVector3Array:
 	var r: Dictionary = roads[id]
 	var o := PackedVector3Array()
+	u0 = minf(u0, r.len)      # INF es hasta el final; pasarlo a entero da cualquier cosa
+	u1 = minf(u1, r.len)
 	var i0 := clampi(int(minf(u0, u1) / STEP), 0, r.pts.size() - 1)
 	var i1 := clampi(int(maxf(u0, u1) / STEP), 0, r.pts.size() - 1)
 	for i in range(i0, i1 + 1, 2):

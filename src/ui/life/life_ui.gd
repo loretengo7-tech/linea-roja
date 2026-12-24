@@ -83,7 +83,7 @@ func _pause() -> void:
 		open("menu")
 
 
-func blocked() -> bool: return page != "" or _dialog != null or _game != null or decor != null or builder != null or _photo
+func blocked() -> bool: return page != "" or _dialog != null or _game != null or decor != null or builder != null or _photo or (world.story != null and world.story.holds())
 
 
 ## Montos para mandarle dinero a alguien conectado (lo usan varias pantallas).
@@ -114,7 +114,7 @@ func _apply() -> void:
 		world.fleet.driving.steer = 0.0
 		world.fleet.driving.brake = 0.6
 	world.walker.locked = b
-	hud.visible = not _photo and decor == null and builder == null
+	hud.visible = not _photo and decor == null and builder == null and not (world.story != null and world.story.holds())
 	hud.set_mode(mode, b)
 
 

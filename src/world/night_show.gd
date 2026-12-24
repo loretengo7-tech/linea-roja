@@ -9,6 +9,16 @@ var _mat: ShaderMaterial
 var _power := 0.0
 
 
+var _fire: Fireworks
+## Fuegos artificiales sobre un punto; hay que seguir pidiendolos para que no paren.
+func fireworks(at: Vector3) -> void:
+	if _fire == null:
+		_fire = Fireworks.new()
+		add_child(_fire)
+	_fire.global_position = at
+	_fire.light()
+
+
 func _ready() -> void:
 	_beams()
 	_swarm()

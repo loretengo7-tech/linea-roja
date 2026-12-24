@@ -1,0 +1,157 @@
+{
+"cast": {
+ "goro": {"name": "Goro", "sex": "m", "face": 8, "skin": 1, "hair": 9, "hair_style": 1, "beard": 0.7, "build": 0.9, "outfit": "Construction_Male_02", "top": "2b3a55", "bottom": "26262b", "acc": ["cap"], "pitch": 0.8},
+ "rin": {"name": "Rin", "sex": "f", "hero": "scarlet", "alt": "casual", "h_hair": "3a0d18", "pitch": 1.08},
+ "kuro": {"name": "Kurokawa", "sex": "m", "face": 7, "skin": 0, "hair": 0, "hair_style": 0, "build": 0.45, "height": 1.05, "outfit": "Business_Male_01", "top": "101014", "bottom": "0c0c10", "acc": ["glasses"], "pitch": 0.88},
+ "agente": {"name": "Hombre de traje", "sex": "m", "face": 3, "skin": 1, "hair": 0, "hair_style": 1, "build": 0.7, "outfit": "Business_Male_01", "top": "23252c", "bottom": "17181d", "acc": ["visor"], "pitch": 0.9},
+ "umi": {"name": "Abuela Umi", "sex": "f", "face": 6, "skin": 0, "hair": 9, "hair_style": 6, "height": 0.94, "build": 0.5, "outfit": "Female_Adult_15", "top": "6a2430", "bottom": "2a2430", "acc": ["glasses"], "pitch": 0.94},
+ "denki": {"name": "Denki", "sex": "m", "face": 1, "skin": 0, "hair": 11, "hair_style": 4, "build": 0.2, "outfit": "Male_Adult_06", "top": "c9a227", "bottom": "26262b", "acc": ["headphones", "backpack"], "pitch": 1.12},
+ "miyo": {"name": "Miyo", "sex": "f", "face": 4, "skin": 0, "hair": 0, "hair_style": 7, "outfit": "Female_Adult_09", "top": "e8e2d6", "bottom": "a3221c", "acc": [], "pitch": 1.0},
+ "tomo": {"name": "Tomo", "sex": "m", "face": 2, "skin": 1, "hair": 1, "hair_style": 4, "outfit": "Male_Adult_04", "top": "2d4a34", "bottom": "2b3a55", "acc": ["glasses"], "pitch": 1.05},
+ "hana": {"name": "Hana", "sex": "f", "face": 3, "skin": 0, "hair": 10, "hair_style": 4, "outfit": "Female_Adult_13", "top": "e07aa0", "bottom": "e8e2d6", "acc": [], "pitch": 1.12},
+ "sato": {"name": "Señor Satō", "sex": "m", "face": 9, "skin": 1, "hair": 9, "hair_style": 3, "beard": 0.5, "outfit": "Business_Male_01", "top": "4a4238", "bottom": "2b2822", "acc": ["glasses"], "pitch": 0.84},
+ "voz": {"name": "Voz en la radio", "sex": "f", "pitch": 0.94}
+},
+"chapters": [
+{"id": "c1", "n": 1, "name": "La carta", "jp": "手紙", "zone": "Ciudad", "at": "c:-184.5:-459.5", "text": "Un mecánico guarda hace doce años un sobre con tu nombre.", "reward": 5000, "rep": 3,
+ "steps": [
+  {"t": "cine", "shots": [["rise", 9.0, "Cada doce años, durante una sola noche, el cielo de la bahía se pone rojo."], ["orbit", 8.5, "Los que corren la llaman Akai Yoru. La noche roja."], ["push", 8.0, "La última vez alguien cruzó el puente primero… y no se lo vio nunca más."]], "title": true},
+  {"t": "phone", "lines": [["?", "Tengo algo que es tuyo. Taller Pistón, en Riberas. Vení antes de que venga otro."], ["yo", "¿Quién habla?"], ["?", "Goro. Traé las manos limpias, que lo que te voy a dar no las tiene."]]},
+  {"t": "talk", "who": "goro", "at": "v:workshop_0", "text": "Andá al Taller Pistón y hablá con Goro", "lines": [
+    ["goro", "Así que sos vos. Tenés los mismos ojos."], ["yo", "¿Los mismos ojos que quién?"],
+    ["goro", "Que la persona que me dejó esto hace doce años. Un sobre, una llave y una orden: «Dáselo cuando esté por volver la noche roja»."],
+    ["yo2", "¿Y la llave qué abre?"], ["goro", "Un auto. Lo llamaban igual que a la noche: Akai Yoru. Ganó dos veces seguidas la carrera de la bahía, y después se esfumó."],
+    ["yo", "¿Dónde está?"], ["goro", "Si lo supiera, no andaría con vueltas. En el sobre hay media foto. La otra mitad está pintada por la ciudad: tres lunas rojas, en los lugares donde ella esperaba la largada."]],
+   "choice": [["¿Ella? ¿Quién es ella?", "goro", "Prometí no decir el nombre. Las promesas a una mujer que maneja así se cumplen."], ["¿Y vos qué ganás con esto?", "goro", "Dormir. Doce años guardando un secreto cansan más que doce años de taller."]]},
+  {"t": "find", "what": "luna", "text": "Buscá las tres lunas rojas", "act": "Mirar la luna pintada", "anim": "kneel", "spots": [["v:club_0", "Una luna roja y un número: 36.5."], ["v:cityhall_0", "Otra luna. Abajo dice: «De noche. Siempre de noche»."], ["v:marina_0", "La última: el dibujo de un puente y dos letras. U. A."]]},
+  {"t": "talk", "who": "rin", "at": "c:-300:424", "car": "raya_moto", "text": "Alguien te espera en la Playa Coral", "lines": [
+    ["rin", "Linda colección de lunas. Casi me ganás de mano."], ["yo", "¿Quién sos?"], ["rin", "Rin. Reparto paquetes, pregunto poco y manejo rápido. Hace un mes que alguien paga una fortuna por encontrar ese auto."],
+    ["yo2", "¿Quién paga?"], ["rin", "Un tal Kurokawa. Y cuando Kurokawa quiere algo, los demás dejan de quererlo."], ["yo", "Bueno. Yo lo sigo queriendo."],
+    ["rin", "Ja. Me caés bien. Mañana voy a estar en el parador, en la isla del medio del puente. Traé algo que corra."]]}
+ ]},
+{"id": "c2", "n": 2, "name": "El puente", "jp": "橋", "zone": "Autopista", "at": "i:1790:706", "text": "Rin te espera en el parador de la isla. El que llega segundo a Shibuya paga el ramen.", "reward": 8000, "rep": 4,
+ "steps": [
+  {"t": "cine", "shots": [["orbit", 9.0, "La isla está justo en la mitad. De un lado, la ciudad donde vivís. Del otro, Tokio."], ["rise", 8.0, "Desde acá salen tres túneles por debajo de la bahía. Casi nadie se detiene a mirarlos."]], "title": true},
+  {"t": "talk", "who": "rin", "at": "i:1786:704", "car": "raya_moto", "text": "Hablá con Rin en el parador", "lines": [
+    ["rin", "Viniste. Punto para vos."], ["yo", "U. A. ¿Te suenan esas iniciales?"], ["rin", "Las vi escritas en un puesto de comida, en Shibuya. No me acuerdo en cuál: probé todos."],
+    ["yo2", "¿Nos llevás?"], ["rin", "Mejor: les gano. Hasta el cruce de Shibuya, por el túnel del medio. El que llega segundo paga el ramen."]],
+   "choice": [["Prepará la billetera.", "rin", "Eso dicen todos en el parador. En el cruce dicen otra cosa."], ["Es de noche, vamos despacio…", "rin", "Claro. Yo voy despacio. Vos fijate si me alcanzás."]]},
+  {"t": "race", "to": "k:shibuya", "text": "Llegá al cruce de Shibuya antes que Rin", "rivals": [["rin", "raya_moto", 0.80, ""]], "need": 1},
+  {"t": "talk", "who": "rin", "at": "k:shibuya", "car": "raya_moto", "text": "Hablá con Rin", "lines": [
+    ["rin", "Bueno. Está bien. Me ganaste."], ["rin", "¿Quién te enseñó a frenar tan tarde?"], ["yo", "Nadie. Me sale."], ["rin", "Eso no «sale». Eso se hereda."],
+    ["rin", "El puesto es por acá, cerca de la estación. Andá, yo busco dónde dejar la moto."]]},
+  {"t": "talk", "who": "umi", "at": "y:shibuya:2", "text": "Buscá el puesto con las iniciales U. A.", "lines": [
+    ["umi", "Siéntense, que el caldo no espera a nadie."], ["yo", "Perdón, señora. ¿Conoce esta llave?"], ["umi", "…"], ["umi", "Hace mucho que no veía una de ésas. Las hacían en un taller que ya no existe."],
+    ["yo2", "¿Y las iniciales del cartel?"], ["umi", "Umi Asahina. Oden desde hace doce años. ¿Qué más quieren que diga?"], ["umi", "Coman. El que busca con la panza vacía encuentra cualquier cosa."]]},
+  {"t": "phone", "lines": [["?", "Dejá de buscar el auto. Es un consejo."], ["?", "Todavía es un consejo. — K."]]}
+ ]},
+{"id": "c3", "n": 3, "name": "Sombras en Shibuya", "jp": "影", "zone": "Shibuya", "at": "k:shibuya", "text": "Un hombre de traje te sigue desde el túnel. Es hora de seguirlo a él.", "reward": 9000, "rep": 4,
+ "steps": [
+  {"t": "cine", "shots": [["orbit", 8.5, "Tres mil personas cruzan cada vez que el semáforo cambia."], ["push", 7.5, "Esconderse acá es fácil. Que nadie te siga, no tanto."]], "title": true},
+  {"t": "talk", "who": "rin", "at": "k:shibuya", "text": "Hablá con Rin en el cruce", "lines": [
+    ["rin", "No te des vuelta. Hay un tipo de traje que nos sigue desde el túnel."], ["yo", "¿Lo encaramos?"], ["rin", "Mejor. Lo seguimos nosotros. Ni tan cerca que te vea, ni tan lejos que lo pierdas."]]},
+  {"t": "tail", "who": "agente", "from": "k:shibuya", "to": "t:shibuya:mangacafe", "text": "Seguí al hombre de traje sin que te vea"},
+  {"t": "talk", "who": "agente", "at": "t:shibuya:mangacafe", "text": "Encaralo", "lines": [
+    ["agente", "Me perdí, ¿no? Doblé donde no era."], ["yo2", "Decile a tu jefe que se compre un auto nuevo."], ["agente", "¿Creés que quiere el auto? Lleva doce años con la misma foto en el escritorio. El auto se ve de atrás."],
+    ["agente", "Pegó carteles por todo el barrio, a ver si alguien los entendía. Yo no los entendí. Hagan lo que quieran, yo renuncio."]]},
+  {"t": "find", "what": "cartel", "text": "Encontrá los tres carteles de Kurokawa", "act": "Escanear el cartel", "anim": "phone", "spots": [["t:shibuya:cine", "El cartel tiene tres líneas de puntos y rayas."], ["t:shibuya:consolas", "Otro pedazo del código. Falta uno."], ["t:shibuya:kissa", "Completo. Ahora hay que descifrarlo."]]},
+  {"t": "game", "kind": "memory", "at": "t:shibuya:libros", "text": "Descifrá el código con ayuda de los libros", "act": "Descifrar el código", "args": {"rounds": 3}, "min": 0.34},
+  {"t": "phone", "lines": [["yo", "Rin, es una frecuencia. 36.5. El mismo número de la luna."], ["rin", "Eso no es una radio común. Es una emisora pirata… y conozco al único que la escucha."], ["rin", "Akihabara. Preguntá por Denki. Va a hacerse el misterioso: tenele paciencia."]]}
+ ]},
+{"id": "c4", "n": 4, "name": "Ciudad eléctrica", "jp": "電気街", "zone": "Akihabara", "at": "k:akihabara", "text": "Una frecuencia pirata, tres antenas y una voz grabada hace doce años.", "reward": 12000, "rep": 5,
+ "steps": [
+  {"t": "cine", "shots": [["rise", 8.0, "En Akihabara todo se arregla, se cambia o se colecciona."], ["orbit", 8.5, "También los secretos."]], "title": true},
+  {"t": "talk", "who": "denki", "at": "t:akihabara:componentes", "text": "Buscá a Denki en la tienda de componentes", "lines": [
+    ["yo", "¿Denki? Buscamos la 36.5."], ["denki", "¡Shhh! Acá hasta los carteles escuchan. Especialmente los carteles."], ["denki", "Esa emisora repite lo mismo desde hace doce años, siempre a la misma hora. Nunca pude limpiar el ruido."],
+    ["yo2", "¿Y qué te falta?"], ["denki", "Una caja de herramientas decente. Y que alguien me oriente tres antenas sin hacer preguntas."]]},
+  {"t": "deed", "on": "buy", "ids": ["toolbox", "repair_kit", "headset"], "at": "t:akihabara:componentes", "text": "Comprá algo que sirva en la tienda de componentes"},
+  {"t": "find", "what": "antena", "text": "Orientá las tres antenas", "act": "Orientar la antena", "anim": "reach_up", "spots": [["t:akihabara:retro", "La aguja se mueve. Una."], ["t:akihabara:trenes", "Se escucha algo entre el ruido. Dos."], ["t:akihabara:robots", "Tres. Denki grita de alegría en la otra cuadra."]]},
+  {"t": "game", "kind": "beat", "at": "t:akihabara:componentes", "text": "Sintonizá la 36.5 con Denki", "act": "Sintonizar la radio", "args": {}, "min": 0.3, "who": "denki"},
+  {"t": "cine", "shots": [["push", 9.0, "«Si estás escuchando esto, Goro cumplió. Siempre cumple.»", "voz"], ["orbit", 11.0, "«Dejé de correr en la mitad del puente. Venía ganando, miré al costado… y no tenía a quién contárselo.»", "voz"], ["rise", 10.0, "«El auto duerme donde la luz da vueltas. Pero antes hacé sonar la campana por los que corrieron conmigo.»", "voz"]]},
+  {"t": "talk", "who": "kuro", "at": "k:akihabara", "car": "bmw_m4", "text": "Kurokawa te espera frente a la estación", "lines": [
+    ["kuro", "Tranquilos. No vine a sacarles nada."], ["yo", "Pagás una fortuna por un auto viejo."], ["kuro", "Pago por una revancha. Hace doce años llegué segundo. ¿Saben lo que es mirar las mismas luces traseras durante doce años?"],
+    ["yo2", "¿Y si el auto no aparece?"], ["kuro", "Va a aparecer. La noche roja es en unos días, y ella no la dejaría pasar."], ["kuro", "Encuéntrenlo. Arréglenlo. Y después corran contra mí. Ésa es toda mi amenaza."]],
+   "choice": [["Trato hecho.", "kuro", "Bien. No me gusta ganarle a un auto que no arranca."], ["Vas a volver a ver las luces traseras.", "kuro", "Ja. Hasta hablás como ella."]]}
+ ]},
+{"id": "c5", "n": 5, "name": "La campana", "jp": "鐘", "zone": "Tokio", "at": "m:tokio:shrine", "text": "Faroles, una campana y una torre roja desde la que se ve toda la bahía.", "reward": 12000, "rep": 5,
+ "steps": [
+  {"t": "cine", "shots": [["orbit", 9.0, "El templo está desde antes que la torre. La torre, desde antes que las carreras."], ["rise", 8.5, "Algunos vienen a pedir. Otros, a despedirse."]], "title": true},
+  {"t": "talk", "who": "miyo", "at": "m:tokio:shrine", "text": "Hablá con Miyo en el templo", "lines": [
+    ["miyo", "Vienen por la campana. Se les nota en cómo miran."], ["yo", "Nos pidieron que la hagamos sonar por los que corrieron."], ["miyo", "Hace doce años una mujer pidió lo mismo. Lloró y después se rió. Es un buen orden."],
+    ["miyo", "Primero hay que encender los faroles, para que sepan volver. ¿Me ayudan?"]]},
+  {"t": "find", "what": "farol", "text": "Encendé los cuatro faroles del templo", "act": "Encender el farol", "anim": "offer", "spots": [["w:tokio:36:-34", "Uno por los que llegaron."], ["w:tokio:40:-8", "Uno por los que no."], ["w:tokio:64:-30", "Uno por los que esperan."], ["w:tokio:66:-4", "Y uno por los que todavía no saben que van a correr."]]},
+  {"t": "use", "act": "bell", "at": "m:tokio:bell", "text": "Tocá la campana del templo", "wait": 4.0},
+  {"t": "use", "act": "deck_up", "at": "m:tokio:deck_up", "text": "Subí al mirador de la Torre Akai", "wait": 5.0},
+  {"t": "use", "act": "scope", "at": "m:tokio:scope", "text": "Mirá la bahía por el telescopio", "wait": 6.0},
+  {"t": "phone", "lines": [["yo", "Rin. Desde acá arriba se ve una luz que gira. Está en la isla del puente."], ["rin", "¿El faro del parador? Pero si pasamos por ahí veinte veces…"], ["yo2", "«Donde la luz da vueltas.»"], ["rin", "Voy para allá. Traigo a Goro, aunque tenga que atarlo a la moto."]]}
+ ]},
+{"id": "c6", "n": 6, "name": "El auto dormido", "jp": "眠る車", "zone": "Autopista", "at": "i:1986:706", "text": "Al pie del faro hay algo tapado con una lona desde hace doce años.", "reward": 15000, "rep": 6,
+ "steps": [
+  {"t": "cine", "shots": [["rise", 9.0, "Doce años girando la misma luz. Y abajo, esperando, lo único que nadie miró."]], "title": true, "show": "tapado"},
+  {"t": "talk", "who": "goro", "at": "i:1986:706", "show": "sucio", "text": "Hablá con Goro al pie del faro", "lines": [
+    ["goro", "Hola, vieja amiga."], ["yo", "Es… más chico de lo que me imaginaba."], ["goro", "Las leyendas pesan mil doscientos kilos y tienen óxido en los guardabarros."],
+    ["goro", "El motor está sano, pero le faltan tres cosas: un carburador, un juego de gomas y la chapa. La 36. Sin la chapa no larga."], ["yo2", "Nos repartimos la lista, entonces."], ["goro", "Vayan por donde quieran. Yo la voy despertando."]]},
+  {"t": "find", "what": "caja", "show": "sucio", "text": "Conseguí las tres piezas (en cualquier orden)", "act": "Retirar el pedido", "anim": "take", "spots": [["v:workshop_0", "El juego de gomas de Goro, en el Taller Pistón."], ["t:akihabara:componentes", "Denki ya tenía el carburador limpio y con moño."], ["t:shibuya:vintage", "La chapa 36. La vendían como adorno de pared."]]},
+  {"t": "talk", "who": "goro", "at": "i:1986:706", "show": "sucio", "text": "Llevale las piezas a Goro", "lines": [["goro", "Gomas, carburador, chapa. Falta lo más importante: que alguien la escuche mientras le ajusto las tuercas."], ["goro", "Dale vos. Yo ya no tengo pulso, y a ella le gustan las manos nuevas."]]},
+  {"t": "game", "kind": "wrench", "at": "i:1986:706", "show": "sucio", "who": "goro", "text": "Poné a punto el Akai Yoru", "act": "Ajustar el motor", "args": {"rounds": 5}, "min": 0.3},
+  {"t": "gift", "what": "akai"},
+  {"t": "cine", "show": "listo", "shots": [["push", 7.0, "Primero tosió. Después se quejó."], ["orbit", 10.0, "Y después, doce años tarde, el Akai Yoru volvió a rugir."]]},
+  {"t": "talk", "who": "goro", "at": "i:1986:706", "text": "Hablá con Goro", "lines": [["goro", "Está en tu garaje, a tu nombre. Así lo quiso ella."], ["yo", "Goro… ¿quién era?"], ["goro", "Andá a comer oden. Y esta vez, terminá el plato."]]}
+ ]},
+{"id": "c7", "n": 7, "name": "Caldo", "jp": "出汁", "zone": "Shibuya", "at": "y:shibuya:2", "text": "La abuela Umi necesita una mano en el puesto. Y tiene algo para contar.", "reward": 15000, "rep": 6,
+ "steps": [
+  {"t": "cine", "shots": [["push", 8.0, "Hay puestos que cambian de lugar todas las noches."], ["orbit", 8.0, "Éste no se movió en doce años. Desde acá se ve la salida del túnel."]], "title": true},
+  {"t": "talk", "who": "umi", "at": "y:shibuya:2", "text": "Hablá con la abuela Umi", "lines": [["umi", "Llegan justo. Esta noche viene medio barrio y me quedé sin nada."], ["umi", "Traigan tres cosas ricas de cualquier local. Lo que a ustedes les gustaría comer."], ["yo", "¿Cualquier cosa?"], ["umi", "Al caldo no le importa de dónde viene cada uno."]]},
+  {"t": "deed", "on": "buy_food", "n": 3, "at": "t:shibuya:konbini", "text": "Comprá tres cosas para el caldo en cualquier local"},
+  {"t": "game", "kind": "order", "at": "y:shibuya:2", "who": "umi", "text": "Ayudá a Umi a servir los platos", "act": "Atender el puesto", "args": {"count": 3}, "min": 0.3},
+  {"t": "talk", "who": "umi", "at": "y:shibuya:2", "text": "Sentate a comer con Umi", "lines": [
+    ["umi", "Terminaste el plato. Bien. Entonces ya puedo hablar."], ["umi", "Akai Yoru no era el nombre del auto. Era el mío."], ["yo", "Las iniciales. Las lunas. La grabación… Era usted."],
+    ["umi", "Umi Asahina. Tu abuela. Tu mamá no me perdonó nunca las carreras, y tenía razón: me perdí todos los cumpleaños."],
+    ["umi", "Aquella noche iba ganando y me di cuenta de que nadie me esperaba en la playa. Así que frené en la isla, tapé el auto y me puse a cocinar. Al que cocina siempre lo esperan."],
+    ["yo", "¿Por qué dejaste el auto para mí?"], ["umi", "No para que ganes por mí. Para que llegues. Y que cuando llegues haya alguien con quién festejar."],
+    {"duo": ["umi", "Aunque eso, por lo que veo, ya lo tienen resuelto."]}, {"solo": ["umi", "Yo voy a estar en la playa. Esta vez sí."]}],
+   "choice": [["Vení a la largada, abuela.", "umi", "A la largada no. A la llegada. Es donde hace falta que haya alguien."], ["Te guardo un lugar en el auto.", "umi", "Ja. Si me subo, manejo yo. Mejor los espero con sopa."]]}
+ ]},
+{"id": "c8", "n": 8, "name": "La noche roja", "jp": "赤い夜", "zone": "Tokio", "at": "m:tokio:deck_up", "text": "Una noche cada doce años. De la torre roja a la playa.", "reward": 250000, "rep": 15,
+ "steps": [
+  {"t": "sky", "on": true},
+  {"t": "cine", "shots": [["rise", 10.0, "Empezó sobre la torre, como una brasa."], ["orbit", 9.0, "En diez minutos, toda la bahía estaba roja."], ["push", 8.0, "Y uno por uno, los motores empezaron a contestar."]], "title": true},
+  {"t": "talk", "who": "kuro", "at": "m:tokio:deck_up", "car": "bmw_m4", "text": "Hablá con Kurokawa al pie de la torre", "lines": [
+    ["kuro", "Así que arrancó."], ["yo", "Arrancó."], ["kuro", "De la torre a la Playa Coral. Túnel, isla, puente, ciudad. Sin reglas, salvo una: se llega."], ["rin", "Yo también corro. Alguien tiene que salir segundo con estilo."],
+    ["kuro", "Doce años esperé esta noche. Por favor, no me dejen ganar fácil."]]},
+  {"t": "race", "to": "c:-300:396", "text": "Llegá primero a la Playa Coral", "rivals": [["kuro", "bmw_m4", 0.94, "101014"], ["rin", "raya_moto", 0.86, ""]], "need": 1, "name": "La noche roja"},
+  {"t": "cine", "fire": true, "shots": [["orbit", 9.0, "No hubo trofeo. Nunca lo hubo."], ["rise", 9.0, "Había una olla de sopa, un termo viejo y gente esperando."]]},
+  {"t": "talk", "who": "umi", "at": "c:-300:424", "fire": true, "text": "Alguien te espera en la playa", "lines": [
+    ["umi", "Tardaste menos que yo."], ["yo", "Tenía apuro. Había alguien esperando."], ["kuro", "Señora Asahina. Doce años después, sigo viendo las mismas luces traseras."], ["umi", "Kurokawa. Sentate y comé, que siempre fuiste flaco."],
+    ["kuro", "…Está muy buena."], ["rin", "¿Está llorando?"], ["kuro", "Es el picante."], {"duo": ["umi", "Y ustedes dos, vengan acá. En doce años quiero que me cuenten todo lo que hicieron en el medio."]}, {"solo": ["umi", "Y vos, vení acá. En doce años quiero que me cuentes todo lo que hiciste en el medio."]}],
+   "choice": [["En doce años, corremos de nuevo.", "umi", "En doce años voy a tener noventa. Me vas a tener que dejar ganar."], ["En doce años, cocinamos.", "umi", "Ésa es la respuesta correcta."]]},
+  {"t": "cine", "fire": true, "end": true, "shots": [["orbit", 10.0, "Cada doce años, durante una sola noche, el cielo de la bahía se pone rojo."], ["rise", 12.0, "El resto de las noches también son tuyas. Usalas bien."]]}
+ ]}
+],
+"side": [
+{"id": "s1", "name": "El gato de la librería", "jp": "迷い猫", "zone": "Akihabara", "at": "t:akihabara:libros", "text": "Tomo perdió a Pixel, el gato de la librería.", "reward": 1800, "rep": 2, "steps": [
+  {"t": "talk", "who": "tomo", "at": "t:akihabara:libros", "text": "Hablá con Tomo", "lines": [["tomo", "¿Vieron un gato gris? Se llama Pixel. Tiene cara de que todo le debe plata."], ["yo", "¿Dónde le gusta ir?"], ["tomo", "Donde hay calor y comida: la tienda de trenes, el café de gatos, el puesto de kebab."]]},
+  {"t": "find", "what": "huella", "any": 3, "text": "Buscá a Pixel", "act": "Buscar", "anim": "kneel", "spots": [["t:akihabara:trenes", "Pelos grises sobre una locomotora. Estuvo acá."], ["t:akihabara:kebab", "El cocinero dice que se fue con media porción."], ["t:akihabara:gatos", "¡Ahí está! Rodeado de admiradores."]]},
+  {"t": "talk", "who": "tomo", "at": "t:akihabara:libros", "text": "Llevale a Pixel a Tomo", "lines": [["tomo", "¡Pixel! …Olés a kebab."], ["tomo", "Gracias. Tomá esto. Y si algún día necesitás un libro raro, Pixel te lo elige."]]}]},
+{"id": "s2", "name": "La carta de Hana", "jp": "花の手紙", "zone": "Tokio", "at": "t:tokio:flores", "text": "Hana escribió una carta y no se anima a entregarla.", "reward": 2200, "rep": 2, "steps": [
+  {"t": "talk", "who": "hana", "at": "t:tokio:flores", "text": "Hablá con Hana en la florería", "lines": [["hana", "¿Me hacés un favor enorme? Es una carta para alguien de la ciudad. Hace tres meses que la tengo en el delantal."], ["yo", "¿Es de amor?"], ["hana", "¡Es… una factura! Bueno. Sí. Es de amor."]]},
+  {"t": "talk", "who": "tomo", "at": "v:cafe_0", "text": "Llevá la carta al Café Órbita", "lines": [["tomo", "¿Para mí? …Dice que le gusta cómo ordeno los sobrecitos de azúcar."], ["yo2", "¿Y los ordenás?"], ["tomo", "Por color. Decile que sí. Que sí a todo."]]},
+  {"t": "talk", "who": "hana", "at": "t:tokio:flores", "text": "Contale a Hana", "lines": [["hana", "¿Y? ¿Y? ¿Y?"], ["yo", "Dijo que sí. A todo."], ["hana", "¡¿A TODO?! ¿Qué puse yo en esa carta?"]]}]},
+{"id": "s3", "name": "Tres sopas", "jp": "三杯のラーメン", "zone": "Shibuya", "at": "t:shibuya:barra", "text": "El señor Satō no se decide: ¿cuál es el mejor ramen del barrio?", "reward": 1500, "rep": 2, "steps": [
+  {"t": "talk", "who": "sato", "at": "t:shibuya:barra", "text": "Hablá con el señor Satō", "lines": [["sato", "Hace cuarenta años que como ramen y nunca le pregunté a nadie más cuál es el mejor."], ["sato", "Probá tres cosas en tres lugares y decime. Sin apuro. Bueno, con un poco de apuro: tengo hambre."]]},
+  {"t": "deed", "on": "consume", "n": 3, "at": "t:shibuya:barra", "text": "Comé o tomá tres cosas"},
+  {"t": "talk", "who": "sato", "at": "t:shibuya:barra", "text": "Dale tu veredicto al señor Satō", "lines": [["sato", "¿Y? ¿Cuál ganó?"]], "choice": [["El que se come con alguien.", "sato", "…Me cambiaste la vida. Voy a llamar a mi hermano."], ["El primero. El hambre ayuda.", "sato", "¡Lo sabía! La salsa es la excusa, el hambre es el cocinero."]]}]},
+{"id": "s4", "name": "Reparto relámpago", "jp": "稲妻便", "zone": "Autopista", "at": "i:1740:706", "text": "Rin tiene una moto rota y un paquete que llega tarde.", "reward": 3500, "rep": 3, "steps": [
+  {"t": "talk", "who": "rin", "at": "i:1740:706", "car": "raya_moto", "text": "Hablá con Rin en el parador", "lines": [["rin", "Pinché. Y este paquete tiene que estar en Akihabara ya."], ["yo", "¿Qué tiene adentro?"], ["rin", "Regla número uno: no se pregunta. Regla número dos: hace tic tac. …Es un reloj. ¡Dale!"]]},
+  {"t": "dash", "to": "t:akihabara:kissa", "secs": 175, "text": "Entregá el paquete en Akihabara"},
+  {"t": "talk", "who": "denki", "at": "t:akihabara:kissa", "text": "Entregáselo a Denki", "lines": [["denki", "¡Mi despertador! Hace una semana que llego tarde a todos lados."], ["yo2", "¿Y el apuro?"], ["denki", "Es que hoy tampoco me quería despertar tarde."]]}]},
+{"id": "s5", "name": "Fotos para la abuela", "jp": "写真", "zone": "Tokio", "at": "t:tokio:recuerdos", "after": "c7", "text": "Umi nunca vio la ciudad de vacaciones. Llevale tres fotos.", "reward": 2600, "rep": 3, "steps": [
+  {"t": "phone", "lines": [["umi", "Doce años mirando el mismo cruce. ¿Cómo está la torre? ¿Sigue roja?"], ["yo", "Te mando fotos."]]},
+  {"t": "find", "what": "foto", "text": "Sacá tres fotos para Umi", "act": "Sacar la foto", "anim": "camera", "spots": [["m:tokio:deck_up", "La torre desde abajo, entera."], ["m:tokio:shrine", "El templo con los faroles."], ["t:tokio:flores", "Una vidriera llena de flores."]]},
+  {"t": "talk", "who": "umi", "at": "y:shibuya:2", "text": "Mostrale las fotos a Umi", "lines": [["umi", "Mirá vos. Sigue roja."], ["umi", "Ésta la pego al lado del menú. Y la próxima vamos juntos, que yo pago el tren."]]}]},
+{"id": "s6", "name": "Revancha en el puente", "jp": "再戦", "zone": "Akihabara", "at": "k:akihabara", "after": "c8", "text": "Kurokawa no espera doce años para la próxima.", "reward": 30000, "rep": 5, "steps": [
+  {"t": "talk", "who": "kuro", "at": "k:akihabara", "car": "bmw_m4", "text": "Hablá con Kurokawa", "lines": [["kuro", "Doce años es demasiado. ¿Qué te parece ahora?"], ["yo", "¿Hasta dónde?"], ["kuro", "La Municipalidad. El que pierde ordena la fila del oden de Umi."]]},
+  {"t": "race", "to": "v:cityhall_0", "text": "Llegá a la Municipalidad antes que Kurokawa", "rivals": [["kuro", "bmw_m4", 0.97, "101014"]], "need": 1, "name": "Revancha en el puente"},
+  {"t": "phone", "lines": [["kuro", "Segundo. Otra vez."], ["kuro", "¿Sabés qué? No está tan mal. Desde atrás se ve mejor el paisaje."]]}]}
+]
+}
