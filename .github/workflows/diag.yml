@@ -1,0 +1,51 @@
+name: Diagnostico Metal
+on:
+  push:
+    branches: ["diag/**"]
+permissions:
+  contents: read
+env:
+  GODOT_VERSION: 4.7.2
+jobs:
+  metal:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/godot
+            ~/Library/Application Support/Godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-ios-v1
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: .godot/imported
+          key: import-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'vehicles/**') }}
+          restore-keys: import-${{ env.GODOT_VERSION }}-
+      - name: Hornear y mostrar los errores
+        run: |
+          G=~/godot/Godot.app/Contents/MacOS/Godot; mkdir -p build/ios; touch build/.gdignore
+          xcrun -sdk iphoneos metal --version; xcrun -sdk iphoneos -f metal
+          "$G" --headless --path . --import > /dev/null 2>&1
+          sed -i.bak 's#^shader_baker/enabled=.*#shader_baker/enabled=true#' export_presets.cfg
+          "$G" --path . --rendering-method mobile --audio-driver Dummy --resolution 320x180 --export-release iOS build/ios/LineaRoja.xcodeproj > build/e.log 2>&1 & P=$!
+          for i in $(seq 1 150); do sleep 5; kill -0 $P 2>/dev/null || break; done
+          kill $P 2>/dev/null
+          python3 -I - build/e.log <<'P'
+          import re, sys, collections
+          l = open(sys.argv[1], errors='replace').read().split('\n')
+          print('lineas', len(l))
+          c = collections.Counter(re.sub(r'\d+', 'N', x)[:200] for x in l if 'error' in x.lower())
+          for k, n in c.most_common(40): print(n, k)
+          print('======== errores del compilador con su codigo')
+          vistos = collections.Counter()
+          for i, x in enumerate(l):
+              if re.search(r': (fatal )?error:', x) or 'Failed to compile Metal library' in x:
+                  k = re.sub(r'^.*?(fatal )?error:', '', x)[:120]
+                  vistos[k] += 1
+                  if vistos[k] <= 3:
+                      print('-----', i); print('\n'.join(y[:400] for y in l[max(0, i - (12 if 'Failed' in x else 1)):i + 7]))
+          print(vistos.most_common(30))
+          P
