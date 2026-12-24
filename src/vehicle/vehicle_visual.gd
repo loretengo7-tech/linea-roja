@@ -10,6 +10,7 @@ const RIM_COLORS := [Color(0.25, 0.25, 0.26), Color(0.55, 0.55, 0.56), Color(0.0
 var config: VehicleConfig
 var wheels: Array[Node3D] = []    ## pivotes FL FR RL RR
 var paint_mat: ShaderMaterial
+static var _dentro: ShaderMaterial
 var rim_mat: StandardMaterial3D
 var tail_mat: StandardMaterial3D
 var head_mat: StandardMaterial3D
@@ -453,6 +454,11 @@ func turn_wheels(v: float, dt: float) -> void:
 
 func set_interior_view(on: bool) -> void:
 	(_static_material("glass") as ShaderMaterial).set_shader_parameter("base", 0.08 if on else 0.30)
+	if pack_mat and TrafficKit.one_sided(config.id):      # sin esto se ve la calle a traves de la puerta
+		if on and _dentro == null:
+			_dentro = ShaderMaterial.new()
+			_dentro.shader = preload("res://shaders/auto_dentro.gdshader")
+		pack_mat.next_pass = _dentro if on else null
 	if is_instance_valid(driver):
 		driver.visible = not on
 	if on and _cabin == null:   # Luz tenue de cabina: sin ella el tablero queda en negro

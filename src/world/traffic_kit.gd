@@ -12,6 +12,7 @@ static var _glass: ShaderMaterial
 
 
 static func comun(id: String) -> String: return CAMBIO.get(id, id) if Estilo.anime else id
+static func one_sided(id: String) -> bool: return id in CAMBIO.values()      ## los del estilo anime no traen el lado de adentro de la carroceria
 static func paint(k: int) -> Color: return (PAINTS_ANIME if Estilo.anime else PAINTS)[k % PAINTS.size()]
 
 

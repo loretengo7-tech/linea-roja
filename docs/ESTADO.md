@@ -4,7 +4,7 @@
 
 | Prueba | Resultado |
 |---|---|
-| Compilación de scripts | 239 archivos y 71 sombreadores, 0 errores |
+| Compilación de scripts | 246 archivos y 132 sombreadores, 0 errores |
 | Recorrido completo: crear personaje, comprar, comer, trabajar, auto, nafta, carrera, casa, decorar, dormir, mascota, taller, guardar y volver a abrir | 71/71 |
 | Reglas de la vida (banco, negocios, pareja, capital inicial, etc.) | 59/59 |
 | Palanca táctil, motos con conductor, paradas y accesos | 28/28 |
@@ -57,6 +57,19 @@
 La red se probó con dos partidas en la misma computadora, no con dos teléfonos. El toque se probó con eventos simulados y las imágenes con un renderizador por software. La versión 1.0 se jugó en un iPhone y en un Android, conectados entre sí; de ahí salieron los arreglos de esta. **La 1.4 y la 1.5 todavía no se abrieron en ningún teléfono.**
 
 El Android emulado no muestra Vulkan de Godot (un proyecto vacío también queda en negro), así que la prueba usa OpenGL en la calidad mínima. El primer arranque compila los sombreadores con el procesador y a veces Android lo corta por lento; en ese caso la prueba lo abre de nuevo. Sirve para saber que el juego se instala, abre, carga, llega al menú y sale bien; no dice nada de Vulkan ni de velocidad.
+
+## Rendimiento: estilo animé contra realista (1.5)
+
+Medido en una computadora con dibujo por software, a las 21 h, en las mismas diez vistas (cinco de Shibuya y cinco de la ciudad), con el mismo juego en los dos estilos. Sirve para comparar un estilo con el otro; **no son FPS de ningún teléfono**.
+
+| | Costo de dibujo | Triángulos con sombras | Tandas de dibujo |
+|---|---|---|---|
+| Shibuya, calidad Bajo (Android) | −37 % | +8 % | −2 % |
+| Shibuya, calidad Alto (iPhone 12) | −18 % | +8 % | igual |
+| Ciudad, calidad Bajo (Android) | −35 % | −27 % | −3 % |
+| Ciudad, calidad Alto (iPhone 12) | −14 % | −24 % | igual |
+
+En una de las veinte mediciones (el núcleo de la ciudad en Alto) el animé costó 10 % más. La memoria de video baja unos 30 MB en las dos zonas. Las primeras medidas daban al revés: el terreno y el suelo pintados leían demasiadas texturas, y se corrigió antes de publicar.
 
 ## Rendimiento: 1.4 contra 1.3
 
