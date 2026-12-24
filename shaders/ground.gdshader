@@ -31,6 +31,9 @@ void fragment() {
 	b = mix(b, texture(b_tex, wpos.zx * b_scale * 0.31).rgb, 0.4) * b_tint;
 	float kb = smoothstep(0.35, 0.65, COLOR.g + (mid.g - 0.5) * 1.3);
 	vec3 alb = mix(a, b, kb) * (0.72 + 0.56 * mac.r) * (0.85 + 0.3 * mid.r);
+#ifdef ANIME
+	{ float pt = texture(pint_piso, wpos.xz * 0.06).r * 0.55 + texture(pint_piso, wpos.xz * 0.27).b * 0.45; vec3 m1 = textureLod(a_tex, wpos.xz * a_scale, 7.0).rgb * a_tint; vec3 m3 = textureLod(b_tex, wpos.xz * b_scale, 7.0).rgb * b_tint; alb = pintar(vivo(mix(m1, m3, kb), 1.5) * 1.15, pt, 1.0); nr = vec4(0.5, 0.5, 1.0, 0.0); }
+#endif
 	float rough = mix(0.95, nr.b, 0.5);
 	vec3 n = vec3(nr.rg * 2.0 - 1.0, 0.0) * (1.0 - kb * 0.4);
 	float kr = smoothstep(0.35, 0.62, COLOR.r + (mid.b - 0.5) * 0.7);
@@ -48,6 +51,9 @@ void fragment() {
 		float band = texture(noise_tex, vec2(wpos.y * 0.021 + mac.g * 0.09, 0.31)).r;
 		r *= mix(1.0, 0.55 + 0.95 * band, strata);
 		vec2 rn = texture(rock_nr, w.x > w.z ? ux : uz).rg * 2.0 - 1.0;
+#ifdef ANIME
+		r = pintar(vivo(textureLod(rock_tex, uy, 7.0).rgb * rock_tint, 1.4) * mix(1.0, 0.55 + 0.95 * band, strata), texture(pint_piso, (w.x > w.z ? ux : uz) * 0.7).r, 1.4); rn *= 0.3;
+#endif
 		alb = mix(alb, r, kr);
 		n = mix(n, vec3(rn, 0.0) * 1.3, kr);
 		rough = mix(rough, 0.86, kr);

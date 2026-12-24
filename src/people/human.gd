@@ -48,14 +48,19 @@ static func preload_parts(names: Array) -> void:
 
 static func _scene(n: String) -> PackedScene:
 	if not _scenes.has(n):
-		_scenes[n] = load(DIR + n + ".glb")
-		var m: Node = _scenes[n].instantiate()          # el exportador agrega un hueso neutro que el esqueleto no tiene
-		for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
-			for b in (mi.skin.get_bind_count() if mi.skin else 0):
-				if mi.skin.get_bind_name(b) == &"neutral_bone":
-					mi.skin.set_bind_name(b, &"Bip01 Pelvis")
-		m.free()
+		_scenes[n] = _neutral(load(DIR + n + ".glb"))
 	return _scenes[n]
+
+
+## El exportador agrega un hueso neutro que el esqueleto no tiene.
+static func _neutral(p: PackedScene) -> PackedScene:
+	var m: Node = p.instantiate()
+	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
+		for b in (mi.skin.get_bind_count() if mi.skin else 0):
+			if mi.skin.get_bind_name(b) == &"neutral_bone":
+				mi.skin.set_bind_name(b, &"Bip01 Pelvis")
+	m.free()
+	return p
 
 
 static func _info(n: String) -> Dictionary:
@@ -129,6 +134,9 @@ func apply(l: Dictionary) -> void:
 	hold = null
 	if Look.hero(l) != "":
 		_apply_hero(l)
+		return
+	if Estilo.anime:
+		_apply_anime(l)
 		return
 	var sex: String = l.get("sex", "m")
 	var face: String = Look.faces(sex)[clampi(int(l.get("face", 0)), 0, 10)]
@@ -301,6 +309,136 @@ func _apply_hero(l: Dictionary) -> void:
 	play(keep if keep != "" else "idle", 1.0, 0.0)
 
 
+## Estilo anime: cuerpo vestido + pelo aparte pegado a la cabeza, sobre el mismo esqueleto y con las mismas animaciones.
+const ANIME_DIR := "res://assets/anime/"
+static var _hairs: Dictionary = {}
+
+
+static func _anime_part(n: String) -> Dictionary:
+	if not _infos.has("anime_" + n):
+		_infos["anime_" + n] = JSON.parse_string(FileAccess.get_file_as_string(ANIME_DIR + n + ".json"))
+		_scenes["anime_" + n] = _neutral(load(ANIME_DIR + n + ".glb"))
+	return _infos["anime_" + n]
+
+
+static func _anime_hair(n: String) -> Dictionary:
+	if not _hairs.has(n):
+		_anime_part("pelo_" + n)
+		var root: Node = _scenes["anime_pelo_" + n].instantiate()
+		var d := {}
+		for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+			d[String(m.name).right(1).to_int()] = m.mesh
+		root.free()
+		_hairs[n] = d
+	return _hairs[n]
+
+
+func _apply_anime(l: Dictionary) -> void:
+	var a := Look.anime(l)
+	var info := _anime_part(a.body)
+	var sex: String = l.get("sex", "m")
+	var model: Node = _scenes["anime_" + a.body].instantiate()
+	skeleton = model.find_children("*", "Skeleton3D", true, false)[0]
+	var pivot := Node3D.new()
+	pivot.name = "Pivot"
+	pivot.rotation.y = PI
+	add_child(pivot)
+	skeleton.owner = null
+	skeleton.get_parent().remove_child(skeleton)
+	skeleton.name = "Skeleton3D"
+	pivot.add_child(skeleton)
+	model.free()
+	var hi := clampi(int(l.get("hair", 1)), 0, Look.HAIRS.size() - 1)
+	var hc: Color = Look.ANIME_HAIRS[hi] if hi < Look.ANIME_HAIRS.size() else Look.HAIRS[hi]
+	var iris: Color = Look.EYES[clampi(int(l.get("eyes", 0)), 0, Look.EYES.size() - 1)]
+	var col := {"skin": Look.ANIME_SKINS[clampi(int(l.get("skin", 1)), 0, Look.ANIME_SKINS.size() - 1)], "hair": hc, "iris": iris * 1.4}
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/person_anime.gdshader")
+	m.set_shader_parameter("tex", load(ANIME_DIR + a.body + ".png"))
+	for z: Array in [["top", "1"], ["bottom", "2"], ["shoes", "3"], ["skin", "5"], ["iris", "7"]]:
+		if info.ref.has(z[1]):
+			m.set_shader_parameter(z[0] + "_ref", _v(info.ref[z[1]]))
+		var c: String = l.get(z[0], "") if not col.has(z[0]) else ""
+		if c == "" and z[0] == "top":      # sin color elegido: el de fabrica de cada atuendo guardado
+			c = Look.anime_top(l)
+		m.set_shader_parameter(z[0], Color((col[z[0]] as Color).linear_to_srgb(), 1.0) if col.has(z[0]) else Color(Color(c), 1.0) if c != "" else Color(0, 0, 0, 0))
+	m.set_shader_parameter("hair", Color(hc.linear_to_srgb(), 1.0))
+	m.set_shader_parameter("semilla", randf())
+	_face = m
+	var ink := _outline()
+	for n in skeleton.get_children():
+		if n is MeshInstance3D:
+			_dress(n, m)
+			if ink and String(n.name).ends_with("LOD0"):
+				n.material_overlay = ink
+	_eye = Vector2(info.eye_z, info.eye_y)
+	_sex = sex
+	var bald: bool = int(l.get("hair_style", 0)) == 3 and not l.has("kid")
+	if not bald:
+		var hm := ShaderMaterial.new()
+		hm.shader = m.shader
+		hm.set_shader_parameter("pelo", true)
+		hm.set_shader_parameter("tex", load(ANIME_DIR + "pelo_" + a.hair + ".png"))
+		hm.set_shader_parameter("hair", Color(hc.linear_to_srgb(), 1.0))
+		var parts := _anime_hair(a.hair)
+		hm.set_shader_parameter("hair_ref", _v(_infos["anime_pelo_" + a.hair].ref))
+		var rest := skeleton.get_bone_global_rest(skeleton.find_bone("Bip01 Head"))
+		var att := attach("Bip01 Head")
+		for k: int in parts:
+			var n := MeshInstance3D.new()
+			n.name = "Hair_LOD%d" % k
+			n.mesh = parts[k]
+			n.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * float(info.k)), rest.origin)
+			att.add_child(n)
+			_dress(n, hm)
+			if ink and k == 0:
+				n.material_overlay = ink
+			if k == 0:
+				n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var lib := _library(sex)
+	gait = _gaits[sex]
+	skeleton.motion_scale = skeleton.get_bone_global_rest(skeleton.find_bone("Bip01 Pelvis")).origin.y / _pelvis("Male_Adult_09" if sex == "m" else "Female_Adult_08")
+	anim = AnimationPlayer.new()
+	anim.name = "Anim"
+	pivot.add_child(anim)
+	anim.root_node = NodePath("..")
+	anim.add_animation_library("", lib)
+	anim.playback_default_blend_time = FADE
+	if npc:
+		anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+	for q: String in l.get("acc", []):
+		_accessory(q)
+	if l.has("kid"):      # cabeza mas grande para el cuerpo: proporcion de chico
+		var k := clampf(float(l.kid), 0.0, 1.0)
+		skeleton.set_bone_pose_scale(skeleton.find_bone("Bip01 Head"), Vector3.ONE * lerpf(1.42, 1.08, k))
+	var b := lerpf(0.96, 1.05, float(l.get("build", 0.5)))
+	var h := float(l.get("height", 1.0))
+	pivot.scale = Vector3(b * h, h, b * h)
+	var keep := current
+	current = ""
+	play(keep if keep != "" else "idle", 1.0, 0.0)
+
+
+var _face: ShaderMaterial
+## Parpadea solo; dormido los deja cerrados.
+func shut_eyes(on: bool) -> void:
+	if kid_head:
+		kid_head.eyes_closed = on
+	elif _face:
+		_face.set_shader_parameter("dormido", on)
+
+
+## Linea de contorno, compartida: solo en calidad Alta o Ultra (duplica el dibujo de los que estan cerca).
+static var _ink: ShaderMaterial
+static func _outline() -> ShaderMaterial:
+	if GraphicsSettings.level < 2:
+		return null
+	if _ink == null:
+		_ink = ShaderMaterial.new()
+		_ink.shader = preload("res://shaders/contorno.gdshader")
+	return _ink
+
+
 ## Muestra las piezas que lleva puestas. El baston se guarda al sentarse, acostarse, manejar o nadar: atravesaria el asiento.
 func _pieces() -> void:
 	var home := Look.wears(look, "h_home")
@@ -471,6 +609,8 @@ func play(n: String, speed := 1.0, fade := FADE) -> void:
 		n = "idle"
 	current = n
 	anim.play(n, fade)
+	if _face:
+		_face.set_shader_parameter("dormido", n == "sleep")
 	if Look.HEROES.get(look.get("hero", ""), {}).has("cape"):
 		_pieces()
 

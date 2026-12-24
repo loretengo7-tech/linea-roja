@@ -49,6 +49,9 @@ void fragment() {
 	float top = hair || UV.x > 0.6667 ? 0.0 : clamp((1.0 - c.a) * 2.5, 0.0, 1.0);
 	float l = dot(c.rgb, vec3(0.3, 0.59, 0.11));
 	c.rgb = mix(c.rgb, dye.rgb * clamp(0.35 + l * 2.2, 0.2, 1.6), top * dye.a);
+#ifdef ANIME
+	if (!hair && c.a < 0.3) { discard; }
+#endif
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	float wet = wetness * (0.4 + 0.6 * clamp(wn.y + 0.4, 0.0, 1.0));
 	ALBEDO = c.rgb * (1.0 - 0.22 * wet); ROUGHNESS = mix(0.78, 0.5, wet); SPECULAR = 0.3; AO = street_ao(wp); AO_LIGHT_AFFECT = 0.0;

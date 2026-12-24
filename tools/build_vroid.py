@@ -1,0 +1,260 @@
+"""Personajes anime modulares a partir de avatares VRoid (VRM 0.x, ver LICENCIAS.md) sobre el esqueleto Bip01 del juego.
+Uso: python3 tools/build_vroid.py CARPETA_VRM assets/anime cuerpo <id> | pelo <id>
+Deja  <id>.glb (Body_LOD0/1 con piel, ropa y cara, pesado al esqueleto) + <id>.png (atlas; alfa = tinte o recorte) + <id>.json
+y     pelo_<id>.glb (Hair_LOD0/1, rigido, con origen en la articulacion de la cabeza) + pelo_<id>.png
+Zonas en COLOR.r * 8: 0 fija, 1 arriba, 2 abajo, 3 calzado, 4 pelo, 5 piel, 6 recorte, 7 iris, 8 ceja y pestania."""
+import bpy, sys, os, json, struct, io, math
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from PIL import Image, ImageFilter
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC, OUT = sys.argv[1:3]
+CUERPOS = {   # vrm del cuerpo, vrm de la cara, sexo, altura
+ 'f_uni': ('base_female', 'avatarsample_d_0', 'f', 1.62), 'f_verde': ('avatarsample_e', 'avatarsample_e', 'f', 1.58), 'f_rosa': ('avatarsample_g', 'avatarsample_g', 'f', 1.60),
+ 'f_blanco': ('hairsample_female', 'hairsample_female', 'f', 1.63), 'm_uni': ('base_male', 'base_male', 'm', 1.76), 'm_buzo': ('hairsample_male', 'hairsample_male', 'm', 1.77),
+ 'f_buzo': ('hairsample_male', 'hairsample_female', 'f', 1.64)}
+PELOS = {'bob': 'avatarsample_d_0', 'rodetes': 'avatarsample_e', 'melena': 'avatarsample_f', 'coleta': 'avatarsample_g', 'colitas': 'hairsample_female', 'corto': 'hairsample_male'}
+CT = {5121: 'u1', 5123: '<u2', 5125: '<u4', 5126: '<f4'}; NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
+BONES = {'C_Hips': 'Pelvis', 'C_Spine': 'Spine', 'C_Chest': 'Spine1', 'C_UpperChest': 'Spine2', 'C_Neck': 'Neck', 'C_Head': 'Head'}
+for a in 'LR':
+    BONES.update({f'{a}_Shoulder': f'{a} Clavicle', f'{a}_UpperArm': f'{a} UpperArm', f'{a}_LowerArm': f'{a} Forearm', f'{a}_Hand': f'{a} Hand', f'{a}_UpperLeg': f'{a} Thigh', f'{a}_LowerLeg': f'{a} Calf', f'{a}_Foot': f'{a} Foot', f'{a}_ToeBase': f'{a} Toe0'})
+    for i, f in enumerate(('Thumb', 'Index', 'Middle', 'Ring', 'Little')):
+        for k in (1, 2, 3): BONES[f'{a}_{f}{k}'] = f'{a} Finger{i}' + ('' if k == 1 else str(k - 1))
+
+
+class Vrm:
+    def __init__(s, n):
+        b = open(f'{SRC}/{n}/m.glb', 'rb').read(); L = struct.unpack('<I', b[12:16])[0]; s.j = json.loads(b[20:20 + L]); s.B = b[28 + L:]; j = s.j
+        par = {c: i for i, nd in enumerate(j['nodes']) for c in nd.get('children', [])}; s.pos = {}
+        def world(i):
+            p = np.array(j['nodes'][i].get('translation', (0, 0, 0)), float); return p + (world(par[i]) if i in par else 0)
+        s.world = [world(i) for i in range(len(j['nodes']))]; s.name = [nd.get('name', '') for nd in j['nodes']]; s.par = par
+        s.J = {BONES[n[6:]]: s.fix(s.world[i]) for i, n in enumerate(s.name) if n.startswith('J_Bip_') and n[6:] in BONES}
+    @staticmethod
+    def fix(p): p = np.asarray(p, float); return np.stack([-p[..., 0], p[..., 2], p[..., 1]], -1)
+    def acc(s, i):
+        a = s.j['accessors'][i]; v = s.j['bufferViews'][a['bufferView']]; c = NC[a['type']]; dt = np.dtype(CT[a['componentType']]); o = v.get('byteOffset', 0) + a.get('byteOffset', 0); st = v.get('byteStride', 0)
+        if st and st != dt.itemsize * c: r = np.stack([np.frombuffer(s.B, dt, c, o + k * st) for k in range(a['count'])])
+        else: r = np.frombuffer(s.B, dt, a['count'] * c, o).reshape(-1, c)
+        return r / np.iinfo(dt).max if a.get('normalized') else r
+    def img(s, m):
+        t = m.get('pbrMetallicRoughness', {}).get('baseColorTexture'); 
+        if not t: return None
+        v = s.j['bufferViews'][s.j['images'][s.j['textures'][t['index']]['source']]['bufferView']]; return Image.open(io.BytesIO(s.B[v.get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']])).convert('RGBA')
+    def bone(s, i):
+        """Hueso util: los de resorte (pollera, capucha, pelo) pasan a su padre."""
+        while i in s.par or s.name[i].startswith('J_Bip'):
+            n = s.name[i]
+            if n.startswith('J_Bip_') and n[6:] in BONES: return BONES[n[6:]]
+            i = s.par[i]
+        return 'Pelvis'
+    def parts(s, mesh):
+        """[(material, V, N, UV, pesos {hueso: vector}, resorte, T)] por primitiva, sin repetir la malla."""
+        out = {}
+        for nd in s.j['nodes']:
+            if 'mesh' not in nd or not s.j['meshes'][nd['mesh']]['name'].startswith(mesh): continue
+            sk = s.j['skins'][nd['skin']]; at = None
+            for q in s.j['meshes'][nd['mesh']]['primitives']:
+                A = q['attributes']
+                if at is None or at[0] != A['POSITION']:
+                    V = s.fix(s.acc(A['POSITION'])); N = s.fix(s.acc(A['NORMAL'])); U = s.acc(A['TEXCOORD_0']).astype(float); jn = s.acc(A['JOINTS_0']).astype(int); w = s.acc(A['WEIGHTS_0']).astype(float); w = w / np.maximum(w.sum(1, keepdims=True), 1e-6)
+                    W = {}; spring = np.zeros(len(V))
+                    for k, nn in enumerate(sk['joints']):
+                        on = (jn == k) * w; t = on.sum(1)
+                        if t.any():
+                            b = s.bone(nn); W[b] = W.get(b, 0) + t
+                            if 'Skirt' in s.name[nn] or 'CoatSkirt' in s.name[nn]: spring += t
+                    at = (A['POSITION'], V, N, U, W, spring)
+                m = s.j['materials'][q['material']]; T = s.acc(q['indices']).reshape(-1, 3).astype(int); k = m['name']
+                if k in out: out[k][1].append(T)
+                else: out[k] = [m, [T], at]
+        return [(k, v[0], *v[2][1:], np.concatenate(v[1])) for k, v in out.items()]
+
+
+def smooth(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+lin = lambda a: np.where(a < .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4)
+
+
+def donor(sex):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=f'{ROOT}/assets/people/{"Male_Adult_09" if sex == "m" else "Female_Adult_08"}.glb')
+    arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+    P = {b.name[6:]: np.array(arm.matrix_world @ b.head_local) for b in arm.data.bones}; par = {b.name[6:]: b.parent.name[6:] if b.parent else None for b in arm.data.bones}
+    for o in [o for o in bpy.data.objects if o.type == 'MESH']: me = o.data; bpy.data.objects.remove(o); bpy.data.meshes.remove(me)      # si no, los nombres nuevos salen con .001
+    return arm, P, par, [b.name[6:] for b in arm.data.bones]
+
+
+def make(tag, V, T, UV, Z, W=None, order=None, want=None, weld=5e-5):
+    me = bpy.data.meshes.new(tag); u, inv = np.unique(T, return_inverse=True); inv = inv.reshape(T.shape)
+    me.from_pydata(V[u].tolist(), [], inv.tolist()); me.uv_layers.new(name='UVMap').data.foreach_set('uv', UV[T].reshape(-1))
+    ca = me.color_attributes.new(name='Col', type='FLOAT_COLOR', domain='CORNER'); cc = np.zeros((T.size, 4)); cc[:, 0] = Z[T].reshape(-1) / 8.; cc[:, 3] = 1; ca.data.foreach_set('color', cc.reshape(-1)); me.color_attributes.active_color = ca; me.color_attributes.render_color_index = 0
+    o = bpy.data.objects.new(tag, me); bpy.context.scene.collection.objects.link(o)
+    if W is not None:
+        for b in order: o.vertex_groups.new(name='Bip01 ' + b)
+        for i, v in enumerate(u):
+            for k in np.nonzero(W[v])[0]: o.vertex_groups[int(k)].add([i], float(W[v, k]), 'REPLACE')
+    bpy.context.view_layer.objects.active = o; o.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=weld); bpy.ops.object.mode_set(mode='OBJECT')
+    if want and len(me.polygons) > want:
+        md = o.modifiers.new('d', 'DECIMATE'); md.ratio = want / len(me.polygons); bpy.ops.object.modifier_apply(modifier='d')
+    for p in me.polygons: p.use_smooth = True
+    o.select_set(False); return o
+
+
+def join(name, objs, arm):
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objs: o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    if len(objs) > 1: bpy.ops.object.join()
+    o = objs[0]; o.name = name; o.data.name = name; mt = bpy.data.materials.get('P_hero') or bpy.data.materials.new('P_hero'); o.data.materials.clear(); o.data.materials.append(mt)
+    if arm: md = o.modifiers.new('Armature', 'ARMATURE'); md.object = arm; o.parent = arm
+    o.select_set(False); print('  ', name, len(o.data.polygons), 'tri'); return o
+
+
+def export(p, objs, keep):
+    for o in list(bpy.data.objects):
+        if o not in objs and o != keep: bpy.data.objects.remove(o)
+    for o in objs: o.data.validate()
+    bpy.ops.export_scene.gltf(filepath=p, export_format='GLB', export_animations=False, export_yup=True, export_skins=True, export_all_influences=False, export_materials='EXPORT', export_vertex_color='ACTIVE', export_image_format='NONE')
+
+
+def cuerpo(id):
+    nb, nf, sex, h = CUERPOS[id]; vb = Vrm(nb); vf = Vrm(nf) if nf != nb else vb
+    arm, P, par, order = donor(sex); bi = {b: i for i, b in enumerate(order)}
+    raw = [(k, *p[1:]) for k, p in ((p[0], p) for p in vb.parts('Body'))]
+    # la cara puede venir de otro avatar: se lleva a la cabeza de este
+    df = vb.J['Head'] - vf.J['Head']; kf = 1.0
+    face = [(k, m, (V - vf.J['Head']) * kf + vb.J['Head'], N, U, W, sp, T) for k, m, V, N, U, W, sp, T in vf.parts('Face') if 'EyeExtra' not in k]
+    top = max(p[2][np.unique(p[7])][:, 2].max() for p in face); z0 = min(p[2][:, 2].min() for p in raw); s = h * .955 / (top - z0)
+    J = {b: (p - [0, 0, z0]) * s for b, p in vb.J.items()}
+    # --- piezas y zonas
+    P2 = []
+    for k, m, V, N, U, W, sp, T in raw + face:
+        kind = next((c for c in ('FaceMouth', 'EyeWhite', 'FaceEyeline', 'FaceEyelash', 'FaceBrow', 'EyeIris', 'EyeHighlight', 'Face_00', 'HairBack', 'Body', 'Tops', 'Onepice', 'Bottoms', 'Shoes', 'Accessory') if c in k), k)
+        P2.append(dict(kind=kind, V=(V - [0, 0, z0]) * s, N=N, U=U, W=W, sp=sp, T=T, im=vb.img(m) if (k, m) in [(r[0], r[1]) for r in raw] else vf.img(m)))
+    P2 = [p for p in P2 if p['kind'] != 'HairBack']
+    # --- lo que la textura deja transparente (monios y puntillas que ese modelo no usa) no se dibuja
+    for p in P2:
+        if p['kind'] not in ('Tops', 'Onepice', 'Bottoms', 'Shoes', 'Accessory') or not p['im']: continue
+        al = np.array(p['im'])[..., 3]; h_, w_ = al.shape; q = p['U'][p['T']]; bar = np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 1], [2, 2, 1], [1, 2, 2], [2, 1, 2]], float); bar /= bar.sum(1, keepdims=True)
+        c = np.einsum('bk,tkc->tbc', bar, q) % 1.0; a = al[np.clip((c[..., 1] * h_).astype(int), 0, h_ - 1), np.clip((c[..., 0] * w_).astype(int), 0, w_ - 1)].mean(1); p['T'] = p['T'][a > 96]
+    # --- piel tapada por la ropa: no se dibuja (ahorra y no asoma al moverse)
+    cl = [p for p in P2 if p['kind'] in ('Tops', 'Onepice', 'Bottoms', 'Shoes')]
+    CV = np.concatenate([p['V'] for p in cl]); off = 0; CT_ = []
+    for p in cl: CT_.append(p['T'] + off); off += len(p['V'])
+    tree = BVHTree.FromPolygons(CV.tolist(), np.concatenate(CT_).tolist())
+    for p in P2:
+        if p['kind'] != 'Body': continue
+        used = np.unique(p['T']); cov = np.zeros(len(p['V']), bool)
+        for i in used:
+            v, n = p['V'][i], p['N'][i]; hit = tree.ray_cast(Vector(v - n * .004), Vector(n), .05)
+            if hit[0] is None and .30 * h < v[2] < .60 * h: hit = tree.ray_cast(Vector(v), Vector((v[0] * .0 + n[0], n[1], 0)).normalized() if abs(n[2]) < .95 else Vector((0, 1, 0)), .30)
+            cov[i] = hit[0] is not None
+        # se conserva una franja de un triangulo alrededor de lo visible
+        T = p['T']; vis = ~cov[T].all(1); near = np.zeros(len(p['V']), bool); near[T[vis]] = True; p['T'] = T[near[T].any(1)]; print('   piel', len(T), '->', len(p['T']))
+    # --- atlas
+    cell = {'Body': (0, 0, 512), 'Tops': (512, 0, 512), 'Onepice': (512, 0, 512), 'Face_00': (0, 512, 512), 'Bottoms': (512, 512, 256), 'Shoes': (768, 512, 256), 'EyeIris': (512, 768, 128), 'EyeWhite': (640, 768, 128), 'EyeHighlight': (512, 896, 128), 'FaceMouth': (640, 896, 128), 'FaceEyelash': (768, 768, 128), 'FaceEyeline': (896, 768, 128), 'FaceBrow': (768, 896, 128), 'Accessory': (896, 896, 128)}
+    zone = {'Body': 5, 'Face_00': 5, 'Tops': 1, 'Onepice': 1, 'Bottoms': 2, 'Shoes': 3, 'EyeIris': 7, 'EyeHighlight': 6, 'FaceEyelash': 8, 'FaceEyeline': 6, 'FaceBrow': 8, 'EyeWhite': 0, 'FaceMouth': 0, 'Accessory': 0}
+    A = np.zeros((1024, 1024, 4), np.uint8); ref = {}
+    for p in P2:
+        x, y, c = cell[p['kind']]; z = zone[p['kind']]; im = p['im'] or Image.new('RGBA', (8, 8), (255, 255, 255, 255))
+        # el recorte usa el rectangulo de UV que de verdad se ve
+        uv = p['U'][np.unique(p['T'])]; lo, hi = np.clip(uv.min(0) - .004, 0, 1), np.clip(uv.max(0) + .004, 0, 1); w_, h_ = im.size
+        a = np.array(im).astype(np.float32); al = a[..., 3:] / 255; blur = np.array(Image.fromarray(np.uint8(np.dstack([a[..., :3] * al, a[..., 3]]))).filter(ImageFilter.GaussianBlur(12))).astype(np.float32); fill = blur[..., :3] / np.maximum(blur[..., 3:] / 255, .02); rgb = np.where(al > .5, a[..., :3], np.clip(fill, 0, 255))      # el color sigue por debajo del borde
+        q = Image.fromarray(np.uint8(np.dstack([rgb, a[..., 3]]))).crop((int(lo[0] * w_), int(lo[1] * h_), max(int(math.ceil(hi[0] * w_)), int(lo[0] * w_) + 1), max(int(math.ceil(hi[1] * h_)), int(lo[1] * h_) + 1)))
+        r, g, b_, aa = q.split(); q = np.dstack([np.array(k.resize((c, c), Image.LANCZOS)) for k in (r, g, b_, aa)])
+        hsv = np.array(Image.fromarray(q[..., :3]).convert('HSV')).astype(float) / 255; H_, S_, L_ = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+        if z == 5: q[..., 3] = 255 * ((H_ < .11) | (H_ > .95)) * (S_ < .55) * smooth(.45, .62, L_)      # medias y ropa pintadas no toman el tono de la piel
+        elif z == 1 and id == 'f_uni' or z == 1 and id == 'm_uni': q[..., 3] = 255 * smooth(.62, .45, L_) * (S_ > .08) * (S_ < .85) * ((H_ > .5) & (H_ < .8))
+        elif z == 1 and id == 'f_verde': q[..., 3] = 255 * ((H_ > .15) & (H_ < .32)) * smooth(.25, .4, S_)
+        elif z == 1 and id == 'f_rosa': q[..., 3] = 255 * ((H_ > .85) | (H_ < .14)) * smooth(.04, .16, S_)
+        elif z in (1, 2, 3, 0): q[..., 3] = 255
+        A[y:y + c, x:x + c] = q
+        p['uv2'] = np.stack([(x + .5 + (p['U'][:, 0] - lo[0]) / (hi[0] - lo[0]) * (c - 1)) / 1024, 1 - (y + .5 + (p['U'][:, 1] - lo[1]) / (hi[1] - lo[1]) * (c - 1)) / 1024], 1)
+        if z in (1, 2, 3, 5, 7, 8):
+            # tono medio de lo que se ve, pesado por superficie
+            t = p['T']; c3 = p['uv2'][t].mean(1); px = A[np.clip(((1 - c3[:, 1]) * 1024).astype(int), 0, 1023), np.clip((c3[:, 0] * 1024).astype(int), 0, 1023)]; on = px[:, 3] > 128; ar = np.linalg.norm(np.cross(p['V'][t[:, 1]] - p['V'][t[:, 0]], p['V'][t[:, 2]] - p['V'][t[:, 0]]), axis=1)
+            if on.sum() > 3: v = np.average(lin(px[on, :3] / 255.), axis=0, weights=ar[on] + 1e-9); ref.setdefault(str(z), []).append((v, ar[on].sum()))
+    ref = {k: [float(x) for x in sum(v * w for v, w in l) / sum(w for _, w in l)] for k, l in ref.items()}
+    os.makedirs(OUT, exist_ok=True); Image.fromarray(A, 'RGBA').save(f'{OUT}/{id}.png', optimize=True)
+    # --- pesos y pose de reposo del esqueleto comun, con los largos propios
+    MAIN = {'Pelvis': 'Spine', 'Spine': 'Spine1', 'Spine1': 'Spine2', 'Spine2': 'Neck', 'Neck': 'Head'}
+    for a in 'LR':
+        MAIN.update({f'{a} Clavicle': f'{a} UpperArm', f'{a} UpperArm': f'{a} Forearm', f'{a} Forearm': f'{a} Hand', f'{a} Hand': f'{a} Finger2', f'{a} Thigh': f'{a} Calf', f'{a} Calf': f'{a} Foot'})
+        for f in range(5): MAIN[f'{a} Finger{f}'] = f'{a} Finger{f}1'
+    R = {}
+    for b in order:
+        if b in MAIN and b in J and MAIN[b] in J and MAIN[b] in P: R[b] = np.array(Vector(P[MAIN[b]] - P[b]).rotation_difference(Vector(J[MAIN[b]] - J[b])).to_matrix())
+        elif b == 'Head' or b.endswith('Foot') or b.endswith('Toe0'): R[b] = np.eye(3)
+        else: R[b] = R[par[b]] if par[b] else np.eye(3)
+        if b not in J: J[b] = J[par[b]] + R[b] @ (P[b] - P[par[b]])
+    Q = {}
+    for b in order: Q[b] = J[b].copy() if par[b] is None else Q[par[b]] + R[par[b]].T @ (J[b] - J[par[b]])
+    def rest(V, W):
+        X = np.zeros_like(V)
+        for b in order: X += W[:, [bi[b]]] * ((V - J[b]) @ R[b] + Q[b])
+        return X
+    for p in P2:
+        W = np.zeros((len(p['V']), len(order)))
+        for b, w in p['W'].items():
+            while b not in bi: b = b[:-1] if 'Finger' in b and len(b) > 9 else b[0] + ' Hand' if 'Finger' in b else 'Pelvis'
+            W[:, bi[b]] += w
+        if p['kind'] in ('Onepice', 'Tops') and id != 'm_buzo' and id != 'f_buzo' and id != 'm_uni':      # pollera: cuelga de la cadera y acompania a cada muslo hacia el ruedo
+            v = p['V']; hip = J['Pelvis'][2]; sk = (v[:, 2] < hip + .02) & (np.abs(v[:, 0]) < .34) & ((W[:, bi['L Hand']] + W[:, bi['R Hand']] + W[:, bi['L Forearm']] + W[:, bi['R Forearm']]) < .01)
+            low = v[sk][:, 2].min() if sk.any() else 0; dn = np.clip((hip + .02 - v[:, 2]) / max(hip + .02 - low, .05), 0, 1); lr = np.clip(.5 + v[:, 0] / .20, 0, 1); g = (dn * .72)[:, None]
+            one = lambda b: np.eye(len(order))[bi[b]]; W = np.where(sk[:, None], one('Pelvis') * (1 - g) + g * (lr[:, None] * one('L Thigh') + (1 - lr[:, None]) * one('R Thigh')), W)
+        ix = np.argsort(-W, 1)[:, 4:]; np.put_along_axis(W, ix, 0, 1); W[W < .02] = 0; W /= np.maximum(W.sum(1, keepdims=True), 1e-6); p['Wm'] = W; p['X'] = rest(p['V'], W)
+    lift = min(p['X'][np.unique(p['T'])][:, 2].min() for p in P2)
+    for p in P2: p['X'][:, 2] -= lift
+    for b in order: Q[b] = Q[b] - [0, 0, lift]
+    # --- armazon con los largos propios
+    bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT'); inv = arm.matrix_world.inverted()
+    for b in arm.data.edit_bones: b.use_connect = False
+    mt4 = {b.name: b.matrix.copy() for b in arm.data.edit_bones}
+    for b in arm.data.edit_bones: m = mt4[b.name]; m.translation = inv @ Vector(Q[b.name[6:]]); b.matrix = m
+    bpy.ops.object.mode_set(mode='OBJECT')
+    objs = []
+    L0 = {'Body': .55, 'Tops': .75, 'Onepice': .85, 'Bottoms': .6, 'Shoes': .55, 'Face_00': .85, 'FaceMouth': .25, 'Accessory': .5}; L1 = {'Body': .14, 'Tops': .24, 'Onepice': .28, 'Bottoms': .24, 'Shoes': .16, 'Face_00': .22, 'FaceEyeline': .3, 'FaceEyelash': .3, 'FaceBrow': .3, 'EyeIris': .3, 'EyeWhite': 1., 'Accessory': .2}
+    for lod, K in ((0, L0), (1, L1)):
+        part = []
+        for p in P2:
+            if lod and p['kind'] not in K: continue
+            part.append(make('p', p['X'], p['T'], p['uv2'], np.full(len(p['X']), zone[p['kind']]), p['Wm'], order, max(int(len(p['T']) * K.get(p['kind'], 1.)), 12)))
+        objs.append(join(f'Body_LOD{lod}', part, arm))
+    arm.name = 'Skel'; export(f'{OUT}/{id}.glb', objs, arm)
+    f = next(p for p in P2 if p['kind'] == 'Face_00')['X']; eye = Q['Head'][2] + (J_eye(vf) - vf.J['Head'])[2] * s
+    json.dump({'sex': sex, 'ref': ref, 'eye_z': float(eye), 'eye_y': float(f[np.abs(f[:, 2] - eye) < .02][:, 1].min()), 'extra': False, 'height': h, 'k': s, 'top': float(max(p['X'][:, 2].max() for p in P2))}, open(f'{OUT}/{id}.json', 'w')); print('OK', id, {k: [round(x, 3) for x in v] for k, v in ref.items()})
+
+
+def J_eye(v): return v.fix(v.world[next(i for i, n in enumerate(v.name) if n == 'J_Adj_L_FaceEye')])
+
+
+def pelo(id):
+    v = Vrm(PELOS[id]); bpy.ops.wm.read_factory_settings(use_empty=True); ps = v.parts('Hair') + [p for p in v.parts('Body') if 'HairBack' in p[0]]; n = len(ps); g = 1 if n == 1 else 2; c = 512 // g; A = np.zeros((512, 512, 4), np.uint8)
+    if id == 'colitas': ps = [p for p in ps if 'HAIR_02' not in p[0]]; n = 1; g = 1; c = 512      # sin las orejas de gato
+    O = []; cols = []
+    for i, (k, m, V, N, U, W, sp, T) in enumerate(ps):
+        if i > 3: break
+        a = np.array(v.img(m)); f = m.get('pbrMetallicRoughness', {}).get('baseColorFactor', [1, 1, 1, 1]); im = Image.fromarray(a[..., :3]).resize((c, c), Image.LANCZOS); x, y = (i % g) * c, (i // g) * c
+        A[y:y + c, x:x + c, :3] = np.array(im); A[y:y + c, x:x + c, 3] = 255
+        u = np.clip(U - np.floor(U.min(0) + 1e-6), 0, 1); uv = np.stack([(x + 2 + u[:, 0] * (c - 4)) / 512, 1 - (y + 2 + u[:, 1] * (c - 4)) / 512], 1); X = V - v.J['Head']; O.append((X, T, uv)); cols.append(np.array(im).reshape(-1, 3))
+        # piezas sueltas y la altura donde nace cada una
+        lab = np.unique(np.round(X, 5), axis=0, return_inverse=True)[1].ravel(); L = np.arange(lab.max() + 1)
+        while True:
+            M = L.copy()
+            for a, b in ((0, 1), (1, 2), (2, 0)): np.minimum.at(M, lab[T[:, a]], L[lab[T[:, b]]]); np.minimum.at(M, lab[T[:, b]], L[lab[T[:, a]]])
+            M = M[M]
+            if (M == L).all(): break
+            L = M
+        comp = L[lab]; lo = np.full(len(L), 9.); np.minimum.at(lo, comp, X[:, 2])
+        if id == 'melena': hi_ = np.full(len(L), -9.); np.maximum.at(hi_, comp, X[:, 2]); cen = np.bincount(comp, np.abs(X[:, 0]), len(L)) / np.maximum(np.bincount(comp, minlength=len(L)), 1); q = comp[T[:, 0]]; T = T[~((lo[q] > .125) & (hi_[q] > .215) & (cen[q] > .028))]; O[-1] = (X, T, uv)      # sin los cuernitos
+    Image.fromarray(A, 'RGBA').save(f'{OUT}/pelo_{id}.png', optimize=True); tot = sum(len(t) for _, t, _ in O); objs = []
+    for lod, want in ((0, 4200), (1, 1000)):
+        objs.append(join(f'Hair_LOD{lod}', [make('p', X, T, uv, np.full(len(X), 4), want=max(int(want * len(T) / tot), 20), weld=1e-4) for X, T, uv in O], None))
+    export(f'{OUT}/pelo_{id}.glb', objs, None); r = lin(np.concatenate(cols) / 255.).mean(0); X = np.concatenate([o[0] for o in O])
+    json.dump({'ref': [float(x) for x in r], 'top': float(X[:, 2].max())}, open(f'{OUT}/pelo_{id}.json', 'w')); print('OK pelo', id, r)
+
+
+os.makedirs(OUT, exist_ok=True)
+for k, id in zip(sys.argv[3::2], sys.argv[4::2]): (cuerpo if k == 'cuerpo' else pelo)(id)

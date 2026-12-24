@@ -2,14 +2,25 @@
 #include "res://shaders/city.gdshaderinc"
 uniform sampler2D atlas : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+uniform bool color = false;         // atlas a todo color (tools/autos_anime.py): las opticas se reconocen por lugar y tono
+uniform vec2 punta = vec2(2.0, 0.6);   // medio largo y medio ancho
 varying vec3 wp; varying float lx; varying vec3 lp;
 void shade(vec2 uv, float cd, vec3 paint, float pm, float pg, float brk, float lit, float turn, float dirt, float dmg, vec3 nv, vec3 vv, out vec3 a, out float ro, out float me, out float cc, out vec3 e) {
 	int c = int(cd + 0.5);
 	vec4 t = texture(atlas, uv);
+	if (color) t.a = smoothstep(0.35, 0.75, t.a);
 	float lum = t.r * t.r;
-	vec3 neutral = vec3(lum * 0.9 + 0.004);
+	vec3 neutral = color ? t.rgb * t.rgb : vec3(lum * 0.9 + 0.004);
 	a = mix(neutral, paint * (0.18 + 0.82 * lum), t.a);
 	me = mix(t.g * 0.9, pm * 0.75, t.a); ro = mix(clamp(1.0 - t.b, 0.12, 0.95), mix(0.62, 0.24, pg), t.a); cc = t.a * pg; e = vec3(0.0);
+	if (color) {
+		me = 0.0; ro = mix(0.55, 0.3, t.a);
+		float k = (1.0 - t.a) * step(punta.y * 0.42, abs(lp.x)) * step(0.35, lp.y) * float(c == 0);
+		float hi = max(t.r, max(t.g, t.b));
+		float far_ = k * step(lp.z, -punta.x + 0.62) * smoothstep(0.55, 0.75, min(t.r, t.b)), cola = k * step(punta.x - 0.5, lp.z) * smoothstep(0.15, 0.3, t.r - max(t.g, t.b));
+		e = vec3(1.0, 0.95, 0.86) * lit * 2.6 * far_ + vec3(1.0, 0.03, 0.015) * (0.8 * lit + 1.8 * brk) * cola;
+		if (abs(turn) > 0.3) { e += vec3(1.0, 0.36, 0.0) * 2.4 * max(far_, cola) * step(0.0, turn > 1.5 ? 1.0 : lx * turn) * step(0.5, fract(TIME * 1.4)); }
+	}
 	float fr = pow(1.0 - clamp(dot(nv, vv), 0.0, 1.0), 4.0);
 	if (c == 1) { a = vec3(0.012, 0.015, 0.018); ro = 0.05; me = 0.0; cc = 0.0; }
 	else if (c >= 2) {

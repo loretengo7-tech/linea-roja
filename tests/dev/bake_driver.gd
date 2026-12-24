@@ -2,15 +2,13 @@ extends Node
 ## Hornea conductores livianos (sentados al volante) para el transito: malla fija y la lamina de cada persona.
 ## Uso: godot --headless --path . tests/dev/bake_driver.tscn    Sale en assets/models/conductor_N.res
 const WHO := [1, 3, 7, 10]
+const B := preload("res://tests/dev/bake_people.gd")
 
 func _ready() -> void:
-	var list: Array = JSON.parse_string(FileAccess.get_file_as_string("res://assets/shibuya/gente/gente.json"))
+	var list: Array = JSON.parse_string(FileAccess.get_file_as_string(B.OUT + "gente.json"))
 	for n in WHO.size():
 		var e: Dictionary = list[WHO[n]]
-		var l := Look.default_look(e.sex)
-		l.outfit = e.outfit
-		l.face = Look.faces(e.sex).find(e.face)
-		var h := Human.create(l)
+		var h := Human.create(B.look_of(e))
 		add_child(h)
 		var sk := h.skeleton
 		h.anim.play("drive", 0.0)
@@ -19,13 +17,10 @@ func _ready() -> void:
 		var nn := PackedVector3Array()
 		var uvs := PackedVector2Array()
 		var ix := PackedInt32Array()
-		for mi: MeshInstance3D in sk.find_children("*", "MeshInstance3D", true, false):
-			var kind := String(mi.name).get_slice("_", 0)
-			if not (String(mi.name).ends_with("LOD1") or kind == "Hair" and e.hair != ""):
-				continue
-			var uv: Array = {"Body": [Vector2(0, 0), Vector2(2.0 / 3.0, 1)], "Head": [Vector2(2.0 / 3.0, 0), Vector2(1.0 / 3.0, 0.5)], "Hair": [Vector2(2.0 / 3.0, 0.5), Vector2(1.0 / 3.0, 0.5)]}[kind]
-			for s in mi.mesh.get_surface_count():
-				var a := mi.mesh.surface_get_arrays(s)
+		for z: Array in B.pieces(h, e):
+			if true:
+				var a: Array = z[1]
+				var uv: Array = z[4]
 				var o := v.size()
 				var per: int = a[Mesh.ARRAY_BONES].size() / a[Mesh.ARRAY_VERTEX].size()
 				for k in a[Mesh.ARRAY_VERTEX].size():
@@ -36,8 +31,8 @@ func _ready() -> void:
 						if w <= 0.0:
 							continue
 						var bi: int = a[Mesh.ARRAY_BONES][k * per + b]
-						var bone := sk.find_bone(mi.skin.get_bind_name(bi)) if mi.skin.get_bind_name(bi) != &"" else mi.skin.get_bind_bone(bi)
-						var t := sk.get_bone_global_pose(bone) * mi.skin.get_bind_pose(bi)
+						var bone := sk.find_bone(z[2][bi])
+						var t := sk.get_bone_global_pose(bone) * (z[3][bi] as Transform3D)
 						p += t * (a[Mesh.ARRAY_VERTEX][k] as Vector3) * w
 						q += t.basis * (a[Mesh.ARRAY_NORMAL][k] as Vector3) * w
 					var g := h.global_transform.affine_inverse() * sk.global_transform
@@ -65,6 +60,6 @@ func _ready() -> void:
 			lo = lo.min(p)
 			hi = hi.max(p)
 		print("#   caja ", lo, " ", hi, " tri ", ix.size() / 3, " niveles ", im.get_surface_lod_count(0))
-		ResourceSaver.save(m, "res://assets/models/conductor_%d.res" % n, ResourceSaver.FLAG_COMPRESS)
+		ResourceSaver.save(m, ("res://assets/anime/gente/" if "anime" in B.OUT else "res://assets/models/") + "conductor_%d.res" % n, ResourceSaver.FLAG_COMPRESS)
 		h.queue_free()
 	get_tree().quit()

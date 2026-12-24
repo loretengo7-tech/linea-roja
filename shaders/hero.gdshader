@@ -31,6 +31,10 @@ void fragment() {
 	EMISSION = c * 0.05;
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.5);
 	EMISSION += c * rim * 0.12;
+#ifdef ANIME
+	EMISSION = c * 0.06 + (c * 0.35 + 0.05) * smoothstep(0.62, 0.68, 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0)) * mix(0.35, 0.9, night);
+	if (z == 4) { EMISSION += (c * 0.5 + 0.10) * smoothstep(0.955, 0.965, dot(NORMAL, normalize(vec3(-0.12, 0.62, 0.78)))) * 0.5; }
+#endif
 	if (night > 0.02) {      // luz de la cuadra, igual que las demas personas
 		vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 		EMISSION += city_light(wp, wn) * (c * 0.26 + 0.07 * rim);

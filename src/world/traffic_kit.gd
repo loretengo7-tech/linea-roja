@@ -3,9 +3,16 @@ extends RefCounted
 ## Modelos livianos de trafico: una malla y un material por tipo.
 
 const PAINTS := [Color(0.02, 0.022, 0.026), Color(0.55, 0.56, 0.57), Color(0.30, 0.31, 0.33), Color(0.72, 0.72, 0.70), Color(0.30, 0.02, 0.02), Color(0.02, 0.06, 0.20), Color(0.10, 0.12, 0.13), Color(0.42, 0.20, 0.03), Color(0.03, 0.14, 0.11), Color(0.20, 0.03, 0.22)]
+const PAINTS_ANIME := [Color(0.055, 0.065, 0.10), Color(0.80, 0.82, 0.86), Color(0.86, 0.86, 0.84), Color(0.62, 0.045, 0.06), Color(0.10, 0.28, 0.62), Color(0.30, 0.62, 0.72), Color(0.88, 0.48, 0.56), Color(0.90, 0.56, 0.10), Color(0.28, 0.58, 0.34), Color(0.52, 0.42, 0.74)]
+## En el estilo anime los autos comunes son los japoneses de tools/autos_anime.py; los del garaje no cambian.
+const CAMBIO := {"aurora_sedan": "sora_hatch", "nimbo_hatch": "koto_kei", "kodiak_suv": "kumo_hatch", "brisa_hatch": "akane_hatch", "aurora_wagon": "mori_mini", "volta_ev": "tsuki_coupe", "nido_van": "koto_kei", "pampa_pickup": "hako_kei", "metro_bus": "miyako_bus", "centella_coupe": "tsuki_coupe", "duna_4x4": "mori_mini"}
 static var _m: Dictionary = {}
 static var _info: Dictionary = {}
 static var _glass: ShaderMaterial
+
+
+static func comun(id: String) -> String: return CAMBIO.get(id, id) if Estilo.anime else id
+static func paint(k: int) -> Color: return (PAINTS_ANIME if Estilo.anime else PAINTS)[k % PAINTS.size()]
 
 
 static func has(id: String) -> bool:
@@ -31,6 +38,7 @@ static func mesh(id: String) -> Mesh:
 				m.shader = load("res://shaders/pack_traffic.gdshader")
 				m.set_shader_parameter("atlas", load("res://vehicles/%s/atlas.png" % k))
 				m.set_shader_parameter("noise_tex", load("res://assets/textures/noise.png"))
+				full_color(m, k)
 			else:
 				m.shader = load("res://shaders/traffic_car.gdshader")
 			var ax := PackedVector4Array()
@@ -45,6 +53,14 @@ static func mesh(id: String) -> Mesh:
 			_m[k] = n.mesh
 		r.free()
 	return _m[id]
+
+
+## Autos con atlas a todo color: avisa al material y le pasa las medidas para ubicar las opticas.
+static func full_color(m: ShaderMaterial, id: String) -> void:
+	var i := info(id)
+	if i.get("color", false):
+		m.set_shader_parameter("color", true)
+		m.set_shader_parameter("punta", Vector2(float(i.L), float(i.W)) * 0.5)
 
 
 # ------------------------------------------------------------- cabina y conductores
@@ -66,10 +82,10 @@ static var _dr: Array[Mesh] = []
 static func driver(k: int) -> Mesh:
 	if _dr.is_empty():
 		for i in DRIVERS:
-			var m := load("res://assets/models/conductor_%d.res" % i) as ArrayMesh
+			var m := load(("res://assets/anime/gente/conductor_%d.res" if Estilo.anime else "res://assets/models/conductor_%d.res") % i) as ArrayMesh
 			var s := ShaderMaterial.new()
 			s.shader = load("res://shaders/car_driver.gdshader")
-			s.set_shader_parameter("tex", load("res://assets/shibuya/gente/%02d.png" % int(m.resource_name)))
+			s.set_shader_parameter("tex", load(("res://assets/anime/gente/%02d.png" if Estilo.anime else "res://assets/shibuya/gente/%02d.png") % int(m.resource_name)))
 			for q in m.get_surface_count():
 				m.surface_set_material(q, s)
 			_dr.append(m)

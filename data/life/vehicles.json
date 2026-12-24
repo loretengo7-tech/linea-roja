@@ -205,6 +205,80 @@
   "shop": "dealer_lux",
   "fuel": "nafta"
  },
+ "koto_kei": {
+  "price": 8200,
+  "tank": 30,
+  "use": 4.6,
+  "seats": 4,
+  "trunk": 45,
+  "shop": "dealer_new",
+  "fuel": "nafta"
+ },
+ "mori_mini": {
+  "price": 12500,
+  "tank": 42,
+  "use": 5.3,
+  "seats": 5,
+  "trunk": 60,
+  "shop": "dealer_new",
+  "fuel": "nafta"
+ },
+ "kumo_hatch": {
+  "price": 17800,
+  "tank": 50,
+  "use": 6.4,
+  "seats": 5,
+  "trunk": 95,
+  "shop": "dealer_new",
+  "fuel": "nafta"
+ },
+ "sora_hatch": {
+  "price": 19500,
+  "tank": 50,
+  "use": 6.1,
+  "seats": 5,
+  "trunk": 90,
+  "shop": "dealer_new",
+  "fuel": "nafta"
+ },
+ "akane_hatch": {
+  "price": 22500,
+  "tank": 51,
+  "use": 6.6,
+  "seats": 5,
+  "trunk": 85,
+  "shop": "dealer_new",
+  "fuel": "nafta"
+ },
+ "tsuki_coupe": {
+  "price": 46000,
+  "tank": 60,
+  "use": 8.9,
+  "seats": 4,
+  "trunk": 100,
+  "shop": "dealer_new",
+  "fuel": "nafta"
+ },
+ "hako_kei": {
+  "price": 9800,
+  "tank": 34,
+  "use": 6.2,
+  "seats": 2,
+  "trunk": 350,
+  "shop": "dealer_new",
+  "fuel": "nafta",
+  "work": true
+ },
+ "miyako_bus": {
+  "price": 190000,
+  "tank": 300,
+  "use": 90.0,
+  "seats": 28,
+  "trunk": 0,
+  "shop": "fleet",
+  "fuel": "eléctrico",
+  "work": true
+ },
  "_fuel": {
   "nafta": 1.55,
   "premium": 1.85,

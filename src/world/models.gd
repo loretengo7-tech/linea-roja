@@ -207,9 +207,34 @@ static func tree(id: String) -> Array:
 			im.surface_set_material(0, load(ip) if ResourceLoader.exists(ip) else m.surface_get_material(m.get_surface_count() - 1))
 			_trees[k] = [m, im]
 		root.free()
+		if Estilo.anime:
+			_arboles_anime()
+			return _trees[id]
 		_bloom("sakura", "broad_b", Color(1.0, 0.70, 0.80, 0.94))
 		_bloom("ginkgo", "broad_a", Color(0.95, 0.70, 0.14, 0.86))
 	return _trees[id]
+
+
+## Copas de ramilletes (tools/estilo/arboles.py) en lugar de las hojas realistas; pinos y palmeras quedan.
+const HOJAS := {      # sombra, medio, claro y punta
+	"broad_a": ["1d5054", "327a4a", "62a046", "a6c85c"], "broad_b": ["1d4c56", "2f7452", "579a4c", "9cc566"], "bush_a": ["1b4a4a", "2b6c46", "529042", "8fb856"],
+	"sakura": ["9a4a84", "d878a4", "f2a2c0", "ffd2e0"], "ginkgo": ["9a4726", "cc7622", "e8a42e", "f6d060"]}
+static func _arboles_anime() -> void:
+	var r := (load("res://assets/anime/plantas/arboles.glb") as PackedScene).instantiate()
+	for id: String in HOJAS:
+		var de: String = {"sakura": "broad_b", "ginkgo": "broad_a"}.get(id, id)
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/arbol_anime.gdshader")
+		m.set_shader_parameter("tex", load("res://assets/anime/plantas/hojas.png"))
+		for i in 4:
+			m.set_shader_parameter(["sombra", "medio", "claro", "punta"][i], Color(HOJAS[id][i]))
+		var o := []
+		for q: String in ["", "_l"]:
+			var h := ((r.find_child(de + q, true, false) as MeshInstance3D).mesh as Mesh).duplicate() as Mesh
+			h.surface_set_material(0, m)
+			o.append(h)
+		_trees[id] = o
+	r.free()
 
 
 ## El mismo arbol con la copa florecida.

@@ -238,6 +238,7 @@ func _material_for(m: Material) -> Material:
 				pack_mat.shader = preload("res://shaders/pack_car.gdshader")
 				pack_mat.set_shader_parameter("noise_tex", preload("res://assets/textures/noise.png"))
 				pack_mat.set_shader_parameter("atlas", load(config.model_path.get_base_dir() + "/atlas.png"))
+				TrafficKit.full_color(pack_mat, config.model_path.get_base_dir().get_file())
 			return pack_mat
 		"headlight": return head_mat
 		"taillight": return tail_mat

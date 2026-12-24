@@ -57,17 +57,24 @@ void fragment() {
 			c /= 7.0;
 		}
 	}
+#ifndef ANIME
 	if (lens > 0.0 && r2 > 0.06) {
 		vec2 o = m * (r2 - 0.06) * 0.006 * lens;
 		c.r += texture(screen_tex, uv - o).r - raw.r; c.b += texture(screen_tex, uv + o).b - raw.b;      // como diferencia: no deshace el desenfoque
 	}
+#endif
 	if (shaft.z > 0.0) {          // rayos: el cielo claro que rodea al sol se arrastra hacia afuera y los edificios lo cortan
 		vec2 st = (shaft.xy - uv) / 9.0; vec2 p = uv + st * (j + 0.5); float s = 0.0; float w = 1.0;
 		for (int i = 0; i < 8; i++) { vec3 t = textureLod(screen_tex, p, 0.0).rgb; s += smoothstep(0.62, 1.0, dot(t, vec3(0.35, 0.45, 0.2))) * w; w *= 0.88; p += st; }
 		float d = length((uv - shaft.xy) * vec2(2.17, 1.0));
 		c += shaft_col * s * 0.11 * shaft.z * exp(-d * 1.5) * (1.0 - c * 0.6);
 	}
+#ifdef ANIME
+	c *= 1.0 - vignette * 0.35 * smoothstep(0.18, 0.62, r2 * 1.25);      // dibujo limpio: sin grano ni aberracion
+	c += j * 0.004;
+#else
 	c *= 1.0 - vignette * smoothstep(0.10, 0.62, r2 * 1.25);
 	c += (j + (texture(noise_tex, FRAGCOORD.xy / 211.0 + fract(TIME * 7.3)).r - 0.5) * 0.8) * 0.010 * step(0.001, vignette);
+#endif
 	COLOR = vec4(c, 1.0);
 }

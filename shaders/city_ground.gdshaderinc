@@ -1,9 +1,17 @@
 // Calzada y veredas de la ciudad dibujadas por formula en coordenadas de mundo: carriles, sendas, flechas, tapas, charcos.
 #include "res://shaders/city.gdshaderinc"
+#ifndef ANIME
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+#endif
 uniform sampler2D nh_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+#ifndef ANIME
 uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
+#endif
+#ifdef ANIME
+// Mancha de pincel del suelo en dos escalas: 0,5 = sin cambio
+float pincel(vec2 p) { return texture(pint_piso, p * 0.075).r * 0.72 + texture(pint_piso, p.yx * 0.23 + 0.4).r * 0.28; }
+#endif
 uniform bool walk = false;
 varying vec3 wpos;
 varying flat float kind;
@@ -23,13 +31,22 @@ void city_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 #endif
 	vec3 nh = texture(nh_tex, p * 0.31).rgb;
 	n = vec3(nh.x * 2.0 - 1.0, 0.0, nh.y * 2.0 - 1.0);
+#ifdef ANIME
+	float pt = pincel(p); mac = mix(mac, vec4(0.5), 0.75); mid = mix(mid, vec4(0.5), 0.5); n *= 0.15; nh = vec3(0.5);
+#endif
 	float dip = 0.0;
 	if (!walk) {
+#ifdef ANIME
+		vec3 a = pintar(vec3(0.170, 0.172, 0.205), pt, 0.75);
+#else
 		vec3 a = texture(albedo_tex, p * 0.31).rgb;
 #ifndef LITE
 		a = mix(a, texture(albedo_tex, p.yx * 0.083 + 0.37).rgb, 0.42);
 #endif
+#endif
+#ifndef ANIME
 		a = mix(vec3(0.112, 0.110, 0.106), a, 0.66);      // el grano crudo de la foto se ve como grava
+#endif
 		alb = a * (0.55 + 0.6 * mac.r) * vec3(0.44, 0.45, 0.48);
 		rough = 0.88 - 0.12 * nh.b;
 		bool vert = ad.x < ad.y;           // tramo de calle norte-sur
@@ -61,9 +78,13 @@ void city_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 		alb *= 0.72 + 0.28 * smoothstep(8.95, 7.6, abs(lat));     // canaleta sucia
 		dip = 0.30 * smoothstep(6.2, 8.8, abs(lat)) * city;
 	} else if (kind > 3.5 && kind < 6.5) {      // playones, accesos y su pintura
+#ifdef ANIME
+		vec3 a = pintar(vec3(0.170, 0.172, 0.205), pt, 0.75);
+#else
 		vec3 a = texture(albedo_tex, p * 0.31).rgb;
 #ifndef LITE
 		a = mix(a, texture(albedo_tex, p.yx * 0.083 + 0.37).rgb, 0.42);
+#endif
 #endif
 		alb = a * (0.60 + 0.6 * mac.r) * vec3(0.50, 0.51, 0.53);
 		alb *= 1.0 - 0.35 * smoothstep(0.62, 0.8, mid.g);        // manchas de aceite
@@ -82,14 +103,21 @@ void city_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 		float joint = 1.0 - min(smoothstep(0.0, 0.02 + fw.x, min(f.x, 1.0 - f.x)), smoothstep(0.0, 0.02 + fw.y, min(f.y, 1.0 - f.y)));
 		float tone = chash(floor(t));
 		alb = mix(vec3(0.20, 0.205, 0.215), vec3(0.27, 0.265, 0.26), tone) * (0.62 + 0.6 * mac.r) * (0.8 + 0.3 * nh.b);
+#ifdef ANIME
+		alb = pintar(vec3(0.30, 0.295, 0.30), texture(pint_piso, p / 5.4).g, 0.7); alb = pintar(alb, pt, 0.4);
+#endif
 		alb *= 1.0 - joint * 0.5;
 		rough = 0.8 - 0.1 * tone;
 		float kerb = smoothstep(0.34, 0.30, edge) * step(kind, 6.5);
 		alb = mix(alb, vec3(0.34) * (0.6 + 0.5 * mid.r), kerb);
 		float ring = step(edge, 4.6);
 		if ((kind > 0.5 && kind < 1.5 && ring < 0.5) || kind > 7.5) {
+#ifdef ANIME
+			alb = pintar(mix(vec3(0.15, 0.33, 0.06), vec3(0.26, 0.44, 0.08), mac.g + (pt - 0.5) * 1.6), texture(pint_piso, p * 0.31).b, 0.9); rough = 0.95; joint = 0.0;
+#else
 			vec3 g = texture(grass_tex, p * 0.22).rgb;
 			alb = mix(vec3(dot(g, vec3(0.33))), g, 1.1) * (0.7 + 0.6 * mac.g) * vec3(0.20, 0.34, 0.26); rough = 0.95; n *= 1.6; joint = 0.0;
+#endif
 		} else if ((kind > 1.5 && kind < 2.5 && ring < 0.5) || (kind > 6.5 && kind < 7.5)) {   // playon de hormigon
 			vec2 s = fract(p / 6.0); alb = vec3(0.22) * (0.55 + 0.8 * mac.r) * (1.0 - 0.4 * step(min(s.x, s.y), 0.008)); rough = 0.75;
 			alb *= 1.0 - 0.45 * smoothstep(0.62, 0.8, mid.g);

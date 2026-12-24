@@ -96,10 +96,13 @@ class Geo:
 
 
 # gris del tapizado, calidez, gris de los paneles de puerta
-SEATS = {'aurora_sedan': (.30, .75, .22), 'aurora_wagon': (.10, 0, .16), 'brisa_hatch': (.12, 0, .10), 'centella_coupe': (.30, .95, .08), 'duna_4x4': (.14, .3, .12), 'kodiak_suv': (.42, .65, .20), 'nido_van': (.26, .2, .22), 'nimbo_hatch': (.13, 0, .12),
+BAR = np.random.RandomState(2).dirichlet((1, 1, 1), 12)
+SEATS = {'akane_hatch': (.10, .2, .10), 'mori_mini': (.40, .5, .24), 'sora_hatch': (.34, .4, .22), 'kumo_hatch': (.20, .1, .16), 'tsuki_coupe': (.36, .95, .10), 'koto_kei': (.48, .6, .34), 'hako_kei': (.12, 0, .16), 'miyako_bus': (.20, .1, .2),
+         'aurora_sedan': (.30, .75, .22), 'aurora_wagon': (.10, 0, .16), 'brisa_hatch': (.12, 0, .10), 'centella_coupe': (.30, .95, .08), 'duna_4x4': (.14, .3, .12), 'kodiak_suv': (.42, .65, .20), 'nido_van': (.26, .2, .22), 'nimbo_hatch': (.13, 0, .12),
          'pampa_pickup': (.24, .8, .14), 'rayo_gt': (.06, 0, .05), 'taxi_neo': (.09, 0, .12), 'volta_ev': (.62, .1, .30), 'halcon_82': (.28, .9, .10), 'cargo_van': (.10, 0, .12), 'titan_truck': (.12, .2, .14), 'metro_bus': (.10, 0, .1)}
 info = json.load(open(R + 'assets/models/traffic.json')); cars, cabs = {}, {}
 own, pack = load(R + 'tools/models/fuente/traffic.glb'), load(R + 'tools/models/fuente/traffic_pack.glb')
+if os.path.exists(R + 'tools/models/fuente/traffic_anime.glb'): pack.update(load(R + 'tools/models/fuente/traffic_anime.glb'))
 for id in list(info):
     is_pack = id + '_T' in pack; at, T = (pack if is_pack else own)[id + '_T']; V, N = at['POSITION'], at['NORMAL']; I = info[id]
     code = at['TEXCOORD_1'][:, 0].round() if is_pack else np.floor(at['TEXCOORD_0'][:, 0]); G = code[T[:, 0]] == (1 if is_pack else 2)
@@ -114,20 +117,24 @@ for id in list(info):
     g = Geo(); wheel = Geo(); eye = None
     if id != 'raya_moto':
         # --- medidas de la cabina, de los propios vidrios
-        gt = T[G]; hi = V[gt][:, :, 1].max(1); gt = gt[hi > I['H'] * .60]; gv = V[np.unique(gt)]
-        y1 = gv[:, 1].max(); z0 = gv[abs(gv[:, 0]) < .45][:, 2].min(); z1 = gv[:, 2].max(); tall = id in ('titan_truck', 'metro_bus', 'cargo_van'); y0 = max(gv[:, 1].min(), y1 - .62) if not tall else V[np.unique(T[G])][:, 1].min() + .03
-        xs = abs(gv[gv[:, 1] < y0 + .12][:, 0]).max(); big = id in ('titan_truck', 'metro_bus')
+        gt = T[G]; hi = V[gt][:, :, 1].max(1); gt = gt[hi > I['H'] * (.60 if id != 'miyako_bus' else .45)]; gv = V[np.unique(gt)]
+        y1 = gv[:, 1].max(); z0 = gv[abs(gv[:, 0]) < .45][:, 2].min(); z1 = gv[:, 2].max(); tall = id in ('titan_truck', 'metro_bus', 'cargo_van', 'miyako_bus'); y0 = max(gv[:, 1].min(), y1 - .62) if not tall else V[np.unique(T[G])][:, 1].min() + .03
+        xs = abs(gv[gv[:, 1] < y0 + .12][:, 0]).max(); big = id in ('titan_truck', 'metro_bus', 'miyako_bus')
         roof = V[(abs(V[:, 0]) < .3) & (V[:, 2] > z0 + .5) & (V[:, 2] < z1) & (V[:, 1] > y1 - .1)][:, 1]; top = (roof.min() if len(roof) else y1) - .02
         s, wa, pn = SEATS[id]; seat, door, dark = (s, wa), (pn, wa * .5), (.035, 0)
         sy = max(top - 1.06, .20) if not tall else y0 - .30; sc = float(np.clip((top - sy) / 1.05, .84, 1.0)); sx = min(xs * .47, .40) if not big else (.55 if id == 'titan_truck' else .62)
         slope = gv[(gv[:, 1] > y1 - .08)][:, 2].min() - z0; hz = z0 + 1.02 + max(slope, 0) * .36
-        if id == 'metro_bus': hz = z0 + 1.25
-        fl = max(sy - .27, .14); xw = xs - .035
+        if id in ('metro_bus', 'miyako_bus'): hz = z0 + 1.25
+        if id == 'hako_kei': hz = z1 - .40
+        if I.get('color'): xs = min(xs, I['W'] / 2 - .06)
+        fl = max(sy - .27, .14 if not I.get('color') else .25); xw = xs - .035
+        def ancho(z):      # hasta donde llega la carroceria a esa altura del largo
+            q = np.einsum('bk,tkc->tbc', BAR, V[T[(W3[T].sum(1) == 0)]]).reshape(-1, 3); q = q[(q[:, 1] > fl + .05) & (q[:, 1] < y0) & (abs(q[:, 2] - z) < .09)]; return min(xw, np.percentile(abs(q[:, 0]), 90) - .05) if len(q) > 5 else xw
         def chair(x, z, w=.50, col=seat, y=None, h=.60):
             y = sy if y is None else y; g.cushion((w, .15, .52), (x, y - .075, z - .06), col, 4); g.cushion((w * .96, h, .13), (x, y + h / 2 - .02, z + .27), col, 14, taper=(1, .84))
             if h > .5: g.cushion((.27, .17, .09), (x, y + h + .10, z + .27 + h * .27), col, 10)
         chair(-sx, hz)
-        if id != 'metro_bus': chair(sx, hz)
+        if id not in ('metro_bus', 'miyako_bus'): chair(sx, hz)
         back = z1 - hz; zr = hz
         if not big and id != 'cargo_van':
             zz = hz + .86
@@ -147,10 +154,18 @@ for id in list(info):
         if not big:
             zb = z1 if id != 'pampa_pickup' else z1 - .02
             if zr > hz and zb - zr > .45: g.quad((-xw, y0 - .03, zr + .36), (-xw, y0 - .03, zb), (xw, y0 - .03, zb), (xw, y0 - .03, zr + .36), dark)
-            for x in (-xw, xw):
+            if I.get('color'):      # paneles que siguen la chapa (los autos de tools/autos_anime.py se afinan en las puntas)
+                zb = min(zb, I['L'] / 2 - .28); zs = np.linspace(z0 + .02, zb, 9); hs = [ancho(z) for z in zs]
+                bajo = fl; tras = max(w[2] for w in I['wheels']) - I['r']
+                for i in range(8):
+                    a, b, c, d = zs[i], zs[i + 1], hs[i], hs[i + 1]; fl = bajo if b < tras else y0 - .22
+                    for u in (-1, 1): q = [(u * c, fl, a), (u * c, y0 + .01, a), (u * d, y0 + .01, b), (u * d, fl, b)]; g.quad(*(q if u > 0 else q[::-1]), door)
+                    g.quad((-c, fl, a), (-d, fl, b), (d, fl, b), (c, fl, a), (.05, 0))
+                g.quad((-hs[-1], fl, zb), (-hs[-1], y0, zb), (hs[-1], y0, zb), (hs[-1], fl, zb), dark); fl = bajo
+            for x in (-xw, xw) if not I.get('color') else ():
                 q = [(x, fl, z0 + .02), (x, y0 + .01, z0 + .02), (x, y0 + .01, zb), (x, fl, zb)]; g.quad(*(q if x > 0 else q[::-1]), door)
                 g.cushion((.07, .05, .62), (x - np.sign(x) * .04, y0 - .20, hz - .10), dark, 0, .3)
-            g.quad((-xw, fl, z0), (-xw, fl, zb), (xw, fl, zb), (xw, fl, z0), (.05, 0)); g.quad((-xw, fl, zb), (-xw, y0, zb), (xw, y0, zb), (xw, fl, zb), dark)
+            if not I.get('color'): g.quad((-xw, fl, z0), (-xw, fl, zb), (xw, fl, zb), (xw, fl, z0), (.05, 0)); g.quad((-xw, fl, zb), (-xw, y0, zb), (xw, y0, zb), (xw, fl, zb), dark)
             # forro: el techo y los parantes por dentro, copia de la chapa dada vuelta
             C = V[T].mean(1); bodyt = ~G & (W3[T].sum(1) == 0) & (code[T[:, 0]] == 0) & (C[:, 1] > y0 + .03) & (C[:, 2] > z0 - .02) & (C[:, 2] < z1 + .06) & (abs(C[:, 0]) < xs + .02) & (V[T][:, :, 1].max(1) < I['H'] + .01)
             for t in T[bodyt]:

@@ -3,7 +3,9 @@
 // CUSTOM0 = semilla, estilo / 32 (mas 16 si da a la calle con local), semilla 2, tono.
 #include "res://shaders/city.gdshaderinc"
 #include "res://shaders/vidriera.gdshaderinc"
+#ifndef ANIME
 uniform sampler2D concrete_tex : source_color, filter_linear_mipmap, repeat_enable;
+#endif
 uniform sampler2D greeble_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 varying vec2 pm;
@@ -13,6 +15,9 @@ varying flat vec2 dims;
 varying vec3 vdir;
 varying vec3 wpos;
 float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+#ifdef ANIME
+#include "res://shaders/fachada_pintada.gdshaderinc"
+#endif
 float ln(float x, float at, float hw) { float w = fwidth(x) + 0.002; return smoothstep(hw + w, hw - w, abs(x - at)); }
 void vertex() {
 	seed = CUSTOM0; acc = COLOR; dims = UV2; pm = UV;
@@ -34,7 +39,7 @@ void fragment() {
 #endif
 	int code = int(seed.y * 32.0 + 0.5); bool shopw = code >= 16; int st = code >= 16 ? code - 16 : code;
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
-#ifdef FAR
+#if defined(FAR) || defined(ANIME)
 	vec3 con = vec3(0.46);
 #else
 	vec3 con = mix(vec3(0.46), vec3(dot(texture(concrete_tex, pm * 0.17).rgb, vec3(0.33))), 0.34);
@@ -47,6 +52,9 @@ void fragment() {
 	} else if (st == 12) {                                   // tejado
 		float r = fract(pm.y * 2.6); float c = fract(pm.x * 3.4 + 0.5 * step(1.0, mod(pm.y * 2.6, 2.0)));
 		alb = (seed.w < 0.5 ? vec3(0.10, 0.11, 0.13) : (seed.w < 0.75 ? vec3(0.16, 0.10, 0.08) : vec3(0.09, 0.13, 0.12))) * (0.55 + 0.6 * r) * (0.8 + 0.3 * smoothstep(0.0, 0.2, c)) * (0.7 + 0.5 * texture(noise_tex, wpos.xz * 0.05).r); rough = 0.55;
+#if defined(ANIME) && !defined(FAR)
+		alb = pintar(seed.w < 0.5 ? vec3(0.10, 0.14, 0.24) : (seed.w < 0.75 ? vec3(0.34, 0.13, 0.08) : vec3(0.08, 0.20, 0.18)), texture(pint_pared, pm * 0.42).a, 1.1);
+#endif
 	} else if (st == 10) {                                   // equipos de azotea
 		vec2 q = fract(pm / vec2(0.8, 0.9)); float fan = smoothstep(0.36, 0.33, length(q - 0.5)); float gr = step(0.5, fract(pm.y * 14.0));
 		alb = mix(vec3(0.46, 0.46, 0.44), vec3(0.05) + 0.12 * gr, fan * step(abs(wn.y), 0.4)) * (0.65 + 0.5 * texture(noise_tex, pm * 0.2 + seed.x).r); rough = 0.6; metal = 0.2;
@@ -90,7 +98,9 @@ void fragment() {
 		if (st == 3 || st == 8) { warm = h2 < 0.72 ? vec3(1.0, 0.76, 0.50) : vec3(0.90, 0.96, 1.0); }
 		vec2 rub = vec2(h3(vec3(floor(id.x / 2.0), seed.x * 47.0, 11.0)), h3(vec3(id.x, seed.z * 29.0, 3.0))); float mpp = max(fwidth(pm.x), fwidth(pm.y));
 		float near_lamp = 1.0 - smoothstep(0.03, 0.11, max(fw.x, fw.y));      // de lejos los tubos del cielorraso titilan: se funden en el brillo medio
-#ifdef FAR
+#if defined(ANIME) && !defined(FAR)
+		vec3 room = shop ? shop_wall(rub.y > 0.5 ? f.x : 1.0 - f.x, f.y * cs.y, rub.x, mpp) : cuarto_pintado((f - lo) / (hi - lo), acc.rgb, h, h2, id);
+#elif defined(FAR)
 		vec3 room = shop ? shop_mean(rub.x, f.y * 1.4) : mix(vec3(0.46, 0.42, 0.38), vec3(0.36, 0.40, 0.44), h2) * (0.45 + 0.75 * f.y);
 #elif defined(LITE)
 		vec3 room = mix(vec3(0.46, 0.42, 0.38), vec3(0.36, 0.40, 0.44), h2) * (0.45 + 0.75 * f.y);
@@ -118,7 +128,9 @@ void fragment() {
 #else
 		if (tile > 0.5) { vec2 tq = q / vec2(0.30, 0.10); tq.x += 0.5 * step(1.0, mod(tq.y, 2.0)); vec2 tf = fract(tq); vec2 tw = fwidth(tq); float jn = max(1.0 - smoothstep(0.0, 0.10 + tw.x, min(tf.x, 1.0 - tf.x)), 1.0 - smoothstep(0.0, 0.14 + tw.y, min(tf.y, 1.0 - tf.y))); float fade = 1.0 - clamp(max(tw.x, tw.y) * 1.6, 0.0, 1.0); wall *= 1.0 - 0.24 * jn * fade; wall *= 1.0 + 0.07 * (h3(vec3(floor(tq), 2.0)) - 0.5) * fade; rough = 0.5; }
 		if (st == 8 && k >= 0.35) { wall *= 0.75 + 0.35 * smoothstep(0.0, 0.18, fract(q.y * 5.0)); }
+		#ifndef ANIME
 		wall *= mix(1.0, 0.60, smoothstep(0.50, 0.82, texture(noise_tex, vec2(pm.x * 0.06, pm.y * 0.018) + seed.x).b) * (st == 0 ? 0.1 : 0.45));
+#endif
 		if (st == 7) {   // medianera: caños, bajadas y equipos
 			float cx = fract(pm.x / 4.6 + seed.x); wall = mix(wall, vec3(0.30) * con, ln(cx * 4.6, 0.6, 0.05) + ln(cx * 4.6, 0.8, 0.035));
 			vec2 aq = vec2(cx * 4.6 - 2.9, fract(pm.y / 3.6) * 3.6 - 1.2); float ac = step(abs(aq.x), 0.42) * step(abs(aq.y), 0.30) * step(0.45, h3(vec3(floor(pm.y / 3.6), floor(pm.x / 4.6 + seed.x), 8.0))) * step(3.0, low);
@@ -137,6 +149,13 @@ void fragment() {
 #endif
 		}
 		vec3 glass = mix(vec3(0.014, 0.02, 0.026), vec3(0.035, 0.055, 0.065), seed.w);
+#ifdef ANIME
+#ifdef FAR
+		wall = tono_pared(wall, seed); glass = mix(vec3(0.10, 0.22, 0.35), vec3(0.037, 0.036, 0.105), night);
+#else
+		pintar_fachada(wall, glass, pm, f, cs, lo, hi, dims, blank, h2, seed, tile);
+#endif
+#endif
 		if (st == 0) { vec2 sp2 = smoothstep(vec2(0.02) + fw, vec2(0.0), min(f, 1.0 - f)); wall = mix(glass * 1.8, wall, max(max(sp2.x, sp2.y), 0.35)); metal = 0.35; rough = 0.3; }
 		if (shut) { inside = vec3(0.0); room = vec3(0.0); wall = mix(wall, vec3(0.36, 0.37, 0.38) * (0.65 + 0.4 * step(0.4, fract(q.y * 9.0))), win); win = 0.0; metal = 0.3; }
 		if (shop) {      // dintel con toldo, cartelera y zocalo
@@ -145,6 +164,9 @@ void fragment() {
 		}
 		alb = mix(wall, glass + room * (shop ? 0.34 : 0.10) * (1.0 - night), win);
 		rough = mix(mix(rough, 0.35, wetness * 0.6), 0.06, win * (1.0 - far)); sp = mix(sp, 0.9, win); metal = mix(metal, cur * 0.4, win);
+		#ifdef ANIME
+		rough = 0.9; sp = 0.2; metal = 0.0; if (!shop) { inside *= vec3(1.45, 1.20, 0.86); emi += alb * win * (1.0 - lit) * 0.5 * night; }
+#endif
 		float pw = shop ? 0.85 + 0.35 * h2 : 0.20 + 0.75 * h3(vec3(id.y, id.x, 5.0));
 		vec3 avg = mix(vec3(0.34, 0.31, 0.27), warm * 0.3, 0.4) * (shop ? 1.6 : litp * (0.5 + seed.z) * 0.62) * (1.0 - blank) * (hi.x - lo.x) * (hi.y - lo.y) * 1.5;
 		// De lejos una ventana mide menos que un pixel: se agrupan en manzanas de 2, 4, 8... para que la fachada siga titilando y no quede de un solo color
@@ -161,4 +183,7 @@ void fragment() {
 	ALBEDO = alb; ROUGHNESS = rough; METALLIC = metal; SPECULAR = sp;
 	AO = facade_ao(wpos, wn, low, dims.y); AO_LIGHT_AFFECT = 0.0;
 	EMISSION = emi + city_light(wpos, wn) * alb * 0.8 + alb * vec3(0.020, 0.022, 0.034) * night;
+#ifdef ANIME
+	EMISSION += alb * vec3(0.16, 0.11, 0.32) * (0.40 + 0.60 * step(0.2, dot(wn, normalize(vec3(0.6, 0.35, 0.5))))) * night * mix(1.2, 0.75, smoothstep(0.0, 60.0, wpos.y));
+#endif
 }

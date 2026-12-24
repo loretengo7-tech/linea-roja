@@ -329,12 +329,13 @@ func _life() -> void:
 				continue
 			used[k] = true
 			var id: String = ids[rng.randi() % ids.size()] if e[0] < 700.0 or rng.randf() < 0.35 else "centella_coupe"
+			id = TrafficKit.comun(id)
 			var i2 := TrafficKit.info(id)
 			var xf := Transform3D(Basis(Vector3.UP, e[2]), Vector3(1705.4 + k * 2.8, Y, e[0] + 2.6))
 			if not by.has(id):
 				by[id] = [[], []]
 			by[id][0].append(xf)
-			by[id][1].append(TrafficKit.PAINTS[rng.randi() % TrafficKit.PAINTS.size()])
+			by[id][1].append(TrafficKit.paint(rng.randi()))
 			Models.box_shape(body, Vector3(i2.W, float(i2.H), i2.L), Transform3D(xf.basis, xf.origin + Vector3.UP * float(i2.H) * 0.5))
 	for id: String in by:
 		if Warm.stop:

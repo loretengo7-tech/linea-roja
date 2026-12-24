@@ -3,7 +3,8 @@ extends Node
 ## Uso: godot --headless --path . tests/dev/bake_people.tscn
 
 const CLIPS := [["walk", 24], ["walk_fast", 24], ["idle", 24], ["phone", 24], ["walk+umbrella", 24], ["photo", 24], ["idle+umbrella", 24], ["talk", 24]]
-const OUT := "res://assets/shibuya/gente/"
+## GENTE=anime hornea la del estilo anime (tools/gente_anime.py); sin eso, la realista (correr con ESTILO=realista).
+static var OUT := "res://assets/anime/gente/" if OS.get_environment("GENTE") == "anime" else "res://assets/shibuya/gente/"
 
 func _ready() -> void:
 	var list: Array = JSON.parse_string(FileAccess.get_file_as_string(OUT + "gente.json"))
@@ -13,10 +14,7 @@ func _ready() -> void:
 	var bones := 0
 	for i in list.size():
 		var e: Dictionary = list[i]
-		var l := Look.default_look(e.sex)
-		l.outfit = e.outfit
-		l.face = Look.faces(e.sex).find(e.face)
-		var h := Human.create(l)
+		var h := Human.create(look_of(e))
 		add_child(h)
 		var sk := h.skeleton
 		var st := {"v": PackedVector3Array(), "n": PackedVector3Array(), "u": PackedVector2Array(), "b": PackedFloat32Array(), "w": PackedFloat32Array()}
@@ -24,13 +22,12 @@ func _ready() -> void:
 		var hair0 := 0
 		var used: Array = []             # huesos que de verdad mueven algo
 		var binds: Dictionary = {}
-		for mi: MeshInstance3D in sk.find_children("*", "MeshInstance3D", true, false):
-			var kind := String(mi.name).get_slice("_", 0)
-			if not (String(mi.name).ends_with("LOD1") or kind == "Hair" and e.hair != ""):
-				continue
-			var uv: Array = {"Body": [Vector2(0, 0), Vector2(2.0 / 3.0, 1)], "Head": [Vector2(2.0 / 3.0, 0), Vector2(1.0 / 3.0, 0.5)], "Hair": [Vector2(2.0 / 3.0, 0.5), Vector2(1.0 / 3.0, 0.5)]}[kind]
-			for s in mi.mesh.get_surface_count():
-				var a := mi.mesh.surface_get_arrays(s)
+		var cut: Array = []              # triangulos que de lejos no van (pestanas, brillo de los ojos)
+		for z: Array in pieces(h, e):
+			var kind: String = z[0]
+			if true:
+				var a: Array = z[1]
+				var uv: Array = z[4]
 				var o: int = st.v.size()
 				var per: int = a[Mesh.ARRAY_BONES].size() / a[Mesh.ARRAY_VERTEX].size()
 				for k in a[Mesh.ARRAY_VERTEX].size():
@@ -44,16 +41,20 @@ func _ready() -> void:
 					var tot: float = bw[0][0] + bw[1][0]
 					for q in 2:
 						var bi: int = bw[q][1]
-						var nm: String = String(mi.skin.get_bind_name(bi)) if mi.skin.get_bind_name(bi) != &"" else sk.get_bone_name(mi.skin.get_bind_bone(bi))
+						var nm: String = z[2][bi]
 						if not nm in used:
 							used.append(nm)
-							binds[nm] = mi.skin.get_bind_pose(bi)
+							binds[nm] = z[3][bi]
 						st.b.append(used.find(nm))
 						st.w.append(bw[q][0] / tot)
 				if kind == "Hair":
 					hair0 = near.size()
 				for k: int in a[Mesh.ARRAY_INDEX]:
 					near.append(o + k)
+				if e.has("body") and kind == "Body":
+					for k: int in a[Mesh.ARRAY_INDEX]:
+						if roundi(a[Mesh.ARRAY_COLOR][k].r * 8.0) in [6, 8]:
+							cut.append(o + k)
 		bones = maxi(bones, used.size())
 		# Cuadros de cada accion
 		var base := rows.size()
@@ -99,14 +100,21 @@ func _ready() -> void:
 		var im := ImporterMesh.new()
 		var body := arr.duplicate()
 		body[Mesh.ARRAY_INDEX] = near.slice(0, hair0) if hair0 > 0 else near
+		if e.has("body"):
+			var no := {}
+			for k: int in cut: no[k] = true
+			var keep := PackedInt32Array()
+			for q in range(0, near.size(), 3):
+				if not no.has(near[q]): keep.append_array(near.slice(q, q + 3))
+			body[Mesh.ARRAY_INDEX] = keep
 		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, body, [], {}, null, "", fmt)
 		im.generate_lods(60.0, 25.0, [])
 		var far: PackedInt32Array = body[Mesh.ARRAY_INDEX]
 		for q in im.get_surface_lod_count(0):
 			var ix := im.get_surface_lod_indices(0, q)
-			if ix.size() / 3 >= 260:
+			if ix.size() / 3 >= (520 if e.has("body") else 260):
 				far = ix
-		var hair := near.slice(hair0) if hair0 > 0 else PackedInt32Array()
+		var hair := near.slice(hair0) if hair0 > 0 and not e.has("body") else PackedInt32Array()
 		# De lejos el pelo largo se nota en la silueta: queda uno de cada tres mechones
 		for q in range(0, hair.size() - 5, 18):
 			for r in 6:
@@ -140,3 +148,48 @@ func _ready() -> void:
 	f.store_string(JSON.stringify({"clips": CLIPS, "gente": info}, " "))
 	print("listo")
 	get_tree().quit()
+
+
+## Piezas de la persona listas para hornear: [arreglos, huesos (nombre), poses de enlace, UV]. El pelo anime va rigido con la cabeza.
+static func pieces(h: Human, e: Dictionary) -> Array:
+	var o := []
+	var sk := h.skeleton
+	for mi: MeshInstance3D in sk.find_children("*", "MeshInstance3D", true, false):
+		var kind := String(mi.name).get_slice("_", 0)
+		var far := String(mi.name).ends_with("LOD1")
+		if not far and (e.has("body") or kind != "Hair" or e.hair == ""):
+			continue
+		var uv: Array = {"Body": [Vector2(0, 0), Vector2(2.0 / 3.0, 1)], "Head": [Vector2(2.0 / 3.0, 0), Vector2(1.0 / 3.0, 0.5)], "Hair": [Vector2(2.0 / 3.0, 0.5), Vector2(1.0 / 3.0, 0.5)]}[kind]
+		for s in mi.mesh.get_surface_count():
+			var a := mi.mesh.surface_get_arrays(s)
+			var names: Array[String] = []
+			var bind: Array[Transform3D] = []
+			if mi.skin:
+				for bi in mi.skin.get_bind_count():
+					names.append(String(mi.skin.get_bind_name(bi)) if mi.skin.get_bind_name(bi) != &"" else sk.get_bone_name(mi.skin.get_bind_bone(bi)))
+					bind.append(mi.skin.get_bind_pose(bi))
+			else:
+				names = ["Bip01 Head"]
+				bind = [sk.get_bone_global_rest(sk.find_bone("Bip01 Head")).affine_inverse()]
+				var t := sk.get_bone_global_rest(sk.find_bone("Bip01 Head")) * mi.transform
+				var b := PackedInt32Array()
+				var w := PackedFloat32Array()
+				for k in a[Mesh.ARRAY_VERTEX].size():
+					a[Mesh.ARRAY_VERTEX][k] = t * a[Mesh.ARRAY_VERTEX][k]
+					a[Mesh.ARRAY_NORMAL][k] = (t.basis * a[Mesh.ARRAY_NORMAL][k]).normalized()
+					b.append_array([0, 0, 0, 0])
+					w.append_array([1.0, 0.0, 0.0, 0.0])
+				a[Mesh.ARRAY_BONES] = b
+				a[Mesh.ARRAY_WEIGHTS] = w
+			o.append([kind, a, names, bind, uv])
+	return o
+
+
+static func look_of(e: Dictionary) -> Dictionary:
+	var l := Look.default_look(e.sex)
+	if e.has("body"):
+		l.merge({"a_body": e.body, "a_hair": e.hair}, true)
+	else:
+		l.outfit = e.outfit
+		l.face = Look.faces(e.sex).find(e.face)
+	return l

@@ -29,6 +29,22 @@ uniform vec4 meteor_a = vec4(0.0);
 uniform vec3 meteor_b = vec3(0.0);
 uniform float px = 0.0016;           // radianes por pixel: ninguna estrella es mas chica que eso
 uniform vec2 wind = vec2(0.0011, 0.0004);
+#ifdef ANIME
+// Cielos pintados (solo la mitad de arriba; la altura va con raiz): dia, atardecer y noche
+uniform sampler2D pano_dia : source_color, filter_linear, repeat_enable;
+uniform sampler2D pano_tarde : source_color, filter_linear, repeat_enable;
+uniform sampler2D pano_noche : source_color, filter_linear, repeat_enable;
+uniform vec3 momento = vec3(1.0, 0.0, 0.0);      // cuanto hay de cada uno
+uniform vec4 tinte = vec4(0.0);                  // nublado, tormenta o noche roja: se lleva el color
+uniform float giro = 0.0;                        // el sol pintado del atardecer queda donde esta el sol de verdad
+vec3 pintado(vec3 d) {
+	float v = pow(asin(clamp(d.y, 0.0, 1.0)) / 1.5707963, 0.7407); float u = atan(d.x, d.z) / 6.2831853; vec2 g = vec2(u + sky_t * 0.000045, 1.0 - max(v, 0.004)); vec3 c = vec3(0.0);
+	if (momento.x > 0.004) { c += textureLod(pano_dia, g, 0.0).rgb * momento.x; }
+	if (momento.y > 0.004) { c += textureLod(pano_tarde, vec2(giro - u, g.y), 0.0).rgb * momento.y; }
+	if (momento.z > 0.004) { c += textureLod(pano_noche, g, 0.0).rgb * momento.z; }
+	return mix(c, (dot(c, vec3(0.3, 0.5, 0.2)) * 1.25 + 0.34) * tinte.rgb * vec3(1.02, 1.03, 1.12), tinte.a);
+}
+#endif
 const float MOON_R = 0.025;
 
 uvec3 hash3(uvec3 v) {
@@ -145,6 +161,12 @@ void sky() {
 	}
 	float disc = sun_size < 1.0 ? smoothstep(sun_size, sun_size + (1.0 - sun_size) * 0.35, mu) : 0.0;
 	float cover = 0.0;
+#ifdef ANIME
+	if (d.y >= 0.0) {
+		vec3 c = pintado(d); cover = smoothstep(0.10, 0.34, dot(c, vec3(0.33))) * momento.z;
+		col = c + sun_c * mie * haze * 0.35 * (1.0 - tinte.a) + beyond * (1.0 - cover);
+	}
+#else
 	if (d.y > 0.01) {
 		vec2 uv = d.xz / (d.y + 0.13);
 		vec2 go = wind * sky_t;
@@ -173,6 +195,7 @@ void sky() {
 		col = mix(col, cloud_lit, ci * 0.55 * fade);
 		col = mix(col, cc, cover);
 	} else col += beyond;
+#endif
 	if (!AT_CUBEMAP_PASS) {
 		col += sun_c * disc * 14.0 * (1.0 - cover);
 	}

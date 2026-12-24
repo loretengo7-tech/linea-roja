@@ -22,6 +22,42 @@ const HEROES := {
 }
 
 
+## Estilo anime: el mismo aspecto guardado se viste con los cuerpos y pelos de assets/anime (tools/build_vroid.py).
+const ANIME_F := ["f_uni", "f_verde", "f_rosa", "f_blanco", "f_buzo"]
+const ANIME_M := ["m_buzo", "m_uni"]
+const ANIME_HAIR := ["corto", "bob", "rodetes", "melena", "coleta", "colitas"]
+const ANIME_SKINS := [Color(0.95, 0.68, 0.54), Color(0.88, 0.57, 0.42), Color(0.76, 0.45, 0.31), Color(0.60, 0.33, 0.21), Color(0.43, 0.22, 0.13), Color(0.29, 0.14, 0.08), Color(0.19, 0.09, 0.05)]
+const ANIME_HAIRS := [Color(0.018, 0.016, 0.026), Color(0.060, 0.026, 0.016), Color(0.13, 0.055, 0.025), Color(0.30, 0.14, 0.055), Color(0.72, 0.46, 0.17), Color(0.85, 0.76, 0.56), Color(0.46, 0.085, 0.030), Color(0.55, 0.57, 0.64)]
+const ANIME_FALDA := ["f_uni", "f_verde", "f_rosa", "f_blanco"]
+
+
+static func anime(l: Dictionary) -> Dictionary:
+	var f: bool = l.get("sex", "m") == "f"
+	var out: String = l.get("outfit", "")
+	var i := maxi(faces(l.get("sex", "m")).find(out), 0)
+	var c: String = ["f_buzo", "f_blanco", "f_uni", "f_buzo", "f_verde", "f_rosa", "f_blanco", "f_uni", "f_rosa", "f_buzo", "f_uni"][i] if f else ["m_buzo", "m_buzo", "m_uni", "m_buzo", "m_uni", "m_buzo", "m_buzo", "m_uni", "m_buzo", "m_buzo", "m_uni"][i]
+	if l.has("kid"):
+		f = l.get("kid_sex", "m") == "f"
+		var hs: String = ["bob", "colitas", "rodetes", "coleta", "melena", "bob"][int(l.get("hair_style", 0)) % 6] if f else "corto"
+		return {"body": "f_buzo" if f else "m_buzo", "hair": hs}
+	c = l.get("a_body", c)
+	var n := int(l.get("face", 0))
+	var h: String = "corto"
+	if f:
+		h = ["bob", "melena", "coleta", "colitas", "rodetes", "bob", "melena", "coleta", "bob", "colitas", "melena"][n % 11]
+		h = {1: "bob", 2: "corto", 3: "corto", 4: "melena", 5: "corto", 6: "rodetes", 7: "coleta"}.get(int(l.get("hair_style", 0)), h)
+	else:
+		h = {4: "melena"}.get(int(l.get("hair_style", 0)), "corto")
+	return {"body": c, "hair": l.get("a_hair", h)}
+
+
+static func anime_top(l: Dictionary) -> String:
+	var i := maxi(faces(l.get("sex", "m")).find(l.get("outfit", "")), 0)
+	if anime(l).body in ["f_buzo", "m_buzo", "f_blanco"]:
+		return ["d9dde8", "3f6fb5", "c8505a", "e8b84a", "4a9a86", "8a6cc0", "e58a5a", "2f3a58", "e79ab5", "5b8f4e", "7fc4d8"][i]
+	return ""
+
+
 static func hero_look(id: String) -> Dictionary:
 	var l := default_look(HEROES[id].sex)
 	l.merge({"hero": id, "h_top": "", "h_bottom": "", "h_shoes": "", "h_hair": "", "h_extra": true, "h_cape": true, "h_home": false}, true)

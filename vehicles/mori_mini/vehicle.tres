@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "mori_mini"
+model_path = "res://vehicles/mori_mini/model.glb"
+category = "civil"
+two_wheels = false
+half_track_f = 0.733
+half_track_r = 0.733
+axle_f = -1.145
+axle_r = 1.366
+radius_f = 0.295
+radius_r = 0.295
+size = Vector3(1.68, 1.50, 3.92)
+display_name = "Mori 2"
+brand = "Hoshi"
+year = 2034
+description = "Chiquito y simpático: entra en cualquier callecita."
+default_paint = Color(0.4863, 0.7882, 0.5412, 1)
+default_metallic = 0.2
+default_gloss = 0.7
+mass = 1030
+cg_height = 0.54
+weight_front = 0.6
+power_kw = 75
+power_rpm = 6000
+torque_nm = 122
+torque_rpm = 3200
+idle_rpm = 800
+redline = 6600
+gears = PackedFloat32Array(3.6, 2.1, 1.45, 1.1, 0.86, 0.7)
+final_drive = 5.688
+reverse_gear = 1.0
+shift_time = 0.18
+top_speed_kmh = 178
+zero_to_100 = 10.9
+drive = 2
+grip = 0.97
+brake_decel = 9.4
+spring_hz = 1.6
+damping = 0.6
+suspension_travel = 0.15
+anti_roll = 0.5
+max_steer_deg = 40
+downforce = 0.2
+engine_voice = "i6"
+engine_pitch = 1.1
+cockpit_camera = Vector3(-0.400, 1.165, 0.193)
+hood_camera = Vector3(0, 1.20, -1.08)
+bumper_camera = Vector3(0, 0.6, -2.04)
+has_interior = true
+headlights = Vector3(0.64, 0.67, -1.93)
+exhausts = PackedVector3Array(-0.4, 0.28, 1.91)

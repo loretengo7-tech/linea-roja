@@ -281,7 +281,7 @@ func _pose(_k: Dictionary, a: Dictionary) -> void:
 	if a.baby:
 		return
 	var h: Human = a.h
-	h.kid_head.eyes_closed = a.mode == "sleep"
+	h.shut_eyes(a.mode == "sleep")
 	if a.sp > 0.12:
 		h.prop("")
 		h.locomote(a.sp)

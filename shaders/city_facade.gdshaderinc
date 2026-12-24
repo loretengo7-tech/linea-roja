@@ -1,7 +1,9 @@
 #include "res://shaders/city.gdshaderinc"
 #include "res://shaders/city_led.gdshaderinc"
 #include "res://shaders/vidriera.gdshaderinc"
+#ifndef ANIME
 uniform sampler2D concrete_tex : source_color, filter_linear_mipmap, repeat_enable;
+#endif
 uniform sampler2D greeble_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 varying vec2 pm;
@@ -13,6 +15,9 @@ varying flat float is_roof;
 varying vec3 vdir;
 varying vec3 wpos;
 float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+#ifdef ANIME
+#include "res://shaders/fachada_pintada.gdshaderinc"
+#endif
 void vertex() {
 	seed = INSTANCE_CUSTOM; accent = COLOR.rgb; code = COLOR.a;
 	vec3 sc = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
@@ -36,7 +41,7 @@ void fragment() {
 	if (all(greaterThan(cq, cut_lo)) && all(lessThan(cq, cut_hi))) { discard; }
 #endif
 	int st = int(seed.y * 8.0 + 0.5);
-#ifdef FAR
+#if defined(FAR) || defined(ANIME)
 	vec3 con = vec3(0.44);
 #else
 	vec3 con = mix(vec3(0.44), texture(concrete_tex, pm * 0.17).rgb, 0.28);      // revoque parejo: la foto cruda se ve rayada
@@ -82,7 +87,9 @@ void fragment() {
 		vec3 warm = h2 < 0.45 ? vec3(1.0, 0.62, 0.30) : (h2 < 0.80 ? vec3(0.62, 0.84, 1.0) : (h2 < 0.92 ? accent * 0.9 + 0.1 : vec3(0.85, 0.35, 1.0)));
 		vec2 rub = vec2(h3(vec3(floor(id.x / 2.0), seed.x * 47.0, 11.0)), h3(vec3(id.x, seed.z * 29.0, 3.0))); float mpp = max(fwidth(pm.x), fwidth(pm.y));
 		float near_lamp = 1.0 - smoothstep(0.03, 0.11, max(fw.x, fw.y));      // de lejos los tubos del cielorraso titilan: se funden en el brillo medio
-#ifdef FAR
+#if defined(ANIME) && !defined(FAR)
+		vec3 room = shop ? shop_wall(rub.y > 0.5 ? f.x : 1.0 - f.x, f.y * cs.y * 0.80, rub.x, mpp) : cuarto_pintado((f - lo) / (hi - lo), accent, h, h2, id);
+#elif defined(FAR)
 		vec3 room = shop ? shop_mean(rub.x, f.y * 1.2) : mix(vec3(0.42, 0.38, 0.34), vec3(0.28, 0.33, 0.38), h2) * (0.45 + 0.75 * f.y);
 #elif defined(LITE)
 		vec3 room = mix(vec3(0.42, 0.38, 0.34), vec3(0.28, 0.33, 0.38), h2) * (0.45 + 0.75 * f.y);
@@ -110,7 +117,9 @@ void fragment() {
 		wall *= con * 1.6;
 		if (st == 2 || st == 3 || service > 0.5) { wall *= 0.45 + 0.95 * gr.r; metal = st == 3 ? 0.55 : 0.2; rough = 0.62 - 0.25 * gr.r; emi += accent * gr.b * 0.35 * night * (1.0 - win) * (1.0 - far); }
 #ifndef FAR
+#ifndef ANIME
 		wall *= mix(1.0, 0.55, smoothstep(0.50, 0.80, texture(noise_tex, vec2(pm.x * 0.05, pm.y * 0.016) + seed.x).b) * (st == 0 ? 0.1 : 0.35));   // chorreaduras
+#endif
 #endif
 		wall *= 0.65 + 0.35 * smoothstep(0.0, 9.0, wpos.y);
 		if (st == 1 || st == 4) {   // Losa de balcon con baranda
@@ -121,9 +130,19 @@ void fragment() {
 			float rk = clamp(rail, 0.0, 1.0) * bal * (1.0 - far); inside *= 1.0 - rk; room *= 1.0 - rk; wall = mix(wall, vec3(0.03), rk * 0.8);
 		}
 		vec3 glass = mix(vec3(0.012, 0.018, 0.024), vec3(0.03, 0.045, 0.055), seed.w);
+#ifdef ANIME
+#ifdef FAR
+		wall = tono_pared(wall, seed); glass = mix(vec3(0.10, 0.22, 0.35), vec3(0.037, 0.036, 0.105), night);
+#else
+		pintar_fachada(wall, glass, pm, f, cs, lo, hi, dims, service, h2, seed, 0.0);
+#endif
+#endif
 		alb = mix(wall, glass + room * (shop ? 0.42 : 0.10) * (1.0 - night), win);
 		rough = mix(mix(rough, 0.35, wetness * 0.7), 0.06, win * (1.0 - far));
 		sp = mix(0.35, 0.9, win); metal = mix(metal, cur * 0.45, win);
+#ifdef ANIME
+		rough = 0.9; sp = 0.2; metal = 0.0; if (!shop) { inside *= vec3(1.35, 1.15, 0.90); }
+#endif
 		float pw = 0.25 + 1.1 * h3(vec3(id.y, id.x, 5.0)); if (shop) { pw = 0.62 + 0.25 * h2; }
 		vec3 avg = mix(vec3(0.30, 0.25, 0.2), warm * 0.25, 0.4) * litp * (0.5 + seed.z) * 0.55 * (1.0 - service);
 		emi += mix(inside * win * pw, avg, far) * mix(shop ? 0.22 : 0.06, 1.0, night);
@@ -151,5 +170,8 @@ void fragment() {
 	AO = facade_ao(wpos, wn, pm.y, dims.y); AO_LIGHT_AFFECT = 0.0;
 	// Luz de calle solo donde llega; arriba queda un velo de neon que sube desde la ciudad
 	emi += city_light(wpos, wn) * alb * (is_roof > 0.5 ? 0.7 : 0.45);
+#ifdef ANIME
+	emi += alb * vec3(0.16, 0.11, 0.32) * (0.40 + 0.60 * step(0.2, dot(wn, normalize(vec3(0.6, 0.35, 0.5))))) * night * 0.9;
+#endif
 	EMISSION = emi;
 }

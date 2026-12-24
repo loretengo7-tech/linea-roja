@@ -1,0 +1,19 @@
+shader_type spatial;
+// Generado por tools/estilo/variantes.py: no editar; la fuente es shaders/pack_traffic.gdshader
+#define ANIME
+render_mode specular_schlick_ggx;
+#define BRILLO 0.9
+#include "res://shaders/toon.gdshaderinc"
+#include "res://shaders/pack_car.gdshaderinc"
+#include "res://shaders/grow.gdshaderinc"
+#include "res://shaders/wheels.gdshaderinc"
+varying float code; varying flat vec4 st; varying flat vec3 pc;
+void vertex() { code = UV2.x; st = INSTANCE_CUSTOM; roll(VERTEX, NORMAL, UV2.y, COLOR.a, st.y); st.y = step(0.5, st.y); if (st.w > 2.0) { VERTEX *= grow(st.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX); st.w = 0.2; } pc = COLOR.rgb; lx = VERTEX.x; lp = VERTEX; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec3 a; float ro; float me; float cc; vec3 e;
+	if (code > 7.5) { a = UV.x * mix(vec3(1.0), vec3(1.0, 0.70, 0.48), UV.y); ro = 0.7; me = 0.0; cc = 0.0; e = vec3(0.0); }      // cabina
+	else shade(UV, code, pc, 0.4, 0.85, st.x, st.y, st.z, st.w, 0.0, NORMAL, VIEW, a, ro, me, cc, e);
+	ALBEDO = a; ROUGHNESS = mix(ro, ro * 0.6, wetness); METALLIC = me; CLEARCOAT = cc; CLEARCOAT_ROUGHNESS = 0.05;
+	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	EMISSION = e + city_light(wp, wn) * (a * 0.8 + 0.03);
+}

@@ -95,7 +95,7 @@ func _somewhere(p: Vector3) -> Dictionary:
 	var l: Dictionary = lines[_rng.randi() % lines.size()]
 	var c := _make(Vector2i.ZERO, Vector2i.ZERO, _rng.randf_range(60.0, l.len - 60.0))
 	c["l"] = l
-	c.limit = FAST * _rng.randf_range(0.82, 1.1) * (1.1 if l.k == 0 else 0.86) * (0.8 if c.m in ["metro_bus", "titan_truck"] else 1.0)
+	c.limit = FAST * _rng.randf_range(0.82, 1.1) * (1.1 if l.k == 0 else 0.86) * (0.8 if c.m in ["metro_bus", "titan_truck", "miyako_bus", "hako_kei"] else 1.0)
 	c.v = c.limit * 0.8
 	return c
 

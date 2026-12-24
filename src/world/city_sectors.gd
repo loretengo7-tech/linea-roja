@@ -110,7 +110,7 @@ func _tree(id: String, at: Vector3, sc := 1.0, yaw := 0.0) -> void:
 
 func _car(at: Vector3, yaw: float, rng: RandomNumberGenerator) -> void:
 	var ids := ["aurora_sedan", "nimbo_hatch", "kodiak_suv", "brisa_hatch", "pampa_pickup", "aurora_wagon", "centella_coupe", "nido_van", "duna_4x4", "nimbo_hatch"]
-	parked.append([ids[rng.randi() % ids.size()], Transform3D(Basis(Vector3.UP, yaw), at), TrafficKit.PAINTS[rng.randi() % TrafficKit.PAINTS.size()]])
+	parked.append([TrafficKit.comun(ids[rng.randi() % ids.size()]), Transform3D(Basis(Vector3.UP, yaw), at), TrafficKit.paint(rng.randi())])
 
 
 func _streets() -> void:

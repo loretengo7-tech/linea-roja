@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kumo_hatch"
+model_path = "res://vehicles/kumo_hatch/model.glb"
+category = "civil"
+two_wheels = false
+half_track_f = 0.767
+half_track_r = 0.767
+axle_f = -1.259
+axle_r = 1.442
+radius_f = 0.320
+radius_r = 0.320
+size = Vector3(1.74, 1.48, 4.31)
+display_name = "Kumo"
+brand = "Kitano"
+year = 2035
+description = "Cinco puertas para la familia, con buen baúl."
+default_paint = Color(0.9020, 0.9098, 0.9255, 1)
+default_metallic = 0.2
+default_gloss = 0.7
+mass = 1280
+cg_height = 0.53
+weight_front = 0.6
+power_kw = 98
+power_rpm = 6000
+torque_nm = 159
+torque_rpm = 3200
+idle_rpm = 800
+redline = 6600
+gears = PackedFloat32Array(3.6, 2.1, 1.45, 1.1, 0.86, 0.7)
+final_drive = 5.628
+reverse_gear = 1.0
+shift_time = 0.18
+top_speed_kmh = 195
+zero_to_100 = 9.8
+drive = 2
+grip = 0.97
+brake_decel = 9.5
+spring_hz = 1.6
+damping = 0.6
+suspension_travel = 0.15
+anti_roll = 0.5
+max_steer_deg = 40
+downforce = 0.2
+engine_voice = "i6"
+engine_pitch = 1.1
+cockpit_camera = Vector3(-0.400, 1.120, 0.054)
+hood_camera = Vector3(0, 1.18, -1.19)
+bumper_camera = Vector3(0, 0.6, -2.23)
+has_interior = true
+headlights = Vector3(0.66, 0.66, -2.12)
+exhausts = PackedVector3Array(-0.4, 0.28, 2.10)

@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "akane_hatch"
+model_path = "res://vehicles/akane_hatch/model.glb"
+category = "civil"
+two_wheels = false
+half_track_f = 0.775
+half_track_r = 0.775
+axle_f = -1.241
+axle_r = 1.405
+radius_f = 0.324
+radius_r = 0.324
+size = Vector3(1.79, 1.45, 4.46)
+display_name = "Akane 3"
+brand = "Hoshi"
+year = 2036
+description = "Compacto deportivo japonés: dobla lindo y gasta poco."
+default_paint = Color(0.7843, 0.1569, 0.2353, 1)
+default_metallic = 0.2
+default_gloss = 0.7
+mass = 1290
+cg_height = 0.52
+weight_front = 0.6
+power_kw = 110
+power_rpm = 6000
+torque_nm = 178
+torque_rpm = 3200
+idle_rpm = 800
+redline = 6600
+gears = PackedFloat32Array(3.6, 2.1, 1.45, 1.1, 0.86, 0.7)
+final_drive = 5.417
+reverse_gear = 1.0
+shift_time = 0.18
+top_speed_kmh = 205
+zero_to_100 = 8.6
+drive = 2
+grip = 1.0
+brake_decel = 9.8
+spring_hz = 1.6
+damping = 0.6
+suspension_travel = 0.15
+anti_roll = 0.5
+max_steer_deg = 40
+downforce = 0.2
+engine_voice = "i6"
+engine_pitch = 1.1
+cockpit_camera = Vector3(-0.400, 1.078, 0.166)
+hood_camera = Vector3(0, 1.16, -1.23)
+bumper_camera = Vector3(0, 0.6, -2.31)
+has_interior = true
+headlights = Vector3(0.68, 0.65, -2.20)
+exhausts = PackedVector3Array(-0.4, 0.28, 2.18)

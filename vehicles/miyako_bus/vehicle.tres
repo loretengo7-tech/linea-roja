@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "miyako_bus"
+model_path = "res://vehicles/miyako_bus/model.glb"
+category = "work"
+two_wheels = false
+half_track_f = 1.138
+half_track_r = 0.991
+axle_f = -2.668
+axle_r = 2.519
+radius_f = 0.475
+radius_r = 0.475
+size = Vector3(2.74, 3.00, 10.50)
+display_name = "Miyako"
+brand = "Kitano"
+year = 2032
+description = "Colectivo urbano de piso bajo."
+default_paint = Color(0.1176, 0.6039, 0.3529, 1)
+default_metallic = 0.2
+default_gloss = 0.7
+mass = 9800
+cg_height = 1.00
+weight_front = 0.52
+power_kw = 185
+power_rpm = 6000
+torque_nm = 300
+torque_rpm = 3200
+idle_rpm = 800
+redline = 6600
+gears = PackedFloat32Array(3.6, 2.1, 1.45, 1.1, 0.86, 0.7)
+final_drive = 17.144
+reverse_gear = 1.0
+shift_time = 0.18
+top_speed_kmh = 95
+zero_to_100 = 24.0
+drive = 0
+grip = 0.82
+brake_decel = 7.0
+spring_hz = 1.6
+damping = 0.6
+suspension_travel = 0.15
+anti_roll = 0.5
+max_steer_deg = 46
+downforce = 0.2
+engine_voice = "i6"
+engine_pitch = 1.0
+cockpit_camera = Vector3(-0.620, 1.874, -3.676)
+hood_camera = Vector3(0, 2.40, -2.89)
+bumper_camera = Vector3(0, 0.6, -5.33)
+has_interior = true
+headlights = Vector3(1.04, 1.35, -5.22)
+exhausts = PackedVector3Array(-0.4, 0.28, 5.20)

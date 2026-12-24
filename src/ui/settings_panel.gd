@@ -58,6 +58,12 @@ func _refresh() -> void:
 		c.queue_free()
 	match _tab:
 		0:
+			var est := _line("Estilo gráfico", "Animé: pintado a mano, con contornos y sombras de dos tonos. La gente y los autos de la calle cambian al volver a entrar al mundo")
+			for o: Array in [["Animé", true], ["Realista", false]]:
+				est.add_child(Chip.make(o[0], Estilo.anime == o[1], func() -> void:
+					SaveSystem.set_setting("anime", o[1])
+					Estilo.poner(o[1])
+					_refresh()))
 			_choice("Calidad", "quality", [["Automática", -1], ["Bajo", 0], ["Medio", 1], ["Alto", 2], ["Ultra", 3]], "Automática elige según el teléfono (acá: %s) y baja sola si no llega" % GraphicsSettings.NAMES[GraphicsSettings.auto_level()])
 			_choice("Cuadros por segundo", "fps", [["30", 30], ["60", 60]], "30 calienta menos el teléfono y gasta menos batería")
 			_choice("Nitidez", "render_scale", [["Automática", 0.0], ["Fluida", 0.6], ["Nítida", 0.9], ["Máxima", 1.0]], "Definición de la imagen 3D. Nítida y Máxima exigen más a la gráfica")

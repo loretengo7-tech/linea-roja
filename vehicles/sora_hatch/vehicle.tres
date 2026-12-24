@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "sora_hatch"
+model_path = "res://vehicles/sora_hatch/model.glb"
+category = "civil"
+two_wheels = false
+half_track_f = 0.774
+half_track_r = 0.774
+axle_f = -1.333
+axle_r = 1.404
+radius_f = 0.334
+radius_r = 0.334
+size = Vector3(1.79, 1.50, 4.28)
+display_name = "Sora"
+brand = "Kitano"
+year = 2037
+description = "El auto de media Tokio: cómodo, silencioso y durable."
+default_paint = Color(0.3686, 0.6118, 0.7686, 1)
+default_metallic = 0.2
+default_gloss = 0.7
+mass = 1250
+cg_height = 0.54
+weight_front = 0.6
+power_kw = 103
+power_rpm = 6000
+torque_nm = 167
+torque_rpm = 3200
+idle_rpm = 800
+redline = 6600
+gears = PackedFloat32Array(3.6, 2.1, 1.45, 1.1, 0.86, 0.7)
+final_drive = 5.612
+reverse_gear = 1.0
+shift_time = 0.18
+top_speed_kmh = 204
+zero_to_100 = 8.9
+drive = 2
+grip = 0.99
+brake_decel = 9.7
+spring_hz = 1.6
+damping = 0.6
+suspension_travel = 0.15
+anti_roll = 0.5
+max_steer_deg = 40
+downforce = 0.2
+engine_voice = "i6"
+engine_pitch = 1.1
+cockpit_camera = Vector3(-0.400, 1.171, 0.131)
+hood_camera = Vector3(0, 1.20, -1.18)
+bumper_camera = Vector3(0, 0.6, -2.22)
+has_interior = true
+headlights = Vector3(0.68, 0.68, -2.11)
+exhausts = PackedVector3Array(-0.4, 0.28, 2.09)

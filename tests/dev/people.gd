@@ -84,7 +84,7 @@ func _ready() -> void:
 		cam.fov = 14 if a[3] == "x" else 24
 	if a.size() > 3 and a[3] == "b":      # cuerpo entero de cerca, corrido con el quinto dato
 		cam.fov = 26
-		cam.position = Vector3(float(a[4]), 0.85, 5.2)
+		cam.position = Vector3(float(a[4]), float(a[5]) if a.size() > 5 else 0.85, float(a[6]) if a.size() > 6 else 5.2)
 	await get_tree().create_timer(0.6).timeout
 	for i in 4: await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(a[0])

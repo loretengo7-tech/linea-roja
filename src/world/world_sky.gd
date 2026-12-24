@@ -93,6 +93,9 @@ func _ready() -> void:
 	add_child(w)
 	state = (KINDS[kind] as Dictionary).duplicate()
 	wetness = state.wet
+	for k in ["dia", "tarde", "noche"]:
+		_mat.set_shader_parameter("pano_" + k, load("res://assets/estilo/cielo_%s.webp" % k))
+	Estilo.cambio.connect(_al_cambiar_estilo)
 	_build_rain()
 	apply_quality()
 	GraphicsSettings.profile_changed.connect(apply_quality)
@@ -339,6 +342,8 @@ func refresh() -> void:
 		var dusk := 1.0 - absf(gn - 0.45) / 0.45 if gn < 0.9 else 0.0
 		dusk = clampf(dusk, 0.0, 1.0)
 		env.adjustment_color_correction = ColorGrade.texture((1.0 - dusk) * float(gn < 0.45), dusk, (1.0 - dusk) * float(gn >= 0.45))
+	if Estilo.anime:
+		_a_lo_anime(grey, out, day, not moon, over)
 	if omen > 0.001:
 		_redden(omen * lerpf(0.55, 1.0, night), c.call("zenith"), c.call("horizon"))
 	RenderingServer.global_shader_parameter_set("wetness", wetness)
@@ -346,6 +351,50 @@ func refresh() -> void:
 	RenderingServer.global_shader_parameter_set("rain_amount", state.rain)
 	RenderingServer.global_shader_parameter_set("indoors", indoor_light)
 	_night_props(lit)
+
+
+## Los mismos momentos con la luz del estilo anime: sol tibio de borde marcado, sombras lavanda y el cielo pintado.
+func _a_lo_anime(grey: float, out: float, day: float, sunny: bool, over: Color) -> void:
+	var tarde := clampf(1.0 - absf(night - 0.45) / 0.45, 0.0, 1.0)
+	var noche := clampf((night - 0.45) / 0.55, 0.0, 1.0)
+	var dia := clampf(1.0 - tarde - noche, 0.0, 1.0)
+	var mezcla := func(a: Color, b: Color, c: Color) -> Color: return a * dia + b * tarde + c * noche
+	_mat.set_shader_parameter("momento", Vector3(dia, tarde, noche))
+	_mat.set_shader_parameter("tinte", Vector4(over.r, over.g, over.b, smoothstep(0.10, 1.0, grey) * 0.90) if omen < 0.001 else Vector4(1.0, 0.16, 0.10, lerpf(0.0, 0.95, omen)))
+	_mat.set_shader_parameter("giro", 0.147 + atan2(sun.basis.z.x, sun.basis.z.z) / TAU if sunny else _giro)
+	if sunny:
+		_giro = 0.147 + atan2(sun.basis.z.x, sun.basis.z.z) / TAU
+	_mat.set_shader_parameter("horizon", (mezcla.call(Color(0.56, 0.80, 0.90), Color(0.98, 0.72, 0.52), Color(0.20, 0.30, 0.55)) as Color).lerp(over, grey))
+	sun.light_color = (mezcla.call(Color(1.0, 0.945, 0.84), Color(1.0, 0.72, 0.48), Color(0.62, 0.70, 1.0)) as Color).lerp(Color(0.85, 0.89, 0.95), grey * 0.7)
+	if sunny:
+		sun.light_energy = (1.42 * dia + 1.50 * tarde + 0.5 * noche) * float(state.sun) * smoothstep(0.0, 0.06, minf(day, 1.0 - day))
+	else:
+		sun.light_energy *= 0.8
+	var town := smoothstep(420.0, 20.0, out)
+	var calle := Color(0.62, 0.50, 0.92).lerp(_street, 0.30 * town)
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env.ambient_light_color = (mezcla.call(Color(0.70, 0.73, 0.98), Color(0.82, 0.64, 0.86), calle) as Color).lerp(Color(1.0, 0.93, 0.86), indoor_light)
+	env.ambient_light_sky_contribution = 0.18 * (1.0 - indoor_light)
+	env.ambient_light_energy = lerpf((0.80 * dia + 0.70 * tarde + lerpf(0.50, 0.40, town) * noche) * (1.0 + 0.12 * grey), lerpf(0.52, 0.40, night), indoor_light) * (1.0 + _flash)
+	env.tonemap_exposure = lerpf(1.0 + 0.16 * dia + 0.08 * tarde, 0.80, indoor_light)
+	env.fog_light_color = (mezcla.call(Color(0.62, 0.80, 0.95), Color(0.98, 0.70, 0.60), Color(0.20, 0.17, 0.42)) as Color).lerp(over, grey)
+	env.fog_sky_affect = clampf((float(state.fog) - 0.0008) * 95.0, 0.0, 0.85)
+	env.glow_intensity = lerpf(0.35, 0.75, night)
+	env.glow_hdr_threshold = lerpf(lerpf(1.10, 0.95, night), 1.2, indoor_light)
+	env.adjustment_color_correction = null
+	env.adjustment_contrast = 1.03
+	env.adjustment_saturation = 1.16
+
+
+var _giro := 0.0
+
+
+func _al_cambiar_estilo() -> void:
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR if Estilo.anime else Environment.TONE_MAPPER_ACES
+	env.adjustment_contrast = 1.02
+	env.adjustment_saturation = 1.06
+	_grade = -1.0
+	refresh()
 
 
 ## La noche roja: el cielo, las nubes, la niebla y la luna se tiñen; las luces de la calle quedan como estan.

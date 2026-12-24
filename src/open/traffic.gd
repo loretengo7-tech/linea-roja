@@ -6,7 +6,7 @@ extends Node3D
 const LANE := 2.45
 const IN := 15.6              ## linea de detencion, desde el centro del cruce
 const LIMIT := 12.5           ## 45 km/h
-const MIX := ["aurora_sedan", "nimbo_hatch", "kodiak_suv", "brisa_hatch", "taxi_neo", "aurora_wagon", "volta_ev", "nido_van", "pampa_pickup", "cargo_van", "metro_bus", "centella_coupe", "taxi_neo", "duna_4x4", "titan_truck", "aurora_sedan", "nimbo_hatch", "raya_moto"]
+static var MIX: Array = ["aurora_sedan", "nimbo_hatch", "kodiak_suv", "brisa_hatch", "taxi_neo", "aurora_wagon", "volta_ev", "nido_van", "pampa_pickup", "cargo_van", "metro_bus", "centella_coupe", "taxi_neo", "duna_4x4", "titan_truck", "aurora_sedan", "nimbo_hatch", "raya_moto"].map(TrafficKit.comun)
 const BODIES := 7
 
 var world: Node3D
@@ -98,13 +98,17 @@ func _somewhere(p: Vector3) -> Dictionary:
 func _make(a: Vector2i, b: Vector2i, u: float) -> Dictionary:
 	var m: String = MIX[_rng.randi() % MIX.size()]
 	if m == "raya_moto" and list.filter(func(c: Dictionary) -> bool: return c.m == m).size() >= RIDERS:
-		m = "nimbo_hatch"      # nunca mas motos que conductores
+		m = TrafficKit.comun("nimbo_hatch")      # nunca mas motos que conductores
 	var i := TrafficKit.info(m)
-	var paint: Color = TrafficKit.PAINTS[_rng.randi() % TrafficKit.PAINTS.size()]
+	var paint: Color = TrafficKit.paint(_rng.randi())
 	if m == "taxi_neo":
 		paint = Color(0.75, 0.42, 0.02)
 	elif m == "metro_bus":
 		paint = Color(0.02, 0.18, 0.32)
+	elif m == "miyako_bus":
+		paint = [Color(0.02, 0.42, 0.16), Color(0.04, 0.24, 0.66), Color(0.66, 0.07, 0.07)][_rng.randi() % 3]
+	elif m == "hako_kei" and _rng.randf() < 0.7:
+		paint = Color(0.84, 0.85, 0.82)
 	return {"m": m, "a": a, "b": b, "n": _pick_next(a, b), "u": u, "v": LIMIT * 0.7, "len": float(i.L), "w": float(i.W), "h": float(i.H), "r": float(i.r), "roll": _rng.randf(), "steer": 0.0, "who": _rng.randi() % TrafficKit.DRIVERS, "col": paint, "xf": Transform3D.IDENTITY, "brake": 0.0, "turn": 0.0, "stun": 0.0, "limit": LIMIT * _rng.randf_range(0.85, 1.12) * (0.8 if m in ["metro_bus", "titan_truck"] else 1.0), "dirt": _rng.randf() * 0.5, "wait": 0.0}
 
 

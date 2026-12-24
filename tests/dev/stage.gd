@@ -10,11 +10,20 @@ func _ready() -> void:
 	e.sky.sky_material = ProceduralSkyMaterial.new()
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
 	e.glow_enabled = true
+	if Estilo.anime:      # la luz de dia de WorldSky._a_lo_anime
+		e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+		e.tonemap_exposure = 1.16
+		e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		e.ambient_light_color = Color(0.70, 0.73, 0.98)
+		e.ambient_light_energy = 0.80
+		e.glow_intensity = 0.35
+		e.glow_hdr_threshold = 1.1
 	add_child(env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42, 25, 0)
 	sun.light_energy = 1.4
 	sun.shadow_enabled = true
+	sun.light_color = Color(1.0, 0.945, 0.84)
 	add_child(sun)
 	var fl := MeshInstance3D.new()
 	fl.mesh = PlaneMesh.new()

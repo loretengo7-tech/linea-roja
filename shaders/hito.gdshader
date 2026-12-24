@@ -31,6 +31,15 @@ void fragment() {
 		emi = lt * gl * on * (0.55 + 0.45 * f.y) * mix(0.03, 1.15, night); alb = mix(alb, vec3(0.03, 0.04, 0.05), gl); rough = mix(0.7, 0.08, gl);
 	} else if (k == 10) { float rib = 0.85 + 0.15 * cos(UV.y * 42.0); alb *= rib; emi = alb * mix(0.10, 1.9, night); }
 	else { alb *= 0.78 + 0.35 * mac.r; }
+#ifdef ANIME
+	{
+		vec2 pu = abs(n.y) > 0.6 ? wpos.xz : vec2(dot(wpos.xz, normalize(vec2(n.z, -n.x) + 1e-5)), wpos.y); vec4 q = texture(pint_pared, pu * 0.10);
+		if (k != 3 && k != 10 && k != 8) { alb = pintar(vivo(alb, 1.25), q.r, 0.8); }
+		if (k == 5) { vec2 t = UV / vec2(1.1, 0.55); t.x += 0.5 * step(1.0, mod(t.y, 2.0)); vec2 f = fract(t); alb *= mix(vec3(1.16, 1.0, 0.84), vec3(0.84, 0.96, 1.16), chash(floor(t) + 5.0)); alb *= 1.0 + 0.40 * (smoothstep(0.84, 0.90, f.y) * smoothstep(0.98, 0.95, f.y) + 0.6 * smoothstep(0.08, 0.05, f.x) * step(0.02, f.x)) - 0.25 * smoothstep(0.16, 0.05, f.y); }
+		if (k == 2) { float row = fract(UV.y / 0.34); alb *= 1.0 + 0.55 * smoothstep(0.80, 0.90, row) - 0.25 * smoothstep(0.25, 0.0, row); alb = mix(alb, alb * vec3(0.85, 1.0, 1.25), 0.6); }
+		rough = max(rough, 0.8); metal *= 0.2;
+	}
+#endif
 	vec3 li = city_light(wpos, n);
 	// Reflectores al pie: de noche los monumentos se ven encendidos desde lejos
 	float up = (0.20 + 0.80 * clamp(0.55 - n.y * 0.85, 0.0, 1.0) * (0.45 + 0.55 * abs(dot(n.xz, vec2(0.42, 0.91))))) * mix(0.34, 1.0, exp(-max(tall, 0.0) * 0.075)) * (0.55 + 0.75 * mac.b);

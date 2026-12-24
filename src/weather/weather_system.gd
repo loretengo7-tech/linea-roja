@@ -131,6 +131,8 @@ func setup(time: String, weather: String, theme: String) -> void:
 	env.adjustment_contrast = 1.02
 	env.adjustment_color_correction = ColorGrade.texture(float(time == "day"), float(time == "sunset"), float(is_night))
 	env.adjustment_saturation = 1.08 if theme != "mountain" else 1.05
+	if Estilo.anime:
+		_a_lo_anime(time, grey, overcast, float(w.sun), sky_mat)
 	world = WorldEnvironment.new()
 	world.environment = env
 	add_child(world)
@@ -142,6 +144,31 @@ func setup(time: String, weather: String, theme: String) -> void:
 		_build_rain()
 	apply_quality()
 	GraphicsSettings.profile_changed.connect(apply_quality)
+
+
+## La misma luz pintada del mundo abierto (WorldSky._a_lo_anime), fija para toda la carrera.
+func _a_lo_anime(time: String, grey: float, over: Color, sol: float, m: ShaderMaterial) -> void:
+	var k := {"day": 0, "sunset": 1, "night": 2}[time] as int
+	m.set_shader_parameter("pano_" + ["dia", "tarde", "noche"][k], load("res://assets/estilo/cielo_%s.webp" % ["dia", "tarde", "noche"][k]))
+	m.set_shader_parameter("momento", [Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)][k])
+	m.set_shader_parameter("tinte", Vector4(over.r, over.g, over.b, smoothstep(0.10, 1.0, grey) * 0.90))
+	m.set_shader_parameter("giro", 0.147 + atan2(sun.basis.z.x, sun.basis.z.z) / TAU)
+	m.set_shader_parameter("horizon", ([Color(0.56, 0.80, 0.90), Color(0.98, 0.72, 0.52), Color(0.20, 0.30, 0.55)][k] as Color).lerp(over, grey))
+	sun.light_color = ([Color(1.0, 0.945, 0.84), Color(1.0, 0.72, 0.48), Color(0.62, 0.70, 1.0)][k] as Color).lerp(Color(0.85, 0.89, 0.95), grey * 0.7)
+	sun.light_energy = [1.42, 1.50, 0.45][k] * maxf(sol, 0.15)
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env.tonemap_exposure = [1.16, 1.08, 1.0][k]
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = [Color(0.70, 0.73, 0.98), Color(0.82, 0.64, 0.86), Color(0.62, 0.50, 0.92)][k]
+	env.ambient_light_sky_contribution = 0.18
+	env.ambient_light_energy = [0.80, 0.70, 0.50][k] * (1.0 + 0.12 * grey)
+	_ambient = env.ambient_light_energy
+	env.fog_light_color = ([Color(0.62, 0.80, 0.95), Color(0.98, 0.70, 0.60), Color(0.20, 0.17, 0.42)][k] as Color).lerp(over, grey)
+	env.glow_hdr_threshold = [1.10, 1.02, 0.95][k]
+	env.glow_intensity = [0.35, 0.5, 0.75][k]
+	env.adjustment_color_correction = null
+	env.adjustment_contrast = 1.03
+	env.adjustment_saturation = 1.16
 
 
 func _lights_on(night: bool, dusk: bool) -> void:

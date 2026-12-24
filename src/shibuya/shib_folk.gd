@@ -3,7 +3,7 @@ extends Node3D
 ## Multitud de Shibuya. Cada persona es una instancia de MultiMesh que camina sola en la placa (shaders/shib_people.gdshader);
 ## aca solo se decide por donde sigue cuando termina un tramo, asi cientos cuestan menos que un punado de personajes completos.
 
-const DIR := "res://assets/shibuya/gente/"
+static var DIR := "res://assets/anime/gente/" if Estilo.anime else "res://assets/shibuya/gente/"
 const LAP := 0.33                ## cada cuanto se rearma lo visible
 const TOPS := ["1c1f26", "2b2f3a", "e8e4da", "5a6b52", "7c2a2a", "284a6b", "c9a24a", "d98fa8", "8a8f98", "3b2f4a", "b8c4cc", "6a4a34"]
 

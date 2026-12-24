@@ -21,6 +21,7 @@ config/quit_on_go_back=false
 [autoload]
 
 Boot="*res://src/core/boot.gd"
+Estilo="*res://src/graphics/estilo.gd"
 SaveSystem="*res://src/core/save_system.gd"
 GraphicsSettings="*res://src/graphics/graphics_settings.gd"
 AudioManager="*res://src/audio/audio_manager.gd"
@@ -143,6 +144,15 @@ sky_at={
 indoors={
 "type": "float",
 "value": 0.0
+}
+
+pint_pared={
+"type": "sampler2D",
+"value": "res://assets/estilo/pint_pared.png"
+}
+pint_piso={
+"type": "sampler2D",
+"value": "res://assets/estilo/pint_piso.png"
 }
 
 [threading]

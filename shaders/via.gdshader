@@ -4,10 +4,14 @@ shader_type spatial;
 // 6 asfalto de la isla, 7 pintura, 8 adoquin, 9 pasto, 10 hormigon, 11 frente vidriado del parador, 12 tejado
 render_mode specular_schlick_ggx;
 #include "res://shaders/city.gdshaderinc"
+#ifndef ANIME
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+#endif
 uniform sampler2D nh_tex : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+#ifndef ANIME
 uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
+#endif
 uniform float cycle = 0.0;            // el puente cambia de color a lo largo de la noche
 varying vec3 wpos;
 varying flat float kind;
@@ -21,10 +25,17 @@ void fragment() {
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec3 emi = vec3(0.0); vec3 alb = vec3(0.3); float rough = 0.8; float sp = 0.4; float metal = 0.0; vec3 n = wn;
 	vec4 mac = texture(noise_tex, wpos.xz * 0.017 + wpos.y * 0.01);
+#ifdef ANIME
+	vec2 pp = abs(wn.y) > 0.6 ? wpos.xz : vec2(dot(wpos.xz, normalize(vec2(wn.z, -wn.x) + 1e-5)), wpos.y); float pt = texture(pint_piso, pp * 0.075).r * 0.72 + texture(pint_piso, pp.yx * 0.23 + 0.4).r * 0.28; mac = mix(mac, vec4(0.5), 0.75);
+#endif
 	bool road = k == 0 || k == 1 || k == 6 || k == 7;
 	if (road) {
 		vec2 p = k == 6 || k == 7 ? wpos.xz : UV;
+#ifdef ANIME
+		vec3 a = pintar(vec3(0.200, 0.202, 0.240), pt, 0.75); vec3 nh = vec3(0.5);
+#else
 		vec3 a = texture(albedo_tex, p * 0.31).rgb; vec3 nh = texture(nh_tex, p * 0.31).rgb;
+#endif
 		alb = a * (0.55 + 0.6 * mac.r) * vec3(0.46, 0.47, 0.50); rough = 0.86 - 0.12 * nh.b;
 		float worn = 0.62 + 0.38 * smoothstep(0.30, 0.55, mac.b + nh.b * 0.3); float w = 0.0; float yel = 0.0;
 		float x = UV.x; float hw = aux.x * 32.0;
@@ -43,8 +54,15 @@ void fragment() {
 	} else if (k == 2 || k == 10) { alb = vec3(0.30, 0.298, 0.29) * (0.6 + 0.6 * mac.r) * (1.0 - 0.25 * step(fract(UV.x / 6.0), 0.01)); if (k == 2) { alb = mix(alb, (fract(UV.x / 4.0) < 0.5 ? vec3(0.75, 0.30, 0.03) : vec3(0.6)), step(0.90, UV.y) * step(UV.y, 1.02) * 0.6); } }
 	else if (k == 4) { alb = vec3(0.66, 0.68, 0.70) * (0.8 + 0.25 * mac.r); rough = 0.42; metal = 0.1; }
 	else if (k == 8) { vec2 t = wpos.xz / vec2(0.6, 0.3); t.x += 0.5 * step(1.0, mod(t.y, 2.0)); vec2 f = fract(t); vec2 fw = fwidth(t); float fade = 1.0 - clamp(max(fw.x, fw.y) * 1.5, 0.0, 1.0); float jn = max(step(f.x, 0.03), step(f.y, 0.06)); alb = mix(vec3(0.20, 0.19, 0.18), vec3(0.27, 0.25, 0.23), mix(0.5, chash(floor(t)), fade)) * (1.0 - 0.4 * jn * fade) * (0.6 + 0.6 * mac.r); }
+#ifdef ANIME
+	else if (k == 9) { alb = pintar(mix(vec3(0.15, 0.33, 0.06), vec3(0.26, 0.44, 0.08), pt), texture(pint_piso, wpos.xz * 0.31).b, 0.9); rough = 0.95; }
+#else
 	else if (k == 9) { vec3 g = texture(grass_tex, wpos.xz * 0.22).rgb; alb = g * (0.7 + 0.6 * mac.g) * vec3(0.24, 0.38, 0.26); rough = 0.95; }
+#endif
 	else if (k == 12) { alb = vec3(0.10, 0.105, 0.12) * (0.75 + 0.25 * step(0.12, fract(UV.x / 0.6))); rough = 0.5; }
+#ifdef ANIME
+	if (!road && k != 9) { alb = pintar(vivo(alb, 1.2), pt, 0.7); }
+#endif
 	vec3 li = vec3(0.0);
 	if (k == 1 || k == 3) {      // adentro del tubo no entra el sol: la luz sale entera de las tiras del techo
 		float x = UV.x; float h = k == 1 ? 0.0 : aux.x * 8.0; float e;

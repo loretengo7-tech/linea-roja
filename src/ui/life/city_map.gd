@@ -280,7 +280,7 @@ func _draw_over(o: Control) -> void:
 
 
 static func _vehicle_icon(model: String) -> String:
-	return "moto" if "moto" in model else "truck" if model in ["titan_truck", "cargo_van"] else "bus" if "bus" in model else "taxi" if "taxi" in model else "car"
+	return "moto" if "moto" in model else "truck" if model in ["titan_truck", "cargo_van", "hako_kei"] else "bus" if "bus" in model else "taxi" if "taxi" in model else "car"
 
 
 ## Locales con icono de las zonas que se estan mirando, en orden de prioridad. Se arma una sola vez.

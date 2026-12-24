@@ -47,7 +47,7 @@ func at_school(k: Dictionary) -> bool:
 func look(k: Dictionary) -> Dictionary:
 	var l := Look.default_look("m")
 	var t := clampf((age(k) - 3.0) / 9.0, 0.0, 1.0)
-	l.merge({"kid": t, "height": lerpf(0.53, 0.80, t), "build": 0.4, "skin": int(k.skin), "hair": int(k.hair), "hair_style": int(k.hair_style), "eyes": int(k.eyes), "outfit": k.outfit, "top": k.top, "bottom": k.bottom}, true)
+	l.merge({"kid": t, "height": lerpf(0.53, 0.80, t), "build": 0.4, "kid_sex": k.get("sex", "m"), "skin": int(k.skin), "hair": int(k.hair), "hair_style": int(k.hair_style), "eyes": int(k.eyes), "outfit": k.outfit, "top": k.top, "bottom": k.bottom}, true)
 	return l
 
 
