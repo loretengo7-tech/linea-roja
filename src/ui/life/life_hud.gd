@@ -29,6 +29,7 @@ var _car_b: Dictionary = {}
 var _t := 0.0
 var _place_t := 0.0
 var _stam: Meter
+var danger: HeatHud
 
 
 class Meter extends Control:
@@ -194,6 +195,9 @@ func setup(w: OpenWorld) -> void:
 	_fps.offset_left = m.x + 4
 	_fps.offset_top = -28
 	add_child(_fps)
+	danger = HeatHud.new()
+	danger.world = w
+	add_child(danger)
 	Life.notified.connect(toast)
 	Life.money_changed.connect(_on_money)
 	Life.missions.completed.connect(func(q: Dictionary) -> void: toast("Misión completa: " + q.name, "Recompensa %s" % Life.money(q.reward), "good"))
@@ -255,6 +259,9 @@ func toast(t: String, sub := "", kind := "info") -> void:
 	tw.tween_interval(3.4 + sub.length() * 0.025)
 	tw.tween_property(p, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(p.queue_free)
+
+
+func pain(from: Vector3) -> void: danger.pain(from)
 
 
 func _on_money(v: float, why: String) -> void:

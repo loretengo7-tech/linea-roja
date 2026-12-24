@@ -358,7 +358,7 @@ func _apply_anime(l: Dictionary) -> void:
 	var col := {"skin": Look.ANIME_SKINS[clampi(int(l.get("skin", 1)), 0, Look.ANIME_SKINS.size() - 1)], "hair": hc, "iris": iris * 1.4}
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/person_anime.gdshader")
-	m.set_shader_parameter("tex", load(ANIME_DIR + a.body + ".png"))
+	m.set_shader_parameter("tex", load(ANIME_DIR + (a.tex if a.get("tex", "") != "" else a.body) + ".png"))
 	for z: Array in [["top", "1"], ["bottom", "2"], ["shoes", "3"], ["skin", "5"], ["iris", "7"]]:
 		if info.ref.has(z[1]):
 			m.set_shader_parameter(z[0] + "_ref", _v(info.ref[z[1]]))

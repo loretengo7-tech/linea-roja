@@ -195,7 +195,7 @@ func _pose(dt: float, snap := false) -> void:
 
 
 ## Altura de la calzada: la que se pisa si esta cargada cerca, y si no la del plano.
-func height(p: Vector3, near_y: float) -> float:
+static func height(p: Vector3, near_y: float) -> float:
 	var g := ViaPlan.near(p)
 	if not g.is_empty() and not g.past and g.d < float(g.half) + 3.0 and absf(g.y - near_y) < 5.0:
 		return g.y + 0.02

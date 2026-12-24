@@ -80,6 +80,8 @@ func update(p: Vector3, dt: float) -> void:
 		elif cars.has(id) and d > FAR and cars[id] != driving:
 			_store(id)
 			_free(id)
+	if borrowed_why == "stolen" and uid != "job" and cars.has("job") and cars.job.global_position.distance_to(p) > FAR:
+		return_borrowed()
 	for id: String in cars.keys():      # vendidos o entregados
 		if id != "job" and Life.garage.car(id).is_empty() and cars[id] != driving:
 			_free(id)
@@ -240,6 +242,18 @@ func lend(model: String, near: Vector3, why: String, paint := "", custom := {}) 
 	elif not custom.is_empty():
 		borrowed.custom = custom.duplicate(true)
 	return _spawn(borrowed, street_spot(near, VehicleRegistry.config(model).size.z + 1.0))
+
+
+## Un auto que se llevan de la calle: aparece manejable en el mismo lugar y con la misma pintura.
+func steal(model: String, xf: Transform3D, paint: Color, dirt := 0.2) -> Vehicle:
+	return_borrowed()
+	borrowed = Life.garage.make(model)
+	borrowed["job"] = true
+	borrowed.fuel = float(Life.garage.spec(model).tank) * randf_range(0.35, 0.9)
+	borrowed.dirt = dirt
+	borrowed.custom = {"paint": paint.linear_to_srgb().to_html(false)}
+	borrowed_why = "stolen"
+	return _spawn(borrowed, xf.translated(Vector3.UP * 0.08))
 
 
 func return_borrowed() -> void:

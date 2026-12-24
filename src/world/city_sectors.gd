@@ -98,6 +98,21 @@ func _solid(size: Vector3, at: Vector3, yaw := 0.0) -> void:
 	solids[k].append([s, Transform3D(Basis(Vector3.UP, yaw), at + Vector3(0, size.y * 0.5, 0))])
 
 
+## Saca de la calle el auto estacionado `i`: deja de dibujarse y de chocar.
+func take_parked(i: int) -> void:
+	var e: Array = parked[i]
+	var at: Vector3 = e[1].origin
+	parked.remove_at(i)
+	field.drop("p_" + e[0], at)
+	var k := field.key(at)
+	if solids.has(k):
+		solids[k] = solids[k].filter(func(s: Array) -> bool: return Vector2(s[1].origin.x - at.x, s[1].origin.z - at.z).length_squared() > 0.04 or s[0].size.z < 2.5)
+		if _bodies.has(k):
+			_bodies[k].queue_free()
+			_bodies.erase(k)
+			_body(k)
+
+
 func _put(id: String, at: Vector3, yaw := 0.0, radius := 1, sc := 1.0, shadow := true) -> void:
 	field.add(id, Models.street(id), Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * sc), at), radius, Color(0, 0, 0, 0), shadow)
 

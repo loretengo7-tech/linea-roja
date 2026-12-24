@@ -56,6 +56,20 @@ func add(id: String, mesh: Mesh, xf: Transform3D, radius := 1, color := Color(0,
 	_dirty = true
 
 
+## Quita una instancia (un auto estacionado que se llevan).
+func drop(id: String, at: Vector3) -> void:
+	if _items.has(id):
+		var c := key(at)
+		var l: Array = _items[id].xf.get(c, [])
+		for i in l.size():
+			if (l[i][0] as Transform3D).origin.distance_squared_to(at) < 0.04:
+				l.remove_at(i)
+				_items[id].n -= 1
+				_items[id].cells.erase(c)
+				_dirty = true
+				return
+
+
 ## Distancia minima a la que se ve un modelo (la version plana de un arbol empieza donde termina la malla).
 func start_at(id: String, meters: float) -> void:
 	if _items.has(id):

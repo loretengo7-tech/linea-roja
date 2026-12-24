@@ -97,7 +97,7 @@ class Geo:
 
 # gris del tapizado, calidez, gris de los paneles de puerta
 BAR = np.random.RandomState(2).dirichlet((1, 1, 1), 12)
-SEATS = {'akane_hatch': (.10, .2, .10), 'mori_mini': (.40, .5, .24), 'sora_hatch': (.34, .4, .22), 'kumo_hatch': (.20, .1, .16), 'tsuki_coupe': (.36, .95, .10), 'koto_kei': (.48, .6, .34), 'hako_kei': (.12, 0, .16), 'miyako_bus': (.20, .1, .2),
+SEATS = {'akane_hatch': (.10, .2, .10), 'mori_mini': (.40, .5, .24), 'patrulla': (.20, .8, .10), 'sora_hatch': (.34, .4, .22), 'kumo_hatch': (.20, .1, .16), 'tsuki_coupe': (.36, .95, .10), 'koto_kei': (.48, .6, .34), 'hako_kei': (.12, 0, .16), 'miyako_bus': (.20, .1, .2),
          'aurora_sedan': (.30, .75, .22), 'aurora_wagon': (.10, 0, .16), 'brisa_hatch': (.12, 0, .10), 'centella_coupe': (.30, .95, .08), 'duna_4x4': (.14, .3, .12), 'kodiak_suv': (.42, .65, .20), 'nido_van': (.26, .2, .22), 'nimbo_hatch': (.13, 0, .12),
          'pampa_pickup': (.24, .8, .14), 'rayo_gt': (.06, 0, .05), 'taxi_neo': (.09, 0, .12), 'volta_ev': (.62, .1, .30), 'halcon_82': (.28, .9, .10), 'cargo_van': (.10, 0, .12), 'titan_truck': (.12, .2, .14), 'metro_bus': (.10, 0, .1)}
 info = json.load(open(R + 'assets/models/traffic.json')); cars, cabs = {}, {}

@@ -67,7 +67,7 @@ static func anime(l: Dictionary) -> Dictionary:
 		h = {1: "bob", 2: "corto", 3: "corto", 4: "melena", 5: "corto", 6: "rodetes", 7: "coleta"}.get(int(l.get("hair_style", 0)), h)
 	else:
 		h = {4: "melena"}.get(int(l.get("hair_style", 0)), "corto")
-	return {"body": l.get("a_toalla", c), "hair": l.a_hair if l.get("a_hair", "") in ANIME_HAIR else h}
+	return {"body": l.get("a_toalla", c), "tex": l.get("a_tex", ""), "hair": l.a_hair if l.get("a_hair", "") in ANIME_HAIR else h}
 
 
 static func anime_top(l: Dictionary) -> String:

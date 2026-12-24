@@ -71,6 +71,7 @@ func run(act: String, d: Dictionary, pos := Vector3.ZERO) -> void:
 				return
 			w.walker.facing = atan2(-(pos.x - w.walker.global_position.x), -(pos.z - w.walker.global_position.z))
 			perform("door", 0.5, 0.0, func() -> void: w.fleet.enter(d.uid))
+		"steal_car": _steal(d)
 		"leave_car":
 			if not w.leave_car():
 				Life.notify("Frená para bajar", "", "warn")
@@ -484,3 +485,49 @@ func _event(id: String) -> void:
 			else:
 				Life.notify("Exhibición de Clásicos", "Traé un clásico en buen estado para competir.")
 		_: Life.notify(LifeEvents.KINDS[id][0], LifeEvents.KINDS[id][4])
+
+
+## Robar un auto: del transito se baja al conductor, que sale corriendo; el estacionado hay que forzarlo un rato.
+func _steal(d: Dictionary) -> void:
+	var w := world
+	var parked := d.has("parked")
+	var at: Vector3 = d.at if parked else d.car.xf.origin
+	if w.jobs.active() and w.fleet.borrowed_why == "job" and w.fleet.cars.has("job"):
+		Life.notify("Estás trabajando", "Primero terminá el turno: ya tenés un vehículo a cargo.", "warn")
+		return
+	w.walker.facing = atan2(-(at.x - w.walker.global_position.x), -(at.z - w.walker.global_position.z))
+	if not parked:
+		d.car["stun"] = 3.0
+		d.car.v = 0.0
+	perform("u_push" if parked else "door", 2.6 if parked else 0.7, 0.0, func() -> void:
+		var m: String
+		var xf: Transform3D
+		var paint: Color
+		var dirt := 0.2
+		if parked:
+			var i: int = w.sectors.parked.find_custom(func(e: Array) -> bool: return e[1].origin.distance_squared_to(d.at) < 0.04)
+			if i < 0:
+				return
+			var e: Array = w.sectors.parked[i]
+			m = e[0]
+			xf = e[1]
+			paint = e[2]
+			w.sectors.take_parked(i)
+			AudioManager.at(w, "lock", at, -2.0)
+		else:
+			var c: Dictionary = d.car
+			if c.has("gone") or c.xf.origin.distance_to(w.walker.global_position) > 7.0:
+				Life.notify("Se te escapó", "", "warn")
+				return
+			m = c.m
+			xf = c.xf
+			paint = c.col
+			dirt = c.dirt
+			w.extras.step_out(c, "run")
+			c["gone"] = true
+			for tr: Traffic in [w.traffic, w.via.traffic]:
+				tr.list.erase(c)
+				tr.unbody(c)
+		w.fleet.steal(m, xf, paint, dirt)
+		w.fleet.enter("job")
+		w.heat.crime("steal", at))

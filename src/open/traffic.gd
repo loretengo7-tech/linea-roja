@@ -22,6 +22,7 @@ var _rng := RandomNumberGenerator.new()
 var _spawn_t := 0.0
 var _horn := 0.0
 var _voice: Array[AudioStreamPlayer3D] = []
+var crash := Crash.new(self)
 
 
 func setup(w: Node3D) -> void:
@@ -158,10 +159,14 @@ func _physics_process(dt: float) -> void:
 	var obs: Array = world.obstacles()
 	for i in list.size():
 		var c: Dictionary = list[i]
+		if c.has("free"):
+			crash.step(c, dt)
+			continue
 		var every := 2 if c.xf.origin.distance_squared_to(p) < 6400.0 else 4
 		if (_tick + i) % every == 0 or not c.has("stop"):
 			_look(c, dt * every, obs)
 		_drive(c, dt)
+	crash.distract(p, dt)
 	if _tick & 1:
 		_assign_bodies(p)
 	_fresh = true
@@ -245,6 +250,7 @@ func _look(c: Dictionary, dt: float, obs: Array) -> void:
 	var stop: float = lead[1]
 	var here: Vector3 = c.xf.origin
 	var fw: Vector3 = -c.xf.basis.z
+	var near := INF
 	for o: Dictionary in list:
 		if o == c:
 			continue
@@ -256,8 +262,13 @@ func _look(c: Dictionary, dt: float, obs: Array) -> void:
 			continue
 		var side := absf(d.dot(Vector3(-fw.z, 0, fw.x)))
 		var same: float = (-o.xf.basis.z as Vector3).dot(fw)
+		if o.has("free"):      # auto atravesado: se frena antes, venga como venga
+			if side < c.w * 0.5 + 1.6:
+				stop = minf(stop, al - c.len * 0.5 - o.len * 0.5 - 1.4)
+			continue
 		if side < (1.7 if same > 0.3 else 1.3 + al * 0.02) and (same > -0.3):
 			stop = minf(stop, al - (o.len + c.len) * 0.5 - 1.6 + o.v * (0.9 if same > 0.5 else 0.0))
+			near = minf(near, al)
 	for o: Array in obs:
 		var d: Vector3 = o[0] - here
 		if d.length_squared() > 1000.0 or absf(d.y) > 3.0:
@@ -273,6 +284,7 @@ func _look(c: Dictionary, dt: float, obs: Array) -> void:
 					AudioManager.at(self, "horn", here, -2.0, randf_range(0.85, 1.1), 60.0)
 	_horn = maxf(0.0, _horn - dt / maxf(1.0, list.size()))
 	c["want"] = want
+	c["near"] = near
 	c["stop"] = stop
 
 
@@ -286,6 +298,15 @@ func _drive(c: Dictionary, dt: float) -> void:
 		return
 	var want: float = c.want
 	var stop: float = c.stop
+	if c.has("daze"):      # distraido con el telefono: no frena
+		c.daze -= dt
+		stop = INF
+		want = maxf(want, 7.0)
+		crash.check(c)
+		if c.has("free"):
+			return
+		if c.get("daze", 0.0) <= 0.0:
+			c.erase("daze")
 	c.stop = stop - c.v * dt
 	if stop < INF:
 		want = minf(want, sqrt(maxf(0.0, 2.0 * 3.6 * maxf(0.0, stop - 0.4))))
@@ -305,6 +326,11 @@ func _drive(c: Dictionary, dt: float) -> void:
 func _place(c: Dictionary, dt: float) -> void:
 	var was: Vector3 = c.xf.basis.z
 	c.xf = _pose(c, c.u)
+	if c.has("off"):
+		c.off_k -= dt * clampf(c.v * 0.16, 0.0, 0.6)
+		c.xf = c.xf * Transform3D.IDENTITY.interpolate_with(c.off, smoothstep(0.0, 1.0, c.off_k))
+		if c.off_k <= 0.0:
+			c.erase("off")
 	var ds: float = c.v * dt
 	if ds > 0.002:
 		c.roll = fposmod(c.roll + ds / (TAU * c.r), 1.0)
@@ -461,7 +487,7 @@ func _assign_bodies(p: Vector3) -> void:
 			s.position.y = c.h * 0.5 + 0.12
 			b.global_transform = c.xf
 			b.set_meta("car", c)
-			b.constant_linear_velocity = -c.xf.basis.z * c.v
+			b.constant_linear_velocity = c.free.v if c.has("free") else -c.xf.basis.z * c.v
 		else:
 			b.global_position = Vector3(i * 10, -200, 0)
 			b.remove_meta("car")
@@ -477,12 +503,24 @@ func _assign_bodies(p: Vector3) -> void:
 			a.volume_db = -80.0
 
 
-## Un choque deja al auto detenido con balizas. Lo llama el mundo al detectar el impacto del jugador.
-func bump(at: Vector3) -> bool:
+## Suelta ya el cuerpo solido de un auto que se saca de la lista.
+func unbody(c: Dictionary) -> void:
+	for i in _bodies.size():
+		if _bodies[i].has_meta("car") and is_same(_bodies[i].get_meta("car"), c):
+			_bodies[i].global_position = Vector3(i * 10, -200, 0)
+			_bodies[i].remove_meta("car")
+
+
+## El jugador le pego a un auto: sale empujado segun la velocidad que traia. Lo llama el mundo al detectar el impacto.
+func bump(at: Vector3, vel := Vector3.ZERO, strength := 2.0, mass := 1300.0) -> bool:
 	for c: Dictionary in list:
 		if c.xf.origin.distance_to(at) < c.len * 0.5 + 2.6:
-			c.stun = 5.0
-			c.v *= 0.3
+			var vc: Vector3 = c.free.v if c.has("free") else -c.xf.basis.z * float(c.v)
+			var n: Vector3 = ((c.xf.origin - at) * Vector3(1, 0, 1)).normalized()
+			var dir := (vel - vc) * Vector3(1, 0, 1)
+			var hit := maxf(strength, dir.dot(n)) if dir.length() > 0.5 else strength
+			var way := (n + dir.normalized() * 1.5).normalized() if dir.length() > 0.5 else n
+			crash.push(c, way * hit * clampf(1.5 * mass / (mass + Crash._mass(c) * 105.0), 0.25, 1.1), at)
 			AudioManager.at(self, "horn", c.xf.origin, 0.0, 0.9, 60.0)
 			return true
 	return false

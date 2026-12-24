@@ -109,6 +109,7 @@
 "res://assets/anime/gente/01.png",
 
 "res://vehicles/hako_kei/atlas.png",
+"res://vehicles/patrulla/atlas.png",
 
 "res://assets/anime/gente/03.png",
 
@@ -341,6 +342,7 @@
 "res://vehicles/aurora_sedan/vehicle.tres",
 
 "res://vehicles/hako_kei/vehicle.tres",
+"res://vehicles/patrulla/vehicle.tres",
 
 "res://vehicles/tsuki_coupe/vehicle.tres",
 

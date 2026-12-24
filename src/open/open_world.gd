@@ -38,6 +38,9 @@ var ride: Ride                     ## taxi y tren, como pasajero
 var metro: RailLine                ## via elevada de la ciudad
 var net: NetPlay
 var ui: LifeUI
+var extras: Extras                 ## conductores que se bajan y policias
+var fx: ActionFx
+var heat: Heat                     ## estrellas de busqueda
 var road: RoadRace                ## carreras de una ciudad a la otra
 var story: StoryRun
 var prompts: Array = []           ## acciones al alcance, la primera es la principal
@@ -170,6 +173,18 @@ func _ready() -> void:
 	add_child(ride)
 	ride.setup(self)
 	await _stage(0.77, "mascotas y barcos")
+	fx = ActionFx.new()
+	add_child(fx)
+	extras = Extras.new()
+	extras.name = "Extras"
+	add_child(extras)
+	extras.setup(self)
+	while extras.grow():
+		await get_tree().process_frame
+	heat = Heat.new()
+	heat.name = "Heat"
+	add_child(heat)
+	heat.setup(self)
 	jobs = JobRunner.new()
 	add_child(jobs)
 	jobs.setup(self)
@@ -255,11 +270,11 @@ func _connect() -> void:
 		AudioManager.at(self, "thunder", cam.global_position + Vector3(0, 20, 0), 4.0 - d * 2.0, randf_range(0.8, 1.1), 500.0))
 	fleet.entered.connect(_on_enter)
 	fleet.exited.connect(_on_exit)
-	var fx := StepFX.new()
-	add_child(fx)
+	var dust := StepFX.new()
+	add_child(dust)
 	walker.dusty.connect(func(k: float) -> void:
 		if not cam.indoor and walker.depth_here() < 0.1:
-			fx.puff(walker.global_position, k, walker.surface, sky.wetness))
+			dust.puff(walker.global_position, k, walker.surface, sky.wetness))
 	walker.landed.connect(func(v: float) -> void: cam.kick = clampf(v * 0.014, 0.0, 0.14))
 	for sex in ["m", "f"]:
 		Human.warm(sex)
@@ -514,6 +529,8 @@ func obstacles() -> Array:
 		if v != fleet.driving:
 			o.append([v.global_position, 0.75, 2.3])
 	crowd.obstacles(o, focus())
+	extras.obstacles(o)
+	heat.obstacles(o)
 	net.obstacles(o)
 	courier.obstacles(o)
 	ride.obstacles(o)
@@ -963,6 +980,7 @@ func _find() -> void:
 			if Life.events.position(id).distance_to(p) < 9.0:
 				_add_prompt(o, {"text": "Participar: " + LifeEvents.KINDS[id][0], "act": "event", "data": {"id": id}, "pos": p}, 2.0, 3)
 		if insides.at == "":
+			_loose_cars(o, p)
 			var k := crowd.near(p)
 			if k and k.h:
 				_add_prompt(o, {"text": "Hablar", "act": "talk", "data": {"npc": "", "node": k.h, "walk": k}, "pos": k.pos}, k.pos.distance_to(p) + 0.6, 4)
@@ -983,6 +1001,24 @@ func _find() -> void:
 		if not seen.has(e.text) and prompts.size() < 3:
 			seen[e.text] = true
 			prompts.append(e)
+
+
+## Autos ajenos al alcance: los del transito que van despacio y los estacionados.
+func _loose_cars(o: Array, p: Vector3) -> void:
+	if net.duo.holding or net.duo.led or jobs.active() and fleet.cars.has("job") and fleet.borrowed_why == "job" or net.share._borrowed.size():
+		return
+	for l: Array in [traffic.list, via.traffic.list]:
+		for c: Dictionary in l:
+			if c.xf.origin.distance_squared_to(p) > 64.0 or c.v > 3.0 or c.has("gone") or c.len > 9.0 or c.has("free") and c.free.v.length() > 1.5:
+				continue
+			var q: Vector3 = c.xf.affine_inverse() * p
+			var out := Vector2(maxf(absf(q.x) - c.w * 0.5, 0), maxf(absf(q.z) - c.len * 0.5, 0)).length()
+			if out < 1.5 and absf(q.y) < 2.0:
+				_add_prompt(o, {"text": "Robar " + VehicleRegistry.config(c.m).display_name, "act": "steal_car", "data": {"car": c, "list": l}, "pos": c.xf.origin}, out + 0.8, 3)
+	for i in sectors.parked.size():
+		var e: Array = sectors.parked[i]
+		if e[1].origin.distance_squared_to(p) < 16.0:
+			_add_prompt(o, {"text": "Robar " + VehicleRegistry.config(e[0]).display_name, "act": "steal_car", "data": {"parked": i, "at": e[1].origin}, "pos": e[1].origin}, e[1].origin.distance_to(p) - 1.0, 3)
 
 
 func _houses_near(p: Vector3) -> Array:
@@ -1024,7 +1060,7 @@ func _on_enter(v: Vehicle) -> void:
 	if not v.has_meta("cam"):
 		v.set_meta("cam", true)
 		v.impact.connect(func(s: float, at: Vector3, _n: Vector3) -> void:
-			if v == fleet.driving and s > 1.6 and traffic.bump(at) and s > 4.0 and SaveSystem.setting("fines"):
+			if v == fleet.driving and s > 1.6 and traffic.bump(at, v._prev_velocity, s, v.config.mass) and s > 4.0 and SaveSystem.setting("fines"):
 				Life.bank.bill("Multa por choque", 45.0))
 	car_cam.current = true
 	post.camera = car_cam
@@ -1073,7 +1109,29 @@ func leave_car(force := false) -> bool:
 	return true
 
 
+## Daño de un disparo o un golpe ajeno: al auto si va manejando, y si no a la persona.
+func hurt_me(k: float, from: Vector3, in_car := false) -> void:
+	if safe_t > 0.0:
+		return
+	if in_car and fleet.driving:
+		var c := fleet.rec()
+		c.body = maxf(5.0, float(c.body) - k * 0.5)
+		AudioManager.at(self, "golpe_metal", fleet.driving.global_position, -4.0)
+		return
+	Haptics.pulse(30, 0.8)
+	ui.hud.pain(from)
+	if Life.needs.on():
+		Life.needs.hurt(k, "Te hirieron.")
+	else:
+		_pain += k
+		if _pain > 100.0:
+			_pain = 0.0
+			_on_fainted("Te hirieron.")
+
+
+var _pain := 0.0                  ## golpes acumulados cuando las necesidades estan apagadas
 func on_pedestrian_hit(sp: float) -> void:
+	heat.crime("hit", focus())
 	Life.add_rep(-3.0)
 	Life.needs.add("stress", 10.0)
 	fleet.smooth = maxf(0.0, fleet.smooth - 0.5)
@@ -1096,6 +1154,8 @@ func _on_fainted(why: String) -> void:
 		walker.stand()
 		if insides.is_flat():
 			insides.leave_flat()
+		heat.clear()
+		_pain = 0.0
 		var cost := Life.needs.hospital()
 		var v: Dictionary = CityPlan.nearest_venue(focus(), "hospital")
 		teleport(v.out + Vector3.UP * 0.2, CityPlan.side_yaw(v.side))
@@ -1106,6 +1166,7 @@ func _on_fainted(why: String) -> void:
 ## Traslado con todo cargado alrededor.
 func teleport(p: Vector3, yaw := 0.0) -> void:
 	ride.drop()
+	extras.clear()
 	safe_t = 2.5
 	if insides.is_flat():
 		insides.leave_flat()

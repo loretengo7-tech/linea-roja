@@ -93,6 +93,7 @@ FICHA = {
  'tsuki_coupe': ('Tsuki C', 'Hoshi', 2039, 'Cupé elegante de tracción trasera para salir de noche.', '#2B2F42', 225, 1540, 250, 5.4, 0, 1.06, 10.6, 4.64),
  'koto_kei': ('Koto', 'Mame', 2033, 'Kei car cuadradito: más grande por dentro que por fuera.', '#F2C6CF', 47, 830, 142, 15.8, 2, .92, 8.8, 3.395),
  'hako_kei': ('Hako', 'Mame', 2029, 'Camioncito kei de reparto, con lona. Los hay en cada mercado de Japón.', '#F1F2EE', 37, 700, 120, 19.5, 0, .88, 8.2, 3.395),
+ 'patrulla': ('Patrulla', 'Kitano', 2035, 'Patrullero de la policía de la ciudad. No debería estar en tus manos.', '#F2F4F6', 190, 1650, 235, 7.0, 0, 1.08, 11.0, 4.72),
  'miyako_bus': ('Miyako', 'Kitano', 2032, 'Colectivo urbano de piso bajo.', '#1E9A5A', 185, 9800, 95, 24.0, 0, .82, 7.0, 10.5)}
 info = json.load(open(ROOT + 'assets/models/traffic.json')); TPL = open(ROOT + 'vehicles/volta_ev/vehicle.tres').read(); nodos = {}
 
@@ -187,4 +188,23 @@ R = [(V, N, U, np.concatenate(t)) for t in R.values()]; r = rect_de(R); im = img
 im = tapar(im, [(int(x * w / 1024), int(y * h / 1024), int(X * w / 1024), int(Y * h / 1024)) for x, y, X, Y in ((146, 593, 236, 613), (170, 614, 210, 644), (434, 685, 522, 707), (496, 645, 556, 669), (526, 90, 650, 114), (392, 352, 484, 376), (120, 114, 266, 138), (706, 378, 896, 404))])
 at = aplanar(im, lambda H, S, V: (H > .30) & (H < .45) & (S > .6) & (V > .35), [], []); e = (slice(int(.86 * h), int(.985 * h)), slice(int(.27 * w), int(.45 * w))); at[e] = [.82, .77, .74, 0]
 hacer('miyako_bus', (V, N, U, T[keep]), [rueda_uv(q, r) for q in R], hoja(at, ru, 1024), -90, ((vi[..., 0] > .8) & (vi[..., 1] < .3)).astype(float), .35)
+# ---- patrullero (julian.minblocks): sin la marca del auto ni el escudo real; las letras son inventadas
+P, imgs, tex = leer(SRC + 'poli2/m.glb'); g = lambda *n: [p for p in P if p[0].startswith(n)]
+def junta(L):
+    o = [[], [], [], []]; n = 0
+    for p in L:
+        for k, i in enumerate((2, 3, 4)): o[k].append(p[i])
+        o[3].append(p[5] + n); n += len(p[2])
+    return tuple(map(np.concatenate, o))
+im = imgs[0].convert('RGB'); d = ImageDraw.Draw(im); w, h = im.size
+from PIL import ImageFont, ImageOps
+fj = '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'
+def letra(x0, y0, x1, y1, t, fondo, tinta, k):
+    d.rectangle((x0, y0, x1, y1), fill=fondo); q = Image.new('RGB', (x1 - x0, y1 - y0), fondo); ImageDraw.Draw(q).text((q.width / 2, q.height / 2), t, font=ImageFont.truetype(fj, k), fill=tinta, anchor='mm'); im.paste(ImageOps.flip(q), (x0, y0))
+N_, B_ = (0, 0, 0), (255, 255, 255)
+for x in (80, 690): d.rectangle((x, 400, x + 250, 429), fill=N_); d.rectangle((x, 430, x + 250, 462), fill=B_); letra(x + 20, 432, x + 230, 462, '星 見 警 察', B_, (24, 28, 60), 26); letra(x + 40, 403, x + 210, 428, 'POLICE', N_, B_, 20)
+d.rectangle((270, 8, 335, 66), fill=N_); letra(836, 790, 972, 822, '星見警察', B_, (24, 28, 60), 28)
+a = np.asarray(im, float) / 255; vid = (np.abs(a - .25).max(-1) < .03).astype(float); at = np.dstack([a * .97, np.zeros((h, w))]); R = [junta(g(n)) for n in ('Cylinder.003', 'Cylinder.006', 'Cylinder.010', 'Cylinder.011')]; C = junta(g('Vert.005', 'Vert.001', 'Cube.001'))
+C = (C[0], C[1], C[2] % 1.0, C[3]); R = [(v, n, u % 1.0, t) for v, n, u, t in R]; r = rect_de(R); ru = im.crop((int(r[0] * w), int(r[1] * h), int(r[2] * w) + 1, int(r[3] * h) + 1))
+hacer('patrulla', C, [rueda_uv(q, r) for q in R], hoja(at, ru, 512), 0, vid, .5)
 save(ROOT + 'tools/models/fuente/traffic_anime.glb', nodos); json.dump(info, open(ROOT + 'assets/models/traffic.json', 'w'), default=float)

@@ -258,6 +258,15 @@ func _draw_over(o: Control) -> void:
 	elif scale_px > 0.5:
 		for s: Dictionary in Transit.STOPS:
 			_mark(o, s.pos, OWN.stop, r * 0.75)
+	if world.heat and world.heat.stars > 0:      # patrulleros y policias a pie, y la zona donde lo buscan
+		var on := int(Time.get_ticks_msec() / 260) % 2 == 0
+		if not world.heat.seen:
+			o.draw_circle(to_px(world.heat.spot), 90.0 * scale_px, Color(0.3, 0.55, 1.0, 0.16))
+		for c in world.heat.cars:
+			if c.on:
+				o.draw_circle(to_px(c.position).clamp(Vector2.ONE * 8.0, size - Vector2.ONE * 8.0), 7.5, Color("ff4a4a") if on else Color("5aa0ff"))
+		for b in world.extras.cops():
+			o.draw_circle(to_px(b.pos), 4.5, Color("5aa0ff"))
 	var me := to_px(world.focus())
 	var a := rot - world.heading()
 	var t := PackedVector2Array([Vector2(0, -12), Vector2(8.5, 9), Vector2(0, 4.5), Vector2(-8.5, 9)])

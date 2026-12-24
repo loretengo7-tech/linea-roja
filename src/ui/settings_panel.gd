@@ -91,6 +91,8 @@ func _refresh() -> void:
 			_choice("Consumo de combustible", "fuel_use", [["Bajo", 3.0], ["Normal", 6.0], ["Alto", 10.0]], "")
 			_choice("Tránsito y peatones", "traffic", [["Poco", 0], ["Normal", 1], ["Mucho", 2]], "Más densidad exige más al teléfono")
 			_toggle("Multas", "fines", "Choques y accidentes generan facturas")
+			_toggle("Policía", "police", "Robar autos, golpear o disparar trae patrulleros. Apagado, nadie te busca")
+			_toggle("Choques entre autos", "npc_crashes", "Cada tanto algún conductor se distrae y choca")
 			_toggle("Minimapa", "minimap", "")
 			_slider("Sensibilidad de la cámara a pie", "look_sens", 0.4, 2.2, "%d %%", 100.0)
 			_toggle("Invertir cámara vertical", "invert_look", "")
