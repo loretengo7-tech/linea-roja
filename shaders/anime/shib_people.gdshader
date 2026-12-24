@@ -19,7 +19,9 @@ vec4 row(float b, float r, float y, vec2 px) { return textureLod(bones, vec2((b 
 void vertex() {
 	float clip = floor(INSTANCE_CUSTOM.w); float seed = fract(INSTANCE_CUSTOM.w);
 	float t = max(clock - INSTANCE_CUSTOM.x, 0.0); float sp = INSTANCE_CUSTOM.y;
-	float ph = fract(seed + (sp > 0.01 ? t * sp / (clip > 0.5 ? stride.y : stride.x) : t * 0.17));
+	bool once = clip > 7.5 && clip < 9.5;      // 8 cae, 9 se levanta: una sola vez, sin fase propia; 10 corre
+	float ph = once ? min(t * (clip < 8.5 ? 1.2 : 0.7), 0.999) : fract(seed + (sp > 0.01 ? t * sp / (clip > 9.5 ? stride.y * 2.1 : clip > 0.5 ? stride.y : stride.x) : t * 0.17));
+	float go = once ? sp * (1.0 - exp(-4.0 * t)) * 0.25 : sp * t;
 	float y = base + clip * 25.0 + ph * 24.0; vec2 px = 1.0 / vec2(textureSize(bones, 0));
 	vec4 p = vec4(VERTEX, 1.0); vec3 n = NORMAL; vec3 v = vec3(0.0); vec3 m = vec3(0.0);
 	for (int i = 0; i < 2; i++) {
@@ -32,7 +34,7 @@ void vertex() {
 	float g = INSTANCE_CUSTOM.z * (1.0 - smoothstep(0.0, 0.45, t)) + PI; float s = sin(g); float k = cos(g);      // el modelo mira a +Z
 	v.xz = vec2(v.x * k + v.z * s, v.z * k - v.x * s); m.xz = vec2(m.x * k + m.z * s, m.z * k - m.x * s);
 	float sc = length(MODEL_MATRIX[1].xyz);
-	vec3 at = MODEL_MATRIX[3].xyz - MODEL_MATRIX[2].xyz / sc * sp * t;
+	vec3 at = MODEL_MATRIX[3].xyz - MODEL_MATRIX[2].xyz / sc * go;
 	vec2 off = vec2(0.0);
 	for (int i = 0; i < 4; i++) {
 		vec2 d = at.xz - push[i].xy; float l = length(d);
@@ -40,7 +42,7 @@ void vertex() {
 	}
 	float far = distance(at, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
 	v *= 1.0 - smoothstep(reach * 0.9, reach, far);
-	VERTEX = v + (vec3(off.x, 0.0, off.y) * mat3(MODEL_MATRIX)) / (sc * sc) - vec3(0.0, 0.0, sp * t / sc);
+	VERTEX = v + (vec3(off.x, 0.0, off.y) * mat3(MODEL_MATRIX)) / (sc * sc) - vec3(0.0, 0.0, go / sc);
 	NORMAL = m;
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	dye = COLOR;

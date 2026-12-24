@@ -21,11 +21,17 @@ var sprint := false
 var crouched := false
 var want_jump := false
 var view_yaw := 0.0
+var view_pitch := 0.0
+var mirrored := false:           ## un espejo lo refleja: en primera persona el cuerpo sigue ahi, en su propia capa
+	set(v):
+		mirrored = v
+		if human:
+			human.visible = (not first_person or v) and mode != Mode.HIDDEN
 var first_person := false:
 	set(v):
 		first_person = v
 		if human:
-			human.visible = not v and mode != Mode.HIDDEN
+			human.visible = (not v or mirrored) and mode != Mode.HIDDEN
 var locked := false              ## la interfaz o una animacion retienen al jugador
 var loaded := false              ## lleva un paquete
 var speed := 0.0
@@ -51,6 +57,13 @@ var _lean := Vector2.ZERO        ## x hacia adelante, y hacia adentro de la curv
 var _yaw0 := 0.0
 var _v0 := 0.0
 var _pushed := false
+var strafe := false              ## apuntando: el cuerpo mira a donde mira la camara
+var flying := false
+var boost := 0.0                 ## salto de un poder: velocidad hacia arriba en el proximo paso
+var soft := false                ## la proxima caida no duele (salto con poderes, vuelo)
+var swift := 1.0                 ## multiplicador de velocidad de un poder
+var _shove := Vector3.ZERO
+var _shove_t := 0.0
 
 
 func _ready() -> void:
@@ -100,7 +113,7 @@ func eye() -> Vector3: return global_position + Vector3.UP * (1.62 if not crouch
 
 func hide_away(on: bool) -> void:
 	mode = Mode.HIDDEN if on else Mode.FOOT
-	human.visible = not on and not first_person
+	human.visible = not on and (not first_person or mirrored)
 	_shape.set_deferred("disabled", on)
 	velocity = Vector3.ZERO
 	if not on:
@@ -131,6 +144,23 @@ func act(anim: String, seconds: float, done := Callable(), item := "") -> void:
 	human.play(anim)
 	_act_t = seconds
 	_act_done = done
+
+
+## Impulso corto que manda sobre la palanca: estocada, esquive, empujon.
+func push(v: Vector3, secs: float) -> void:
+	_shove = v
+	_shove_t = secs
+
+
+## Lo tiran al piso.
+func knock(v: Vector3) -> void:
+	if mode != Mode.FOOT or locked:
+		return
+	flying = false
+	facing = atan2(v.x, v.z)
+	human.rotation.y = facing
+	push(v * Vector3(1, 0, 1), 0.35)
+	act("u_knock", 1.1, func() -> void: act("u_up", 1.4))
 
 
 func busy() -> bool: return _act_t > 0.0
@@ -177,11 +207,22 @@ func _physics_process(dt: float) -> void:
 		return
 	var vig := Life.needs.vigor() * (1.0 + Life.skill("fitness") * 0.012) if Life.active else 1.0
 	var run := sprint and m.length() > 0.5 and not crouched and not loaded and not hand_in_hand and human.carry == false and _stamina() > 2.0
-	var top := (1.1 if crouched else WALK if loaded or human.carry else 2.1 if hand_in_hand else SPRINT if run else lerpf(WALK, RUN, smoothstep(0.62, 0.95, m.length()))) * vig
+	var top := (1.1 if crouched else WALK if loaded or human.carry else 2.1 if hand_in_hand else SPRINT if run else lerpf(WALK, RUN, smoothstep(0.62, 0.95, m.length()))) * vig * swift
 	var want := dir.normalized() * top * clampf(m.length() * 1.3, 0.0, 1.0) if m.length() > 0.08 else Vector3.ZERO
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	_mv_t -= dt
-	var floor_ := is_on_floor()
+	if _shove_t > 0.0:
+		_shove_t -= dt
+		want = _shove
+		flat = Vector3(_shove.x, 0, _shove.z)
+	if flying:
+		_fly(dt, m)
+		return
+	if boost > 0.0:
+		velocity.y = boost
+		_air = 0.2
+	var floor_ := is_on_floor() and boost <= 0.0
+	boost = 0.0
 	var pushing := want != Vector3.ZERO
 	if floor_ and _act_t <= 0.0 and not crouched and not loaded and not hand_in_hand and not human.carry:
 		if _pushed and not pushing and speed > 2.7:
@@ -255,6 +296,8 @@ func _physics_process(dt: float) -> void:
 			human.play(stance)
 		else:
 			human.locomote(speed, crouched, loaded)
+			if strafe and _back and speed > 0.12:
+				human.anim.speed_scale = -absf(human.anim.speed_scale)
 	_visual_y = lerpf(_visual_y, 0.0, 1.0 - exp(-dt * 14.0))
 	human.position.y = _visual_y
 	_stride += speed * dt
@@ -268,12 +311,48 @@ func _physics_process(dt: float) -> void:
 		stepped.emit(surface)
 
 
+## Vuelo: va hacia donde mira la camara; saltar sube.
+var rise := 0.0
+func _fly(dt: float, m: Vector2) -> void:
+	var b := Basis.from_euler(Vector3(view_pitch, view_yaw, 0))
+	var v := b * Vector3(m.x, 0, -m.y) * (15.0 if sprint else 9.0) + Vector3.UP * rise * 6.0
+	velocity = velocity.lerp(v, 1.0 - exp(-dt * 4.0))
+	want_jump = false
+	_air = 1.0
+	_fall = 0.0
+	soft = true
+	move_and_slide()
+	var flat := Vector3(velocity.x, 0, velocity.z)
+	speed = 0.0
+	if flat.length() > 0.6:
+		facing = lerp_angle(facing, atan2(-flat.x, -flat.z), 1.0 - exp(-dt * 6.0))
+	human.rotation = Vector3(-clampf(flat.length() * 0.05, 0.0, 0.75), facing, 0)
+	if _act_t <= 0.0:
+		human.play("u_air", 0.5, 0.3)
+	if ground:
+		surface = ground.surface_at(global_position)
+
+
+func land() -> void:
+	flying = false
+	soft = true
+	human.rotation.x = 0.0
+
+
 func _stamina() -> float: return Life.needs.v("stamina") if Life.active else 100.0
 
 
 func _turn(dt: float, flat: Vector3, m_len := 1.0) -> void:
 	if first_person:
 		facing = view_yaw
+	elif strafe:      # las piernas van hacia donde camina; si retrocede, camina para atras. El torso lo gira Upper
+		var goal := view_yaw
+		_back = false
+		if flat.length() > 0.4:
+			var a := wrapf(atan2(-flat.x, -flat.z) - view_yaw, -PI, PI)
+			_back = absf(a) > 1.75
+			goal = view_yaw + clampf(wrapf(a + PI, -PI, PI) if _back else a, -1.2, 1.2)
+		facing = lerp_angle(facing, goal, 1.0 - exp(-dt * 13.0))
 	elif flat.length() > 0.3 and m_len > 0.08:
 		facing = lerp_angle(facing, atan2(-flat.x, -flat.z), 1.0 - exp(-dt * 11.0))
 	human.rotation.y = facing
@@ -324,6 +403,7 @@ func _ease(want: Vector3) -> Vector3:
 ## Movimiento -> [animacion libre, velocidad, desde que segundo].
 const MOVES := {"jump_up": ["u_jump", 1.5, 0.28], "jump_run": ["u_njump", 1.2, 0.16], "land": ["u_land", 1.5, 0.06], "land_hard": ["u_land", 0.95, 0.0], "roll": ["u_roll", 1.9, 0.10], "roll_f": ["u_land", 1.6, 0.0], "jump_run_f": ["u_jump", 1.4, 0.30]}
 var _foot := 0
+var _back := false
 ## Movimiento de una sola vez: mientras dura, manda sobre el ciclo de caminar.
 func _do(n: String, t: float) -> void:
 	if _act_t > 0.0:
@@ -378,6 +458,10 @@ func _land(push: float) -> void:
 		else:
 			_do("land", 0.40)
 	AudioManager.at(self, "land", global_position, -10.0 + minf(_fall, 8.0))
+	if soft:
+		soft = false
+		_fall = 0.0
+		return
 	if _fall > FALL_SAFE and depth_here() < 0.5:
 		var d := (_fall - FALL_SAFE) * 9.0
 		Life.needs.hurt(d, "Te caíste desde muy alto.")

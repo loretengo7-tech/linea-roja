@@ -6,7 +6,8 @@ const CATS := {"": "Todo", "comida": "Comida", "bebida": "Bebidas", "ingrediente
 
 
 func _stock(a: Dictionary) -> Array:
-	return a.stock if a.has("stock") else Life.data.items.keys().filter(func(k: String) -> bool: return a.type in Life.data.items[k].shops)
+	var l: Array = a.stock if a.has("stock") else Life.data.items.keys().filter(func(k: String) -> bool: return a.type in Life.data.items[k].shops)
+	return l.filter(func(k: String) -> bool: return not LifeInventory.ALCOHOL.has(k)) if Look.minor() else l
 
 
 func _what(it: Dictionary) -> String:

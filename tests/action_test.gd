@@ -3,6 +3,7 @@ extends Node
 ## godot --headless --path . --fixed-fps 60 res://tests/action_test.tscn -- choques | robo | policia | detenido | escape | armas | poderes
 var ok := 0
 var bad := 0
+var part2 := ""
 var w: OpenWorld
 
 
@@ -27,9 +28,10 @@ func until(f: Callable, s: float) -> bool:
 
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args() + PackedStringArray(["choques"])
-	var part: String = a[0]
-	SaveSystem.path = "user://test_action_%s.json" % part
-	Life.dir = "user://action_%s_" % part
+	var part: String = a[0].left(-1) if a[0].right(1) in ["1", "2"] else a[0]
+	part2 = a[0].right(1)
+	SaveSystem.path = "user://test_action_%s.json" % a[0]
+	Life.dir = "user://action_%s_" % a[0]
 	Life.new_game(0, {"name": "Ana", "surname": "Paz", "look": Look.default_look()}, "vida")
 	Life.s.minutes = 12.0 * 60.0
 	Life.s.needs_on = false
@@ -220,3 +222,134 @@ func _escape() -> void:
 	SaveSystem.data.settings.police = false
 	w.heat.crime("cop", w.focus())
 	t("con la policia apagada no pasa nada", w.heat.stars == 0 and w.heat.call_t <= 0.0)
+
+
+func crowd_near(n: int, r := 12.0) -> void:
+	for i in mini(n, w.crowd.folk.size()):
+		var k := w.crowd.folk[i]
+		if not k.used:
+			w.crowd._place(k, w.focus(), false)
+		k.state = "phone"
+		k.t = 60.0
+		k.pos = w.focus() + Vector3(sin(i * 0.5) * (2.5 + i), 0, -cos(i * 0.5) * (2.5 + i))
+
+
+func aim_at(p: Vector3) -> void:
+	for i in 12:
+		var d := p - w.cam.global_position
+		w.cam.yaw = atan2(-d.x, -d.z)
+		w.cam.pitch = atan2(d.y, Vector2(d.x, d.z).length())
+		await get_tree().process_frame
+
+
+func _armas() -> void:
+	SaveSystem.data.settings.police = false
+	Life.s.bank = 100000.0
+	var ar := w.arsenal
+	t("empieza con los puños", ar.owned() == ["puños"])
+	for n: String in Arsenal.SHOP:
+		t("compra " + n, ar.buy(n))
+	w.teleport(Vector3(-206, 0.2, -190), 0.0)
+	await wait(1.0)
+	for z: String in ["ciudad" if part2 != "2" else "shibuya"]:
+		if z == "shibuya":
+			ar.draw(false)
+			w.teleport(ShibuyaPlan.arrival("shibuya"), 0.0)
+			await until(func() -> bool: return w.in_tokyo() and w.shib.done, 60.0)
+			await wait(2.0)
+		for n: String in ["puños", "bate", "katana", "pistola", "sub", "escopeta", "rifle"]:
+			crowd_near(1)
+			var k := w.crowd.folk[0]
+			k.pos = w.focus() + Vector3(0, 0, -1.6)
+			ar.choose(n)
+			t(z + ": en mano " + n, ar.out and (n == "puños" or await until(func() -> bool: return ar.up and ar.up.id == n, 1.0)))
+			if ar.gun():
+				ar.press(1)
+				await wait(0.5)
+			await aim_at(k.pos + Vector3.UP * 1.2)
+			var m := ar.mag()
+			ar.press(0)
+			var fell: bool = await until(func() -> bool: return k.state == "down", 2.0)
+			ar.release(0)
+			t(z + ": cae con " + n, fell)
+			if ar.gun():
+				t(z + ": gasta balas", ar.mag() < m)
+			k.state = "phone"
+			ar.aiming = false
+			await wait(0.4)
+	if w.in_tokyo():
+		var best: ShibFolk.One = null
+		for o in w.shib.folk.folk:
+			if o.i >= 0 and (best == null or w.shib.folk.at(o).distance_to(w.focus()) < w.shib.folk.at(best).distance_to(w.focus())):
+				best = o
+		w.combat.strike("folk", best, Vector3(4, 0, 0), 2.0, "")
+		t("alguien de la multitud cae", best.down == 1)
+		t("se levanta y corre", await until(func() -> bool: return best.down == 3, 6.0))
+		t("la multitud huye de los tiros", w.shib.folk.folk.filter(func(o: ShibFolk.One) -> bool: return o.down == 3).size() > 3)
+	ar.choose("pistola")
+	Life.s.arms.mag.pistola = 2
+	ar.press(2)
+	t("recarga", await until(func() -> bool: return ar.mag() == 12, 3.0))
+	var c := near_car()
+	var at0: Vector3 = c.xf.origin
+	for i in 7:
+		w.combat.dent("car", c, 18.0, Vector3(0.05, 0, 0), at0)
+	t("el auto termina averiado", Crash.broken(c) and c.has("burnt"))
+	ar.draw(false)
+	t("se guarda", not ar.out)
+	Life.s.look["age"] = 15
+	t("a un menor no le venden armas de fuego", not Arsenal.allowed("pistola") and Arsenal.allowed("bate"))
+	Life.s.look.erase("age")
+
+
+func _poderes() -> void:
+	SaveSystem.data.settings.police = false
+	var ar := w.arsenal
+	var pw := w.powers
+	w.teleport(Vector3(-206, 0.2, -190), 0.0)
+	await wait(1.0)
+	for k: String in Powers.KITS.keys().slice(0, 5) if part2 != "2" else Powers.KITS.keys().slice(5):
+		if Look.HEROES.has(k):
+			Life.s.look = Look.hero_look(k)
+			w.walker.set_look(Life.s.look)
+		else:
+			if Look.hero(Life.s.look) != "":
+				Life.s.look = Look.default_look()
+				w.walker.set_look(Life.s.look)
+			Arsenal.data().el = k
+		t(k + ": tiene su juego", pw.kit() == k)
+		ar.choose("poderes")
+		for i in 3:
+			pw.mana = 100.0
+			pw.wait = [0.0, 0.0, 0.0]
+			await until(func() -> bool: return not w.walker.busy(), 3.0)
+			w.walker.push(Vector3.ZERO, 0.0)
+			w.walker.place(Vector3(-206, 0.2, -190), 0.0)
+			await wait(0.3)
+			crowd_near(1)
+			var v := w.crowd.folk[0]
+			v.pos = w.focus() - Basis(Vector3.UP, w.cam.yaw).z * 3.0
+			await aim_at(v.pos + Vector3.UP)
+			var p0 := w.focus()
+			var kind: String = Powers.KITS[k].p[i][0]
+			ar.press(i)
+			match kind:
+				"shield":
+					t(k + ": escudo", pw.shield > 0.0 and pw.blocks(p0 + Vector3.RIGHT * 5.0))
+				"slow":
+					t(k + ": tiempo lento", Engine.time_scale < 0.9)
+					pw._stop_slow()
+				"fly":
+					t(k + ": vuela", await until(func() -> bool: return w.focus().y > p0.y + 1.2, 2.0))
+					ar.press(i)
+					t(k + ": baja sin daño", await until(func() -> bool: return w.walker.is_on_floor(), 6.0))
+				"leap":
+					t(k + ": salta", await until(func() -> bool: return w.focus().y > p0.y + 1.5, 1.5))
+					await until(func() -> bool: return w.walker.is_on_floor(), 6.0)
+				"blink", "rush":
+					await wait(0.5)
+					t(k + ": se mueve %s %.1f m" % [kind, w.focus().distance_to(p0)], w.focus().distance_to(p0) > 1.0)
+				_:
+					t(k + ": " + kind + " lo voltea", await until(func() -> bool: return v.state == "down", 2.5))
+			await wait(0.3)
+	t("el tiempo quedo normal", Engine.time_scale == 1.0)

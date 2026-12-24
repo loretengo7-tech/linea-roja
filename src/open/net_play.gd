@@ -286,6 +286,106 @@ func emoted(k: String) -> void:
 		_emote.rpc(k)
 
 
+# ------------------------------------------------------------- armas y poderes
+
+var _arm := ""
+var _arm_t := 0.0
+
+## Se pueden golpear solo si los dos lo activaron en Ajustes, y nunca con un personaje menor de por medio.
+func fights(f: Dictionary) -> bool: return bool(SaveSystem.setting("pvp")) and f.get("pvp", false) and _grown()
+func _grown() -> bool: return Look.years(Life.s.look) >= 18
+
+
+## Que lleva en la mano, si apunta y hacia donde. Solo sale cuando cambia algo o mientras apunta.
+func _send_arm(dt: float) -> void:
+	_arm_t -= dt
+	var a := world.arsenal
+	var up := a.up if is_instance_valid(a.up) else null
+	var on := a.out and up != null and up.goal > 0.5
+	var k := "%s/%s/%s/%s" % [a.cur() if a.out else "", on, bool(SaveSystem.setting("pvp")) and _grown(), world.powers.shield > 0.0]
+	if _arm_t > 0.0 and k == _arm or k == _arm and not on and _arm_t > -4.0:
+		return
+	_arm = k
+	_arm_t = 0.1
+	_armed.rpc(a.cur() if a.out else "", on, up.yaw if up else 0.0, up.pitch if up else 0.0, bool(SaveSystem.setting("pvp")) and _grown())
+
+
+@rpc("any_peer", "unreliable_ordered")
+func _armed(id: String, on: bool, yaw: float, pitch: float, pvp: bool) -> void:
+	var f: Dictionary = friends.get(multiplayer.get_remote_sender_id(), {})
+	if f.is_empty() or not is_finite(yaw) or not is_finite(pitch):
+		return
+	f["pvp"] = pvp
+	if not Arsenal.LIST.has(id) and not f.has("up"):
+		return
+	if not is_instance_valid(f.get("up")) or f.up.get_parent() != f.node.skeleton:
+		f["up"] = Upper.of(f.node)
+	f.up.wield(id if Arsenal.LIST.has(id) else "")
+	f.up.goal = 1.0 if on else 0.0
+	f.up.yaw = clampf(yaw, -PI, PI)
+	f.up.pitch = clampf(pitch, -1.0, 1.0)
+
+
+func fired(id: String, a: Vector3, b: Vector3) -> void:
+	if not friends.is_empty():
+		_fired.rpc(id, a, b)
+
+
+@rpc("any_peer", "unreliable")
+func _fired(id: String, a: Vector3, b: Vector3) -> void:
+	var f: Dictionary = friends.get(multiplayer.get_remote_sender_id(), {})
+	if f.is_empty() or not Arsenal.LIST.has(id) or not Arsenal.LIST[id].has("sound") or not a.is_finite() or not b.is_finite() or a.distance_to(b) > 90.0:
+		return
+	world.fx.beam(a, b, 0.014, Color(1.0, 0.9, 0.62), 0.07)
+	world.fx.flash(a, Color(1.0, 0.82, 0.5), 2.6)
+	AudioManager.at(self, Arsenal.LIST[id].sound, a, 0.0, 1.0, 140.0)
+	if is_instance_valid(f.get("up")):
+		f.up.once("u_shoot", 1.6)
+
+
+func swung(anim: String) -> void:
+	if not friends.is_empty():
+		_swung.rpc(anim)
+
+
+@rpc("any_peer", "unreliable")
+func _swung(anim: String) -> void:
+	var f: Dictionary = friends.get(multiplayer.get_remote_sender_id(), {})
+	if not f.is_empty() and f.car == null and anim.begins_with("u_") and f.node.anim.has_animation(anim):
+		f.node.current = ""
+		f.node.play(anim, 1.4, 0.08)
+		f["act_t"] = 0.4
+		AudioManager.at(self, "silbido_0", f.node.global_position, -2.0)
+
+
+func power(kind: String, at: Vector3, v: Vector3, c: Color) -> void:
+	if not friends.is_empty():
+		_power.rpc(kind, at, v, c)
+
+
+@rpc("any_peer", "reliable")
+func _power(kind: String, at: Vector3, v: Vector3, c: Color) -> void:
+	if friends.has(multiplayer.get_remote_sender_id()) and at.is_finite() and v.is_finite() and v.length() < 90.0:
+		world.powers.remote(kind, at, v, Color(clampf(c.r, 0, 1), clampf(c.g, 0, 1), clampf(c.b, 0, 1)))
+
+
+func harm(id: int, push: Vector3, dmg: float) -> void:
+	if friends.has(id) and fights(friends[id]):
+		_harm.rpc_id(id, push, dmg)
+
+
+@rpc("any_peer", "reliable")
+func _harm(push: Vector3, dmg: float) -> void:
+	var f: Dictionary = friends.get(multiplayer.get_remote_sender_id(), {})
+	if f.is_empty() or not fights(f) or not push.is_finite() or not is_finite(dmg) or world.fleet.driving or world.insides.at != "":
+		return
+	if world.powers.blocks(f.node.global_position):
+		return
+	world.hurt_me(clampf(dmg, 0.0, 30.0) * 0.5, f.node.global_position)
+	if push.length() > 4.5 and world.safe_t <= 0.0:
+		world.walker.knock(push.limit_length(12.0))
+
+
 # ------------------------------------------------------------- dinero
 
 ## Manda dinero a cualquiera que este conectado. Sale de la cuenta al enviar y vuelve si el otro no llega a recibirlo.
@@ -359,6 +459,7 @@ func _process(dt: float) -> void:
 	if state in ["host", "guest"] and not friends.is_empty() and not Life.shared:
 		Life.shared = true
 	if state in ["host", "guest"] and not friends.is_empty():
+		_send_arm(dt)
 		_t -= dt
 		if _t <= 0.0:
 			_t = 1.0 / 14.0
@@ -397,7 +498,10 @@ func _process(dt: float) -> void:
 			f.node.carry = f.anim.begins_with("cradle")
 			f.node.hand = f.anim.right(1) if f.anim in ["idle_L", "idle_R", "walk_L", "walk_R"] else ""
 			f.node.prop(f.prop)
-			if f.anim != "" and (absf(f.v) < 0.12 or f.anim in PoseMove.ONCE) and f.node.knows(f.anim):
+			f["act_t"] = maxf(0.0, float(f.get("act_t", 0.0)) - dt)
+			if f.act_t > 0.0:
+				pass
+			elif f.anim != "" and (absf(f.v) < 0.12 or f.anim in PoseMove.ONCE) and f.node.knows(f.anim):
 				f.node.play(f.anim)
 			else:
 				f.node.locomote(f.v, f.anim == "walk_slow", f.anim.begins_with("lift"))

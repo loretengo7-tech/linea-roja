@@ -103,7 +103,9 @@ func run(act: String, d: Dictionary, v: Dictionary) -> bool:
 					_together("Tienen su tira de fotos juntos")
 					Life.notify("Tira de fotos lista", "Con brillitos y ojos enormes. Está en tu mochila: se puede regalar.", "good"))
 		"pachinko":
-			if _pay(4.0, "Bolitas de pachinko"):
+			if Look.minor():
+				Life.notify("Solo para mayores", "El salón pide 18 años.", "warn")
+			elif _pay(4.0, "Bolitas de pachinko"):
 				acts._playing("arcade", d, "pachinko", {"title": "Pachinko Sakura", "rounds": 12}, _pachinko_prize)
 		"karaoke":
 			if _pay(12.0, "Sala de karaoke"):

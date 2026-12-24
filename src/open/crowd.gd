@@ -202,9 +202,12 @@ func _step(k: Walk, dt: float, p: Vector3, rain: float, v: Vehicle) -> void:
 			k.t -= dt
 			k.pos += Vector3(sin(k.yaw), 0, cos(k.yaw)) * k.vel * dt
 			k.vel = move_toward(k.vel, 0.0, dt * 9.0)
+			if k.t < 1.45 and k.h.current == "u_knock":
+				k.h.play("u_up", 1.0, 0.15)
 			if k.t < 0.0:
 				k.state = "walk"
 				_resume(k)
+				_flee(k, k.pos - p)
 		"sit":
 			k.h.play("sit")
 			_wait(k, dt, rain)
@@ -368,9 +371,33 @@ func _knock(k: Walk, v: Vehicle, sp: float) -> void:
 	k.vel = minf(sp * 0.7, 9.0)
 	var d := v.linear_velocity.normalized()
 	k.yaw = atan2(d.x, d.z)
-	k.h.play("down", 1.0, 0.15)
+	k.h.play("u_knock", 1.0, 0.1)
 	AudioManager.at(self, "crash_0", k.pos, -6.0)
 	world.on_pedestrian_hit(sp)
+
+
+## Un golpe, un tiro o un poder.
+func strike(k: Walk, push: Vector3, secs: float) -> void:
+	_release(k)
+	k.state = "down"
+	k.t = secs
+	k.vel = minf(push.length(), 9.0)
+	k.yaw = atan2(push.x, push.z)
+	k.h.play("u_knock", 1.0, 0.1)
+
+
+func panic(p: Vector3, r: float) -> void:
+	for k in folk:
+		if k.used and k.state not in ["flee", "down"] and k.pos.distance_to(p) < r:
+			_flee(k, k.pos - p)
+			_resume(k)                     # por la vereda, para el lado que se aleja
+			if k.goal.distance_to(p) < k.pos.distance_to(p):
+				k.dir = -k.dir
+				if k.prev >= 0:
+					var i := k.i
+					k.i = k.prev
+					k.prev = i
+				_resume(k)
 
 
 ## Persona con la que se puede hablar.

@@ -40,6 +40,10 @@ var net: NetPlay
 var ui: LifeUI
 var extras: Extras                 ## conductores que se bajan y policias
 var fx: ActionFx
+var mirrors: Mirrors
+var combat: Combat
+var arsenal: Arsenal
+var powers: Powers
 var heat: Heat                     ## estrellas de busqueda
 var road: RoadRace                ## carreras de una ciudad a la otra
 var story: StoryRun
@@ -181,6 +185,21 @@ func _ready() -> void:
 	extras.setup(self)
 	while extras.grow():
 		await get_tree().process_frame
+	mirrors = Mirrors.new()
+	mirrors.name = "Mirrors"
+	add_child(mirrors)
+	mirrors.setup(self)
+	combat = Combat.new()
+	add_child(combat)
+	combat.setup(self)
+	powers = Powers.new()
+	powers.name = "Powers"
+	add_child(powers)
+	powers.setup(self)
+	arsenal = Arsenal.new()
+	arsenal.name = "Arsenal"
+	add_child(arsenal)
+	arsenal.setup(self)
 	heat = Heat.new()
 	heat.name = "Heat"
 	add_child(heat)
@@ -1111,7 +1130,7 @@ func leave_car(force := false) -> bool:
 
 ## Daño de un disparo o un golpe ajeno: al auto si va manejando, y si no a la persona.
 func hurt_me(k: float, from: Vector3, in_car := false) -> void:
-	if safe_t > 0.0:
+	if safe_t > 0.0 or not in_car and powers.blocks(from):
 		return
 	if in_car and fleet.driving:
 		var c := fleet.rec()

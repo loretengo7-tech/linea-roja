@@ -11,7 +11,7 @@ COL = [(255, 60, 170), (0, 214, 255), (255, 96, 36), (255, 204, 60), (90, 255, 1
 _c = {}
 
 # Letras que se usan fuera de los rotulos: el arco de la carrera de Shibuya y la atribucion de PLATEAU
-EXTRA = '渋谷ナイトループゴールスタート「」3D都市モデル（Project PLATEAU）渋谷区（2025年度）国土交通省（https://www.mlit.go.jp/plateau/）を加工して作成赤い夜'
+EXTRA = '渋谷ナイトループゴールスタート「」3D都市モデル（Project PLATEAU）渋谷区（2025年度）国土交通省（https://www.mlit.go.jp/plateau/）を加工して作成赤い夜素手鉄拳釘バット刀拳銃短機関銃散弾狙撃異能警察学校千刃乱舞星降ル夜紅蓮天墜刻止大海嘯炎氷華領域雷神招来光百槍影ノ庭'
 
 
 def jp(s, serif=False):

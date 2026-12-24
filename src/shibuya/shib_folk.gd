@@ -31,6 +31,9 @@ class One:
 	var brolly := false
 	var mm: MultiMesh
 	var slot := -1
+	var down := 0                ## 1 en el piso, 2 se levanta, 3 huye
+	var slide := 0.0
+	var calm := 0.0              ## instante en que deja de huir
 
 var graph: ShibGraph
 var folk: Array[One] = []
@@ -165,6 +168,8 @@ func _born() -> One:
 ## Lo lleva a un punto de las veredas dentro del alcance; con `far_only`, donde no se lo vea aparecer.
 func _place(o: One, p: Vector3, far_only: bool) -> void:
 	_drop(o)
+	o.down = 0
+	o.slide = 0.0
 	var q := graph.loc(p)
 	var r := reach()
 	var cam := get_viewport().get_camera_3d()
@@ -272,6 +277,60 @@ func _go(o: One, speed: float, extra := Vector2.ZERO) -> void:
 	o.clip = 4 if _rain and o.brolly else 1 if o.speed > 1.42 else 0
 
 
+func _run(o: One) -> void:
+	_go(o, 4.4 + o.seed * 1.4)
+	o.clip = 10
+
+
+## Un golpe: cae hacia atras, resbala y despues se levanta y huye.
+func strike(o: One, push: Vector3, secs: float) -> void:
+	if o.down in [1, 2] or o.i < 0:
+		return
+	o.a = at(o)
+	_drop_cross(o)
+	o.b = o.a
+	o.walking = false
+	o.cr = -1
+	o.t0 = clock
+	o.t1 = clock + secs
+	o.yaw = atan2(push.x, push.z)
+	o.turn = 0.0
+	o.slide = -clampf(push.length(), 0.0, 9.0)
+	o.down = 1
+	o.clip = 8
+	_write(o)
+
+
+func _drop_cross(o: One) -> void:
+	if o.crossing:
+		_busy(o, -1)
+	o.crossing = false
+
+
+## Los que estan cerca de algo peligroso salen corriendo para el otro lado.
+func panic(p: Vector3, r: float) -> void:
+	for o in folk:
+		if o.i < 0 or o.down in [1, 2]:
+			continue
+		var q := at(o)
+		if q.distance_to(p) > r:
+			continue
+		o.calm = clock + _rng.randf_range(6.0, 11.0)
+		if o.down == 3:
+			continue
+		o.down = 3
+		o.a = q
+		_drop_cross(o)
+		var there := o.i if not o.walking else o.next
+		if o.walking and graph.spot(o.i).distance_to(p) > graph.spot(o.next).distance_to(p):
+			there = o.i
+			o.i = o.next
+		o.next = there
+		o.cr = -1
+		_run(o)
+		_write(o)
+
+
 func _stand(o: One, secs: float, clip: int, yaw := INF) -> void:
 	o.walking = false
 	o.t0 = clock
@@ -289,6 +348,22 @@ func _step(o: One, p: Vector3) -> void:
 	if o.i < 0:
 		_place(o, p, true)
 		return
+	if o.down == 1:                                  # termino de estar en el piso: se levanta donde quedo
+		o.a += Basis(Vector3.UP, o.yaw).z * -o.slide * 0.25
+		o.slide = 0.0
+		o.down = 2
+		o.t0 = clock
+		o.t1 = clock + 1.45
+		o.clip = 9
+		_write(o)
+		return
+	if o.down == 2:
+		o.down = 3
+		o.calm = clock + 9.0
+		o.next = o.i
+		_run(o)
+		_write(o)
+		return
 	if o.walking:
 		o.a = o.b
 		o.prev = o.i
@@ -297,6 +372,18 @@ func _step(o: One, p: Vector3) -> void:
 			o.crossing = false
 			_busy(o, -1)
 			o.a.y = graph.spot(o.i).y
+		if o.down == 3 and clock < o.calm:
+			var n: Array = [o.i, -1]
+			for q in 5:                              # evita cruzar corriendo si puede
+				n = graph.wander(o.i, o.prev, _rng, -0.1)
+				if n[1] < 0:
+					break
+			o.next = n[0]
+			o.cr = -1
+			_run(o)
+			_write(o)
+			return
+		o.down = 0
 		_choose(o)
 	elif o.cr >= 0:
 		_curb(o)
@@ -318,7 +405,7 @@ func _xf(o: One) -> Transform3D:
 
 
 func _custom(o: One) -> Color:
-	return Color(o.t0, o.speed if o.walking else 0.0, o.turn, o.clip + o.seed)
+	return Color(o.t0, o.speed if o.walking else o.slide if o.down == 1 else 0.0, o.turn, o.clip + o.seed)
 
 
 ## Actualiza una sola instancia (la que acaba de cambiar de tramo).

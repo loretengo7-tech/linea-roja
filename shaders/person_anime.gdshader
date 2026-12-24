@@ -19,6 +19,7 @@ uniform vec3 iris_ref = vec3(0.2);
 uniform bool pelo = false;
 uniform bool dormido = false;
 uniform float semilla = 0.0;
+uniform vec4 brillo : source_color = vec4(0.0);      // ojos encendidos al usar un poder
 varying vec3 wp; varying flat float zone; varying float cara; varying vec3 sombra;
 void vertex() { zone = pelo ? 4.0 : COLOR.r * 8.0; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 vec3 paint(vec3 c, vec4 t, vec3 r, float k, float f) {
@@ -44,6 +45,7 @@ void fragment() {
 	float f = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	sombra = z == 5 ? vec3(0.62, 0.40, 0.42) : vec3(0.44, 0.44, 0.60);      // la sombra de la piel tira a rosado y la de la tela a violeta
 	EMISSION = c * 0.05 + (c * 0.40 + 0.04) * smoothstep(0.66, 0.70, f) * mix(0.30, 0.75, night) * (1.0 - cara);
+	if (z == 7) { ALBEDO = mix(ALBEDO, brillo.rgb, brillo.a * 0.5); EMISSION += brillo.rgb * brillo.a * 1.6; }
 	if (z == 4) { EMISSION += (c * 0.7 + 0.05) * smoothstep(0.0, 0.03, NORMAL.y - 0.42) * smoothstep(0.60, 0.57, NORMAL.y) * smoothstep(0.35, 0.6, NORMAL.z) * 0.35; }
 	if (night > 0.02) {
 		vec3 wn = normalize((INV_VIEW_MATRIX * vec4(mix(NORMAL, VIEW, cara * 0.6), 0.0)).xyz);

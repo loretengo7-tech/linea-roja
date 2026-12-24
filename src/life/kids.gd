@@ -61,6 +61,9 @@ static func fresh() -> Dictionary:
 
 ## Pide la adopcion. Los papeles tardan unas horas.
 func adopt(f: Dictionary) -> Dictionary:
+	if Look.minor():
+		Life.notify("Todavía sos chico para eso", "Hace falta ser mayor de edad.", "warn")
+		return {}
 	if all().size() >= MAX:
 		Life.notify("La casa ya está llena", "Pueden ser hasta %d hijos." % MAX, "warn")
 		return {}

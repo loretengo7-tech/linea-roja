@@ -5,7 +5,7 @@ const PATH := "user://linea_roja.json"
 
 const DEFAULTS := {
 	"settings": {
-		"quality": -1, "fps": 60, "dynamic_resolution": true, "render_scale": 0.0, "motion_blur": true, "bloom": true, "show_fps": false, "learned_drop": 0, "learned_ver": "",
+		"quality": -1, "fps": 60, "dynamic_resolution": true, "render_scale": 0.0, "motion_blur": true, "mirrors": true, "power_cut": true, "bloom": true, "show_fps": false, "learned_drop": 0, "learned_ver": "",
 		"steering": "buttons", "sensitivity": 1.0, "tilt_deadzone": 0.03, "steer_assist": true, "traction_control": true, "abs": true,
 		"auto_accelerate": false, "haptics": true, "camera": 0, "units": "kmh", "swap_sides": false,
 		"vol_master": 1.0, "vol_engine": 0.85, "vol_fx": 0.9, "vol_ambient": 0.8, "vol_music": 0.55, "music_race": true, "music_menu": true,

@@ -2,7 +2,7 @@ class_name PagesPhone
 extends LifePages
 ## Telefono: cada aplicacion usa los mismos sistemas que los locales.
 
-const APPS := [["maps", "Mapas", "2f9e6e"], ["bank", "Banco", "2f6fd0"], ["props", "Propiedades", "c0508a"], ["cars", "Vehículos", "c9302c"], ["jobs", "Empleos", "8a6d2f"], ["shop", "Delivery", "d0802f"], ["pets", "Mascotas", "3f9aa8"], ["races", "Carreras", "FF4A1C"], ["weather", "Clima", "4a86c8"], ["calendar", "Calendario", "b0413a"], ["msgs", "Mensajes", "3aa85a"], ["camera", "Cámara", "55595f"], ["biz", "Negocios", "6a4fc0"], ["smart", "Mi casa", "4f8f8a"], ["help", "Asistencia", "b8952f"], ["friends", "Amigos", "7a54b8"], ["duo", "Juntos", "d0446e"], ["family", "Familia", "e0873a"], ["contacts", "Contactos", "587a3a"], ["missions", "Objetivos", "9a5a2f"], ["story", "Historia", "8e0a10"]]
+const APPS := [["maps", "Mapas", "2f9e6e"], ["bank", "Banco", "2f6fd0"], ["props", "Propiedades", "c0508a"], ["cars", "Vehículos", "c9302c"], ["jobs", "Empleos", "8a6d2f"], ["shop", "Delivery", "d0802f"], ["pets", "Mascotas", "3f9aa8"], ["races", "Carreras", "FF4A1C"], ["weather", "Clima", "4a86c8"], ["calendar", "Calendario", "b0413a"], ["msgs", "Mensajes", "3aa85a"], ["camera", "Cámara", "55595f"], ["biz", "Negocios", "6a4fc0"], ["smart", "Mi casa", "4f8f8a"], ["help", "Asistencia", "b8952f"], ["friends", "Amigos", "7a54b8"], ["duo", "Juntos", "d0446e"], ["family", "Familia", "e0873a"], ["contacts", "Contactos", "587a3a"], ["missions", "Objetivos", "9a5a2f"], ["story", "Historia", "8e0a10"], ["arms", "Armería", "3a3f55"]]
 
 
 class AppIcon extends Button:
@@ -30,6 +30,8 @@ class AppIcon extends Button:
 				for x in [-14, 0, 14]:
 					line.call([Vector2(x, -4), Vector2(x, 14)])
 				line.call([Vector2(-22, 20), Vector2(22, 20)], 5.0)
+			"arms":
+				draw_texture_rect_region(ArmsWheel.sheet(), Rect2(o - Vector2(38, 19), Vector2(76, 38)), Rect2(0, 768, 256, 128))
 			"props", "smart":
 				line.call([Vector2(-22, 0), Vector2(0, -20), Vector2(22, 0)], 5.0)
 				line.call([Vector2(-15, 0), Vector2(-15, 20), Vector2(15, 20), Vector2(15, 0)])
@@ -610,3 +612,56 @@ func _duo(b: VBoxContainer, a: Dictionary) -> void:
 					q.borrow(i), true]])
 			if world.fleet.borrowed_why == "duo" and not world.fleet.borrowed.is_empty():
 				ui.buttons(b, [["Devolver el auto prestado", act(world.fleet.return_borrowed)]])
+
+
+## Armas, municion y elemento de los poderes. Llega al instante.
+func _arms(b: VBoxContainer, _a: Dictionary) -> void:
+	var ar := world.arsenal
+	var d := Arsenal.data()
+	ui.note(b, "Se usan solo en la calle. Mantené apretado el botón de armas para abrir la rueda. Disparar o golpear trae a la policía.")
+	var h := Look.hero(Life.s.look)
+	if Powers.KITS.has(h):
+		var k: Dictionary = Powers.KITS[h]
+		ui.row(b, "Poderes: " + k.name, "%s · %s · %s" % [k.p[0][1], k.p[1][1], k.p[2][1]], [["Usar", func() -> void: _take("poderes"), true]])
+	else:
+		for e: String in Powers.ELEMENTS:
+			var k: Dictionary = Powers.KITS[e]
+			var on: bool = d.el == e
+			ui.row(b, "Elemento: " + k.name, "%s · %s · %s" % [k.p[0][1], k.p[1][1], k.p[2][1]], [["Quitar" if on else "Elegir", func() -> void:
+				d.el = "" if on else e
+				ar.changed.emit()
+				if d.el != "":
+					d.cur = "poderes"
+				ui.open("phone", {"app": "arms"}), not on]])
+	for n: String in Arsenal.SHOP:
+		var s: Dictionary = Arsenal.LIST[n]
+		var own: bool = d.own.has(n)
+		var pic := TextureRect.new()
+		var at := AtlasTexture.new()
+		at.atlas = ArmsWheel.sheet()
+		at.region = Rect2(0, s.row * 128, 256, 128)
+		pic.texture = at
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pic.custom_minimum_size = Vector2(112, 56)
+		var btns := []
+		if own:
+			btns.append(["Usar", func() -> void: _take(n), true])
+			if s.has("ammo"):
+				btns.append(["+%d balas · %s" % [s.ammo[0], Life.money(s.ammo[1])], func() -> void:
+					if not ar.buy_ammo(n):
+						Life.notify("No se pudo", "No alcanza la plata o ya llevás el máximo.", "bad")
+					ui.open("phone", {"app": "arms"}), false])
+		elif Arsenal.allowed(n):
+			btns.append(["Comprar · " + Life.money(s.price), func() -> void:
+				if ar.buy(n):
+					AudioManager.ui("lock", -6.0)
+				else:
+					Life.notify("No alcanza la plata", s.name, "bad")
+				ui.open("phone", {"app": "arms"}), true])
+		ui.row(b, "%s  %s" % [s.name, s.jp], ("%d cargadas y %d de reserva" % [int(d.mag.get(n, 0)), int(d.own[n])] if s.has("ammo") else "Tuya") if own else ("Solo para mayores de 18" if not Arsenal.allowed(n) else "Cuerpo a cuerpo" if s.get("melee", false) else "%d tiros por cargador" % s.mag), btns, pic)
+
+
+func _take(n: String) -> void:
+	ui.close()
+	world.arsenal.choose(n)

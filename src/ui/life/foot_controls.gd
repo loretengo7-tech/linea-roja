@@ -12,6 +12,9 @@ var _zones: Dictionary = {}
 var _origin := Vector2.ZERO
 var _knob := Vector2.ZERO
 var _keys := {}
+var _armed := false
+var _hold := 0.0                 ## cuanto lleva apretado el boton de armas
+var wheel: ArmsWheel
 
 
 func _ready() -> void:
@@ -35,6 +38,18 @@ func layout() -> void:
 	_zones = {}
 	if mode == "foot":
 		_zones = {"jump": [Vector2(x.call(78 * k), by - 88 * k), 60.0 * k], "sprint": [Vector2(x.call(212 * k), by - 74 * k), 48.0 * k], "crouch": [Vector2(x.call(74 * k), by - 214 * k), 42.0 * k]}
+		if world and world.arsenal and world.insides.at == "" and mode == "foot":
+			_armed = world.arsenal.out
+			if _armed:
+				_zones["b0"] = [Vector2(x.call(198 * k), by - 196 * k), 56.0 * k]
+				_zones["weapon"] = [Vector2(x.call(74 * k), by - 312 * k), 38.0 * k]
+				if world.arsenal.cur() == "poderes" or world.arsenal.gun():
+					_zones["b1"] = [Vector2(x.call(180 * k), by - 316 * k), 42.0 * k]
+					_zones["b2"] = [Vector2(x.call(290 * k), by - 254 * k), 36.0 * k]
+				if world.arsenal.cur() == "poderes":
+					_zones["b3"] = [Vector2(x.call(288 * k), by - 370 * k), 44.0 * k]
+			else:
+				_zones["weapon"] = [Vector2(x.call(184 * k), by - 186 * k), 38.0 * k]
 	elif mode in ["craft", "free"]:
 		_zones = {"up": [Vector2(x.call(84 * k), by - 214 * k), 54.0 * k], "down": [Vector2(x.call(84 * k), by - 88 * k), 54.0 * k]}
 	modulate.a = clampf(float(SaveSystem.setting("touch_alpha")), 0.15, 1.0)
@@ -73,12 +88,22 @@ func _unhandled_input(e: InputEvent) -> void:
 				"jump": world.walker.want_jump = true
 				"crouch": world.walker.crouched = not world.walker.crouched
 				"sprint": world.walker.sprint = not world.walker.sprint
+				"weapon": _hold = 0.001
+				"b0", "b1", "b2", "b3": world.arsenal.press(int(z.right(1)))
 			if z not in ["stick", "look"]:
 				Haptics.pulse(6, 0.25)
 		else:
 			if _fingers.get(e.index, "") == "stick":
 				_knob = Vector2.ZERO
 				world.walker.sprint = false
+			elif _fingers.get(e.index, "") == "weapon":
+				if wheel and wheel.visible:
+					wheel.pick()
+				else:
+					world.arsenal.draw(not world.arsenal.out)
+				_hold = 0.0
+			elif _fingers.get(e.index, "").begins_with("b"):
+				world.arsenal.release(int(_fingers[e.index].right(1)))
 			_fingers.erase(e.index)
 		get_viewport().set_input_as_handled()
 		queue_redraw()
@@ -86,7 +111,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		if _fingers[e.index] == "stick":
 			_knob = (_local(e.position) - _origin).limit_length(92.0) / 92.0
 			queue_redraw()
-		elif _fingers[e.index] == "look":
+		elif _fingers[e.index] == "weapon":
+			if wheel and wheel.visible:
+				wheel.point(_local(e.position) - size * 0.5)
+		elif _fingers[e.index] in ["look", "b0", "b1"]:      # con el dedo en disparar tambien se apunta
 			world.cam.drag(e.relative)
 		get_viewport().set_input_as_handled()
 
@@ -94,9 +122,30 @@ func _unhandled_input(e: InputEvent) -> void:
 func _local(p: Vector2) -> Vector2: return get_global_transform_with_canvas().affine_inverse() * p
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	if world == null or not is_visible_in_tree():
+		if wheel and wheel.visible:
+			wheel.visible = false
 		return
+	if _hold > 0.0:
+		_hold += dt / maxf(Engine.time_scale, 0.01)
+		if _hold > 0.28 and wheel and not wheel.visible:
+			wheel.open()
+			Haptics.pulse(12, 0.4)
+	if mode == "foot" and world.arsenal and _look_of() != _shown:
+		_shown = _look_of()
+		if "stick" in _fingers.values() or not _fingers.is_empty():      # cambiar los botones sin soltar los dedos apoyados
+			var f := _fingers.duplicate()
+			var kn := _knob
+			var og := _origin
+			layout()
+			_fingers = f
+			_knob = kn
+			_origin = og
+		else:
+			layout()
+	if mode == "foot" and _armed:
+		queue_redraw()
 	var k := Vector2(float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)), float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
 	stick = k.limit_length(1.0) if k != Vector2.ZERO else (_knob if _knob.length() > 0.14 else Vector2.ZERO)
 	var on := _fingers.values()
@@ -108,6 +157,11 @@ func _process(_dt: float) -> void:
 				world.walker.sprint = Input.is_physical_key_pressed(KEY_SHIFT)
 		"craft": world.craft.input = Vector3(stick.x, lift, -stick.y)
 		"free": world.cam.free_move = Vector3(stick.x, lift, -stick.y)
+
+
+## Lo que cambia los botones de armas.
+var _shown := ""
+func _look_of() -> String: return "%s/%s/%s/%s" % [world.arsenal.out, world.arsenal.cur(), world.insides.at == "", world.powers.kit()]
 
 
 func _draw() -> void:
@@ -124,6 +178,49 @@ func _draw() -> void:
 		draw_arc(c, r, 0, TAU, 48, Color(1, 1, 1, 0.4), 2.0, true)
 		var s := r * 0.42
 		match k:
+			"weapon":
+				var row: int = Arsenal.LIST[world.arsenal.cur()].row
+				if row >= 0:
+					var w := r * 1.5
+					draw_texture_rect_region(ArmsWheel.sheet(), Rect2(c - Vector2(w, w * 0.5) * 0.5, Vector2(w, w * 0.5)), Rect2(0, row * 128, 256, 128))
+				elif world.arsenal.cur() == "poderes":
+					draw_colored_polygon(HeatHud.star(c, r * 0.55), world.powers.color())
+				else:
+					ArmsWheel.fist(self, c, r * 0.5, ink)
+			"b3":
+				var full := world.powers.ult >= 100.0
+				var cc := world.powers.color()
+				draw_arc(c, r - 3.0, -PI * 0.5, -PI * 0.5 + TAU * world.powers.ult / 100.0, 40, cc, 5.0, true)
+				if full:
+					draw_arc(c, r + 5.0 + sin(Time.get_ticks_msec() * 0.008) * 3.0, 0, TAU, 40, Color(cc, 0.6), 3.0, true)
+				for i in 8:
+					var a := i * TAU / 8.0
+					var l := r * (0.62 if i % 2 == 0 else 0.36)
+					var v := Vector2(cos(a), sin(a))
+					var n := Vector2(-v.y, v.x) * r * 0.10
+					draw_colored_polygon(PackedVector2Array([c - n, c + v * l, c + n]), cc if full else Color(1, 1, 1, 0.35))
+			"b0", "b1", "b2":
+				if world.arsenal.cur() == "poderes" and world.powers.kit() != "":
+					var i := int(k.right(1))
+					var pw: Array = Powers.KITS[world.powers.kit()].p[i]
+					var ready: bool = world.powers.wait[i] <= 0.0 and world.powers.mana >= float(pw[2])
+					ArmsWheel.sign(self, pw[0], c, s, world.powers.color() if ready else Color(1, 1, 1, 0.35))
+					if world.powers.wait[i] > 0.0:
+						draw_arc(c, r - 3.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - world.powers.wait[i] / float(pw[3])), 40, world.powers.color(), 5.0, true)
+				elif k == "b1":
+					draw_arc(c, s, 0, TAU, 32, ink, 3.5, true)
+					for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+						draw_line(c + d * s * 0.5, c + d * s * 1.45, ink, 3.5, true)
+				elif k == "b2":
+					draw_arc(c, s, -PI * 0.3, PI * 1.35, 28, ink, 4.0, true)
+					draw_colored_polygon(PackedVector2Array([c + Vector2(s * 0.2, -s * 1.3), c + Vector2(s * 1.0, -s * 0.75), c + Vector2(s * 0.15, -s * 0.35)]), ink)
+				elif world.arsenal.gun():
+					for q in 3:
+						var o := c + Vector2((q - 1) * s * 0.72, 0)
+						draw_rect(Rect2(o + Vector2(-s * 0.22, -s * 0.2), Vector2(s * 0.44, s * 0.95)), ink)
+						draw_circle(o + Vector2(0, -s * 0.25), s * 0.22, ink)
+				else:
+					ArmsWheel.fist(self, c, r * 0.5, ink)
 			"jump", "up": _chev(c, s, -1.0, ink)
 			"down", "crouch": _chev(c, s, 1.0, ink)
 			"sprint":

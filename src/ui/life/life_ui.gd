@@ -42,6 +42,10 @@ func setup(w: OpenWorld) -> void:
 	foot = FootControls.new()
 	foot.world = w
 	root.add_child(foot)
+	var wheel := ArmsWheel.new()
+	wheel.world = w
+	root.add_child(wheel)
+	foot.wheel = wheel
 	car = TouchControls.new()
 	root.add_child(car)
 	car.visible = false
@@ -528,6 +532,10 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		KEY_G: world.fleet.toggle_engine()
 		KEY_Q: world.fleet.set_turn(-1)
 		KEY_T: world.fleet.set_turn(1)
+		KEY_X when mode == "foot" and not blocked(): world.arsenal.draw(not world.arsenal.out)
+		KEY_R when mode == "foot" and not blocked(): world.arsenal.press(2)
+		KEY_B when mode == "foot" and not blocked(): world.arsenal.press(3)
+		KEY_Z when mode == "foot" and not blocked(): world.arsenal.cycle(1)
 
 
 func _toggle(p: String) -> void:

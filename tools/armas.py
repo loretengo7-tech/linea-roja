@@ -64,7 +64,7 @@ for n, pre in (('katana', 'Corp_'), ('vaina', 'Cube_')):
                 if m == 'Dtails': c = c * 0 + (.62, .42, .12)
                 V.append(v); T.append(t + o); Q.append(c); o += len(v)
     piezas[n] = (np.concatenate(V), np.concatenate(T), np.concatenate(Q), 1.0 if n == 'katana' else .76, -1, .12, .5)
-B = bytearray(); j = dict(asset=dict(version='2.0'), scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[], materials=[dict(name='LR_matte')], accessors=[], bufferViews=[])
+B = bytearray(); j = dict(asset=dict(version='2.0'), scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[], materials=[dict(name='W_matte')], accessors=[], bufferViews=[])
 def put(a, kind, ct, target):
     a = np.ascontiguousarray(a, CT[ct])
     while len(B) % 4: B.append(0)
@@ -84,3 +84,21 @@ for n, (V, T, Q, largo, vuelta, gx, gy) in piezas.items():
     print('%-11s %5d caras  caja %s' % (n, len(T), np.round(np.ptp(P, 0), 3)), 'z %.2f..%.2f y %.2f..%.2f' % (P[:, 2].min(), P[:, 2].max(), P[:, 1].min(), P[:, 1].max()))
 while len(B) % 4: B.append(0)
 j['buffers'] = [dict(byteLength=len(B))]; h = json.dumps(j, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4); open(R + 'assets/models/armas.glb', 'wb').write(b'glTF' + struct.pack('<II', 2, 28 + len(h) + len(B)) + struct.pack('<I', len(h)) + b'JSON' + h + struct.pack('<I', len(B)) + b'BIN\0' + bytes(B))
+
+
+# Iconos para la rueda: vista de costado de cada arma sobre fondo transparente (assets/ui/armas.png, 256x128 cada una, en columna)
+from PIL import ImageDraw
+hoja = Image.new('RGBA', (256, 128 * len(piezas)))
+for fila, (n, (V, T, Q, largo, vuelta, gx, gy)) in enumerate(piezas.items()):
+    a = j['meshes'][fila]['primitives'][0]['attributes']; m = j['accessors'][a['POSITION']]; v = j['bufferViews'][m['bufferView']]; X = np.frombuffer(bytes(B), '<f4', m['count'] * 3, v['byteOffset']).reshape(-1, 3)
+    m = j['accessors'][a['COLOR_0']]; v = j['bufferViews'][m['bufferView']]; K_ = np.frombuffer(bytes(B), '<f4', m['count'] * 4, v['byteOffset']).reshape(-1, 4)[:, :3]
+    m = j['accessors'][j['meshes'][fila]['primitives'][0]['indices']]; v = j['bufferViews'][m['bufferView']]; I = np.frombuffer(bytes(B), '<u4', m['count'], v['byteOffset']).reshape(-1, 3)
+    k = min(960 / np.ptp(X[:, 2]), 440 / np.ptp(X[:, 1])); im = Image.new('RGBA', (1024, 512)); d = ImageDraw.Draw(im); c0 = (X.max(0) + X.min(0)) / 2; P = np.stack([512 + (X[:, 2] - c0[2]) * k, 256 - (X[:, 1] - c0[1]) * k], 1); F = X[I]; N = np.cross(F[:, 1] - F[:, 0], F[:, 2] - F[:, 0]); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    for grosor in (14, 0):      # contorno oscuro y encima el dibujo
+        for i in np.argsort(F[:, :, 0].mean(1)):
+            q = [tuple(P[t]) for t in I[i]]
+            if grosor: d.line(q + [q[0]], fill=(16, 18, 26, 255), width=grosor, joint='curve'); continue
+            if N[i, 0] < 0: continue
+            c = np.clip(K_[I[i]].mean(0), 0, 1) ** (1 / 2.2) * (.75 + .5 * max(N[i] @ np.array([.6, .75, -.2]), 0)) + .06; d.polygon(q, fill=tuple(int(x * 255) for x in np.clip(c, 0, 1)) + (255,))
+    hoja.alpha_composite(im.resize((256, 128), Image.LANCZOS), (0, 128 * fila))
+os.makedirs(R + 'assets/ui', exist_ok=True); hoja.save(R + 'assets/ui/armas.png'); print('iconos', list(piezas))

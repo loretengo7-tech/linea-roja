@@ -68,6 +68,8 @@ func _refresh() -> void:
 			_choice("Cuadros por segundo", "fps", [["30", 30], ["60", 60]], "30 calienta menos el teléfono y gasta menos batería")
 			_choice("Nitidez", "render_scale", [["Automática", 0.0], ["Fluida", 0.6], ["Nítida", 0.9], ["Máxima", 1.0]], "Definición de la imagen 3D. Nítida y Máxima exigen más a la gráfica")
 			_toggle("Resolución dinámica", "dynamic_resolution", "Baja la resolución 3D cuando el teléfono no llega o se calienta")
+			_toggle("Toma de la técnica definitiva", "power_cut", "Primer plano del personaje antes del ataque; un toque la saltea")
+			_toggle("Espejos que reflejan", "mirrors", "Refleja la habitación en el espejo que estás mirando")
 			_toggle("Desenfoque de movimiento", "motion_blur", "Solo en calidad Alto y Ultra")
 			_toggle("Resplandor", "bloom", "Desde calidad Medio")
 			_toggle("Mostrar FPS", "show_fps", "Abajo a la izquierda: cuadros, calidad, definición y cuánto tardan el procesador y la gráfica")

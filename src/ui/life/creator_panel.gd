@@ -239,6 +239,7 @@ func _fill() -> void:
 				look.a_hair = ""
 				look.beard = Look.default_look(v).beard)
 			_colors("Tono de piel", Look.ANIME_SKINS if Estilo.anime else Look.SKINS, "skin")
+			_age()
 			_slide("Altura", "height", 0.92, 1.08)
 			if not Estilo.anime:
 				_slide("Contextura", "build", 0.0, 1.0)
@@ -392,6 +393,25 @@ func _tints(t: String, k: String, list := ["d9d6cf", "17181b", "8f1d12", "1f3f6e
 			look[k] = c
 			_apply())
 		g.add_child(s)
+
+
+func _age() -> void:
+	_title("Edad: %d años" % Look.years(look))
+	var head: Control = _opts.get_child(-1)
+	var s := HSlider.new()
+	s.min_value = 12
+	s.max_value = 80
+	s.step = 1
+	s.value = Look.years(look)
+	s.custom_minimum_size.y = 44
+	s.value_changed.connect(func(v: float) -> void:
+		look["age"] = int(v)
+		for l in [head] + head.find_children("*", "Label", true, false):
+			if l is Label:
+				l.text = "Edad: %d años" % int(v))
+	s.drag_ended.connect(func(_c: bool) -> void: _apply(false))
+	_opts.add_child(s)
+	_note("Con menos de 18 vas a la escuela en horario de clases, y no hay parejas, hijos, alcohol ni armas de fuego. De 12 a 18 años cambia también la estatura.")
 
 
 func _slide(t: String, k: String, lo: float, hi: float) -> void:

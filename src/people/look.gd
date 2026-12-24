@@ -36,15 +36,29 @@ const ANIME_FALDA := ["f_uni", "f_verde", "f_rosa", "f_blanco"]
 ## Edad de quien no la eligio (partidas viejas incluidas).
 const AGE := 24
 
+## Los menores son un poco mas bajos y de cabeza mas grande; el resto del cuerpo es el mismo, siempre vestido.
+static func tall(l: Dictionary) -> float: return 1.0 if hero(l) != "" or l.has("kid") or years(l) >= 18 else lerpf(0.84, 0.97, (years(l) - 12) / 5.0)
+static func minor() -> bool: return Life.active and years(Life.s.look) < 18
 
-## El mismo aspecto con una toalla larga, para la ducha y la bañera. Solo adultos: los menores y los personajes con cuerpo propio se quedan vestidos.
+
+## Años del personaje. Los guardados viejos no lo tienen: son adultos. Un personaje con cuerpo propio que es menor lo es siempre.
+static func years(l: Dictionary) -> int:
+	var h: String = l.get("hero", "")
+	if HEROES.has(h):
+		return maxi(18, int(l.get("age", AGE))) if HEROES[h].adult else 15
+	return clampi(int(l.get("age", AGE)), 12, 90)
+
+
+
+
+## El mismo aspecto con un envoltorio liso del color de la piel, que queda siempre detras del mosaico: no hay cuerpo modelado debajo. Para la ducha y la bañera. Solo adultos: los menores y los personajes con cuerpo propio se quedan vestidos.
 static func towel(l: Dictionary) -> Dictionary:
 	if l.has("kid") or l.get("hero", "") != "" or not LifeDuo.adult(l) or not Estilo.anime:
 		return l
 	var o := l.duplicate()
 	var b: String = anime(l).body
 	o["a_toalla"] = {"f_buzo": "f_toalla_blanco"}.get(b, b.left(2) + "toalla_" + b.substr(2))
-	o["top"] = "faf6f0"
+	o["top"] = (ANIME_SKINS[clampi(int(l.get("skin", 1)), 0, ANIME_SKINS.size() - 1)] as Color).to_html(false)
 	o["acc"] = []
 	return o
 
@@ -111,7 +125,7 @@ static func faces(sex: String) -> Array:
 
 static func default_look(sex := "m") -> Dictionary:
 	return {"sex": sex, "face": 4 if sex == "m" else 2, "skin": 1, "hair": 1, "hair_style": 0, "eyes": 0, "beard": 0.0, "brow": 1.0, "height": 1.0, "build": 0.5,
-		"outfit": "Male_Adult_09" if sex == "m" else "Female_Adult_08", "top": "", "bottom": "", "shoes": "", "acc": [], "a_body": "", "a_de": "", "a_hair": ""}
+		"outfit": "Male_Adult_09" if sex == "m" else "Female_Adult_08", "top": "", "bottom": "", "shoes": "", "acc": [], "a_body": "", "a_de": "", "a_hair": "", "age": AGE}
 
 
 static func random_look(rng: RandomNumberGenerator, outfit := "") -> Dictionary:

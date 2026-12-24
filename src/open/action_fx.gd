@@ -13,6 +13,9 @@ var _im := 0
 var _ie := 0
 var _ib := 0
 var _ir := 0
+var _arcs: Array = []
+var _ia := 0
+var _orbs: Array = []            ## bolas de energia y escudos
 var _flash: OmniLight3D
 var _flash_t := 0.0
 
@@ -97,6 +100,13 @@ func _ready() -> void:
 	ring.ring_segments = 5
 	for i in 6:
 		_rings.append(_shape(ring))
+	var cut := _crescent()
+	for i in 4:
+		var a := _shape(cut)
+		a[1].vertex_color_use_as_albedo = true
+		_arcs.append(a)
+	for i in 6:
+		_orbs.append(_orb())
 	_flash = OmniLight3D.new()
 	_flash.omni_range = 9.0
 	_flash.light_energy = 0.0
@@ -119,6 +129,67 @@ func _shape(mesh: Mesh) -> Array:
 	mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(mi)
 	return [mi, m, 0.0, 1.0, {}]
+
+
+## Medialuna acostada que mira a -Z, de radio 1: el rastro de un tajo.
+static func _crescent() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const N := 20
+	for i in N:
+		for q: Array in [[i, 0], [i + 1, 0], [i, 1], [i + 1, 0], [i + 1, 1], [i, 1]]:
+			var k := float(q[0]) / N
+			var a := lerpf(-1.35, 1.35, k)
+			var w := sin(k * PI) * 0.34 * smoothstep(0.0, 0.6, k + 0.15)
+			var r := 1.0 - w * float(q[1])
+			st.set_color(Color(1, 1, 1, (1.0 if q[1] == 0 else 0.0) * smoothstep(0.0, 0.5, k)))
+			st.set_normal(Vector3.UP)
+			st.add_vertex(Vector3(sin(a) * r, 0, -cos(a) * r))
+	return st.commit()
+
+
+func _orb() -> MeshInstance3D:
+	var s := SphereMesh.new()
+	s.radius = 1.0
+	s.height = 2.0
+	s.radial_segments = 20
+	s.rings = 12
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/orb.gdshader")
+	var o := MeshInstance3D.new()
+	o.mesh = s
+	o.material_override = m
+	o.layers = 4
+	o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	o.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	o.visible = false
+	add_child(o)
+	return o
+
+
+## Presta una esfera de energia (`core` 1 maciza, 0 solo el borde). Se devuelve escondiendola.
+func orb(c: Color, core: float) -> MeshInstance3D:
+	for o: MeshInstance3D in _orbs:
+		if not o.visible:
+			o.material_override.set_shader_parameter("color", c)
+			o.material_override.set_shader_parameter("core", core)
+			o.visible = true
+			return o
+	return null
+
+
+## Rastro de un tajo: `fw` hacia donde va, `tilt` inclinacion.
+func arc(at: Vector3, fw: Vector3, r: float, c := Color(0.85, 0.95, 1.0), life := 0.16, tilt := 0.0) -> void:
+	var e: Array = _arcs[_ia]
+	_ia = (_ia + 1) % _arcs.size()
+	var z := -fw.normalized()
+	var x := Vector3.UP.cross(z).normalized()
+	e[0].global_transform = Transform3D(Basis(x, z.cross(x), z) * Basis(Vector3.BACK, tilt) * Basis.from_scale(Vector3(r * signf(tilt + 0.001), 1, r)), at)
+	e[1].albedo_color = c
+	e[0].visible = true
+	e[2] = life
+	e[3] = life
+	e[4] = {"c": c}
 
 
 func sparks(at: Vector3, k := 1.0, c := Color(1.0, 0.72, 0.30)) -> void:
@@ -195,7 +266,7 @@ func _process(dt: float) -> void:
 		_flash.light_energy = maxf(0.0, _flash.light_energy - dt * 30.0)
 		if _flash_t <= 0.0:
 			_flash.visible = false
-	for e: Array in _beams:
+	for e: Array in _beams + _arcs:
 		if e[0].visible:
 			e[2] -= dt
 			var k := clampf(e[2] / e[3], 0.0, 1.0)

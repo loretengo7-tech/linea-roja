@@ -71,6 +71,9 @@ func _on_setting(key: String, _v: Variant) -> void:
 		apply()
 
 
+func mirrors() -> bool: return SaveSystem.setting("mirrors") and (level > 0 or RenderingServer.get_rendering_device() != null)
+
+
 func motion_blur_enabled() -> bool:
 	return profile.motion_blur and SaveSystem.setting("motion_blur")
 

@@ -132,7 +132,18 @@ func sell_price(id: String) -> float:
 	return snappedf(float(item(id).price) * (0.4 + Life.skill("trade") * 0.02), 0.1)
 
 
+const ALCOHOL := ["beer", "wine", "sake", "highball", "umeshu"]
+## Los menores no compran ni toman alcohol.
+static func adult_only(id: String) -> bool:
+	if not ALCOHOL.has(id) or not Look.minor():
+		return false
+	Life.notify("Solo para mayores", "Tu personaje tiene %d años." % Look.years(Life.s.look), "warn")
+	return true
+
+
 func buy(id: String, n := 1, to := "player", method := "") -> bool:
+	if adult_only(id):
+		return false
 	if not fits(to, id, n):
 		Life.notify("No entra", "Dejá algo o usá el baúl.", "bad")
 		return false
@@ -171,6 +182,8 @@ func use(c: String, index: int) -> String:
 		return ""
 	var e: Dictionary = b[index]
 	var it := item(e.id)
+	if adult_only(e.id):
+		return ""
 	var bad := spoiled(e)
 	var anim := ""
 	if it.cat in ["comida", "bebida", "ingrediente"]:

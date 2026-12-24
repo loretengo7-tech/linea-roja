@@ -30,6 +30,9 @@ func _process(dt: float) -> void:
 		_pain = maxf(0.0, _pain - dt * 1.6)
 		queue_redraw()
 	var s := "%d/%s/%.2f/%d" % [h.stars, h.call_t > 0.0, h.arrest, int(_t * 5.0) if h.stars > 0 and not h.seen or h.call_t > 0.0 else 0]
+	var a := world.arsenal
+	if a.out:
+		s += "/%s/%d/%d/%.2f/%.1f/%d/%s" % [a.cur(), a.mag(), a.ammo(), a.hit_t, a.reload_t, int(world.powers.mana), a.aiming]
 	if s != _was:
 		_was = s
 		queue_redraw()
@@ -72,6 +75,8 @@ func _draw() -> void:
 		draw_string(f, Vector2(mid - 160, y - 10), "¡Te están deteniendo! Alejate", HORIZONTAL_ALIGNMENT_CENTER, 320, 22)
 		draw_rect(Rect2(mid - w * 0.5, y, w, 12), Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(mid - w * 0.5, y, w * h.arrest, 12), Color(1, 0.3, 0.25))
+	if world.arsenal.out:
+		_arms(m)
 	if _pain > 0.0:
 		var c := Color(0.9, 0.08, 0.06, _pain * 0.42)
 		var z := Color(c, 0.0)
@@ -81,3 +86,31 @@ func _draw() -> void:
 		var o := size * 0.5
 		var a := Vector2.UP.rotated(-_dir)
 		draw_arc(o, 130.0, a.angle() - 0.35, a.angle() + 0.35, 16, Color(1, 0.25, 0.2, _pain), 7.0, true)
+
+
+## Mira, municion o energia.
+func _arms(m: Vector4) -> void:
+	var a := world.arsenal
+	var o := size * 0.5
+	var f := UITheme.font("num")
+	var pw := a.cur() == "poderes"
+	if a.gun() or pw:
+		var ink := Color(1, 1, 1, 0.85) if not pw else Color(world.powers.color(), 0.95)
+		var g := 7.0 if a.aiming else 13.0
+		draw_circle(o, 2.4, Color(0, 0, 0, 0.6))
+		draw_circle(o, 1.6, ink)
+		for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+			draw_line(o + d * g, o + d * (g + 9.0), Color(0, 0, 0, 0.5), 4.0)
+			draw_line(o + d * g, o + d * (g + 9.0), ink, 2.0)
+	if a.hit_t > 0.0:
+		for d: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
+			draw_line(o + d * 9.0, o + d * 17.0, Color(1, 0.35, 0.3, a.hit_t * 4.0), 3.0, true)
+	var x := size.x - m.z - 20.0
+	var y := m.y + 112.0
+	if a.gun():
+		var t := "Recargando" if a.reload_t > 0.0 else "%d / %s" % [a.mag(), "∞" if Life.free_mode() else str(a.ammo())]
+		draw_string_outline(f, Vector2(x - 220, y), t, HORIZONTAL_ALIGNMENT_RIGHT, 220, 26, 6, Color(0, 0, 0, 0.7))
+		draw_string(f, Vector2(x - 220, y), t, HORIZONTAL_ALIGNMENT_RIGHT, 220, 26, Color.WHITE if a.mag() > 0 else Color(1, 0.4, 0.35))
+	elif pw:
+		draw_rect(Rect2(x - 180, y - 10, 180, 9), Color(0, 0, 0, 0.55))
+		draw_rect(Rect2(x - 180, y - 10, 180 * world.powers.mana / 100.0, 9), world.powers.color())

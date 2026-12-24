@@ -2,7 +2,7 @@ extends Node
 ## Hornea la multitud liviana: malla unica por persona (cuerpo, cara y pelo) y los huesos de cada accion en una textura.
 ## Uso: godot --headless --path . tests/dev/bake_people.tscn
 
-const CLIPS := [["walk", 24], ["walk_fast", 24], ["idle", 24], ["phone", 24], ["walk+umbrella", 24], ["photo", 24], ["idle+umbrella", 24], ["talk", 24]]
+const CLIPS := [["walk", 24], ["walk_fast", 24], ["idle", 24], ["phone", 24], ["walk+umbrella", 24], ["photo", 24], ["idle+umbrella", 24], ["talk", 24], ["u_knock", 24], ["u_up", 24], ["u_sprint", 24]]
 ## GENTE=anime hornea la del estilo anime (tools/gente_anime.py); sin eso, la realista (correr con ESTILO=realista).
 static var OUT := "res://assets/anime/gente/" if OS.get_environment("GENTE") == "anime" else "res://assets/shibuya/gente/"
 
@@ -71,7 +71,7 @@ func _ready() -> void:
 			var an := h.anim.get_animation(nm0)
 			h.anim.play(nm0, 0.0)
 			for f in int(c[1]) + 1:            # el ultimo repite al primero: la placa interpola entre filas
-				h.anim.seek(an.length * (f % int(c[1])) / float(c[1]), true)
+				h.anim.seek(an.length * (minf(f / float(c[1]), 0.999) if nm0 in ["u_knock", "u_up"] else (f % int(c[1])) / float(c[1])), true)      # las de una sola vez terminan en su ultima pose
 				for b: int in arm:
 					sk.set_bone_pose_rotation(b, arm[b])
 				if c[0] == "walk+umbrella" and f == 0:

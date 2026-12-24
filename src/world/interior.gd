@@ -627,7 +627,7 @@ func furnish(recs: Array) -> void:
 		l.light_specular = 0.5
 		l.shadow_enabled = false
 		if grid:
-			l.light_cull_mask = HomeShell.layer(e[6]) | 2
+			l.light_cull_mask = HomeShell.layer(e[6]) | 2 | Mirrors.BODY
 			l.omni_attenuation = 0.9
 			l.light_specular = 0.35
 			l.distance_fade_enabled = true
@@ -642,7 +642,7 @@ func furnish(recs: Array) -> void:
 		hall.light_energy = 1.2
 		hall.light_color = Color(1.0, 0.88, 0.72)
 		hall.light_specular = 0.3
-		hall.light_cull_mask = (1 << 7) | 2
+		hall.light_cull_mask = (1 << 7) | 2 | Mirrors.BODY
 		_furn_root.add_child(hall)
 	set_lights(lit)
 	if not grid and GraphicsSettings.profile.get("probes", true):

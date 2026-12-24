@@ -131,6 +131,8 @@ static func warm(sex: String) -> void:
 
 func apply(l: Dictionary) -> void:
 	look = l.duplicate(true)
+	l = look
+	look["height"] = float(look.get("height", 1.0)) * Look.tall(look)
 	prop_id = ""
 	for c in get_children():
 		remove_child(c)
@@ -415,6 +417,14 @@ func _apply_anime(l: Dictionary) -> void:
 	if l.has("kid"):      # cabeza mas grande para el cuerpo: proporcion de chico
 		var k := clampf(float(l.kid), 0.0, 1.0)
 		skeleton.set_bone_pose_scale(skeleton.find_bone("Bip01 Head"), Vector3.ONE * lerpf(1.42, 1.08, k))
+	elif Look.years(l) < 18:
+		skeleton.set_bone_pose_scale(skeleton.find_bone("Bip01 Head"), Vector3.ONE * lerpf(1.16, 1.03, (Look.years(l) - 12) / 5.0))
+	elif Look.years(l) > 55:      # canas de a poco
+		var gray := clampf((Look.years(l) - 55) / 20.0, 0.0, 0.85)
+		hc = hc.lerp(Color(0.62, 0.63, 0.66), gray)
+		m.set_shader_parameter("hair", Color(hc.linear_to_srgb(), 1.0))
+		for n in skeleton.find_children("Hair_LOD*", "MeshInstance3D", true, false):
+			n.material_override.set_shader_parameter("hair", Color(hc.linear_to_srgb(), 1.0))
 	var b := lerpf(0.96, 1.05, float(l.get("build", 0.5)))
 	var h := float(l.get("height", 1.0))
 	pivot.scale = Vector3(b * h, h, b * h)
@@ -430,6 +440,12 @@ func shut_eyes(on: bool) -> void:
 		kid_head.eyes_closed = on
 	elif _face:
 		_face.set_shader_parameter("dormido", on)
+
+
+## Los ojos se encienden con el color del poder (`c.a` cuanto).
+func eyes_lit(c: Color) -> void:
+	if _face:
+		_face.set_shader_parameter("brillo", c)
 
 
 ## Linea de contorno, compartida: solo en calidad Alta o Ultra (duplica el dibujo de los que estan cerca).

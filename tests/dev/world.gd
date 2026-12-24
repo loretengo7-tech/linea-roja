@@ -194,6 +194,40 @@ func step(s: String) -> void:
 				var g: Vector3 = w.jobs.goal.pos
 				w.teleport(g + Vector3(float(p[2]), 0.2, float(p[3])), atan2(float(p[2]), float(p[3])))
 				await get_tree().create_timer(1.0).timeout
+		"arma":      # arma <id>: la compra y la saca
+			if Arsenal.SHOP.has(p[1]): Arsenal.data().own[p[1]] = 99
+			Arsenal.data().mag[p[1]] = 99
+			w.arsenal.choose(p[1])
+		"boton": w.arsenal.press(int(p[1]))      # boton 0 disparar, 1 apuntar, 2 recargar (o cada poder)
+		"suelta": w.arsenal.release(0)
+		"mana": w.powers.mana = 100.0
+		"rueda": w.ui.foot.wheel.open()
+		"mirar":      # mirar <mueble> [distancia]: se para delante del espejo, de espaldas a la camara
+			var itm: Interior = w.insides.current()
+			for f: Dictionary in itm.records:
+				if String(f.id) == p[1]:
+					var xm := itm.global_transform * Interior.xf_of(f)
+					w.walker.place(xm * Vector3(0.12, 0.05, float(p[2]) if p.size() > 2 else 1.1), xm.basis.get_euler().y)
+					w.cam.yaw = xm.basis.get_euler().y + 0.25
+					w.cam.pitch = -0.1
+					w.cam.snap()
+					break
+		"agachado":      # agachado <segundos>: camina asi hacia adelante
+			w.walker.crouched = true
+			w.walker.move = Vector2(0, float(p[1]))
+		"tecnica":
+			w.powers.ult = 100.0
+			w.powers.last()
+		"gente":      # tres peatones delante
+			for i in 3:
+				var kk := w.crowd.folk[i]
+				if not kk.used: w.crowd._place(kk, w.focus(), false)
+				kk.state = "phone"
+				kk.t = 60.0
+				kk.pos = w.focus() + Basis(Vector3.UP, w.cam.yaw) * Vector3((i - 1) * 1.6, 0, -4.0 - i)
+		"estrellas":
+			w.heat.points = Heat.STEP[int(p[1])]
+			w.heat._raise(0.01, "Prueba")
 		"fps": SaveSystem.set_setting("show_fps", true)
 		"quality":
 			SaveSystem.set_setting("quality", int(p[1]))

@@ -29,6 +29,9 @@ var _ball := SphereShape3D.new()
 var _keep := 0
 var pan := 0.0                          ## giro extra para correr al personaje a la mitad libre de la pantalla (guardarropa)
 var _pan := 0.0
+var aim := 0.0                          ## 1 apuntando: se acerca sobre el hombro
+var zoom := 44.0
+var _aim := 0.0
 var kick := 0.0                         ## hundimiento al caer: vuelve solo
 
 
@@ -46,13 +49,16 @@ func _ready() -> void:
 
 
 func drag(d: Vector2) -> void:
-	var k: float = 0.0042 * float(SaveSystem.setting("look_sens"))
+	var k: float = 0.0042 * float(SaveSystem.setting("look_sens")) * clampf(fov / base_fov, 0.3, 1.0)
 	yaw = wrapf(yaw - d.x * k, -PI, PI)
 	pitch = clampf(pitch - d.y * k * (-1.0 if SaveSystem.setting("invert_look") else 1.0), -1.35, 1.25 if mode in [Mode.FIRST, Mode.FREE] else 0.75)
 
 
 func next() -> void:
 	set_mode((mode + 1) % 3 if mode <= Mode.FIRST else Mode.NEAR)
+
+
+func _init() -> void: cull_mask = 0xFFFFF & ~Mirrors.BODY
 
 
 func set_mode(m: int) -> void:
@@ -102,6 +108,8 @@ func _process(dt: float) -> void:
 		return
 	var b := Basis.from_euler(Vector3(pitch, yaw, roll))
 	target.view_yaw = yaw
+	target.view_pitch = pitch
+	_aim = lerpf(_aim, aim, 1.0 - exp(-dt * 11.0))
 	if mode == Mode.FREE:
 		var v := b * Vector3(free_move.x, 0, -free_move.z) + Vector3.UP * free_move.y
 		free_pos += v * free_speed * dt
@@ -125,17 +133,20 @@ func _process(dt: float) -> void:
 		h = 1.5
 	if mode == Mode.FIRST:
 		global_transform = Transform3D(b, t + Vector3.UP * (h + 0.12) - Basis(Vector3.UP, yaw).z * 0.08)
-		fov = lerpf(fov, base_fov + 8.0, 1.0 - exp(-dt * 6.0))
+		fov = lerpf(fov, lerpf(base_fov + 8.0, zoom, _aim), 1.0 - exp(-dt * 6.0))
 		_ready_pos = false
 		return
 	var far_ := mode == Mode.FAR
 	var want_d := (3.9 if far_ else 2.35) if not indoor else (2.5 if far_ else 1.75)
 	want_d += clampf(target.speed - 3.0, 0.0, 3.0) * 0.12
+	want_d = lerpf(want_d, 1.35, _aim)
+	if target.flying:
+		want_d += 1.6
 	if ride > 0.0:
 		want_d = ride
 	kick = lerpf(kick, 0.0, 1.0 - exp(-dt * 7.0))
 	var piv := t + Vector3.UP * (h - kick)
-	var sh := 0.42 if not far_ else 0.25
+	var sh := lerpf(0.42 if not far_ else 0.25, 0.62, _aim)
 	if not _ready_pos:
 		_pos = piv
 		_dist = want_d
@@ -150,7 +161,7 @@ func _process(dt: float) -> void:
 	_pan = lerpf(_pan, pan, 1.0 - exp(-dt * 7.0))
 	global_transform = Transform3D(Basis(Vector3.UP, _pan) * b, from + arm * _dist)
 	target.human.visible = _dist > 0.6 and target.mode != Walker.Mode.HIDDEN
-	fov = lerpf(fov, base_fov + clampf(target.speed - 3.5, 0.0, 3.0) * 1.8, 1.0 - exp(-dt * 4.0))
+	fov = lerpf(fov, lerpf(base_fov + clampf(target.speed - 3.5, 0.0, 3.0) * 1.8, zoom, _aim), 1.0 - exp(-dt * (4.0 if _aim < 0.02 else 11.0)))
 	h_offset = 0.0
 	v_offset = 0.0
 

@@ -138,6 +138,9 @@ func _home(q: Dictionary) -> Interior:
 
 
 func use(k: String, q := {}, done := Callable()) -> void:
+	if k == "toast" and Look.minor():
+		Life.notify("Solo para mayores", "Mejor un jugo.", "warn")
+		return
 	begin(D[k], k, q, done)
 
 
@@ -195,6 +198,7 @@ func begin(recipe: Dictionary, k: String, q := {}, done := Callable()) -> void:
 		if bare.has("a_toalla"):
 			_towel = true
 			w.set_look(bare)
+			_mosaic(w.human, "Bip01 Pelvis", Vector2(0.66, 0.96), Vector2(9, 13))
 	w.pose(anim, _spot, go[1])
 	w.human.prop(hand)
 	if k == "tv" and it:
@@ -224,6 +228,8 @@ func begin(recipe: Dictionary, k: String, q := {}, done := Callable()) -> void:
 		_add(fog, Vector3(0, 0.75, 0))
 		_add(_spray("bubble"), Vector3(0, 0.6, 0))
 		_add(_spray("spark"), Vector3(0, 1.1, 0))
+	elif k == "toilet" and LifeDuo.adult(Life.s.look) and Look.hero(Life.s.look) == "":
+		_mosaic(w.human, "Bip01 Pelvis", Vector2(0.60, 0.50), Vector2(8, 7))
 	elif k == "toilet":      # cartelito de "ocupado" delante, como en los dibujos
 		_fx = Node3D.new()
 		world.add_child(_fx)
@@ -236,6 +242,27 @@ func begin(recipe: Dictionary, k: String, q := {}, done := Callable()) -> void:
 		sg.no_depth_test = false
 		_add(sg, Vector3(0, 0.62, -0.62))
 	w.human.reset_physics_interpolation()
+
+
+## Mosaico de censura comico delante del cuerpo.
+var _veil: Node3D
+func _mosaic(h: Human, bone: String, size: Vector2, cells: Vector2) -> void:
+	if is_instance_valid(_veil):
+		_veil.queue_free()
+	var q := MeshInstance3D.new()
+	q.mesh = QuadMesh.new()
+	q.layers = 2
+	q.extra_cull_margin = 1.0
+	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/mosaico.gdshader")
+	m.render_priority = 5
+	m.set_shader_parameter("size", size)
+	m.set_shader_parameter("cells", cells)
+	m.set_shader_parameter("skin", Look.ANIME_SKINS[clampi(int(Life.s.look.get("skin", 1)), 0, Look.ANIME_SKINS.size() - 1)])
+	q.material_override = m
+	_veil = h.attach(bone)
+	_veil.add_child(q)
 
 
 var _towel := false
@@ -253,6 +280,9 @@ func _dry() -> void:
 	if is_instance_valid(_cap):
 		_cap.queue_free()
 	_cap = null
+	if is_instance_valid(_veil):
+		_veil.queue_free()
+	_veil = null
 	if _towel:
 		_towel = false
 		world.walker.set_look(Life.s.look)
