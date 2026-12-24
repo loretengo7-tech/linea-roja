@@ -1,4 +1,4 @@
-// Calles de Shibuya: el material sale del tipo de suelo que trae cada vertice en UV.x.
+// Calles de los barrios de Tokio: el material sale del tipo de suelo que trae cada vertice en UV.x.
 #include "res://shaders/city.gdshaderinc"
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D nh_tex : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -36,9 +36,15 @@ void shib_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 	else if (k == 9) { vec2 f = fract(p / 0.10) - 0.5; float d = smoothstep(0.32, 0.22, length(f)) * (1.0 - clamp(fwidth(p.x) * 14.0, 0.0, 1.0)); alb = vec3(0.52, 0.35, 0.05) * (0.6 + 0.4 * mac.r) * (0.85 + 0.25 * d); n.xz += f * d * 2.0; rough = 0.7; }
 	else if (k == 3) { vec2 s = fract(p / 4.0); alb = vec3(0.17, 0.168, 0.163) * (0.55 + 0.8 * mac.r) * (1.0 - 0.4 * step(min(s.x, s.y), 0.008)) * (1.0 - 0.35 * smoothstep(0.62, 0.8, mid.g)); rough = 0.8; }
 	else if (k == 4) { vec3 g = texture(grass_tex, p * 0.22).rgb; alb = mix(vec3(dot(g, vec3(0.33))), g, 1.1) * (0.7 + 0.6 * mac.g) * vec3(0.22, 0.36, 0.24); rough = 0.95; n *= 1.6; }
+	else if (k == 12) {      // canal: ondas chicas y el reflejo de las luces de las orillas
+		vec2 q = p * 0.23; vec2 u = vec2(TIME * 0.045, TIME * 0.03); vec2 r1 = texture(noise_tex, q + u).rg - 0.5; vec2 r2 = texture(noise_tex, q.yx * 1.9 - u * 1.4).rg - 0.5;
+		vec2 rp = (r1 + r2) * 0.42; n = normalize(wn + vec3(rp.x, 0.0, rp.y)); alb = vec3(0.012, 0.030, 0.030); rough = 0.06; puddle = 1.0; return;
+	}
+	else if (k == 13) { float up = step(0.5, wn.y); vec2 s = vec2(dot(p, vec2(wn.z, -wn.x)), wpos.y); vec2 f = fract(s / vec2(2.4, 1.2)); float jn = max(step(f.x, 0.012), step(f.y, 0.022)) * (1.0 - up); alb = vec3(0.25, 0.245, 0.235) * (0.5 + 0.7 * mac.r) * (1.0 - 0.4 * jn) * mix(mix(0.5, 1.0, smoothstep(-3.2, -0.6, wpos.y)), 1.0, up); rough = 0.85; }
+	else if (k == 14) { vec3 g = texture(grass_tex, p * 0.19).rgb; vec3 g2 = texture(grass_tex, p.yx * 0.047 + 0.3).rgb; alb = mix(g, g2, 0.45) * (0.5 + 0.8 * mac.g) * vec3(0.30, 0.42, 0.24); alb = mix(alb, vec3(0.16, 0.12, 0.08), smoothstep(0.60, 0.74, mid.r) * 0.6); rough = 0.95; n *= 1.8; }
 	else if (k == 11) { alb = vec3(0.17, 0.172, 0.175) * (0.55 + 0.8 * mac.r); rough = 0.9; }
 	else { alb = vec3(0.26, 0.256, 0.25) * (0.6 + 0.5 * mid.r); rough = 0.8; }
-	float w = max(wetness, (k == 0 || k == 1 || k >= 7 ? 0.34 : 0.2) * night);
+	float w = max(wetness, (k == 0 || k == 1 || (k >= 7 && k < 13) ? 0.34 : 0.2) * night);
 	float h = nh.b * 0.35 + mac.g * 0.75 + mid.r * 0.3 - dip; puddle = smoothstep(0.62, 0.42, h + (1.0 - w) * 0.8) * w * step(0.9, wn.y);
 	alb *= mix(1.0, 0.46, w); rough = mix(mix(rough, 0.32, w), 0.04, puddle); n *= mix(1.0, 0.4, w) * (1.0 - puddle);
 	if (rain_amount > 0.01 && puddle > 0.05) {
@@ -46,6 +52,6 @@ void shib_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 		vec2 dd = fract(g) - 0.5 - (vec2(r0, fract(r0 * 7.31)) - 0.5) * 0.5; float r = length(dd);
 		n.xz += dd / max(r, 0.01) * sin((r - tt * 0.45) * 60.0) * exp(-abs(r - tt * 0.45) * 26.0) * (1.0 - tt) * 0.7 * puddle * rain_amount;
 	}
-	alb *= (k == 2 || k == 3 || k == 10) ? 0.62 : (k == 11 ? 0.8 : 0.85);
+	alb *= (k == 2 || k == 3 || k == 10) ? 0.62 : (k >= 11 ? 0.8 : 0.85);
 	n = normalize(wn + vec3(n.x, 0.0, n.z) * 0.5);
 }

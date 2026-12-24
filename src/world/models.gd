@@ -207,7 +207,24 @@ static func tree(id: String) -> Array:
 			im.surface_set_material(0, load(ip) if ResourceLoader.exists(ip) else m.surface_get_material(m.get_surface_count() - 1))
 			_trees[k] = [m, im]
 		root.free()
+		_bloom("sakura", "broad_b", Color(1.0, 0.70, 0.80, 0.94))
+		_bloom("ginkgo", "broad_a", Color(0.95, 0.70, 0.14, 0.86))
 	return _trees[id]
+
+
+## El mismo arbol con la copa florecida.
+static func _bloom(id: String, from: String, c: Color) -> void:
+	var o := []
+	for m: Mesh in _trees[from]:
+		var n := m.duplicate() as Mesh
+		for s in n.get_surface_count():
+			var mt := n.surface_get_material(s) as ShaderMaterial
+			if mt and mt.shader and mt.shader.resource_path.ends_with("foliage.gdshader"):
+				var q := mt.duplicate() as ShaderMaterial
+				q.set_shader_parameter("bloom", c)
+				n.surface_set_material(s, q)
+		o.append(n)
+	_trees[id] = o
 
 
 ## MultiMesh a partir de una lista de transformaciones. `extra`: colores y datos por instancia opcionales.

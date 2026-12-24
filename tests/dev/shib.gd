@@ -6,6 +6,8 @@ func _ready() -> void:
 	GraphicsSettings.adaptive = false
 	GraphicsSettings.apply()
 	CityPlan.ensure()
+	if OS.has_environment("ZONA"):
+		ShibuyaPlan.use(OS.get_environment("ZONA"))
 	var t0 := Time.get_ticks_msec()
 	Life.new_game(3, {"name": "Alex", "surname": "Vega", "look": Look.default_look()}, "libre")
 	Life.running = false

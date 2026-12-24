@@ -49,6 +49,8 @@ static func raw(x: float, z: float) -> float:
 	var rid := _ridge.get_noise_2d(x, z) * 0.5 + 0.5
 	var h := up * (18.0 + base * 90.0 + rid * rid * 95.0 * smoothstep(250.0, 900.0, d))
 	h += smoothstep(0.0, 120.0, d) * base * 9.0
+	if z > 60.0:      # las sierras bajan hasta la costa
+		h *= smoothstep(402.0, 60.0, z)
 	# Lago
 	var lk := Vector2(x + 420.0, z + 900.0).length()
 	h = lerpf(26.0, h, smoothstep(62.0, 150.0, lk))

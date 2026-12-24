@@ -30,6 +30,9 @@ func _init(k: String, i: Dictionary) -> void:
 	_g = r.g
 	_nx = int(r.nx)
 	_ny = int(r.ny)
+	for v: Dictionary in ShibMarks.venues(self):      # los locales de adentro de los monumentos van al final: no corren los numeros de los demas
+		v["cel"] = data.venues.size()
+		data.venues.append(v)
 
 
 ## Altura de la calzada en un punto del mundo.
@@ -142,17 +145,35 @@ func on_crossing(p: Vector3, m := 0.0) -> bool:
 	return false
 
 
+## Nombre de la punta de una calle que sale del barrio; "" si no sale.
+func end_of(s: Dictionary) -> String:
+	for q: int in [s.b, s.a]:
+		if String(data.names[q]).begins_with("e_"):
+			return data.names[q]
+	return ""
+
+
+## Los puntos de una calle que sale del barrio, del centro hacia el borde.
+func outward(s: Dictionary) -> PackedVector3Array:
+	var p: PackedVector3Array = s.pts
+	if String(data.names[s.a]).begins_with("e_") and not String(data.names[s.b]).begins_with("e_"):
+		p = p.duplicate()
+		p.reverse()
+	return p
+
+
 ## Donde cada calle llega al borde del barrio: [punto, nombre de la calle, rumbo hacia adentro, tramo].
 func exits() -> Array:
 	build_streets()
 	var o := []
 	for i in streets.size():
 		var s: Dictionary = streets[i]
-		if not String(data.names[s.b]).begins_with("e_"):
+		if end_of(s) == "":
 			continue
-		for k in range(s.pts.size() - 2, 1, -1):
-			if inside(s.pts[k], 9.0):
-				o.append([s.pts[k], s.name, (s.pts[k - 1] - s.pts[k + 1] as Vector3).normalized(), i])
+		var p := outward(s)
+		for k in range(p.size() - 2, 1, -1):
+			if inside(p[k], 9.0):
+				o.append([p[k], s.name, (p[k - 1] - p[k + 1]).normalized(), i])
 				break
 	return o
 

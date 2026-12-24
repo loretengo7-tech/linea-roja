@@ -1,12 +1,15 @@
 """Etapa 7. Puestos callejeros (yatai), expendedoras y objetos sueltos en las veredas anchas -> los suma a plano.json.
 Quita de la red peatonal los pasos que quedarian debajo. Uso: python3 -I puestos.py <trabajo> <plano.json>"""
-import sys, pickle, json, math
+import sys, os, pickle, json, math
 import numpy as np, shapely
 from shapely.geometry import Point, Polygon, LineString, box
 from shapely.ops import unary_union
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from zona import Z
 W, OUT = sys.argv[1:3]
-d = pickle.load(open(f'{W}/calle.pkl', 'rb')); J = json.load(open(OUT))
+d = pickle.load(open(f'{W}/calle.pkl', 'rb')); d['props'].update({k: v for k, v in pickle.load(open(f'{W}/arboles.pkl', 'rb')).items() if k in ('arbol', 'lamp')} if os.path.exists(f'{W}/arboles.pkl') else {}); J = json.load(open(OUT))
 rng = np.random.default_rng(23)
+X0, Y0, X1, Y1 = Z.P[0] + 15, Z.P[1] + 20, Z.P[2] - 15, Z.P[3] - 15
 walk, asphalt, foot = d['walk'], d['asphalt'], d['foot']
 free = unary_union([walk, d['alley']]).buffer(.05).difference(foot.buffer(.25)).difference(d['island'].buffer(.3))
 road = asphalt.difference(d['alley'])
@@ -59,13 +62,13 @@ def place(g):
 
 yatai, vend, extra = [], [], []
 # Lugares preferidos: la plaza de la estacion, la salida oeste, Center-gai, Miyashita, Dogenzaka arriba, Koen-dori
-spots = [(44, -14, 34, 7), (-46, -30, 40, 4), (150, 60, 60, 5), (100, -60, 50, 4), (150, 130, 60, 4), (-120, 40, 50, 3), (22, 190, 55, 3), (-240, 105, 70, 4), (-100, 300, 70, 3), (165, 230, 70, 4), (-190, 60, 60, 3), (60, 100, 50, 3), (-330, 90, 70, 2), (-60, -260, 80, 4), (240, 60, 60, 2)]
+spots = Z.PUESTOS
 for sx, sy, r, n in spots:
     got = 0
     for t in range(900):
         if got >= n: break
         x, y = np.array([sx, sy]) + rng.normal(0, r / 2, 2)
-        if not (-440 < x < 370 and -385 < y < 385): continue
+        if not (X0 < x < X1 and Y0 < y < Y1): continue
         a, dist = face(x, y)
         if dist > 14: a = rng.uniform(0, 2 * math.pi)
         g = rect(x + math.cos(a) * .7, y + math.sin(a) * .7, a, 3.3, 4.4)          # el puesto y la gente sentada adelante
@@ -82,7 +85,7 @@ rng.shuffle(segs)
 for p, q in segs:
     if len(vend) >= 150: break
     m = p + (q - p) * rng.uniform(.3, .7); t = (q - p) / np.linalg.norm(q - p); nr = np.array([-t[1], t[0]])
-    if not (-440 < m[0] < 370 and -385 < m[1] < 385): continue
+    if not (X0 < m[0] < X1 and Y0 < m[1] < Y1): continue
     if foot.contains(Point(*(m + nr * .5))): nr = -nr
     if min([1e9] + [math.dist(m, (v[0], -v[1])) for v in vend]) < 16: continue
     a = math.atan2(nr[1], nr[0]); k = int(rng.integers(1, 4)); r = np.array([-nr[1], nr[0]])
@@ -91,11 +94,11 @@ for p, q in segs:
     if any(g.buffer(1.0).intersects(u) for u in used) or not wall.contains(g) or not place(g): continue
     for c in cs: vend.append([round(float(c[0]), 2), round(float(-c[1]), 2), round(-a, 3), int(rng.integers(3))])
 # Objetos con lugar propio: santuarios de esquina, buzones, estatua del perro
-for kind, w, dd, n, r in (('jp_santuario', 2.8, 2.6, 6, 0), ('jp_buzon', .7, .7, 14, 0), ('jp_perro', 2.2, 2.2, 1, 1), ('jp_piedras', 1.6, 1.4, 10, 0), ('jp_reciclaje', 1.2, .8, 16, 0)):
+for kind, w, dd, n, r in Z.OBJETOS:
     got = 0
     for t in range(6000):
         if got >= n: break
-        x, y = (rng.normal(38, 5), rng.normal(-9, 5)) if r else (rng.uniform(-430, 360), rng.uniform(-370, 370))
+        x, y = (rng.normal(Z.ESTATUA[0], 5), rng.normal(Z.ESTATUA[1], 5)) if r else (rng.uniform(X0 + 10, X1 - 10), rng.uniform(Y0 + 15, Y1 - 15))
         a, dist = face(x, y)
         if not r and dist > dd / 2 + 1.0: continue
         g = rect(x, y, a, w, dd)

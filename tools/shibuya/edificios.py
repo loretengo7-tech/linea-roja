@@ -7,15 +7,16 @@ from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box
 from shapely.ops import polygonize, unary_union
 from scipy.spatial import cKDTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import suelo, catalogo
+import suelo
+from zona import Z, catalogo
 W = sys.argv[1]
 V, BASE, CH = suelo.V, suelo.BASE, suelo.CH
-P = (-455, -405, 385, 400)
+P = Z.P
 bld, road, bridge, far = pickle.load(open(f'{W}/datos.pkl', 'rb'))
 d = pickle.load(open(f'{W}/calle.pkl', 'rb'))
 H = d['H']; ht = lambda x, y: suelo.height(H, x, y)
 rng = np.random.default_rng(11)
-A = np.array(d['nodes']['A']); pedN = d['pedN']; pt = cKDTree(pedN)
+A = np.array(Z.FOCO[0], float); pedN = d['pedN']; pt = cKDTree(pedN)
 asphalt, walk, alley, island = d['asphalt'], d['walk'], d['alley'], d['island']
 for g in (asphalt, walk, alley, island): shapely.prepare(g)
 big = box(V[0] - 25, V[1] - 25, V[2] + 25, V[3] + 25)
@@ -34,9 +35,10 @@ def newell(r):
 
 
 ring = lambda r: r[:-1] if len(r) > 1 and np.allclose(r[0], r[-1]) else r
-all_b = []
+all_b, fuera = [], set()
 for i, x in enumerate(bld):
     f = suelo.poly(*x['foot'][0])
+    if any(Point(q).within(f) for q in Z.QUITAR): fuera.add(i); continue          # se modela aparte; el suelo se rellena
     if f.is_empty or not big.contains(f.centroid) or f.area < 6: continue
     o = B(); o.i = i; o.f = f; o.use = x['use'] or '000'; o.c = np.array(f.centroid.coords[0]); o.area = f.area
     raw = x['wall'] + x['roof'] if x['wall'] else x['lod1']
@@ -60,10 +62,8 @@ tree = shapely.STRtree([o.f for o in all_b])
 
 # ------------------------------------------------ terrenos para las casas
 main_walk = unary_union([walk, alley, asphalt]).buffer(0.2); shapely.prepare(main_walk)
-HOUSE = [(nm, w, dd, tuple(c)) for nm, w, dd, *c in (
-    ('machiya', 10, 15, -400, 190), ('machiya', 10, 15, -385, 60), ('minka', 15, 15, -430, 260), ('minka', 15, 15, 330, -230), ('angosta', 7, 13, -260, 330), ('angosta', 7, 13, -370, -110),
-    ('angosta', 7, 13, 330, 130), ('dojo', 15, 15, -430, 20), ('machiya', 10, 15, 300, 200), ('minka', 15, 15, -330, 260), ('terreno', 15, 17, -420, 330), ('terreno', 15, 17, 340, 260))]
-gone, lotsH = set(), []
+HOUSE = [(nm, w, dd, tuple(c)) for nm, w, dd, *c in Z.CASAS]
+gone, lotsH = set(fuera), []
 taken = []
 for nm, w, dd, c in HOUSE:
     best = None
@@ -213,12 +213,11 @@ def face_at(o, y, w, dd, tall, toward=None):
 
 
 T = {'studio': (7, 8.4, 3.4), 'capsule': (6, 7.4, 3.4), 'flat': (9, 9.4, 3.4), 'family': (12, 9.4, 3.4), 'loft': (10, 9.4, 6.8), 'modern': (13, 9.4, 3.4), 'duplex': (14, 10.4, 6.8), 'penthouse': (17, 10, 3.6), 'tatami': (9, 9.4, 3.4), 'otaku': (8, 8.4, 3.4), 'cielo': (15, 11.4, 6.8), 'galeria': (12, 9.4, 3.4)}
-TOWERS = [('Torre Cielo del Cruce', 158, -124), ('Torre Arroyo', 112, -292), ('Torre Cerúlea', -75, -337), ('Torre Luz Este', 298, -34), ('Torre Puente Sakura', 231, -245), ('Torre Loma', -308, 65), ('Torre Dogen', -190, -149), ('Torre Plaza Oeste', -31, -200),
-          ('Residencias Koen', -108, 300), ('Mansión Udagawa', -200, 160), ('Mansión Miyamasu', 240, 110), ('Residencias Jinnan', 50, 330), ('Mansión Maruyama', -340, -20), ('Mansión Sakuragaoka', -120, -230), ('Residencias Center-gai', -110, 90), ('Mansión Shoto', -400, 150)]
+TOWERS = Z.TORRES
 homes, tw = [], []
 seenb = set()
 for name, x, n in TOWERS:
-    cand = sorted([o for o in all_b if o.i not in seenb and o.h > (26 if len(tw) > 7 else 60) and np.hypot(*(o.c - (x, n))) < (95 if len(tw) > 7 else 60)], key=lambda o: np.hypot(*(o.c - (x, n))) - o.h * .15)
+    cand = sorted([o for o in all_b if o.i not in seenb and o.h > (26 if len(tw) >= Z.TORRES_ALTAS else 60) and np.hypot(*(o.c - (x, n))) < (95 if len(tw) >= Z.TORRES_ALTAS else 60)], key=lambda o: np.hypot(*(o.c - (x, n))) - o.h * .15)
     ok = None
     for o in cand[:14]:
         lob = None

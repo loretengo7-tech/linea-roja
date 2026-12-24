@@ -1,25 +1,19 @@
 """Etapa 3. Ejes de las calles principales (grafo del trafico), tramos cubiertos y senales pintadas -> vias.pkl
 Uso: python3 -I vias.py <trabajo>"""
-import sys, pickle, math
+import sys, os, pickle, math
 import numpy as np, shapely
 from shapely.geometry import Polygon, LineString, Point, box
 from shapely.ops import unary_union, substring
 from skimage.graph import route_through_array
 from skimage.draw import polygon as fillp
 from scipy.ndimage import distance_transform_edt, gaussian_filter1d
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from zona import Z
 W = sys.argv[1]
 d = pickle.load(open(f'{W}/plano.pkl', 'rb'))
 V = d['V']
-# Nodos: nombre -> (este, norte). Los tramos listan puntos de paso aproximados; el eje exacto sale del poligono de calzada.
-N = {'A': (-7, -4), 'B': (-101, 6), 'P': (-327, 115), 'Q2': (-193, 60), 'O': (-388, -224), 'M': (-280, -362), 'U': (-101, -300), 'K': (27, -236), 'J': (245, -158), 'G': (173, 8),
-     'C': (27, 106), 'D': (22, 177), 'E': (29, 306), 'F': (157, 269), 'X': (-108, 318), 'R': (-282, 300), 'Q': (-161, 143), 'Z': (-215, 184), 'H': (170, 99),
-     'e_mn': (150, 436), 'e_my': (420, 58), 'e_fe': (420, 146), 'e_bk': (-490, 45), 'e_246w': (-490, -432), 'e_246e': (420, -147), 'e_dg': (-478, -380), 'e_ms': (420, -335), 'e_kn': (80, 436), 'e_xn': (-118, 436), 'e_ri': (-452, 440), 'e_ks': (4, -400)}
-E = [('A', 'B', []), ('B', 'Q2', []), ('Q2', 'P', [(-272, 94)]), ('P', 'e_bk', [(-450, 62)]), ('B', 'O', [(-125, -13), (-210, -39), (-291, -82), (-365, -176)]), ('O', 'M', [(-358, -267), (-320, -309)]),
-     ('O', 'e_dg', []), ('M', 'e_246w', []), ('M', 'U', [(-177, -333)]), ('U', 'K', [(-33, -267)]), ('K', 'J', [(69, -219), (131, -195), (183, -172)]), ('J', 'e_246e', [(349, -150)]), ('J', 'e_ms', [(335, -262)]),
-     ('J', 'G', [(221, -119), (211, -91), (203, -40)]), ('A', 'G', [(52, -1), (121, -1)]), ('A', 'C', [(15, 27)]), ('C', 'D', [(28, 150)]), ('D', 'E', [(28, 246)]), ('D', 'X', [(-25, 215), (-87, 274)]),
-     ('X', 'E', [(-59, 312), (-16, 307)]), ('X', 'R', [(-177, 317), (-220, 312)]), ('X', 'e_xn', []), ('R', 'e_ri', []), ('R', 'Z', [(-253, 250)]), ('Z', 'Q', []), ('Q', 'C', [(-97, 129), (-45, 115), (-15, 109)]), ('Q', 'Q2', [(-175, 103)]),
-     ('E', 'F', [(100, 281)]), ('E', 'e_kn', [(28, 370), (50, 410)]), ('F', 'e_mn', []), ('F', 'H', [(170, 170)]), ('H', 'G', []), ('F', 'e_fe', [(211, 253), (349, 193)]), ('G', 'e_my', [(240, 20), (302, 35)]), ('K', 'e_ks', [(50, -271), (31, -338)])]
-WIDTH = {('J', 'G'): 20.0, ('M', 'U'): 34.0, ('U', 'K'): 34.0, ('K', 'J'): 32.0, ('J', 'e_246e'): 32.0}     # donde la calzada se funde con una darsena
+# Nodos: nombre -> (este, norte). Los tramos listan puntos de paso aproximados; el eje exacto sale del poligono de calzada (ver zona_<id>.py)
+N, E, WIDTH = Z.N, Z.E, Z.WIDTH
 S = 1.0
 nx, ny = int((V[2] - V[0]) / S), int((V[3] - V[1]) / S)
 
@@ -58,9 +52,9 @@ def smooth(p, sg):
 # Tramos que la foto aerea no ve (bajo la estacion, las vias y el parque elevado)
 asphalt = d['asphalt']
 patch = []
-for path, hw in (([(100, 281), (118, 276), (140, 271)], 5.0), ([(211, -76), (206, -50), (201, -25)], 6.5), ([(95, -211), (131, -195), (160, -182), (183, -172)], 8.5), ([(-38, 114), (-25, 111), (-8, 108)], 4.2)):
+for path, hw in Z.PARCHES:
     patch.append(LineString(path).buffer(hw, cap_style='flat', join_style='round'))
-patch = unary_union(patch)
+patch = unary_union(patch) if patch else Polygon()
 asphalt = asphalt.union(patch).buffer(0.3, join_style='mitre').buffer(-0.3, join_style='mitre')
 walkp = patch.buffer(2.6, cap_style='flat').difference(asphalt)
 d['asphalt'] = asphalt

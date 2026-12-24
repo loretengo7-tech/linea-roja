@@ -215,7 +215,7 @@ func _cables(st: MeshBuffer, con: MeshBuffer) -> void:
 				if last != Vector3.INF:
 					var m := (q + last) * 0.5
 					var bs := Basis.looking_at((q - last).normalized())
-					st.box(Transform3D(bs, m), Vector3(0.55, 0.55, q.distance_to(last) + 0.1), _c(5, 0.55, 1.0), true)
+					st.box(Transform3D(bs, m), Vector3(0.26, 0.26, q.distance_to(last) + 0.1), _c(5, 0.55, 1.0), true)
 				last = q
 				var dy: float = deck.call(q.x)
 				if i > 0 and i < n and q.y - dy > 2.6:

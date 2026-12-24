@@ -7,6 +7,7 @@
   "tea": {"name": "Té verde", "cat": "bebida", "price": 3, "weight": 0.25, "hunger": 1, "thirst": 18, "energy": 8, "minutes": 5, "expiry": 1, "mesh": "cup", "shops": ["cafe"], "kcal": 42, "stress": -8},
   "beer": {"name": "Cerveza Faro", "cat": "bebida", "price": 6, "weight": 0.35, "hunger": 4, "thirst": 14, "energy": -4, "minutes": 8, "expiry": 180, "mesh": "beer", "shops": ["supermarket", "bar", "club", "restaurant"], "kcal": 108, "stress": -10},
   "wine": {"name": "Vino Malbec", "cat": "bebida", "price": 18, "weight": 0.75, "hunger": 3, "thirst": 12, "energy": -5, "minutes": 15, "expiry": 900, "mesh": "wine", "shops": ["supermarket", "restaurant"], "kcal": 86, "stress": -14},
+  "kebab": {"name": "Kebab al pan", "cat": "comida", "price": 8, "weight": 0.35, "hunger": 44, "thirst": -5, "energy": 11, "minutes": 10, "expiry": 1, "mesh": "burger", "shops": [], "kcal": 780, "stress": -6},
   "burger": {"name": "Hamburguesa Turbo", "cat": "comida", "price": 10, "weight": 0.3, "hunger": 46, "thirst": -4, "energy": 10, "minutes": 12, "expiry": 1, "mesh": "burger", "shops": ["fastfood"], "kcal": 1032, "stress": -4},
   "ramen": {"name": "Ramen Kuro", "cat": "comida", "price": 12, "weight": 0.5, "hunger": 52, "thirst": 12, "energy": 10, "minutes": 15, "expiry": 1, "mesh": "noodles", "shops": ["fastfood"], "kcal": 1164, "stress": -6},
   "pizza_slice": {"name": "Porción de pizza", "cat": "comida", "price": 6, "weight": 0.2, "hunger": 28, "thirst": -2, "energy": 6, "minutes": 7, "expiry": 2, "mesh": "pizza", "shops": ["fastfood", "convenience"], "kcal": 636},

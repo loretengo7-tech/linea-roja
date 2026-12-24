@@ -1,6 +1,6 @@
 """Etapa 2. Relieve, calzadas, veredas, cordones y señales pintadas -> suelo.pkl (mallas por celda) y relieve.
 Uso: python3 -I suelo.py <trabajo>"""
-import sys, pickle, math
+import sys, os, pickle, math
 import numpy as np, shapely, mapbox_earcut
 from shapely.geometry import Polygon, LineString, MultiPolygon, box, Point
 from shapely.ops import unary_union
@@ -8,9 +8,12 @@ from scipy.interpolate import griddata
 from scipy.ndimage import gaussian_filter, distance_transform_edt
 from scipy.spatial import cKDTree
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from zona import Z
+
 W = sys.argv[1]
-V = (-500, -450, 430, 445)             # region visible (x0, n0, x1, n1)
-G, BASE, CH = 8.0, 15.5, 120.0         # malla del relieve, cota del cruce, celda de dibujo
+V = Z.V                                # region visible (x0, n0, x1, n1)
+G, BASE, CH = 8.0, Z.BASE, 120.0       # malla del relieve, cota del cruce, celda de dibujo
 KERB = 0.14
 
 
@@ -25,13 +28,12 @@ def parts(g):
     return [x for y in getattr(g, 'geoms', []) for x in parts(y)]
 
 
-# Eje de la ruta 246 al oeste de la estacion (este, norte): encima va la autopista y su tablero figura como calzada
-R246 = np.array([(-330, -378), (-255, -352), (-200, -333), (-150, -314), (-116, -300), (-75, -284), (-40, -268), (0, -248), (28, -236)], float)
 
 
 def _under(P, raw):
     """Saca los puntos que son del tablero de la autopista: el suelo lo marcan las calzadas laterales."""
-    l = LineString(R246)
+    if Z.TABLERO is None: return P
+    l = LineString(Z.TABLERO)
     def at(p):
         q = shapely.points(p[:, :2]); u = shapely.line_locate_point(l, q); return u, shapely.distance(l, q)
     u, v = at(raw); side = (v > 14) & (v < 28) & (u > 1) & (u < l.length - 1); u, z = u[side], raw[side, 2]
@@ -40,6 +42,20 @@ def _under(P, raw):
     g = np.convolve(np.pad(g, 2, 'edge'), [.1, .2, .4, .2, .1], 'valid')
     u, v = at(P); off = (v < 28) & (u > 1) & (u < l.length - 1) & (P[:, 2] > np.interp(u, b, g) + 1.1)
     return P[~off]
+
+
+def _dem(low, high):
+    """Relieve con los puntos del terreno de PLATEAU: en estas zonas muchas calles no traen altura."""
+    P = np.load(f'{W}/dem.npy').astype(float)
+    P = P[(P[:, 0] > V[0] - 60) & (P[:, 0] < V[2] + 60) & (P[:, 1] > V[1] - 60) & (P[:, 1] < V[3] + 60)]
+    if Z.AGUA is not None:         # el canal no hunde las orillas: el muelle cae a pico
+        w = Polygon(Z.AGUA).buffer(9.0); P = P[~shapely.contains_xy(w, P[:, 0], P[:, 1])]
+    nx, ny = int((V[2] - V[0]) / G) + 1, int((V[3] - V[1]) / G) + 1
+    X, Y = np.meshgrid(V[0] + np.arange(nx) * G, V[1] + np.arange(ny) * G)
+    H = griddata(P[:, :2], P[:, 2], (X, Y), 'linear'); N = griddata(P[:, :2], P[:, 2], (X, Y), 'nearest'); H = np.where(np.isnan(H), N, H)
+    from scipy.ndimage import median_filter
+    H = median_filter(H, 5, mode='nearest')
+    return gaussian_filter(H, 1.6, mode='nearest') - BASE
 
 
 def relief(road):
@@ -54,6 +70,7 @@ def relief(road):
             up = np.median([r[i, 2] - pts[n, 2].min() for i, n in enumerate(nb)])
             keep.append((f, r, h, up))
     low = [k for k in keep if k[3] < 3.2]
+    if Z.DEM: return _dem(low, None), low, [k for k in keep if k[3] >= 3.2]
     P = np.vstack([k[1] for k in low])
     c = np.round(P[:, :2] / 2).astype(int)
     _, i = np.unique(c, axis=0, return_index=True)

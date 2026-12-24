@@ -1,19 +1,21 @@
 """Etapa 4. Senales pintadas, semaforos, red peatonal y mobiliario -> calle.pkl. Uso: python3 -I calle.py <trabajo>"""
-import sys, pickle, math
+import sys, os, pickle, math
 import numpy as np, shapely
 from shapely.geometry import Polygon, LineString, Point, box, MultiLineString
 from shapely.ops import unary_union, substring
 from scipy.spatial import cKDTree
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from zona import Z
 W = sys.argv[1]
 d = pickle.load(open(f'{W}/vias.pkl', 'rb'))
 V, N, edges = d['V'], d['nodes'], d['edges']
-P = (-455, -405, 385, 400)            # zona jugable
+P = Z.P                               # zona jugable
 asphalt, walk = d['asphalt'], d['walk']
 rng = np.random.default_rng(7)
 white, yellow, tact = [], [], []
 cross = []         # [a, b, ancho, nodo, grupo]: sendas con su semaforo
 signals = []       # postes [x, y, yaw, nodo, grupo]
-SIGNAL = [n for n in N if not n.startswith('e_') and n not in ('Q2', 'Z', 'Q', 'U')]
+SIGNAL = [n for n in N if not n.startswith('e_') and n not in Z.SIN_SEMAFORO]
 
 
 def frame(p):
@@ -37,8 +39,8 @@ def zebra(a, b, w, node, grp, end=True):
     cross.append([tuple(a), tuple(b), w, node, grp])
 
 
-# El cruce de Shibuya: cuatro lados y dos diagonales, todo en la misma fase
-for a, b, w in (((-25, 11.6), (-25.5, -5.8), 5.0), ((4.0, 21.5), (19.6, 24), 5.0), ((25.5, 2.7), (24, -12.6), 5.0), ((-19.6, -15), (10.5, -18.0), 6.0), ((-7, 11.6), (13.6, -13.6), 7.0), ((-20.0, -8.6), (19.6, 8.5), 7.0)):
+# Un cruce especial (el de Shibuya: cuatro lados y dos diagonales, todo en la misma fase)
+for a, b, w in Z.CRUCE:
     zebra(a, b, w, 'A', 9)
 arms = {n: [] for n in N}
 for i, e in enumerate(edges):
@@ -54,7 +56,7 @@ for i, e in enumerate(edges):
         arms[n].append((i, end, s, math.atan2(tt[s][1], tt[s][0])))
         if deg > 2 or n in SIGNAL:
             k = s + 2
-            if n == 'A': k = {'B': 15, 'C': 17, 'G': 19}[e['b'] if e['a'] == 'A' else e['a']]
+            if n == 'A' and Z.CRUCE: k = Z.CRUCE_K[e['b'] if e['a'] == 'A' else e['a']]
             else:
                 zebra(q[k] + nn[k] * (l[k] - 0.05), q[k] - nn[k] * (r[k] - 0.05), 4.0 if e['w'] > 9 else 3.0, n, i * 2 + end)
             stop = k + 2
@@ -124,7 +126,7 @@ base = len(Q)
 link = []
 for ci, (a, b, w, n, g) in enumerate(cross):
     a, b = np.array(a), np.array(b); u = (b - a) / np.linalg.norm(b - a); v = np.array([-u[1], u[0]])
-    m = 5 if n == 'A' else 2
+    m = 5 if n == 'A' and Z.CRUCE else 2
     for k in range(m):
         o = v * ((k + 0.5) / m - 0.5) * (w - 0.8)
         A_, B_ = a - u * 1.2 + o, b + u * 1.2 + o
@@ -153,7 +155,7 @@ busy = [Point(c).buffer(1.6) for a, b, w, n, g in cross for c in (a, b)] + [Line
 busy = unary_union(busy + [Point(s[0], s[1]).buffer(1.2) for s in signals]); shapely.prepare(busy)
 walkin = walk.buffer(-0.15); shapely.prepare(walkin); Aok = box(*V).buffer(-4)
 def put(k, x, y, yaw, s=1.0): props.setdefault(k, []).append((x, y, yaw, s))
-GREEN = {('A', 'C'), ('D', 'E'), ('F', 'H'), ('H', 'G'), ('F', 'e_mn'), ('C', 'D'), ('D', 'X'), ('B', 'O'), ('E', 'e_kn'), ('G', 'e_my'), ('J', 'e_ms'), ('X', 'e_xn'), ('M', 'U')}
+GREEN = Z.ARBOLADAS
 for e in edges:
     p = e['p']; t, nr = frame(p)
     for sg, wd in ((1, e['l']), (-1, e['r'])):
@@ -180,7 +182,7 @@ for g in getattr(alley, 'geoms', [alley]):
         q = np.array(ring.interpolate(s).coords[0]); q2 = np.array(ring.interpolate(s + 0.5).coords[0]); u = q2 - q; u /= max(np.linalg.norm(u), 1e-6)
         inn = np.array([-u[1], u[0]]) if ring.is_ccw else np.array([u[1], -u[0]])
         c = q + inn * 0.35
-        if not main.contains(Point(c)) and all(np.linalg.norm(c - z[:2]) > 21 for z in poles) and Aok.contains(Point(c)) and not asphalt.contains(Point(q - inn * 0.9)) and not (-45 < c[0] < 60 and -75 < c[1] < 30): poles.append((*c, math.atan2(inn[1], inn[0])))
+        if not main.contains(Point(c)) and all(np.linalg.norm(c - z[:2]) > 21 for z in poles) and Aok.contains(Point(c)) and not asphalt.contains(Point(q - inn * 0.9)) and not (Z.SIN_POSTES[0] < c[0] < Z.SIN_POSTES[2] and Z.SIN_POSTES[1] < c[1] < Z.SIN_POSTES[3]): poles.append((*c, math.atan2(inn[1], inn[0])))
         s += 7.0
 for c in poles: put('pole', *c)
 wires = []

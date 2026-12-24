@@ -74,8 +74,8 @@ static func gate(w: String) -> Array:
 	wd.build_streets()
 	var g: Array = wd.info.gate
 	for s: Dictionary in wd.streets:
-		if wd.data.names[s.b] == g[0]:
-			var p: PackedVector3Array = s.pts
+		if wd.end_of(s) == g[0]:
+			var p := wd.outward(s)
 			var u := 0.0
 			for i in range(p.size() - 1, 1, -1):
 				u += p[i].distance_to(p[i - 1])
@@ -97,10 +97,13 @@ static func _tubes(w: String) -> void:
 	for way: String in ["in", "out"]:
 		var s := 1.0 if way == "in" else -1.0
 		var p: Array = [HUB + a * (RING + 5.0) + r * 5.6 * s, HUB + a * 110.0 + r * 6.4 * s, HUB + a * 330.0 + r * 9.0 * s]
-		for q: Vector2 in bend:
-			p.append(Vector3(q.x, 0, q.y) + Vector3(0, 0, 14.0 * s))
-		p.append(g[0] - f * 170.0 - gr * off * s)
-		p.append(g[0] - f * 60.0 - gr * off * s)
+		for i in bend.size():
+			var q := Vector3(bend[i].x, 0, bend[i].y)
+			var to: Vector3 = Vector3(bend[i + 1].x, 0, bend[i + 1].y) if i + 1 < bend.size() else (g[0] as Vector3) - f * 170.0
+			var t := ((to - q) * Vector3(1, 0, 1)).normalized()
+			p.append(q + Vector3(-t.z, 0, t.x) * 9.0 * s)
+		p.append(g[0] - f * 170.0 - gr * 5.4 * s)
+		p.append(g[0] - f * 60.0 - gr * 5.4 * s)
 		p.append(g[0] - gr * off * s)
 		var c := Curve3D.new()
 		for i in p.size():
@@ -130,7 +133,7 @@ static func _tubes(w: String) -> void:
 		var road := _road(w + "_" + way, w, way, pts, TUBE)
 		for i in n:      # se angosta hasta el ancho de la calle del barrio
 			var v: float = road.len - road.at[i] if way == "in" else road.at[i]
-			road.half[i] = lerpf(maxf(off - 0.25, 2.7), TUBE, smoothstep(0.0, 90.0, v))
+			road.half[i] = minf(TUBE, lerpf(off, 5.4, smoothstep(0.0, 60.0, v)) - 0.3)      # sin pisar el tubo de al lado
 
 
 ## Lo mas cercano de la autopista: {id, i, u (metros desde el comienzo), side (a la derecha +), y, d}. Vacio si no hay nada a menos de ~24 m.

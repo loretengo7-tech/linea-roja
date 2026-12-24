@@ -4,6 +4,7 @@ render_mode cull_disabled, diffuse_lambert_wrap, alpha_to_coverage;
 #include "res://shaders/grow.gdshaderinc"
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 tint : source_color = vec3(1.0);
+uniform vec4 bloom : source_color = vec4(1.0, 1.0, 1.0, 0.0);      // color de floracion (cerezo, ginkgo) y cuanto tapa al verde
 uniform float sway = 0.12;
 uniform float cut = 0.42;
 uniform vec3 trans : source_color = vec3(0.35, 0.42, 0.12);
@@ -27,8 +28,9 @@ void fragment() {
 	// Compensa la perdida de cobertura de los mips
 	float a = t.a * (1.0 + max(0.0, length(fwidth(UV * 512.0)) - 1.0) * 0.22);
 	ALPHA = a; ALPHA_SCISSOR_THRESHOLD = cut; ALPHA_ANTIALIASING_EDGE = cut * 0.6; ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(tex, 0));      // hojas con el borde suavizado por el MSAA
+	t.rgb = mix(t.rgb, bloom.rgb * clamp(0.30 + 2.6 * dot(t.rgb, vec3(0.3, 0.5, 0.2)), 0.0, 1.15), bloom.a);
 	ALBEDO = t.rgb * tint * (0.72 + 0.5 * var) * COLOR.rgb * mix(1.0, 0.7, wetness);
-	EMISSION = street * ALBEDO;
+	EMISSION = street * ALBEDO + bloom.rgb * bloom.a * dot(t.rgb, vec3(0.8)) * night * (0.16 + 0.10 * var);      // los arboles en flor tienen su foco al pie
 	ROUGHNESS = 0.8;
 	SPECULAR = 0.15;
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }

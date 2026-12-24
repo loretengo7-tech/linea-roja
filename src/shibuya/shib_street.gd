@@ -2,7 +2,8 @@ class_name ShibStreet
 extends CitySectors
 ## Mobiliario de las calles de Shibuya: faroles, postes, barandas, bicicletas, arboles, expendedoras y puestos. Mismo manejo que en la ciudad.
 
-const TREES := ["broad_b", "broad_a"]
+const TREES := {"akihabara": ["ginkgo", "broad_b", "ginkgo"], "tokio": ["sakura", "broad_b", "sakura", "broad_a"]}
+const PARK := ["broad_a", "sakura", "broad_b", "sakura", "pine_a", "broad_a", "sakura"]
 var stalls: Array = []                 ## puestos de comida: [lugar, rumbo, tipo]
 var machines: Array = []               ## expendedoras: [lugar, rumbo, tipo]
 
@@ -16,7 +17,7 @@ func build() -> void:
 	field.name = "Mobiliario"
 	add_child(field)
 	var p: Dictionary = ShibuyaPlan.data.props
-	var trees := TREES
+	var trees: Array = TREES.get(ShibuyaPlan.cur.id, ["broad_b", "broad_a"])
 	for k: String in p:
 		var l: Array = p[k]
 		for i in range(0, l.size(), 4):
@@ -41,6 +42,13 @@ func build() -> void:
 				"tree":
 					var id: String = trees[(i / 4) % trees.size()]
 					var sc := float(l[i + 3])
+					_tree(id, at, sc, q)
+					field.add("lejos_" + id, Models.tree(id)[1], Transform3D(Basis(Vector3.UP, q).scaled(Vector3.ONE * sc), at), 2, Color(0, 0, 0, 0), false)
+					field.start_at("lejos_" + id, 86.0)
+				"arbol":      # arboles de los parques: sin tronco solido lejos de la vista, todos distintos
+					var id: String = PARK[(i / 4) % PARK.size()]
+					var sc := float(l[i + 3])
+					at.y -= 0.05
 					_tree(id, at, sc, q)
 					field.add("lejos_" + id, Models.tree(id)[1], Transform3D(Basis(Vector3.UP, q).scaled(Vector3.ONE * sc), at), 2, Color(0, 0, 0, 0), false)
 					field.start_at("lejos_" + id, 86.0)

@@ -1,11 +1,12 @@
-"""Atlas de carteles de Shibuya (4096 x 4096): marquesina de cada local, genericos, columnas verticales y afiches con personajes propios.
+"""Atlas de carteles de cada barrio (4096 x 4096): marquesina de cada local, genericos, columnas verticales y afiches con personajes propios.
 Japones grande y la traduccion chica al español. Marcas y personajes inventados. Uso: python3 carteles.py <salida>"""
 import json, math, os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, R + '/tools'); sys.path.insert(0, R + '/tools/shibuya')
-import gen_signs as G, catalogo, afiches
+import gen_signs as G, afiches
+from zona import catalogo
 OUT = sys.argv[1]
 rng = np.random.default_rng(3)
 im = Image.new('RGB', (4096, 4096), (14, 14, 18)); rgb = lambda s: tuple(int(s[i:i + 2], 16) for i in (0, 2, 4))
@@ -58,7 +59,7 @@ LOOK = dict(cabinas='papel', chuka='', barra='madera', llamas='negro', tsukemen=
             gatos='pop', matcha='papel', perlas='pop', crepes='pop', taiyaki='papel', donas='pop', helados='pop', panaderia='madera', wagashi='papel', dulces='pop', tete='madera', gal='', basico='', urbano='blanco', vintage='madera', kimono='papel', zapatillas='', cosplay='pop', lentes='blanco', joyas='negro',
             farmacia='chillon', cosmetica='pop', salon='blanco', manga='', mandala='', figuras='', shonen='chillon', robots='', monstruos='pop', consolas='', retro='chillon', cartas='neon', idols='pop', juguetes='', gacha='pop', garras='', ritmo='neon', vr='neon', purikura='pop', karaoke='', pachinko='chillon',
             mangacafe='', torre='chillon', usados='', instrumentos='negro', libros='blanco', cine='negro', donki='chillon', cienyen='pop', zakka='chillon', manos='', konbini='rayas', camara='', fruta='blanco', nordico='', depachika='negro', mascotas='pop', flores='blanco', sake='madera', capsula='blanco', ryokan='madera',
-            sento='papel', gimnasio='', inmobiliaria='', banco='', koban='blanco', juku='')
+            sento='papel', gimnasio='', inmobiliaria='', banco='', koban='blanco', juku='', mall='', componentes='chillon', gamer='neon', kebab='chillon', trenes='', recuerdos='madera', dagashi='pop')
 rows = [(v['jp'], v['nombre'].upper(), rgb(v['color']), LOOK.get(v['tema'], ''), v.get('franjas')) for v in catalogo.V]
 rows += [(j, e.upper(), (24, 22, 26), 'negro', None) for e, j in torres]
 assert len(rows) <= 144
@@ -70,6 +71,7 @@ GEN = [('居酒屋', 'TABERNA'), ('歯科クリニック', 'DENTISTA'), ('ネイ
        ('コインランドリー', 'LAVANDERÍA'), ('貸会議室', 'SALAS DE REUNIÓN'), ('ダンススタジオ', 'ESCUELA DE BAILE'), ('印刷所', 'IMPRENTA'), ('鍼灸院', 'ACUPUNTURA'), ('法律事務所', 'ESTUDIO JURÍDICO'), ('脱毛サロン', 'ESTÉTICA'), ('旅行代理店', 'AGENCIA DE VIAJES'), ('携帯修理', 'ARREGLO DE CELULARES'), ('革製品', 'ARTÍCULOS DE CUERO'), ('雀荘', 'SALÓN DE MAHJONG'), ('韓国料理', 'COMIDA COREANA'),
        ('インドカレー', 'CURRY INDIO'), ('ピザ窯', 'PIZZERÍA'), ('買取専門', 'COMPRA DE USADOS'), ('占いの館', 'TAROT'), ('ヨガ教室', 'YOGA'), ('合鍵', 'CERRAJERÍA'), ('帽子屋', 'SOMBRERERÍA'), ('珈琲豆', 'CAFÉ EN GRANO'), ('画廊', 'GALERÍA'), ('弁当', 'VIANDAS'), ('眼科', 'OFTALMÓLOGO'), ('音楽教室', 'ESCUELA DE MÚSICA'), ('立飲み', 'BAR DE PARADO'), ('洋服直し', 'ARREGLO DE ROPA'), ('花火店', 'PIROTECNIA'), ('自転車', 'BICICLETERÍA'),
        ('ジム', 'GIMNASIO'), ('パスタ', 'PASTAS'), ('焼肉', 'PARRILLA'), ('串カツ', 'FRITURAS'), ('文房具', 'LIBRERÍA'), ('豆腐店', 'TOFU'), ('茶葉', 'TÉ EN HEBRAS'), ('駐車場', 'ESTACIONAMIENTO')]
+GEN = [*getattr(catalogo, 'GEN', []), *GEN][:48]
 BASEC = [(196, 32, 40), (24, 78, 168), (28, 120, 70), (236, 178, 30), (232, 96, 28), (120, 60, 160), (30, 140, 160), (210, 60, 120), (40, 40, 46), (244, 245, 246)]
 gc, vc = [], []
 for i, (a, b) in enumerate(GEN):
@@ -77,6 +79,7 @@ for i, (a, b) in enumerate(GEN):
     cell((k % 4) * 512, (k // 4) * 80, a, b, c if lum(c) < 235 else (60, 90, 160), l)
 VT = [('居酒屋', 'taberna'), ('カラオケ', 'karaoke'), ('ラーメン', 'ramen'), ('歯科', 'dentista'), ('焼肉', 'parrilla'), ('まんが喫茶', 'café de manga'), ('ネイル', 'uñas'), ('美容室', 'peluquería'), ('寿司', 'sushi'), ('薬局', 'farmacia'), ('マッサージ', 'masajes'), ('英会話', 'inglés'), ('ゲーム', 'juegos'), ('古着', 'ropa usada'), ('占い', 'tarot'), ('ダーツ', 'dardos'), ('ビリヤード', 'billar'), ('麻雀', 'mahjong'), ('珈琲', 'café'), ('予備校', 'academia'), ('皮膚科', 'dermatólogo'),
       ('不動産', 'inmobiliaria'), ('レコード', 'discos'), ('中古カメラ', 'cámaras'), ('ホテル', 'hotel'), ('サウナ', 'sauna'), ('焼鳥', 'brochetas'), ('しゃぶしゃぶ', 'shabu shabu'), ('質屋', 'empeños'), ('眼鏡', 'anteojos'), ('整骨院', 'huesos'), ('ヨガ', 'yoga'), ('ボウリング', 'bowling'), ('串揚げ', 'frituras'), ('旅行', 'viajes'), ('携帯', 'celulares')]
+VT = [*getattr(catalogo, 'VT', []), *VT]
 for i in range(105):
     a, b = VT[i % len(VT)]; x, y = 2048 + (i % 21) * 96, (i // 21) * 480; d = ImageDraw.Draw(im)
     c = BASEC[(i * 7 + i // 10) % 10]; r = rng.random()

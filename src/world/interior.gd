@@ -133,6 +133,10 @@ func _shell(colors: Dictionary) -> void:
 			e.box(Transform3D(Basis.IDENTITY, Vector3(s[0], h - 0.03, s[1])), Vector3(1.5, 0.05, 0.22), c, true)
 	if plan.get("class", false):
 		_classroom()
+	if plan.has("mall"):
+		ShibMall.build(self, get, plan)
+	for q: Array in plan.get("maqueta", []):
+		add_child(ShibDiorama.make(Vector2(q[2], q[3]), body, Transform3D(Basis(Vector3.UP, deg_to_rad(q[4])), Vector3(q[0], 0, q[1]))))
 	if id.begins_with("lobby"):
 		_lift(get, Vector3(0, 0, float(plan.d) - 0.12), PI)
 	var mi := MeshInstance3D.new()
@@ -218,7 +222,8 @@ func _zone_trim(get: Callable, h: float) -> void:
 	var top: float = plan.front_h
 	var fc := Color(plan.walls[0][5]).srgb_to_linear()
 	var m: MeshBuffer = get.call("matte")
-	m.box(Transform3D(Basis.IDENTITY, Vector3(0, (h + top) * 0.5, 0)), Vector3(w, top - h, T), fc, true)
+	if top - h > 0.01:
+		m.box(Transform3D(Basis.IDENTITY, Vector3(0, (h + top) * 0.5, 0)), Vector3(w, top - h, T), fc, true)
 	var wood: bool = plan.trad
 	var b: MeshBuffer = get.call("wood" if wood else "matte")
 	var c := Color("6b4128").srgb_to_linear() if wood else Color(plan.wall).srgb_to_linear() * 0.62
@@ -565,7 +570,19 @@ func furnish(recs: Array) -> void:
 		_pieces_body()
 		var all := recs.filter(func(f: Dictionary) -> bool: return Models.has_furn(f.id))
 		_data = {}
-		_task = WorkerThreadPool.add_task(func() -> void: _data = {"packs": {1 << 7: HomePack.gather(all)}})
+		var by := {1 << 7: all}
+		if plan.has("mall"):      # una tanda por piso y por costado, asi lo que queda atras no se dibuja
+			by = {}
+			for f: Dictionary in all:
+				var k := (1 << 7) | (1 << (21 + (4 if f.y > 4.0 else 0) + (3 if f.z > float(plan.d) - 6.6 else (0 if f.x < -float(plan.mall.hole) else (1 if f.x > float(plan.mall.hole) else 2)))))
+				if not by.has(k):
+					by[k] = []
+				by[k].append(f)
+		_task = WorkerThreadPool.add_task(func() -> void:
+			var d := {"packs": {}}
+			for k: int in by:
+				d.packs[k] = HomePack.gather(by[k])
+			_data = d)
 	else:
 		var g := {}
 		for f: Dictionary in recs:
@@ -584,7 +601,7 @@ func furnish(recs: Array) -> void:
 					Models.box_shape(body, a.size, x * Transform3D(Basis.IDENTITY, a.get_center())).set_meta("f", true)
 	_shadows(recs)
 	for e: Array in plan.get("do", []):
-		things.append({"local": Vector3(e[1], 1.0, e[2]), "text": e[3], "act": e[0], "data": (e[4] as Dictionary).duplicate() if e.size() > 4 else {}, "r": 1.7, "f": true})
+		things.append({"local": Vector3(e[1], 1.0 + (float(e[5]) if e.size() > 5 else 0.0), e[2]), "text": e[3], "act": e[0], "data": (e[4] as Dictionary).duplicate() if e.size() > 4 else {}, "r": 1.7, "f": true})
 	_uses()
 	for e: Array in plan.get("lights", []):
 		var l := OmniLight3D.new()
@@ -930,6 +947,8 @@ func animate(p: Vector3, dt: float) -> void:
 			n.rotation.y = d[3] * k * deg_to_rad(96)
 		if want == 1.0 and was == 0.0:
 			AudioManager.at(self, "door", global_transform * at, -8.0)
+	if plan.has("mall"):
+		ShibMall.roll(self)
 	if grid == null or not _live:
 		return
 	if editing and not holding:

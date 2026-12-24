@@ -20,6 +20,7 @@ const MENU := {
 	"cienyen": ["stationery", "snack", "soap", "fan", "tea_bags", "pet_ball", "chocolate"], "sake": ["sake", "umeshu", "beer", "wine", "highball"], "zakka": ["stationery", "fan", "omamori", "chocolate", "book"], "manos": ["toolbox", "stationery", "repair_kit", "book"],
 	"libros": ["book", "light_novel", "manga", "stationery", "latte"], "manga": ["manga", "light_novel", "cards", "stationery"], "mandala": ["manga", "light_novel", "cards", "capsule_toy"], "shonen": ["manga", "cards", "fan"], "cartas": ["cards", "manga", "ramune"], "flores": ["flowers", "bouquet_big"],
 	"mascotas": ["pet_food", "pet_treat", "pet_ball", "pet_shampoo"], "camara": ["camera_pro", "headset", "vitamins"], "fruta": ["headset", "camera_pro"], "cine": ["snack", "cola", "chocolate", "icecream"], "joyas": ["ring", "omamori"], "lentes": ["fan", "ring"], "sento": ["milk", "ramune", "soap", "icecream"], "santuario": ["omamori", "fan"],
+	"componentes": ["toolbox", "repair_kit", "headset"], "gamer": ["headset", "energy", "camera_pro"], "kebab": ["kebab", "karaage", "cola", "ramune", "beer"], "trenes": ["toolbox", "book", "capsule_toy"], "recuerdos": ["fan", "omamori", "stationery", "chocolate", "wagashi", "tea_bags", "capsule_toy"], "dagashi": ["ramune", "snack", "chocolate", "candyfloss", "capsule_toy", "cards", "pet_ball"],
 }
 ## Muebles que vende cada tema (se entregan en tu casa).
 const GOODS := {
@@ -27,7 +28,7 @@ const GOODS := {
 	"manga": ["jp_estante_manga", "jp_afiche", "jp_tapiz"], "mandala": ["jp_estante_manga", "jp_figura", "jp_vitrina_figuras", "jp_tele", "ph_tele_retro"], "shonen": ["jp_afiche", "jp_figura", "jp_tapiz", "jp_mecha"], "idols": ["jp_afiche0", "jp_afiches", "jp_neon_estrella", "jp_silla_rosa", "jp_karaoke", "jp_tapiz"],
 	"consolas": ["console", "ph_consola", "jp_escritorio_otaku", "chair_gamer", "setup_gamer", "tv_large", "jp_alfombra"], "retro": ["ph_tele_retro", "jp_candy", "kn_fichin", "ph_consola", "arcade", "kn_flipper"], "zakka": ["jp_maneki", "jp_darumas", "jp_kokeshi", "jp_furin", "vase_flowers", "jp_farol", "ph_reloj_mesa"],
 	"manos": ["shelf_ladder", "jp_estante_cubos", "desk_wood", "jp_celosia", "easel"], "cienyen": ["jp_farol", "jp_furin", "jp_abanico", "ph_canasto", "ph_maceta", "vase_big"], "torre": ["record_player", "ph_boombox", "speaker", "jp_vinilos"], "usados": ["record_player", "jp_vinilos", "ph_casetera"], "instrumentos": ["guitar", "drums", "piano", "ph_ukelele", "jp_taiko", "jp_guitarras"],
-	"camara": ["tv_large", "tv_wall", "console", "microwave", "robot", "ph_proyector", "computer_gamer"], "fruta": ["computer", "setup_gamer", "smart_hub", "speaker"], "tete": ["jp_chabudai", "jp_zabuton", "jp_tokonoma", "jp_ikebana"], "kimono": ["jp_kimono", "jp_rollo", "jp_abanico", "jp_biombo", "screen_byobu"],
+	"camara": ["tv_large", "tv_wall", "console", "microwave", "robot", "ph_proyector", "computer_gamer"], "fruta": ["computer", "setup_gamer", "smart_hub", "speaker"], "componentes": ["ph_pc_vieja", "computer", "smart_hub", "robot", "ph_boombox", "ph_walkman"], "gamer": ["setup_gamer", "computer_gamer", "chair_gamer", "jp_escritorio_otaku", "table_neon", "led_strip", "tv_large"], "trenes": ["jp_mecha", "jp_estante_cubos", "ph_reloj_mesa"], "recuerdos": ["jp_maneki", "jp_darumas", "jp_kokeshi", "jp_farol", "jp_abanico", "jp_furin", "jp_noren"], "tete": ["jp_chabudai", "jp_zabuton", "jp_tokonoma", "jp_ikebana"], "kimono": ["jp_kimono", "jp_rollo", "jp_abanico", "jp_biombo", "screen_byobu"],
 }
 
 
@@ -234,6 +235,8 @@ class Room:
 
 static func plan(v: Dictionary) -> Dictionary:
 	var t: String = v.tema
+	if t == "mall":
+		return ShibMall.plan(v)
 	var w: float = v.w
 	var d: float = v.d
 	var h: float = 2.95 if w < 6.0 else (3.15 if w < 9.5 else 3.55)
@@ -319,7 +322,7 @@ static func _close(v: Dictionary, r: Room, c: Dictionary) -> Dictionary:
 				ops.append([(q[0] + q[1]) * 0.5, q[1] - q[0], kind])
 	ops.append([door, dw, "slide"])
 	var walls := [[-x, 0, x, 0, ops, c.front], [-x, 0, -x, d, []], [x, 0, x, d, []], [-x, d, x, d, []]]
-	return {"class": false, "w": w, "d": d, "h": h, "front_h": 3.47 if w < 5.0 else 4.17, "wall": _lift(c.wall, 0.46), "floor": c.floor, "fcol": _lift(c.fcol, 0.44), "trad": c.style == "wood", "ceil": c.get("ceil", "5a4030" if c.style == "wood" else ("3a3a44" if not c.panels else "c8c6c2")), "led": c.led, "rooms": [[-x, 0, w, d]], "walls": walls, "base": r.f + r.out, "extra": [], "lights": li, "panels": spots, "staff": r.staff, "guests": r.guests, "do": r.act, "shop": true, "zone": true}
+	return {"class": false, "w": w, "d": d, "h": h, "front_h": 3.47 if w < 5.0 else 4.17, "wall": _lift(c.wall, 0.46), "floor": c.floor, "fcol": _lift(c.fcol, 0.44), "trad": c.style == "wood", "ceil": c.get("ceil", "5a4030" if c.style == "wood" else ("3a3a44" if not c.panels else "c8c6c2")), "led": c.led, "rooms": [[-x, 0, w, d]], "walls": walls, "base": r.f + r.out, "extra": [], "lights": li, "panels": spots, "staff": r.staff, "guests": r.guests, "do": r.act, "shop": true, "zone": true, "maqueta": c.get("maqueta", [])}
 
 
 ## Frente tradicional: alero de tejas, noren, faroles y pizarra.
@@ -573,6 +576,31 @@ static func _recipe(t: String, v: Dictionary, r: Room, c: Dictionary) -> void:
 			if not nu: r.ask("arcade", Vector2(-x + 2.0, 2.4), "Jugar una ficha ($1)")
 			else: r.ask("arcade", Vector2(-x + 1.2, 5.4), "Probar un juego", {"free": true})
 			r.art("jp_afiche4,jp_afiche7,jp_neon_estrella,jp_tapiz", "LRB", 0.3, 0.55); _ware(r, "jp_atril3", "", "jp_gachas")
+		"componentes":
+			_look(c, "tile", "a8acb0", "dfe4dc", "f4ffff", "open", true, String(v.color)); c.power = 1.6; r.ask("furniture", r.counter("B", "jp_mostrador2", "ph_rack*2,jp_estante_cubos*2", "", 0.3, r.w * 0.75), "Armar tu computadora"); r.row("L", "jp_estante_cubos*2,ph_rack,jp_estante_cubos*3,ph_pc_vieja", 1.5, d - 2.2); r.row("R", "ph_rack,jp_estante_cubos*3,jp_camaras,jp_estante_cubos", 1.5, d - 2.0); r.isl("ph_mesa_rustica,ph_mesa_madera", 0, 0.9, 0.8, -1.8, 2.0, 2.4, d - 2.6)
+			for q: Array in r.f.duplicate():
+				if String(q[0]).begins_with("ph_mesa_"):
+					for k in 4: r.f.append([["ph_tablero", "ph_walkman", "ph_casetera", "ph_boombox"][(k + r.f.size()) % 4], q[1] + (k - 1.5) * 0.36, q[2] + (k % 2) * 0.16 - 0.08, 180.0 - 20.0 * (k % 3), 0.8])
+			r.ask("shop", Vector2(0.0, 2.0), "Revolver los cajones de repuestos"); r.art("jp_menu_luz3,jp_afiche7,ph_reloj_pared", "LRB", 0.4, 0.4); r.hang("ph_lampara_fabrica", 4, 0.0, 0.0); _awning(r, 2); _ware(r, "jp_atril3", "jp_nobori0", "ph_cajon_b")
+		"gamer":
+			_look(c, "carpet", "16181e", "20242e", "b0ffe8", "glass", false, String(v.color)); c.power = 1.25; r.ask("furniture", r.counter("B", "jp_mostrador2", "jp_estante_juegos*2,jp_pared_teles", "", 0.3, r.w * 0.7), "Ver computadoras y sillas"); r.row("L", "setup_gamer*3", 1.7, d - 2.2, 0.5); r.row("R", "jp_escritorio_otaku,setup_gamer,jp_escritorio_otaku", 1.7, d - 2.0, 0.5)
+			for q: Array in r.f.duplicate():
+				if q[0] in ["setup_gamer", "jp_escritorio_otaku"]:
+					var p := Vector2(q[1] + sin(deg_to_rad(q[3])) * 0.95, q[2] + cos(deg_to_rad(q[3])) * 0.95)
+					if r.try_("chair_gamer", p.x, p.y, q[3] + 180.0) and r.guests.size() < 4: r.guests.append([p.x, p.y, q[3] + 180.0, "sit_table"])
+			r.isl("chair_gamer,jp_mesa_manga,chair_gamer", 0, 0.9, 1.0, -1.4, 2.4, 2.2, d - 2.6, 4); r.ask("arcade", Vector2(-x + 2.0, 3.2), "Jugar una partida de prueba", {"free": true}); r.ask("shop", Vector2(x - 2.0, 2.4), "Auriculares y accesorios"); r.art("jp_neon_estrella,neon_sign,jp_afiche4,jp_afiche7,neon_akai", "LRB", 0.4, 0.5); r.hang("jp_luces", 2, 0.0, 0.0); r.outside("led_strip", 0.0, -0.12, 2.6); _ware(r, "jp_atril2", "jp_nobori1")
+		"kebab":
+			_look(c, "tile", "c8a070", "f0d8a0", "ffe8c0", "open", true, String(v.color)); r.ask("food", r.counter("L", "jp_barra2", "ph_cocina,jp_yakitori,fridge,jp_estante_botellas", "jp_banqueta2", 1.4), "Pedir un kebab"); r.row("R", "jp_banqueta1*3,ph_maceta_grande", 1.8, d - 0.6, 0.5); r.row("B", "jp_heladera", r.w - 1.7); r.tables("ph_mesa_redonda", "ph_taburete", 2, 2, 2.0)
+			r.art("jp_tiras_menu,jp_menu_luz2,jp_neon_estrella,jp_afiche7", "RB", 0.3); r.hang("jp_farol2", 3, 0.4, 0.0); _awning(r, 1); _ware(r, "jp_atril1", "jp_nobori2")
+		"trenes":
+			_look(c, "wood", "8a6a48", "dfe8ea", "fff4e0", "glass", true, String(v.color)); r.ask("furniture", r.counter("B", "jp_mostrador1", "jp_estante_juegos*2,shelf_wall", "", 0.3, r.w * 0.7), "Comprar para tu casa"); r.occ.append([Rect2(-1.35, 2.0, 2.7, 1.7), 0.0, 1.4]); c["maqueta"] = [[0.0, 2.85, 2.4, 1.3, 0.0]]; r.row("L", "jp_vitrina_figuras*2,jp_estante_juegos*2,jp_estante_cubos", 1.5, d - 2.0); r.row("R", "jp_estante_juegos*2,jp_vitrina_figuras*2,jp_gachas", 1.5, d - 1.8)
+			r.ask("toytrain", Vector2(0.0, 1.75), "Manejar la maqueta"); r.ask("shop", Vector2(x - 1.3, 4.2), "Comprar herramientas de modelismo"); r.guests.append([1.0, 4.0, 200, "think"]); r.art("jp_afiche4,ph_reloj_pared,art_fuji,ph_cuadro_1", "LRB", 0.4, 0.5); r.hang("ph_lampara_fabrica", 3, 0.0, 0.0); _ware(r, "jp_atril0", "", "jp_gachas")
+		"recuerdos":
+			_look(c, "wood", "a8804e", "f0e2c8", "fff0d0", "open", true, String(v.color)); r.ask("shop", r.counter("B", "jp_mostrador1", "jp_estante0*2,jp_estante_cubos", "", 0.3, r.w * 0.7), "Comprar recuerdos"); r.row("L", "jp_estante0,jp_darumas,jp_estante_cubos*2,jp_maneki,jp_estante0,jp_kimono", 1.4, d - 2.0); r.row("R", "jp_estante_cubos,jp_katanas,jp_estante0*2,jp_armadura,jp_gachas", 1.4, d - 1.8); r.isl("jp_mesa_manga,kn_canasto,jp_mesa_manga", 0, 0.9, 0.8, -1.8, 2.2, 2.4, d - 2.4)
+			r.ask("furniture", Vector2(-x + 1.4, 3.6), "Adornos para tu casa"); r.art("jp_rollo2,jp_abanico,jp_koinobori,art_fuji,jp_tapiz", "LRB", 0.2, 0.3); r.hang("jp_farol0", 5, 0.0, 0.0); r.hang("jp_furin", 5, -1.6, 0.0); _awning(r, 0); r.outside("jp_maneki", -x + 0.8, -0.4); _ware(r, "jp_atril0", "jp_nobori2", "kn_canasto")
+		"dagashi":
+			_look(c, "wood", "7a5636", "d8c098", "ffe0a8", "wood", false, "5a3a22"); r.ask("shop", r.counter("B", "jp_mostrador1", "jp_estante0,jp_tansu", "", 0.3, r.w * 0.7), "Comprar golosinas"); r.row("L", "jp_estante0*2,kn_canasto,jp_gachas*2", 1.4, d - 1.8); r.row("R", "jp_estante0,kn_canasto,jp_heladera,jp_candy1", 1.4, d - 1.6); r.isl("kn_canasto,jp_mesa_manga", 0, 0.8, 0.7, -1.0, 2.1, 1.6, d - 2.2, 3); r.ask("gacha", Vector2(-x + 1.3, 3.8), "Girar una cápsula ($4)"); r.ask("arcade", Vector2(x - 1.4, d - 2.2), "Jugar una ficha ($1)")
+			r.art("jp_koinobori,jp_rollo7,ph_reloj_pared,jp_afiche7", "LRB", 0.3, 0.2); r.hang("jp_farol1", 3, 0.0, 3.7); r.hang("jp_furin", 3, 1.2, 0.0); _trad(r, 3, 1, 1, 1, 2); r.outside("jp_gachas", -x + 1.0, -0.4)
 		"cartas":
 			_look(c, "carpet", "2a2448", "4a3a7a", "d8d0ff", "glass", true, "5a2aff"); r.ask("shop", r.counter("L", "jp_cartas", "jp_estante_juegos*4", "", 1.6), "Comprar sobres"); r.ask("cards", Vector2(x - 1.6, d * 0.6), "Jugar un duelo de cartas"); r.tables("ph_mesa_madera", "chair_modern", 6, 2, 1.8); r.row("B", "jp_vitrina_figuras*2,jp_expendedora2", r.w - 3.2); r.art("jp_afiche6,jp_afiche1,jp_neon_estrella,jp_afiche2", "RB", 0.3); _ware(r, "jp_atril2", "jp_nobori3")
 		"gacha":

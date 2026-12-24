@@ -92,7 +92,7 @@ func _drop(c: Vector3i) -> void:
 
 
 static func _hidden(o: Vector2) -> bool:
-	return o.y > 700 or (absf(o.x) < 620.0 and o.y > -430.0 and o.y < 340.0) or o.y > 413 and absf(o.x) > 1000
+	return o.y > 700 or (absf(o.x) < 620.0 and o.y > -430.0 and o.y < 340.0) or o.y > 500 and absf(o.x) > 1000
 
 
 ## Lejos se juntan 4 x 4 parches en una sola malla: son diez veces menos llamadas de dibujo.

@@ -57,6 +57,8 @@ static func fixtures(w: OpenWorld) -> void:
 				"jp_santuario": w.add_fixture(p, "Rezar en el altar ($1)", "shrine", {}, 1.8)
 				"jp_perro": w.add_fixture(p, "Foto con el perro fiel", "loyal_dog", {}, 2.6)
 				"jp_piedras": w.add_fixture(p, "Mirar el jardín", "garden_jp", {}, 1.6)
+		for q: Array in ShibMarks.spots(wd):
+			w.add_fixture(q[0], q[1], q[2], q[3], q[4])
 
 
 ## Devuelve falso si la accion no es de aca.
@@ -129,6 +131,42 @@ func run(act: String, d: Dictionary, v: Dictionary) -> bool:
 			_together("Fueron a un recital")
 		"listen": world.doing.begin({"a": "groove", "at": "here", "m": 5.0, "fx": {"stress": -8.0}, "xp": {"style": 1.0}, "fxn": "note", "snd": "piano"}, "listen", {})
 		"cards": ui.open("cards", {})
+		"deck_up":
+			if _pay(float(d.cost), "Entrada al mirador"):
+				_ride(d, true)
+		"deck_down": _ride(d, false)
+		"scope": _scope(float(d.yaw))
+		"bell":
+			if _pay(2.0, "Campana del templo"):
+				acts.perform("reach" if world.walker.human.knows("reach") else "pray", 2.2, 3.0, func() -> void:
+					AudioManager.at(world, "bell", world.walker.global_position, 2.0, 0.42)
+					Life.needs.add("stress", -10.0)
+					_together("Hicieron sonar la campana del templo")
+					Life.notify("Un golpe de campana", "Suena grave y tarda en apagarse.", "good"))
+		"amulet":
+			if _pay(6.0, "Amuleto"):
+				Life.bag.add("player", "omamori")
+				Life.notify("Amuleto omamori", "Está en tu mochila. Dicen que da suerte y también se puede regalar.", "good")
+		"ema":
+			if _pay(4.0, "Tablilla de deseos"):
+				acts.perform("write" if world.walker.human.knows("write") else "think", 3.4, 6.0, func() -> void:
+					Life.needs.add("stress", -9.0)
+					_together("Colgaron un deseo juntos")
+					Life.notify("Colgaste tu deseo", ["Que la lluvia no nos agarre sin paraguas.", "Un año más de rutas y ramen.", "Que siempre haya lugar para estacionar.", "Volver acá con la misma persona."].pick_random(), "good"))
+		"toytrain":
+			acts.perform("work_mid", 4.0, 2.0, func() -> void:
+				Life.needs.add("stress", -7.0)
+				_together("Manejaron la maqueta de trenes")
+				Life.notify("Jefe de estación", "Le diste toda la potencia: la formación salió del túnel a los tumbos.", "good"))
+			for n: Node in world.get_tree().root.find_children("*", "ShibDiorama", true, false):
+				(n as ShibDiorama).boost = 14.0
+		"mark_photo":
+			acts.perform("heart" if world.net.duo.online() else "vsign", 3.0, 3.0, func() -> void:
+				AudioManager.ui("shutter", -6.0)
+				Life.needs.add("stress", -9.0)
+				Life.deed.emit("viewpoint", {})
+				_together("Se sacaron una foto con %s" % d.n)
+				Life.notify("Foto con %s" % d.n, "Salió con toda la noche atrás.", "good"))
 		"koban": _koban()
 		_: return false
 	return true
@@ -170,6 +208,42 @@ func _rest(anim: String, minutes: float, done: Callable) -> void:
 		world.sky.snap(Life.hour(), Life.weather()), 1.0)
 	acts.busy = false
 	done.call()
+
+
+## Ascensor de un monumento: fundido y se aparece del otro lado.
+func _ride(d: Dictionary, up: bool) -> void:
+	acts.busy = true
+	AudioManager.at(world, "lift", world.walker.global_position, -6.0)
+	await world.ui.fade(func() -> void:
+		world.teleport(d.to, float(d.yaw)), 0.7)
+	acts.busy = false
+	if up:
+		Life.needs.add("stress", -14.0)
+		Life.deed.emit("viewpoint", {})
+		_together("Subieron al mirador de la Torre Akai")
+		Life.notify("Mirador de la Torre Akai", "Ciento cuarenta y seis metros. Desde acá se ve hasta el puente.", "good")
+
+
+## Mira por el telescopio: la camara se acerca de a poco y barre el horizonte.
+func _scope(yaw: float) -> void:
+	acts.busy = true
+	var c := Camera3D.new()
+	world.add_child(c)
+	c.global_position = world.walker.global_position + Vector3(sin(yaw), 0, cos(yaw)) * 0.9 + Vector3.UP * 1.62
+	c.far = 3200.0
+	var back := world.get_viewport().get_camera_3d()
+	c.attributes = back.attributes if back else null
+	c.make_current()
+	var t := world.create_tween()
+	t.tween_method(func(k: float) -> void:
+		c.fov = lerpf(48.0, 9.0, smoothstep(0.0, 0.3, k)) if k < 0.7 else lerpf(9.0, 48.0, smoothstep(0.75, 1.0, k))
+		c.rotation = Vector3(-0.07 - 0.03 * sin(k * TAU), yaw + PI + sin((k - 0.5) * PI) * 0.55, 0.0), 0.0, 1.0, 8.0)
+	await t.finished
+	if is_instance_valid(back):
+		back.make_current()
+	c.queue_free()
+	Life.needs.add("stress", -6.0)
+	acts.busy = false
 
 
 func _shrine() -> void:

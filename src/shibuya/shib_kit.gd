@@ -95,38 +95,33 @@ static func wires(poles: PackedVector3Array, pairs: Array) -> ArrayMesh:
 
 # --------------------------------------------------------------- tren
 
-const TRACK := [[130.0, 78.0, 7.1], [60.0, 71.5, 7.1], [0.0, 70.0, 7.1], [-60.0, 70.3, 7.0], [-140.0, 74.0, 6.6], [-220.0, 79.5, 6.4], [-290.0, 83.6, 6.3], [-360.0, 88.0, 6.4], [-430.0, 93.0, 6.8], [-520.0, 99.0, 7.0], [-900.0, 124.0, 7.0]]
-
-## Eje de la via (local): curva suave por los puntos medidos, cada diez metros de sur a norte.
-static func track() -> PackedVector3Array:
-	if _cache.has("track"):
-		return _cache.track
+## Eje de una via (local): curva suave por los puntos medidos [z, x, altura del riel], cada diez metros.
+static func track(p: Array) -> PackedVector3Array:
 	var c := Curve3D.new()
-	for i in TRACK.size():
-		var p := Vector3(TRACK[i][1], TRACK[i][2], TRACK[i][0])
-		var a: Array = TRACK[maxi(i - 1, 0)]
-		var z: Array = TRACK[mini(i + 1, TRACK.size() - 1)]
-		var t := (Vector3(z[1], z[2], z[0]) - Vector3(a[1], a[2], a[0])).normalized()
-		var la := absf(float(TRACK[i][0]) - float(a[0])) * 0.33
-		var lz := absf(float(TRACK[i][0]) - float(z[0])) * 0.33
-		c.add_point(p, -t * la, t * lz)
+	var at := func(i: int) -> Vector3: return Vector3(p[i][1], p[i][2], p[i][0])
+	for i in p.size():
+		var a: Vector3 = at.call(maxi(i - 1, 0))
+		var o: Vector3 = at.call(i)
+		var z: Vector3 = at.call(mini(i + 1, p.size() - 1))
+		var t := (z - a).normalized()
+		c.add_point(o, -t * o.distance_to(a) * 0.33, t * o.distance_to(z) * 0.33)
 	c.bake_interval = 10.0
-	_cache["track"] = c.tessellate_even_length(6, 10.0)
-	return _cache.track
+	return c.tessellate_even_length(6, 10.0)
 
 
-## Losa con balasto, rieles, parapetos y columnas de catenaria sobre el viaducto. De `z0` hacia el norte.
-static func viaduct(z0: float, z1: float) -> ArrayMesh:
-	var pts := track()
+## Losa con balasto, rieles, parapetos y columnas de catenaria sobre el viaducto, del punto `from` al `to`. `deep`: cuanto baja el costado;
+## con `slab` se cierra por abajo, para donde no hay un tablero real.
+static func viaduct(pts: PackedVector3Array, from: int, to: int, deep := 4.6, slab := false) -> ArrayMesh:
 	var con := MeshBuffer.new()
 	var steel := MeshBuffer.new()
 	var u := 0.0
 	var last := Vector3.INF
 	var prev: Array = []
-	for i in range(1, pts.size() - 1):
+	var side: Array = [[-5.1, -deep], [-5.1, 0.75], [-4.85, 0.75], [-4.85, -0.35], [4.85, -0.35], [4.85, 0.75], [5.1, 0.75], [5.1, -deep]]
+	if slab:
+		side.append([-5.1, -deep])
+	for i in range(maxi(from, 1), mini(to + 1, pts.size() - 1)):
 		var p := pts[i]
-		if p.z > z0 or p.z < z1:
-			continue
 		var f := (pts[i + 1] - pts[i - 1])
 		f.y = 0
 		f = f.normalized()
@@ -136,7 +131,7 @@ static func viaduct(z0: float, z1: float) -> ArrayMesh:
 		last = p
 		# Corte: parapeto, balasto, parapeto; por fuera baja hasta el tablero real
 		var cut := []
-		for q: Array in [[-5.1, -4.6], [-5.1, 0.75], [-4.85, 0.75], [-4.85, -0.35], [4.85, -0.35], [4.85, 0.75], [5.1, 0.75], [5.1, -4.6]]:
+		for q: Array in side:
 			cut.append(p + r * float(q[0]) + Vector3(0, q[1], 0))
 		if not prev.is_empty():
 			for k in cut.size() - 1:
