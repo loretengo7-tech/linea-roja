@@ -302,6 +302,7 @@ func _floor(get: Callable, r: Array, kind: String, c: Color, y: float, _l: int) 
 			var z1 := minf(z0 + 0.187, r[1] + r[3])
 			var k := 0.86 + 0.28 * fposmod(sin(j * 91.7) * 43758.5, 1.0)
 			b.quad_pts(Vector3(r[0], y, z1), Vector3(r[0] + r[2], y, z1), Vector3(r[0] + r[2], y, z0), Vector3(r[0], y, z0), Vector2(r[2], 0.19), c * k, Vector2(j * 0.77, j * 0.31))
+		(get.call("matte") as MeshBuffer).quad_pts(Vector3(r[0], y - 0.002, r[1] + r[3]), Vector3(r[0] + r[2], y - 0.002, r[1] + r[3]), Vector3(r[0] + r[2], y - 0.002, r[1]), Vector3(r[0], y - 0.002, r[1]), Vector2.ONE, c * 0.45)
 	else:
 		b.quad_pts(Vector3(r[0], y, r[1] + r[3]), Vector3(r[0] + r[2], y, r[1] + r[3]), Vector3(r[0] + r[2], y, r[1]), Vector3(r[0], y, r[1]), Vector2(r[2], r[3]), c)
 

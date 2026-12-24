@@ -59,7 +59,7 @@ func stage(feet: Vector3, face_yaw: float, sitting := false) -> void:
 	var top := 0.35
 	for i in 24:
 		var a := face_yaw + PI + (i / 2 + i % 2) * (1.0 if i % 2 == 0 else -1.0) * PI / 12.0      # primero de frente
-		for dist: float in [2.7, 2.3, 1.9, 1.5]:
+		for dist: float in [2.7, 2.3, 1.9, 1.5, 1.2]:
 			for up: float in [1.75, 1.45, 2.05]:
 				var at := feet + Vector3(sin(a), 0, cos(a)) * dist + Vector3.UP * up
 				var seen := 0.0
@@ -70,21 +70,26 @@ func stage(feet: Vector3, face_yaw: float, sitting := false) -> void:
 					continue
 				for q: Vector3 in [head, body]:
 					var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at, q, 3))
-					if hit.is_empty() or Vector2(hit.position.x - feet.x, hit.position.z - feet.z).length() < (0.32 if sitting else 0.75):      # lo que lo rodea es la propia ducha
+					if hit.is_empty() or Vector2(hit.position.x - feet.x, hit.position.z - feet.z).length() < (0.28 if sitting else 0.75):      # lo que lo rodea es la propia ducha
 						seen += 0.5
 				if seen < 1.0 or not _clear(at):
 					continue
-				var fwd := body - at      # espiar por una puerta no vale: tiene que verse tambien a los costados
+				var fwd := body - at      # espiar por una puerta no vale: tiene que verse el cuerpo entero, tambien los costados
 				fwd.y = 0.0
 				var side := fwd.normalized().cross(Vector3.UP)
 				var open := true
-				for q: Vector3 in [side * 0.75, -side * 0.75]:
-					var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + fwd * 0.62 + q, 3))
-					if not hit.is_empty():
+				var wide := 1.0
+				for q: Vector3 in [body + side * 0.42, body - side * 0.42, body + side * 0.8 - fwd * 0.35, body - side * 0.8 - fwd * 0.35]:
+					var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at, q, 3))
+					if not hit.is_empty() and hit.position.distance_to(at) < q.distance_to(at) * (0.72 if sitting else 0.55):
+						if q.distance_to(body) > 0.6:      # solo el borde del cuadro: vale, pero menos
+							wide -= 0.5
+							continue
 						open = false
+						break
 				if not open:
 					continue
-				var sc := seen + dist * 0.35 - absf(up - 1.75) * 0.3 - absf(angle_difference(a, face_yaw + PI)) * 0.12
+				var sc := seen + wide + dist * 0.35 - absf(up - 1.75) * 0.3 - absf(angle_difference(a, face_yaw + PI)) * 0.12
 				if sc > top:
 					top = sc
 					_set = {"at": at, "to": body + Vector3.UP * 0.1, "feet": feet}

@@ -188,6 +188,8 @@ func start(c: Dictionary, with := 0) -> void:
 
 
 func _begin(c: Dictionary, at: int, resume := false) -> void:
+	if world.heat.on():      # la escena empieza tranquila
+		world.heat.clear()
 	_drop()
 	on = true
 	ch = c

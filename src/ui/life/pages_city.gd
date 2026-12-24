@@ -546,6 +546,9 @@ func taxi(t: Dictionary) -> void:
 	elif not CityPlan.in_city(p) and p.z > 400.0:
 		p = CityPlan.landmarks["Muelle"] + Vector3(0, 0.2, -30)
 	var f := fare(p)
+	if world.heat.stars > 0:
+		Life.notify("Ningún chofer te quiere llevar", "Primero perdé a la policía.", "warn")
+		return
 	ui.choose("RadioTaxi Neón", "Viaje a %s: %s." % [t.name, Life.money(f)], [["Que me pase a buscar", func() -> void:
 		if world.insides.is_flat():
 			Life.notify("El taxi pasa por la calle", "Bajá a la vereda y pedilo de nuevo.", "warn")

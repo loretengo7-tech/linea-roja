@@ -52,7 +52,7 @@ func active() -> Array[Patrol]: return cars.filter(func(p: Patrol) -> bool: retu
 
 ## Algo que no se debe hacer. Sin testigos cerca no pasa nada.
 func crime(kind: String, at: Vector3) -> void:
-	if quiet or not SaveSystem.setting("police") or _busy:
+	if quiet or world.story.on or not SaveSystem.setting("police") or _busy:
 		return
 	var c: Array = CRIMES[kind]
 	if stars > 0 and seen or kind in ["ram", "cop"]:

@@ -2,12 +2,12 @@ config_version=5
 
 [akai]
 
-base=15
+base=16
 
 [application]
 
 config/name="Akai Yoru"
-config/version="1.5.0"
+config/version="1.6.0"
 run/main_scene="res://scenes/menu.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 boot_splash/bg_color=Color(0.055, 0.06, 0.068, 1)

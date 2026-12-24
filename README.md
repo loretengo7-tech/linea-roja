@@ -1,6 +1,6 @@
 # Akai Yoru (赤い夜)
 
-Mundo abierto de vida y carreras 3D para iPhone y Android, en horizontal, con controles táctiles y sin conexión. Hecho con Godot 4.7.2 (licencia MIT), renderizador Mobile (Metal en iPhone, Vulkan en Android) y física Jolt. Proyecto personal: **mantené este repositorio privado**, porque incluye modelos de autos y personajes de terceros.
+Mundo abierto de vida y carreras 3D para iPhone, Android y PC con Windows, con controles táctiles, teclado y mouse o mando, y sin conexión. Hecho con Godot 4.7.2 (licencia MIT), renderizador Mobile (Metal en iPhone, Vulkan en Android) y física Jolt. Proyecto personal: **mantené este repositorio privado**, porque incluye modelos de autos y personajes de terceros.
 
 ![Hoshimi-chō](docs/captura_hoshimi.jpg)
 ![Shibuya de noche](docs/captura_shibuya.jpg)
@@ -30,6 +30,10 @@ Mundo abierto de vida y carreras 3D para iPhone y Android, en horizontal, con co
 - 22 vehículos con combustible, desgaste y taller, más lanchas, yate y helicóptero.
 - Tele en las casas: animé con licencia libre (Sol Levante, dos avances de TV y clásicos de 1917 y 1926), cortos originales, radio Lo-Fi, noticiero con datos de la partida y un canal con tus propios GIF.
 - Actualizaciones desde el juego, sin reinstalar, y de un teléfono al otro por Wi-Fi.
+- Escuela: inscripción, materias con preguntas, exámenes, clubes y compañeros; los alumnos van y vienen con el horario. La edad del personaje se elige (12 a 80) y cambia lo que puede hacer.
+- Espejos que reflejan de verdad.
+- Autos que se roban, del tránsito o estacionados; los autos chocan entre ellos; policía con cinco estrellas de búsqueda.
+- Armas cuerpo a cuerpo y de fuego (solo adultos, sin sangre y nunca contra chicos), y poderes de animé con técnica definitiva y toma cinematográfica. Entre jugadores solo valen si los dos lo activan.
 - Modo vida (con economía) y modo libre (sin límites).
 - De a dos o hasta cuatro en la misma red Wi-Fi, mezclando iPhone y Android: vivir juntos, permisos, decorar a la vez, cuenta conjunta, transferencias de dinero, autos prestados, salidas, caminar de la mano, contactos con llamadas y mensajes, y mascotas e hijos compartidos. Para pasar la noche tienen que dormir los dos.
 - En iPhone la partida arranca con $10.000.000.
@@ -37,7 +41,7 @@ Mundo abierto de vida y carreras 3D para iPhone y Android, en horizontal, con co
 **Un solo mapa: la ciudad, la isla y tres barrios de Tokio**
 
 - Autopista sin pantallas de carga: rampa desde Ciudad Neón, puente colgante iluminado sobre la bahía, isla con parador y túnel hasta cada barrio. Peaje, radares, tránsito y tres carreras de punta a punta.
-- El GPS y el mapa del teléfono abarcan todo. También hay trenes y taxis entre zonas.
+- El GPS y el mapa del teléfono abarcan todo. El taxi llega, se sube y se ve el viaje; los trenes salen de andenes de verdad. Los dos se pueden saltear.
 - Modo historia: ocho capítulos y seis crónicas con personajes propios, escenas, carreras y encargos. Se juega solo o de a dos por Wi-Fi.
 - Hoshimi-chō (星見町): barrio de casitas japonesas en la isla, con callecita de locales, santuario, paseo de cerezos frente al mar, trencito con paso a nivel, gatos y cuatro negocios para entrar.
 - Isla Umihoshi: parador con cinco locales, encuentro nocturno de autos, parque y torre mirador.
@@ -61,12 +65,17 @@ Mundo abierto de vida y carreras 3D para iPhone y Android, en horizontal, con co
 
 ## Obtener el APK (Android)
 
-1. En GitHub, abrí **Releases → App 1.5 para instalar** y bajá `AkaiYoru-android.apk`.
+1. En GitHub, abrí **Releases → App 1.6 para instalar** y bajá `AkaiYoru-android.apk`.
 2. Seguí [docs/INSTALAR_EN_ANDROID.md](docs/INSTALAR_EN_ANDROID.md).
+
+## Obtener el juego para PC (Windows)
+
+1. En GitHub, abrí **Releases → App 1.6 para instalar** y bajá `AkaiYoru-PC-Windows.zip`.
+2. Seguí [docs/INSTALAR_EN_PC.md](docs/INSTALAR_EN_PC.md).
 
 ## Obtener el IPA (iPhone)
 
-1. En GitHub, abrí **Releases → App 1.5 para instalar** y bajá `AkaiYoru-sin-firmar.ipa`.
+1. En GitHub, abrí **Releases → App 1.6 para instalar** y bajá `AkaiYoru-sin-firmar.ipa`.
 2. Firmalo e instalalo con [docs/INSTALAR_EN_IPHONE.md](docs/INSTALAR_EN_IPHONE.md).
 
 ## Abrir el proyecto en una computadora
@@ -81,6 +90,7 @@ Mundo abierto de vida y carreras 3D para iPhone y Android, en horizontal, con co
 |---|---|
 | [docs/INSTALAR_EN_IPHONE.md](docs/INSTALAR_EN_IPHONE.md) | Firma e instalación sin Mac ni cuenta paga |
 | [docs/INSTALAR_EN_ANDROID.md](docs/INSTALAR_EN_ANDROID.md) | Instalación en Android y juego entre los dos sistemas |
+| [docs/INSTALAR_EN_PC.md](docs/INSTALAR_EN_PC.md) | Instalación en Windows, teclas y mando |
 | [docs/ACTUALIZAR.md](docs/ACTUALIZAR.md) | Bajar las novedades desde el juego, sin reinstalar |
 | [docs/IMPORTAR_AUTOS.md](docs/IMPORTAR_AUTOS.md) | Agregar autos propios |
 | [docs/IMPORTAR_MODELOS.md](docs/IMPORTAR_MODELOS.md) | Agregar o cambiar personajes, muebles, edificios y escenarios |

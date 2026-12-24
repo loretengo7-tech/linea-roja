@@ -216,6 +216,28 @@ func step(s: String) -> void:
 		"agachado":      # agachado <segundos>: camina asi hacia adelante
 			w.walker.crouched = true
 			w.walker.move = Vector2(0, float(p[1]))
+		"clase":      # clase aula | clase patio
+			Life.s.look.age = 16
+			Life.look_changed.emit()
+			Life.campus.enroll()
+			var v: Dictionary = CityPlan.venues.school_0
+			if p[1] == "patio":
+				w.walker.place(v.out + Vector3(0, 0.3, 6), PI)
+			else:
+				w.walker.place(v.front - Vector3(0, -0.2, 3.0), 0.0)
+				for _j in 400:
+					await get_tree().process_frame
+					if w.insides.at == "school_0" and w.insides.current() and w.insides.current().is_live(): break
+			w.sectors.build_now(w.walker.global_position)
+		"alumno":      # mirar a un alumno: alumno <n> [distancia]
+			await get_tree().create_timer(1.0).timeout
+			var kk: CampusWorld.Kid = w.campus.kids[int(p[1]) % w.campus.kids.size()]
+			var hp := kk.h.global_position
+			var fd := -kk.h.global_basis.z
+			w.walker.place(hp + fd * (float(p[2]) if p.size() > 2 else 2.0) + Vector3(0, 0.2, 0), atan2(fd.x, fd.z))
+			w.cam.yaw = atan2(fd.x, fd.z)
+			w.cam.pitch = -0.2
+			print("#alumno ", kk.h.current, " ", hp)
 		"tecnica":
 			w.powers.ult = 100.0
 			w.powers.last()
