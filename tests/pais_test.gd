@@ -1,0 +1,175 @@
+extends Node
+## El pais unido: zonas, suelo, rutas y pasos entre lugares.
+## Uso: godot --headless --path . --fixed-fps 60 res://tests/pais_test.tscn -- base|gps|lugares:desde:hasta|puente|tunel|ruta:a:b
+
+var w: OpenWorld
+var bad := 0
+
+
+func t(what: String, ok: bool) -> void:
+	print(("bien  " if ok else "FALLA ") + what)
+	bad += int(not ok)
+
+
+func _sec(s: float) -> void:
+	for i in int(s * 60.0):
+		await get_tree().physics_frame
+
+
+func _ready() -> void:
+	SaveSystem.path = "user://test_pais_%d.json" % OS.get_process_id()
+	Life.dir = "user://pais_%d_" % OS.get_process_id()
+	Life.new_game(0, {"name": "Ana", "surname": "Paz", "look": Look.default_look()}, "libre")
+	w = load("res://scenes/open_world.tscn").instantiate()
+	add_child(w)
+	if not w.is_ready_to_show:
+		await w.ready_to_show
+	var a := OS.get_cmdline_user_args()
+	var q: PackedStringArray = (a[0] if a.size() else "base").split(":")
+	match q[0]:
+		"base": await _base()
+		"gps": await _gps()
+		"lugares": await _lugares(int(q[1]), int(q[2]))
+		"puente": await _manejar(ViaIsle.STOP, Pais.boca("muelle")[0] + Vector3(700, 0, 0), "por el puente largo", ["", "pais"])
+		"tunel": await _manejar(ViaIsle.STOP, Pais.boca("boca")[0] + Vector3(700, 0, -60), "por el túnel", ["", "pais"])
+		"ruta": await _manejar(ShibuyaPlan.arrival(q[1]), ShibuyaPlan.arrival(q[2]), "%s a %s" % [q[1], q[2]], [q[1], "pais", q[2]])
+	print("RESULTADO pais: %d mal" % bad)
+	get_tree().quit(bad)
+
+
+func _piso(p: Vector3, up := 3.0, down := 6.0) -> float:
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * up, p + Vector3.DOWN * down, 1)
+	var h := w.get_world_3d().direct_space_state.intersect_ray(q)
+	return h.position.y if not h.is_empty() else -INF
+
+
+func _base() -> void:
+	t("arranca en Ciudad Neón", w.zone == "")
+	var m: Array = [[Vector3(3400 + 52, 0, 640 + 6), "shibuya"], [Vector3(3400, 0, -360), "akihabara"], [Vector3(6050, 0, 0), "shibuya"], [Vector3(7600, 0, -2700), "osaka"], [Vector3(9400, 0, -2700), "kioto"], [Vector3(7600 + 1800 * 3, 0, -2700 + 1800 * 3), "suwa"]]
+	for e: Array in m:
+		t("partida vieja: %s" % e[1], ShibuyaPlan.zone(ShibuyaPlan.moved(e[0])) == e[1])
+	for k: String in ViaPlan.roads:
+		var r: Dictionary = ViaPlan.roads[k]
+		var peor := 0.0
+		var giro := 0.0
+		for i in range(1, r.pts.size() - 1):
+			var a: Vector3 = r.pts[i] - r.pts[i - 1]
+			var b: Vector3 = r.pts[i + 1] - r.pts[i]
+			peor = maxf(peor, absf(a.y) / maxf(Vector2(a.x, a.z).length(), 0.01))
+			giro = maxf(giro, (a * Vector3(1, 0, 1)).angle_to(b * Vector3(1, 0, 1)) / maxf(b.length(), 0.1))
+		print("    %s: %.0f m, pendiente %.3f, curva mínima %.0f m, extremos %s %s" % [k, r.len, peor, 1.0 / maxf(giro, 0.0001), r.pts[0], r.pts[-1]])
+		t("%s manejable" % k, peor < 0.12)
+	# De una boca a otra: ida y vuelta no se tocan
+	for k: String in ["boca", "muelle"]:
+		var a: PackedVector3Array = ViaPlan.roads[k + "_in"].pts
+		var b: PackedVector3Array = ViaPlan.roads[k + "_out"].pts
+		var choca := 0
+		for p in a:
+			for q in b:
+				if Vector2(p.x - q.x, p.z - q.z).length() < 9.0 and absf(p.y - q.y) < 6.0 and p.distance_to(ViaPlan.gate(k)[0]) > 90.0 and p.distance_to(ViaPlan.HUB) > 260.0:
+					choca += 1
+		t("%s: las dos manos no se cruzan (%d)" % [k, choca], choca == 0)
+
+
+func _gps() -> void:
+	var ids: Array = ShibuyaPlan.infos.keys()
+	var peor := 0.0
+	for id: String in ids:
+		var t0 := Time.get_ticks_usec()
+		var r := w.find_route(Vector3(60, 0.2, 13), ShibuyaPlan.arrival(id))
+		var ms := (Time.get_ticks_usec() - t0) / 1000.0
+		peor = maxf(peor, ms)
+		var salto := 0.0
+		for i in range(1, r.size()):
+			if ShibuyaPlan.zone(r[i]) == "pais" and ShibuyaPlan.zone(r[i - 1]) == "pais":
+				salto = maxf(salto, r[i].distance_to(r[i - 1]))
+		print("    a %s: %.1f km, %d puntos, %.0f ms, salto %.0f" % [id, StreetGraph.length(r) / 1000.0, r.size(), ms, salto])
+		t("camino a " + id, r.size() > 20 and r[-1].distance_to(ShibuyaPlan.arrival(id)) < 60.0 and salto < 120.0)
+	for e: Array in [["osaka", "sapporo"], ["kioto", "tokio"], ["suwa", ""], ["fukuoka", "otaru"]]:
+		var b := ShibuyaPlan.arrival(e[1]) if e[1] != "" else Vector3(60, 0.2, 13)
+		var r := w.find_route(ShibuyaPlan.arrival(e[0]), b)
+		print("    %s a %s: %.1f km" % [e[0], e[1], StreetGraph.length(r) / 1000.0])
+		t("camino de %s a %s" % e, r.size() > 20 and r[-1].distance_to(b) < 60.0)
+
+
+## Llega a cada lugar, camina hasta cada salida y comprueba que el suelo sigue afuera.
+func _lugares(a: int, b: int) -> void:
+	var ids: Array = ShibuyaPlan.infos.keys()
+	for id: String in ids.slice(a, b):
+		var t0 := Time.get_ticks_msec()
+		w.teleport(ShibuyaPlan.arrival(id))
+		await _sec(0.5)
+		print("    %s en %d ms" % [id, Time.get_ticks_msec() - t0])
+		t(id + ": se está en el lugar", w.zone == id and w.shib.ward.id == id and w.walker.global_position.y > ShibuyaPlan.height(w.walker.global_position.x, w.walker.global_position.z) - 1.0)
+		var malos := []
+		for n: Array in Pais.nodos:
+			if String(n[3]).get_slice("/", 0) != id:
+				continue
+			var p := Vector3(n[0], n[1], n[2])
+			w.walker.hide_away(true)
+			w.walker.global_position = p + Vector3.UP
+			w.tierra.build_now(p)
+			for x in 4:
+				await get_tree().physics_frame
+			var i0: int = Pais.nodos.find(n)
+			var linea := PackedVector3Array()
+			for x: Dictionary in Pais.tramos:      # 24 m por la ruta, hacia afuera
+				if x.a == i0:
+					linea.append_array(Pais.pts.slice(x.i0, int(x.i0) + 5))
+				elif x.b == i0:
+					linea.append_array(Pais.pts.slice(int(x.i1) - 4, int(x.i1) + 1))
+			var wd: Ward = ShibuyaPlan.wards[id]
+			var e: int = wd.data.names.find(String(n[3]).get_slice("/", 1))
+			if e < 0:
+				malos.append(String(n[3]) + " no está en el lugar")
+				continue
+			for x: Dictionary in wd.streets:      # y por la calle, hacia adentro
+				if x.a == e:
+					linea.append_array(x.pts.slice(0, 12))
+				elif x.b == e:
+					linea.append_array(x.pts.slice(maxi(x.pts.size() - 12, 0)))
+			for q in linea:
+				var y := _piso(q, 2.5, 4.0)
+				if absf(q.x - p.x) + absf(q.z - p.z) < 40.0 and (not is_finite(y) or absf(y - q.y) > 0.6):
+					malos.append("%s %s y=%.1f, a %.0f m, %s" % [n[3], q.round(), y - q.y, q.distance_to(p), "afuera" if ShibuyaPlan.zone(q) == "pais" else "adentro"] + ("" if is_finite(y) else " ¿piso %.1f, zona %s?" % [_piso(q, 60.0, 80.0) - q.y, w.zone]))
+		t("%s: las salidas tienen piso a los dos lados %s" % [id, malos], malos.is_empty())
+
+
+func _manejar(de: Vector3, a: Vector3, what: String, pasa: Array) -> void:
+	w.teleport(de)
+	await _sec(0.5)
+	a.y = ShibuyaPlan.height(a.x, a.z) if ShibuyaPlan.here(a) else a.y
+	var c := Cab.new()
+	w.add_child(c)
+	var l := ShibGraph._even(w.find_route(w.walker.global_position, a))
+	print("    camino %.1f km" % (l.len / 1000.0))
+	w.ride.cab = null
+	var zonas := [w.zone]
+	var u := 0.0
+	var peor := 0.0
+	var hueco := []
+	var lentos := []
+	var cuadro := Time.get_ticks_usec()
+	w.walker.hide_away(true)
+	while u < l.len:      # el jugador va sobre el camino a 30 m/s, como en un auto
+		u += 0.5
+		var x := ShibGraph.along(l, u)
+		w.walker.global_position = x.origin + Vector3.UP * 0.4
+		await get_tree().physics_frame
+		var ahora := Time.get_ticks_usec()
+		if ahora - cuadro > 60000:
+			lentos.append([roundi(u), (ahora - cuadro) / 1000])
+		cuadro = Time.get_ticks_usec()
+		if w.zone != zonas[-1]:
+			zonas.append(w.zone)
+			print("    u=%.0f pasa a '%s' en %s" % [u, w.zone, x.origin])
+		if int(u * 2.0) % 8 == 0 and u > 40.0 and u < l.len - 40.0:
+			var y := _piso(x.origin, 2.5, 4.0)
+			if not is_finite(y):
+				hueco.append([roundi(u), x.origin.round()])
+			else:
+				peor = maxf(peor, absf(y - x.origin.y))
+	print("    zonas %s, desnivel máximo %.2f, lentos (%d) %s" % [zonas, peor, lentos.size(), lentos.slice(0, 40)])
+	t("%s: siempre hay piso %s" % [what, hueco.slice(0, 12)], hueco.is_empty())
+	t("%s: pasa por %s" % [what, pasa], zonas == pasa)
+	c.queue_free()

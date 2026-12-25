@@ -23,6 +23,8 @@ const STATIONS := {
 
 ## Estacion de cada zona; los lugares lejanos no tienen via elevada: solo el nombre.
 static func at(z: String) -> Dictionary:
+	if z == "pais":
+		return {"name": "Campo", "jp": "", "line": -1, "u": 0.0, "side": 1.0, "lift": Vector2.ZERO}
 	return STATIONS[z] if STATIONS.has(z) else {"name": ShibuyaPlan.infos[z].name, "jp": ShibuyaPlan.infos[z].jp + "駅", "line": -1, "u": 0.0, "side": 1.0, "lift": Vector2.ZERO}
 
 

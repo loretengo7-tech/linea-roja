@@ -113,6 +113,8 @@ func street_spot(p: Vector3, length := 4.8) -> Transform3D:
 			if at.distance_to(p) < near.distance_to(p) and _clear(at, 1.5):      # en bateria: alcanza con el ancho
 				near = at
 		return Transform3D(Basis.IDENTITY, near if near.is_finite() else Vector3(1708.2, ViaPlan.IY + 0.05, 642.6))
+	if ShibuyaPlan.zone(p) == "pais":
+		return _pais_spot(p, length)
 	if ShibuyaPlan.here(p):
 		return _shibuya_spot(p, length)
 	if not CityPlan.in_city(p, 30.0) or p.z < CityPlan.Z0 - 14.0:
@@ -135,6 +137,24 @@ func street_spot(p: Vector3, length := 4.8) -> Transform3D:
 					best = Transform3D(Basis(Vector3.UP, atan2(-face.x, -face.z)), at + Vector3.UP * 0.05)
 				u += 3.0
 	return best if score < INF else Transform3D(Basis.IDENTITY, p)
+
+
+## En la ruta: sobre la banquina izquierda, en el primer hueco libre.
+func _pais_spot(p: Vector3, length: float) -> Transform3D:
+	var s: Array = ShibuyaPlan.wards.pais.nearest_street(p)
+	var t: Dictionary = Pais.tramos[s[0]]
+	var i0: int = t.i0
+	for i in range(t.i0, int(t.i1) + 1):
+		if Pais.pts[i].distance_squared_to(s[1]) < Pais.pts[i0].distance_squared_to(s[1]):
+			i0 = i
+	for n in 40:
+		var i := clampi(i0 + (n + 1) / 2 * (1 if n % 2 else -1), int(t.i0) + 1, int(t.i1) - 1)
+		var f := (Pais.pts[i + 1] - Pais.pts[i - 1]).normalized()
+		for k: float in [-1.0, 1.0]:
+			var at := Pais.pts[i] + Vector3(-f.z, 0, f.x).normalized() * k * 3.9
+			if ShibuyaPlan.zone(at) == "pais" and _clear(at, length):
+				return Transform3D(Basis.looking_at(f * -k, Vector3.UP), at + Vector3.UP * 0.1)
+	return Transform3D(Basis.IDENTITY, s[1] + Vector3.UP * 0.1)
 
 
 ## En Shibuya las calles son curvas: se busca sobre el cordon de cada tramo, lejos de esquinas y sendas, por la izquierda.
@@ -446,11 +466,13 @@ func _physics_process(dt: float) -> void:
 	if _flip > 2.2:
 		_flip = 0.0
 		upright()
-	if v.global_position.y < CityPlan.WATER_Y - 1.2 and v.global_position.z > 410.0 and not ShibuyaPlan.here(v.global_position) and world.water_at(v.global_position) > -10.0:
+	var hondo: float = world.water_at(v.global_position) if v.global_position.y < CityPlan.WATER_Y - 1.2 or world.zone == "pais" else -1000.0
+	if hondo > -10.0 and v.global_position.y < hondo - 1.2 and not world.in_town():
 		Life.notify("El auto cayó al agua", "La grúa lo sacó por ¥13.500.", "bad")
 		Life.bank.pay(minf(90.0, Life.bank.total()), "Grúa")
 		Life.garage.crash(c, 1.2)
-		place(v, street_spot(Vector3(v.global_position.x, 0, 390)))
+		var costa := v.global_position
+		place(v, street_spot(costa) if world.zone == "pais" else street_spot(Vector3(costa.x, 0, 390)) if costa.z > 390.0 else road_spot(costa))
 	if turn != 0 and turn != 2:
 		_turn_t += dt * (1.0 if absf(v.steer) > 0.35 else 0.0)
 		if _turn_t > 0.7 and absf(v.steer) < 0.1:

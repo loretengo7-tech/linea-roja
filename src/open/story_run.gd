@@ -1086,7 +1086,7 @@ func _open_dir(c: Vector3, r: float) -> Vector3:
 func _long_dir(p: Vector3, top: float) -> Vector3:
 	var best := Vector3.BACK
 	var bs := -1.0
-	var mid := ((ShibuyaPlan.of(p).origin if ShibuyaPlan.here(p) else Vector3.ZERO) - p) * Vector3(1, 0, 1)
+	var mid := ((p if ShibuyaPlan.zone(p) == "pais" else ShibuyaPlan.of(p).origin if ShibuyaPlan.here(p) else Vector3.ZERO) - p) * Vector3(1, 0, 1)
 	var pull := 0.5 * smoothstep(40.0, 200.0, mid.length())
 	for i in 24:
 		var d := Vector3.BACK.rotated(Vector3.UP, i * TAU / 24.0)

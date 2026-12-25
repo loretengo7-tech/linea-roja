@@ -220,7 +220,7 @@ func _send(dt: float, p: Vector3) -> void:
 
 
 func _entry(p: Vector3) -> Transform3D:
-	var l: Traffic = world.via.traffic if ViaPlan.on(p) and p.x > 704.0 else world.traffic
+	var l: Traffic = world.via.traffic if ViaPlan.side(p) and ViaPlan.on(p) else world.traffic
 	var best := Transform3D(Basis.IDENTITY, Vector3.INF)
 	var score := INF
 	for i in 14:

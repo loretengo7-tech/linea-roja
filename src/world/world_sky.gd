@@ -232,12 +232,13 @@ func refresh() -> void:
 	var u: float = m[2]
 	# Resplandor de la ciudad: fuerte en las avenidas, menos en plazas y barrios, nada lejos
 	# (los barrios de Tokio son tan ciudad como el centro)
-	var out := 0.0 if spot.x > 2600.0 else Vector2(maxf(absf(spot.x) - 700.0, 0.0), maxf(maxf(-500.0 - spot.z, spot.z - 400.0), 0.0)).length()
+	var out := 0.0 if ShibuyaPlan.here(spot) else Vector2(maxf(absf(spot.x) - 700.0, 0.0), maxf(maxf(-500.0 - spot.z, spot.z - 400.0), 0.0)).length()
 	var here := CityGlow.at(spot)
 	var peak := maxf(maxf(here.r, here.g), maxf(here.b, 0.05))
 	var pol := smoothstep(520.0, 0.0, out) * lerpf(0.62, 1.0, smoothstep(0.05, 0.55, peak))
-	if spot.x > 2600.0:
-		pol = 1.0
+	if ShibuyaPlan.here(spot):      # en una ciudad, como en el centro; en un pueblo y en el campo, cielo limpio
+		var c := ShibuyaPlan.cerca(spot)
+		pol = smoothstep(700.0, 0.0, c[1]) * (0.4 if ShibuyaPlan.infos[c[0]].get("clase", "ciudad") == "pueblo" else 1.0)
 	pollution = pol if _px == 0.0 else lerpf(pollution, pol, 0.12)
 	var veil := smoothstep(0.0, 0.62, pollution)
 	var pick := func(d: Dictionary, k: String) -> Color: return (FIELD.get(k, d[k]) as Color).lerp(NIGHT[k], veil) if d == WeatherSystem.TIME.night and NIGHT.has(k) else d[k]

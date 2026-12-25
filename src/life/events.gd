@@ -7,7 +7,7 @@ const KINDS := {
 	"sale": ["Oferta en Autos Aurora", "dealer_new_0", 9, 20, "10 % menos en 0 km."], "urgent": ["Trabajo urgente", "depot_0", 8, 21, "Los turnos de reparto pagan el doble."], "storm": ["Alerta de tormenta", "", 14, 21, "Conducí con cuidado."],
 	"show": ["Exhibición de Clásicos", "restoration_0", 12, 20, "Tu auto clásico suma reputación."], "estate": ["Remate inmobiliario", "realty_0", 9, 18, "8 % menos en propiedades."], "pet": ["Jornada de adopción", "petshop_0", 9, 20, "Adopciones a mitad de precio."], "night": ["Noche de picadas", "gas_0", 21, 28, "Premios dobles en carreras de calle."]}
 const RACE_AT := {"street": Vector3(-88, 0, -196), "core": Vector3(6, 0, -88), "trial": Vector3(-206, 0, -88), "drift": Vector3(494, 0, 296), "coast": Vector3(-300, 0, 396), "mount": Vector3(-394, 0, -494), "night": Vector3(306, 0, 6), "desert": Vector3(594, 0, 106), "gp": Vector3(-206, 0, -394),
-	"shibuya": Vector3(3332.0, -0.07, 647.0)}
+	"shibuya": Vector3(2532.0, -0.07, -8293.0)}
 
 
 func today() -> Array:

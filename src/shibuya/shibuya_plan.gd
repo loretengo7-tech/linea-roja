@@ -151,6 +151,24 @@ static func links(a: String, b: String) -> Array:
 static func here(p: Vector3) -> bool: return not Pais.en_neon(p.x, p.z)
 
 
+## Lugar mas cercano a un punto y a cuantos metros esta: [id, metros] (0 adentro).
+static func cerca(p: Vector3) -> Array:
+	ensure()
+	var best := ["", INF]
+	for k: String in placas:
+		var r: Rect2 = placas[k]
+		var d := Vector2(maxf(maxf(r.position.x - p.x, p.x - r.end.x), 0.0), maxf(maxf(r.position.y - p.z, p.z - r.end.y), 0.0)).length()
+		if d < best[1]:
+			best = [k, d]
+	return best
+
+
+## Lugar donde buscar locales, clientes o casas desde un punto: si se esta en el campo, el mas cercano.
+static func vecino(p: Vector3) -> String:
+	var z := zone(p)
+	return cerca(p)[0] if z == "pais" else z
+
+
 static func _mine(x: float, z: float) -> bool: return cur.id != "pais" and (placas[cur.id] as Rect2).has_point(Vector2(x, z))
 
 
@@ -178,7 +196,7 @@ static func surface(p: Vector3) -> String: return of(p).surface(p)
 static func on_crossing(p: Vector3, m := 0.0) -> bool: return of(p).on_crossing(p, m)
 static func exits() -> Array: return cur.exits()
 static func arrival(id := "") -> Vector3: return (wards[id] as Ward if id != "" else cur).arrival()
-static func doors(p := Vector3.INF) -> Array: return (cur if p == Vector3.INF else of(p)).doors()
+static func doors(p := Vector3.INF) -> Array: return (cur if p == Vector3.INF and cur.id != "pais" else wards[vecino(p)] if here(p) and p != Vector3.INF else wards.shibuya).doors()
 
 
 ## Suma los locales y las viviendas de los barrios a los del resto del mundo.

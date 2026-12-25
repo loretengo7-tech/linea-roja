@@ -217,11 +217,11 @@ func bus(a: Dictionary) -> void:
 
 ## Tren, taxi o auto entre la ciudad y los barrios de Tokio, y shinkansen o autopista nacional al resto de Japon.
 func travel(a: Dictionary) -> void:
-	var b := ui.panel("Estación", "Trenes a toda hora. En auto se llega por la Autopista de la Bahía, sin parar.", 0.62)
+	var b := ui.panel("Estación", "Trenes a toda hora. En auto o a pie se llega de verdad: todo el país está unido por rutas; marcá el lugar en el mapa y seguí el GPS.", 0.62)
 	var tab: String = a.get("tab", "cerca")
 	ui.tabs(b, [["cerca", "Tokio y la bahía"], ["ciudad", "Ciudades de Japón"], ["pueblo", "Pueblos y rincones"]], tab, func(k: String) -> void: set_arg("tab", k))
 	if tab != "cerca":
-		ui.note(b, "En shinkansen: unos segundos de campo con el Fuji en la ventanilla. En auto: subite, abrí este mapa de viajes y pagá el peaje.")
+		ui.note(b, "En shinkansen: unos segundos de campo con el Fuji en la ventanilla. Autopista: llegás enseguida con tu auto, pagando el peaje. Y si querés el viaje entero, salí manejando.")
 		for id: String in ShibuyaPlan.far_ids():
 			var w: Dictionary = ShibuyaPlan.infos[id]
 			var grupo: String = {"kioto": "ciudad", "kanazawa": "ciudad", "yotsuya": "pueblo"}.get(id, w.clase)

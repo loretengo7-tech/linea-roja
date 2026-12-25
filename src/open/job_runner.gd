@@ -272,7 +272,7 @@ func _doors(n: int, lo: float, hi: float, from: Vector3) -> Array:
 
 func _deliver_start() -> void:
 	var v: Dictionary = CityPlan.nearest_venue(world.focus(), info().venue)
-	_points = _doors(total, 90, 280, v.out if ShibuyaPlan.zone(v.out) == world.zone and not ViaPlan.on_isle(v.out) else world.focus())
+	_points = _doors(total, 90, 280, v.out if ShibuyaPlan.zone(v.out) == ShibuyaPlan.vecino(world.focus()) and not ViaPlan.on_isle(v.out) else world.focus())
 	_van(info().vehicle, info().get("paint", "d86a10"))
 	_deliver_next()
 
@@ -591,7 +591,7 @@ func _realtor_start() -> void:
 	var ids := []
 	for k: String in CityPlan.properties:
 		var p: Dictionary = CityPlan.properties[k]
-		if p.kind == "house" and not Life.estate.mine(k) and (p.get("zone", "") == world.zone and (world.in_tokyo() or CityPlan.in_city(p.entry))):
+		if p.kind == "house" and not Life.estate.mine(k) and (p.get("zone", "") == ShibuyaPlan.vecino(world.focus()) and (world.in_tokyo() or CityPlan.in_city(p.entry))):
 			ids.append(k)
 	ids.shuffle()
 	_points = ids.slice(0, total)

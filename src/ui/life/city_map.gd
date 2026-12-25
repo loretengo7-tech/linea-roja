@@ -46,9 +46,26 @@ static var _list: Dictionary = {}
 class Base extends Node2D:
 	static var _art: Dictionary = {}      ## barrio -> su mapa. Se guarda: si nadie la retiene, la textura se suelta y el mapa queda en blanco
 	func _draw() -> void:
-		draw_rect(Rect2(-9000, -9000, 32000, 18000), Color("0d2836"))
-		draw_rect(Rect2(-3000, -3000, 4300, 3412), Color("1d2a24"))                    # las sierras
-		draw_colored_polygon(PackedVector2Array([Vector2(1299, -3000), Vector2(1560, -2100), Vector2(1420, -1100), Vector2(1500, -400), Vector2(1299, 0)]), Color("1d2a24"))
+		draw_rect(Rect2(-60000, -60000, 120000, 120000), Color("0d2836"))
+		if not _art.has("pais"):
+			_art["pais"] = load("res://assets/pais/mapa.png")
+		draw_texture_rect(_art["pais"], Rect2(Pais.x0, Pais.z0, (Pais.nx - 1) * Pais.PASO, (Pais.nz - 1) * Pais.PASO), false)
+		draw_rect(Pais.NEON, Color("0d2836"))
+		var isla := PackedVector2Array()                                               # la isla de Ciudad Neon, con sus sierras
+		for i in 72:
+			var a := i * TAU / 72.0
+			var d := Vector2(cos(a), sin(a))
+			var q := d * 2600.0
+			for k in 12:      # la costa: donde Terrain.isla vale 0.96
+				q = d * q.length() * (0.96 / Terrain.isla(q.x, q.y - 60.0))
+			isla.append(Vector2(q.x, minf(q.y - 60.0, CityPlan.COAST_Z)))
+		draw_colored_polygon(isla, Color("1d2a24"))
+		for t: Dictionary in Pais.tramos:
+			var l := PackedVector2Array()
+			for i in range(t.i0, int(t.i1), 4):
+				l.append(Vector2(Pais.pts[i].x, Pais.pts[i].z))
+			l.append(Vector2(Pais.pts[t.i1].x, Pais.pts[t.i1].z))
+			draw_polyline(l, Color("8d8a78"), 14.0)
 		draw_rect(Rect2(-CityPlan.NX * 50.0, CityPlan.Z0 - 0.0, CityPlan.NX * 100.0, CityPlan.COAST_Z - CityPlan.Z0 + 14), Color("20242b"))
 		for b: Vector2i in CityPlan.blocks:
 			var c := CityPlan.center(b)
@@ -68,8 +85,10 @@ class Base extends Node2D:
 		draw_rect(Rect2(2840, -1400, 6000, 4200), Color("20242b"))
 		ViaPlan.ensure()
 		for id: String in ViaPlan.roads:
-			if id != "puente":
-				var t := _line(ViaPlan.roads[id].pts)
+			var t := _line(ViaPlan.roads[id].pts)
+			if id.begins_with("muelle"):
+				draw_polyline(t, Color("747d8d"), 9.0)
+			elif id != "puente":
 				for i in range(0, t.size() - 1, 2):      # bajo el agua: a rayas
 					draw_line(t[i], t[i + 1], Color("4a5a68"), 7.0)
 		for id: String in ShibuyaPlan.WARDS:
@@ -127,7 +146,7 @@ func _ready() -> void:
 func _views() -> Array:
 	var r := Rect2(center, Vector2.ZERO).grow(size.length() * 0.5 / scale_px)
 	var o := []
-	if r.position.x < ViaPlan.ISLE.end.x:
+	if r.intersects(Rect2(-1100, -1200, 3200, 2200)):
 		o.append("")
 	for id: String in ShibuyaPlan.infos:
 		var w: Dictionary = ShibuyaPlan.infos[id]
@@ -347,7 +366,7 @@ func _places() -> Array:
 
 
 func zoom(k: float) -> void:
-	scale_px = clampf(scale_px * k, 0.14, 3.0)
+	scale_px = clampf(scale_px * k, 0.02, 3.0)
 
 
 func _gui_input(e: InputEvent) -> void:
@@ -428,11 +447,11 @@ func _pick(q: Vector2) -> void:
 		elif ShibuyaPlan.here(at):
 			var wd := ShibuyaPlan.of(at)
 			var c := Vector2(at.x - wd.origin.x, at.z - wd.origin.z)
-			if not (wd.info.map as Rect2).has_point(c):
+			if not wd is PaisWard and not (wd.info.map as Rect2).has_point(c) or wd is PaisWard and Pais.hay_agua(at.x, at.z):
 				return
 			at.y = wd.height(at.x, at.z)
 			nm = wd.address(at)
-		elif at.x > 760.0 and at.z > -400.0:
+		elif at.x > 760.0 and at.z > -400.0 or Terrain.isla(at.x, at.z) > 0.96:
 			return      # en el medio de la bahia no hay a donde ir
 		else:
 			nm = CityPlan.address(CityPlan.block_at(at), at) if CityPlan.in_city(at) else "Punto marcado"

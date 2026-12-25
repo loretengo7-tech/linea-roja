@@ -162,6 +162,13 @@ func _exit_spot() -> Vector3:
 	return piloting.global_position + piloting.global_basis.x * (s.x * 0.5 + 1.2) + Vector3.UP * 0.2
 
 
+## Hay mar para un barco: alrededor de la isla y por toda la costa del pais, sin entrar en los lugares.
+func _navega(p: Vector3) -> bool:
+	if Pais.en_neon(p.x, p.z):
+		return Terrain.height(p.x, p.z) < CityPlan.WATER_Y - 0.5
+	return Pais.raw(p.x, p.z) < Pais.MAR - 0.5 and Pais.hay_agua(p.x, p.z) and ShibuyaPlan.zone(p) == "pais"
+
+
 func home_spot() -> Vector3:
 	return CityPlan.venues["marina_0" if RIGS[pid].kind == "boat" else "airport_0"].out + Vector3.UP * 0.2
 
@@ -212,9 +219,9 @@ func _physics_process(dt: float) -> void:
 		_v.y = 0
 		# No sube a la arena
 		var ahead := piloting.global_position + _v.normalized() * (float(r.box.z) * 0.5 + 1.0)
-		if Terrain.height(ahead.x, ahead.z) > CityPlan.WATER_Y - 0.5 or ahead.z > 2600.0 or absf(ahead.x) > 2600.0:
+		if not _navega(ahead):
 			_v = _v.move_toward(Vector3.ZERO, dt * 50.0)
-			if _v.length() < 1.0 and Terrain.height(ahead.x, ahead.z) > CityPlan.WATER_Y - 0.5:
+			if _v.length() < 1.0:
 				_v = -_v.normalized() * 0.4
 		var mesh := piloting.get_child(1) as Node3D
 		mesh.rotation = Vector3(clampf(sp / float(r.top), 0, 1) * 0.07 + sin(_t * 1.7) * 0.012, 0, -input.x * clampf(sp / 12.0, 0, 1) * 0.16)
@@ -224,7 +231,7 @@ func _physics_process(dt: float) -> void:
 				_dist = 10000.0
 	else:
 		var want := f * input.z * float(r.top) + Vector3.UP * input.y * 9.0
-		if piloting.global_position.y > 420.0:
+		if piloting.global_position.y > 700.0:
 			want.y = minf(want.y, 0.0)
 		var low := _height() < 0.7
 		if low and input.y <= 0.0:

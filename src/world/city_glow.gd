@@ -160,7 +160,9 @@ static func build() -> void:
 
 ## Color de la luz ambiente nocturna en un punto (lo usa el cielo para teñir a personas y autos).
 static func at(p: Vector3) -> Color:
-	if p.x > 1660.0 and _ward_img:
+	if (p.x > 1660.0 or ShibuyaPlan.here(p)) and _ward_img:
+		if absf(p.x - _ward_at.x - 512.0) > 520.0 or absf(p.z - _ward_at.y - 512.0) > 520.0:
+			return Color(0.05, 0.05, 0.08)      # campo abierto
 		var q := _ward_img.get_pixel(clampi(int((p.x - _ward_at.x) / 8.0), 0, 127), clampi(int((p.z - _ward_at.y) / 8.0), 0, 127))
 		return Color(q.r * q.r, q.g * q.g, q.b * q.b) * 1.6
 	if glow_img == null:

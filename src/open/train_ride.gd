@@ -44,6 +44,8 @@ static func name_of(z: String) -> String: return RailLine.at(z).name
 
 
 static func fare(a: String, b: String) -> float:
+	if a == "pais":      # desde el campo se cobra como desde el lugar de al lado
+		return Life.yen(4600.0)
 	if ShibuyaPlan.is_far(a) or ShibuyaPlan.is_far(b):
 		return Life.yen({"fuji": 4600.0, "yotsuya": 900.0, "kamakura": 1500.0, "yokohama": 900.0, "suwa": 6200.0, "sapporo": 27000.0, "otaru": 27800.0, "fukuoka": 23000.0, "hiroshima": 19000.0, "onomichi": 18000.0}.get(b if ShibuyaPlan.is_far(b) else a, 14000.0))
 	return Transit.TRAIN_FARE if a == "" or b == "" else 3.0

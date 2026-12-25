@@ -94,8 +94,13 @@ for a, v in vec.items():
         for j in range(i + 1, len(v)): F.append(((v[i], 1), (a, -2), (v[j], 1)))
 D2 = sp.csr_matrix((np.array([c for f in F for _, c in f], float), (np.repeat(np.arange(len(F)), 3), [i for f in F for i, _ in f])), shape=(len(F), n)); lam = 3e4
 Y = sl.spsolve((sp.diags(wt) + lam * D2.T @ D2).tocsc(), wt * obj); pend = []
-for v_ in range(500):      # rasante manejable: 11 % como mucho
+DE = np.full(n, -1)
+for i_, (ids, _, _) in enumerate(TR): DE[ids] = i_
+JUN = [(a, b) for a, b in cKDTree(P).query_pairs(11.5) if DE[a] != DE[b]]      # dos rutas que van pegadas llevan la misma altura
+for v_ in range(900):      # rasante manejable: 11 % como mucho
     mx = 0
+    for a, b in JUN:
+        e = (Y[b] - Y[a]) * (.5 if a not in pin and b not in pin else 1.); Y[a] += 0 if a in pin else e; Y[b] -= 0 if b in pin else e; mx = max(mx, abs(e))
     for ids, _, _ in TR:
         for a, b in zip(ids, ids[1:]):
             L = max(math.dist(P[a], P[b]), .1); g = Y[b] - Y[a]

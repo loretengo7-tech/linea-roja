@@ -268,9 +268,15 @@ static func ruta(x: float, z: float) -> Vector4:
 static func height(x: float, z: float, paso := 4.0) -> float:
 	var h := raw(x, z)
 	var r := ruta(x, z)
-	if r.x < 26.0 and pte[int(r.z)] == 0:
-		h = lerpf(r.y - 0.22 - maxf(paso - 4.0, 0.0) * 0.05, h, smoothstep(ANCHO + 0.8 + minf(paso, 9.0) * 0.5, 26.0, r.x))
-	return h
+	if r.x >= 26.0:
+		return h
+	var ancho := 26.0
+	for p: Dictionary in _pc.get(Vector2i(floori(x / 512.0), floori(z / 512.0)), []):      # junto a un lugar manda el borde del lugar
+		var d := lejos(p, x, z)
+		if d < 40.0:
+			ancho = minf(ancho, lerpf(8.5 + paso * 0.5, 26.0, d / 40.0))
+	var bajo := lerpf(r.y - 0.22 - maxf(paso - 4.0, 0.0) * 0.05, h, smoothstep(ANCHO + 0.8 + minf(paso, 9.0) * 0.5, ancho, r.x))
+	return bajo if pte[int(r.z)] == 0 else minf(h, bajo)      # bajo un puente el suelo queda donde esta, pero nunca lo tapa
 
 
 ## Por donde se pisa: la calzada (tambien la de los puentes) o el suelo.

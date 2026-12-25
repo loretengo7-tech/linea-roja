@@ -454,7 +454,7 @@ static func venue_here(p: Vector3, types: Array) -> Dictionary:
 	ensure()
 	var best := {}
 	var bd := INF
-	var z := ShibuyaPlan.zone(p)
+	var z := ShibuyaPlan.vecino(p)
 	for v: Dictionary in venues.values():
 		if v.type in types and v.get("zone", "") == z and p.distance_squared_to(v.out) < bd:
 			bd = p.distance_squared_to(v.out)

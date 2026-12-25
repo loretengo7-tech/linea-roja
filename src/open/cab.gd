@@ -27,7 +27,7 @@ func take(route: PackedVector3Array, to: Vector3, from_here := false) -> void:
 		var a := ShibGraph.along(line, i * 2.0 - 4.0).basis.z
 		var b := ShibGraph.along(line, i * 2.0 + 4.0).basis.z
 		var bend := a.angle_to(b)
-		var top := 27.0 if ViaPlan.on(p) else 10.0 if ShibuyaPlan.here(p) else 14.0
+		var top := 27.0 if ViaPlan.on(p) else 19.0 if ShibuyaPlan.zone(p) == "pais" else 10.0 if ShibuyaPlan.here(p) else 14.0
 		_caps.append(clampf(sqrt(2.8 * 8.0 / maxf(bend, 0.001)), 3.2, top))
 	end = line.len - 1.0
 	var best := INF

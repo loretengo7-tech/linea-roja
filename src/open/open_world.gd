@@ -654,7 +654,7 @@ func water_at(p: Vector3) -> float:
 		return -1000.0
 	if ShibuyaPlan.here(p):
 		return Pais.agua_en(p.x, p.z) if zone == "pais" and ShibuyaPlan.zone(p) == "pais" else insides.water_at(p)
-	if p.z > 412.0 and Terrain.height(p.x, p.z) < CityPlan.WATER_Y:
+	if (p.z > 412.0 or Terrain.isla(p.x, p.z) > 0.85) and Terrain.height(p.x, p.z) < CityPlan.WATER_Y:
 		return CityPlan.WATER_Y
 	if Vector2(p.x + 420.0, p.z + 900.0).length() < 66.0:
 		return 25.4
