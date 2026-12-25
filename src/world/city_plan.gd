@@ -161,17 +161,21 @@ static func side_dir(s: int) -> Vector3:
 static func refuge(p: Vector3, types: Array) -> Dictionary:
 	ensure()
 	var z := ShibuyaPlan.zone(p)
-	var o := [{}, {}, {}]      # del tipo pedido en el mismo lugar; cualquiera del mismo lugar; del tipo pedido en todo el pais
-	var d := [INF, INF, INF]
+	var o := [{}, {}, {}, {}]      # del tipo pedido en el mismo lugar; cualquiera del mismo lugar; del tipo pedido en todo el pais; cualquiera
+	var d := [INF, INF, INF, INF]
 	for v: Dictionary in venues.values():
 		var q: float = p.distance_to(v.out)
 		var va: bool = v.type in types
 		var aca: bool = z != "pais" and v.get("zone", "") == z
-		for i in 3:
-			if q < d[i] and [va and aca, aca and v.type != "lobby", va][i]:
+		var local: bool = v.type != "lobby" and v.type != "homes"
+		for i in 4:
+			if q < d[i] and [va and aca, aca and local, va, local][i]:
 				d[i] = q
 				o[i] = v
-	return o[0] if not o[0].is_empty() else o[1] if not o[1].is_empty() else o[2]
+	for i in 2:
+		if not o[i].is_empty():
+			return o[i]
+	return o[3] if d[2] > 1500.0 and d[3] < d[2] * 0.6 else o[2]      # en pleno campo, lo que haya cerca
 
 
 static func venue_yaw(v: Dictionary) -> float: return v.yaw if v.has("yaw") else side_yaw(v.side)

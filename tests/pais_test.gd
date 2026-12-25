@@ -32,8 +32,8 @@ func _ready() -> void:
 		"lugares": await _lugares(int(q[1]), int(q[2]))
 		"sitios": await _sitios(int(q[1]), int(q[2]))
 		"hospital": await _hospital()
-		"puente": await _manejar(ViaIsle.STOP, Pais.boca("muelle")[0] + Vector3(700, 0, 0), "por el puente largo", ["", "pais"])
-		"tunel": await _manejar(ViaIsle.STOP, Pais.boca("boca")[0] + Vector3(700, 0, -60), "por el túnel", ["", "pais"])
+		"puente": await _manejar(ViaIsle.STOP, _mas_alla("muelle", 80), "por el puente largo", ["", "pais"])
+		"tunel": await _manejar(ViaIsle.STOP, _mas_alla("boca", 80), "por el túnel", ["", "pais"])
 		"ruta": await _manejar(ShibuyaPlan.arrival(q[1]), ShibuyaPlan.arrival(q[2]), "%s a %s" % [q[1], q[2]], [q[1], "pais", q[2]])
 	print("RESULTADO pais: %d mal" % bad)
 	get_tree().quit(bad)
@@ -143,6 +143,13 @@ func _lugares(a: int, b: int) -> void:
 				if absf(q.x - p.x) + absf(q.z - p.z) < 40.0 and (not is_finite(y) or absf(y - q.y) > 0.6):
 					malos.append("%s %s y=%.1f, a %.0f m, %s" % [n[3], q.round(), y - q.y, q.distance_to(p), "afuera" if ShibuyaPlan.zone(q) == "pais" else "adentro"] + ("" if is_finite(y) else " ¿piso %.1f, zona %s?" % [_piso(q, 60.0, 80.0) - q.y, w.zone]) + _que(q))
 		t("%s: las salidas tienen piso a los dos lados %s" % [id, malos], malos.is_empty())
+
+
+## Punto de la ruta a `n` pasos de la boca de la autopista.
+func _mas_alla(id: String, n: int) -> Vector3:
+	var b := Pais.boca(id)
+	var t: Dictionary = Pais.tramos[b[3]]
+	return Pais.pts[mini(int(t.i0) + n, t.i1) if int(b[4]) == 0 else maxi(int(t.i1) - n, t.i0)]
 
 
 func _manejar(de: Vector3, a: Vector3, what: String, pasa: Array) -> void:

@@ -21,6 +21,7 @@ def salidas():
                 if not n[q].startswith('e_') or n[q] in vis: continue
                 vis.add(n[q]); x, z = e['p'][i]; j = j if abs(j) < len(e['p']) else (-1 if i == 0 else 0)
                 if min(480 - abs(x), 420 - abs(z)) > 32 and k not in J.BARRIOS: continue      # una calle sin salida
+                if abs(z) / 420 > abs(x) / 480 and (k == 'shibuya' or k == 'akihabara' and z > 0 or k == 'tokio' and z < 0): continue      # entre barrios vecinos se pasa por las avenidas
                 d = np.array(e['p'][i], float) - e['p'][j]; d /= max(np.hypot(*d), 1e-6)      # hacia donde sale la calle
                 lx, lz = (math.copysign(1, x), 0), (0, math.copysign(1, z)); esq = max(480 - abs(x), 420 - abs(z)) < 14 and k not in J.BARRIOS      # en una esquina, para el lado que apunta la calle
                 lado = (lx if d[0] * lx[0] > d[1] * lz[1] else lz) if esq else lx if abs(x) / 480 > abs(z) / 420 else lz
