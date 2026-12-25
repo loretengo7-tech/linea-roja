@@ -1249,8 +1249,9 @@ func hurt_me(k: float, from: Vector3, in_car := false) -> void:
 
 var _pain := 0.0                  ## golpes acumulados cuando las necesidades estan apagadas
 func on_pedestrian_hit(sp: float) -> void:
-	heat.crime("hit", focus())
-	Life.add_rep(-3.0)
+	if sp > 5.5:      # un roce a paso de hombre no es para llamar a la policia
+		heat.crime("hit", focus())
+	Life.add_rep(-3.0 if sp > 5.5 else -1.0)
 	Life.needs.add("stress", 10.0)
 	fleet.smooth = maxf(0.0, fleet.smooth - 0.5)
 	Life.notify("Atropellaste a alguien", "Está bien, pero tu reputación bajó.", "bad")

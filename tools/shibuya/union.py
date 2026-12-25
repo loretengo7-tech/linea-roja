@@ -119,7 +119,7 @@ def cerca(zona, V, FARB, BASE, ht, face, glow, PAL):
         pg = Polygon(f[:, :2]).buffer(0); pg = max(getattr(pg, 'geoms', [pg]), key=lambda q: q.area) if not pg.is_empty else pg
         if pg.is_empty or pg.area < 12 or h < 2.5: continue
         c = pg.centroid
-        if not any(a <= c.y <= b for a, b, _ in ba) or not -545 < c.x < 500: continue
+        if not any(a <= c.y <= b for a, b, _ in ba) or not -300 < c.x < 500: continue      # mas lejos no se ve desde las avenidas, y molestaria en la salida de la autopista
         usados.add(i)
         if co.intersection(pg).area > 1.5: continue
         pg = shapely.geometry.polygon.orient(pg.simplify(.35)); r = np.array(pg.exterior.coords)[:-1]; g = min(float(z) - BASE, float(np.min(ht(r[:, 0], r[:, 1])))); top = max(float(z) - BASE, g) + float(h); H_ = top - g; pie = 1.2
