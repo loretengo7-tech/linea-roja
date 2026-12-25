@@ -397,7 +397,8 @@ func _build_cabin() -> void:
 		_cabin.queue_free()
 	_cabin = Node3D.new()
 	add_child(_cabin)
-	_cabin.global_transform = line.car_xf(CAR)
+	if line:      # el shinkansen sale de cualquier lado: no hay linea ni anden
+		_cabin.global_transform = line.car_xf(CAR)
 	var n := MeshInstance3D.new()
 	n.mesh = Models.train_inside()
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

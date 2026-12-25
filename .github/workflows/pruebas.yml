@@ -69,6 +69,16 @@ jobs:
             grep -E "FALLA|RESULTADO|SCRIPT ERROR" viajes.log
             grep -qE "RESULTADO viajes: 0 mal" viajes.log
           done
+      - name: Las 19 ciudades y pueblos, y la cultura japonesa
+        run: |
+          for p in osaka,kioto,sapporo yokohama,nagoya,fukuoka hiroshima,kanazawa,furukawa shirakawa,fuji,takayama ginzan,kinosaki,onomichi otaru,kamakura,yotsuya,suwa; do
+            timeout 560 godot --headless --path . --fixed-fps 60 res://tests/lugares_test.tscn -- $p > lugares.log 2>&1 || true
+            grep -E "FALLA|RESULTADO|SCRIPT ERROR" lugares.log
+            grep -qE "RESULTADO lugares [a-z]+: [1-9][0-9]* bien, 0 mal" lugares.log
+          done
+          timeout 400 godot --headless --path . --fixed-fps 60 res://tests/cultura_test.tscn > cultura.log 2>&1 || true
+          grep -E "FALLA|RESULTADO|SCRIPT ERROR" cultura.log
+          grep -qE "RESULTADO.* 0 mal" cultura.log
       - name: Historia
         run: |
           for p in e1 e2 e3 e4 e5 e6 e7 e8 e9 e10 cronicas carrera; do

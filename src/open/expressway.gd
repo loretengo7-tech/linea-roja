@@ -518,7 +518,7 @@ func lamps(p: Vector3) -> Array:
 
 var _cyc := -1.0
 func update(p: Vector3, dt: float) -> void:
-	if p.x < 540.0 or world.in_tokyo() and not ViaPlan.on(p) and p.distance_to(ViaPlan.gate(ShibuyaPlan.cur.id)[0]) > 260.0:      # lejos de la autopista no hay a quien mostrarle autos
+	if p.x < 540.0 or ShibuyaPlan.is_far(world.zone) or world.in_tokyo() and not ViaPlan.on(p) and p.distance_to(ViaPlan.gate(ShibuyaPlan.cur.id)[0]) > 260.0:      # lejos de la autopista no hay a quien mostrarle autos
 		if traffic.enabled:
 			traffic.stop()
 		return

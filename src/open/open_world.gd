@@ -781,7 +781,7 @@ func _fade_lamps(dt: float) -> void:
 
 ## Si algo sale mal (caida al vacio) vuelve a un lugar seguro.
 func _rescue(p: Vector3) -> void:
-	if p.y < -30.0:
+	if p.y < -30.0 and (not in_tokyo() or p.y < ShibuyaPlan.height(p.x, p.z) - 30.0):      # hay pueblos de ladera que bajan mucho
 		if fleet.driving:
 			fleet.recover()
 		else:
