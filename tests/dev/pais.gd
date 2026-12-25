@@ -1,0 +1,77 @@
+extends Node3D
+## Vistas del pais sin el resto del mundo: -- <salida> <hora> x,z,alto,rumbo[,inclinacion] ...
+func _ready() -> void:
+	var a := OS.get_cmdline_user_args()
+	if a[0] == "contar":
+		_contar(a[1].split_floats(","))
+		return
+	Estilo.anime = true
+	var sky := WorldSky.new()
+	add_child(sky)
+	sky.set_process(false)
+	sky.open = 1.0
+	sky.snap(float(a[1]), "clear")
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.far = 7000.0
+	cam.fov = 62
+	cam.make_current()
+	var t0 := Time.get_ticks_msec()
+	var m := PaisMundo.new()
+	add_child(m)
+	m.build()
+	print("datos ", Time.get_ticks_msec() - t0, " ms")
+	for i in range(2, a.size()):
+		var q := a[i].split_floats(",")
+		var p := Vector3(q[0], 0, q[1])
+		p.y = maxf(Pais.suelo(p.x, p.z), Pais.nivel(p.x, p.z) if Pais.hay_agua(p.x, p.z) else -999.0) + q[2]
+		t0 = Time.get_ticks_msec()
+		m.build_now(p)
+		var t1 := Time.get_ticks_msec()
+		while not m._tapa_hilo.is_empty() or not m._hilo.is_empty():
+			m._recoger(1000)
+			await get_tree().process_frame
+		m._relevo()
+		cam.position = p
+		cam.rotation = Vector3(deg_to_rad(q[4] if q.size() > 4 else -4.0), deg_to_rad(-q[3]), 0)
+		sky.follow(cam.global_transform, Vector3.ZERO, p)
+		sky.refresh()
+		for k in 6:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s_%d.png" % [a[0], i - 2])
+		var cu := {}
+		for c: Vector3i in m._nodos:
+			var ky := "%d%s%s" % [c.z, "v" if m._nodos[c].node.visible else "-", "*" if m._viejos.has(c) else ""]
+			cu[ky] = cu.get(ky, 0) + 1
+		print(cu)
+		print("vista ", i - 2, " armado ", t1 - t0, " ms  casilleros ", m._nodos.size(), " dibujos ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " triangulos ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+	get_tree().quit()
+
+
+## Cuanto se siembra y cuanto tarda cada tamaño de casillero: -- contar x,z
+func _contar(q: PackedFloat64Array) -> void:
+	Pais.ensure()
+	for u in range(200, 900, 60):      # a lo largo de la mirada de la vista alta
+		var x := q[0] + u * sin(deg_to_rad(60.0))
+		var y := q[1] - u * cos(deg_to_rad(60.0))
+		print(u, " ", Pais.bioma(x, y), " alto ", snappedf(Pais.height(x, y), 0.1), " nivel ", snappedf(Pais.nivel(x, y), 0.1), " agua ", Pais.hay_agua(x, y), " orilla ", Pais.orilla(x, y), " placa ", (Pais.placa(x, y, 7.0) as Dictionary).id if Pais.placa(x, y, 7.0) != null else "", " ruta ", snappedf(Pais.ruta(x, y).x, 0.1))
+	var d := PaisDetalle.new()
+	d.preparar()
+	for id: String in d.mallas:
+		var m: Mesh = d.mallas[id]
+		var n := 0
+		for s in m.get_surface_count():
+			n += m.surface_get_array_index_len(s) / 3
+		print("malla ", id, " ", n, " tri  ", m.get_surface_count(), " sup  ", m.get_aabb().size.snapped(Vector3.ONE * 0.1))
+	for z in 4:
+		var s: float = PaisMundo.LADO[z]
+		var c := Vector2(floorf((q[0] - Pais.x0) / s), floorf((q[1] - Pais.z0) / s))
+		var e := {}
+		var t := Time.get_ticks_usec()
+		d.sembrar(Rect2(Pais.x0 + c.x * s, Pais.z0 + c.y * s, s, s), z, e)
+		var n := {}
+		for id: String in e.lejos:
+			n[id] = e.lejos[id].size() / 16
+		print("tam ", s, "  ", (Time.get_ticks_usec() - t) / 1000, " ms  ", n)
+	get_tree().quit()

@@ -91,7 +91,7 @@ autop = unary_union([LineString(p_).buffer(9) for p_, t in WAY.values() if t.get
 w9 = agua.buffer(4.0); D = D[~shapely.contains_xy(w9, D[:, 0], D[:, 1])] if not agua.is_empty else D      # el agua no hunde las orillas
 nx, ny = int((V[2] - V[0]) / G) + 1, int((V[3] - V[1]) / G) + 1; X, Y = np.meshgrid(V[0] + np.arange(nx) * G, V[1] + np.arange(ny) * G)
 H = griddata(D[:, :2], D[:, 2], (X, Y), 'linear'); N_ = griddata(D[:, :2], D[:, 2], (X, Y), 'nearest'); H = np.where(np.isnan(H), N_, H); H = median_filter(H, 3 if np.ptp(H) > 40 else 5, mode='nearest')
-H = gaussian_filter(H, 1.0 if np.ptp(H) > 40 else 1.6, mode='nearest'); BASE = round(float(np.median(H[ny // 2 - 12:ny // 2 + 12, nx // 2 - 12:nx // 2 + 12])), 1); H -= BASE
+H = gaussian_filter(H, 1.0 if np.ptp(H) > 40 else 1.6, mode='nearest'); BASE = C.get('cota', round(float(np.median(H[ny // 2 - 12:ny // 2 + 12, nx // 2 - 12:nx // 2 + 12])), 1)); H -= BASE
 def ht(x, y):
     x, y = np.asarray(x, float), np.asarray(y, float); fx = np.clip((x - V[0]) / G, 0, nx - 1.000001); fy = np.clip((y - V[1]) / G, 0, ny - 1.000001); i, j = fx.astype(int), fy.astype(int); u, v = fx - i, fy - j; a, b, c, d = H[j, i], H[j, i + 1], H[j + 1, i], H[j + 1, i + 1]
     return np.where(u >= v, a + (b - a) * u + (d - b) * v, a + (d - c) * u + (c - a) * v)

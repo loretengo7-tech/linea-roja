@@ -1,8 +1,9 @@
 """Indice liviano de los lugares de lugares.py -> assets/lugares/indice.json: lo que el juego necesita saber de todos sin cargar ninguno
 (locales, viviendas, estacion, nombres de calles). El plano completo se lee recien al viajar.   Uso: python3 tools/shibuya/indice.py"""
 import json, math, os, sys
-sys.path.insert(0, 'tools/shibuya')
+sys.path[:0] = ['tools/shibuya', 'tools/pais']
 from lugares import L
+from japon import POS
 TXT = {
     'osaka': ('Dōtonbori, el canal, takoyaki y neones a toda hora', [['Dōtonbori', 0, -8], ['Canal Dōtonbori', 60, -40]]),
     'kioto': ('Gion: casas de té, faroles y la pagoda de Yasaka', []), 'sapporo': ('Nieve, ramen de miso y la torre del parque Odori', []),
@@ -14,6 +15,10 @@ TXT = {
     'kinosaki': ('Siete baños termales y un canal con sauces', []), 'onomichi': ('Templos, escaleras, gatos y el mar de Seto', []),
     'otaru': ('El canal, los depósitos de ladrillo y la nieve', []), 'kamakura': ('El cruce de tren frente al mar', []),
     'yotsuya': ('La escalera roja del santuario Suga', []), 'suwa': ('El lago visto desde el mirador', []),
+    'oze': ('El gran humedal: pasarelas de madera, lirios y montañas', []), 'miyajima': ('La puerta roja en el mar, ciervos y pagodas', []),
+    'arashiyama': ('El bosque de bambú, el río y el puente Togetsukyō', []), 'kamikochi': ('El valle de los Alpes: río turquesa y puente colgante', []),
+    'ine': ('Casas de pescadores construidas sobre el mar', []), 'magome': ('Calle de piedra en la montaña, molinos y casas de madera', []),
+    'ouchi': ('El pueblo de posta con techos de paja', []), 'miyama': ('Casas de paja entre los campos y el río', []),
 }
 out = []
 for n, (ID, C) in enumerate(L.items()):
@@ -39,7 +44,7 @@ for n, (ID, C) in enumerate(L.items()):
     rot = [[s, round(sum(p[0] for p in q) / len(q)), round(sum(p[1] for p in q) / len(q))] for s, q in sorted(calles.items(), key=lambda t: -len(t[1])) if s != fondo][:7]
     mira = (A.get('LLEGADA') or [0, 0, 0, 0])[2:] or [0, 0]
     if 'LLEGADA' in A: x, z = A['LLEGADA'][:2]      # vereda libre con vista al lugar mas conocido: [x, z, hacia_x, hacia_z]
-    out.append(dict(id=ID, name=C['nombre'], jp=C['jp'], clase=C['clase'], nieve=C.get('nieve', 0), sub=TXT[ID][0], origin=[7600 + 1800 * (n % 5), -2700 + 1800 * (n // 5)], ids=[ID + 'L', ID + 'D', ID + 'C'], tower=100000 + n * 10000,
+    out.append(dict(id=ID, name=C['nombre'], jp=C['jp'], clase=C['clase'], nieve=C.get('nieve', 0), sub=TXT[ID][0], origin=list(POS[ID]), ids=[ID + 'L', ID + 'D', ID + 'C'], tower=100000 + n * 10000,
         station=[round(x, 1), round(alt(x, z), 2), round(z, 1)], mira=[round(float(t), 1) for t in mira], back=fondo, alley='Callejones de ' + C['palabra'][0], dear=1.0 if C['clase'] == 'ciudad' else .45, streets=NOM, labels=rot, alto=J.get('alto', [-24, 64]), play=P, hitos=A.get('HITOS', []), orilla=A.get('ORILLA', []), koi=A.get('KOI', []), vias=A.get('VIAS', []),
         brief={k: J[k] for k in ('venues', 'homes', 'houses')}))
     print(ID, len(J['venues']), 'locales', sum(len(h['pisos']) for h in J['homes']), 'deptos', len(J['houses']), 'casas')

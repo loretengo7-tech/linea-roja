@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode specular_disabled;
 #include "res://shaders/toon.gdshaderinc"
 #include "res://shaders/city.gdshaderinc"
+#include "res://shaders/grow.gdshaderinc"
 // Casas, tren y paso a nivel de Hoshimi-cho (tools/pueblito.py): color por vertice y pintura a mano segun el acabado.
 global uniform sampler2D pint_piso : filter_linear_mipmap_anisotropic, repeat_enable;      // asfalto, losas, pasto, mosaico
 uniform float recorte = 0.0;            // tren: solo se ve entre x_a y x_b (las bocas de los tuneles)
@@ -9,6 +10,8 @@ uniform vec2 entre = vec2(-1e6, 1e6);
 uniform float aviso = 0.0;              // paso a nivel cerrandose: los focos titilan
 varying vec3 wp; varying vec3 wn; varying flat float kind; varying flat float seed; 
 void vertex() {
+	VERTEX *= grow(INSTANCE_CUSTOM.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX);
+	
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); kind = UV2.x; vec3 o = MODEL_MATRIX[3].xyz; seed = UV2.y > 0.0 ? UV2.y : fract(sin(dot(o.xz, vec2(12.99, 78.23))) * 4375.85);
 	// Los cables (3a3a42) miden menos que un punto del mapa de sombras: rayaban las paredes. La sombra del sol se dibuja con proyeccion ortogonal.
 	if (PROJECTION_MATRIX[3][3] > 0.5 && distance(COLOR.rgb, vec3(0.2275, 0.2275, 0.2588)) < 0.006) { VERTEX = vec3(0.0, -50.0, 0.0); }

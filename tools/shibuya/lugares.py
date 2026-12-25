@@ -1,5 +1,6 @@
 """Ciudades y pueblos de Japon que se arman solos a partir de datos abiertos (trazar.py). Cada uno es un recorte real de 960 x 840 m.
-id: nombre, japones, latitud, longitud, clase ('ciudad' o 'pueblo'), estilo de lo edificado y demas gustos del lugar."""
+id: nombre, japones, latitud, longitud, clase ('ciudad' o 'pueblo'), estilo de lo edificado y demas gustos del lugar.
+`cota`: altura real que queda en y = 0 (los que dan al mar, para que el agua calce con el oceano del pais)."""
 L = {
     'osaka': dict(nombre='Osaka', jp='大阪', lat=34.6687, lon=135.5013, clase='ciudad', casa='moderna', especial='takoyaki', palabra=('Naniwa', '浪花')),
     'kioto': dict(nombre='Kioto', jp='京都', lat=34.9992, lon=135.7780, clase='pueblo', casa='machiya', especial='matcha', palabra=('Gion', '祇園'), torres=2),
@@ -15,16 +16,16 @@ L = {
     'takayama': dict(nombre='Takayama', jp='高山', lat=36.1415, lon=137.2590, clase='pueblo', casa='machiya', especial='hida', palabra=('Sanmachi', '三町')),
     'ginzan': dict(nombre='Ginzan Onsen', jp='銀山温泉', lat=38.5702, lon=140.5305, clase='pueblo', casa='ryokan', nieve=1.0, rio=8.0, especial='onsen', palabra=('Ginzan', '銀山')),
     'kinosaki': dict(nombre='Kinosaki Onsen', jp='城崎温泉', lat=35.6262, lon=134.8105, clase='pueblo', casa='ryokan', especial='cangrejo', palabra=('Kinosaki', '城崎')),
-    'onomichi': dict(nombre='Onomichi', jp='尾道', lat=34.4098, lon=133.1995, clase='pueblo', casa='casa', especial='gatos', palabra=('Onomichi', '尾道')),
+    'onomichi': dict(nombre='Onomichi', jp='尾道', lat=34.4098, lon=133.1995, clase='pueblo', cota=1.1, casa='casa', especial='gatos', palabra=('Onomichi', '尾道')),
     'otaru': dict(nombre='Otaru', jp='小樽', lat=43.1985, lon=141.0015, clase='pueblo', casa='puerto', nieve=.8, especial='sushi', palabra=('Otaru', '小樽'), torres=2),
-    'kamakura': dict(nombre='Kamakura', jp='鎌倉', lat=35.3070, lon=139.5015, clase='pueblo', casa='casa', especial='mar', palabra=('Shonan', '湘南')),
+    'kamakura': dict(nombre='Kamakura', jp='鎌倉', lat=35.3070, lon=139.5015, clase='pueblo', cota=.3, casa='casa', especial='mar', palabra=('Shonan', '湘南')),
     'yotsuya': dict(nombre='Yotsuya', jp='四谷', lat=35.6850, lon=139.7235, clase='ciudad', casa='casa', especial='escalera', palabra=('Suga', '須賀')),
     'suwa': dict(nombre='Suwa', jp='諏訪', lat=36.0480, lon=138.1130, clase='pueblo', casa='casa', especial='lago', palabra=('Suwa', '諏訪'), torres=2),
     # --- naturaleza y pueblitos (2.0)
     'oze': dict(nombre='Oze', jp='尾瀬', lat=36.9270, lon=139.2235, clase='pueblo', natural=1, casa='casa', especial='humedal', palabra=('Oze', '尾瀬'), torres=0,
         calles=[(6.4, [(-480, -300), (-300, -318), (-120, -330), (60, -322), (230, -300), (480, -290)]), (6.4, [(60, -322), (52, -372), (60, -420)])],
         casitas=[(30, 18, 26, 11, 8), (58, 40, 16, 10, 8), (90, -300, 18, 11, 0), (130, -296, 14, 10, 4), (-40, -305, 20, 11, -2), (10, -346, 14, 9, 0), (120, -340, 13, 9, 5), (-90, -350, 13, 9, 0), (-150, -304, 14, 9, -3), (180, -340, 12, 9, 8)]),
-    'miyajima': dict(nombre='Miyajima', jp='宮島', lat=34.2975, lon=132.3215, clase='pueblo', casa='machiya', especial='torii', palabra=('Itsuku', '厳島'), torres=0),
+    'miyajima': dict(nombre='Miyajima', jp='宮島', lat=34.2975, lon=132.3215, clase='pueblo', cota=.3, casa='machiya', especial='torii', palabra=('Itsuku', '厳島'), torres=0),
     'arashiyama': dict(nombre='Arashiyama', jp='嵐山', lat=35.0150, lon=135.6745, clase='pueblo', casa='machiya', especial='bambu', palabra=('Saga', '嵯峨'), torres=0,
         bambu=[(-400, 175), (-330, 200), (-240, 235), (-190, 285), (-60, 300), (60, 275), (90, 225), (60, 195), (-60, 205), (-150, 205), (-200, 150), (-260, 100), (-360, 95)]),
     'kamikochi': dict(nombre='Kamikōchi', jp='上高地', lat=36.2500, lon=137.6370, clase='pueblo', natural=1, casa='casa', especial='alpes', palabra=('Azusa', '梓川'), torres=0),

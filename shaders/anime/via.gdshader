@@ -92,7 +92,7 @@ void fragment() {
 		if (k == 0 || k == 2 && aux.y < 0.5) {      // faroles del puente: cada 40 m, a los dos lados, sobre la baranda
 			float s = k == 0 ? UV.y : UV.x; float x = k == 0 ? UV.x : aux.x * 32.0 - 16.0; float ds = (round(s / 40.0) * 40.0) - s;
 			vec3 e = one_lamp(vec3(8.0 - x, 8.6, ds), vec3(0.0, 1.0, 0.0)) + one_lamp(vec3(-8.0 - x, 8.6, ds), vec3(0.0, 1.0, 0.0)); li += WARM * e * 80.0 * night;
-		} else if (k >= 6) { li += WARM * aux.z * (wpos.x > ZONE_X ? 0.9 : 3.2) * night * (k == 9 ? 0.8 : 1.0); }
+		} else if (k >= 6) { li += WARM * aux.z * (barrio(wpos.xz) ? 0.9 : 3.2) * night * (k == 9 ? 0.8 : 1.0); }
 		else if (k == 4) { li += mix(vec3(0.9), hue(cycle + wpos.y * 0.002), 0.5) * night * (0.30 + 0.5 * smoothstep(20.0, 100.0, wpos.y)); }
 		emi += li * alb;
 		if (road) { float fr = 0.03 + 0.97 * pow(1.0 - clamp(dot(VIEW, normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz)), 0.0, 1.0), 5.0); emi += (li * 0.10 + WARM * 0.05 * night) * fr * (0.4 + wetness); }

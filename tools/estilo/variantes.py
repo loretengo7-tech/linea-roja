@@ -6,11 +6,11 @@ R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "shader
 # Reciben luz: se les cambia por la de dos tonos. BRILLO = fuerza del destello en lo pulido
 LUZ = {k: "" for k in """city_facade city_facade_cut city_facade_far city_facade_lite city_ground city_ground_lite city_ground_ssr shib_facade shib_facade_cut
 shib_facade_far shib_facade_lite shib_ground shib_ground_lite shib_ground_ssr shib_front shib_replica hito via tunnel facade ground road road_ssr terrain concrete curb interior
-shib_people hero person person_hair kid crowd fur shib_signal traffic_signal shib_umbrella photo photo_cut goods surface""".split()}
+shib_people hero person person_hair kid crowd fur shib_signal traffic_signal shib_umbrella photo photo_cut goods surface pais pais_ruta pais_casa""".split()}
 LUZ.update({k: "#define BRILLO 0.9\n" for k in "carpaint car_part car_driver carbon pack_car pack_traffic traffic_car".split()})
 LUZ["foliage"] = "#define HOJA\n"
 for k in LUZ:
-    if "ground" in k or k in ("terrain", "road", "road_ssr", "via", "curb"): LUZ[k] = "#define PISO\n" + ("#define CAMPO\n" if k in ("terrain", "ground") else "")
+    if "ground" in k or k in ("terrain", "road", "road_ssr", "via", "curb", "pais", "pais_ruta"): LUZ[k] = "#define PISO\n" + ("#define CAMPO\n" if k in ("terrain", "ground", "pais") else "")
 # Sin luz de escena, pero con dibujo propio
 SOLO = ["sky", "post", "water", "pool"]
 

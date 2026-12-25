@@ -34,8 +34,8 @@ global uniform vec2 shib_at2;
 global uniform vec2 shib_at;       // esquina del mapa de luz del barrio cargado
 global uniform vec2 shib_alt;      // alturas que cubre el canal A de ese mapa: desde, cuanto
 global uniform float shib_snow;    // nieve acumulada del lugar
-const float ZONE_X = 1660.0;       // desde la isla de la bahia hacia el este: la isla tambien trae su mapa (city_glow.gd)
-vec4 shib_map(vec2 p) { vec2 u = (p - shib_at) / 1024.0; vec2 v = (p - shib_at2) / 1024.0; bool al = abs(u.y - 0.5) > 0.5 && abs(v.y - 0.5) < 0.5; vec4 c = al ? textureLod(shib_light2, clamp(v, 0.001, 0.999), 0.0) : textureLod(shib_light, clamp(u, 0.001, 0.999), 0.0); vec3 e = c.rgb * c.rgb * 7.0; e /= 1.0 + 0.42 * max(e.r, max(e.g, e.b)); return vec4(max(mix(vec3(dot(e, vec3(0.33))), e, 1.55), vec3(0.0)), al ? c.a * 64.0 - 24.0 : c.a * shib_alt.y + shib_alt.x); }
+bool barrio(vec2 p) { return p.x > 1660.0 || p.x < -1700.0 || p.y < -1750.0; }      // fuera de Ciudad Neon manda el mapa de luz del lugar cargado (la isla de la bahia tambien trae el suyo, city_glow.gd)
+vec4 shib_map(vec2 p) { vec2 u = (p - shib_at) / 1024.0; vec2 v = (p - shib_at2) / 1024.0; bool al = abs(u.y - 0.5) > 0.5 && abs(v.y - 0.5) < 0.5; vec4 c = al ? textureLod(shib_light2, clamp(v, 0.001, 0.999), 0.0) : textureLod(shib_light, clamp(u, 0.001, 0.999), 0.0); vec2 bo = abs((al ? v : u) - 0.5); vec3 e = c.rgb * c.rgb * 7.0 * (1.0 - smoothstep(0.485, 0.515, max(bo.x, bo.y))); e /= 1.0 + 0.42 * max(e.r, max(e.g, e.b)); return vec4(max(mix(vec3(dot(e, vec3(0.33))), e, 1.55), vec3(0.0)), al ? c.a * 64.0 - 24.0 : c.a * shib_alt.y + shib_alt.x); }
 vec3 shib_irr(vec3 p, vec3 n) {
 	if (night < 0.01) { return vec3(0.0); }
 	vec4 a = shib_map(p.xz + n.xz * 2.6);
@@ -45,7 +45,7 @@ vec3 shib_irr(vec3 p, vec3 n) {
 }
 // Irradiancia nocturna en un punto de la ciudad
 vec3 city_light(vec3 p, vec3 n) {
-	if (p.x > ZONE_X) { return shib_irr(p, n); }
+	if (barrio(p.xz)) { return shib_irr(p, n); }
 	if (night * city_k < 0.01) { return vec3(0.0); }
 	// El brillo de los edificios llega de costado y de arriba: se muestrea corrido hacia donde mira la superficie
 	vec2 in_q = clamp(p.xz, vec2(-690.0, -490.0), vec2(690.0, 366.0)); vec2 off = in_q - p.xz; float far = length(off);
@@ -68,7 +68,7 @@ vec3 city_light(vec3 p, vec3 n) {
 // edificacion de la cuadra y ahi se lee el color y la altura del edificio que esta en ese lugar.
 vec3 city_reflect(vec3 p, vec3 r) {
 	if (r.y < 0.01) { return vec3(0.0); }
-	if (p.x > ZONE_X) {      // el barrio no es una grilla: se lee la luz de los frentes a dos distancias
+	if (barrio(p.xz)) {      // el barrio no es una grilla: se lee la luz de los frentes a dos distancias
 		vec2 h = r.xz / max(length(r.xz), 0.05); float k = r.y / max(length(r.xz), 0.05); vec3 m = vec3(0.0); float t = 4.5;
 #ifdef LITE
 		const int STEPS = 2; t = 7.0;

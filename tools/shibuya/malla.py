@@ -691,7 +691,7 @@ for g, L in sorted(SEC.items()):
 print('horizonte', nf, 'edificios', nt, 'triangulos')
 gp, gi = [], {}
 if AUTO is not None:
-    import horizonte; horizonte.armar(W, V, ht, put, float(AUTO.get('nieve', 0)), PUEBLO)
+    pass  # las montanas de alrededor las dibuja el pais (tools/pais); antes: horizonte.armar(W, V, ht, put, float(AUTO.get('nieve', 0)), PUEBLO)
 st = 60.; xs = np.arange(-3600, 3601, st); big = box(V[0] + .5, V[1] + .5, V[2] - .5, V[3] - .5)
 xs = np.unique(np.concatenate((np.array([-4000, -2600, -1700, -1100, -800, -620]), np.linspace(V[0], V[2], 9), np.array([560, 760, 1100, 1700, 2600, 4000])))); ys = np.unique(np.concatenate((np.array([-4000, -2600, -1700, -1100, -800, -600]), np.linspace(V[1], V[3], 9), np.array([V[1] - 105, V[3] + 105] + [600, 780, 1100, 1700, 2600, 4000]))))
 XX, YY = np.meshgrid(xs, ys); ZZ = ht(XX, YY); r = np.maximum(np.maximum(V[0] - XX, XX - V[2]), np.maximum(V[1] - YY, YY - V[3])); ZZ = ZZ * np.exp(-np.maximum(r, 0) / 900) - .12 - np.clip(r, 0, 60) * .02

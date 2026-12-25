@@ -1,0 +1,359 @@
+class_name Pais
+extends RefCounted
+## El relieve del pais que une todas las ciudades y pueblos: Japon a escala, con sus sierras, costas y rutas (tools/pais/hornear.py).
+## Solo datos y cuentas, sin nodos: sirve desde cualquier hilo. Norte = -z.
+
+const DIR := "res://assets/pais/"
+const MAR := -1.6
+const NEON := Rect2(-2560, -2048, 5120, 4608)      ## el mar y la isla de Ciudad Neon: ahi mandan Outskirts y la autopista
+const ANCHO := 4.6                                ## medio ancho de la calzada
+const PASO := 16.0
+
+static var nx := 0
+static var nz := 0
+static var x0 := 0.0
+static var z0 := 0.0
+static var alto: PackedByteArray
+static var bio: PackedByteArray
+static var niv: PackedByteArray
+static var placas: Dictionary = {}                ## lugar -> {id, r: Rect2, n, s, o, e: alturas del borde cada 8 m, ciudad}
+static var datos: Dictionary = {}                 ## pais.json, sin los puntos
+static var pts: PackedVector3Array                ## puntos de todas las rutas
+static var sig: PackedByteArray                   ## 1 = el punto se une con el siguiente
+static var pte: PackedByteArray                   ## 1 = va sobre un puente
+static var largo: PackedFloat32Array              ## metros desde el comienzo de su tramo
+static var tramos: Array = []                     ## {a, b, n, i0, i1}
+static var nodos: Array = []                      ## [x, y, z, "lugar/salida"]
+static var _pc: Dictionary = {}                   ## placas por baldosas de 512 m
+static var _rc: Dictionary = {}                   ## segmentos de ruta por baldosas de 32 m
+static var _ok := false
+static var _lock := Mutex.new()
+
+
+static func ensure() -> void:
+	if _ok:
+		return
+	_lock.lock()
+	if not _ok:
+		_leer()
+		_ok = true
+	_lock.unlock()
+
+
+static func _leer() -> void:
+	alto = FileAccess.get_file_as_bytes(DIR + "alto.bin")
+	bio = FileAccess.get_file_as_bytes(DIR + "bioma.bin")
+	niv = FileAccess.get_file_as_bytes(DIR + "nivel.bin")
+	datos = JSON.parse_string(FileAccess.get_file_as_string(DIR + "pais.json"))
+	nx = int(datos.nx)
+	nz = int(datos.nz)
+	x0 = datos.x
+	z0 = datos.z
+	for k: String in datos.lugares:
+		var l: Dictionary = datos.lugares[k]
+		var r := Rect2(l.rect[0], l.rect[1], l.rect[2] - l.rect[0], l.rect[3] - l.rect[1])
+		var p := {"id": k, "r": r, "ciudad": l.ciudad > 0}
+		for s: String in l.lados:
+			p[s] = PackedFloat32Array(l.lados[s][0])
+		placas[k] = p
+		var g := r.grow(60.0)
+		for j in range(floori(g.position.y / 512.0), floori(g.end.y / 512.0) + 1):
+			for i in range(floori(g.position.x / 512.0), floori(g.end.x / 512.0) + 1):
+				if not _pc.has(Vector2i(i, j)):
+					_pc[Vector2i(i, j)] = []
+				_pc[Vector2i(i, j)].append(p)
+	nodos = datos.nodos
+	for t: Dictionary in datos.tramos:
+		var i0 := pts.size()
+		var n: int = t.p.size() / 3
+		var u := 0.0
+		for i in n:
+			var q := Vector3(t.p[i * 3], t.p[i * 3 + 1], t.p[i * 3 + 2])
+			if i > 0:
+				u += q.distance_to(pts[pts.size() - 1])
+			pts.append(q)
+			largo.append(u)
+			sig.append(1 if i < n - 1 else 0)
+			pte.append(1 if t.ag[i] == "1" else 0)
+		tramos.append({"a": int(t.a), "b": int(t.b), "n": t.n, "i0": i0, "i1": i0 + n - 1})
+	_grafo()
+	datos.erase("tramos")
+	datos.erase("lugares")
+	for i in pts.size():
+		if sig[i] == 0:
+			continue
+		var a := pts[i].min(pts[i + 1])
+		var b := pts[i].max(pts[i + 1])
+		for j in range(floori((a.z - 26.0) / 32.0), floori((b.z + 26.0) / 32.0) + 1):
+			for k in range(floori((a.x - 26.0) / 32.0), floori((b.x + 26.0) / 32.0) + 1):
+				var c := Vector2i(k, j)
+				if not _rc.has(c):
+					_rc[c] = PackedInt32Array()
+				_rc[c].append(i)
+
+
+# ---------------------------------------------------------------- lugares
+
+static func en_neon(x: float, z: float) -> bool: return NEON.has_point(Vector2(x, z))
+
+
+## Lugar (ciudad o pueblo) que ocupa ese punto; null si es campo abierto. `m` agranda el borde.
+static func placa(x: float, z: float, m := 0.0) -> Variant:
+	for p: Dictionary in _pc.get(Vector2i(floori(x / 512.0), floori(z / 512.0)), []):
+		if p.r.grow(m).has_point(Vector2(x, z)):
+			return p
+	return null
+
+
+## Metros hasta el borde de un lugar (0 adentro).
+static func lejos(p: Dictionary, x: float, z: float) -> float:
+	var r: Rect2 = p.r
+	return Vector2(maxf(maxf(r.position.x - x, x - r.end.x), 0.0), maxf(maxf(r.position.y - z, z - r.end.y), 0.0)).length()
+
+
+## El lugar mas cercano, mirando un poco hacia donde se va: [lugar, metros].
+static func cercano(p: Vector3, hacia := Vector3.ZERO) -> Array:
+	var best := ["", INF]
+	var bd := INF
+	for k: String in placas:
+		var d := lejos(placas[k], p.x, p.z)
+		var e := d if d > 1500.0 else lejos(placas[k], p.x + hacia.x, p.z + hacia.z) * 0.6 + d * 0.4
+		if e < bd:
+			bd = e
+			best = [k, d]
+	return best
+
+
+## Altura exacta del borde de un lugar en el punto mas cercano a (x, z).
+static func borde(p: Dictionary, x: float, z: float) -> float:
+	var r: Rect2 = p.r
+	var cx := clampf(x, r.position.x, r.end.x)
+	var cz := clampf(z, r.position.y, r.end.y)
+	var h: PackedFloat32Array
+	var u := 0.0
+	if absf(z - cz) >= absf(x - cx) and (z <= r.position.y or z >= r.end.y):
+		h = p.n if z <= r.position.y else p.s
+		u = (cx - r.position.x) / 8.0
+	else:
+		h = p.o if x <= r.position.x else p.e
+		u = (cz - r.position.y) / 8.0
+	var i := clampi(int(u), 0, h.size() - 2)
+	return lerpf(h[i], h[i + 1], clampf(u - i, 0.0, 1.0))
+
+
+# ---------------------------------------------------------------- relieve
+
+static func _h(i: int, j: int) -> float:
+	return (alto.decode_u16((clampi(j, 0, nz - 1) * nx + clampi(i, 0, nx - 1)) * 2) & 0xFFFE) / 95.0 - 100.0
+
+
+## La grilla de 16 m, suavizada (B-spline de segundo grado): sin facetas ni quiebres.
+static func grilla(x: float, z: float) -> float:
+	var u := (x - x0) / PASO + 0.5
+	var v := (z - z0) / PASO + 0.5
+	var i := floori(u)
+	var j := floori(v)
+	u -= i
+	v -= j
+	var a0 := 0.5 * (1.0 - u) * (1.0 - u)
+	var a2 := 0.5 * u * u
+	var a1 := 1.0 - a0 - a2
+	if i > 1 and j > 1 and i < nx - 2 and j < nz - 2:
+		var k := ((j - 1) * nx + i - 1) * 2
+		var w := nx * 2
+		var r0 := alto.decode_u16(k) * a0 + alto.decode_u16(k + 2) * a1 + alto.decode_u16(k + 4) * a2
+		var r1 := alto.decode_u16(k + w) * a0 + alto.decode_u16(k + w + 2) * a1 + alto.decode_u16(k + w + 4) * a2
+		var r2 := alto.decode_u16(k + w * 2) * a0 + alto.decode_u16(k + w * 2 + 2) * a1 + alto.decode_u16(k + w * 2 + 4) * a2
+		return (r0 * 0.5 * (1.0 - v) * (1.0 - v) + r1 * (0.5 + v - v * v) + r2 * 0.5 * v * v) / 95.0 - 100.0
+	return _h(i, j)
+
+
+static func hay_agua(x: float, z: float) -> bool:
+	var i := roundi((x - x0) / PASO)
+	var j := roundi((z - z0) / PASO)
+	return i < 0 or j < 0 or i >= nx or j >= nz or alto.decode_u16((j * nx + i) * 2) & 1 == 1
+
+
+## Hay agua a menos de unos 20 m.
+static func orilla(x: float, z: float) -> bool:
+	return hay_agua(x + 18.0, z) or hay_agua(x - 18.0, z) or hay_agua(x, z + 18.0) or hay_agua(x, z - 18.0)
+
+
+static func nivel(x: float, z: float) -> float:
+	var w := (nx + 1) / 2
+	var u := (x - x0) / 32.0
+	var v := (z - z0) / 32.0
+	var i := floori(u)
+	var j := floori(v)
+	if i < 0 or j < 0 or i >= w - 1 or j >= (nz + 1) / 2 - 1:
+		return MAR
+	u -= i
+	v -= j
+	var k := (j * w + i) * 2
+	return lerpf(lerpf(niv.decode_s16(k), niv.decode_s16(k + 2), u), lerpf(niv.decode_s16(k + w * 2), niv.decode_s16(k + w * 2 + 2), u), v) / 50.0
+
+
+## Bosque, cultivo, edificado y nieve (0 a 1).
+static func bioma(x: float, z: float) -> Color:
+	var w := (nx + 1) / 2
+	var u := clampf((x - x0) / 32.0, 0.0, w - 1.01)
+	var v := clampf((z - z0) / 32.0, 0.0, (nz + 1) / 2 - 1.01)
+	var i := int(u)
+	var j := int(v)
+	u -= i
+	v -= j
+	var k := (j * w + i) * 4
+	var l := k + w * 4
+	var a := (1.0 - u) * (1.0 - v) / 255.0
+	var b := u * (1.0 - v) / 255.0
+	var c := (1.0 - u) * v / 255.0
+	var d := u * v / 255.0
+	return Color(bio[k] * a + bio[k + 4] * b + bio[l] * c + bio[l + 4] * d, bio[k + 1] * a + bio[k + 5] * b + bio[l + 1] * c + bio[l + 5] * d,
+		bio[k + 2] * a + bio[k + 6] * b + bio[l + 2] * c + bio[l + 6] * d, bio[k + 3] * a + bio[k + 7] * b + bio[l + 3] * c + bio[l + 7] * d)
+
+
+## Relieve sin rutas, empalmado al ras con el borde de cada lugar.
+static func raw(x: float, z: float) -> float:
+	var h := grilla(x, z)
+	for p: Dictionary in _pc.get(Vector2i(floori(x / 512.0), floori(z / 512.0)), []):
+		var d := lejos(p, x, z)
+		if d < 48.0 and d > 0.0 or d == 0.0 and not (p.r as Rect2).grow(-0.05).has_point(Vector2(x, z)):
+			h = lerpf(borde(p, x, z), h, smoothstep(0.0, 48.0, d))
+	return h
+
+
+## Ruta mas cercana: x = metros hasta el eje (INF si no hay a menos de ~26 m), y = altura de la calzada, z = segmento, w = avance (0 a 1).
+static func ruta(x: float, z: float) -> Vector4:
+	var o := Vector4(INF, 0, -1, 0)
+	var p := Vector2(x, z)
+	for i: int in _rc.get(Vector2i(floori(x / 32.0), floori(z / 32.0)), PackedInt32Array()):
+		var a := pts[i]
+		var ab := Vector2(pts[i + 1].x - a.x, pts[i + 1].z - a.z)
+		var t := clampf((p - Vector2(a.x, a.z)).dot(ab) / maxf(ab.length_squared(), 0.01), 0.0, 1.0)
+		var d := p.distance_to(Vector2(a.x, a.z) + ab * t)
+		if d < o.x:
+			o = Vector4(d, lerpf(a.y, pts[i + 1].y, t), i, t)
+	return o
+
+
+## Altura del suelo (debajo de la calzada queda unos centimetros mas abajo). `paso`: separacion de los puntos de la malla que la usa.
+static func height(x: float, z: float, paso := 4.0) -> float:
+	var h := raw(x, z)
+	var r := ruta(x, z)
+	if r.x < 26.0 and pte[int(r.z)] == 0:
+		h = lerpf(r.y - 0.22 - maxf(paso - 4.0, 0.0) * 0.05, h, smoothstep(ANCHO + 0.8 + minf(paso, 9.0) * 0.5, 26.0, r.x))
+	return h
+
+
+## Por donde se pisa: la calzada (tambien la de los puentes) o el suelo.
+static func suelo(x: float, z: float) -> float:
+	var r := ruta(x, z)
+	if r.x < ANCHO + 0.3:
+		return r.y
+	return height(x, z)
+
+
+static func agua_en(x: float, z: float) -> float:
+	return nivel(x, z) if hay_agua(x, z) else -1000.0
+
+
+static func superficie(p: Vector3) -> String:
+	var r := ruta(p.x, p.z)
+	if r.x < ANCHO + 0.2:
+		return "asphalt"
+	return "sand" if height(p.x, p.z) < nivel(p.x, p.z) + 1.4 and hay_agua(p.x + 24.0, p.z) else "dirt" if r.x < ANCHO + 2.0 else "grass"
+
+
+static func rumbo(i: int) -> Vector3:
+	var a := pts[i - 1] if i > 0 and sig[i - 1] == 1 else pts[i]
+	var b := pts[i + 1] if sig[i] == 1 else pts[i]
+	return (b - a).normalized()
+
+
+static func nombre(p: Vector3) -> String:
+	var best := ""
+	var bd := 90.0
+	for j in range(-2, 3):
+		for i in range(-2, 3):
+			var c: PackedInt32Array = _rc.get(Vector2i(floori(p.x / 32.0) + i, floori(p.z / 32.0) + j), PackedInt32Array())
+			for k in c:
+				var d := Vector2(pts[k].x - p.x, pts[k].z - p.z).length()
+				if d < bd:
+					bd = d
+					best = tramo_de(k).n
+	return best
+
+
+static func tramo_de(i: int) -> Dictionary:
+	var a := 0
+	var b := tramos.size() - 1
+	while a < b:
+		var m := (a + b) / 2
+		if i > tramos[m].i1:
+			a = m + 1
+		else:
+			b = m
+	return tramos[a]
+
+
+# ---------------------------------------------------------------- que hay hacia cada lado
+
+static var _dist: Dictionary = {}                 ## lugar -> metros por ruta desde cada nodo
+static var _sale: Array = []                      ## por nodo: [tramo, otro nodo, metros, rumbo de salida]
+static var nombres: Dictionary = {}               ## lugar -> [nombre, japones]
+
+
+static func _grafo() -> void:
+	nombres = {"shibuya": ["Shibuya", "渋谷"], "akihabara": ["Akihabara", "秋葉原"], "tokio": ["Tokio", "東京"], "muelle": ["Ciudad Neón", "ネオン"], "boca": ["Ciudad Neón", "ネオン"]}
+	for l: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://assets/lugares/indice.json")):
+		nombres[l.id] = [l.name, l.jp]
+	for i in nodos.size():
+		_sale.append([])
+	for i in tramos.size():
+		var t: Dictionary = tramos[i]
+		var m := largo[t.i1]
+		var k0 := mini(int(t.i0) + 3, int(t.i1))
+		var k1 := maxi(int(t.i1) - 3, int(t.i0))
+		_sale[t.a].append([i, t.b, m, (pts[k0] - pts[t.i0]).normalized()])
+		_sale[t.b].append([i, t.a, m, (pts[k1] - pts[t.i1]).normalized()])
+	for k: String in nombres:
+		var d := PackedFloat32Array()
+		d.resize(nodos.size())
+		d.fill(INF)
+		var cola := []
+		for i in nodos.size():
+			if String(nodos[i][3]).get_slice("/", 0) == k:
+				d[i] = 0.0
+				cola.append(i)
+		if cola.is_empty():
+			continue
+		while not cola.is_empty():
+			var i: int = cola.pop_front()
+			for s: Array in _sale[i]:
+				if d[i] + s[2] < d[s[1]]:
+					d[s[1]] = d[i] + s[2]
+					cola.append(s[1])
+		_dist[k] = d
+
+
+## Los tres carteles de un cruce para quien llega con ese rumbo por un tramo: [flecha, nombre, japones, kilometros].
+static func destinos(n: int, rumbo_: Vector3, por: int) -> Array:
+	var o := []
+	var aca := String(nodos[n][3]).get_slice("/", 0)
+	if aca != "":
+		return [["↑", nombres[aca][0], nombres[aca][1], "0,1"]]
+	for s: Array in _sale[n]:
+		if s[0] == por:
+			continue
+		var a := Vector2(rumbo_.x, rumbo_.z).angle_to(Vector2(s[3].x, s[3].z))
+		var best := ""
+		var bd := INF
+		for k: String in _dist:
+			var d: float = s[2] + _dist[k][s[1]]
+			if d < bd and d <= _dist[k][n] + 1.0:
+				bd = d
+				best = k
+		if best != "":
+			o.append(["↑" if absf(a) < 0.6 else "→" if a > 0.0 else "←", nombres[best][0], nombres[best][1], ("%.1f" % (bd / 1000.0)).replace(".", ","), a])
+	o.sort_custom(func(p: Array, q: Array) -> bool: return p[4] < q[4])
+	return o.slice(0, 3)

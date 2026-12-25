@@ -29,7 +29,7 @@ def lugares(vueltas=4000):
 
 
 POS = {'osaka': (-4960, -4164), 'kioto': (-3920, -5324), 'sapporo': (5752, -23356), 'yokohama': (2952, -5132), 'nagoya': (-2536, -5884), 'fukuoka': (-14080, -2332), 'hiroshima': (-10352, -4644), 'kanazawa': (-3768, -9228), 'furukawa': (-2496, -8796), 'shirakawa': (-3768, -8076), 'fuji': (528, -6556), 'takayama': (-2496, -7636), 'ginzan': (3968, -13404), 'kinosaki': (-6392, -6868), 'onomichi': (-9056, -4156), 'otaru': (4472, -23644), 'kamakura': (1672, -5148), 'yotsuya': (1328, -8004), 'suwa': (56, -7836), 'oze': (1328, -9780), 'miyajima': (-10672, -3476), 'arashiyama': (-5192, -5324), 'kamikochi': (-1224, -8268), 'ine': (-5120, -7644), 'magome': (-1224, -6484), 'ouchi': (2744, -11460), 'miyama': (-4752, -6476)}
-FIJOS = {'boca': (330, -4470)}      # donde el tunel de Ciudad Neon sale a tierra, con el Fuji justo enfrente
+FIJOS = {'boca': (330, -4470), 'muelle': (2312, -4530)}      # por donde se llega de Ciudad Neon: el tunel sale a tierra con el Fuji justo enfrente, y el puente toca la costa entre Kamakura y Yokohama
 BARRIOS = {k: (ANCLA[0] + a, ANCLA[1] + b) for k, (a, b) in TRIO.items()}
 
 

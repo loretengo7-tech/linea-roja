@@ -1,0 +1,536 @@
+class_name PaisMundo
+extends Node3D
+## El campo, las sierras, las costas y las rutas entre ciudades y pueblos, alrededor de la camara. Se dibuja por casilleros: chicos
+## y con detalle cerca, enormes lejos, y cada uno se arma en un hilo de trabajo. Los lugares (ciudades y pueblos) son huecos en este
+## terreno: mientras no estan cargados los tapa su maqueta.
+
+const LADO := [128.0, 256.0, 512.0, 1024.0, 2048.0, 4096.0]      ## tamaños de casillero
+const N := 32                    ## cuadros por lado de cada casillero
+const LEJOS := 6200.0
+
+var mat: ShaderMaterial
+var mat_ruta: ShaderMaterial
+var agua: Material
+var detalle: PaisDetalle
+var _nodos: Dictionary = {}      ## Vector3i(x, z, tamaño) -> {node, solid, listo}
+var _pide: Dictionary = {}       ## los que hacen falta
+var _hilo: Dictionary = {}       ## en preparacion: clave -> tarea
+var _viejos: Dictionary = {}
+var _hechos: Array = []
+var _lock := Mutex.new()
+var _at := Vector3.INF
+var _tapas: Dictionary = {}      ## lugar -> maqueta
+var _tapa_hilo: Dictionary = {}
+var _cargados: Array = []        ## lugares que estan armados de verdad
+static var suelta := false       ## al cerrar: los hilos terminan enseguida
+
+
+func build() -> void:
+	if mat:
+		return
+	name = "Pais"
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	suelta = false
+	Pais.ensure()
+	mat = ShaderMaterial.new()
+	mat.shader = load("res://shaders/pais.gdshader")
+	mat_ruta = ShaderMaterial.new()
+	mat_ruta.shader = load("res://shaders/pais_ruta.gdshader")
+	for k: Array in [["grass_tex", "meadow_albedo"], ["forest_tex", "forest_albedo"], ["rock_tex", "rock_albedo"], ["sand_tex", "sand_albedo"], ["noise_tex", "noise"]]:
+		mat.set_shader_parameter(k[0], load("res://assets/textures/%s.png" % k[1]))
+	for k: Array in [["asphalt_tex", "asphalt_albedo"], ["noise_tex", "noise"]]:
+		mat_ruta.set_shader_parameter(k[0], load("res://assets/textures/%s.png" % k[1]))
+	agua = load("res://assets/materials/water.tres")
+	detalle = PaisDetalle.new()
+	detalle.preparar()
+	_mar_abierto()
+
+
+func _exit_tree() -> void:
+	suelta = true
+	for t: int in _hilo.values():
+		WorkerThreadPool.wait_for_task_completion(t)
+	for t: int in _tapa_hilo.values():
+		WorkerThreadPool.wait_for_task_completion(t)
+	_hilo.clear()
+	_tapa_hilo.clear()
+
+
+## Mas alla de la grilla no hay mas que oceano.
+func _mar_abierto() -> void:
+	var b := MeshBuffer.new()
+	var a := Vector2(Pais.x0, Pais.z0)
+	var z := a + Vector2(30720, 36864)      # hasta donde llegan los casilleros mas grandes
+	for r: Rect2 in [Rect2(a.x - 9000, a.y - 9000, 48720, 9000), Rect2(a.x - 9000, z.y, 48720, 9000), Rect2(a.x - 9000, a.y, 9000, z.y - a.y), Rect2(z.x, a.y, 9000, z.y - a.y)]:
+		b.quad_pts(Vector3(r.position.x, Pais.MAR, r.end.y), Vector3(r.end.x, Pais.MAR, r.end.y), Vector3(r.end.x, Pais.MAR, r.position.y), Vector3(r.position.x, Pais.MAR, r.position.y), Vector2.ONE, Color(0, 0, 0))
+	var m := MeshInstance3D.new()
+	m.mesh = Models.mesh_from({agua: b})
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
+
+
+# ---------------------------------------------------------------- que casilleros hacen falta
+
+static func _caja(c: Vector3i) -> Rect2:
+	var s: float = LADO[c.z]
+	return Rect2(Pais.x0 + c.x * s, Pais.z0 + c.y * s, s, s)
+
+
+static func _dist(r: Rect2, p: Vector2) -> float: return Vector2(maxf(maxf(r.position.x - p.x, p.x - r.end.x), 0.0), maxf(maxf(r.position.y - p.y, p.y - r.end.y), 0.0)).length()
+
+
+func _elegir(c: Vector3i, p: Vector2, out: Dictionary) -> void:
+	var r := _caja(c)
+	if Pais.NEON.encloses(r):
+		return
+	var d := _dist(r, p)
+	if d > LEJOS:
+		return
+	if c.z > 0 and d < r.size.x * CERCA[GraphicsSettings.level]:
+		for j in 2:
+			for i in 2:
+				_elegir(Vector3i(c.x * 2 + i, c.y * 2 + j, c.z - 1), p, out)
+		return
+	out[c] = d
+
+
+const CERCA := [0.75, 0.9, 1.0, 1.15]      ## cuanto se acerca uno, en lados, antes de partir un casillero
+
+
+func _pedidos(p: Vector3) -> Dictionary:
+	var o := {}
+	for j in 9:
+		for i in 8:
+			_elegir(Vector3i(i, j, 5), Vector2(p.x, p.z), o)
+	return o
+
+
+func update(p: Vector3, v := Vector3.ZERO) -> void:
+	_recoger()
+	var q := p + v * 1.2
+	if q.distance_to(_at) < 14.0:
+		return
+	_at = q
+	var want := _pedidos(q)
+	for c: Vector3i in _nodos:
+		if not want.has(c):
+			_viejos[c] = true
+	_pide = want
+	var faltan := []
+	for c: Vector3i in want:
+		_viejos.erase(c)
+		if not _nodos.has(c) and not _hilo.has(c):
+			faltan.append(c)
+	faltan.sort_custom(func(a: Vector3i, b: Vector3i) -> bool: return want[a] < want[b])
+	for c: Vector3i in faltan:
+		_hilo[c] = WorkerThreadPool.add_task(_armar.bind(c), want[c] < 200.0)
+	_relevo()
+	_maquetas(p)
+
+
+## Arma ya mismo lo que rodea a un punto.
+func build_now(p: Vector3) -> void:
+	build()
+	var want := _pedidos(p)
+	var l: Array = want.keys().filter(func(c: Vector3i) -> bool: return not _nodos.has(c) and not _hilo.has(c))
+	if not l.is_empty():
+		WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(i: int) -> void: _armar(l[i]), l.size(), -1, true))
+	for c: Vector3i in _hilo.keys():
+		if want.has(c):
+			WorkerThreadPool.wait_for_task_completion(_hilo[c])
+			_hilo.erase(c)
+	_at = Vector3.INF
+	_pide = want
+	_recoger(10000)
+	update(p)
+
+
+## Hay piso firme bajo el punto.
+func ready_at(p: Vector3) -> bool:
+	var c := Vector3i(floori((p.x - Pais.x0) / 128.0), floori((p.z - Pais.z0) / 128.0), 0)
+	return _nodos.has(c)
+
+
+func quieto() -> bool: return _hilo.is_empty() and _hechos.is_empty()
+
+
+func _recoger(tope := 2) -> void:
+	if _hechos.is_empty():
+		return
+	var t0 := Time.get_ticks_usec()
+	var n := 0
+	while n < tope:
+		_lock.lock()
+		var e: Dictionary = _hechos.pop_front() if not _hechos.is_empty() else {}
+		_lock.unlock()
+		if e.is_empty():
+			break
+		if e.has("tapa"):
+			_poner_tapa(e)
+			n += 1
+			continue
+		var c: Vector3i = e.c
+		if _hilo.has(c):
+			WorkerThreadPool.wait_for_task_completion(_hilo[c])
+			_hilo.erase(c)
+		if _nodos.has(c) or not _pide.has(c):      # llego tarde
+			continue
+		_poner(e)
+		n += 1
+		if tope < 100 and Time.get_ticks_usec() - t0 > 2500:
+			break
+	_relevo()
+
+
+## Lo viejo se saca recien cuando esta todo lo nuevo que lo reemplaza: nunca queda un agujero ni dos mallas encimadas.
+func _relevo() -> void:
+	for c: Vector3i in _viejos.keys():
+		if not _nodos.has(c):
+			_viejos.erase(c)
+		elif _cubierto(c):
+			_nodos[c].node.queue_free()
+			_nodos.erase(c)
+			_viejos.erase(c)
+	for c: Vector3i in _nodos:
+		var n: Dictionary = _nodos[c]
+		if not n.node.visible and not _viejos.has(c) and not _encima(c):
+			n.node.visible = true
+
+
+func _cubierto(c: Vector3i) -> bool:
+	var a := c
+	while a.z < 5:
+		a = Vector3i(a.x >> 1, a.y >> 1, a.z + 1)
+		if _pide.has(a):
+			return _nodos.has(a)
+	return _hijos(c)
+
+
+func _hijos(c: Vector3i) -> bool:
+	if _pide.has(c):
+		return _nodos.has(c)
+	if c.z == 0:
+		return true
+	for j in 2:
+		for i in 2:
+			if not _hijos(Vector3i(c.x * 2 + i, c.y * 2 + j, c.z - 1)):
+				return false
+	return true
+
+
+func _encima(c: Vector3i) -> bool:
+	if _viejos.is_empty():
+		return false
+	var r := _caja(c).grow(-1.0)
+	for o: Vector3i in _viejos:
+		if _caja(o).intersects(r):
+			return true
+	return false
+
+
+# ---------------------------------------------------------------- un casillero
+
+func _armar(c: Vector3i) -> void:
+	var e := {"c": c}
+	if not suelta:
+		var r := _caja(c)
+		var st := r.size.x / N
+		var w := N + 1
+		var hs := PackedFloat32Array()
+		hs.resize((N + 3) * (N + 3))
+		var alguna := false      # hay tierra
+		for j in N + 3:
+			for i in N + 3:
+				hs[j * (N + 3) + i] = Pais.height(r.position.x + (i - 1) * st, r.position.y + (j - 1) * st, st)
+		var v := PackedVector3Array()
+		var n := PackedVector3Array()
+		var k := PackedColorArray()
+		var uv := PackedVector2Array()
+		var ix := PackedInt32Array()
+		v.resize(w * w)
+		n.resize(w * w)
+		k.resize(w * w)
+		uv.resize(w * w)
+		var fuera := PackedByteArray()      # 1 = adentro de un lugar o de la isla de Neon
+		fuera.resize(w * w)
+		var moja := PackedByteArray()
+		moja.resize(w * w)
+		var hay_moja := false
+		var cerca_lugar: bool = Pais.lejos(Pais.placas[Pais.cercano(Vector3(r.get_center().x, 0, r.get_center().y))[0]], r.get_center().x, r.get_center().y) < r.size.x
+		var minimo := INF
+		var maximo := -INF
+		for j in w:
+			for i in w:
+				var a := j * w + i
+				var h := (j + 1) * (N + 3) + i + 1
+				var x := r.position.x + i * st
+				var z := r.position.y + j * st
+				var y := hs[h]
+				var nr := Vector3(hs[h - 1] - hs[h + 1], 2.0 * st, hs[h - N - 3] - hs[h + N + 3]).normalized()
+				if cerca_lugar:
+					var p: Variant = Pais.placa(x, z, -0.05)
+					if p != null:
+						fuera[a] = 1
+						y -= 0.6 + st * 0.3
+				var ag := Pais.hay_agua(x, z)
+				var arena := 0.0
+				if ag:
+					moja[a] = 1
+					hay_moja = true
+				var nv := Pais.nivel(x, z)
+				if y < nv + 2.6:
+					arena = smoothstep(2.2, 0.9, y - nv) * (1.0 if ag or Pais.hay_agua(x + 28.0, z) or Pais.hay_agua(x - 28.0, z) or Pais.hay_agua(x, z + 28.0) or Pais.hay_agua(x, z - 28.0) else 0.0)
+				v[a] = Vector3(i * st, y, j * st)
+				n[a] = nr
+				k[a] = Pais.bioma(x, z)
+				uv[a] = Vector2(arena, smoothstep(9.0, 5.4, Pais.ruta(x, z).x) if st < 9.0 else 0.0)
+				minimo = minf(minimo, y)
+				maximo = maxf(maximo, y)
+				if not ag:
+					alguna = true
+		for j in N:
+			for i in N:
+				var a := j * w + i
+				if fuera[a] + fuera[a + 1] + fuera[a + w] + fuera[a + w + 1] == 4:
+					continue
+				if Pais.NEON.has_point(Vector2(r.position.x + (i + 0.5) * st, r.position.y + (j + 0.5) * st)):
+					continue
+				if moja[a] + moja[a + 1] + moja[a + w] + moja[a + w + 1] == 4 and v[a].y < Pais.MAR - 5.0 and st > 15.0:      # fondo hondo: no se ve
+					continue
+				if (i + j) % 2 == 0:
+					ix.append_array([a, a + 1, a + w, a + 1, a + w + 1, a + w])
+				else:
+					ix.append_array([a, a + 1, a + w + 1, a, a + w + 1, a + w])
+		var macizo := ix.size()
+		if macizo > 0:
+			for s in 4:      # faldon contra las grietas entre tamaños distintos
+				for i in N:
+					var p0: int = [i, N * w + i, i * w, i * w + N][s]
+					var p1: int = [i + 1, N * w + i + 1, (i + 1) * w, (i + 1) * w + N][s]
+					if fuera[p0] + fuera[p1] > 0:
+						continue
+					var b := v.size()
+					for q: int in [p0, p1]:
+						v.append(v[q] - Vector3(0, st * 0.5 + 1.0, 0))
+						n.append(n[q])
+						k.append(k[q])
+						uv.append(uv[q])
+					ix.append_array([p0, p1, b, p1, b + 1, b, p0, b, p1, p1, b, b + 1])
+			var arr := []
+			arr.resize(Mesh.ARRAY_MAX)
+			arr[Mesh.ARRAY_VERTEX] = v
+			arr[Mesh.ARRAY_NORMAL] = n
+			arr[Mesh.ARRAY_COLOR] = k
+			arr[Mesh.ARRAY_TEX_UV] = uv
+			arr[Mesh.ARRAY_INDEX] = ix
+			e["suelo"] = arr
+		if c.z == 0 and macizo > 0:
+			var f := PackedVector3Array()
+			f.resize(macizo)
+			for i in macizo:
+				f[i] = v[ix[i]]
+			e["solido"] = f
+		if hay_moja:
+			e["agua"] = _agua(r, st, w, moja, hs, fuera)
+		if c.z <= 3:
+			_ruta(r, c.z, e)
+			if alguna:
+				detalle.sembrar(r, c.z, e)
+	_lock.lock()
+	_hechos.append(e)
+	_lock.unlock()
+
+
+func _agua(r: Rect2, st: float, w: int, moja: PackedByteArray, hs: PackedFloat32Array, fuera: PackedByteArray) -> Array:
+	var id := PackedInt32Array()
+	id.resize(w * w)
+	id.fill(-1)
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var k := PackedColorArray()
+	var ix := PackedInt32Array()
+	for j in N:
+		for i in N:
+			var a := j * w + i
+			if moja[a] + moja[a + 1] + moja[a + w] + moja[a + w + 1] == 0 or fuera[a] + fuera[a + 1] + fuera[a + w] + fuera[a + w + 1] == 4:
+				continue
+			if Pais.NEON.has_point(Vector2(r.position.x + (i + 0.5) * st, r.position.y + (j + 0.5) * st)):
+				continue
+			for q: int in [a, a + 1, a + w, a + w + 1]:
+				if id[q] < 0:
+					id[q] = v.size()
+					var x := q % w
+					var z := q / w
+					var y := Pais.nivel(r.position.x + x * st, r.position.y + z * st)
+					var hondo := y - hs[(z + 1) * (N + 3) + x + 1]
+					v.append(Vector3(x * st, y, z * st))
+					n.append(Vector3.UP)
+					k.append(Color(clampf(1.0 - hondo / 4.0, 0.0, 1.0), clampf(hondo * 0.3, 0.0, 0.7) if st < 5.0 else 0.0, 0))
+			ix.append_array([id[a], id[a + 1], id[a + w], id[a + 1], id[a + w + 1], id[a + w]])
+	if ix.is_empty():
+		return []
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = n
+	arr[Mesh.ARRAY_COLOR] = k
+	arr[Mesh.ARRAY_INDEX] = ix
+	return arr
+
+
+## La calzada que pasa por el casillero, con sus puentes. COLOR.r: 0 asfalto, 1 hormigon.
+func _ruta(r: Rect2, z: int, e: Dictionary) -> void:
+	var b := MeshBuffer.new()
+	var s := MeshBuffer.new()
+	var g := r.grow(8.0)
+	var o := Vector3(r.position.x, 0, r.position.y)
+	var hechas := {}
+	for j in range(floori(g.position.y / 32.0), floori(g.end.y / 32.0) + 1):
+		for i in range(floori(g.position.x / 32.0), floori(g.end.x / 32.0) + 1):
+			for k: int in Pais._rc.get(Vector2i(i, j), PackedInt32Array()):
+				if hechas.has(k) or not r.has_point(Vector2(Pais.pts[k].x, Pais.pts[k].z)):
+					continue
+				hechas[k] = true
+				var a := Pais.pts[k] - o + Vector3.UP * (0.02 if z == 0 else 0.10)
+				var c := Pais.pts[k + 1] - o + Vector3.UP * (0.02 if z == 0 else 0.10)
+				var ra := Pais.rumbo(k).cross(Vector3.UP).normalized()
+				var rc := Pais.rumbo(k + 1).cross(Vector3.UP).normalized()
+				var h := Pais.ANCHO
+				var u0 := Pais.largo[k]
+				var u1 := Pais.largo[k + 1]
+				for q: MeshBuffer in ([b, s] if z == 0 else [b]):
+					var m := q.vert(a - ra * h, Vector3.UP, Vector2(-h, u0), Color(0, 0, 0))
+					q.vert(a + ra * h, Vector3.UP, Vector2(h, u0), Color(0, 0, 0))
+					q.vert(c - rc * h, Vector3.UP, Vector2(-h, u1), Color(0, 0, 0))
+					q.vert(c + rc * h, Vector3.UP, Vector2(h, u1), Color(0, 0, 0))
+					q.idx.append_array([m, m + 2, m + 1, m + 1, m + 2, m + 3])
+				if Pais.pte[k] == 1 or Pais.pte[k + 1] == 1:
+					for l: float in [-1.0, 1.0]:
+						var p0 := a + ra * h * l
+						var p1 := c + rc * h * l
+						var q0 := a + ra * (h + 0.45) * l
+						var q1 := c + rc * (h + 0.45) * l
+						var up := Vector3.UP * 0.95
+						var dn := Vector3.DOWN * 1.1
+						for f: Array in [[p0, p1, p1 + up, p0 + up], [q1 + dn, q0 + dn, q0 + up, q1 + up], [p0 + up, p1 + up, q1 + up, q0 + up]]:
+							if l > 0.0:
+								f = [f[1], f[0], f[3], f[2]]
+							b.quad_pts(f[0], f[1], f[2], f[3], Vector2(u1 - u0, 1.0), Color(1, 0, 0))
+							if z == 0:
+								s.quad_pts(f[0], f[1], f[2], f[3])
+					b.quad_pts(a + ra * (h + 0.4) + Vector3.DOWN * 1.1, a - ra * (h + 0.4) + Vector3.DOWN * 1.1, c - rc * (h + 0.4) + Vector3.DOWN * 1.1, c + rc * (h + 0.4) + Vector3.DOWN * 1.1, Vector2(9, 6), Color(1, 0, 0))
+					if k % 5 == 0:
+						var y := Pais.raw(Pais.pts[k].x, Pais.pts[k].z) - 1.5
+						var t := a.y - 1.0 - y
+						if t > 1.8:
+							for l: float in [-1.0, 1.0]:
+								b.box(Transform3D(Basis.looking_at(Pais.rumbo(k) * Vector3(1, 0, 1)), Vector3(a.x, y + t * 0.5, a.z) + ra * 2.7 * l), Vector3(1.1, t, 1.1), Color(1, 0, 0))
+	if not b.empty():
+		e["ruta"] = b.arrays()
+	if not s.empty():
+		e["ruta_solida"] = s.faces()
+
+
+func _malla(arr: Array, m: Material, sombra := false) -> MeshInstance3D:
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	am.surface_set_material(0, m)
+	var n := MeshInstance3D.new()
+	n.mesh = am
+	n.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sombra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return n
+
+
+func _poner(e: Dictionary) -> void:
+	var c: Vector3i = e.c
+	var r := _caja(c)
+	var nd := Node3D.new()
+	nd.position = Vector3(r.position.x, 0, r.position.y)
+	nd.visible = false
+	if e.has("suelo"):
+		nd.add_child(_malla(e.suelo, mat, c.z == 0))
+	if not e.get("agua", []).is_empty():
+		nd.add_child(_malla(e.agua, agua))
+	if e.has("ruta"):
+		nd.add_child(_malla(e.ruta, mat_ruta))
+	if e.has("solido") or e.has("ruta_solida"):
+		var b := StaticBody3D.new()
+		b.collision_layer = 1
+		b.collision_mask = 0
+		for k: String in ["solido", "ruta_solida"]:
+			if e.has(k):
+				var s := ConcavePolygonShape3D.new()
+				s.backface_collision = true
+				s.set_faces(e[k])
+				var q := CollisionShape3D.new()
+				q.shape = s
+				b.add_child(q)
+		detalle.solidos(e, b)
+		nd.add_child(b)
+	detalle.poner(e, nd)
+	add_child(nd)
+	_nodos[c] = {"node": nd}
+
+
+# ---------------------------------------------------------------- maquetas de los lugares sin cargar
+
+## Lugares que estan armados de verdad: su maqueta se esconde.
+func cargados(l: Array) -> void:
+	_cargados = l
+	for k: String in _tapas:
+		(_tapas[k] as Node3D).visible = k not in l
+
+
+func _maquetas(p: Vector3) -> void:
+	for k: String in Pais.placas:
+		var d := Pais.lejos(Pais.placas[k], p.x, p.z)
+		if d < 3400.0 and not _tapas.has(k) and not _tapa_hilo.has(k):
+			_tapa_hilo[k] = WorkerThreadPool.add_task(_armar_tapa.bind(k))
+		elif d > 4200.0 and _tapas.has(k):
+			_tapas[k].queue_free()
+			_tapas.erase(k)
+
+
+func _armar_tapa(k: String) -> void:
+	var e := {"tapa": k}
+	if not suelta:
+		var p: Dictionary = Pais.placas[k]
+		var r: Rect2 = p.r
+		var nx := roundi(r.size.x / 16.0)
+		var nz := roundi(r.size.y / 16.0)
+		var b := MeshBuffer.new()
+		var st := Vector2(r.size.x / nx, r.size.y / nz)
+		for j in nz + 1:
+			for i in nx + 1:
+				var x := r.position.x + i * st.x
+				var z := r.position.y + j * st.y
+				var y := Pais.borde(p, x, z) if i == 0 or j == 0 or i == nx or j == nz else Pais.grilla(x, z)
+				var nr := Vector3(Pais.grilla(x - 12.0, z) - Pais.grilla(x + 12.0, z), 24.0, Pais.grilla(x, z - 12.0) - Pais.grilla(x, z + 12.0)).normalized()
+				b.vert(Vector3(i * st.x, y, j * st.y), nr, Vector2.ZERO, Pais.bioma(x, z))
+		for j in nz:
+			for i in nx:
+				var a := j * (nx + 1) + i
+				b.idx.append_array([a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1])
+		e["suelo"] = b.arrays()
+		detalle.maqueta(k, r, e)
+	_lock.lock()
+	_hechos.append(e)
+	_lock.unlock()
+
+
+func _poner_tapa(e: Dictionary) -> void:
+	var k: String = e.tapa
+	if _tapa_hilo.has(k):
+		WorkerThreadPool.wait_for_task_completion(_tapa_hilo[k])
+		_tapa_hilo.erase(k)
+	if not e.has("suelo"):
+		return
+	var r: Rect2 = Pais.placas[k].r
+	var nd := Node3D.new()
+	nd.position = Vector3(r.position.x, 0, r.position.y)
+	nd.add_child(_malla(e.suelo, mat))
+	detalle.poner(e, nd)
+	nd.visible = k not in _cargados
+	add_child(nd)
+	_tapas[k] = nd

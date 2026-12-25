@@ -80,6 +80,17 @@ El juego muestra estas atribuciones en **Ajustes → Créditos**.
 | Colectivo | ["Japanese bus "Toei Bus" (Tokyo)"](https://sketchfab.com/3d-models/654cd8ac7cc84c2e9b1ceb14ca0e6dee), VRC-IW | CC BY-NC 4.0: no permite uso comercial |
 | Callecita de colores de Hoshimi-chō | ["Stylized Little Japanese Town Street"](https://sketchfab.com/3d-models/200fc33b8a2b4da98e71590feeb255a8), Michał Solarek | CC BY 4.0 |
 | Izakaya | ["Japanese Restaurant "Inakaya""](https://sketchfab.com/3d-models/97594e92c418491ab7f032ed2abbf596), Jellepostma | CC BY 4.0 |
+| Casa de barrio 1 del campo | ["Japanese Residential Home 01"](https://sketchfab.com/3d-models/d690f83d8e8d48e6a532bebe84901595), Morrissey Alexander | CC BY 4.0 |
+| Casa de barrio 2 del campo | ["Japanese Residential Home 03"](https://sketchfab.com/3d-models/1c53f4f37fc44c32a8874464025aea48), Morrissey Alexander | CC BY 4.0 |
+| Casa de barrio 3 del campo | ["Japanese Residential Home 02"](https://sketchfab.com/3d-models/c31697f09152453cb3ed215482e7a810), Morrissey Alexander | CC BY 4.0 |
+| Tienda de esquina de las rutas | ["Japanese Shop"](https://sketchfab.com/3d-models/5f82ffdd51954c68a7c40b24e8e6a8e0), Christian Camelo | CC BY 4.0 |
+| Almacén de campo | ["Old Japanese Store"](https://sketchfab.com/3d-models/d3442a89f7ff43ed9867d305b8951be0), Frid.blend | CC BY 4.0 |
+| Casa tradicional del campo | ["Japanese House Model"](https://sketchfab.com/3d-models/a7c83dbb82464a86a560673b206f00f2), Kaja Rossler | CC BY 4.0 |
+| Dōjō | ["Japanese House"](https://sketchfab.com/3d-models/771899f2af8a4b57aa98b1ca1ae83034), Daniel Stringer | CC BY 4.0 |
+| Templo de campo | ["Japanese House"](https://sketchfab.com/3d-models/b4bfe74c026e4f5c9a0fd7a0b0331628), lakshman.tech | CC BY 4.0 |
+| Tiendita de las rutas | ["Japanese Store"](https://sketchfab.com/3d-models/78396a70304b412d9bc8e3955891f6cd), Nick.Stark | CC BY 4.0 |
+| Casa de pescadores | ["Japanese Fisherman's House"](https://sketchfab.com/3d-models/0c467ad93be24007a401496b37360b7f), M. Fauconnier | CC BY 4.0 |
+| Departamentos de dos pisos | ["Japanese Apartaments"](https://sketchfab.com/3d-models/83dd4074df0046e5849e51af005a8623), terran4627 | CC BY 4.0 |
 | Panadería | ["Japanese Bakery shop"](https://sketchfab.com/3d-models/87cb93f1b80c481d8f36c1c611a11488), xiverra | CC BY 4.0 |
 | Reja y farol de poste de los pasillos | ["Japan street"](https://sketchfab.com/3d-models/e5cdc0a52c074d82af6b7d087043acba), abhayexe | CC BY 4.0 |
 | Aire acondicionado de los pasillos | ["Air Conditioner"](https://sketchfab.com/3d-models/a3ef91c6626e4e2790c1a6cc47c7c76b), Rylae Shylna (risteralline) | CC BY 4.0 |

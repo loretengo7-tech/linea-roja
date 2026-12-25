@@ -226,6 +226,32 @@ static func tree(id: String) -> Array:
 	return _trees[id]
 
 
+## Arbol muy lejano: un cuadro que mira a la camara con el arbol ya pintado (tools/estilo/lejos.gd). Lado de cada celda, en metros.
+const LEJOS := {"broad_a": 12.1, "broad_b": 10.53, "sakura": 10.53, "ginkgo": 12.1, "momiji": 10.53, "bush_a": 4.16, "pine_a": 16.07, "pine_b": 21.42}
+static var _lejos: Dictionary = {}
+static func lejano(id: String) -> Mesh:
+	if not Estilo.anime:
+		return tree(id)[1]
+	if _lejos.is_empty():
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/arbol_lejos.gdshader")
+		m.set_shader_parameter("tex", load("res://assets/anime/plantas/lejos.png"))
+		var i := 0
+		for k: String in LEJOS:
+			var b := MeshBuffer.new()
+			var l: float = LEJOS[k]
+			var u := Vector2(i % 4, i / 4) * Vector2(0.25, 0.5)
+			var a := b.vert(Vector3(-l * 0.5, 0, 0), Vector3.BACK, u + Vector2(0.002, 0.499))
+			b.vert(Vector3(l * 0.5, 0, 0), Vector3.BACK, u + Vector2(0.248, 0.499))
+			b.vert(Vector3(l * 0.5, l, 0), Vector3.BACK, u + Vector2(0.248, 0.002))
+			b.vert(Vector3(-l * 0.5, l, 0), Vector3.BACK, u + Vector2(0.002, 0.002))
+			b.quad(a, a + 1, a + 2, a + 3)
+			_lejos[k] = mesh_from({m: b})
+			(_lejos[k] as ArrayMesh).custom_aabb = AABB(Vector3(-l, 0, -l) * 0.5, Vector3(l, l, l))
+			i += 1
+	return _lejos[id]
+
+
 ## Copas de ramilletes (tools/estilo/arboles.py) en lugar de las hojas realistas; pinos y palmeras quedan.
 const HOJAS := {      # sombra, medio, claro y punta
 	"broad_a": ["1d5054", "327a4a", "62a046", "a6c85c"], "broad_b": ["1d4c56", "2f7452", "579a4c", "9cc566"], "bush_a": ["1b4a4a", "2b6c46", "529042", "8fb856"],
@@ -326,11 +352,12 @@ static func pueblo(id: String) -> Mesh:
 	if _pueblo.is_empty():
 		pueblo_mat = ShaderMaterial.new()
 		pueblo_mat.shader = load("res://shaders/pueblo.gdshader")
-		var r := (load(DIR + "pueblo.glb") as PackedScene).instantiate()
-		for n: MeshInstance3D in r.find_children("*", "MeshInstance3D", true, false):
-			n.mesh.surface_set_material(0, pueblo_mat)
-			_pueblo[String(n.name)] = n.mesh
-		r.free()
+		for g: String in ["pueblo", "campo"]:
+			var r := (load(DIR + g + ".glb") as PackedScene).instantiate()
+			for n: MeshInstance3D in r.find_children("*", "MeshInstance3D", true, false):
+				n.mesh.surface_set_material(0, pueblo_mat)
+				_pueblo[String(n.name)] = n.mesh
+			r.free()
 	if not _pueblo.has(id):
 		var m := _first(DIR + id + ".glb")
 		for q in m.get_surface_count():

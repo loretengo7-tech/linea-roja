@@ -11,9 +11,13 @@ import bpy
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/assets/anime/pueblo/'
 # id: triangulos, escala, giro en planta, tamaño de textura, saturacion, cuanto se recorta el frente (calle propia del modelo)
 D = {'inakaya': (15000, 1.0, 0, 2048, 1.35, None), 'panaderia': (9000, 1.0, 0, 512, 1.2, None), 'callecita': (30000, .0125, 0, 512, 1.0, None), 'expendedora': (1800, 1.0, 0, 512, 1.2, None),
-     'refugio': (6500, 28.0, 0, 256, 1.15, None), 'placard': (5200, 1.0, 0, 512, 1.15, None)}
+     'refugio': (6500, 28.0, 0, 256, 1.15, None), 'placard': (5200, 1.0, 0, 512, 1.15, None),
+     # casas y negocios del campo (src/pais); giro en cuartos de vuelta para que el frente mire a +Z
+     'k_barrio1': (1700, .0100, 3, 1024, 1.30, None), 'k_barrio2': (1900, .0100, 3, 1024, 1.30, None), 'k_barrio3': (2000, .0100, 3, 1024, 1.30, None), 'k_esquina': (500, 2.0, 3, 1024, 1.25, None), 'k_miyama': (500, 1.0, 0, 1024, 1.25, None),
+     'k_solar': (4400, .0100, 0, 512, 1.3, None), 'k_dojo': (5500, 1.1, 0, 1024, 1.25, None), 'k_templo': (6000, 14.0, 0, 1024, 1.25, None),
+     'k_tienda': (3500, .02, 0, 1024, 1.25, None), 'k_pescador': (4500, 1.0, 0, 1024, 1.2, None), 'k_deptos': (4600, .28, 2, 512, 1.3, None)}
 PESO = {('callecita', 't21'): 4.5}      # las baldosas sueltas necesitan mas triangulos
-FUENTE = {'callecita': 'pueblo', 'refugio': 'nazo'}
+FUENTE = {'callecita': 'pueblo', 'refugio': 'nazo', 'k_barrio1': 'm14', 'k_barrio2': 'm21', 'k_barrio3': 'm29', 'k_esquina': 'm22', 'k_miyama': 'm18', 'k_solar': 'm42', 'k_dojo': 'm5', 'k_templo': 'm58', 'k_tienda': 'm13', 'k_pescador': 'm60', 'k_deptos': 'm61'}
 PARTES = {'refugio': r'^(polySurface8_|Awning_Support|Seat\d_|Seat_|LongLight|Long_Bulb|Clock|Minute|Hour|String)', 'placard': r'^(?!Fabric_Blanket|Cardboard Box.00[89]|Cardboard Box.010)'}      # que nodos del original se usan
 
 
@@ -57,14 +61,16 @@ def guardar(p, sup):
 for id in sys.argv[2:]:
     n, esc, giro, tam, sat, _ = D[id]; P, imgs, tex, j = leer(f'{sys.argv[1]}/{FUENTE.get(id, id)}/m.glb'); P = [p for p in P if re.search(PARTES.get(id, ''), p[0]) and not (id == 'refugio' and p[2][:, 0].max() > -.09)]; by = {}; tot = sum(len(p[5]) for p in P)
     for _, m, V, N, U, T in P:
-        mt = j['materials'][m]; pb = mt.get('pbrMetallicRoughness', {}); t = pb.get('baseColorTexture'); f = np.array(pb.get('baseColorFactor', [1, 1, 1, 1]), float); e = max(mt.get('emissiveFactor', [0])) > .05 and 'emissiveTexture' not in mt; vid = mt.get('alphaMode') == 'BLEND' and t is None
+        mt = j['materials'][m]; pb = mt.get('pbrMetallicRoughness', {}); t = pb.get('baseColorTexture') or mt.get('extensions', {}).get('KHR_materials_pbrSpecularGlossiness', {}).get('diffuseTexture') or (mt.get('emissiveTexture') if id == 'k_esquina' else None); f = np.array(pb.get('baseColorFactor', [1, 1, 1, 1]), float); e = max(mt.get('emissiveFactor', [0])) > .05 and 'emissiveTexture' not in mt; vid = mt.get('alphaMode') == 'BLEND' and t is None
         rgb = np.clip(f[:3], 0, 1) ** (1 / 2.2)
         if e: rgb = np.array([1, .85, .55])
         if vid: rgb = np.array([.42, .60, .74])
         k = ('t%d' % j['textures'][t['index']]['source']) if t else 'c'; C = np.tile([*rgb, 0. if e or vid else 1.], (len(V), 1)); by.setdefault(k, []).append((V, U, C, T))
     allv = np.concatenate([x[0] for l in by.values() for x in l]); lo, hi = allv.min(0), allv.max(0); o = np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2]); sup = []; ren = {}
     for k, l in sorted(by.items()):
-        o_ = np.cumsum([0] + [len(x[0]) for x in l]); V, U, C = (np.concatenate([x[i] for x in l]) for i in range(3)); T = np.concatenate([x[3] + o_[i] for i, x in enumerate(l)]); V, U, C = simplificar(V, U, C, T, max(60, n * len(T) / tot * PESO.get((id, k), 1))); V = (V.reshape(-1, 3) - o) * esc; N = normales(V); name = k
+        o_ = np.cumsum([0] + [len(x[0]) for x in l]); V, U, C = (np.concatenate([x[i] for x in l]) for i in range(3)); T = np.concatenate([x[3] + o_[i] for i, x in enumerate(l)]); V, U, C = simplificar(V, U, C, T, max(60, n * len(T) / tot * PESO.get((id, k), 1))); V = (V.reshape(-1, 3) - o) * esc
+        for _ in range(giro % 4): V = np.c_[V[:, 2], V[:, 1], -V[:, 0]]
+        N = normales(V); name = k
         if k != 'c': ren[k] = len(ren); name = 't%d' % ren[k]; (Image.new('RGBA', (8, 8), (122, 96, 88, 255)) if (id, k) == ('callecita', 't18') else pintada(imgs[int(k[1:])], tam, sat)).save(R + f'{id}_{ren[k]}.webp', quality=90)
         sup.append((name, V, N, U.reshape(-1, 2), C.reshape(-1, 4)))
     guardar(R + id + '.glb', sup); print(id, 'tri', sum(len(s[1]) // 3 for s in sup), 'superficies', [s[0] for s in sup], 'tamaño', np.round((hi - lo) * esc, 2))

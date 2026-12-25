@@ -1,0 +1,64 @@
+shader_type spatial;
+// Generado por tools/estilo/variantes.py: no editar; la fuente es shaders/pais.gdshader
+#define ANIME
+// Campo, sierras y costas del pais. COLOR = bosque, cultivo, edificado, nieve; UV.x = arena, UV.y = banquina de la ruta.
+render_mode specular_disabled;
+#define PISO
+#define CAMPO
+#include "res://shaders/toon.gdshaderinc"
+#include "res://shaders/city.gdshaderinc"
+#ifndef ANIME
+uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
+#endif
+#ifndef ANIME
+uniform sampler2D forest_tex : source_color, filter_linear_mipmap, repeat_enable;
+#endif
+#ifndef ANIME
+uniform sampler2D rock_tex : source_color, filter_linear_mipmap, repeat_enable;
+#endif
+#ifndef ANIME
+uniform sampler2D sand_tex : source_color, filter_linear_mipmap, repeat_enable;
+#endif
+uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+uniform vec3 season : source_color = vec3(1.0);
+uniform float snow = 0.0;
+varying vec3 wp; varying vec3 wn;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = NORMAL; }
+float al(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+void fragment() {
+	vec2 p = wp.xz; float far = -VERTEX.z;
+	vec3 m = texture(noise_tex, p * 0.0041).rgb; vec3 m2 = mix(texture(noise_tex, p * 0.031).rgb, texture(noise_tex, p.yx * 0.00173).rgb, smoothstep(120.0, 420.0, far));
+	float sl = 1.0 - normalize(wn).y;
+#ifdef ANIME
+	float pt = mix(texture(pint_piso, p * 0.11).b, 0.5, smoothstep(60.0, 260.0, far));
+	vec3 g = pintar(mix(vec3(0.17, 0.38, 0.07), vec3(0.34, 0.52, 0.10), smoothstep(0.38, 0.62, m.r)), pt, 1.0) * season;
+	vec3 f = pintar(mix(vec3(0.045, 0.165, 0.070), vec3(0.095, 0.260, 0.075), smoothstep(0.40, 0.62, m2.r)), pt, 0.9);
+	vec3 r = pintar(vec3(0.36, 0.32, 0.32), texture(pint_piso, vec2(p.x + p.y, wp.y * 1.6) * 0.05).r, 1.5);
+	vec3 s = pintar(vec3(0.80, 0.69, 0.50), pt, 0.6);
+	vec3 ur = pintar(vec3(0.33, 0.32, 0.33), pt, 0.5);
+#else
+	vec3 g = mix(texture(grass_tex, p * 0.16).rgb, texture(grass_tex, p.yx * 0.031).rgb, 0.4) * season * vec3(0.30, 0.46, 0.38);
+	vec3 f = texture(forest_tex, p * 0.13).rgb * vec3(0.30, 0.42, 0.34) * (0.6 + 0.8 * m2.r);
+	vec3 r = mix(texture(rock_tex, vec2(p.x + p.y, wp.y) * 0.10).rgb, texture(rock_tex, p * 0.07).rgb, 0.4);
+	vec3 s = texture(sand_tex, p * 0.2).rgb; vec3 ur = vec3(0.20, 0.20, 0.21) * (0.8 + 0.4 * m2.g);
+#endif
+	vec3 c = mix(g, f, smoothstep(0.30, 0.62, COLOR.r + (m2.b - 0.5) * 0.25));
+	// Arrozales: parcelas con bordo de tierra, cada una en su momento (agua, verde tierno, dorado)
+	if (COLOR.g > 0.05) {
+		vec2 b0 = floor(p / 260.0); float an = floor(al(b0) * 3.0) * 0.35; mat2 R = mat2(vec2(cos(an), sin(an)), vec2(-sin(an), cos(an)));
+		vec2 q = R * p / vec2(27.0, 46.0); vec2 id = floor(q); vec2 e = abs(fract(q) - 0.5) * vec2(27.0, 46.0); float bd = min(13.5 - e.x, 23.0 - e.y);
+		float k = al(id + b0 * 17.0); float w = fwidth(q.x) * 27.0;
+		vec3 a = k < 0.42 ? vec3(0.26, 0.50, 0.08) : k < 0.70 ? vec3(0.42, 0.58, 0.11) : k < 0.90 ? vec3(0.66, 0.56, 0.16) : vec3(0.20, 0.38, 0.46);
+		float hil = abs(fract((R * p).x * 1.1) - 0.5) * 2.0; a *= mix(1.0, 0.72 + 0.5 * smoothstep(0.25, 0.75, hil), (1.0 - smoothstep(0.25, 0.8, w * 1.1)) * step(k, 0.90));
+		a = mix(vec3(0.24, 0.27, 0.10), a, smoothstep(0.5 - w, 0.9 + w, bd));
+		c = mix(c, a * season, smoothstep(0.42, 0.56, COLOR.g + (m2.g - 0.5) * 0.10));
+	}
+	c = mix(c, ur, smoothstep(0.30, 0.70, COLOR.b + (m2.r - 0.5) * 0.35) * 0.85);
+	c = mix(c, vec3(0.30, 0.23, 0.21) * (0.75 + 0.5 * m2.g), smoothstep(235.0, 330.0, wp.y + m2.r * 40.0) * (1.0 - COLOR.r));      // ceniza del volcan
+	c = mix(c, r, smoothstep(0.24, 0.40, sl + (m2.r - 0.5) * 0.10));
+	c = mix(c, s, UV.x * smoothstep(0.30, 0.14, sl)); c *= mix(1.0, 0.72, UV.x * smoothstep(0.4, -0.6, wp.y));
+	c = mix(c, vec3(0.36, 0.33, 0.29) * (0.7 + 0.6 * m2.g), UV.y);
+	float nv = max(COLOR.a, snow * 0.9); c = mix(c, vec3(0.80, 0.86, 0.96), smoothstep(0.30, 0.55, nv + (m2.g - 0.5) * 0.35) * smoothstep(0.50, 0.26, sl) * (1.0 - UV.y * 0.7));
+	c *= mix(1.0, 0.62, wetness); ALBEDO = c; ROUGHNESS = mix(0.95, 0.5, wetness * 0.7); SPECULAR = 0.2;
+	EMISSION = c * vec3(0.05, 0.06, 0.12) * night + COLOR.b * vec3(0.10, 0.07, 0.04) * night;
+}
