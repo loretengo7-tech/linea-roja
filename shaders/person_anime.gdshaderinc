@@ -26,6 +26,8 @@ uniform vec2 mirada = vec2(0.0);    // hacia donde van los ojos, en metros
 uniform float rubor = 0.0;
 uniform float llanto = 0.0;         // 0 a 1: primero ojos vidriosos, despues lagrimas que corren
 uniform float vacio = 0.0;          // apaga el brillo de los ojos
+uniform float edad = 0.0;           // 0 a 1: lineas de la edad
+uniform float cuero = 0.0;          // el cuero cabelludo toma el color del pelo: no se ve entre mechones
 uniform vec3 ojo_en = vec3(0.034, 0.045, 0.09);      // centro del ojo derecho del dibujo, desde la articulacion de la cabeza
 varying vec3 lp;
 #endif
@@ -68,6 +70,23 @@ void fragment() {
 	else if (z == 8) { c = mix(c * 0.25, hair.rgb * 0.35, hair.a * 0.7); }
 #ifdef ROSTRO
 	float mojado = 0.0;
+	if (z == 5 && cuero > 0.0) {
+		float alto = lp.y - ojo_en.y + max(0.0, 0.05 - lp.z) * 1.4 + abs(lp.x) * 0.25;
+		c = mix(c, hair.rgb * 0.45, smoothstep(0.066, 0.076, alto) * cuero);
+	}
+	if (z == 5 && edad > 0.0 && lp.z > 0.0) {
+		vec2 q = vec2(abs(lp.x), lp.y - ojo_en.y);
+		float w = 0.0;
+		vec2 b = vec2(q.x - ojo_en.x, q.y + 0.0215);      // bolsa del ojo
+		w = max(w, (1.0 - smoothstep(0.0004, 0.0011, abs(b.y - b.x * b.x * 14.0))) * smoothstep(0.018, 0.010, abs(b.x)) * 0.8);
+		float s = (-q.y - 0.034) / 0.030;      // de la nariz a la comisura
+		w = max(w, (1.0 - smoothstep(0.0004, 0.0013, abs(q.x - 0.0135 - s * 0.0125 - sin(s * 3.1) * 0.0025))) * smoothstep(0.0, 0.2, s) * smoothstep(1.05, 0.75, s));
+		for (int i = 0; i < 2; i++) {      // patas de gallo
+			vec2 g = q - vec2(ojo_en.x + 0.0245, -0.004 - float(i) * 0.0065);
+			w = max(w, (1.0 - smoothstep(0.0003, 0.0010, abs(g.y - g.x * (0.35 - float(i) * 0.75)))) * step(0.0, g.x) * smoothstep(0.011, 0.005, g.x));
+		}
+		c = mix(c, c * vec3(0.66, 0.46, 0.44), w * edad);
+	}
 	if (z == 5 && lp.z > 0.0) {
 		vec2 q = vec2(abs(lp.x) - ojo_en.x, lp.y - ojo_en.y);
 		vec2 m = (q - vec2(0.012, -0.030)) / vec2(0.021, 0.011);

@@ -270,8 +270,11 @@ def yukata(cu, h, sex, J):
     used = np.zeros(len(V), bool); used[T] = True; torso = used & (arm < .3); zt = J['Neck'][2]; zc = (.60 if f else .565) * h; xe = abs(J['L Forearm'][0]); xs = abs(J['L UpperArm'][0]); xw = abs(J['L Hand'][0])
     # 1. torso y hombros: la piel inflada, con el escote cruzado
     c = V[T].mean(1); zv = zt - .075 * h; ab = np.clip((c[:, 2] - zv) / (zt - zv), 0, 1.6) * .040 * h
-    k = (c[:, 2] > zc - .03 * h) & (np.abs(c[:, 0]) < xs + (xe - xs) * .55) & (c[:, 2] < zt + .012 * h) & ~((c[:, 1] < J['Neck'][1] + .01) & (np.abs(c[:, 0]) < ab)); TT = T[k]; ids, inv = np.unique(TT, return_inverse=True); TT = inv.reshape(-1, 3)
+    ze = zt + .012 * h; vb = np.clip((V[:, 2] - zv) / (zt - zv), 0, 1.6) * .040 * h; dentro = (V[:, 1] < J['Neck'][1] + .01) & (np.abs(V[:, 0]) < vb)
+    k = (c[:, 2] > zc - .03 * h) & (np.abs(c[:, 0]) < xs + (xe - xs) * .55) & (V[T][..., 2].min(1) < ze) & ~dentro[T].all(1); TT = T[k]; ids, inv = np.unique(TT, return_inverse=True); TT = inv.reshape(-1, 3)
+    V0 = V; V = V.copy(); V[dentro, 0] = np.where(V[dentro, 0] >= 0, 1, -1) * vb[dentro]; V[:, 2] = np.minimum(V[:, 2], ze)      # el borde del escote sigue la linea, no los triangulos de la piel
     X = V[ids] + N[ids] * (.012 * h); cx = X[:, 0]; U = np.stack([.5 + np.where(X[:, 1] < J['Spine'][1], cx, np.sign(cx + 1e-6) * .28 * h - cx * .2) / (.9 * h), np.clip(.02 + (zt + .02 * h - X[:, 2]) / (.9 * h), 0, 1)], 1); pieza('Tops', X, U, TT, {b: w[ids] for b, w in W.items() if w[ids].any()}, img)
+    V = V0
     # 2. cuello: una cinta blanca que baja por el escote y se cruza
     for s in (1, -1):
         pts = []; src = X

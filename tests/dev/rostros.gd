@@ -6,7 +6,7 @@ func _ready() -> void:
 	GraphicsSettings.level = 3
 	var l: Array = JSON.parse_string(FileAccess.get_file_as_string(a[1]) if a[1].ends_with(".json") else a[1])
 	var cols := int(a[2]) if a.size() > 2 else 6
-	var w := Vector2i(300, 380)
+	var w := Vector2i(300, 380) * (int(a[3]) if a.size() > 3 else 1)
 	var out := Image.create(w.x * cols, w.y * ceili(float(l.size()) / cols), false, Image.FORMAT_RGB8)
 	var vs := []
 	for q: Dictionary in l:
@@ -31,6 +31,29 @@ func _ready() -> void:
 		var we := WorldEnvironment.new()
 		we.environment = env
 		v.add_child(we)
+		if q.has("gato"):
+			var g: Node3D
+			if String(q.gato).ends_with(".glb"):      # modelo a prueba, sin importar
+				var doc := GLTFDocument.new()
+				var st := GLTFState.new()
+				doc.append_from_file(q.gato, st)
+				g = doc.generate_scene(st)
+				for n: AnimationPlayer in g.find_children("*", "AnimationPlayer", true, false):
+					n.play(n.get_animation_list()[0])
+				for n: MeshInstance3D in g.find_children("*", "MeshInstance3D", true, false):
+					print(n.name, n.get_aabb(), n.global_transform if n.is_inside_tree() else n.transform)
+			else:
+				g = PetModel.create("cat", q.gato)
+				g.state = q.get("pose", "sit")
+			v.add_child(g)
+			g.rotation.y = deg_to_rad(q.get("giro", 0.0))
+			g.scale = Vector3.ONE * float(q.get("k", 1.0))
+			var cg := Camera3D.new()
+			v.add_child(cg)
+			cg.fov = 26.0
+			cg.look_at_from_position(Vector3(0, 0.42, -float(q.get("lejos", 1.5))), Vector3(0, float(q.get("alto", 0.17)), 0))
+			vs.append([v, null])
+			continue
 		var sex: String = q.look.get("sex", "f")
 		var look := Look.default_look(sex)
 		look.merge(q.look, true)

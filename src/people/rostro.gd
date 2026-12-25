@@ -92,6 +92,8 @@ func _armar(body: String) -> void:
 	_mat.shader = preload("res://shaders/person_rostro.gdshader")
 	var info := Human._anime_part(body)
 	_mat.set_shader_parameter("ojo_en", Vector3(0.034 * float(info.k) / 0.92, float(info.eye_z) - rest.origin.y, 0.0))
+	_mat.set_shader_parameter("edad", clampf((Look.years(human.look) - 50) / 18.0, 0.0, 1.0) if not human.look.has("kid") else 0.0)
+	_mat.set_shader_parameter("cuero", 0.0 if int(human.look.get("hair_style", 0)) == 3 else 1.0)
 	cara.material_override = _mat
 	cara.layers = 2
 	cara.extra_cull_margin = 0.5
