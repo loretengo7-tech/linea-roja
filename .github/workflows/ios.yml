@@ -73,17 +73,21 @@ jobs:
         with:
           path: .godot/imported
           key: import-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'vehicles/**') }}
-          restore-keys: import-${{ env.GODOT_VERSION }}-
+          # Lo importado es igual en Linux y en Mac: primero se busca lo que ya dejaron las compilaciones de Android y PC
+          restore-keys: |
+            import-linux-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'vehicles/**') }}
+            import-${{ env.GODOT_VERSION }}-
+            import-linux-${{ env.GODOT_VERSION }}-
 
       - name: Importar recursos y comprobar scripts
         run: |
           set -euo pipefail
           GODOT=~/godot/Godot.app/Contents/MacOS/Godot
           "$GODOT" --version
-          # A veces el importador se cuelga en la Mac: se corta a los 25 minutos y sigue desde lo ya importado
+          # A veces el importador se cuelga en la Mac: se corta a los 15 minutos y sigue desde lo ya importado
           importar() {
             "$GODOT" --headless --path . --import > "$RUNNER_TEMP/importar.log" 2>&1 & local p=$!
-            for ((i = 0; i < 300; i++)); do kill -0 $p 2>/dev/null || { wait $p; return $?; }; sleep 5; done
+            for ((i = 0; i < 180; i++)); do kill -0 $p 2>/dev/null || { wait $p; return $?; }; sleep 5; done
             echo "importacion colgada; importados: $(ls .godot/imported | wc -l)"; tail -3 "$RUNNER_TEMP/importar.log"; kill -9 $p; wait $p 2>/dev/null || true; return 1
           }
           importar || importar || importar || { tail -30 "$RUNNER_TEMP/importar.log"; exit 1; }
