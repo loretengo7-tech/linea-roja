@@ -488,6 +488,15 @@ func tick(dt: float, now: float, p: Vector3, rain: float) -> void:
 		_was = _push.duplicate()
 
 
+## Donde se esta actuando una escena: la gente que pasaria por el medio no se dibuja.
+static var corte := Vector3.INF
+func _estorba(o: One) -> bool:
+	if not corte.is_finite():
+		return false
+	var c := Geometry3D.get_closest_point_to_segment(corte, o.a, o.b) if o.walking else o.a
+	return c.distance_squared_to(corte) < 100.0
+
+
 func _rebuild(eye: Vector3, f: Vector3) -> void:
 	var lists: Array = []
 	for i in _info.size() * 2:
@@ -499,7 +508,7 @@ func _rebuild(eye: Vector3, f: Vector3) -> void:
 		o.slot = -1
 		var v := at(o) - eye
 		var d := v.length()
-		if d > r + 3.0 or d > 7.0 and v.dot(f) < d * 0.2 or o.i < 0:
+		if d > r + 3.0 or d > 7.0 and v.dot(f) < d * 0.2 or o.i < 0 or _estorba(o):
 			continue
 		lists[o.v * 2 + (0 if d < split else 1)].append(o)
 		if _rain and o.brolly:

@@ -29,8 +29,8 @@ L = {
     'arashiyama': dict(nombre='Arashiyama', jp='嵐山', lat=35.0150, lon=135.6745, clase='pueblo', casa='machiya', especial='bambu', palabra=('Saga', '嵯峨'), torres=0,
         bambu=[(-400, 175), (-330, 200), (-240, 235), (-190, 285), (-60, 300), (60, 275), (90, 225), (60, 195), (-60, 205), (-150, 205), (-200, 150), (-260, 100), (-360, 95)]),
     'kamikochi': dict(nombre='Kamikōchi', jp='上高地', lat=36.2500, lon=137.6370, clase='pueblo', natural=1, casa='casa', especial='alpes', palabra=('Azusa', '梓川'), torres=0),
-    'ine': dict(nombre='Ine', jp='伊根', lat=35.6740, lon=135.2880, clase='pueblo', casa='funaya', especial='pesca', palabra=('Ine', '伊根'), torres=0),
-    'magome': dict(nombre='Magome', jp='馬籠', lat=35.5268, lon=137.5665, clase='pueblo', casa='machiya', especial='gohei', palabra=('Kiso', '木曽'), torres=0),
-    'ouchi': dict(nombre='Ōuchi-juku', jp='大内宿', lat=37.3335, lon=139.8610, clase='pueblo', casa='kaya', nieve=.5, especial='negi', palabra=('Aizu', '会津'), torres=0),
-    'miyama': dict(nombre='Miyama', jp='美山', lat=35.3140, lon=135.6230, clase='pueblo', casa='kaya', especial='leche', palabra=('Kita', '北村'), torres=0),
+    'ine': dict(escuela=1, nombre='Ine', jp='伊根', lat=35.6740, lon=135.2880, clase='pueblo', casa='funaya', especial='pesca', palabra=('Ine', '伊根'), torres=0),
+    'magome': dict(escuela=1, nombre='Magome', jp='馬籠', lat=35.5268, lon=137.5665, clase='pueblo', casa='machiya', especial='gohei', palabra=('Kiso', '木曽'), torres=0),
+    'ouchi': dict(escuela=1, nombre='Ōuchi-juku', jp='大内宿', lat=37.3335, lon=139.8610, clase='pueblo', casa='kaya', nieve=.5, especial='negi', palabra=('Aizu', '会津'), torres=0),
+    'miyama': dict(escuela=1, nombre='Miyama', jp='美山', lat=35.3140, lon=135.6230, clase='pueblo', casa='kaya', especial='leche', palabra=('Kita', '北村'), torres=0),
 }

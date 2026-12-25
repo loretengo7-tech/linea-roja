@@ -85,6 +85,7 @@ func _ready() -> void:
 	if not Life.active:             # abierta directamente desde el editor
 		if not Life.load_game(maxi(Life.latest_slot(), 0)):
 			Life.new_game(0, {"name": "Alex", "surname": "Vega", "look": Look.default_look()}, "vida")
+	Life.bag.lugar = ""
 	CityPlan.ensure()
 	var lee := WorkerThreadPool.add_task(Pais.ensure)      # el relieve del pais se lee en otro hilo
 	await _stage(0.04, "plano")
@@ -391,6 +392,9 @@ func _start(at: Vector3) -> void:
 		walker.place(at + Vector3.UP * 0.1, yaw)
 	cam.behind()
 	on_place("", insides.at)
+	if Life.s.get("estreno", false):      # partida nueva: el primer auto espera en la calle, cerca de la puerta
+		Life.s.erase("estreno")
+		fleet.bring(Life.s.car, 0.0, "")
 	if insides.at == "":
 		Life.deed.emit("leave_home", {})      # partidas que quedaron con la primera mision trabada
 	_auto_target()
@@ -588,6 +592,7 @@ func _enter_zone(z: String) -> void:
 			q.queue_free()
 	side = queda
 	zone = z
+	Life.bag.lugar = z
 	shib = now
 	if z != "":
 		ShibuyaPlan.use(z)

@@ -2,7 +2,7 @@
  {
   "id": "m1",
   "name": "Una pieza y un sueño",
-  "text": "Salí de la pensión y recorré la ciudad.",
+  "text": "Salí de tu pieza y recorré el barrio.",
   "on": "leave_home",
   "count": 1,
   "reward": 30,

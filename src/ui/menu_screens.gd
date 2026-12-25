@@ -193,7 +193,7 @@ func _create(slot: int) -> void:
 		if not ok:
 			c.queue_free()
 			return
-		Life.new_game(slot, {"name": c.who.name if c.who.name != "" else "Alex", "surname": c.who.surname if c.who.surname != "" else "Vega", "look": c.look}, c.mode)
+		Life.new_game(slot, {"name": c.who.name if c.who.name != "" else "Alex", "surname": c.who.surname if c.who.surname != "" else "Vega", "look": c.look, "barrio": "yotsuya"}, c.mode)
 		Game.change_scene("res://scenes/open_world.tscn"))
 
 

@@ -119,7 +119,7 @@ static func _alone(base: Array, q: Rect2, skip: Array, gone: Dictionary) -> bool
 
 
 static func shop(v: Dictionary) -> Dictionary:
-	if v.has("raw"):
+	if v.has("raw") and v.type != "school":
 		var raw: Dictionary = v.raw.duplicate()
 		raw["zona"] = v.zone
 		return clear_way(ShibShops.plan(raw))

@@ -52,6 +52,8 @@ static func _pose(k: PoseBaker, n: String, u: float) -> void:
 			var c := k.at("Pelvis") + Vector3(0, -0.05, 0.205)
 			_arm(k, "L", c + Vector3(0.12, 0.004 * s, 0), Vector3(1, 0, -0.6), Vector3(-0.12, -1, 0.10))
 			_arm(k, "R", c + Vector3(-0.12, 0.004 * s, 0), Vector3(-1, 0, -0.6), Vector3(0.12, -1, 0.10))
+			for q: String in ["L", "R"]:
+				k.close_hand(q, 0.75)
 		"mano_cintura":
 			k.turn("Spine1", Vector3(-0.02, 0.05 * s, -0.04))
 			var c := k.at("Pelvis")
@@ -75,10 +77,14 @@ static func _pose(k: PoseBaker, n: String, u: float) -> void:
 			var c := k.at("Spine2")
 			_arm(k, "L", c + Vector3(-0.055, -0.13, 0.145), Vector3(1, -1, 0.2), Vector3(-1, 0.1, -0.4))
 			_arm(k, "R", c + Vector3(0.055, -0.17, 0.175), Vector3(-1, -1, 0.2), Vector3(1, 0.1, -0.4))
-		"punos":
-			k.turn("Spine1", Vector3(0.06, 0, 0))
+		"punos":      # brazos tensos, puños cerrados que tiemblan y el cuerpo echado hacia adelante
+			var t := 0.003 * sin(a * 11.0)
+			k.turn("Spine", Vector3(0.06 + 0.01 * s, 0, 0))
+			k.turn("Spine1", Vector3(0.07, 0.03 * s, 0))
+			k.turn("Neck", Vector3(-0.05, 0, 0.02 * s))
 			for q: Array in [["L", 1.0], ["R", -1.0]]:
-				_arm(k, q[0], k.at("Pelvis") + Vector3(q[1] * 0.24, -0.03 + 0.006 * s, 0.03), Vector3(q[1], 0, -1), Vector3(0, -1, 0.25))
+				_arm(k, q[0], k.at("Pelvis") + Vector3(q[1] * (0.235 + t), 0.045 + 0.012 * s + t, 0.09), Vector3(q[1] * 0.8, 0, -1), Vector3(q[1] * -0.15, -0.75, 0.75))
+				k.close_hand(q[0], 1.0)
 		"mano_mejilla":
 			k.turn("Neck", Vector3(0.07, 0, -0.10 - 0.015 * s))
 			_arm(k, "R", k.at("Head") + Vector3(-0.095, -0.075, 0.075), Vector3(-1, -1, 0.2), Vector3(0.22, 1, 0.02))
@@ -93,7 +99,7 @@ static func _pose(k: PoseBaker, n: String, u: float) -> void:
 		"tapa_boca":
 			k.turn("Spine1", Vector3(0.05 + 0.02 * sin(a * 3.0), 0.05 * s, 0))
 			k.turn("Neck", Vector3(0.10, 0.10, 0.10))
-			_arm(k, "R", k.at("Head") + Vector3(-0.075, -0.075 + 0.004 * sin(a * 3.0), 0.115), Vector3(-0.7, -1, 0.1), Vector3(0.62, 0.75, 0.02))
+			_arm(k, "R", k.at("Head") + Vector3(-0.075, -0.135 + 0.004 * sin(a * 3.0), 0.115), Vector3(-0.7, -1, 0.1), Vector3(0.62, 0.75, 0.02))
 		"manos_atras":
 			k.turn("Pelvis", Vector3(0, 0, 0.03 * s))
 			k.turn("Spine1", Vector3(-0.05, 0.10 * s, -0.03 * s))
@@ -156,8 +162,8 @@ static func _pose(k: PoseBaker, n: String, u: float) -> void:
 			k.turn("Head", Vector3(0.10 * sin(a * 2.0 - 1.2) * e, 0, 0))
 		"cabeza_baja":
 			k.turn("Spine1", Vector3(0.10 + 0.01 * s, 0, 0))
-			k.turn("Neck", Vector3(0.34, 0.03 * s, 0.03))
-			k.turn("Head", Vector3(0.14, 0, 0))
+			k.turn("Neck", Vector3(0.20, 0.03 * s, 0.03))
+			k.turn("Head", Vector3(0.10, 0, 0))
 		"mano_hombro":
 			k.turn("Spine1", Vector3(0.05, 0.08, 0))
 			_arm(k, "R", k.at("Spine2") + Vector3(-0.10, 0.13 + 0.004 * s, 0.47), Vector3(-0.8, -0.8, 0), Vector3(0.1, -0.15, 1))

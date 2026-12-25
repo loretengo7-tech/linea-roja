@@ -136,6 +136,17 @@ func point_hand(side: String, dir: Vector3) -> void:
 	_apply(h, Quaternion((_g[f].origin - _g[h].origin).normalized(), dir.normalized()))
 
 
+## Cierra los dedos: 0 = como estaban, 1 = puño.
+func close_hand(side: String, amount: float) -> void:
+	var v := 1.0 if side == "R" else -1.0
+	var eje := (_g[id(side + " Finger1")].origin - _g[id(side + " Finger4")].origin).normalized()      # a lo ancho de los nudillos
+	for n in range(1, 5):
+		_apply(id("%s Finger%d" % [side, n]), Quaternion(eje, v * 2.05 * amount))
+		_apply(id("%s Finger%d1" % [side, n]), Quaternion(eje, v * 0.95 * amount))
+	_apply(id(side + " Finger0"), Quaternion(eje, v * 0.75 * amount))
+	_apply(id(side + " Finger01"), Quaternion(eje, v * 0.70 * amount))
+
+
 static func extras(lib: AnimationLibrary, skeleton: Skeleton3D) -> void:
 	var b := PoseBaker.new(skeleton)
 	var L := Vector3(0.7, -0.6, -0.4)

@@ -129,7 +129,7 @@ akari (llanto): ¿Cuántas mañanas?
 * espera 1.4
 yo (llanto cara): Las últimas cuatro.
 akari (llanto_cerrado llora ojos): Me dijiste buen día. Las cuatro. Y yo estaba tan contenta.
-? No quería que te pusieras triste. =cuidar => akari (llanto): ¡Era yo la que tenía que estar triste! ¡Me tocaba a mí! ¡No me lo podés sacar!
+? No quería que te pusieras triste. =cuidar => akari (llanto punos medio): ¡Era yo la que tenía que estar triste! ¡Me tocaba a mí! ¡No me lo podés sacar!
 ? Todas las mañanas me caíste bien. =cuatro => akari (llanto cara): …Idiota. No me digas esas cosas. Estoy enojada.
 akari (duda susurra cara): Son las luces. ¿No? Son las luces. Yo prendo una, y a vos se te apaga una.
 * musica no

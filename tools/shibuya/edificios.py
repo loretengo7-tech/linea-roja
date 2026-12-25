@@ -67,7 +67,7 @@ tree = shapely.STRtree([o.f for o in all_b])
 main_walk = unary_union([walk, alley, asphalt]).buffer(0.2); shapely.prepare(main_walk)
 HOUSE = [(nm, w, dd, tuple(c)) for nm, w, dd, *c in Z.CASAS]
 gone, lotsH = set(fuera), []
-taken = []
+taken = []; MOJADO = pickle.load(open(f'{W}/plano.pkl', 'rb')).get('rio', Polygon()).buffer(1.5) if hasattr(Z, 'AUTO') and os.path.exists(f'{W}/plano.pkl') else Polygon()
 for nm, w, dd, c in HOUSE:
     best = None
     for o in sorted(all_b, key=lambda o: np.hypot(*(o.c - c)))[:260]:
@@ -92,6 +92,21 @@ for nm, w, dd, c in HOUSE:
                 if sl > 1.5 or abs(ht(*(q - u * w / 2 + nn * .5)) - ht(*(q + u * w / 2 + nn * .5))) > 0.7: continue
                 sc = np.hypot(*(q - c)) + len(hit) * 14 + sl * 25
                 if best is None or sc < best[0]: best = (sc, nm, R, q, nn, u, float(e0), float(gg.max()), hit, w, dd)
+    if best is None and nm == 'terreno' and hasattr(Z, 'AUTO'):      # baldio sobre la calle, sin tirar nada
+        for e in d['edges']:
+            l_ = LineString(e['p'])
+            for s in np.arange(8, l_.length - 8, 4.0):
+                p0, p1 = (np.array(l_.interpolate(s + k).coords[0]) for k in (-2, 2)); u = (p1 - p0) / max(np.linalg.norm(p1 - p0), 1e-6)
+                for sg in (1, -1):
+                    nn = np.array([-u[1], u[0]]) * sg; q = (p0 + p1) / 2; k = 0.0
+                    if max(abs(q[0]) / 400, abs(q[1]) / 340) > 1: continue
+                    while k < 12 and main_walk.contains(Point(q - nn * k)): k += .3
+                    q = q - nn * (k + .1); R = Polygon([q - u * w / 2, q + u * w / 2, q + u * w / 2 - nn * dd, q - u * w / 2 - nn * dd])
+                    if k >= 12 or R.intersection(main_walk).area > 1.5 or any(R.intersects(t) for t in taken) or len(tree.query(R.buffer(1), 'intersects')) or MOJADO.intersects(R): continue
+                    cx = np.array(R.exterior.coords); gg = ht(cx[:, 0], cx[:, 1]); e0 = ht(*(q + nn * .6)); sl = np.ptp(gg)
+                    if sl > 1.8 or abs(ht(*(q - u * w / 2 + nn * .5)) - ht(*(q + u * w / 2 + nn * .5))) > .8: continue
+                    sc = np.hypot(*(q - c)) + sl * 25
+                    if best is None or sc < best[0]: best = (sc, nm, R, q, nn, u, float(e0), float(gg.max()), [], w, dd)
     if best is None: print('sin lugar', nm, c); continue
     _, nm, R, q, nn, u, e0, gmax, hit, w, dd = best
     taken.append(R.buffer(0.6)); gone |= {h.i for h in hit}
@@ -165,7 +180,7 @@ def find(x, n, w, dd, reach=70, hh=0.0):
     return best
 
 
-order = sorted(catalogo.V, key=lambda v: -v['w'] * v['d'])
+order = sorted(catalogo.V, key=lambda v: (0 if v['tema'] in getattr(catalogo, 'PRIMERO', ()) else 1, -v['w'] * v['d']))
 if PASO > 9:      # pocas casas: primero lo que un pueblo necesita
     q = 'ryokan sento konbini recuerdos soba kissa mangacafe koban sake te wagashi taiyaki barra inmobiliaria manga farmacia flores izakaya sushi gacha manos dagashi'.split(); vistos = set()
     rango = lambda v: (v['tema'] in vistos, q.index(v['tema']) if v['tema'] in q else 99)

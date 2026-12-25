@@ -238,12 +238,41 @@ func _process(dt: float) -> void:
 			for k in folk:
 				if not k.used:
 					_place(k, p, world.ready_t > 2.0)
+					if corte.is_finite() and k.used and k.pos.distance_to(corte) < CORTE + 1.0:
+						_hide(k)
 					break
 	var rain: float = world.sky.state.get("rain", 0.0)
 	var v: Vehicle = world.fleet.driving
 	for k: Walk in folk.duplicate():
 		if k.used and (k.home.is_empty() or not _homing(k, p)):
+			var antes := k.pos
 			_step(k, dt, p, rain, v)
+			if corte.is_finite() and k.used and k.pos.distance_to(corte) < CORTE and k.pos.distance_to(corte) < antes.distance_to(corte):
+				_rodea(k, antes)
+
+
+## Donde se esta actuando una escena: nadie cruza por el medio, pega la vuelta.
+var corte := Vector3.INF
+const CORTE := 11.0
+func despeja(p: Vector3) -> void:
+	corte = p
+	for k in folk:
+		if k.used and k.pos.distance_to(p) < CORTE + 1.0:
+			if k.home.is_empty():
+				_hide(k)
+			else:
+				_gone(k)
+
+
+func _vuelta(k: Walk) -> void: k.dir = -k.dir
+func _rodea(k: Walk, antes: Vector3) -> void:
+	k.pos = antes
+	k.h.position = antes
+	if k.state == "walk":
+		_vuelta(k)
+		_resume(k)
+	else:
+		k.h.play("idle")
 
 
 func _step(k: Walk, dt: float, p: Vector3, rain: float, v: Vehicle) -> void:

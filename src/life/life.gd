@@ -86,6 +86,11 @@ func new_game(n: int, who: Dictionary, mode: String) -> void:
 		"job": {}, "jobs": {}, "biz": {}, "pets": [], "missions": {"done": [], "count": {}}, "skills": {}, "rep": 0.0, "social": {}, "msgs": [], "events": [], "photos": 0,
 		"used": [], "stats": {}, "needs_on": not free, "home": "room_start", "pais": 1,
 	}
+	var casa: String = estate.starter(who.barrio) if who.has("barrio") else ""
+	if casa != "":      # se empieza en un barrio tranquilo, con un auto en la puerta
+		s.inside = casa
+		s.home = casa
+		s["estreno"] = true
 	for k: String in data.skills:
 		s.skills[k] = 0.0
 	if free:
@@ -94,7 +99,9 @@ func new_game(n: int, who: Dictionary, mode: String) -> void:
 		s.rep = 60.0
 	var fi: int = Look.faces(s.look.sex).find(s.look.outfit)
 	s.clothes.append("%s_%d" % [s.look.sex, maxi(fi, 0)])
-	estate.grant_rental("room_start")
+	estate.grant_rental(s.home)
+	if casa != "":
+		estate.rec(casa)["rent"] = 70.0
 	bag.add("player", "water", 1)
 	active = true
 	_hour = -1
@@ -103,8 +110,11 @@ func new_game(n: int, who: Dictionary, mode: String) -> void:
 	garage.give_pack()
 	if rich:
 		give_capital(true)
-	message("Mi garaje", "Tus %d autos ya están guardados en tu garaje, en la plaza a una cuadra de la pensión. Entrá caminando, elegí uno y salí manejando." % LifeGarage.GIFT.size())
-	message("Alba (pensión)", "¡Bienvenid@ a Ciudad Neón! La pieza está paga por una semana. Después son ¥10.500 por semana." if not free else "Modo libre: todo desbloqueado. Usá el teléfono para crear vehículos, elegir propiedades, hora y clima.")
+	if casa != "":
+		message("Mi garaje", "Te dejamos un auto cerca de tu casa. Los otros %d están en tu garaje, en Ciudad Neón: desde el teléfono, en Vehículos, podés pedir que te traigan cualquiera." % (LifeGarage.GIFT.size() - 1))
+	else:
+		message("Mi garaje", "Tus %d autos ya están guardados en tu garaje, en la plaza a una cuadra de la pensión. Entrá caminando, elegí uno y salí manejando." % LifeGarage.GIFT.size())
+	message("La encargada" if casa != "" else "Alba (pensión)", ("¡Bienvenid@ a %s! " % estate.info(s.home).district if casa != "" else "¡Bienvenid@ a Ciudad Neón! ") + "La pieza está paga por una semana. Después son ¥10.500 por semana." if not free else "Modo libre: todo desbloqueado. Usá el teléfono para crear vehículos, elegir propiedades, hora y clima.")
 	save_game()
 	loaded.emit()
 

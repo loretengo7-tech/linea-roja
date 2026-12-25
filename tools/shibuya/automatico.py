@@ -22,6 +22,7 @@ T = {
     'usados': ('discos', 7, 11, 'e0a040', 'Discos {p}', 'レコード{j}'), 'instrumentos': ('discos', 8, 11, 'e04a2a', 'Instrumentos {p}', '楽器{j}'), 'libros': ('discos', 9, 12, '5a7aa0', 'Librería {p}', '{j}書店'), 'cine': ('cine', 12, 14, 'ff5060', 'Cine {p}', '映画館{j}'), 'donki': ('donki', 14, 14, 'ffe000', 'Mega Bazar {p}', '激安{j}'), 'cienyen': ('cienyen', 9, 12, 'ff70a0', 'Todo a ¥100 {p}', '百円{j}'), 'zakka': ('zakka', 8, 11, 'ffe000', 'Bazar {p}', '雑貨{j}'), 'manos': ('zakka', 9, 12, '20a050', 'Artesanías {p}', '工芸{j}'), 'recuerdos': ('zakka', 8, 11, 'ff4a1c', 'Recuerdos {p}', 'みやげ{j}'),
     'konbini': ('convenience', 8, 10, '20b080', 'Konbini {p}', 'コンビニ{j}'), 'camara': ('electronics', 11, 13, 'e01020', 'Electrónica {p}', '電気{j}'), 'fruta': ('electronics', 9, 11, 'e8f0f4', 'Celulares {p}', 'スマホ{j}'), 'nordico': ('furniture', 12, 14, 'ffd040', 'Muebles {p}', '家具{j}'), 'depachika': ('supermarket', 14, 14, '40a060', 'Mercado {p}', '市場{j}'), 'mascotas': ('petshop', 7, 10, 'ffb060', 'Mascotas {p}', 'ペット{j}'), 'flores': ('flores', 5.5, 8, 'ff7ab0', 'Flores {p}', '花屋{j}'), 'sake': ('cienyen', 6, 9, '8a5a2c', 'Sakería {p}', '酒蔵{j}'), 'dagashi': ('cienyen', 6, 8, 'ff9a30', 'Dagashi {p}', '駄菓子{j}'),
     'capsula': ('hotel', 8, 13, 'e8f0f4', 'Cápsula {p}', 'カプセル{j}'), 'ryokan': ('hotel', 9, 12, '8a6a3c', 'Ryokan {p}', '旅館{j}'), 'sento': ('sento', 9, 13, '3a8ad0', 'Baño {p}', '{j}の湯'), 'gimnasio': ('gym', 9, 12, 'd02020', 'Gimnasio {p}', 'ジム{j}'), 'inmobiliaria': ('realty', 7, 9, '30a050', 'Inmobiliaria {p}', '不動産{j}'), 'banco': ('bank', 11, 12, '2f8f5a', 'Banco {p}', '{j}銀行'), 'koban': ('koban', 5.2, 6, 'e02020', 'Kōban de {p}', '{j}交番'), 'juku': ('juku', 8, 11, '2060d0', 'Academia {p}', '{j}塾'), 'componentes': ('electronics', 8, 12, 'ffcf1c', 'Componentes {p}', '部品{j}'),
+    'escuela': ('school', 24, 12.6, 'e8d8b0', 'Escuela', '学校'),
 }
 CALDO = dict(cabinas='tonkotsu', chuka='shoyu', barra='gyokai', llamas='miso', luna='shio')
 RUB = {'ramen': 'barra chuka cabinas llamas luna', 'chuka': 'chuka nabe', 'soba': 'soba udon', 'sushi': 'sushi cinta', 'parrilla': 'yakiniku nabe', 'brochetas': 'taberna izakaya karaage', 'bol': 'gyudon tempura gyukatsu unagi', 'curry': 'curry', 'pasta': 'omurice familiar', 'hamburguesa': 'hamburguesa', 'coreana': 'yakiniku', 'comida': 'familiar okonomi soba tempura nabe unagi', 'taberna': 'izakaya taberna yokocho', 'bar': 'whisky taberna', 'cafe': 'kissa tete kawaii matcha gatos', 'dulces': 'wagashi crepes taiyaki helados donas',
@@ -29,6 +30,7 @@ RUB = {'ramen': 'barra chuka cabinas llamas luna', 'chuka': 'chuka nabe', 'soba'
        'musica': 'instrumentos usados livehouse', 'cine': 'cine', 'gimnasio': 'gimnasio', 'regalos': 'recuerdos zakka manos cienyen', 'flores': 'flores', 'sake': 'sake', 'templo': 'recuerdos'}
 SIEMPRE = 'konbini konbini koban manga mangacafe gacha garras karaoke ryokan sento inmobiliaria farmacia salon banco recuerdos libros flores basico izakaya barra sushi kissa wagashi gimnasio mascotas'.split() + (['konbini', 'capsula', 'donki', 'depachika', 'figuras', 'shonen', 'cartas', 'ritmo', 'maid', 'gatos', 'camara', 'cine', 'livehouse', 'mandala', 'purikura', 'monstruos', 'zapatillas', 'juku', 'yokocho'] if CIUDAD else ['dagashi', 'sake', 'manos', 'taiyaki', 'tete', 'soba'])
 if ALDEA: SIEMPRE = 'konbini koban manga recuerdos sento inmobiliaria farmacia dagashi soba kissa flores libros'.split()[:9 if ID in ('oze', 'kamikochi') else 12]
+PRIMERO = ('escuela', 'koban', 'farmacia', 'konbini', 'manga') if ALDEA else ()      # lo que no puede faltar en un pueblito
 ESP = {'takoyaki': 'takoyaki takoyaki takoyaki okonomi okonomi karaage', 'matcha': 'matcha matcha matcha wagashi wagashi kimono kimono tete ryokan', 'miso': 'llamas llamas llamas luna sushi', 'chuka': 'chuka chuka chuka nabe', 'unagi': 'unagi unagi unagi udon', 'tonkotsu': 'cabinas cabinas cabinas taberna taberna', 'okonomi': 'okonomi okonomi okonomi okonomi', 'oro': 'manos manos wagashi tete sushi kimono', 'sake': 'sake sake manos soba', 'soba': 'soba soba manos ryokan ryokan', 'udon': 'udon udon udon recuerdos', 'hida': 'yakiniku yakiniku sake sake manos',
        'onsen': 'ryokan ryokan ryokan sento sento soba', 'cangrejo': 'sento sento sento sento ryokan ryokan sushi nabe', 'gatos': 'gatos gatos barra barra', 'sushi': 'sushi sushi sushi cinta manos', 'mar': 'curry helados sushi recuerdos', 'escalera': 'kissa kissa manga taiyaki', 'lago': 'unagi soba sento sake', 'humedal': 'soba ryokan', 'torii': 'recuerdos recuerdos okonomi okonomi wagashi taiyaki manos sushi ryokan', 'bambu': 'matcha matcha matcha kimono kimono tete wagashi manos recuerdos soba', 'alpes': 'ryokan ryokan curry kissa', 'pesca': 'sushi sushi sake', 'gohei': 'soba manos taiyaki ryokan', 'negi': 'soba soba manos ryokan', 'leche': 'helados kissa manos ryokan'}[C['especial']].split()
 KON = [('Familia 24', 'ファミリア24', '20b080', ['20b080', 'ffffff', '2060d0']), ('Siete Lunas', 'セブンムーン', 'ff7a10', ['ff7a10', '20a050', 'e01020']), ('Leche Azul 24', '青牛乳24', '2f80e0', ['2f80e0', 'ffffff', '2f80e0'])]
@@ -47,8 +49,9 @@ def pone(tema, x, n):
     no, ja = nom.format(p=p), jp.format(j=j); nombres.add(no)
     if tema == 'konbini': a, b, col, fr = KON[k % 3]; no, ja, o = f'{a} {C["nombre"]}' + ('' if k < 3 else f' {k // 3 + 1}'), b, dict(franjas=fr)
     if tema == 'koban': no, ja = f'Kōban de {C["nombre"]}', C['jp'] + '交番'
+    if tema == 'escuela': no, ja = f'Escuela de {C["nombre"]}', C['jp'] + '学校'
     if tema in CALDO and tipo == 'ramen': o['caldo'] = CALDO[tema]
-    V.append(dict(tipo=tipo, tema='barra' if tema == 'sushi' else tema, nombre=no, jp=ja[:9], x=round(x, 1), n=round(n, 1), w=w if CIUDAD else min(w, 9), d=d if CIUDAD else min(d, 11), color=col, **o)); usado.append((x, n))
+    V.append(dict(tipo=tipo, tema='barra' if tema == 'sushi' else tema, nombre=no, jp=ja[:9], x=round(x, 1), n=round(n, 1), w=w if CIUDAD or tema == 'escuela' else min(w, 9), d=d if CIUDAD or tema == 'escuela' else min(d, 11), color=col, **o)); usado.append((x, n))
 
 
 libres = [l for l in O if abs(l[1]) < 440 and abs(l[2]) < 380 and l[0] in RUB and (l[3] is None or l[3] <= 0)]; R.shuffle(libres)
@@ -58,7 +61,7 @@ def lugar(tema):
     q = [l for l in libres if all(math.dist(l[1:3], u) > 12 for u in usado)]
     if q and R.random() < .6: return q[0][1] + R.uniform(-9, 9), q[0][2] + R.uniform(-9, 9)
     f = R.choice(FO); return f[0] + R.gauss(0, 65), f[1] + R.gauss(0, 65)
-for t in ESP + SIEMPRE:
+for t in (['escuela'] if C.get('escuela') else []) + ESP + SIEMPRE:
     if t in T: pone(t, *lugar(t))
 while len(V) < TOPE and libres:
     l = libres.pop(0)

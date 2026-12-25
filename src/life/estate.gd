@@ -147,7 +147,17 @@ func sale_price(id: String) -> float:
 	return snappedf(price(id) * (0.86 + 0.09 * float(rec(id).get("state", 1.0))) + f, 10.0)
 
 
-func rent_price(id: String) -> float: return snappedf(maxf(70.0, price(id) * 0.004), 5.0)      ## por semana
+func rent_price(id: String) -> float: return float(rec(id).rent) if rec(id).has("rent") else snappedf(maxf(70.0, price(id) * 0.004), 5.0)      ## por semana
+
+
+## La pieza mas barata y mas cerca del suelo de un barrio, para empezar la partida ahi.
+func starter(barrio: String) -> String:
+	var best := ""
+	for id: String in CityPlan.properties:
+		var p: Dictionary = CityPlan.properties[id]
+		if p.get("zone", "") == barrio and p.kind == "flat" and (best == "" or int(p.price) < int(CityPlan.properties[best].price)):
+			best = id
+	return best
 
 
 func _new(id: String, owner: bool) -> void:

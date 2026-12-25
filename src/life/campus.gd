@@ -18,6 +18,26 @@ func d() -> Dictionary:
 
 
 func enrolled() -> bool: return d().on
+
+
+## Escuela donde uno esta anotado (la de Ciudad Neon o la de un pueblito).
+func at() -> String:
+	var v: String = d().get("at", AT)
+	return v if CityPlan.venues.has(v) else AT
+
+
+## La que corresponde a un lugar: la propia si uno ya cursa, y si no la mas cercana.
+func near(p: Vector3) -> String:
+	if enrolled():
+		return at()
+	var best := AT
+	for id: String in schools():
+		if CityPlan.venues[id].front.distance_squared_to(p) < CityPlan.venues[best].front.distance_squared_to(p):
+			best = id
+	return best
+
+
+static func schools() -> Array: return CityPlan.venues.keys().filter(func(k: String) -> bool: return CityPlan.venues[k].type == "school")
 func school_day(day := -1) -> bool: return (Life.day() if day < 0 else day) % 7 < 5
 
 
@@ -47,13 +67,14 @@ func subject(i: int, day := -1) -> String:
 func exam() -> bool: return Life.weekday() == 4
 
 
-func enroll() -> bool:
+func enroll(where := AT) -> bool:
 	if Look.years(Life.s.look) >= 18 and not Life.bank.pay(FEE, "Matrícula"):
 		return false
 	d().on = true
+	d()["at"] = where
 	d().last = Life.day()
 	Life.notify("¡Inscripción lista!", "Clases de lunes a viernes, 8:30. El horario está en la app Escuela.", "good")
-	Life.message("Instituto Neón", "Te damos la bienvenida a %s. Entrada 8:30, almuerzo 11:50, clubes desde las 14:10. ¡Nos vemos!" % level())
+	Life.message(CityPlan.venues[at()].name, "Te damos la bienvenida a %s. Entrada 8:30, almuerzo 11:50, clubes desde las 14:10. ¡Nos vemos!" % level())
 	return true
 
 

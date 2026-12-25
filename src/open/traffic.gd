@@ -15,6 +15,9 @@ var list: Array[Dictionary] = []
 var clock := 0.0
 var density := 1.0
 var enabled := true
+## Donde se esta actuando una escena: los autos esperan a CORTE metros en vez de cruzarse por delante de la camara.
+var corte := Vector3.INF
+const CORTE := 24.0
 var reach := 215.0            ## hasta donde se ven los autos
 var _mm: Dictionary = {}
 var _bodies: Array[AnimatableBody3D] = []
@@ -255,6 +258,14 @@ func _ahead(c: Dictionary) -> Array:
 
 ## Que tiene adelante: semaforo, giro, otros autos y obstaculos. Deja `want` (velocidad) y `stop` (metros libres).
 func _look(c: Dictionary, dt: float, obs: Array) -> void:
+	_mira(c, dt, obs)
+	if corte.is_finite():
+		var d: Vector3 = corte - c.xf.origin
+		if d.dot(-c.xf.basis.z) > 0.0 and d.length() < 70.0:
+			c.stop = minf(c.stop, maxf(0.0, d.length() - CORTE))
+
+
+func _mira(c: Dictionary, dt: float, obs: Array) -> void:
 	var lead := _ahead(c)
 	var want: float = lead[0]
 	var stop: float = lead[1]

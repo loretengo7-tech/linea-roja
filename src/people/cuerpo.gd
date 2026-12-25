@@ -104,12 +104,17 @@ class Cuidado extends SkeletonModifier3D:
 var human: Human
 var animo := "sereno"
 var fuerza := 1.0                ## menos cuando toca a otro (abrazos, mano en el hombro)
+var brazos := 1.0                ## cuanto acompañan los brazos al hablar: 0 si las manos estan apoyadas en la cara, el pecho o alguien
 var voz := -1.0                  ## volumen de su propia voz, 0 a 1; -1 = no habla
 var _v := BASE.duplicate()
 var _t := 0.0
 var _fase := 0.0
 var _x := {}                     ## resortes: nombre -> [valor, velocidad]
-var _meta := {"asiente": 0.0, "gira": 0.0, "ladea": 0.0, "pecho": 0.0}
+var _meta := {"asiente": 0.0, "gira": 0.0, "ladea": 0.0, "pecho": 0.0, "L": 0.0, "R": 0.0}
+var _brz := 1.0
+var _no := 0.0                    ## lo que le falta para terminar de negar
+var _no_k := 1.0
+var _mano := "R"                 ## la que marca los acentos; de a ratos cambia
 var _suave := 0.0
 var _fondo := 0.0
 var _ultimo := 0.0
@@ -156,13 +161,19 @@ func poner(que: String) -> void:
 
 
 ## Reaccion corta de quien escucha: asentir despacio.
+## Dice que no con la cabeza, sin dejar de hablar.
+func negar(k := 1.0) -> void:
+	_no = 1.0
+	_no_k = k
+
+
 func asentir(k := 1.0) -> void: _empuja("asiente", 0.55 * k)
 
 
 func _empuja(n: String, v: float) -> void:
 	if not _x.has(n):
 		_x[n] = [0.0, 0.0]
-	_x[n][1] = clampf(_x[n][1] + v, -0.9, 0.9)
+	_x[n][1] = clampf(_x[n][1] + v, -2.4, 2.4)
 
 
 ## Resorte casi critico: llega sin rebotar.
@@ -214,8 +225,12 @@ func _process_modification_with_delta(dt: float) -> void:
 	pecho = clampf(pecho, -0.14, 0.22) * fuerza
 	hombros = clampf(hombros, -0.14, 0.20) * fuerza
 	lado = clampf(lado, -0.10, 0.10) * fuerza
-	gira = clampf(gira, -0.10, 0.10) * fuerza
-	nuca = clampf(nuca, -0.10, 0.16)
+	gira = clampf(gira, -0.15, 0.15) * fuerza
+	nuca = clampf(nuca, -0.12, 0.18)
+	if _no > 0.0:
+		_no = maxf(_no - dt / 1.5, 0.0)
+		gira += sin((1.0 - _no) * TAU * 2.0) * sin(_no * PI) * 0.20 * _no_k
+	_brz = lerpf(_brz, brazos * fuerza, 1.0 - exp(-5.0 * dt))
 	for e: Array in [["Spine1", 0.45], ["Spine2", 0.55]]:
 		_gira(sk, e[0], Basis.from_euler(Vector3(pecho * e[1], gira * e[1], lado * e[1])))
 	# los hombros se mueven solos: el brazo conserva su direccion
@@ -223,7 +238,13 @@ func _process_modification_with_delta(dt: float) -> void:
 		var b: int = _hueso[q[0] + " UpperArm"]
 		var antes := sk.get_bone_global_pose(b).basis
 		_gira(sk, q[0] + " Clavicle", Basis(Vector3.BACK, q[1] * hombros))
-		sk.set_bone_global_pose(b, Transform3D(Basis(Vector3.RIGHT, -pecho * 0.35) * antes, sk.get_bone_global_pose(b).origin))
+		# al marcar una palabra la mano sube y vuelve a caer: dobla el codo y el brazo acompaña
+		var sube := clampf(_resorte(q[0], 6.5, dt), -0.10, 0.42) * _brz
+		sk.set_bone_global_pose(b, Transform3D(Basis(Vector3.RIGHT, -pecho * 0.35 - sube * 0.45) * antes, sk.get_bone_global_pose(b).origin))
+		if absf(sube) > 0.001:
+			var f: int = _brazo[q[0] + " Forearm"]
+			var g := sk.get_bone_global_pose(f)
+			sk.set_bone_global_pose(f, Transform3D(Basis(Vector3.RIGHT, -sube) * g.basis, g.origin))
 	_manos_al_punto(sk)
 	# la cabeza no se va con el pecho
 	gira_cuello(sk, _hueso.Neck, Basis.from_euler(Vector3(nuca - pecho * 0.8, -gira * 0.6, -lado * 0.35)))
@@ -340,14 +361,22 @@ func _escucha_voz(dt: float) -> void:
 		_fondo = 0.0
 		_meta.gira = 0.0
 		_meta.ladea = 0.0
+		_meta.L = 0.0
+		_meta.R = 0.0
 		return
 	_suave = lerpf(_suave, voz, 1.0 - exp(-18.0 * dt))
 	_fondo = lerpf(_fondo, voz, 1.0 - exp(-2.2 * dt))
 	if _suave > 0.12 and _suave > _fondo * 1.25 and _ultimo > 0.42:
 		var k: float = _v.vivo * clampf(0.5 + _suave, 0.5, 1.2)
-		_empuja("asiente", 0.34 * k)
-		_empuja("pecho", 0.10 * k)
+		_empuja("asiente", 1.05 * k)
+		_empuja("pecho", 0.40 * k)
+		_empuja(_mano, 3.0 * k)
+		_empuja("L" if _mano == "R" else "R", 1.1 * k)
+		_meta[_mano] = randf_range(0.02, 0.16) * k
 		if _ultimo > 0.9 or randf() < 0.3:
-			_meta.gira = randf_range(-0.05, 0.05) * k
-			_meta.ladea = randf_range(-0.04, 0.04) * k
+			_meta.gira = randf_range(-0.10, 0.10) * k
+			_meta.ladea = randf_range(-0.06, 0.06) * k
+			if randf() < 0.4:
+				_meta[_mano] = 0.0
+				_mano = "L" if _mano == "R" else "R"
 		_ultimo = 0.0

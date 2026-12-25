@@ -73,6 +73,10 @@ El juego muestra estas atribuciones en **Ajustes → Créditos**.
 | Gente: cola alta | ["【Anime Character】Janna (Free / Unity 3D)"](https://sketchfab.com/3d-models/anime-characterjanna-free-unity-3d-675f02504f0848baba20bd125b7863a7), 3D動漫風角色屋 / 3D Anime Character Store (alex94i60) | CC BY 4.0 |
 | Gente: mechón al costado | ["【Anime Character / alex94i60】Mia (Free)"](https://sketchfab.com/3d-models/anime-character-alex94i60mia-free-cada77f0f5a643c9a5088af545854bf0), 3D動漫風角色屋 / 3D Anime Character Store (alex94i60) | CC BY 4.0 |
 | Gente: peinado en capas | ["【Anime Character / alex94i60】Youko (Free/Miko)"](https://sketchfab.com/3d-models/anime-character-alex94i60youko-freemiko-bc240153cdfb40858317a4ec613cd804), 3D動漫風角色屋 / 3D Anime Character Store (alex94i60) | CC BY 4.0 |
+| Gente: peinado con ondas largas | ["【Anime Character】Maya (Free/Unity 3D)"](https://sketchfab.com/3d-models/44691835bd56472f9f890d380b836b28), alex94i60 | CC BY 4.0 |
+| Gente: peinado de gala | ["【Anime Character】Emily (Free/Dress/Unity 3D)"](https://sketchfab.com/3d-models/8c64c70dc8e14cfab11bdc1bffb3ec78), alex94i60 | CC BY 4.0 |
+| Gente: abrigo, capa y vestido de noche | Sakurada Fumiriya, Sendagaya Shino y Darkness Shibu, modelos de muestra de VRoid (pixiv) | CC0 |
+| Gente: ropa urbana y marinera | AvatarSample_A, AvatarSample_B y AvatarSample_C, VRoid (pixiv) | Condiciones de los modelos de muestra de VRoid: uso libre para todos, también comercial |
 | Yukatas | Modeladas para este juego con `tools/build_vroid.py`, sobre los cuerpos CC0 de VRoid | Propias |
 | Autos comunes (cinco modelos) | ["Traffic Car Pack"](https://sketchfab.com/3d-models/916a8b149ae24d8b8c9cf12d4a1c64d4), JUSTGAME | CC BY 4.0 |
 | Kei cuadrado | ["Daihatsu Move Conte (Low Poly)"](https://sketchfab.com/3d-models/eff914331c194de0abe20a33d2c3a2c3), NNXST | CC BY 4.0 |
@@ -222,3 +226,27 @@ Modelos de Sketchfab reducidos, unidos en una sola textura y con el sombreado de
 | Tanuki de cerámica | "Statue Tanuki", Sonkiam, https://sketchfab.com/3d-models/statue-tanuki-dbe0fb672a024f4b8e23764fe4de7a87 | CC BY 4.0 |
 | Máscara de tengu | "Tengu Mask", DaraCazamea, https://sketchfab.com/3d-models/tengu-mask-b40fb0a2596f4981978f3e13e1c4fa83 | CC BY 4.0 |
 | Farol de piedra | "Japanese Stone Lantern", Sahir Virmani, https://sketchfab.com/3d-models/japanese-stone-lantern-e0417d1e05984727a50f9ab1451d162d | CC BY 4.0 |
+
+## Lugares famosos del país (`assets/anime/japon/lugares.glb`)
+
+Modelos de Sketchfab reducidos y con el sombreado del juego.
+
+| Objeto | Fuente | Licencia |
+|---|---|---|
+| Ciervo | "Deer PSX Low Poly/Res (Rigged + Idle animation)", xylvnking, https://sketchfab.com/3d-models/f79d0537dbde4359b04173337059b24f | CC BY 4.0 |
+| Bote de pesca | "Stylized fishing boat", trivial.cat, https://sketchfab.com/3d-models/eb459efb50d643a2b5112806e5530bef | CC BY 4.0 |
+| Bote de remos | "Victorian Row Boat", AshleyAslett, https://sketchfab.com/3d-models/3e9093b6f0ce474da4d8cfea7e01f420 | CC BY 4.0 |
+| Carpa | "Tent", Tactical_Beard, https://sketchfab.com/3d-models/9006af5d7af4491dbb573fdddaf8b30b | CC BY 4.0 |
+| Molino de agua | "Wooden Oriental Watermill", OrbitalSlime, https://sketchfab.com/3d-models/834763bbb8cf4da2831b1f90d3cc009f | CC BY 4.0 |
+| Macaco de las nieves | "PS1 Japanese Macaque (Snow Monkey)", uosew, https://sketchfab.com/3d-models/ab43f905bcc545808ff8b797ff92eda8 | CC BY 4.0 |
+| Castillo de techo verde | "Japan Castle", Koycho, https://sketchfab.com/3d-models/d43b481c970647ba945073423ee30e46 | CC BY 4.0 |
+| Castillo | "Japanese Castle PSX", Peter_Seifert, https://sketchfab.com/3d-models/09d2bdd2904948739acf534180087a97 | CC BY 4.0 |
+
+## La historia: «Las luces de Akari»
+
+| Recurso | Fuente | Licencia |
+|---|---|---|
+| Yoru, la gata | "Toon Cat FREE", omabuarts, https://sketchfab.com/3d-models/b2bd1ee7858444bda366110a2d960386, reducida y con los colores cambiados | CC BY 4.0 |
+| Voces en japonés (`assets/voces/`) | Generadas con ElevenLabs a partir del guion original del juego, con voces de su biblioteca pública (`tools/voces/`). No imitan a ninguna persona real ni a personajes de otras obras | Uso según los términos de ElevenLabs, con un plan pago |
+
+El guion, los personajes y la traducción al japonés son originales de este proyecto.

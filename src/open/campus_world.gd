@@ -19,6 +19,9 @@ var kids: Array[Kid] = []
 var phase := ""
 var c := Vector3.ZERO            ## centro de la manzana
 var door := Vector3.ZERO
+var out := Vector3.BACK          ## hacia donde mira la puerta
+var at := LifeCampus.AT
+var rural := false
 var busy := false
 var _rng := RandomNumberGenerator.new()
 var _near := false
@@ -28,9 +31,17 @@ var _t := 0.0
 func setup(w: OpenWorld) -> void:
 	world = w
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	var v: Dictionary = CityPlan.venues[LifeCampus.AT]
-	c = CityPlan.center(v.block)
+	_settle(LifeCampus.AT)
+
+
+## Se ocupa de la escuela mas cercana: la de la ciudad, con su patio grande, o la de un pueblito, con el patio al frente.
+func _settle(id: String) -> void:
+	at = id
+	var v: Dictionary = CityPlan.venues[id]
 	door = v.front
+	out = -Vector3(sin(v.yaw), 0, cos(v.yaw))
+	rural = v.has("raw")
+	c = v.front if rural else CityPlan.center(v.block)
 
 
 func limit() -> int: return [5, 8, 12, 12][clampi(GraphicsSettings.level, 0, 3)]
@@ -54,6 +65,15 @@ func _process(dt: float) -> void:
 	_t -= dt
 	if _t <= 0.0:
 		_t = 0.5
+		if not busy:
+			var id := at
+			for q: String in LifeCampus.schools():
+				if CityPlan.venues[q].front.distance_squared_to(p) + 400.0 < CityPlan.venues[id].front.distance_squared_to(p):
+					id = q
+			if id != at:
+				_change("")
+				_settle(id)
+				d = Vector2(p.x - c.x, p.z - c.z).length()
 		_near = d < (150.0 if _near else 115.0)
 		var k: String = Life.campus.now().kind if _near else ""
 		if k != phase:
@@ -89,14 +109,17 @@ func _change(k: String) -> void:
 		_send(kids[i], i, was == "")
 
 
-func _gate(i: int) -> Vector3: return c + Vector3([-34.0, 34.0, 0.0][i % 3] + (i % 4) * 1.1, 0.2, 43.5)
+func _lado(x: float, z: float) -> Vector3: return door + out * z + Vector3(out.z, 0, -out.x) * x + Vector3.UP * 0.1
+func _gate(i: int) -> Vector3: return _lado([-30.0, 30.0, 22.0][i % 3] + (i % 4) * 1.1, 8.6) if rural else c + Vector3([-34.0, 34.0, 0.0][i % 3] + (i % 4) * 1.1, 0.2, 43.5)
 func _yard(i: int) -> Vector3:
 	var a: Array = [[-2.0, 6.0], [-0.8, 6.8], [14.0, 12.0], [15.2, 11.2], [22.0, 13.0], [25.5, 14.0], [-10.0, 16.0], [-9.0, 17.2], [2.0, 18.0], [3.2, 18.6], [12.0, 22.0], [17.0, 20.0]][i % 12]
+	if rural:
+		return _lado(clampf(float(a[0]) * 0.5 - 3.4, -10.5, 10.5) + (i % 2) * 0.4, 1.8 + fposmod(float(a[1]) * 0.37, 4.2))
 	return c + Vector3(a[0], 0.2, a[1])
 
 
 func _seat(i: int) -> Array:
-	var it: Interior = world.insides.get_live(LifeCampus.AT)
+	var it: Interior = world.insides.get_live(at)
 	if it == null:
 		return []
 	var q: Array = [[1, 1], [3, 1], [3, 2], [1, 2], [0, 2], [4, 2], [2, 3], [1, 4], [3, 3], [0, 0], [4, 0], [0, 4]][i % 12]
@@ -107,15 +130,15 @@ func _seat(i: int) -> Array:
 func _send(k: Kid, i: int, now: bool) -> void:
 	k.wait = 0.0 if now else (i % 6) * 1.3 + _rng.randf()
 	k.pose = "idle"
-	var spine := c + Vector3(0.0, 0.2, 34.0)
-	var into := door + Vector3(0, 0.05, 1.2)
+	var spine := _lado(0.0, 6.4) if rural else c + Vector3(0.0, 0.2, 34.0)
+	var into := door + out * 1.2 + Vector3(0, 0.05, 0)
 	match phase:
 		"arrive":
 			k.want = "seat"
 			var q := _rng.randf()
 			k.pos = _gate(i).lerp(into, q * 0.8) if now else k.pos
 			k.wait = (i % 5) * 5.0 if not now else k.wait
-			k.way = [spine, into] if k.pos.z > c.z + 34.0 else [into]
+			k.way = [spine, into] if (k.pos - spine).dot(out) > (-2.5 if rural else 0.0) else [into]
 		"class":
 			k.want = "seat"
 			k.way = [] if now else [into]
@@ -137,7 +160,7 @@ func _send(k: Kid, i: int, now: bool) -> void:
 			k.want = "out"
 			if now:
 				k.pos = into.lerp(spine, _rng.randf())
-			elif k.pos.distance_to(into) > 45.0 or k.pos.z < door.z:
+			elif k.pos.distance_to(into) > 45.0 or (k.pos - door).dot(out) < 0.0:
 				k.pos = into
 			k.way = [spine, _gate(i)]
 	if not k.h.anim.has_animation(k.pose):
@@ -159,7 +182,7 @@ func _step(k: Kid, dt: float, i: int, eye: Vector3) -> void:
 		var to: Vector3 = k.way[0]
 		var d := (to - k.pos) * Vector3(1, 0, 1)
 		var v := 1.55 + (i % 3) * 0.12
-		if phase == "class" and world.insides.at == LifeCampus.AT:      # el jugador ya esta adentro: no los ve entrar
+		if phase == "class" and world.insides.at == at:      # el jugador ya esta adentro: no los ve entrar
 			k.way.clear()
 			return
 		if phase == "class" or phase == "arrive" and Life.hour() > 8.35:
@@ -179,7 +202,7 @@ func _step(k: Kid, dt: float, i: int, eye: Vector3) -> void:
 			k.h.locomote(v)
 	elif k.want == "seat":
 		var s := _seat(i)
-		var show := not s.is_empty() and world.insides.at == LifeCampus.AT
+		var show := not s.is_empty() and world.insides.at == at
 		k.h.visible = show
 		if show:
 			k.pos = s[0]
@@ -226,7 +249,7 @@ func _desk() -> void:
 	var cs := Life.campus
 	if not cs.enrolled():
 		var fee := Look.years(Life.s.look) >= 18
-		o.append(["Inscribirme en %s%s" % [cs.level(), " · " + Life.money(LifeCampus.FEE) if fee else " · gratis"], func() -> void: cs.enroll()])
+		o.append(["Inscribirme en %s%s" % [cs.level(), " · " + Life.money(LifeCampus.FEE) if fee else " · gratis"], func() -> void: cs.enroll(at)])
 	else:
 		var n := cs.now()
 		if n.kind == "club":
@@ -244,7 +267,7 @@ func _desk() -> void:
 func _class() -> void:
 	var cs := Life.campus
 	var n := cs.now()
-	if not cs.enrolled() or n.kind != "class":
+	if not cs.enrolled() or n.kind != "class" or cs.at() != at:
 		world.actions._study(true)
 		return
 	if cs.attended(n.i):

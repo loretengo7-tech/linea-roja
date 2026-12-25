@@ -277,7 +277,35 @@ for x_, y_, a_, b_, g_ in C.get('casitas', []):      # refugios y casas que el m
     q_ = shapely.affinity.rotate(box(x_ - a_ / 2, y_ - b_ / 2, x_ + a_ / 2, y_ + b_ / 2), g_, 'center'); xy_ = np.array(q_.exterior.coords); z_ = float(ht(xy_[:, 0], xy_[:, 1]).min()) + BASE
     bld.append(dict(foot=[(np.column_stack((xy_, np.full(len(xy_), z_))), [])], h=6.6, n=2, firme=False, use='411', roof=[], wall=[], under=[], lod1=[], id=f'm{len(bld)}'))
 des = hitos.despeja(ID); VIAS = hitos.vias(WAY, V); riel = unary_union([LineString([(a, -b) for a, b in l]).buffer(1.9) for _, l in VIAS] or [Polygon()]); saca = unary_union([des, riel.buffer(-.7)]); n_ = len(bld); bld = [b for b in bld if not (lambda q: not q.is_empty and (q.intersection(saca).area > .12 * q.area or q.intersection(des).area > 4))(pol([b['foot'][0][0][:, :2]]))] if not saca.is_empty else bld; print('despejados por monumentos y vias', n_ - len(bld), 'vias', len(VIAS))
+if C.get('escuela'):      # la escuela del pueblo: un edificio largo de madera de dos pisos, con patio al frente, sobre la calle mas plana y cerca del centro
+    libre_ = unary_union([agua.buffer(2), riel, des, calzada.buffer(.2)]); shapely.prepare(libre_); fb_ = [pol([b['foot'][0][0][:, :2]]) for b in bld]; TB_ = shapely.STRtree(fb_); ew, ed, pat = 25.4, 14.2, 7.0; mej = None
+    for l_, a_, t_, r_ in CAL:
+        if a_ < 3.2: continue
+        for s_ in np.arange(6, l_.length - 6, 5.0):
+            p0, p1 = (np.array(l_.interpolate(s_ + k).coords[0]) for k in (-3, 3)); u_ = (p1 - p0) / max(np.linalg.norm(p1 - p0), 1e-6); c_ = (p0 + p1) / 2
+            if abs(c_[0]) > 330 or abs(c_[1]) > 280: continue
+            for sg in (1, -1):
+                n_ = np.array([-u_[1], u_[0]]) * sg; f0 = c_ + n_ * (a_ / 2 + 1.0); f1 = f0 + n_ * pat; rec = lambda q, w, d: Polygon([q - u_ * w / 2, q + u_ * w / 2, q + u_ * w / 2 + n_ * d, q - u_ * w / 2 + n_ * d])
+                R_ = rec(f1, ew, ed); T_ = rec(f0, ew, pat + ed)
+                if libre_.intersects(T_): continue
+                cx = np.array(T_.exterior.coords); desn = float(np.ptp(ht(cx[:, 0], cx[:, 1]))); toca = [j for j in TB_.query(T_, 'intersects') if fb_[j].intersects(T_)]
+                if desn > 2.2 or len(toca) > 3: continue
+                nota = np.hypot(*c_) + len(toca) * 45 + desn * 60
+                if mej is None or nota < mej[0]: mej = (nota, R_, rec(f0 - n_ * 1.2, ew, pat + 1.2), toca, T_)
+    if mej:
+        _, R_, PAT_, toca, T_ = mej; bld = [b for j, b in enumerate(bld) if j not in set(toca)]; xy_ = np.array(R_.exterior.coords); z_ = float(ht(xy_[:, 0], xy_[:, 1]).max()) + BASE; plazas = plazas.union(PAT_)
+        bld.append(dict(foot=[(np.column_stack((xy_, np.full(len(xy_), z_))), [])], h=6.6, n=2, firme=False, use='422', roof=[], wall=[], under=[], lod1=[], id='escuela')); print('escuela en', R_.centroid.coords[0], 'saca', len(toca))
+    else: print('SIN LUGAR para la escuela')
 sitio = unary_union([espacio, calzada]).buffer(1.5); shapely.prepare(sitio)
+ALTAS = set()
+if C['casa'] == 'kaya':      # los techos de paja llegan casi al piso: los negocios van en casas de madera de dos plantas, en las puntas de la calle
+    for LEJ in (13, 24, 38):
+        q_ = [(b['id'], pol([b['foot'][0][0][:, :2]])) for b in bld]; q_ = [(i, f) for i, f in q_ if 60 < f.area < 420 and f.distance(calzada) < LEJ and max(abs(f.centroid.x) / 420, abs(f.centroid.y) / 360) < 1]
+        if len(q_) > C.get('negocios', 11) + 3: break
+    ALTAS = {i for i, _ in sorted(q_, key=lambda t: float(np.ptp(ht(*np.array(t[1].buffer(1.5).envelope.exterior.coords).T))) * 40 + t[1].distance(calzada) * 3 - np.hypot(t[1].centroid.x, t[1].centroid.y) * .12)[:C.get('negocios', 11)]}
+    for i, f in q_:      # patio de lajas entre la casa y la calle
+        if i in ALTAS: g_, h_ = shapely.ops.nearest_points(f.centroid, calzada); plazas = plazas.union(unary_union([f.buffer(2.6, join_style='mitre'), LineString([g_, h_]).buffer(3.4)]).difference(agua.buffer(.6)).difference(unary_union([k for j, k in q_ if j != i]).buffer(.1)))
+    print('casas altas para negocios', len(ALTAS), 'de', len(q_))
 TIENDA = [(p, t) for p, t in NOD if 'shop' in t or t.get('amenity') in ('restaurant', 'cafe', 'bar', 'fast_food', 'pub')]; tt = cKDTree([p for p, _ in TIENDA]) if TIENDA else None
 CASA = C['casa']; nt = 0
 for b in bld:
@@ -289,9 +317,10 @@ for b in bld:
         if not b['wall'] and not b['lod1']: b['lod1'] = techos.caja(f, b['foot'][0][0][:, 2].min(), h)
         continue
     z = float(min(b['foot'][0][0][:, 2].min(), ht(*np.array(f.exterior.coords).T).min() + BASE)); casa = CASA
+    if b['id'] in ALTAS or b['id'] == 'escuela': casa = 'machiya'; b['n'] = 2; cerca = True
     if casa == 'moderna': casa = 'casa'
     if casa in ('machiya', 'ryokan') and rng.random() < .22 and not cerca: casa = 'casa'
-    if casa == 'machiya' and rng.random() < (.16 if ID != 'furukawa' else .3): casa = 'kura'
+    if casa == 'machiya' and b['id'] not in ALTAS and b['id'] != 'escuela' and rng.random() < (.16 if ID != 'furukawa' else .3): casa = 'kura'
     if casa == 'puerto': casa = 'kura' if f.area > 180 and rng.random() < .7 else 'casa'
     if casa in ('gassho', 'kaya') and (f.area < 60 or f.area > 420): casa = 'cobertizo' if f.area < 60 else 'casa'
     if casa == 'funaya' and (f.area < 45 or f.distance(agua) > 14): casa = 'casa'
@@ -388,10 +417,10 @@ for b in alt:
     c = b['foot'][0][0][:, :2].mean(0)
     if all(np.hypot(*(c - t[1:3])) > 80 for t in TOR): TOR.append([NT[len(TOR)].format(C['palabra'][0]), *R1(c)])
     if len(TOR) >= C.get('torres', 7 if CIUDAD else 2): break
-baj = [b['foot'][0][0][:, :2].mean(0) for b in bld if b['h'] < 11 and 40 < pol([b['foot'][0][0][:, :2]]).area < (620 if CASA in ('gassho', 'ryokan', 'kaya') else 330)]; baj = [c for c in baj if abs(c[0]) < 400 and abs(c[1]) < 340]; rng.shuffle(baj); TIP = [('machiya', 10, 15), ('minka', 15, 15), ('angosta', 7, 13), ('machiya', 10, 15), ('minka', 15, 15), ('terreno', 15, 17), ('angosta', 7, 13), ('dojo', 15, 15), ('machiya', 10, 15), ('minka', 15, 15)]; CAS = []
+baj = [b['foot'][0][0][:, :2].mean(0) for b in bld if b['h'] < 11 and 40 < pol([b['foot'][0][0][:, :2]]).area < (620 if CASA in ('gassho', 'ryokan', 'kaya') else 330)]; baj = [c for c in baj if abs(c[0]) < 400 and abs(c[1]) < 340]; rng.shuffle(baj); TIP = [('machiya', 10, 15), ('minka', 15, 15), ('angosta', 7, 13), ('machiya', 10, 15), ('minka', 15, 15), ('terreno', 15, 17), ('angosta', 7, 13), ('dojo', 15, 15), ('machiya', 10, 15), ('minka', 15, 15)]; CAS = []; TIP = TIP if not C.get('escuela') else TIP[:3] + [('terreno', 15, 17), ('minka', 15, 15), ('terreno', 13, 15), ('terreno', 17, 19), ('machiya', 10, 15), ('terreno', 15, 17), ('angosta', 7, 13), ('terreno', 14, 16), ('minka', 15, 15)]
 for c in baj:
-    if len(CAS) >= (5 if CIUDAD else 9): break
-    if all(np.hypot(*(c - q[3:5])) > 75 for q in CAS): CAS.append([*TIP[len(CAS)], *R1(c)])
+    if len(CAS) >= (5 if CIUDAD else 12 if C.get('escuela') else 9): break
+    if all(np.hypot(*(c - q[3:5])) > (45 if C.get('escuela') else 75) for q in CAS): CAS.append([*TIP[len(CAS)], *R1(c)])
 est = [p for p, t in NOD if t.get('railway') == 'station' or t.get('public_transport') == 'station']; est = min(est, key=lambda p: np.hypot(*p), default=(0, 0)); est = est if max(abs(est[0]) / 430, abs(est[1]) / 370) < 1 else tuple(FOCO[0])
 PAN = [[R1(np.array(q) + rng.normal(0, 30, 2)), int(rng.choice([8, 10, 12])), int(rng.choice([7, 8, 11])), int(rng.choice([13, 15, 17]))] for q in FOCO for _ in range(3)] if CIUDAD else []
 HIT, ORI, KOI = hitos.resuelve(ID, WAY, [(pol([b['foot'][0][0][:, :2]]), b['h']) for b in bld if not pol([b['foot'][0][0][:, :2]]).is_empty], rio, unary_union([asphalt, vered, lots]).difference(calzada.buffer(-.2)), V); print('monumentos', len(HIT), 'orilla', len(ORI), 'carpas', len(KOI))

@@ -337,7 +337,7 @@ func step(s: String) -> void:
 				else:
 					w.story.panel.full()
 					w.story.tap()
-		"cine":    # cine a05 7 7 14: la escena sola, con voz, de un renglon al otro (con --write-movie); lo de antes va rapido y sin dibujar
+		"cine":    # cine a05 7 ¡Ja!,¡HOLA [opcion]: solo esos renglones de la escena, con voz (con --write-movie); los demas pasan rapido y sin dibujar
 			var c := Life.story.find(p[1])
 			for q: Dictionary in Life.story.chapters():
 				if q.id == c.id: break
@@ -356,19 +356,53 @@ func step(s: String) -> void:
 			for f in 200:
 				await get_tree().process_frame
 				if w.story._cast.has(w.story.step.get("who", "")): break
+			w.story.clima("no")
 			w.story._go()
 			var e := w.story.esc
 			var antes := -2
+			var ya := false
+			var vistos := 0
+			var bench_n := 0
+			var quiero := Array(p[3].split(","))
+			AudioServer.set_bus_mute(AudioServer.get_bus_index("Music"), true)
 			for f in 9000:
 				await get_tree().process_frame
-				if not w.story.on or w.story.st != i or f > 60 and not e.on or e.i > int(p[4]): break
-				var ya := e.i >= int(p[3]) - 1
+				if not w.story.on or w.story.st != i or f > 60 and not e.on or vistos >= quiero.size() and not ya: break
+				if e.i != antes:
+					var dice: String = str(e.ops) if e.i < 0 else w.story.panel.said()
+					var si := quiero.any(func(x: String) -> bool: return dice.replace(" ", "_").begins_with(x))
+					if ya and not si: vistos += 1
+					ya = si
 				w.get_viewport().disable_3d = not ya
 				w.story.panel.auto = ya
+				w.get_viewport().scaling_3d_scale = 0.7
+				w.get_viewport().anisotropic_filtering_level = Viewport.ANISOTROPY_2X
+				if ya:      # las tomas son de cerca: con la sombra de al lado alcanza
+					for l: DirectionalLight3D in w.find_children("*", "DirectionalLight3D", true, false):
+						l.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+						l.directional_shadow_max_distance = 22.0
+				for b: Control in [w.story.panel._skip, w.story.panel._auto, w.story.panel._more]: b.modulate.a = 0.0
+				bench_n += int(ya)
+				if ya and OS.has_environment("BENCH") and bench_n > 5:
+					await _bench()
+					break
 				if e.i == antes or e._ocupada or not e.on: continue
+				if p[3] == "fotos":      # una foto de cada renglon, con el mundo apagado entre una y otra
+					antes = e.i
+					w.get_viewport().disable_3d = true
+					await get_tree().create_timer(1.3).timeout
+					w.story.panel.full()
+					w.get_viewport().disable_3d = false
+					w.get_viewport().scaling_3d_scale = 0.6
+					for z in 2: await RenderingServer.frame_post_draw
+					get_viewport().get_texture().get_image().save_jpg("%s/%s_%s_%02d.jpg" % [out, p[1], p[2], antes], 0.85)
+					w.get_viewport().disable_3d = true
+					if not e.ops.is_empty(): w.story.pick(int(p[4]) if p.size() > 4 else 0)
+					elif e.i == antes: w.story.tap()
+					continue
 				antes = e.i
-				print("#CINE %d renglon %d %s" % [Engine.get_frames_drawn(), e.i, w.story.panel.get("_full") if w.story.panel.get("_full") != null else ""])
-				if not e.ops.is_empty(): w.story.pick(int(p[5]) if p.size() > 5 else 0)
+				print("#CINE %d renglon %d %s %s" % [Engine.get_frames_drawn(), e.i, ya, w.story.panel.said().left(40)])
+				if not e.ops.is_empty(): w.story.pick(int(p[4]) if p.size() > 4 else 0)
 				elif not ya:
 					w.story.panel.full()
 					w.story.tap()
@@ -377,6 +411,38 @@ func step(s: String) -> void:
 			var e := Expression.new()
 			e.parse(s.substr(6), ["w", "Life", "CityPlan"])
 			print("#", s.substr(6), " = ", e.execute([w, Life, CityPlan], self))
+
+
+## Cuanto tarda cada cuadro en esta computadora segun lo que se apague.
+func _bench() -> void:
+	var v := get_tree().root
+	var mide := func(n: String) -> void:
+		for i in 2: await get_tree().process_frame
+		var t := Time.get_ticks_msec()
+		for i in 4: await get_tree().process_frame
+		print("#CINE cuadro %d ms  %s" % [(Time.get_ticks_msec() - t) / 4, n])
+	v.anisotropic_filtering_level = Viewport.ANISOTROPY_DISABLED
+	v.scaling_3d_scale = 0.55
+	var base := await _cuesta()
+	print("#CINE base ", base)
+	var cola: Array = w.get_children().filter(func(n: Node) -> bool: return n is Node3D and n.visible)
+	while not cola.is_empty():
+		var n: Node3D = cola.pop_front()
+		if not is_instance_valid(n) or n is Camera3D: continue
+		n.visible = false
+		var q := await _cuesta()
+		n.visible = true
+		if base[0] - q[0] > 250 or base[1] - q[1] > 60:
+			print("#CINE %s: %d ms, vis %dk, sombra %dk" % [w.get_path_to(n), base[0] - q[0], base[1] - q[1], base[2] - q[2]])
+			if base[1] - q[1] > 150: cola.append_array(n.get_children().filter(func(m: Node) -> bool: return m is Node3D and m.visible))
+
+
+func _cuesta() -> Array:
+	await RenderingServer.frame_post_draw
+	var t := Time.get_ticks_msec()
+	await RenderingServer.frame_post_draw
+	var v := get_tree().root
+	return [Time.get_ticks_msec() - t, v.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME) / 1000, v.get_render_info(Viewport.RENDER_INFO_TYPE_SHADOW, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME) / 1000]
 
 
 ## Cuanto dibuja cada parte del mundo: apaga de a una y mira la diferencia.

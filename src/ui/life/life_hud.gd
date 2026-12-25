@@ -232,8 +232,12 @@ func place_changed(now: String) -> void:
 		_place.text = CityPlan.properties[now].name if CityPlan.properties.has(now) else CityPlan.venues[now].name
 
 
+var _luego := []
 func toast(t: String, sub := "", kind := "info") -> void:
 	if not is_inside_tree():
+		return
+	if world and world.story and world.story.holds():      # en plena escena no se cruza ningun cartel: sale al terminar
+		_luego.append([t, sub, kind])
 		return
 	var p := PanelContainer.new()
 	var st := UITheme.box(Color(UITheme.INK, 0.93), 5, 0, UITheme.LINE, Vector2(18, 8))
@@ -273,6 +277,11 @@ func _on_money(v: float, why: String) -> void:
 
 
 func _process(dt: float) -> void:
+	if not _luego.is_empty() and not (world.story and world.story.holds()):
+		var cola := _luego.slice(-3)
+		_luego = []
+		for a: Array in cola:
+			toast(a[0], a[1], a[2])
 	if world == null or not world.ready_ok or not Life.active:
 		return
 	for i in _btns.size():

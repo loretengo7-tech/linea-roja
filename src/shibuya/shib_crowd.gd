@@ -78,6 +78,12 @@ func _settle(k: Walk) -> void:
 	k.yaw = _rng.randf() * TAU
 
 
+func _vuelta(k: Walk) -> void:
+	if k.prev >= 0:
+		var i := k.i
+		k.i = k.prev
+		k.prev = i
+		k.cr = -1
 func _resume(k: Walk) -> void: k.goal = graph.spot(k.i)
 func _back(k: Walk) -> void: _resume(k)
 func _floor(k: Walk) -> float: return ShibuyaPlan.height(k.pos.x, k.pos.z) + (0.02 if k.state == "cross" or graph._walk[k.i] != 49 else 0.14)

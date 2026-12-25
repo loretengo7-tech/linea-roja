@@ -17,6 +17,7 @@ const MANOS := {
 }
 const JOVEN := ["se_inclina", "mano_nuca", "mano_mejilla", "manos_boca"]      ## no van con la gente mayor
 const TOCA := ["abraza_a", "abraza_b", "mano_hombro", "hold", "llora_rodillas", "farol", "photo"]      ## la mano esta apoyada en algo: el cuerpo se mueve apenas
+const APOYA := ["mano_pecho", "tapa_boca", "manos_boca", "mano_mejilla", "mano_nuca", "cruza_brazos", "manos_atras", "se_inclina", "abraza_sola", "frio", "susurra", "seca_lagrima", "llora", "pray", "think", "cabeza_baja", "aprieta_manos", "mano_cintura", "sit", "floor", "warm"]      ## las manos se quedan quietas; hablan la cabeza y el torso
 const PASO := 1.45
 const CORRE := 4.4
 
@@ -33,6 +34,8 @@ class Actor:
 	var rumbo := 0.0
 	var mira := ""                ## a quien mira; vacio = a quien habla
 	var gesto := ""
+	var frase := 0                ## por cual va de su renglon
+	var desde := 0.0              ## hace cuanto que esta en ese gesto
 	var animo := "sereno"
 	var se_va := false
 	var alto := 1.6
@@ -188,6 +191,7 @@ func _armar() -> void:
 			gesto(gente[c[0]], c[4], 0.0)
 	world.walker.hide_away(true)
 	_despejar(true)
+	_escampa(true)
 
 
 func _quien_habla(l: Variant) -> String:
@@ -254,6 +258,7 @@ func terminar() -> void:
 	on = false
 	_k += 1
 	_despejar(false)
+	_escampa(false)
 	luces(false)
 	var fin: Vector3 = gente.yo.n.global_position if gente.has("yo") and gente.yo.n.visible else Vector3.INF
 	var yaw: float = gente.yo.n.rotation.y if gente.has("yo") else 0.0
@@ -281,10 +286,26 @@ func terminar() -> void:
 	run.panel.velo(Color.BLACK, 0.0, 0.4)
 
 
+## Si por azar justo llueve, durante la escena para: la lluvia queda para cuando la pide el guion.
+var _seco := false
+func _escampa(si: bool) -> void:
+	if si and Life.s.weather == "" and Life.shared_weather == "" and Life.weather() in ["drizzle", "rain", "storm"]:
+		_seco = true
+		Life.shared_weather = "partly"
+		world.sky.snap(Life.hour(), "partly")
+	elif not si and _seco:
+		_seco = false
+		Life.shared_weather = ""
+
+
 ## Los peatones que quedaron adentro de la escena esperan afuera.
 func _despejar(si: bool) -> void:
+	world.traffic.corte = _o if si else Vector3.INF
+	world.crowd.corte = Vector3.INF
+	ShibFolk.corte = _o if si else Vector3.INF
 	if si:
-		world.crowd_scare(_o, 6.0)
+		world.crowd.despeja(_o)
+		world.traffic.clear_near(_o, world.traffic.CORTE + 2.0)
 
 
 # ---------------------------------------------------------------- guion
@@ -356,6 +377,8 @@ func decir(e: Array) -> void:
 				b.gesto = ""
 				b.h.play("idle", 1.0, 0.55)
 	if a:
+		a.desde = 0.0
+		a.frase = 0
 		if _t(e, 2) != "":
 			animo(a, e[2])
 		if _t(e, 3) != "":
@@ -510,8 +533,13 @@ func hacer(d: Array) -> void:
 		"negro": await run.panel.velo(Color.BLACK, 1.0, float(d[1]) if d.size() > 1 else 0.6)
 		"blanco": await run.panel.velo(Color(1, 0.98, 0.95), 1.0, float(d[1]) if d.size() > 1 else 0.6)
 		"abre": await run.panel.velo(run.panel.velo_color(), 0.0, float(d[1]) if d.size() > 1 else 0.8)
-		"hora": run.hora(float(d[1]))
-		"clima": run.clima(d[1])
+		"hora":
+			run.hora(float(d[1]))
+			_escampa(true)
+		"clima":
+			_escampa(false)
+			run.clima(d[1])
+			_escampa(true)
 		"roja": run._omen(d[1] == "si")
 		"musica": AudioManager.play_story(d[1] if d.size() > 1 else "")
 		"sonido": AudioManager.ui(d[1], float(d[2]) if d.size() > 2 else -8.0)
@@ -545,6 +573,7 @@ func _girar(a: Actor, p: Vector3) -> void:
 
 func gesto(a: Actor, g: String, fade := 0.45) -> void:
 	a.gesto = g
+	a.desde = 0.0
 	if a.h:
 		a.h.play(g, 1.0, fade)
 	elif a.n.has_method("gesto"):
@@ -648,7 +677,14 @@ func _process(dt: float) -> void:
 			a.cara.mira = _donde_mira(a)
 		if is_instance_valid(a.cuerpo):
 			a.cuerpo.fuerza = lerpf(a.cuerpo.fuerza, 0.3 if a.gesto in TOCA else 1.0, 1.0 - exp(-4.0 * dt))
+			a.cuerpo.brazos = 0.0 if a.gesto in APOYA or a.gesto in TOCA or a.h.hold or a.h.prop_id != "" else 1.0
 			a.cuerpo.voz = fuerte if w == habla else -1.0
+			a.desde += dt
+			if w == habla and va >= 0.0:
+				var n := frase_en(run.panel.said(), va)
+				if n > a.frase:
+					_otra_frase(a, run.panel.said().substr(n))
+				a.frase = n
 			if calla and w != habla and a.meta == Vector3.INF and not a.animo in ["ausente", "vacio", "cerrados"]:
 				a.cuerpo.asentir(0.5 if a.animo in INTENSO else 1.0)
 	_mueve_cam(dt)
@@ -665,6 +701,36 @@ func _process(dt: float) -> void:
 		elif _espera > 1.0 + (0.0 if _con_voz else run.panel.said().length() * 0.032):
 			_espera = 0.0
 			run.tap()
+
+
+## En que letra del texto empieza la frase que la voz esta diciendo cuando va por `va` (0 a 1).
+static func frase_en(d: String, va: float) -> int:
+	var n := 0
+	for q in range(1, mini(int(va * d.length()), d.length() - 8)):
+		if d[q] in [".", "!", "?", "…"] and d[q + 1] == " ":
+			n = q + 2
+	return n
+
+
+## Entre una frase y la siguiente del mismo renglon la persona cambia de gesto, en vez de quedarse con el mismo hasta el final.
+## Si la frase niega o afirma, la cabeza acompaña; si habla de si misma con la voz quebrada, la mano va al pecho.
+func _otra_frase(a: Actor, dice: String) -> void:
+	var t := dice.trim_prefix("¡").trim_prefix("¿").to_lower()
+	if t.begins_with("no ") or t.begins_with("no.") or t.begins_with("no,") or t.begins_with("nunca") or t.begins_with("nadie"):
+		a.cuerpo.negar(0.6 if a.animo in INTENSO else 1.0)
+	elif t.begins_with("sí") or t.begins_with("claro") or t.begins_with("dale"):
+		a.cuerpo.asentir(1.0)
+	if a.meta != Vector3.INF or a.gesto in FIJOS or a.desde < 1.5:
+		return
+	var g := _manos(a, a.animo)
+	if a.animo in INTENSO and (" a mí" in t or " mi " in t or "me duele" in t):
+		g = "mano_pecho"
+	if g != "" and a.h.knows(g):
+		gesto(a, g, 0.6)
+	elif a.gesto != "" and a.animo not in INTENSO:
+		a.gesto = ""
+		a.desde = 0.0
+		a.h.play("talk", 1.0, 0.6)
 
 
 func _donde_mira(a: Actor) -> Variant:
@@ -728,6 +794,10 @@ func _plano(que: String, w: String, secs := 7.0) -> void:
 		d = frente
 	var l := Vector3(-d.z, 0, d.x)
 	var lado := 1.0 if w in ["yo", "yo2"] else -1.0
+	# con la cabeza gacha la camara baja a buscarle los ojos: si no, el pelo le tapa la cara
+	var baja := 0.0
+	if gente.has(w):
+		baja = 0.30 if gente[w].gesto in ["cabeza_baja", "llora", "abraza_sola"] else (0.12 if gente[w].animo in ["melancolia", "vidriosos", "llanto", "llanto_cerrado", "sonrisa_llorosa", "verguenza"] else 0.0)
 	var pone: Array = []      # [posicion, a donde mira]
 	var fov := 34.0
 	var avance := 0.07
@@ -744,11 +814,11 @@ func _plano(que: String, w: String, secs := 7.0) -> void:
 			"ojos":
 				fov = 24.0
 				for q: float in [lado * 0.22, -lado * 0.22, 0.0]:
-					pone.append([a + d.rotated(Vector3.UP, q) * 0.72 + Vector3.UP * 0.01, a - Vector3.UP * 0.012])
+					pone.append([a + d.rotated(Vector3.UP, q) * 0.72 - Vector3.UP * (0.04 + baja * 0.72), a - Vector3.UP * 0.012])
 			"cara":
 				fov = 29.0
 				for q: float in ([lado * 1.2, -lado * 1.2, lado * 1.5, -lado * 1.5] if pegados else [lado * 0.36, -lado * 0.36, lado * 0.7, -lado * 0.7, 0.1]):
-					pone.append([a + d.rotated(Vector3.UP, q) * 1.05 + Vector3.UP * 0.02, a - l * 0.05 * signf(q) - Vector3.UP * 0.02])
+					pone.append([a + d.rotated(Vector3.UP, q) * 1.05 - Vector3.UP * (0.05 + baja * 1.05), a - l * 0.05 * signf(q) - Vector3.UP * 0.02])
 			"medio":
 				fov = 35.0
 				for q: float in [lado * 0.6, -lado * 0.6, lado * 1.0, -lado * 1.0]:

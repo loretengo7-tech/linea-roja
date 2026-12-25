@@ -800,10 +800,10 @@ func _arms(b: VBoxContainer, _a: Dictionary) -> void:
 
 func _school(b: VBoxContainer, _a: Dictionary) -> void:
 	var cs := Life.campus
-	var v: Dictionary = CityPlan.venues[LifeCampus.AT]
+	var v: Dictionary = CityPlan.venues[cs.near(world.focus())]
 	var n := cs.now()
 	if not cs.enrolled():
-		ui.note(b, "Instituto Neón · %s. Clases de lunes a viernes de 8:30 a 14:10 y clubes hasta las 16. Te anotás en la secretaría%s." % [cs.level(), "" if Look.years(Life.s.look) < 18 else " (matrícula %s)" % Life.money(LifeCampus.FEE)])
+		ui.note(b, "%s · %s. Clases de lunes a viernes de 8:30 a 14:10 y clubes hasta las 16. Te anotás en la secretaría%s." % [v.name, cs.level(), "" if Look.years(Life.s.look) < 18 else " (matrícula %s)" % Life.money(LifeCampus.FEE)])
 		ui.buttons(b, [["Ir con GPS", func() -> void: go(v.name, v.out), true]])
 		return
 	var c := cs.d()

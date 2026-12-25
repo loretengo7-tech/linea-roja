@@ -125,7 +125,14 @@ func sort(c: String, by: String) -> void:
 func price(id: String) -> float:
 	var it := item(id)
 	var k: float = Life.s.index.food if it.cat in ["comida", "bebida", "ingrediente"] else 1.0
-	return snappedf(float(it.price) * k * (1.0 - Life.skill("trade") * 0.01), 0.1)
+	return snappedf(float(it.price) * k * local() * (1.0 - Life.skill("trade") * 0.01), 0.1)
+
+
+## En los pueblos todo sale menos, y en los pueblitos de montaña todavia menos.
+const ALDEAS := ["ouchi", "miyama", "magome", "ine", "oze", "kamikochi", "shirakawa"]
+var lugar := ""      ## donde esta el jugador (lo avisa el mundo)
+func local() -> float:
+	return 0.7 if lugar in ALDEAS else 0.85 if ShibuyaPlan.infos.get(lugar, {}).get("clase", "") == "pueblo" else 1.0
 
 
 func sell_price(id: String) -> float:
