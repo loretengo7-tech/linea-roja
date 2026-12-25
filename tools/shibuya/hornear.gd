@@ -39,7 +39,7 @@ func _init() -> void:
 			at += n * 8
 			var c := b.slice(at, at + n * 16).to_color_array()
 			at += n * 16
-			if e.t == "cartel":
+			if e.t in ["cartel", "replica"]:
 				for i in n:
 					c[i].a *= 0.5
 			else:
@@ -68,7 +68,7 @@ func _init() -> void:
 		v.bits = Marshalls.base64_to_raw(v.bits)
 		pack.parts["vista"] = v
 	var err := ResourceSaver.save(pack, to + "mallas.res", ResourceSaver.FLAG_COMPRESS)
-	for q in ["carteles.png", "luz.png", "plano.json", "fachadas.webp"]:
+	for q in ["carteles.png", "luz.png", "plano.json", "fachadas.webp", "replicas.webp"]:
 		if FileAccess.file_exists(dir + "/" + q):
 			DirAccess.copy_absolute(dir + "/" + q, ProjectSettings.globalize_path(to + q))
 	print("horneado ", pack.parts.size(), " piezas, ", tris, " triangulos, ", error_string(err))

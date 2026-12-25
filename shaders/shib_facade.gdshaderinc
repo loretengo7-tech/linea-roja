@@ -45,7 +45,9 @@ void fragment() {
 	if (all(greaterThan(cq, cut_lo)) && all(lessThan(cq, cut_hi))) { discard; }
 #endif
 #ifndef FAR
-	vec4 fo = texture(fachada_tex, fu); bool hayfo = fu.x > 0.0;
+	// La hoja tiene pocos puntos por metro: se lee por casilleros con el borde de un pixel, asi las ventanas quedan rectas y no redondeadas
+	vec2 fs = vec2(textureSize(fachada_tex, 0)); vec2 ft = fu * fs; vec2 fq = clamp(fwidth(ft), vec2(0.001), vec2(1.0)); vec2 ff = fract(ft);
+	vec4 fo = textureGrad(fachada_tex, (floor(ft) + clamp(ff / fq, vec2(0.0), vec2(0.5)) + clamp((ff - 1.0) / fq + 0.5, vec2(0.0), vec2(0.5))) / fs, dFdx(fu), dFdy(fu)); bool hayfo = fu.x > 0.0;
 #else
 	const vec4 fo = vec4(0.0); const bool hayfo = false;
 #endif
@@ -104,7 +106,7 @@ void fragment() {
 			blank = max(blank, step(dims.y - 1.1, pm.y));
 			if (dims.x < 1.3) { blank = 1.0; }
 			win *= 1.0 - blank;
-			if (real) { blank = 0.0; float wa = clamp(0.95 * max(fwidth(pm.x), fwidth(pm.y)), 0.02, 0.5); win = smoothstep(0.5 - wa, 0.5 + wa, fo.a); }
+			if (real) { blank = 0.0; float wa = clamp(0.95 * max(fwidth(pm.x), fwidth(pm.y)), 0.28, 0.5); win = smoothstep(0.5 - wa, 0.5 + wa, fo.a); }
 		}
 		bool shut = shop && h2 > 0.80;                       // persiana baja: el local esta cerrado
 		float lit = shop ? float(!shut) : step(1.0 - litp * (0.65 + 0.7 * seed.z), cur > 0.4 ? mix(h, h3(vec3(id.y, 3.0, seed.w * 77.0)), 0.5) : h);

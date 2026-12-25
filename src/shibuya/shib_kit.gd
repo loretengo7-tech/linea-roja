@@ -111,7 +111,7 @@ static func track(p: Array) -> PackedVector3Array:
 
 ## Losa con balasto, rieles, parapetos y columnas de catenaria sobre el viaducto, del punto `from` al `to`. `deep`: cuanto baja el costado; `stop`: puntos (del x al y) y lado del anden, que va sin columnas;
 ## con `slab` se cierra por abajo, para donde no hay un tablero real.
-static func viaduct(pts: PackedVector3Array, from: int, to: int, deep := 4.6, slab := false, stop := Vector3.ZERO) -> ArrayMesh:
+static func viaduct(pts: PackedVector3Array, from: int, to: int, deep := 4.6, slab := false, stop := Vector3.ZERO, hierro := PackedByteArray()) -> ArrayMesh:
 	var con := MeshBuffer.new()
 	var steel := MeshBuffer.new()
 	var u := 0.0
@@ -134,9 +134,22 @@ static func viaduct(pts: PackedVector3Array, from: int, to: int, deep := 4.6, sl
 		for q: Array in side:
 			cut.append(p + r * float(q[0]) + Vector3(0, q[1], 0))
 		if not prev.is_empty():
+			var verde := hierro.size() > i and hierro[i] == 1
 			for k in cut.size() - 1:
 				var tone := 0.10 if k == 3 else 0.24
-				con.quad_pts(prev[1][k], prev[1][k + 1], cut[k + 1], cut[k], Vector2(prev[1][k].distance_to(prev[1][k + 1]), 10.0), Color(tone, tone, tone * 1.02))
+				var tint := Color(tone, tone, tone * 1.02)
+				if verde and k != 3:
+					tint = Color(0.055, 0.21, 0.13)
+				(steel if verde else con).quad_pts(prev[1][k], prev[1][k + 1], cut[k + 1], cut[k], Vector2(prev[1][k].distance_to(prev[1][k + 1]), 10.0), tint)
+			if verde:      # puente de vigas de hierro remachado, como el que cruza la avenida de Akihabara
+				for s: float in [-1.0, 1.0]:
+					for m in 6:
+						var c: Vector3 = (prev[0] as Vector3).lerp(p, (m + 0.5) / 6.0) + r * 5.2 * s
+						steel.box(Transform3D(Basis(r, Vector3.UP, -f), c + Vector3(0, (0.75 - deep) * 0.5, 0)), Vector3(0.2, deep + 0.75, 0.16), Color(0.075, 0.27, 0.17))
+					for y: float in [0.7, -deep + 0.1]:
+						var a: Vector3 = prev[0] + prev[2] * 5.25 * s + Vector3(0, y, 0)
+						var z: Vector3 = p + r * 5.25 * s + Vector3(0, y, 0)
+						steel.box(Transform3D(Basis.looking_at((z - a).normalized()), (a + z) * 0.5), Vector3(0.42, 0.2, a.distance_to(z)), Color(0.085, 0.3, 0.19))
 			for x: float in [-3.0, -1.55, 1.55, 3.0]:
 				var a: Vector3 = prev[0] + prev[2] * x + Vector3(0, -0.22, 0)
 				var z: Vector3 = p + r * x + Vector3(0, -0.22, 0)

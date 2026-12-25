@@ -24,6 +24,7 @@ WIDTH = {('V2', 'C2'): 7.5, ('D', 'e_cs'): 22.0, ('G', 'e_ss'): 30.0, ('O', 'K')
 PARCHES = ()
 SIN_SEMAFORO = ('Y', 'V2', 'U', 'M', 'W')
 CRUCE, CRUCE_K = (), {}
+AVENIDA = {('A', 'S')}      # la avenida grande: hilera de arboles que agrega puestos.py
 ARBOLADAS = {('B', 'A'), ('e_cn', 'B'), ('P', 'e_sn'), ('M', 'O'), ('L', 'K'), ('W', 'M'), ('T', 'U'), ('S', 'H'), ('D', 'G'), ('e_yw', 'R'), ('H', 'I'), ('I', 'J')}
 SIN_POSTES = (70, -40, 160, 60)
 CASAS = (

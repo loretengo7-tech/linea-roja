@@ -86,7 +86,7 @@ for si, s in enumerate(slots): by_wall.setdefault((s['b'], s['wi']), []).append(
 glow, signs = [], []        # luz al mapa: (x, n, color, fuerza, radio)
 stat = dict(tri=0)
 lisas = []; CON_LOCAL = set()
-for _, x, y, _p in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'osm', ID + '.json')))['locales']: CON_LOCAL.update(int(q) for q in tree.query(Point(x, y).buffer(5), 'intersects'))
+for _, x, y, *_p in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'osm', ID + '.json')))['locales']: CON_LOCAL.update(int(q) for q in tree.query(Point(x, y).buffer(5), 'intersects'))
 walls_street = []
 
 
@@ -118,11 +118,10 @@ for bi, o in enumerate(all_b):
     print('pasaje bajo', o.i, 'm2', round(K.area), 'techo', round(passages[bi][1], 1), 'edificio hasta', round(o.top, 1))
 
 
-import hitos
-HITO = hitos.cual(ID, all_b)
+import replicas
+REP = replicas.Replicas(ID, ht)      # edificios copiados a mano: sus paredes no llevan carteles sorteados
 for bi, o in enumerate(all_b):
     st = style_of(o); seed, seed2, hue = rng.random(), rng.random(), rng.random()
-    if bi == HITO: st, hue = 1, .25
     acc = PAL[rng.integers(len(PAL))]; near = foco.distance(Point(o.c)); shopz = o.use in SHOP_USE and near < Z.COMERCIO
     c0 = o.c; ref = float(ht(*o.c)); H_ = o.top - ref
     lots_ = len(o.faces)
@@ -154,7 +153,7 @@ for bi, o in enumerate(all_b):
         if flag and bi not in CON_LOCAL and not by_wall.get((bi, wi)) and np.hypot(*cen) > 130 and foot.intersects(LineString([cen + nn * 1.2, cen + nn * 10])) and (bi * 7 + 3) % 10 < 7: flag = 0
         if ground and not flag and not by_wall.get((bi, wi)) and inn < 2 and L > 2.8 and z.min() < g + .9 and foot.intersects(Point(cen - nn * .4)): lisas.append((cen, t, nn, float(L), g, float(z.max())))
         elif not ground and st_w in (2, 4) and L < 3: st_w = 7
-        goff = np.clip((g - ref + 8) / 16, 0, 1); fm = FACH['mapa'].get((bi, wi)) if bi != HITO else None
+        goff = np.clip((g - ref + 8) / 16, 0, 1); fm = FACH['mapa'].get((bi, wi))
         if fm and st_w == 7: st_w = st
         if fm and L > 5 and inn < 2 and st_w in (1, 2, 3, 4, 6) and np.ptp(P3[:, 2]) > 6 and foot.distance(Point(cen + nn * 2.5)) > 1 and ciega(fm, L, np.ptp(P3[:, 2])): fm = None; stat['ciegas'] = stat.get('ciegas', 0) + 1      # pared ciega sobre una calle: va con ventanas y balcones dibujados
         holes = [np.column_stack((h[:, 0], h[:, 1], h[:, 2] - BASE)) for h in hs]
@@ -226,8 +225,9 @@ DARK = (4090 / AT, 4090 / AT)
 
 def sign(c, p, t, n, z, w, h, cell, e=1.0):
     """Placa mirando a n, centrada en p (este, norte) y z."""
-    a = [p - t * w / 2, p + t * w / 2]; u, v, du, dv = cell; m = .002 * dv / .02
-    Q = np.array([(*a[0], z - h / 2), (*a[1], z - h / 2), (*a[1], z + h / 2), (*a[0], z + h / 2)])
+    a = [p - t * w / 2, p + t * w / 2]; Q = np.array([(*a[0], z - h / 2), (*a[1], z - h / 2), (*a[1], z + h / 2), (*a[0], z + h / 2)])
+    if isinstance(cell, str): REP.cara(Q, (*n, 0.), cell, e=e * .9); return      # cartel de una cadena: esta en el atlas de las replicas
+    u, v, du, dv = cell
     face('cartel', c, Q, np.array([[0, 1, 2], [0, 2, 3]]), np.array([*n, 0.]), [(u + .0004, v + dv - .0004), (u + du - .0004, v + dv - .0004), (u + du - .0004, v + .0004), (u + .0004, v + .0004)], None, (1, 1, 1, e), None)
 
 
@@ -245,17 +245,17 @@ def flag_sign(c, p, t, n, z, w, h, cell):
         Q = np.array([(*(a - t * th), zz), (*(b - t * th), zz), (*(b + t * th), zz), (*(a + t * th), zz)]); face('cartel', c, Q, np.array([[0, 1, 2], [0, 2, 3]]), np.array([0, 0, float(s)]), [DARK] * 4, None, (.5, .5, .5, 0), None)
 
 
-FACH['tablas'] = [q for q in FACH['tablas'] if q['b'] != HITO]; walls_street = [q for q in walls_street if q[0] != HITO]
+FACH['tablas'] = [q for q in FACH['tablas'] if not REP.tapa(np.array(q['t']) * q['u'] + np.array(q['n']) * q['o'], q['n'])]; walls_street = [q for q in walls_street if not REP.tapa(q[2], q[4])]
 VCOL = json.load(open(f'{OUT}/carteles.json'))
 # Que hay en cada edificio, segun OpenStreetMap: rubro y piso
 import rubros
 OSM = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'osm', ID + '.json'))); LOCALES = {}
-for rb, x, y, pi in OSM['locales']:
+for rb, x, y, pi, mk in OSM['locales']:
     p = Point(x, y); q = [j for j in tree.query(p.buffer(5), 'intersects')]
-    if q: j = min(q, key=lambda j: all_b[j].f.distance(p)); LOCALES.setdefault(int(j), []).append((rb, x, y, pi))
+    if q: j = min(q, key=lambda j: all_b[j].f.distance(p)); LOCALES.setdefault(int(j), []).append((rb, x, y, pi, mk))
 sr = np.random.default_rng(41)      # sorteo propio: cambiar carteles no mueve lo demas
 casilla = lambda t, rb: int(sr.choice(VCOL[t][rb]))
-nsig = 0; real = 0; mejor = {}
+nsig = 0; real = 0; nmar = 0; mejor = {}
 for i, (bi, wi, cen, *_r) in enumerate(walls_street):      # cada local va en la fachada que le queda mas cerca
     for k, l in enumerate(LOCALES.get(bi, [])):
         a = _r[0] * _r[2] / 2; dd = LineString([cen - a, cen + a]).distance(Point(l[1], l[2]))
@@ -267,41 +267,42 @@ for iw, (bi, wi, cen, t, n, L, g, top, st, u0, near, cut) in enumerate(walls_str
     o = all_b[bi]; c = o.c; hay = suyos.get(iw, []); sabe = bi in LOCALES; todos = LOCALES.get(bi, [])
     if o.use == '412' and sr.random() < .7 and not cut and not sabe: continue
     dens = 1.0 if near < 170 else (.75 if near < 300 else .4)
-    if not sabe: dens *= .55
+    centro = near < 190 and ID != 'tokio' and st not in (0, 5)      # el corazon del barrio va cargado, como en la calle de verdad
+    if not sabe: dens *= .85 if centro else .55
     if st in (0, 5) and o.h > 60: dens *= .25
     pisos = max(1, int((top - g - 1.2) / 3.4)); bajo = [q for q in hay if q[3] is not None and q[3] <= 0]; sin = [q for q in hay if q[3] is None]
     if sin and not bajo: bajo = sin[:max(1, int(L / 5))]; sin = sin[len(bajo):]
-    alto = {q[3]: q[0] for q in hay if q[3] is not None and 0 < q[3] < pisos}
+    alto = {q[3]: (q[0], q[4]) for q in hay if q[3] is not None and 0 < q[3] < pisos}
     for q in sin:      # sin piso anotado: al primero libre
         fl = next((f for f in range(1, pisos) if f not in alto), None)
-        if fl: alto[fl] = q[0]
+        if fl: alto[fl] = (q[0], q[4])
     # pilas verticales en las puntas de la fachada: una tablita por negocio del edificio
-    pila = [alto[f] for f in sorted(alto)] + [q[0] for q in bajo]
-    if sabe and not pila: pila = [q[0] for q in todos][:4]
-    ends = [1, -1] if L > 9 and near < 260 else [1 if sr.random() < .5 else -1]
+    pila = [alto[f] for f in sorted(alto)] + [(q[0], q[4]) for q in bajo]
+    if sabe and not pila: pila = [(q[0], q[4]) for q in todos][:4]
+    ends = [1, -1] if L > (6.5 if centro else 9) and near < 260 else [1 if sr.random() < .5 else -1]
     for e_, s in enumerate(ends):
-        if L < 3.2 or top - g < 8.5 or (not pila and sr.random() > dens) or (e_ and len(pila) < 4 and sr.random() > dens * .5): continue
+        if L < 3.2 or top - g < 8.5 or (not pila and sr.random() > dens) or (e_ and len(pila) < 4 and sr.random() > dens * (.85 if centro else .5)): continue
         p = cen + t * s * (L / 2 - .5)
         if foot.contains(Point(p + n * 1.2)): continue
-        cual = pila or [str(sr.choice(rubros.RELLENO)) for _ in range(int(sr.integers(2, 6)))]
+        cual = pila or [(str(sr.choice(rubros.RELLENO)), None) for _ in range(int(sr.integers(2, 6)))]
         lugar = top - g - 5.6; k = float(np.clip(lugar / (len(cual) * 3.1), 1.0, float(sr.choice([1.0, 1.35, 1.7])) if near < 300 else 1.0)); w, h = .60 * k, 3.0 * k; y = g + 5.4
         for c0 in range(min(int(lugar / (h + .1)), len(cual), 9)):
-            i = casilla('vi', cual[c0]); flag_sign(c, p, t, n, y + h / 2, w, h, cell_v(i)); nsig += 1; real += bool(pila); y += h + .1
+            i = casilla('vi', cual[c0][0]); mk = cual[c0][1]; flag_sign(c, p, t, n, y + h / 2, w, h, cell_v(i) if mk is None else REP.marca(mk, True)); nmar += mk is not None; nsig += 1; real += bool(pila); y += h + .1
             if c0 < 3: glow.append((*(p + n * 1.6), np.array(VCOL['v'][i]), .35 * k, 6.0))
     # carteles apaisados: cada piso anuncia lo suyo
     if L > 4 and top - g > 8 and (alto or (near < 300 and top - g > 11 and st != 3)):
         for fl in range(1, min(9, int((top - g - 5) / 3.4) + 1)):
-            rb = alto.get(fl)
-            if rb is None and sr.random() > (.10 if sabe else .30) * dens: continue
+            rb, mk = alto.get(fl, (None, None))
+            if rb is None and sr.random() > ((.38 if sabe else .5) if centro else (.10 if sabe else .30)) * dens: continue
             w = min(L * .8, float(sr.uniform(3, 6.5))); i = casilla('gi', rb or str(sr.choice(rubros.RELLENO))); u = sr.uniform(-.5, .5) * (L - w - .3)
-            sign(c, cen + n * .2 + t * u, t, n, g + 5.35 + 3.4 * (fl - .12), w, w * 80 / 512, cell_h(NH + i), .95); nsig += 1; real += rb is not None
+            sign(c, cen + n * .2 + t * u, t, n, g + 5.35 + 3.4 * (fl - .12), w, w * (80 / 512 if mk is None else 56 / 288), cell_h(NH + i) if mk is None else REP.marca(mk, False), .95); nsig += 1; real += rb is not None
     # marquesinas: los locales de planta baja, repartidos en el orden en que estan en la calle
     if not cut and L > 3.4:
         k = min(len(bajo), max(1, int(L / 4.0))) if bajo else (1 if sr.random() < dens * .9 else 0)
         fila = sorted(bajo, key=lambda q: float((np.array(q[1:3]) - cen) @ t))[:k]
         for m in range(k):
             w = min(L / k - .4, 5.4); i = casilla('gi', fila[m][0] if fila else str(sr.choice(rubros.RELLENO + ['konbini', 'ramen', 'cafe', 'comida', 'dulces']))); pc = cen + n * .16 + t * ((m + .5) / k - .5) * L
-            sign(c, pc, t, n, g + 4.72, w, w * 80 / 512, cell_h(NH + i)); nsig += 1; real += bool(fila); glow.append((*(pc + n * 1.7), np.array(VCOL['g'][i]), .6, 3.5))
+            mk = fila[m][4] if fila else None; sign(c, pc, t, n, g + 4.72, w, w * 80 / 512, cell_h(NH + i) if mk is None else REP.marca(mk, False)); nmar += mk is not None; nsig += 1; real += bool(fila); glow.append((*(pc + n * 1.7), np.array(VCOL['g'][i]), .6, 3.5))
     # afiche grande en paredes altas
     if bi not in con_tabla and near < 340 and L > 7 and top - g > 17 and sr.random() < .6:
         w = min(L * .68, 11); sign(c, cen + n * .25 + t * sr.uniform(-.12, .12) * L, t, n, g + 9.5 + w * .47 + sr.uniform(0, max(0, top - g - 13 - w)), w, w * 480 / 512, cell_p(int(sr.integers(NP))), .8); nsig += 1; glow.append((*(cen + n * 3), np.array([.8, .8, 1.]), .8, 9))
@@ -327,7 +328,7 @@ for bi, wi, cen, t, n, L, g, top, st, u0, near, cut in sorted(walls_street, key=
         ancho = min(L * .86, float(ar.uniform(7, 13))); pan = ar.random() < .45; h = min(ancho * 480 / 512 * .6, 6.2) if pan else ancho * 80 / 512 * 1.35; p = cen - n * .7; z = top + 1.3 + h / 2; e = t * ancho / 2
         if not o.f.buffer(.1).contains(LineString([p - e, p + e])): continue
         if pan: u, v, du, dv = cell_p(int(ar.integers(NP))); cel = (u, v + dv * .06, du, dv * min(1, h / ancho * 512 / 480))
-        else: cel = cell_h(NH + int(ar.choice(VCOL['gi'][str(ar.choice(hay))])))
+        else: cel = cell_h(NH + int(ar.choice(VCOL['gi'][str(ar.choice(hay))]))); mks = [l[4] for l in LOCALES.get(bi, []) if l[4] is not None]; cel = REP.marca(int(ar.choice(mks)), False) if mks else cel
         sign(c, p, t, n, z, ancho, h, cel, 1.05); side(c, p + e, p - e, np.array([*-n, 0.]), z - h / 2, z + h / 2); az.add(bi); naz += 1
         for q in np.linspace(-.46, .46, max(3, int(ancho / 2.6))): x = p + t * q * ancho; tubo(c, x - t * .06 - n * .05, x + t * .06 - n * .05, top - .05, z - h / 2 + .05, n); tubo(c, x - n * .1, x - n * 1.5, top + .9, top + 1.0, t)
         for zz in (top + .55, z + h / 2 + .10): tubo(c, p - e - n * .05, p + e - n * .05, zz, zz + .1, n)
@@ -337,7 +338,7 @@ for bi, wi, cen, t, n, L, g, top, st, u0, near, cut in sorted(walls_street, key=
         if foot.contains(Point(p + n * .8)): continue
         sign(c, p, t, n, z, w, h, cell_v(int(ar.choice(VCOL['vi'][str(ar.choice(hay))]))), 1.0); ntel += 1
         for q in (-1, 1): x = p + t * q * w / 2; side(c, x - n * .3, x, np.array([*(t * q), 0.]), z - h / 2, z + h / 2)
-if HITO >= 0: hitos.armar(all_b[HITO], ht, face, sign, side, tubo, tri, cell_v, cell_p, glow, AT, BASE)
+glow += REP.glow
 for k, (p, t, n, z, w, h) in enumerate(union.murales(ID, H, V)):      # el muro entre barrios, forrado de afiches
     sign(p, p, t, n, z, w, h, cell_p((k * 5 + 3) % NP), .9); glow.append((*(p + n * 3), np.array([.9, .85, 1.]), .8, 8))
 print('carteleras de azotea', naz, 'telones', ntel)
@@ -347,7 +348,10 @@ for q in FACH['tablas']:
     n = np.array(q['n']); t = np.array(q['t']); w, h = min(q['w'], 16), min(q['h'], 16); p = t * q['u'] + n * (q['o'] + .28); g = float(ht(*(p + n)))
     if q['z'] - h / 2 < g + 5.2 or foot.contains(Point(p + n * .6)): continue
     k = w / h; hay = [l[0] for l in LOCALES.get(q['b'], [])]; rb = str(sr.choice(hay or rubros.RELLENO))
-    if k > 2.6: cel = cell_h(NH + casilla('gi', rb)); h = min(h, w * 80 / 512 * 1.6)
+    mks = [l[4] for l in LOCALES.get(q['b'], []) if l[4] is not None]; mk = int(sr.choice(mks)) if mks else None
+    if mk is not None and k > 2.2: cel = REP.marca(mk, False); h = min(h, w * 56 / 288 * 1.5); nmar += 1
+    elif mk is not None and k < .55: cel = REP.marca(mk, True); w = max(w, h / 4 * .8); nmar += 1
+    elif k > 2.6: cel = cell_h(NH + casilla('gi', rb)); h = min(h, w * 80 / 512 * 1.6)
     elif k < .5: cel = cell_v(casilla('vi', rb)); w = max(w, h * 96 / 480 * .8)
     else:
         u, v, du, dv = cell_p(int(sr.integers(NP))); a = k / (512 / 480)      # se recorta el afiche a la forma del cartel
@@ -364,10 +368,12 @@ for si, s in enumerate(slots):
     col = hexc(v['color'])
     for k in range(max(1, int(w / 2.5))): glow.append((*(p + n * 1.4 + t * (k + .5 - max(1, int(w / 2.5)) / 2) * 2.5), col * .35 + np.array([1, .86, .66]) * .65, 1.5, 3.4))
     glow.append((*(p + n * 2.5), col, .9, 6))
+REP.emitir(face, f'{OUT}/replicas.webp')
+print('carteles de cadena', nmar)
 print('carteles', nsig + len(slots), 'con dato real', real, 'edificios con dato', len(LOCALES))
 
 # ------------------------------------------------ pantallas gigantes del cruce
-SCR = []
+SCR = list(REP.pantallas)
 for (x, n0), w, h, z in Z.PANTALLAS:
     best = None
     for bi, wi, cen, t, n, L, g, top, st, u0, near, cut in walls_street:

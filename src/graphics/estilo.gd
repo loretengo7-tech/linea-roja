@@ -6,7 +6,7 @@ extends Node
 signal cambio
 
 const DIR := "res://shaders/anime/"
-const LISTA := ["city_facade", "city_facade_cut", "city_facade_far", "city_facade_lite", "city_ground", "city_ground_lite", "city_ground_ssr", "shib_facade", "shib_facade_cut", "shib_facade_far", "shib_facade_lite", "shib_ground", "shib_ground_lite", "shib_ground_ssr", "shib_front", "hito", "via", "tunnel", "facade", "ground", "road", "road_ssr", "terrain", "concrete", "curb", "interior", "shib_people", "hero", "person", "person_hair", "kid", "crowd", "fur", "shib_signal", "traffic_signal", "shib_umbrella", "photo", "photo_cut", "goods", "surface", "carpaint", "car_part", "car_driver", "carbon", "pack_car", "pack_traffic", "traffic_car", "foliage", "sky", "post", "water", "pool"]
+const LISTA := ["city_facade", "city_facade_cut", "city_facade_far", "city_facade_lite", "city_ground", "city_ground_lite", "city_ground_ssr", "shib_facade", "shib_facade_cut", "shib_facade_far", "shib_facade_lite", "shib_ground", "shib_ground_lite", "shib_ground_ssr", "shib_front", "shib_replica", "hito", "via", "tunnel", "facade", "ground", "road", "road_ssr", "terrain", "concrete", "curb", "interior", "shib_people", "hero", "person", "person_hair", "kid", "crowd", "fur", "shib_signal", "traffic_signal", "shib_umbrella", "photo", "photo_cut", "goods", "surface", "carpaint", "car_part", "car_driver", "carbon", "pack_car", "pack_traffic", "traffic_car", "foliage", "sky", "post", "water", "pool"]
 
 var anime := true
 var _vivos: Array[Shader] = []

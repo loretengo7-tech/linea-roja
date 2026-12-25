@@ -59,13 +59,22 @@ func setup(o: Vector3, rails: Array, ground: RefCounted, st: Dictionary) -> void
 		if tracks.size() - 1 == int(st.line):
 			var k := (pts.size() - 1) / float(t.len)
 			stop = Vector3((float(st.u) - HALF) * k - 0.3, (float(st.u) + HALF) * k + 0.3, signf(float(st.side)))
+		var hierro := PackedByteArray()      # los tramos que pasan sobre una calle son puentes de hierro verde
+		if _ground and r.piers:
+			hierro.resize(pts.size())
+			for i in range(1, pts.size()):
+				var q := pts[i - 1].lerp(pts[i], 0.5) + origin
+				hierro[i] = 1 if _street(q) or _street(pts[i] + origin) and _street(pts[i - 1] + origin) else 0
+			var solo := hierro.duplicate()      # y un tramo mas a cada lado, hasta pasar las veredas
+			for i in range(1, pts.size() - 1):
+				hierro[i] = 1 if solo[i - 1] or solo[i] or solo[i + 1] else 0
 		var a := 1
 		while not r.piers and a < pts.size() and pts[a].z > ShibZone.HIDE + 20.0:
 			a += 1
 		while a < pts.size() - 1:
 			var z := mini(a + 28, pts.size() - 1)
 			var n := MeshInstance3D.new()
-			n.mesh = ShibKit.viaduct(pts, a, z, float(r.deep), r.piers, stop)
+			n.mesh = ShibKit.viaduct(pts, a, z, float(r.deep), r.piers, stop, hierro)
 			n.position = origin
 			add_child(n)
 			a = z

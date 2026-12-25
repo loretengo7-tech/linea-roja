@@ -158,6 +158,19 @@ for cen, t, n, L, g, top in sorted(pickle.load(open(f'{W}/lisas.pkl', 'rb')), ke
 for q in d['props'].get('pole', []):
     p = np.array(q[:2]); l = _seg[_tree.nearest(Point(p))]; w_ = l.interpolate(l.project(Point(p))); n = p - (w_.x, w_.y); D_ = np.linalg.norm(n)
     if .05 < D_ < 3 and angosta(p, n / D_, 7.5): roji.append(['farol', *np.round([p[0], -p[1]], 2).tolist(), ang(n / D_), 4.3])
+# arboles de la avenida (Z.AVENIDA): alineados con el cordon cada 13 m, lejos de esquinas, puertas, faroles y del puente
+arb = d['props'].setdefault('tree', []); otros = [Point(q[0], q[1]) for k in ('lamp', 'pole', 'sign_post', 'bikes', 'hydrant', 'planter', 'bin') for q in d['props'].get(k, [])] + [Point(c[0], c[1]) for c in d['signals']]
+otros = unary_union([q.buffer(2.6) for q in otros]); vias_ = unary_union([LineString([(q[1], -q[0]) for q in r['p']]).buffer(9) for r in J['rails']]) if J['rails'] else Polygon(); nav = 0
+for e in d['edges']:
+    if (e['a'], e['b']) not in getattr(Z, 'AVENIDA', ()): continue
+    p = np.array(e['p']); t_ = np.gradient(p, axis=0); t_ /= np.linalg.norm(t_, axis=1)[:, None]; nr = np.column_stack((-t_[:, 1], t_[:, 0]))
+    for sg, wd in ((1, e['l']), (-1, e['r'])):
+        s = 99.
+        for k in range(3, len(p) - 3):
+            s += np.linalg.norm(p[k] - p[k - 1]); c = Point(p[k] + nr[k] * sg * (wd[k] + 1.0))
+            if s < 11 or not walk.buffer(-.2).contains(c) or curb.contains(c) or doors.contains(c) or otros.contains(c) or vias_.contains(c) or any(c.buffer(1.2).intersects(u) for u in used): continue
+            arb.append((c.x, c.y, float(rng.uniform(0, 6.28)), float(rng.uniform(.5, .64)))); used.append(c.buffer(.35)); s = 0.; nav += 1
+print('arboles de la avenida', nav)
 import collections; print('paredes', len(FA), 'pasillos', dict(collections.Counter(r[0] for r in roji)))
 B = unary_union([u.buffer(.3) for u in used]); keep = [int(v) for k, e in enumerate(d['pedE']) if on[k] for v in e]
 pr = {}

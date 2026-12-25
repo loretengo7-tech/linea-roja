@@ -7,6 +7,7 @@ from lxml import etree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from zona import Z, ID
 from rubros import R as RUB
+import marcas      # el nombre real solo se usa para saber que cadena es: no se guarda
 COCINA = [('ramen', 'ramen noodle noodles tsukemen'), ('chuka', 'chinese gyoza taiwanese dumpling'), ('soba', 'soba udon'), ('sushi', 'sushi seafood fish'), ('parrilla', 'barbecue yakiniku steak_house steak sukiyaki shabu-shabu teppanyaki grill'),
           ('brochetas', 'yakitori japanese-yakitori fried_food friture chicken kushikatsu'), ('bol', 'beef_bowl tonkatsu tempura gyukatsu unagi pork_bowl うなぎ'), ('curry', 'curry indian nepalese'), ('pasta', 'italian pizza pasta western french spanish'),
           ('hamburguesa', 'burger kebab hot_dog sandwich american mexican tex-mex'), ('coreana', 'korean thai asian vietnamese'), ('dulces', 'crepe ice_cream dessert cake donut'), ('taberna', 'izakaya'), ('cafe', 'coffee_shop cafe teahouse tea bubble_tea'), ('pan', 'bento')]
@@ -58,7 +59,7 @@ if __name__ == '__main__':
         x, n = (sum(q[i] for q in p) / len(p) for i in (0, 1))
         if not (V[0] < x < V[2] and V[1] < n < V[3]): continue
         k = rubro(t)
-        if k: assert k in RUB, k; loc.append([k, round(x, 1), round(n, 1), piso(t)])
+        if k: assert k in RUB, k; loc.append([k, round(x, 1), round(n, 1), piso(t), marcas.cual(t)])
         for (a, b), c in COSA.items():
             if t.get(a) == b and e.tag == 'node': cosas.setdefault(c, []).append([round(x, 1), round(n, 1)])
     json.dump(dict(fuente='© colaboradores de OpenStreetMap, ODbL 1.0 (https://www.openstreetmap.org/copyright)', locales=loc, cosas=cosas), open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'osm', ID + '.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
