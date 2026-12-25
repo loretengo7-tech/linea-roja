@@ -125,6 +125,7 @@ static func _leer_sitios() -> void:
 						_ocupa(at + Vector2(float(h[4]), -float(h[3])) * k * 4.4, 9.0)
 				"banco", "cartel_sitio", "sombrillas", "puesto_helado", "gatos", "galletas", "altar_agua", "zorros": _ocupa(at, 6.0)
 				"glicina_domo": _ocupa(at, 13.0)
+				"cascada_grande": _ocupa(at - Vector2(s.f[0], s.f[1]) * 22.0, 34.0)
 				"ruinas": _ocupa(at, 46.0)
 				"onsen_monos": _ocupa(at, 13.0)
 				"muralla": _ocupa(at, float(h[7][0]) * 1.3 if h[7].size() > 0 and not h[7][0] is Array else 80.0)

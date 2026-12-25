@@ -48,7 +48,7 @@ def perfil(k, s, u, v, D):
     L, A = s['L'] if s['tipo'] != 'mar' else D, s['A']; w = ss(A + 55, A, abs(u)) * ss(L + 60, L, v) * ss(0, 14, v); y = np.zeros_like(u); r = np.hypot
     sub = lambda a, b, m: np.clip(v - a, 0, b - a) * m
     if k == 'inari': y = sub(74, 222, .29)
-    elif k == 'nachi': y = sub(46, 150, .19) + 56 * ss(176, 200, v + .0016 * u * u)
+    elif k == 'nachi': y = sub(46, 150, .19) + 56 * ss(184, 206, v + .0016 * u * u)
     elif k == 'yamadera': y = sub(40, 216, .40) + 14 * ss(26, 60, abs(u)) * ss(120, 200, v)
     elif k == 'haguro': y = sub(78, 258, .37)
     elif k == 'takeda': y = sub(26, 196, .33) * ss(110, 60, abs(u)) ** .6
@@ -80,7 +80,7 @@ def armar(k, s, D):
     elif k == 'nara':
         c([(0, 2), (0, 126)], 8.); h('puerta', 0, 44, r=20); h('daibutsuden', 0, 158, r=36); h('ciervos', -46, 84, l=[(70, 0)]); h('ciervos', 48, 96, l=[(70, 0)]); h('faroles_fila', 0, 64, l=[(0, 64), (0, 124)]); h('galletas', 14, 24, (-1, 0)); h('pagoda_oscura', -78, 150, r=12)
     elif k == 'nachi':
-        c([(0, 2), (0, 40), (16, 64), (10, 92), (-14, 110), (-8, 134), (4, 160)], 3.); h('torii', 0, 14); h('pagoda', -44, 106, (.3, -.95), 13); h('santuario', 36, 84, (-1, 0), 11); h('cascada_grande', 4, 186, l=[(56, 9)]); h('altar_agua', 4, 164)
+        c([(0, 2), (0, 40), (16, 64), (10, 92), (-14, 110), (-8, 134), (4, 160)], 3.); h('torii', 0, 14); h('pagoda', -44, 106, (.3, -.95), 13); h('santuario', 36, 84, (-1, 0), 11); h('cascada_grande', 4, 190, l=[(56, 9)]); h('altar_agua', 4, 164)
     elif k == 'meoto':
         c([(0, 2), (0, D - 34), (10, D - 15)], 3.6); h('torii', 0, D - 40); h('santuario', -26, D - 40, (.6, .8), 11); h('rocas_casadas', 10, D + 24, (0, -1)); h('ranas', 14, D - 22)
     elif k in ('himeji', 'osakajo'):
@@ -136,6 +136,7 @@ def elegir(P, Y, TR, puente, H, T, X, Z, dmin):
             m = vv > 34; dd, _ = ar.query(np.column_stack((xx[m], zz[m])))
             if dd.min() < 27 or any(math.hypot(O[0] + f[0] * L / 2 - a, O[1] + f[1] * L / 2 - b) < (L + c_) / 2 + 120 for a, b, c_ in ocup): continue
             h = en(H, xx, zz) - Y[i]; costo = dis[q] + ((-2.6 * np.clip(h[-1].mean(), -20, 55) + 60) if s['tipo'] == 'monte' else 3.2 * abs(h).mean() if s['tipo'] == 'llano' else 1.2 * abs(h[:-2]).mean() + .4 * abs(D - 170))
+            if s['tipo'] == 'mar': an = np.radians(np.linspace(-50, 50, 9))[:, None]; ra = np.linspace(D + 60, D + 1200, 16)[None]; fx, fz = f[0] * np.cos(an) - f[1] * np.sin(an), f[0] * np.sin(an) + f[1] * np.cos(an); costo += 1500 * float((en(Tf, O[0] + fx * ra, O[1] + fz * ra) > .5).mean())      # mar abierto adelante
             if mejor is None or costo < mejor[0]: mejor = (costo, dis[q], int(i), O, f, g, D)
         if mejor is None: print('SITIO SIN LUGAR', k); continue
         _, dd, i, O, f, g, D = mejor; O = O - f * 3.; L = D or s['L']; ocup.append((O[0] + f[0] * L / 2, O[1] + f[1] * L / 2, L)); o[k] = dict(O=O, f=f, g=g, D=D, y=float(Y[i]), i=i, lejos=round(dd))
@@ -166,6 +167,7 @@ def cambia_bioma(E, B, X, Z):      # B: bosque, cultivo, edificado, nieve cada 3
     for k, e in E.items():
         s = SITIOS[k]; L = e['D'] or s['L']; x, z = X - e['O'][0], Z - e['O'][1]; u, v = x * e['g'][0] + z * e['g'][1], x * e['f'][0] + z * e['f'][1]; w = ss(s['A'] + 80, s['A'], abs(u)) * ss(L + 90, L + 10, v) * ss(-60, -10, v)
         B[..., 1] *= 1 - w; B[..., 2] *= 1 - w
+        if k == 'biei': B[..., 3] *= 1 - w      # en verano: la lavanda en flor
         if s.get('nieve'): B[..., 3] = np.maximum(B[..., 3], w)
         q = {'inari': .85, 'haguro': .95, 'yamadera': .8, 'nachi': .85, 'jigokudani': .55, 'takachiho': .8, 'takeda': .3, 'fujien': .45, 'gotokuji': .35}.get(k, 0.); B[..., 0] = B[..., 0] * (1 - w) + q * w
 

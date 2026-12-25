@@ -269,23 +269,27 @@ func _roof(w: float, d: float, y: float, rise: float, lift: float, c: Color, at 
 	for i in ring.size():
 		var a := ring[i]
 		var b := ring[(i + 1) % ring.size()]
-		var dn := Vector3.DOWN * 0.42
+		var dn := Vector3.DOWN * 0.42 * clampf(d / 15.0, 0.28, 1.0)
 		_b.quad_pts(b + dn, a + dn, a, b, Vector2(a.distance_to(b), 0.42), col(WOOD, 4))
 		var m := Vector3(1.0 - soffit / hw, 0, 1.0 - soffit / hd)
 		var ia := at + (a - at) * m + Vector3(0, y - 0.1, 0)
 		var ib := at + (b - at) * m + Vector3(0, y - 0.1, 0)
 		_b.quad_pts(a + dn, b + dn, ib, ia, Vector2(a.distance_to(b), soffit), col(side, 4))
-	# Cumbrera y limatesas
+	# Cumbrera y limatesas, a la medida del techo
 	var ry := y + rise
-	_box(at + Vector3(0, ry + 0.28, 0), Vector3(ga * 2.0 + 0.7, 0.75, 0.62), c.darkened(0.12))
+	var g := clampf(d / 15.0, 0.22, 1.0)
+	_box(at + Vector3(0, ry + 0.28 * g, 0), Vector3(ga * 2.0 + 0.7 * g, 0.75 * g, 0.62 * g), c.darkened(0.12))
 	for s: float in [-1.0, 1.0]:
-		_box(at + Vector3((ga + 0.35) * s, ry + 0.75, 0), Vector3(0.45, 1.5, 0.9), col(GOLD, 7))
+		_box(at + Vector3((ga + 0.35 * g) * s, ry + 0.45 * g, 0), Vector3(0.42, 1.1, 0.95) * g, c.darkened(0.2))
+		if d > 11.0:      # colas doradas solo en los edificios grandes
+			_beam(at + Vector3((ga + 0.30 * g) * s, ry + 0.9 * g, 0), at + Vector3((ga + 0.05 * g) * s, ry + 1.7 * g, 0), 0.40 * g, col(GOLD, 7))
+			_beam(at + Vector3((ga + 0.05 * g) * s, ry + 1.6 * g, 0), at + Vector3((ga - 0.35 * g) * s, ry + 2.0 * g, 0), 0.26 * g, col(GOLD, 7))
 		for r: float in [-1.0, 1.0]:
 			var last: Vector3 = top.call(ga * s, hd * 0.48 * r, false)
 			for i in range(1, 6):
 				var k := i / 5.0
 				var p: Vector3 = top.call(lerpf(ga, hw, k) * s, lerpf(hd * 0.48, hd, k) * r, false)
-				_beam(last + Vector3.UP * 0.16, p + Vector3.UP * 0.16, 0.42, c.darkened(0.1), 0.42)
+				_beam(last + Vector3.UP * 0.16 * g, p + Vector3.UP * 0.16 * g, 0.42 * g, c.darkened(0.1), 0.42 * g)
 				last = p
 
 

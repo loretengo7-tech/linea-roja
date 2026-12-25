@@ -1262,6 +1262,8 @@ static func covers(w: Ward, at: Vector3) -> bool:
 		var r: float = {"templo": 24.0, "myojin": 17.0, "ovalo": 40.0, "torre_tv": 17.0, "torre_faro": 14.0, "domo": 17.0, "paifang": 7.5, "santuario": 8.5, "templo_chico": 11.0, "templo_chino": 9.5, "puerta_chica": 9.0, "campana": 5.0, "torii": 5.0, "locomotora": 12.0, "arco": 6.0, "llama": 6.0, "mirador": 9.0, "santuario_mar": 34.0, "torii_mar": 9.0, "kimonos": 9.0, "molino": 9.0, "carpas_camping": 5.0, "cartel_parque": 3.0, "puerta": 16.0}.get(h[0], 0.0)
 		if h[0].begins_with("pagoda"):
 			r = 8.0
+		if NatureMarks.SENDAS.has(h[0]) and NatureMarks.en_senda(h[0], Vector2(at.x - w.origin.x, at.z - w.origin.z)):
+			return true
 		if r > 0.0 and Vector2(at.x - w.origin.x - float(h[1]), at.z - w.origin.z - float(h[2])).length_squared() < r * r:
 			return true
 	return false

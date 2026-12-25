@@ -564,9 +564,20 @@ for cx in range(ncx):
                 for g in (q, BAJO.intersection(q.buffer(3)) if not BAJO.is_empty else BAJO):
                     for part in suelo.parts(g.intersection(cell)):
                         if part.area > .02: suelo.drape(H, m, part, 12, -dp, a, b)
+                if AUTO.get('natural'):      # barranca de pasto que baja al agua, sin cemento
+                    ring = q.difference(q.buffer(-min(1.8, 1.1 + dp * .5))).segmentize(5.0)
+                    for part in suelo.parts(ring.intersection(cell)):
+                        if part.geom_type != 'Polygon' or part.area < .02: continue
+                        ex = np.array(part.exterior.coords)[:-1]; hh = [np.array(h.coords)[:-1] for h in part.interiors]; a2 = np.vstack([ex] + hh); d2 = shapely.distance(q.boundary, shapely.points(a2)); z2 = np.array([float(ht(*p_)) for p_ in a2]) + .03 - (dp + .28) * np.clip(d2 / 1.1, 0, 1) ** .8
+                        w3 = np.column_stack((a2, z2))[tri(ex, hh)]; nn = np.cross(w3[:, 1] - w3[:, 0], w3[:, 2] - w3[:, 0]); fl = nn[:, 2] < 0; w3[fl] = w3[fl][:, ::-1]; nn[fl] *= -1; nn = nn / np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9); nn = nn * .4 + [0, 0, .6]; nn /= np.linalg.norm(nn, axis=1, keepdims=True)
+                        m.v.append(w3.reshape(-1, 3)); m.c.append(np.full(len(w3) * 3, 4)); m.n.append(np.repeat(nn, 3, axis=0))
                 for rg in [q.exterior, *q.interiors]:
                     s = np.array(rg.segmentize(6.0).coords)
                     for A1, B1 in zip(s[:-1], s[1:]):
+                        if AUTO.get('natural'):
+                            mi = (A1 + B1) / 2; ha, hb = float(ht(*A1)), float(ht(*B1))
+                            if np.linalg.norm(B1 - A1) > .05 and cell.contains(Point(mi)) and BV.distance(Point(mi)) > .3: EXTRA.setdefault((cx, cy), []).append(np.array([(*A1, ha - .2), (*B1, hb - .2), (*B1, hb + 1.4), (*A1, ha - .2), (*B1, hb + 1.4), (*A1, ha + 1.4)]))
+                            continue
                         mi = (A1 + B1) / 2; ln = np.linalg.norm(B1 - A1)
                         if ln < .05 or not cell.contains(Point(mi)) or BV.distance(Point(mi)) < .3: continue
                         N1 = np.array([B1[1] - A1[1], A1[0] - B1[0]]) / ln * (-1 if rg.is_ccw else 1) * (1 if rg is q.exterior else -1); pu = PU.contains(Point(mi - N1 * .5)); ha, hb = float(ht(*A1)), float(ht(*B1)); al = (.95 if pu else .30) if PUEBLO or VIEJA else 1.05

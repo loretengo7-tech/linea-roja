@@ -25,7 +25,7 @@ L = {
     'oze': dict(nombre='Oze', jp='尾瀬', lat=36.9270, lon=139.2235, clase='pueblo', natural=1, casa='casa', especial='humedal', palabra=('Oze', '尾瀬'), torres=0,
         calles=[(6.4, [(-480, -300), (-300, -318), (-120, -330), (60, -322), (230, -300), (480, -290)]), (6.4, [(60, -322), (52, -372), (60, -420)])],
         casitas=[(30, 18, 26, 11, 8), (58, 40, 16, 10, 8), (90, -300, 18, 11, 0), (130, -296, 14, 10, 4), (-40, -305, 20, 11, -2), (10, -346, 14, 9, 0), (120, -340, 13, 9, 5), (-90, -350, 13, 9, 0), (-150, -304, 14, 9, -3), (180, -340, 12, 9, 8)]),
-    'miyajima': dict(nombre='Miyajima', jp='宮島', lat=34.2975, lon=132.3215, clase='pueblo', cota=.3, casa='machiya', especial='torii', palabra=('Itsuku', '厳島'), torres=0),
+    'miyajima': dict(nombre='Miyajima', jp='宮島', lat=34.2975, lon=132.3215, clase='pueblo', cota=.3, casa='machiya', junta_agua=5.0, especial='torii', palabra=('Itsuku', '厳島'), torres=0),
     'arashiyama': dict(nombre='Arashiyama', jp='嵐山', lat=35.0150, lon=135.6745, clase='pueblo', casa='machiya', especial='bambu', palabra=('Saga', '嵯峨'), torres=0,
         bambu=[(-400, 175), (-330, 200), (-240, 235), (-190, 285), (-60, 300), (60, 275), (90, 225), (60, 195), (-60, 205), (-150, 205), (-200, 150), (-260, 100), (-360, 95)]),
     'kamikochi': dict(nombre='Kamikōchi', jp='上高地', lat=36.2500, lon=137.6370, clase='pueblo', natural=1, casa='casa', especial='alpes', palabra=('Azusa', '梓川'), torres=0),

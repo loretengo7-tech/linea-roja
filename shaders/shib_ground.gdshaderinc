@@ -71,7 +71,16 @@ void shib_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 #endif
 	else if (k == 12) {      // canal: ondas chicas y el reflejo de las luces de las orillas
 		vec2 q = p * 0.23; vec2 u = vec2(TIME * 0.045, TIME * 0.03); vec2 r1 = texture(noise_tex, q + u).rg - 0.5; vec2 r2 = texture(noise_tex, q.yx * 1.9 - u * 1.4).rg - 0.5;
-		vec2 rp = (r1 + r2) * 0.42; n = normalize(wn + vec3(rp.x, 0.0, rp.y)); alb = vec3(0.012, 0.030, 0.030); rough = 0.06; puddle = 1.0; return;
+		vec2 rp = (r1 + r2) * 0.42; n = normalize(wn + vec3(rp.x, 0.0, rp.y)); alb = vec3(0.012, 0.030, 0.030); rough = 0.06; puddle = 1.0;
+#ifdef ANIME
+		// pintado como el mar: dos azules y pinceladas claras, en dos escalas que no se repiten juntas
+		float a1 = texture(noise_tex, vec2(p.x * 0.013, p.y * 0.037) + TIME * vec2(0.004, 0.006)).r; float a2 = texture(noise_tex, vec2(p.x * 0.041 + p.y * 0.011, p.y * 0.107) - TIME * vec2(0.005, 0.008)).b;
+		float a3 = texture(noise_tex, p.yx * 0.0031).g; float lz = 1.0 - smoothstep(0.04, 0.30, fwidth(p.x) + fwidth(p.y));
+		alb = mix(vec3(0.012, 0.125, 0.235), vec3(0.030, 0.270, 0.330), smoothstep(0.35, 0.65, a3 * 0.6 + a1 * 0.4));
+		alb = mix(alb, alb * 1.5 + vec3(0.0, 0.02, 0.03), smoothstep(0.52, 0.57, a1) * (0.35 + 0.5 * lz)); alb = mix(alb, vec3(0.30, 0.62, 0.70), smoothstep(0.64, 0.68, a2) * 0.55 * lz);
+		n = normalize(wn + vec3(rp.x, 0.0, rp.y) * 0.25); rough = 0.30; puddle = 0.30;
+#endif
+		return;
 	}
 	else if (k == 13) { float up = step(0.5, wn.y); vec2 s = vec2(dot(p, vec2(wn.z, -wn.x)), wpos.y); vec2 f = fract(s / vec2(2.4, 1.2)); float jn = max(step(f.x, 0.012), step(f.y, 0.022)) * (1.0 - up); alb = vec3(0.25, 0.245, 0.235) * (0.5 + 0.7 * mac.r) * (1.0 - 0.4 * jn) * mix(mix(0.5, 1.0, smoothstep(-3.2, -0.6, wpos.y)), 1.0, up); rough = 0.85; }
 	else if (k == 15) {      // arrozal: hileras de plantas con agua en medio y bordos de tierra

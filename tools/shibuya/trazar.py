@@ -86,6 +86,7 @@ for p_, t in WAY.values():
         except ValueError: pass
         l = l.difference(agua.buffer(1.0))
         if l.length > 12: agua = agua.union(l.buffer(w_ / 2))
+if C.get('junta_agua'): agua = agua.buffer(C['junta_agua'], join_style=2).buffer(-C['junta_agua'], join_style=2)      # el mar partido por una linea del mapa vuelve a ser uno
 AGUA_PAT = agua
 autop = unary_union([LineString(p_).buffer(9) for p_, t in WAY.values() if t.get('highway') in ('motorway', 'motorway_link') and len(p_) > 1] or [Polygon()]).difference(unary_union([LineString(p_).buffer(6) for p_, t in WAY.values() if t.get('highway') in ('trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential') and len(p_) > 1] or [Polygon()])); shapely.prepare(autop)
 w9 = agua.buffer(4.0); D = D[~shapely.contains_xy(w9, D[:, 0], D[:, 1])] if not agua.is_empty else D      # el agua no hunde las orillas

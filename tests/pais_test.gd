@@ -30,6 +30,7 @@ func _ready() -> void:
 		"base": await _base()
 		"gps": await _gps()
 		"lugares": await _lugares(int(q[1]), int(q[2]))
+		"sitios": await _sitios(int(q[1]), int(q[2]))
 		"puente": await _manejar(ViaIsle.STOP, Pais.boca("muelle")[0] + Vector3(700, 0, 0), "por el puente largo", ["", "pais"])
 		"tunel": await _manejar(ViaIsle.STOP, Pais.boca("boca")[0] + Vector3(700, 0, -60), "por el túnel", ["", "pais"])
 		"ruta": await _manejar(ShibuyaPlan.arrival(q[1]), ShibuyaPlan.arrival(q[2]), "%s a %s" % [q[1], q[2]], [q[1], "pais", q[2]])
@@ -173,3 +174,64 @@ func _manejar(de: Vector3, a: Vector3, what: String, pasa: Array) -> void:
 	t("%s: siempre hay piso %s" % [what, hueco.slice(0, 12)], hueco.is_empty())
 	t("%s: pasa por %s" % [what, pasa], zonas == pasa)
 	c.queue_free()
+
+
+## Los lugares famosos: se llega caminando por sus senderos, sin huecos ni nada en el medio, y todo lo que se usa se alcanza.
+func _sitios(a: int, b: int) -> void:
+	for s: Dictionary in Pais.sitios.slice(a, b):
+		var o := Vector3(s.o[0], s.o[1], s.o[2])
+		w.teleport(o + Vector3(s.f[0], 0, s.f[1]) * 3.0 + Vector3.UP * 0.5)
+		await _sec(0.6)
+		var st: PaisSitio = w.tierra.sitios.hechos.get(s.id)
+		t("%s: está armado y con nombre" % s.id, st != null and st.listo and Pais.sitio_en(o + Vector3(s.f[0], 0, s.f[1]) * 20.0).get("id", "") == s.id)
+		if st == null:
+			continue
+		var sh := CapsuleShape3D.new()
+		sh.radius = 0.28
+		sh.height = 1.3
+		var malos := []
+		var pasos: Array = []
+		for l: PackedVector3Array in st.sendas:
+			for i in l.size():
+				if i % 40 == 0:      # el piso del campo solo es firme cerca de donde se esta
+					w.walker.hide_away(true)
+					w.walker.global_position = l[i] + Vector3.UP
+					w.tierra.build_now(l[i])
+					for x in 3:
+						await get_tree().physics_frame
+				pasos.append(l[i])
+				var y := _piso(l[i], 0.7, 1.2)
+				if absf(y - l[i].y) > 0.36:
+					malos.append("m %d: piso %.1f" % [i, y - l[i].y])
+				var q := PhysicsShapeQueryParameters3D.new()
+				q.shape = sh
+				q.collision_mask = 1
+				q.transform = Transform3D(Basis.IDENTITY, l[i] + Vector3.UP * 1.35)
+				if not w.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+					var h := l[i] - o
+					malos.append("m %d tapado (%.0f, %.0f)" % [i, h.x * s.f[0] + h.z * s.f[1], -h.x * s.f[1] + h.z * s.f[0]])
+		t("%s: senderos despejados %s" % [s.id, malos.slice(0, 14)], malos.is_empty())
+		malos = []
+		for c: Array in w.fixtures.values():
+			for f: Dictionary in c:
+				if PaisSitios.dist(s, f.pos) > float(s.a) + 60.0:
+					continue
+				w.walker.global_position = f.pos
+				w.tierra.build_now(f.pos)
+				for x in 2:
+					await get_tree().physics_frame
+				var y := _piso(f.pos, 1.6, 4.0)
+				if absf(f.pos.y - y) > 2.6:
+					malos.append("%s a %.1f del piso" % [f.text, f.pos.y - y])
+				var ok := false
+				for k in 12:      # hay donde pararse a su alcance
+					var d := Vector3(cos(k * TAU / 12.0), 0, sin(k * TAU / 12.0)) * (float(f.r) * 0.8)
+					var yy := _piso(f.pos + d, 1.6, 4.0)
+					var q := PhysicsShapeQueryParameters3D.new()
+					q.shape = sh
+					q.collision_mask = 1
+					q.transform = Transform3D(Basis.IDENTITY, Vector3(f.pos.x + d.x, yy + 1.1, f.pos.z + d.z))
+					ok = ok or absf(f.pos.y - yy) < 2.8 and w.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+				if not ok:
+					malos.append("%s sin lugar para pararse" % f.text)
+		t("%s: todo se alcanza %s" % [s.id, malos], malos.is_empty())

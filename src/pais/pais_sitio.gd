@@ -21,7 +21,7 @@ func armar(air: Pausa = null) -> void:
 		var l := PackedVector2Array()
 		for i in range(0, c.p.size(), 2):
 			l.append(Vector2(c.p[i], c.p[i + 1]))
-		sendas.append(camino(l, c.w, c.t))
+		sendas.append(camino(l, c.w, c.t, sendas))
 	await setup(ward, air)
 	name = "Sitio_" + String(sitio.id)
 	listo = true
@@ -309,25 +309,27 @@ func _piedra(at: Vector3, s: Vector3, giro: float, c := "6f6d70") -> void:
 	for k in 3:
 		for i in n:
 			var j := (i + 1) % n
-			_b.quad_pts(pr[k * n + j], pr[k * n + i], pr[(k + 1) * n + i], pr[(k + 1) * n + j], Vector2.ONE, col(c, 5))
+			_b.quad_pts(pr[k * n + j], pr[k * n + i], pr[(k + 1) * n + i], pr[(k + 1) * n + j], Vector2.ONE, col(c, 1))
 	for i in range(1, n - 1):
-		_b.quad_pts(pr[3 * n], pr[3 * n + i + 1], pr[3 * n + i], pr[3 * n], Vector2.ONE, col(c, 5))
+		_b.quad_pts(pr[3 * n], pr[3 * n + i + 1], pr[3 * n + i], pr[3 * n], Vector2.ONE, col(c, 1))
 
 
 func _cascada_grande() -> void:      ## Nachi: pared de roca de 55 m y el agua en una sola linea
-	var alto := _dato(0, 56.0)
+	var pie := _suelo(0, 14.0)
+	var alto := maxf(_dato(0, 56.0), 30.0)
 	var az := _az(2)
+	_here.origin.y += pie
 	for i in 34:      # la pared
 		var x := (i / 33.0 - 0.5) * 74.0
 		var z := -4.0 - absf(x) * 0.05 + az.randf_range(-2.0, 2.0)
 		var h := alto * (1.02 - 0.10 * absf(x) / 37.0) + az.randf_range(-3, 3)
-		_b.box(Transform3D(Basis(Vector3.UP, az.randf_range(-0.4, 0.4)).rotated(Vector3.RIGHT, -0.06), Vector3(x, h * 0.5 - 3.0, z - 4.0)), Vector3(az.randf_range(3.2, 6.0), h + 6.0, 9.0), col(["5f5c60", "6c686a", "56545a"][i % 3], 5), false)
+		_b.box(Transform3D(Basis(Vector3.UP, az.randf_range(-0.4, 0.4)).rotated(Vector3.RIGHT, -0.06), Vector3(x, h * 0.5 - 6.0, z - 4.0)), Vector3(az.randf_range(3.2, 6.0), h + 12.0, 9.0), col(["5f5c60", "6c686a", "56545a"][i % 3], 1), false)
 	_solid.append([Transform3D(Basis.IDENTITY, Vector3(0, alto * 0.5, -7.0)), Vector3(76, alto, 8)])
 	for i in 22:      # piedras al pie
-		_piedra(_al_suelo(az.randf_range(-24, 24), az.randf_range(2.0, 15.0), -0.5), Vector3(az.randf_range(0.8, 2.6), az.randf_range(0.8, 2.4), az.randf_range(0.8, 2.4)), az.randf() * 6.0)
+		_piedra(_al_suelo(az.randf_range(-24, 24), az.randf_range(3.0, 24.0), -0.5), Vector3(az.randf_range(0.8, 2.6), az.randf_range(0.8, 2.4), az.randf_range(0.8, 2.4)), az.randf() * 6.0)
 	_salto(_dato(1, 9.0), alto, Vector3(0, alto + 0.4, 1.4), 1.2)
 	_tube(Vector3(-9.0, alto + 1.2, 1.2), Vector3(9.0, alto + 1.2, 1.2), 0.34, 0.34, col("d8c07a", 1), 8)      # la soga sagrada
-	_espejo_agua(Vector3(0, _suelo(0, 8.0) + 0.45, 8.0), 11.0)
+	_espejo_agua(Vector3(0, 0.35, 12.0), 9.5)
 
 
 func _espejo_agua(at: Vector3, r: float) -> void:
@@ -373,7 +375,7 @@ func _basalto() -> void:      ## columnas de piedra negra a los dos lados del ba
 			var z := -eje + lado * (17.0 + az.randf_range(-0.8, 1.0))
 			var arriba := _suelo(x, z + lado * 5.0) + 0.3
 			var h := 27.0 + az.randf_range(-1.0, 1.5)
-			_tube(Vector3(x, arriba - h, z - lado * 1.5), Vector3(x + az.randf_range(-0.3, 0.3), arriba - az.randf_range(0.0, 2.6), z), w * 0.72, w * 0.66, col(["3f4045", "4b4c52", "35363c", "565860"][az.randi() % 4], 5), 6, true)
+			_tube(Vector3(x, arriba - h, z - lado * 1.5), Vector3(x + az.randf_range(-0.3, 0.3), arriba - az.randf_range(0.0, 2.6), z), w * 0.72, w * 0.66, col(["4a4b52", "56575f", "3f4048", "62646c"][az.randi() % 4], 1), 6, true)
 			x += w * 0.92
 
 
@@ -531,6 +533,14 @@ func _cerezos() -> void:
 	_arbol("sakura", xf)
 
 
+func _pisa_senda(p: Vector3, m: float) -> bool:
+	for l: PackedVector3Array in sendas:
+		for q in l:
+			if Vector2(q.x - p.x, q.z - p.z).length_squared() < m * m:
+				return true
+	return false
+
+
 func _ruinas() -> void:      ## muros de piedra del castillo del cielo
 	var az := _az(4)
 	for q: Array in [[0.0, 0.0, 26.0, 20.0, 3.2], [-26.0, 8.0, 18.0, 14.0, 2.2], [24.0, 4.0, 16.0, 16.0, 2.0], [4.0, 24.0, 20.0, 12.0, 1.6]]:
@@ -547,6 +557,8 @@ func _ruinas() -> void:      ## muros de piedra del castillo del cielo
 					continue
 				var p := c + b * Vector3(x, 0, d)
 				var h: float = q[4] * az.randf_range(0.7, 1.05)
+				if _pisa_senda(_here * p, 2.4):
+					continue
 				_box(Vector3(p.x, _suelo(p.x, p.z) + h * 0.5 - 0.5, p.z), Vector3(l / n + 0.06, h + 1.0, az.randf_range(1.0, 1.4)), col(["8b877c", "7c796f", "97938a"][az.randi() % 3], 5), f * PI * 0.5)
 				_wall(Vector3(p.x, y + h * 0.5 - 0.5, p.z), Vector3(l / n + 0.1, h + 1.0, 1.2), f * PI * 0.5)
 	var xf: Array = []
@@ -558,18 +570,20 @@ func _ruinas() -> void:      ## muros de piedra del castillo del cielo
 
 func _nubes() -> void:      ## el mar de nubes que tapa el valle al amanecer
 	var b := MeshBuffer.new()
-	var n := 26
+	var n := 30
 	var l := 900.0
+	var base := ward.origin.y + 27.0 - _here.origin.y
 	for j in n:
 		for i in n:
 			var q: Array = []
 			for c: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
 				var x := ((i + c.x) / float(n) - 0.5) * l
 				var z := ((j + c.y) / float(n) - 0.5) * l
-				q.append([Vector3(x, 26.0 + 4.0 * sin(x * 0.031 + z * 0.017) + 3.5 * sin(z * 0.043 - x * 0.02), z), clampf(1.5 - Vector2(x, z).length() / (l * 0.33), 0.0, 1.0)])
+				var o := 4.0 * sin(x * 0.031 + z * 0.017) + 3.5 * sin(z * 0.043 - x * 0.02) + 2.5 * sin(x * 0.083 + z * 0.061)
+				q.append([Vector3(x, base + o, z), clampf(1.5 - Vector2(x, z).length() / (l * 0.33), 0.0, 1.0), smoothstep(-8.0, 8.0, o)])
 			var k := b.v.size()
 			for e: Array in q:
-				b.vert(e[0], Vector3.UP, Vector2.ZERO, Color(1, 1, 1, e[1]))
+				b.vert(e[0], Vector3.UP, Vector2.ZERO, Color(lerpf(0.62, 1.0, e[2]), lerpf(0.60, 0.95, e[2]), lerpf(0.78, 0.98, e[2]), e[1]))
 			b.quad(k + 3, k + 2, k + 1, k)
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b.arrays())
@@ -578,8 +592,6 @@ func _nubes() -> void:      ## el mar de nubes que tapa el valle al amanecer
 	mt.vertex_color_use_as_albedo = true
 	mt.albedo_color = Color(0.95, 0.94, 0.97, 0.94)
 	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mt.emission_enabled = true
-	mt.emission = Color(0.30, 0.27, 0.30)
 	m.surface_set_material(0, mt)
 	_mar_nubes = MeshInstance3D.new()
 	_mar_nubes.mesh = m
@@ -605,7 +617,7 @@ func _glicinas() -> void:      ## tunel de glicinas: arcos de hierro y racimos v
 			var q := Vector3(cos(a) * 3.15, 1.7 + sin(a) * 1.75, az.randf_range(-1.0, 1.0))
 			flor.append(t * Transform3D(Basis(Vector3.UP, az.randf() * TAU).scaled(Vector3(1, az.randf_range(0.7, 1.35), 1)), q))
 	_muchos(_pieza(_arco_hierro), arco, 200.0)
-	_muchos(_pieza(_racimo.bind(["a184e0", "c6adf2", "e8dcfd"])), flor, 170.0)
+	_muchos(_pieza(_racimo.bind(["b07ad0", "cf9fe4", "ecd2f6"])), flor, 170.0)
 
 
 func _arco_hierro() -> void:
@@ -657,7 +669,7 @@ func _glicina_domo() -> void:      ## la glicina vieja: una sola planta que hace
 		var a := az.randf() * TAU
 		var r := sqrt(az.randf()) * 9.5
 		xf.append(_here * Transform3D(Basis(Vector3.UP, a).scaled(Vector3(1.1, az.randf_range(0.8, 1.7), 1.1)), Vector3(cos(a) * r, 4.3 - r * 0.03, sin(a) * r)))
-	_muchos(_pieza(_racimo.bind(["a688ea", "cbb0f6", "ecdcff"])), xf, 200.0)
+	_muchos(_pieza(_racimo.bind(["b884d8", "d6acea", "f2dcfa"])), xf, 200.0)
 
 
 func _campo_flor(id: String, r: float, n: int) -> void:

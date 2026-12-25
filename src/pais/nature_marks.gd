@@ -12,6 +12,12 @@ func setup(w: Ward, air: Pausa = null) -> void:
 	await super(w, air)
 
 
+## Caminos propios de un lugar, en metros desde su centro: nada de postes ni arboles encima (JapanMarks.covers).
+const SENDAS := {
+	"humedal": [Vector2(-166, 318), Vector2(-166, 306), Vector2(-162, 302), Vector2(-162, 262), Vector2(-150, 250), Vector2(-150, 234), Vector2(-158, 226), Vector2(-158, 210), Vector2(-154, 206), Vector2(-154, 194), Vector2(-150, 190), Vector2(-194, 146), Vector2(-198, 146), Vector2(-162, 110), Vector2(-118, 110), Vector2(-130, 98), Vector2(-186, 98), Vector2(-190, 94), Vector2(-198, 94), Vector2(-206, 86), Vector2(-214, 86), Vector2(-254, 50), Vector2(-254, 46), Vector2(-262, 38), Vector2(-262, 14), Vector2(-318, -42), Vector2(-330, -42), Vector2(-306, -70), Vector2(-306, -126), Vector2(-310, -130), Vector2(-302, -138), Vector2(-290, -142), Vector2(-262, -170), Vector2(-250, -170), Vector2(-230, -190), Vector2(-230, -198), Vector2(-238, -202), Vector2(-178, -206), Vector2(-150, -234), Vector2(-130, -234), Vector2(-122, -226), Vector2(-42, -226), Vector2(2, -182), Vector2(6, -170), Vector2(18, -158), Vector2(18, -122), Vector2(30, -110), Vector2(30, 54), Vector2(22, 62), Vector2(22, 70), Vector2(-18, 110), Vector2(-46, 110), Vector2(-54, 118), Vector2(-58, 118), Vector2(-66, 110), Vector2(-102, 110)],
+	"bambu_senda": [Vector2(-212, -246), Vector2(-200, -216), Vector2(-186, -188), Vector2(-170, -162), Vector2(-152, -146), Vector2(-128, -130)],
+}
+
 ## Cosas para hacer en cada hito: [punto en su marco, texto, accion, datos, radio].
 const PUNTOS := {
 	"torii_mar": [[Vector3(0, 1.2, 0), "Foto bajo el gran torii", "mark_photo", {"n": "el gran torii"}, 9.0]],
@@ -37,6 +43,14 @@ const PUNTOS := {
 	"puesto_helado": [[Vector3(0, 1.0, 2.0), "Helado de lavanda (¥450)", "feed", {"v": 3.0, "n": "Helado de lavanda", "t": "Sabe a flores. Está buenísimo."}, 2.6]],
 	"estacion_mar": [[Vector3(0, 2.0, 0.4), "Foto en la estación del mar", "mark_photo", {"n": "la estación frente al mar"}, 2.2], [Vector3(-1.4, 1.4, -0.4), "Sentarse a mirar el mar", "bench", {}, 1.6]],
 }
+
+
+static func en_senda(id: String, l: Vector2, m := 3.4) -> bool:
+	var s: Array = SENDAS[id]
+	for i in s.size() - 1:
+		if l.distance_squared_to(Geometry2D.get_closest_point_to_segment(l, s[i], s[i + 1])) < m * m:
+			return true
+	return false
 
 
 static func puntos_de(id: String, t: Transform3D, _h: Array = []) -> Array:
@@ -176,7 +190,7 @@ func _senda(h: Array, paso: float) -> PackedVector2Array:
 
 ## Un camino que se puede caminar de verdad: losas en lo llano, escalones donde sube, tablas o puente.
 ## Devuelve los puntos con su altura (los usan los torii y la gente).
-func camino(l: PackedVector2Array, w: float, tipo: String) -> PackedVector3Array:
+func camino(l: PackedVector2Array, w: float, tipo: String, otros := []) -> PackedVector3Array:
 	var p := _parejo(l, 1.0, 0 if tipo == "puente" else 2)
 	var n := p.size()
 	var y := PackedFloat32Array()
@@ -190,6 +204,11 @@ func camino(l: PackedVector2Array, w: float, tipo: String) -> PackedVector3Array
 			var q := p[i] + lado[i] * w * s
 			h = maxf(h, ward.height(ward.origin.x + q.x, ward.origin.z + q.y))
 		y[i] = h + 0.12
+	for e: int in [0, n - 1]:      # donde toca a otro camino, a la misma altura
+		for s: PackedVector3Array in otros:
+			for q in s:
+				if Vector2(q.x - ward.origin.x - p[e].x, q.z - ward.origin.z - p[e].y).length_squared() < 4.0:
+					y[e] = q.y
 	if tipo == "puente":
 		var a := y[0]
 		var b := y[n - 1]
@@ -203,7 +222,7 @@ func camino(l: PackedVector2Array, w: float, tipo: String) -> PackedVector3Array
 	var o := ward.origin
 	var tono := {"piedra": ["8f9298", 1], "tablas": ["8f7556", 4], "blanco": ["e4decf", 1], "puente": ["7a5236", 4]}[tipo] as Array
 	var c := col(tono[0], tono[1])
-	var c2 := col(tono[0], tono[1]).darkened(0.16)
+	var c2 := col(tono[0], tono[1]).darkened(0.07)
 	c2.a = c.a
 	var caras := PackedVector3Array()
 	var pts := PackedVector3Array()
@@ -355,10 +374,10 @@ func _mata_de(id: String) -> void:
 
 func _humedal() -> void:      ## Oze: pasarelas de tablas entre las lagunas, repollos blancos, lirios amarillos y nenufares
 	var r := _az(3)
-	var ida := PackedVector2Array([Vector2(64, 296), Vector2(52, 240), Vector2(-10, 186), Vector2(-52, 140), Vector2(-104, 112), Vector2(-190, 96), Vector2(-262, 60), Vector2(-304, -20), Vector2(-296, -120), Vector2(-236, -190), Vector2(-150, -236), Vector2(-50, -232), Vector2(20, -150), Vector2(56, -40), Vector2(48, 70), Vector2(8, 150), Vector2(-10, 186)])
+	var ida := PackedVector2Array(SENDAS.humedal)
 	camino(ida, 1.5, "tablas")
-	for q: Vector2 in [Vector2(-262, 60), Vector2(-150, -236), Vector2(56, -40)]:      # descansos con banco
-		_here = Transform3D(Basis.IDENTITY, ward.at(q.x + 3.4, q.y, 0.2))
+	for q: Vector2 in [Vector2(-262, 24), Vector2(-150, -234), Vector2(30, -40)]:      # descansos con banco
+		_here = Transform3D(Basis.IDENTITY, ward.at(q.x + 3.2, q.y, 0.2))
 		_b = MeshBuffer.new()
 		_solid = []
 		_both(Vector3(0, 0, 0), Vector3(5.0, 0.25, 4.2), col("8f7556", 4))
@@ -391,9 +410,9 @@ func _humedal() -> void:      ## Oze: pasarelas de tablas entre las lagunas, rep
 					if y > -1e6:
 						en["nenufar"].append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.8, 1.6)), Vector3(ward.origin.x + f.x, y + 0.03, ward.origin.z + f.y)))
 	for q: Vector2 in seg:      # flores a los costados de las tablas
-		for k in 9:
+		for k in [9, 14, 20, 28][GraphicsSettings.level]:
 			var f := q + Vector2.from_angle(r.randf() * TAU) * (1.6 + 14.0 * r.randf() * r.randf())
-			if _seco(f, agua):
+			if _seco(f, agua) and ward.nearest_street(ward.at(f.x, f.y))[2] > 6.0:
 				en[["lirio", "lirio", "junco", "junco", "col_blanca"][r.randi() % 5]].append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.8, 1.35)), ward.at(f.x, f.y, -0.02)))
 	for k: String in en:
 		_muchos(_mata(k), en[k], 120.0 if k != "nenufar" else 170.0)
@@ -537,8 +556,7 @@ func _monos() -> void: _bicho("macaco", 8, 24.0, 1.0)
 # --------------------------------------------------------------- Arashiyama
 
 func _bambu_senda() -> void:      ## el pasillo entre bambues, con su cerquito de ramas
-	var l := PackedVector2Array([Vector2(-212, -246), Vector2(-200, -216), Vector2(-186, -188), Vector2(-170, -162), Vector2(-152, -146), Vector2(-128, -130)])
-	_bambuzal(l, 2.4)
+	_bambuzal(PackedVector2Array(SENDAS.bambu_senda), 2.4)
 
 
 func _bambuzal(l: PackedVector2Array, libre: float) -> void:
