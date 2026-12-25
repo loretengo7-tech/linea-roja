@@ -108,6 +108,7 @@
   "croiss": {"name": "Croissant de manteca", "cat": "comida", "price": 3, "weight": 0.35, "hunger": 15, "thirst": -1, "energy": 5, "minutes": 4, "expiry": 1, "mesh": "ph_croissant", "shops": [], "stress": -2},
   "donut": {"name": "Rosquilla glaseada", "cat": "comida", "price": 3, "weight": 0.35, "hunger": 16, "thirst": -1, "energy": 7, "minutes": 4, "expiry": 1, "mesh": "cm_donas", "shops": [], "stress": -4},
   "crepe": {"name": "Crepe de frutilla y crema", "cat": "comida", "price": 7, "weight": 0.35, "hunger": 24, "thirst": 0, "energy": 7, "minutes": 7, "expiry": 1, "mesh": "jp_crepe", "shops": [], "stress": -6},
+  "kakigori": {"name": "Raspado de frutilla (kakigōri)", "cat": "comida", "price": 3.4, "weight": 0.35, "hunger": 6, "thirst": 22, "energy": 5, "minutes": 5, "expiry": 1, "mesh": "cm_helado", "shops": [], "stress": -7},
   "taiyaki": {"name": "Taiyaki relleno", "cat": "comida", "price": 4, "weight": 0.35, "hunger": 20, "thirst": 0, "energy": 6, "minutes": 5, "expiry": 1, "mesh": "cm_taiyaki", "shops": [], "stress": -4},
   "dango": {"name": "Dango de tres colores", "cat": "comida", "price": 4, "weight": 0.35, "hunger": 14, "thirst": 0, "energy": 5, "minutes": 4, "expiry": 1, "mesh": "jp_dango", "shops": [], "stress": -4},
   "wagashi": {"name": "Dulce wagashi de estación", "cat": "comida", "price": 6, "weight": 0.35, "hunger": 10, "thirst": 0, "energy": 4, "minutes": 6, "expiry": 1, "mesh": "cm_magdalenas", "shops": [], "stress": -7},

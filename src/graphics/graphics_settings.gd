@@ -19,7 +19,7 @@ const PROFILES := [
 const BUDGET := [0.62, 1.05, 1.6, 2.8]
 ## Alcance del mobiliario, sombras suaves y filtrado anisotropico de cada nivel.
 const VIEW := [0.72, 0.86, 1.0, 1.15]
-const SOFT := [RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM]
+const SOFT := [RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM]
 const ANISO := [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_8X]
 
 var profile: Dictionary = PROFILES[2]
@@ -162,6 +162,8 @@ func apply() -> void:
 	if OS.get_name() == "iOS" and level < 2:      # el chip de un iPhone sobra para estos niveles: que la imagen no pierda definicion
 		profile.scale = maxf(profile.scale, 0.78)
 		profile.min_scale = maxf(profile.min_scale, 0.66)
+	if OS.get_name() == "iOS" and look < 2:      # sombras con mas definicion: al iPhone lo frena el procesador, no la placa
+		profile.shadow_size = maxi(profile.shadow_size, 2048)
 	if OS.get_name() == "Android":
 		_fit(DisplayServer.window_get_size())
 		profile.ssr = mini(profile.ssr, 10 if level < 3 else 16)

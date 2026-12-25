@@ -95,6 +95,19 @@ func build() -> void:
 			var b: Vector3 = SOLIDOS[v[0]]
 			_solid(b, at + Vector3(sin(yaw), 0, cos(yaw)) * b.z * 0.5, yaw)
 
+	for v: Array in ShibuyaPlan.data.get("japon", []):      # gatos de la suerte, darumas, capsulas, puestos de feria, faroles de piedra...
+		var at := _spot([v[1], v[2]])
+		var yaw := atan2(cos(v[3]), sin(v[3]))
+		var m := Models.japon(v[0])
+		var b := m.get_aabb()
+		var big := b.size.y > 1.7
+		field.add("jp_" + String(v[0]), m, Transform3D(Basis(Vector3.UP, yaw), at), 1 if big else 0, Color(0, 0, 0, 0), big)
+		if v[0] == "koinobori":
+			_solid(Vector3(0.3, 4.0, 0.3), at, yaw)
+		elif v[0] != "sombrilla":
+			_solid(Vector3(b.size.x * 0.9, b.size.y, b.size.z * 0.9), at, yaw)
+		else:
+			_solid(Vector3(1.7, 0.45, 0.8), at + Vector3(sin(yaw), 0, cos(yaw)) * 0.75, yaw)
 
 static func _spot(v: Array) -> Vector3: return ShibuyaPlan.at(float(v[0]), float(v[1]), 0.14)
 

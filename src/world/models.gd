@@ -346,6 +346,28 @@ static func pueblo(id: String) -> Mesh:
 	return _pueblo[id]
 
 
+## Objetos de la cultura japonesa (tools/objetos_japon.py): un solo material para todos.
+static var _japon: Dictionary = {}
+static func japon(id: String) -> Mesh:
+	if _japon.is_empty():
+		var s := ShaderMaterial.new()
+		s.shader = load("res://shaders/pueblo_tex.gdshader")
+		s.set_shader_parameter("con_tex", true)
+		s.set_shader_parameter("tex", load("res://assets/anime/japon/japon.webp"))
+		var m := _first("res://assets/anime/japon/japon.glb")
+		for q in m.get_surface_count():
+			var k := ArrayMesh.new()
+			k.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m.surface_get_arrays(q))
+			k.surface_set_material(0, s)
+			_japon[m.surface_get_material(q).resource_name] = k
+	return _japon[id]
+
+
+static func japon_ids() -> Array:
+	japon("toro")
+	return _japon.keys()
+
+
 ## Piezas de los pasillos japoneses (tools/roji.py), con el mismo material pintado que Hoshimi-cho.
 static var _roji: Dictionary = {}
 static func roji(id: String) -> Mesh:

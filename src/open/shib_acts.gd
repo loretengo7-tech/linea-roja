@@ -13,6 +13,16 @@ const VEND := [
 	["Expendedora de antojos", ["snack", "chocolate", "onigiri", "melonpan", "icecream", "juice"]],
 	["Expendedora de cápsulas", ["capsule_toy", "cards", "omamori", "fan"]],
 ]
+## Objetos de la calle que se usan (tools/objetos_japon.py): texto, accion, cuanto adelante, radio.
+const JAPON := {
+	"gacha": ["Girar una cápsula (¥600)", "gacha", 0.9, 0.8], "kakigori": ["Comprar raspado y dulces de feria", "feria", 1.7, 1.8], "oden": ["Comer oden en el carrito", "feria", 1.8, 1.8], "carrito": ["Comer ramen en el carrito", "feria", 1.6, 1.8],
+	"sombrilla": ["Tomar matcha bajo la sombrilla", "feria", 1.3, 1.9], "taiko": ["Tocar el tambor taiko", "taiko", 1.1, 1.5], "daruma": ["Pedir un deseo al daruma", "suerte", 1.0, 1.1], "neko": ["Tocar la patita del gato de la suerte", "suerte", 1.2, 1.2],
+	"tanuki": ["Saludar al tanuki", "suerte", 0.9, 1.0], "jizo": ["Saludar a los jizō", "suerte", 0.9, 1.2], "kitsune": ["Saludar al zorro guardián", "suerte", 1.0, 1.2], "buzon": ["Mandar una postal", "carta", 0.8, 0.9],
+}
+const FERIA := {
+	"kakigori": ["Puesto de feria «Verano»", ["kakigori", "taiyaki", "dango", "takoyaki", "ramune", "melon_soda"]], "oden": ["Carrito de oden «Luna llena»", ["oden", "yakitori", "onigiri", "gyoza", "sake", "tea"]],
+	"carrito": ["Ramen ambulante «Flauta»", ["r_shoyu", "r_miso", "r_tantan", "gyoza", "egg_aji", "ramune"]], "sombrilla": ["Casa de té al aire libre", ["matcha", "dango", "taiyaki", "melonpan", "tea"]],
+}
 const FORTUNE := [
 	["大吉 · Gran fortuna", "Hoy todo te sale. Animate a pedir lo que querés.", -26.0], ["中吉 · Buena fortuna", "Lo que empezaste va a florecer despacio.", -18.0], ["小吉 · Pequeña fortuna", "Una alegría chiquita te espera a la vuelta de la esquina.", -14.0],
 	["吉 · Fortuna", "Alguien que querés está pensando en vos.", -16.0], ["末吉 · Fortuna futura", "Todavía no, pero ya falta poco.", -10.0], ["凶 · Mala fortuna", "Atá el papelito en el templo y dejá la mala suerte acá.", -6.0],
@@ -67,6 +77,10 @@ static func fixtures_of(w: OpenWorld, id: String) -> void:
 				"jp_santuario": w.add_fixture(p, "Rezar en el altar (¥150)", "shrine", {}, 1.8)
 				"jp_perro": w.add_fixture(p, "Foto con el perro fiel", "loyal_dog", {}, 2.6)
 				"jp_piedras": w.add_fixture(p, "Mirar el jardín", "garden_jp", {}, 1.6)
+		for v: Array in wd.data.get("japon", []):
+			if JAPON.has(v[0]):
+				var j: Array = JAPON[v[0]]
+				w.add_fixture(at.call([v[1], v[2]]) + Vector3(cos(v[3]), 0, sin(v[3])) * float(j[2]) + Vector3.UP, j[0], j[1], {"k": v[0]}, j[3])
 		for q: Array in ShibMarks.spots(wd):
 			w.add_fixture(q[0], q[1], q[2], q[3], q[4])
 
@@ -80,6 +94,17 @@ func run(act: String, d: Dictionary, v: Dictionary) -> bool:
 		"yatai":
 			var y: Array = YATAI[d.k]
 			ui.open("shop", {"type": "fastfood", "name": y[0], "stock": y[2], "eat": true})
+		"feria":
+			var f: Array = FERIA[d.k]
+			ui.open("shop", {"type": "fastfood", "name": f[0], "stock": f[1], "eat": true})
+		"taiko": acts._playing("arcade", d, "beat", {"title": "Tambor taiko", "rounds": 24}, func(s: float) -> void: _score("taiko_best", s, 6.0, {"style": 3.0, "fitness": 3.0}))
+		"suerte": acts.perform("pray", 2.0, 2.0, func() -> void:
+			Life.needs.add("stress", -6.0)
+			Life.notify({"daruma": "Pediste un deseo al daruma", "neko": "El gato de la suerte te saluda", "tanuki": "El tanuki te desea buenos negocios", "jizo": "Saludaste a los jizō del camino", "kitsune": "El zorro guardián te mira"}.get(d.k, "Buena suerte"), ["Cuando se cumpla, volvé a pintarle el otro ojo.", "Dicen que trae buena fortuna.", "Seguís tu camino más liviano."].pick_random(), "good"))
+		"carta": acts.perform("think", 2.0, 2.0, func() -> void:
+			Life.needs.add("stress", -5.0)
+			var wd := ShibuyaPlan.of(world.walker.global_position)
+			Life.notify("Mandaste una postal", "Con el sello de %s." % (wd.info.name if wd else "Japón"), "good"))
 		"vend_jp": ui.open("shop", {"type": "vending", "name": VEND[d.k][0], "stock": VEND[d.k][1]})
 		"shrine": _shrine()
 		"loyal_dog":

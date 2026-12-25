@@ -21,6 +21,12 @@ vec3 plano(vec3 c, float n) {
 	return vivo(c * min(q * q / l, 2.5), 1.22);
 }
 #ifndef SIN_LUZ
+// Con el sol casi de canto el mapa de sombras hace rayas y serruchos: esas caras quedan del lado de la sombra, como en un dibujo.
+#ifdef HOJA
+const vec2 ROCE = vec2(0.0, 0.07);
+#else
+const vec2 ROCE = vec2(0.13, 0.24);
+#endif
 void light() {
 	float nl = dot(NORMAL, LIGHT);
 #ifdef HOJA
@@ -29,9 +35,9 @@ void light() {
 #ifdef HOJA      // las manchas de luz ya estan pintadas: la sombra solo las apaga un poco (y no se ven rayas en la copa)
 	float som = mix(0.60, 1.0, smoothstep(0.0, 1.0, ATTENUATION));
 #else
-	float som = smoothstep(0.28, 0.72, ATTENUATION);
+	float som = smoothstep(0.18, 0.82, ATTENUATION);
 #endif
-	float k = LIGHT_IS_DIRECTIONAL ? smoothstep(0.0, 0.07, nl) * som : smoothstep(0.0, 0.25, nl) * ATTENUATION;
+	float k = LIGHT_IS_DIRECTIONAL ? smoothstep(ROCE.x, ROCE.y, nl) * som : smoothstep(0.0, 0.25, nl) * ATTENUATION;
 	DIFFUSE_LIGHT += LIGHT_COLOR * k * (0.74 + 0.26 * nl) * 0.31831;
 #ifdef BRILLO
 	float h = max(dot(normalize(LIGHT + VIEW), NORMAL), 0.0);      // un brillo recortado, sin degrade

@@ -19,7 +19,8 @@ def leer(p):
         nd = j['nodes'][i]; W = P @ mat(nd)
         if 'mesh' in nd:
             for q in j['meshes'][nd['mesh']]['primitives']:
-                A = q['attributes']; V = acc(A['POSITION']).astype(float) @ W[:3, :3].T + W[:3, 3]; N = acc(A['NORMAL']).astype(float) @ np.linalg.inv(W[:3, :3]); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+                if q.get('mode', 4) != 4: continue      # lineas y puntos
+                A = q['attributes']; V = acc(A['POSITION']).astype(float) @ W[:3, :3].T + W[:3, 3]; N = (acc(A['NORMAL']).astype(float) if 'NORMAL' in A else np.tile([0., 1., 0.], (len(V), 1))) @ np.linalg.inv(W[:3, :3]); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
                 T = acc(q['indices']).reshape(-1, 3).astype(int); T = T[:, ::-1] if np.linalg.det(W[:3, :3]) < 0 else T; out.append((nd.get('name', ''), q.get('material'), V, N, acc(A['TEXCOORD_0']).astype(float) if 'TEXCOORD_0' in A else np.zeros((len(V), 2)), T))
         for k in nd.get('children', []): walk(k, W)
     for r in j['scenes'][0]['nodes']: walk(r, np.eye(4))
