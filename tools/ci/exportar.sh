@@ -2,6 +2,7 @@
 # Exporta con los shaders ya compilados (shader_baker), para que el telefono no los tenga que compilar al abrir ni a mitad de una calle.
 # El horneado necesita una placa de video de verdad o emulada, asi que no puede ir con --headless: en Linux dibuja el procesador (lavapipe)
 # dentro de una pantalla virtual, en macOS usa Metal. Si eso falla o tarda demasiado, exporta igual sin hornear.
+# Con ESTRICTO=1 no exporta sin hornear: falla.
 #   GODOT=<ejecutable> bash tools/ci/exportar.sh <argumentos de exportacion>     ej: --export-release "Android" build/juego.apk
 set -uo pipefail
 GODOT="${GODOT:-godot}"; LIMITE="${LIMITE:-1500}"; LOG="${LOG:-build/exportar.log}"; mkdir -p "$(dirname "$LOG")"
@@ -22,5 +23,6 @@ hornear() {
 T0=$SECONDS; OK=1
 if hornear "$@"; then echo "Exportado con shaders compilados en $((SECONDS - T0)) s"; else OK=0; echo "::warning::No se pudieron hornear los shaders; se exporta sin ellos"; tail -25 "$LOG"; fi
 cp "$LOG.proyecto" project.godot; cp "$LOG.presets" export_presets.cfg      # abrir el editor con ventana reescribe estos archivos
+if [ $OK = 0 ] && [ -n "${ESTRICTO:-}" ]; then echo "::error::No se hornearon los shaders"; exit 1; fi
 if [ $OK = 0 ]; then "$GODOT" --headless --path . "$@" 2>&1 | tail -40; exit "${PIPESTATUS[0]}"; fi
 grep -E "ERROR|WARNING" "$LOG" | sort | uniq -c | sort -rn | head -12 || true

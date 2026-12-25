@@ -27,7 +27,7 @@ env:
 jobs:
   ipa:
     runs-on: ${{ inputs.mac || 'macos-26' }}
-    timeout-minutes: 75
+    timeout-minutes: 200
     steps:
       - uses: actions/checkout@v4
 
@@ -88,9 +88,12 @@ jobs:
           set -euo pipefail
           mkdir -p build/ios && touch build/.gdignore
           bash tools/ci/version.sh
-          GODOT=~/godot/Godot.app/Contents/MacOS/Godot LIMITE=1200 bash tools/ci/exportar.sh --export-release iOS "build/ios/$APP.xcodeproj"
+          GODOT=~/godot/Godot.app/Contents/MacOS/Godot LIMITE=7200 ESTRICTO=1 bash tools/ci/exportar.sh --export-release iOS "build/ios/$APP.xcodeproj"
           test -s "build/ios/$APP.pck"
-          echo "shaders ya compilados en el paquete: $(python3 -I -c "import sys; sys.path.insert(0, 'tools'); from pck import indice; print(sum('shader_cache' in k for k in indice(sys.argv[1])))" "build/ios/$APP.pck")"
+          N=$(python3 -I -c "import sys; sys.path.insert(0, 'tools'); from pck import indice; print(sum('shader_cache' in k for k in indice(sys.argv[1])))" "build/ios/$APP.pck")
+          echo "shaders ya compilados en el paquete: $N"
+          # Sin esto el telefono los compila en medio del juego y se congela varios segundos: asi no se publica
+          [ "$N" -gt 200 ] || { echo "::error::El IPA saldria sin shaders compilados"; exit 1; }
           xcodebuild -list -project "build/ios/$APP.xcodeproj"
 
       - name: Compilar para dispositivo (sin firma)
