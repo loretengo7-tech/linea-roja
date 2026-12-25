@@ -1,6 +1,7 @@
 extends Node
 ## Busca microtirones: camina por un barrio y anota los cuadros que tardan mucho mas que la mediana, y cada cuanto se repiten.
 ## Uso: godot --headless --path . res://tests/tirones_test.tscn -- shibuya|akihabara|tokio|ciudad [segundos]
+## Con "ruta:osaka:kioto" va por la ruta a 110 km/h, desde 900 m antes de salir del primero hasta entrar al otro.
 ## Con "cruce_akihabara" o "cruce_tokio" camina de Shibuya a ese barrio por la avenida que los une.
 
 var w: OpenWorld
@@ -20,6 +21,9 @@ func _ready() -> void:
 	var link := PackedVector3Array()
 	if z.begins_with("cruce_"):
 		link = ShibuyaPlan.links("shibuya", z.trim_prefix("cruce_"))[0]
+	if z.begins_with("ruta:"):
+		var q := z.split(":")
+		link = w.find_route(ShibuyaPlan.arrival(q[1]), ShibuyaPlan.arrival(q[2]))
 	var from := Vector3(60, 0.2, 13) if z == "ciudad" else link[0] if link.size() else ShibuyaPlan.arrival(z)
 	w.teleport(from)
 	for i in 240:
@@ -39,9 +43,9 @@ func _ready() -> void:
 		ms.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0 + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0)
 		var dt := (now - last) / 1e6
 		if ms.size() > 1 and ms[-1] > 25.0 and ms[-1] != ms[-2]:      # el monitor guarda el peor del ultimo segundo
-			print("  pico %.0f ms a los %.1f s (proceso %.0f, fisica %.0f) en %s" % [ms[-1], (now - start) / 1e6, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, w.walker.global_position.round()])
+			print("  pico %.0f ms a los %.1f s (proceso %.0f, fisica %.0f) en %s%s" % [ms[-1], (now - start) / 1e6, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, w.walker.global_position.round(), " zona " + w.zone + " al lado " + (w.side.ward.id if w.side else "-")])
 		last = now
-		u += dt * (4.0 if link.is_empty() else 12.0)
+		u += dt * (4.0 if link.is_empty() else 30.0 if z.begins_with("ruta:") else 12.0)
 		w.safe_t = 1.0      # va por la calzada: que no lo atropellen
 		while i < way.size() - 1 and u > way[i].distance_to(way[i + 1]):
 			u -= way[i].distance_to(way[i + 1])
