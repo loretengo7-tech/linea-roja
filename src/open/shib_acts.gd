@@ -53,6 +53,8 @@ static func fixtures(w: OpenWorld) -> void:
 	w.add_fixture(Transit.TRAIN + Vector3.UP, "Trenes a Tokio", "travel", {}, 4.0)
 	for id: String in ShibuyaPlan.WARDS:
 		fixtures_of(w, id)
+	for q: Array in PaisSitios.puntos():
+		w.add_fixture(q[0], q[1], q[2], q[3], q[4])
 
 
 static var _put: Dictionary = {}
@@ -197,7 +199,20 @@ func run(act: String, d: Dictionary, v: Dictionary) -> bool:
 				Life.needs.add("stress", -9.0)
 				Life.deed.emit("viewpoint", {})
 				_together("Se sacaron una foto con %s" % d.n)
-				Life.notify("Foto con %s" % d.n, "Salió con toda la noche atrás.", "good"))
+				var h := Life.hour()
+				Life.notify("Foto con %s" % d.n, "Salió con toda la noche atrás." if h < 4.5 or h > 19.5 else "Salió con la luz del amanecer." if h < 8.0 else "Salió con el atardecer atrás." if h > 16.5 else "Salió con un cielo hermoso.", "good"))
+		"sello": _sello(d.s)
+		"feed":
+			if _pay(d.get("v", 2.0), d.n):
+				acts.perform("wave", 3.0, 3.0, func() -> void:
+					Life.needs.add("stress", -11.0)
+					_together(d.t)
+					Life.notify(d.n, d.t, "good"))
+		"onsen_pies":
+			_rest("sit", 20.0, func() -> void:
+				Life.needs.add("stress", -20.0)
+				Life.needs.add("comfort", 25.0)
+				Life.notify("Pies al agua caliente", "Los monos ni se inmutaron.", "good"))
 		"crane":
 			acts.perform("pray", 4.0, 5.0, func() -> void:
 				Life.needs.add("stress", -10.0)
@@ -280,6 +295,30 @@ func _scope(yaw: float) -> void:
 	c.queue_free()
 	Life.needs.add("stress", -6.0)
 	acts.busy = false
+
+
+## Un sello por cada lugar famoso. Completar el cuaderno tiene premio, una sola vez.
+func _sello(id: String) -> void:
+	var c: Dictionary = Life.s.get("sellos", {})
+	var s: Dictionary = {}
+	for e: Dictionary in Pais.sitios:
+		if e.id == id:
+			s = e
+	if c.has(id):
+		Life.notify(s.n, "%s Ya tenés este sello (%d de %d)." % [s.t, c.size(), Pais.sitios.size()])
+		return
+	acts.perform("phone_text", 2.0, 2.0, func() -> void:
+		c[id] = Life.day()
+		Life.s["sellos"] = c
+		AudioManager.ui("bell", -8.0)
+		Life.needs.add("stress", -12.0)
+		_together("Llegaron a %s" % s.n)
+		Life.deed.emit("sello", {"s": id})
+		Life.notify("%s · %s" % [s.n, s.jp], "%s Sello %d de %d." % [s.t, c.size(), Pais.sitios.size()], "good")
+		if c.size() == Pais.sitios.size() and not Life.s.get("sellos_premio", false):
+			Life.s["sellos_premio"] = true
+			Life.bank.earn(20000.0, "Cuaderno de viaje completo")
+			Life.notify("Recorriste todo Japón", "Completaste el cuaderno: %s de premio." % Life.money(20000.0), "good"))
 
 
 func _shrine() -> void:

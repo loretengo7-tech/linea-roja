@@ -26,6 +26,9 @@ static var tramos: Array = []                     ## {a, b, n, i0, i1}
 static var nodos: Array = []                      ## [x, y, z, "lugar/salida"]
 static var _pc: Dictionary = {}                   ## placas por baldosas de 512 m
 static var _rc: Dictionary = {}                   ## segmentos de ruta por baldosas de 32 m
+static var sitios: Array = []                    ## lugares famosos sueltos (tools/pais/sitios.py)
+static var _sc: Dictionary = {}                   ## lo que ocupan, por baldosas de 32 m: Vector3(x, z, radio)
+static var _flores: Array = []                    ## [x, z, radio, tipo]
 static var _ok := false
 static var _lock := Mutex.new()
 
@@ -76,6 +79,7 @@ static func _leer() -> void:
 			sig.append(1 if i < n - 1 else 0)
 			pte.append(1 if t.ag[i] == "1" else 0)
 		tramos.append({"a": int(t.a), "b": int(t.b), "n": t.n, "i0": i0, "i1": i0 + n - 1})
+	_leer_sitios()
 	_grafo()
 	_ok = true
 	_tunel = boca("boca")
@@ -95,6 +99,93 @@ static func _leer() -> void:
 
 
 # ---------------------------------------------------------------- lugares
+
+static func _leer_sitios() -> void:
+	sitios = datos.get("sitios", [])
+	for s: Dictionary in sitios:
+		for c: Dictionary in s.caminos:
+			var l := PackedVector2Array()
+			for i in range(0, c.p.size(), 2):
+				l.append(Vector2(s.o[0] + c.p[i], s.o[2] + c.p[i + 1]))
+			var ancho: float = c.w
+			for i in l.size() - 1:
+				var n := maxi(1, ceili(l[i].distance_to(l[i + 1]) / 3.0))
+				for k in n + 1:
+					_ocupa(l[i].lerp(l[i + 1], float(k) / n), ancho * 0.5 + 3.2)
+		for h: Array in s.hitos:
+			var at := Vector2(s.o[0] + float(h[1]), s.o[2] + float(h[2]))
+			if float(h[6]) > 0.0:
+				_ocupa(at, float(h[6]) + 3.0)
+			match h[0]:
+				"flores_azules", "lavanda":
+					_flores.append([at.x, at.y, float(h[7][0]) + 10.0, 0 if h[0] == "flores_azules" else 1])
+					_ocupa(at, float(h[7][0]) + 6.0)
+				"estacionar":
+					for k in range(-5, 6):
+						_ocupa(at + Vector2(float(h[4]), -float(h[3])) * k * 4.4, 9.0)
+				"banco", "cartel_sitio", "sombrillas", "puesto_helado", "gatos", "galletas", "altar_agua", "zorros": _ocupa(at, 6.0)
+				"glicina_domo": _ocupa(at, 13.0)
+				"ruinas": _ocupa(at, 46.0)
+				"onsen_monos": _ocupa(at, 13.0)
+				"muralla": _ocupa(at, float(h[7][0]) * 1.3 if h[7].size() > 0 and not h[7][0] is Array else 80.0)
+		if s.id == "tottori":
+			_flores.append([s.o[0] + s.f[0] * s.l * 0.5, s.o[2] + s.f[1] * s.l * 0.5, 210.0, 2])
+
+
+static func _ocupa(q: Vector2, r: float) -> void:
+	for j in range(floori((q.y - r) / 32.0), floori((q.y + r) / 32.0) + 1):
+		for i in range(floori((q.x - r) / 32.0), floori((q.x + r) / 32.0) + 1):
+			var c := Vector2i(i, j)
+			if not _sc.has(c):
+				_sc[c] = PackedVector3Array()
+			_sc[c].append(Vector3(q.x, q.y, r))
+
+
+## Falso donde hay un camino o un edificio de un lugar famoso: ahi no van arboles.
+static func libre(x: float, z: float) -> bool:
+	var l: Variant = _sc.get(Vector2i(floori(x / 32.0), floori(z / 32.0)))
+	if l == null:
+		return true
+	for q: Vector3 in l:
+		if (x - q.x) * (x - q.x) + (z - q.y) * (z - q.y) < q.z * q.z:
+			return false
+	return true
+
+
+static func en_duna(x: float, z: float) -> bool:
+	for f: Array in _flores:
+		if f[3] == 2 and Vector2(x - f[0], z - f[1]).length_squared() < f[2] * f[2]:
+			return true
+	return false
+
+
+## Color de los campos de flores y las dunas: x azul, y lavanda; arena aparte.
+static func pinta(x: float, z: float) -> Vector3:
+	var o := Vector3.ZERO
+	for f: Array in _flores:
+		var d := Vector2(x - f[0], z - f[1]).length()
+		if d < f[2]:
+			o[f[3]] = maxf(o[f[3]], smoothstep(f[2], float(f[2]) - 14.0, d))
+	return o
+
+
+static func pinta_cerca(r: Rect2) -> bool:
+	for f: Array in _flores:
+		if r.grow(f[2]).has_point(Vector2(f[0], f[1])):
+			return true
+	return false
+
+
+## El sitio famoso donde se esta parado, o {}.
+static func sitio_en(p: Vector3, m := 40.0) -> Dictionary:
+	for s: Dictionary in sitios:
+		var d := Vector2(p.x - s.o[0], p.z - s.o[2])
+		var u := d.dot(Vector2(s.f[0], s.f[1]))
+		var v := absf(d.dot(Vector2(-s.f[1], s.f[0])))
+		if u > -m and u < float(s.l) + m and v < float(s.a) + m * 0.5:
+			return s
+	return {}
+
 
 static func en_neon(x: float, z: float) -> bool: return NEON.has_point(Vector2(x, z))
 
@@ -305,6 +396,9 @@ static func rumbo(i: int) -> Vector3:
 
 
 static func nombre(p: Vector3) -> String:
+	var st := sitio_en(p, 12.0)
+	if not st.is_empty():
+		return st.n
 	var best := ""
 	var bd := 90.0
 	for j in range(-2, 3):

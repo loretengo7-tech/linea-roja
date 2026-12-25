@@ -764,6 +764,8 @@ func _campo(p: Vector3) -> void:
 	tierra.visible = insides.at == "" and (in_tokyo() or alto > 30.0 or absf(p.x) > 690.0 or p.z > 380.0 or p.z < -480.0) or insides.houses.has(insides.at) or in_tokyo()
 	if tierra.visible:
 		tierra.update(p, v * Vector3(1, 0, 1))
+		tierra.sitios.tick(p, get_process_delta_time())
+		tierra.sitios.gente(p, get_process_delta_time(), self)
 	if in_town():      # cerca de la salida andan tambien los autos de la ruta
 		pais.viva(ShibuyaPlan.filo(p) < PaisZona.CERCA)
 

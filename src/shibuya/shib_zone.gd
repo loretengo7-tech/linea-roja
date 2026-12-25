@@ -57,7 +57,7 @@ func begin(w: Node3D, life := true) -> void:
 		street = ShibStreet.new()
 		add_child(street)
 		await street.build(_air), _signals, _wires, _rail, _shop_fronts, _limits, func() -> void:
-		marks = JapanMarks.new() if ShibuyaPlan.is_far(ward.id) else ShibMarks.new()
+		marks = NatureMarks.new() if ShibuyaPlan.is_far(ward.id) else ShibMarks.new()
 		add_child(marks)
 		await marks.setup(ward, _air), func() -> void:
 		folk = ShibFolk.new()

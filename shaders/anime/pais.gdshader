@@ -56,9 +56,15 @@ void fragment() {
 	c = mix(c, ur, smoothstep(0.30, 0.70, COLOR.b + (m2.r - 0.5) * 0.35) * 0.85);
 	c = mix(c, vec3(0.30, 0.23, 0.21) * (0.75 + 0.5 * m2.g), smoothstep(235.0, 330.0, wp.y + m2.r * 40.0) * (1.0 - COLOR.r));      // ceniza del volcan
 	c = mix(c, r, smoothstep(0.24, 0.40, sl + (m2.r - 0.5) * 0.10));
-	c = mix(c, s, UV.x * smoothstep(0.30, 0.14, sl)); c *= mix(1.0, 0.72, UV.x * smoothstep(0.4, -0.6, wp.y));
+	float duna = smoothstep(1.0, 1.7, UV.x); float ar = min(UV.x, 1.0);
+	c = mix(c, s * mix(1.0, 0.52 + 0.13 * smoothstep(0.35, 0.65, m2.g), duna), max(ar * smoothstep(0.30, 0.14, sl), duna)); c *= mix(1.0, 0.72, ar * smoothstep(0.4, -0.6, wp.y));
+	if (UV2.x + UV2.y > 0.02) {      // campos de flores: celeste parejo y lavanda en hileras
+		c = mix(c, mix(vec3(0.08, 0.25, 0.62), vec3(0.24, 0.48, 0.86), smoothstep(0.35, 0.65, m2.r)), smoothstep(0.30, 0.60, UV2.x + (m2.g - 0.5) * 0.2));
+		float hl = abs(fract(p.x / 1.5) - 0.5) * 2.0; float lj = smoothstep(30.0, 110.0, far);
+		c = mix(c, mix(mix(vec3(0.20, 0.34, 0.12), vec3(0.36, 0.20, 0.66), smoothstep(0.30, 0.62, hl)), vec3(0.33, 0.21, 0.58), lj), smoothstep(0.35, 0.60, UV2.y));
+	}
 	c = mix(c, vec3(0.36, 0.33, 0.29) * (0.7 + 0.6 * m2.g), UV.y);
-	float nv = max(COLOR.a, snow * 0.9); c = mix(c, vec3(0.80, 0.86, 0.96), smoothstep(0.30, 0.55, nv + (m2.g - 0.5) * 0.35) * smoothstep(0.50, 0.26, sl) * (1.0 - UV.y * 0.7));
+	float nv = max(COLOR.a, snow * 0.9); c = mix(c, vec3(0.58, 0.66, 0.80), smoothstep(0.30, 0.55, nv + (m2.g - 0.5) * 0.35) * smoothstep(0.50, 0.26, sl) * (1.0 - UV.y * 0.7));
 	c *= mix(1.0, 0.62, wetness); ALBEDO = c; ROUGHNESS = mix(0.95, 0.5, wetness * 0.7); SPECULAR = 0.2;
 	EMISSION = c * vec3(0.05, 0.06, 0.12) * night + COLOR.b * vec3(0.10, 0.07, 0.04) * night;
 }

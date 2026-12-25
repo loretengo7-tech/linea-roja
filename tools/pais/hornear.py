@@ -7,7 +7,7 @@ from scipy.ndimage import gaussian_filter, map_coordinates, distance_transform_e
 from scipy.spatial import cKDTree
 import shapely
 from shapely.geometry import Polygon
-import japon as J, costa, rutas
+import japon as J, costa, rutas, sitios
 SAL = os.path.join(J.AQUI, '../../assets/pais'); LUG = os.environ['LUG']; os.makedirs(SAL, exist_ok=True); PASO = 16; MAR = -1.6
 if not os.path.exists(sys.argv[2]): X, Z, T, H = costa.base(PASO, sys.argv[1]); pickle.dump((X, Z, T, H), open(sys.argv[2], 'wb'))
 X, Z, T, H = pickle.load(open(sys.argv[2], 'rb'))[:4]; T = T.copy(); ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
@@ -114,12 +114,13 @@ H = np.where(ok, Y[j] - .3 + (H - Y[j] + .3) * ss(9, 9 + np.maximum(26, np.minim
 puente = agua | (Y - cota(P[:, 0], P[:, 1]) > 1.7)      # donde el suelo queda abajo, la ruta va sobre pilares
 for i in pin: puente[i] = False
 
+SI = sitios.elegir(P, Y, TR, puente, H, T, X, Z, dmin); print({k: e['lejos'] for k, e in SI.items()}, file=sys.stderr); sitios.moldear(SI, H, T, NIV, X, Z, np.where(np.isfinite(d), d, 999.))
 # ---- que hay en cada parte
 g2 = lambda A: A[::2, ::2]; h2 = gaussian_filter(H, 1.2)[::2, ::2]; gy, gx = np.gradient(h2, 32); pen = np.hypot(gx, gy); f = h2.shape; mancha = ruido(150, f, 32); fina = ruido(60, f, 32); t2 = g2(T); dr = g2(np.where(np.isfinite(d), d, 999.)); u2 = g2(U) * (1 + .18 * fina)
 for ids, _, _ in TR:      # caserios a la vera de la ruta
     for i in range(130, len(ids) - 100, 260): c = P[ids[i]] + rng.normal(0, 25, 2); r = np.hypot(X[::2, ::2] - c[0], Z[::2, ::2] - c[1]); u2 = np.maximum(u2, .42 * np.clip(1.5 - r / rng.uniform(70, 130), 0, 1) * (pen < .14))
 bos = np.clip(ss(.10, .24, pen) + ss(24, 60, h2 + 9 * fina) + ss(.55, 1.15, mancha + .3 * fina), 0, 1) * (1 - ss(380, 450, h2)) * (1 - ss(.10, .32, u2)); cul = (1 - bos) * ss(.10, .045, pen) * ss(-.9, .1, mancha) * (1 - ss(.10, .3, u2)) * ss(34, 22, h2); nie = np.maximum(g2(N), np.maximum(ss(-12300, -13600, Z[::2, ::2]) * (.75 + .1 * fina), ss(330, 420, h2 + 12 * fina))); playa = distance_transform_edt(t2) * 32 < 40
-bos *= ~playa; cul *= ~playa; B = np.dstack([bos, cul, np.clip(u2, 0, 1), np.clip(nie, 0, 1)]) * t2[..., None]; (np.clip(B, 0, 1) * 255).round().astype('u1').tofile(f'{SAL}/bioma.bin')
+bos *= ~playa; cul *= ~playa; B = np.dstack([bos, cul, np.clip(u2, 0, 1), np.clip(nie, 0, 1)]) * t2[..., None]; sitios.cambia_bioma(SI, B, X[::2, ::2], Z[::2, ::2]); (np.clip(B, 0, 1) * 255).round().astype('u1').tofile(f'{SAL}/bioma.bin')
 q = np.clip(np.round((H + 100) * 95), 0, 65535).astype('<u2'); q = (q & 0xFFFE) | (~T).astype('<u2'); q.tofile(f'{SAL}/alto.bin'); nv = -gaussian_filter(-NIV, .8)[::2, ::2]; np.clip(np.round(nv * 50), -32000, 32000).astype('<i2').tofile(f'{SAL}/nivel.bin')
 
 # ---- salida
@@ -130,9 +131,9 @@ def nodo(i):
     if i not in vis: vis[i] = len(nodos); nodos.append([round(float(P[i][0]), 2), round(float(Y[i]), 2), round(float(P[i][1]), 2), '/'.join(pin[i][1]) if i in pin else ''])
     return vis[i]
 for ids, pa, pb in TR:
-    a = pa[0] if pa else cerca(P[ids[0]]); b = pb[0] if pb else cerca(P[ids[-1]]); nom = NOM.get('-'.join(sorted((a, b)))) or (f'Ruta {1 + sum(map(ord, a + b)) % 480}'); m = max(1, math.ceil(len(ids) / 240)); c = np.linspace(0, len(ids) - 1, m + 1).round().astype(int)
+    a = pa[0] if pa else cerca(P[ids[0]]); b = pb[0] if pb else cerca(P[ids[-1]]); nom = NOM.get('-'.join(sorted((a, b)))) or (f'Ruta {1 + sum(map(ord, a + b)) % 480}'); nom = nom if not nom.startswith('Ruta ') or not nom[5:].isdigit() else next((sitios.NOMBRES[q] for q in sitios.NOMBRES if np.hypot(*(P[ids] - J.crudo(*sitios.PASOS[q])).T).min() < 120), nom); m = max(1, math.ceil(len(ids) / 240)); c = np.linspace(0, len(ids) - 1, m + 1).round().astype(int)
     for u, v in zip(c, c[1:]):
         w = [pin[i][2] for i in (ids[u], ids[v]) if i in pin and pin[i][1][0] not in J.FIJOS]; tramos.append(dict(a=nodo(ids[u]), b=nodo(ids[v]), n=nom, p=[round(float(q), 2) for i in ids[u:v + 1] for q in (P[i][0], Y[i], P[i][1])], ag=''.join('1' if puente[i] else '0' for i in ids[u:v + 1])))
 lug = {k: dict(rect=[float(v) for v in l.r], ciudad=int(l.ciudad), lados={s: [[round(float(v), 2) for v in l.lados[s][0]], [None if np.isnan(v) else round(float(v), 2) for v in l.lados[s][1]]] for s in 'noes'}) for k, l in L_.items()}
-json.dump(dict(x=J.X[0], z=J.Z[0], paso=PASO, nx=X.shape[1], nz=X.shape[0], mar=MAR, fijos={k: nodos[i][:3] for i, k in ((vis[i], v[1][0]) for i, v in pin.items() if v[1][0] in J.FIJOS)}, fuji=[float(J.POS['fuji'][0] + J.CONO[0]), float(J.POS['fuji'][1] + J.CONO[1])], pos={k: list(map(float, v)) for k, v in TODOS.items()}, lugares=lug, nodos=nodos, tramos=tramos), open(f'{SAL}/pais.json', 'w'), ensure_ascii=False, separators=(',', ':')); pickle.dump((X, Z, T, H, B, P, Y, TR, agua), open(sys.argv[2] + '.fin', 'wb'))
+json.dump(dict(x=J.X[0], z=J.Z[0], paso=PASO, nx=X.shape[1], nz=X.shape[0], mar=MAR, fijos={k: nodos[i][:3] for i, k in ((vis[i], v[1][0]) for i, v in pin.items() if v[1][0] in J.FIJOS)}, fuji=[float(J.POS['fuji'][0] + J.CONO[0]), float(J.POS['fuji'][1] + J.CONO[1])], pos={k: list(map(float, v)) for k, v in TODOS.items()}, lugares=lug, sitios=sitios.salida(SI), nodos=nodos, tramos=tramos), open(f'{SAL}/pais.json', 'w'), ensure_ascii=False, separators=(',', ':')); pickle.dump((X, Z, T, H, B, P, Y, TR, agua), open(sys.argv[2] + '.fin', 'wb'))
 con = {q.split('/')[0] for _, _, _, q in nodos if q}; print('sin ruta:', [k for k in TODOS if k not in con], 'nodos', len(nodos), 'tramos', len(tramos), {f: os.path.getsize(f'{SAL}/{f}') // 1024 for f in os.listdir(SAL)}, file=sys.stderr)

@@ -11,6 +11,7 @@ func _ready() -> void:
 	sky.set_process(false)
 	sky.open = 1.0
 	sky.snap(float(a[1]), "clear")
+	Life.s["minutes"] = float(a[1]) * 60.0
 	var cam := Camera3D.new()
 	add_child(cam)
 	cam.far = 7000.0
@@ -24,6 +25,14 @@ func _ready() -> void:
 	for i in range(2, a.size()):
 		var q := a[i].split_floats(",")
 		var p := Vector3(q[0], 0, q[1])
+		if a[i].begins_with("@"):      # @sitio,adelante,costado,alto,giro,inclinacion : en el marco del sitio
+			var e := a[i].substr(1).split(",")
+			for s: Dictionary in Pais.sitios:
+				if s.id == e[0]:
+					var f := Vector2(s.f[0], s.f[1])
+					var l := Vector2(s.o[0], s.o[2]) + f * float(e[1]) + Vector2(-f.y, f.x) * float(e[2])
+					q = PackedFloat64Array([l.x, l.y, float(e[3]), rad_to_deg(atan2(f.x, -f.y)) + float(e[4]), float(e[5])])
+					p = Vector3(l.x, 0, l.y)
 		p.y = maxf(Pais.suelo(p.x, p.z), Pais.nivel(p.x, p.z) if Pais.hay_agua(p.x, p.z) else -999.0) + q[2]
 		t0 = Time.get_ticks_msec()
 		m.build_now(p)

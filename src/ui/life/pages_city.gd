@@ -507,10 +507,18 @@ func map(a: Dictionary) -> void:
 				set_arg("legend", not a.get("legend", false)), 0))
 			continue
 		top.add_child(Chip.make(e[0], e[0] == "Cerrar", e[1], 0))
+	var tira := ScrollContainer.new()      # son muchos lugares: la fila se desliza
+	tira.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	tira.offset_left = m.x
+	tira.offset_right = -m.x
+	tira.offset_top = m.y + 64
+	tira.offset_bottom = m.y + 64 + 62
+	tira.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tira.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	ui._screen.add_child(tira)
 	var jump := HBoxContainer.new()
-	jump.position = Vector2(m.x, m.y + 64)
 	jump.add_theme_constant_override("separation", 8)
-	ui._screen.add_child(jump)
+	tira.add_child(jump)
 	for e: Array in CityMap.jumps():
 		jump.add_child(Chip.make(e[0], false, func() -> void:
 			c.center = e[1]

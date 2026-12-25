@@ -4,6 +4,7 @@ import json, math, os
 import numpy as np
 from skimage.graph import MCP_Geometric
 import japon as J
+from sitios import PASOS, LAZOS
 AUTOS = os.path.join(J.AQUI, '../shibuya/autos')
 OBLIGAN = [('boca', 'fuji'), ('muelle', 'yokohama'), ('muelle', 'kamakura')]      # lo que une la isla de Ciudad Neon con el pais
 FUERA = 46      # metros que cada salida sigue derecho antes de doblar
@@ -40,10 +41,11 @@ def red(X, Z, T, H, rect, paso=32):
     cel = lambda x, z: (int(np.clip(round((z - z0) / paso), 0, C.shape[0] - 1)), int(np.clip(round((x - x0) / paso), 0, C.shape[1] - 1))); pt = lambda q: (x0 + q[1] * paso, z0 + q[0] * paso)
     SAL = salidas(); G = {k: [(n, x + l[0] * (FUERA + max(0, (480 - abs(x - {**J.POS, **J.BARRIOS}[k][0])) if l[0] else 0)), z + l[1] * (FUERA + max(0, (420 - abs(z - {**J.POS, **J.BARRIOS}[k][1])) if l[1] else 0))) for n, x, z, w, l, m in v] for k, v in SAL.items()}
     for k, q in J.FIJOS.items(): G[k] = [(k, *q)]
+    G.update({'*' + k: [('*' + k, *J.crudo(*q))] for k, q in PASOS.items()}); LZ = [tuple('*' + q if q in PASOS else q for q in l) for l in LAZOS]
     # cada boca de lugar abre un corredor hasta salir de la zona cara
     for k, v in G.items():
         for n, x, z in v: i, j = cel(x, z); C[max(i - 1, 0):i + 2, max(j - 1, 0):j + 2] = 1
-    pos = {**J.POS, **J.BARRIOS, **J.FIJOS}; k = list(G); D = sorted((math.dist(pos[a], pos[b]), a, b) for i, a in enumerate(k) for b in k[i + 1:]); com = {q: q for q in k}; par = []
+    pos = {**J.POS, **J.BARRIOS, **J.FIJOS}; k = [q for q in G if q[0] != '*']; D = sorted((math.dist(pos[a], pos[b]), a, b) for i, a in enumerate(k) for b in k[i + 1:]); com = {q: q for q in k}; par = []
     def r(q):
         while com[q] != q: q = com[q]
         return q
@@ -53,6 +55,7 @@ def red(X, Z, T, H, rect, paso=32):
         if r(a) != r(b): com[r(a)] = r(b); par.append((a, b))
     for d, a, b in D:      # vueltas: que no haya una sola manera de llegar
         if (a, b) not in par and not {a, b} <= JUN and d < 2700 and not {a, b} & set(J.FIJOS) and sum(a in p for p in par) < 4 and sum(b in p for p in par) < 4 and len(par) < 50: par.append((a, b))
+    par += LZ
     V = {}      # celda -> vecinas (el grafo)
     PUNTA = {}      # celda -> (lugar, salida)
     def abrir(ps):
@@ -64,10 +67,14 @@ def red(X, Z, T, H, rect, paso=32):
                     if (i or j) and e not in V and 0 <= e[0] < C.shape[0] and 0 <= e[1] < C.shape[1]: C[e] = min(C[e] * 1.6, 1200)
         for q in ps: C[q] = min(C[q], .32)
     usados = {}
-    def camino(A, B):
-        m = MCP_Geometric(C); ini = {cel(x, z): n for n, x, z in A}; fin = {cel(x, z): n for n, x, z in B}; cost, _ = m.find_costs(list(ini), list(fin)); e = min(fin, key=lambda q: cost[q]); p = m.traceback(e); return [tuple(q) for q in p], ini[tuple(p[0])], fin[e]
+    def camino(A, B, vuelta=False):
+        K = C
+        if vuelta:      # la vuelta no repite la ida
+            K = C.copy()
+            for q in V: K[q] = 14.
+        m = MCP_Geometric(K); ini = {cel(x, z): n for n, x, z in A}; fin = {cel(x, z): n for n, x, z in B}; cost, _ = m.find_costs(list(ini), list(fin)); e = min(fin, key=lambda q: cost[q]); p = m.traceback(e); return [tuple(q) for q in p], ini[tuple(p[0])], fin[e]
     for a, b in par:
-        ps, na, nb = camino(G[a], G[b]); PUNTA[ps[0]] = (a, na); PUNTA[ps[-1]] = (b, nb); abrir(ps); usados.setdefault((a, b), (na, nb))
+        ps, na, nb = camino(G[a], G[b], (a, b) in LZ); PUNTA.update({c: q for c, q in ((ps[0], (a, na)), (ps[-1], (b, nb))) if q[0][0] != '*'}); abrir(ps); usados.setdefault((a, b), (na, nb))
     for a, L in SAL.items():      # las demas calles principales que llegan al borde se enganchan a la red, una por lado
         lados = {tuple(l) for n, x, z, w, l, m in L if any(PUNTA.get(q) == (a, n) for q in PUNTA)}
         for n, x, z, w, l, m in sorted(L, key=lambda q: -q[3]):
@@ -81,6 +88,11 @@ def red(X, Z, T, H, rect, paso=32):
             if a[0] != b[0] and a[1] != b[1]:
                 for c_ in ((a[0], b[1]), (b[0], a[1])):
                     if c_ in V.get(a, ()) and c_ in V.get(b, ()): V[a].discard(b); V[b].discard(a); break
+    while True:      # puntas que no llevan a ningun lado
+        f = [q for q, v in V.items() if len(v) < 2 and q not in PUNTA]
+        if not f: break
+        for q in f:
+            for b in V.pop(q): V.get(b, set()).discard(q)
     nodo = {q for q, v in V.items() if len(v) != 2 or q in PUNTA}; tramos = []; vis = set()
     for a in nodo:
         for b in V[a]:

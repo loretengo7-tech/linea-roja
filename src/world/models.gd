@@ -377,17 +377,24 @@ static func pueblo(id: String) -> Mesh:
 static var _japon: Dictionary = {}
 static func japon(id: String) -> Mesh:
 	if _japon.is_empty():
-		var s := ShaderMaterial.new()
-		s.shader = load("res://shaders/pueblo_tex.gdshader")
-		s.set_shader_parameter("con_tex", true)
-		s.set_shader_parameter("tex", load("res://assets/anime/japon/japon.webp"))
-		var m := _first("res://assets/anime/japon/japon.glb")
-		for q in m.get_surface_count():
-			var k := ArrayMesh.new()
-			k.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m.surface_get_arrays(q))
-			k.surface_set_material(0, s)
-			_japon[m.surface_get_material(q).resource_name] = k
+		_hoja("japon")
+	if not _japon.has(id):
+		_hoja("lugares")
 	return _japon[id]
+
+
+## Una hoja entera: un material y una malla por objeto. "lugares" son los animales, botes y castillos de los sitios famosos.
+static func _hoja(f: String) -> void:
+	var s := ShaderMaterial.new()
+	s.shader = load("res://shaders/pueblo_tex.gdshader")
+	s.set_shader_parameter("con_tex", true)
+	s.set_shader_parameter("tex", load("res://assets/anime/japon/%s.webp" % f))
+	var m := _first("res://assets/anime/japon/%s.glb" % f)
+	for q in m.get_surface_count():
+		var k := ArrayMesh.new()
+		k.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m.surface_get_arrays(q))
+		k.surface_set_material(0, s)
+		_japon[m.surface_get_material(q).resource_name] = k
 
 
 static func japon_ids() -> Array:

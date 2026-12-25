@@ -782,7 +782,7 @@ static func shore(id: String) -> Mesh:
 	if not _shore_mesh.has(id):
 		var o := JapanMarks.new()
 		o._b = MeshBuffer.new()
-		o.call("_orilla_" + id)
+		o.call("_orilla_" + id if o.has_method("_orilla_" + id) else "_orilla_gas")
 		var am := ArrayMesh.new()
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, o._b.arrays())
 		am.surface_set_material(0, material())
@@ -805,6 +805,10 @@ func _orilla_bonbori() -> void:      ## faroles de papel en fila
 	_box(Vector3(0, 2.85, 0), Vector3(1.6, 0.06, 0.06), col("2c211b", 4))
 	_lantern_small(Vector3(-0.55, 2.0, 0), "e0301c")
 	_lantern_small(Vector3(0.55, 2.0, 0), "f4e8d0")
+
+
+func _orilla_toro_mar() -> void:      ## faroles de piedra a la orilla del mar
+	_stone_lamp(Vector3.ZERO)
 
 
 func _lantern_small(at: Vector3, c: String) -> void:
@@ -1229,6 +1233,8 @@ static func spots_of(w: Ward) -> Array:
 	var o := []
 	for h: Array in list(w):
 		var t := fx_frame(w, h)
+		if NatureMarks.PUNTOS.has(h[0]) and not w is SitioWard:
+			o.append_array(NatureMarks.puntos_de(h[0], t))
 		match h[0]:
 			"santuario", "templo_chico", "templo_chino", "myojin", "templo":
 				var z: float = {"santuario": 3.6, "templo_chico": 5.6, "templo_chino": 5.2, "myojin": 11.6, "templo": 23.2}[h[0]]
@@ -1253,7 +1259,7 @@ static func spots_of(w: Ward) -> Array:
 ## Donde no van arboles ni postes.
 static func covers(w: Ward, at: Vector3) -> bool:
 	for h: Array in list(w):
-		var r: float = {"templo": 24.0, "myojin": 17.0, "ovalo": 40.0, "torre_tv": 17.0, "torre_faro": 14.0, "domo": 17.0, "paifang": 7.5, "santuario": 8.5, "templo_chico": 11.0, "templo_chino": 9.5, "puerta_chica": 9.0, "campana": 5.0, "torii": 5.0, "locomotora": 12.0, "arco": 6.0, "llama": 6.0, "mirador": 9.0}.get(h[0], 0.0)
+		var r: float = {"templo": 24.0, "myojin": 17.0, "ovalo": 40.0, "torre_tv": 17.0, "torre_faro": 14.0, "domo": 17.0, "paifang": 7.5, "santuario": 8.5, "templo_chico": 11.0, "templo_chino": 9.5, "puerta_chica": 9.0, "campana": 5.0, "torii": 5.0, "locomotora": 12.0, "arco": 6.0, "llama": 6.0, "mirador": 9.0, "santuario_mar": 34.0, "torii_mar": 9.0, "kimonos": 9.0, "molino": 9.0, "carpas_camping": 5.0, "cartel_parque": 3.0, "puerta": 16.0}.get(h[0], 0.0)
 		if h[0].begins_with("pagoda"):
 			r = 8.0
 		if r > 0.0 and Vector2(at.x - w.origin.x - float(h[1]), at.z - w.origin.z - float(h[2])).length_squared() < r * r:

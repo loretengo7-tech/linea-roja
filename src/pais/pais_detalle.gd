@@ -142,7 +142,7 @@ func _bosque(r: Rect2, z: int, junto: bool, lejos: Dictionary, subs: Array, soli
 			var suelto := b.r < 0.3 and b.g < 0.4 and q < 0.045
 			if not suelto and q > b.r * 1.25 - 0.22:
 				continue
-			if x < o.x or zz < o.y or x >= r.end.x or zz >= r.end.y or Pais.en_neon(x, zz) or Pais.hay_agua(x, zz) or junto and Pais.placa(x, zz, 7.0) != null or Pais.ruta(x, zz).x < 8.6:
+			if x < o.x or zz < o.y or x >= r.end.x or zz >= r.end.y or Pais.en_neon(x, zz) or Pais.hay_agua(x, zz) or junto and Pais.placa(x, zz, 7.0) != null or Pais.ruta(x, zz).x < 8.6 or not Pais.libre(x, zz) or Pais.en_duna(x, zz):
 				continue
 			var y := Pais.height(x, zz)
 			if y > 395.0 or Pais.orilla(x, zz) and y < Pais.nivel(x, zz) + 1.3:

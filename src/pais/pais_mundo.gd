@@ -12,6 +12,7 @@ var mat: ShaderMaterial
 var mat_ruta: ShaderMaterial
 var agua: Material
 var detalle: PaisDetalle
+var sitios: PaisSitios           ## los lugares famosos
 var _nodos: Dictionary = {}      ## Vector3i(x, z, tamaño) -> {node, solid, listo}
 var _pide: Dictionary = {}       ## los que hacen falta
 var _hilo: Dictionary = {}       ## en preparacion: clave -> tarea
@@ -43,6 +44,8 @@ func build() -> void:
 	agua = load("res://assets/materials/water.tres")
 	detalle = PaisDetalle.new()
 	detalle.preparar()
+	sitios = PaisSitios.new()
+	add_child(sitios)
 	_mar_abierto()
 
 
@@ -131,6 +134,7 @@ func update(p: Vector3, v := Vector3.ZERO) -> void:
 ## Arma ya mismo lo que rodea a un punto.
 func build_now(p: Vector3) -> void:
 	build()
+	sitios.build_now(p)
 	var want := _pedidos(p)
 	var l: Array = want.keys().filter(func(c: Vector3i) -> bool: return not _nodos.has(c) and not _hilo.has(c))
 	if not l.is_empty():
@@ -246,6 +250,10 @@ func _armar(c: Vector3i) -> void:
 		var n := PackedVector3Array()
 		var k := PackedColorArray()
 		var uv := PackedVector2Array()
+		var uv2 := PackedVector2Array()      # flores: solo cerca de un campo
+		var pinta := Pais.pinta_cerca(r)
+		if pinta:
+			uv2.resize(w * w)
 		var ix := PackedInt32Array()
 		v.resize(w * w)
 		n.resize(w * w)
@@ -284,6 +292,11 @@ func _armar(c: Vector3i) -> void:
 				n[a] = nr
 				k[a] = Pais.bioma(x, z)
 				uv[a] = Vector2(arena, smoothstep(9.0, 5.4, Pais.ruta(x, z).x) if st < 9.0 else 0.0)
+				if pinta:
+					var fl := Pais.pinta(x, z)
+					uv2[a] = Vector2(fl.x, fl.y)
+					if fl.z > 0.0:
+						uv[a].x = maxf(arena, fl.z * 2.0)
 				minimo = minf(minimo, y)
 				maximo = maxf(maximo, y)
 				if not ag:
@@ -317,6 +330,8 @@ func _armar(c: Vector3i) -> void:
 						n.append(n[q])
 						k.append(k[q])
 						uv.append(uv[q])
+						if pinta:
+							uv2.append(uv2[q])
 					ix.append_array([p0, p1, b, p1, b + 1, b, p0, b, p1, p1, b, b + 1])
 			var arr := []
 			arr.resize(Mesh.ARRAY_MAX)
@@ -324,6 +339,8 @@ func _armar(c: Vector3i) -> void:
 			arr[Mesh.ARRAY_NORMAL] = n
 			arr[Mesh.ARRAY_COLOR] = k
 			arr[Mesh.ARRAY_TEX_UV] = uv
+			if pinta:
+				arr[Mesh.ARRAY_TEX_UV2] = uv2
 			arr[Mesh.ARRAY_INDEX] = ix
 			e["suelo"] = arr
 		if c.z == 0 and macizo > 0:

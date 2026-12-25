@@ -161,6 +161,8 @@ static func jumps() -> Array:
 	for id: String in ShibuyaPlan.infos:
 		var w: Dictionary = ShibuyaPlan.infos[id]
 		o.append([w.name, Vector2(w.origin.x, w.origin.z)])
+	for s: Dictionary in Pais.sitios:
+		o.append([s.n, Vector2(s.o[0], s.o[2])])
 	return o
 
 
@@ -284,6 +286,10 @@ func _draw_over(o: Control) -> void:
 	for v: Dictionary in _places():
 		if _shown(v.type) and (scale_px > 0.3 or filter != ""):
 			_mark(o, v.out, POI[v.type], r, mini and v.type == "garaje")
+	if filter == "" and (not mini or scale_px > 0.2):
+		var con: Dictionary = Life.s.get("sellos", {})
+		for s: Dictionary in Pais.sitios:
+			_mark(o, Vector3(s.o[0], 0, s.o[2]), ["star", "ffd23a" if con.has(s.id) else "ff9ac0"], r * 0.95, false, not mini and scale_px < 0.3)
 	var seen := _views()
 	for z: String in seen:
 		if z != "" and ShibuyaPlan.wards[z].is_open() and scale_px > 0.45 and (filter == "" or filter == "ramen"):
