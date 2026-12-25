@@ -66,17 +66,17 @@ Mundo abierto de vida y carreras 3D para iPhone, Android y PC con Windows, con c
 
 ## Obtener el APK (Android)
 
-1. En GitHub, abrí **Releases → App 1.7 para instalar** y bajá `AkaiYoru-android.apk`.
+1. En GitHub, abrí **Releases → App 1.8 para instalar** y bajá `AkaiYoru-android.apk`.
 2. Seguí [docs/INSTALAR_EN_ANDROID.md](docs/INSTALAR_EN_ANDROID.md).
 
 ## Obtener el juego para PC (Windows)
 
-1. En GitHub, abrí **Releases → App 1.7 para instalar** y bajá `AkaiYoru-PC-Windows.zip`.
+1. En GitHub, abrí **Releases → App 1.8 para instalar** y bajá `AkaiYoru-PC-Windows.zip`.
 2. Seguí [docs/INSTALAR_EN_PC.md](docs/INSTALAR_EN_PC.md).
 
 ## Obtener el IPA (iPhone)
 
-1. En GitHub, abrí **Releases → App 1.7 para instalar** y bajá `AkaiYoru-sin-firmar.ipa`.
+1. En GitHub, abrí **Releases → App 1.8 para instalar** y bajá `AkaiYoru-sin-firmar.ipa`.
 2. Firmalo e instalalo con [docs/INSTALAR_EN_IPHONE.md](docs/INSTALAR_EN_IPHONE.md).
 
 ## Abrir el proyecto en una computadora

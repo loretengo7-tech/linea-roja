@@ -130,6 +130,8 @@ Los bucles que se mueven en la calle (`assets/calle/gifs.webp`), los posters de 
 | 【MV】HALLOWEEN KISS／LIP×LIP（勇次郎・愛蔵／CV：内山昂輝・島﨑信長）【HoneyWorks】 | HoneyWorks OFFICIAL | CC BY 4.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:%E3%80%90MV%E3%80%91HALLOWEEN_KISS%EF%BC%8FLIP%C3%97LIP%EF%BC%88%E5%8B%87%E6%AC%A1%E9%83%8E%E3%83%BB%E6%84%9B%E8%94%B5%EF%BC%8FCV%EF%BC%9A%E5%86%85%E5%B1%B1%E6%98%82%E8%BC%9D%E3%83%BB%E5%B3%B6%EF%A8%91%E4%BF%A1%E9%95%B7%EF%BC%89%E3%80%90HoneyWorks%E3%80%91.webm) |
 | i☆Ris the Movie: Full Energy!! (avance) | i☆Ris, canal oficial | CC BY 3.0 | El mismo de la tele, más arriba |
 
+Comprobación de la licencia (25 de diciembre de 2026): la del cierre la revisó Wikimedia Commons; la de ヒカリ証明論 se leyó en su ficha de YouTube, en el canal oficial ("Creative Commons Attribution license, reuse allowed"). Las fichas de イタキス, 新時代 y HALLOWEEN KISS también mencionan Creative Commons, sin que se haya podido leer la línea completa. La de la apertura y la de 夢ファンファーレ salen de lo que declara Wikimedia Commons, que todavía no las revisó.
+
 Las tiras de letras que corren (`assets/calle/letras.webp`) son originales. No hay imágenes de series comerciales sin licencia abierta: cada jugador puede poner sus propios GIF en su teléfono (tele, canal "Mis GIF") y salen también en las pantallas de la calle; esos archivos no van en el juego ni en este repositorio.
 
 ## Guías de trabajo (`.claude/skills/`, no van dentro del juego)

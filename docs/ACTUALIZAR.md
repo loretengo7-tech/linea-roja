@@ -1,10 +1,12 @@
 # Actualizar sin reinstalar
 
-La app 1.7 hay que instalarla una vez en cada equipo ([iPhone](INSTALAR_EN_IPHONE.md), [Android](INSTALAR_EN_ANDROID.md), [PC](INSTALAR_EN_PC.md)), encima de la anterior, sin borrarla: la partida se conserva. Une los tres barrios de Tokio, y eso cambia piezas del arranque que no pueden llegar como actualización chica. De ahí en adelante, las novedades se bajan **desde el propio juego**.
+La app 1.8 hay que instalarla una vez en cada equipo ([iPhone](INSTALAR_EN_IPHONE.md), [Android](INSTALAR_EN_ANDROID.md), [PC](INSTALAR_EN_PC.md)), encima de la anterior, sin borrarla: la partida se conserva. Une los tres barrios de Tokio, y eso cambia piezas del arranque que no pueden llegar como actualización chica. De ahí en adelante, las novedades se bajan **desde el propio juego**.
 
-## Una sola vez: la clave de lectura
+## La clave de lectura (solo si el GitHub está en privado)
 
-El juego está en un GitHub privado, así que el teléfono necesita una clave que solo le permite leer.
+Con el GitHub en público no hace falta ninguna clave: el juego busca y baja solo.
+
+Con el GitHub en privado, el teléfono necesita una clave que solo le permite leer.
 
 1. En el juego: **Ajustes → Actualizar → Crearla en GitHub** (o entrá a [esta página](https://github.com/settings/personal-access-tokens/new) con la cuenta dueña del repositorio).
 2. Completá: un nombre cualquiera, el vencimiento más largo que te deje, **Only select repositories → linea-roja**, y en **Permissions → Contents → Read-only**. Nada más.

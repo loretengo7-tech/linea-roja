@@ -34,6 +34,7 @@ var _from := 0                       ## par que me la esta pasando
 var _wait := 0.0
 var _task := -1
 var _sha := ""
+var _quiet := false             # la busqueda del arranque sin clave no muestra errores
 var _seen := false
 
 
@@ -59,7 +60,8 @@ func menu_ok() -> void:
 	if _seen:
 		return
 	_seen = true
-	if token() != "" and step == S.IDLE:
+	if step == S.IDLE:
+		_quiet = token() == ""      # sin clave (el GitHub puede ser publico o no): si no se puede, no molesta
 		check()
 	await get_tree().create_timer(5.0).timeout
 	Boot.confirm()
@@ -174,11 +176,10 @@ func _small(url: String) -> PackedByteArray:
 func check() -> void:
 	if busy():
 		return
-	if token() == "":
-		_fail("Falta la clave de lectura")
-		return
 	_run += 1
 	var run := _run
+	var quiet := _quiet
+	_quiet = false
 	source = "red"
 	error = ""
 	_set_step(S.CHECKING)
@@ -192,6 +193,12 @@ func check() -> void:
 		if x[0] == 200:
 			_set_step(S.LATEST)
 			return
+	if r[0] != 200 and quiet:
+		_set_step(S.IDLE)
+		return
+	if r[0] in [401, 404] and token() == "":
+		_fail("Falta la clave de lectura")
+		return
 	if r[0] != 200:
 		_fail({0: "No hay conexión a internet", 401: "La clave venció o no es correcta", 403: "GitHub no aceptó la clave", 404: "La clave no tiene permiso para ver el juego"}.get(r[0], "GitHub respondió %d" % r[0]))
 		return

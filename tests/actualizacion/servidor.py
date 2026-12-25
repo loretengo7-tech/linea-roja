@@ -12,7 +12,7 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         au = self.headers.get('Authorization', ''); base = 'http://127.0.0.1:%d' % PORT; files = sorted(os.listdir(D + '/release'))
         if self.path.startswith('/repos/'):
-            if au != TOK: return self.out(401, b'{}')
+            if au != TOK and (au or not os.path.exists(D + '/publico')): return self.out(401 if au else 404, b'{}')      # como GitHub: a quien no tiene clave le dice que no existe
             if self.path.endswith('/releases/latest'): return self.out(200, json.dumps({'assets': [{'name': f, 'url': '%s/repos/a/%d' % (base, i)} for i, f in enumerate(files)]}).encode())
             m = re.search(r'/repos/a/(\d+)$', self.path)
             return self.out(302, b'', {'Location': '%s/bytes/%s?firma=x' % (base, files[int(m[1])])}) if m and self.headers.get('Accept') == 'application/octet-stream' else self.out(404)

@@ -71,10 +71,10 @@ jobs:
           done
       - name: Historia
         run: |
-          for p in c1 c2 c3 c4 c5 c6 c7 c8 cronicas carrera; do
+          for p in e1 e2 e3 e4 e5 e6 e7 e8 e9 e10 cronicas carrera; do
             timeout 400 godot --headless --path . --fixed-fps 60 res://tests/story_test.tscn -- $p > historia.log 2>&1 || true
             grep -E "FALLA|RESULTADO|SCRIPT ERROR" historia.log
-            grep -qE "RESULTADO historia $p: [0-9]+ bien, 0 mal" historia.log
+            grep -qE "RESULTADO historia $p: [1-9][0-9]* bien, 0 mal" historia.log
           done
       - name: Empleos y vehículos
         run: |

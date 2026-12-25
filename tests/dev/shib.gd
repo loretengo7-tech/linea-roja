@@ -44,4 +44,9 @@ func _ready() -> void:
 			await get_tree().process_frame
 		print("#", p[0], " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " prim ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 		get_viewport().get_texture().get_image().save_png(a[0] + "/" + p[0] + ".png")
+		for i in int(OS.get_environment("TOMAS")):      # TOMAS=30: sigue filmando ese lugar, un cuadro por paso fijo
+			clock += get_process_delta_time()
+			z.tick(get_process_delta_time(), clock, cam.position, 0.0)
+			await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_jpg(a[0] + "/%s_%03d.jpg" % [p[0], i], 0.93)
 	get_tree().quit()

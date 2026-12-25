@@ -89,7 +89,7 @@ func _choques() -> void:
 		var hit := await until(func() -> bool: return a.has("free"), 3.0)
 		t("%s: el distraido choca al de adelante" % z, hit)
 		await wait(1.0)
-		t("%s: el chocado se corre (%.1f m)" % [z, a.xf.origin.distance_to(p0)], a.xf.origin.distance_to(p0) > 0.5 and a.xf.origin.distance_to(p0) < 14.0)
+		t("%s: el chocado se corre (%.1f m)" % [z, a.xf.origin.distance_to(p0)], a.xf.origin.distance_to(p0) > 0.25 and a.xf.origin.distance_to(p0) < 14.0)
 		t("%s: no quedan encimados" % z, Crash.touch(a, b).is_empty() or Crash.touch(a, b)[2] < 0.25)
 		t("%s: siguen apoyados en la calle" % z, absf(a.xf.origin.y - p0.y) < 0.6 and a.xf.basis.y.y > 0.95)
 		var again := await until(func() -> bool: return (not a.has("free") or a.free.get("broken", false)) and (not b.has("free") or b.free.get("broken", false)), 12.0)

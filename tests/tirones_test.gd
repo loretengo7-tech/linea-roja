@@ -1,6 +1,7 @@
 extends Node
 ## Busca microtirones: camina por un barrio y anota los cuadros que tardan mucho mas que la mediana, y cada cuanto se repiten.
 ## Uso: godot --headless --path . res://tests/tirones_test.tscn -- shibuya|akihabara|tokio|ciudad [segundos]
+## Con "cruce_akihabara" o "cruce_tokio" camina de Shibuya a ese barrio por la avenida que los une.
 
 var w: OpenWorld
 
@@ -16,12 +17,16 @@ func _ready() -> void:
 	add_child(w)
 	if not w.is_ready_to_show:
 		await w.ready_to_show
-	var from := Vector3(60, 0.2, 13) if z == "ciudad" else ShibuyaPlan.arrival(z)
+	var link := PackedVector3Array()
+	if z.begins_with("cruce_"):
+		link = ShibuyaPlan.links("shibuya", z.trim_prefix("cruce_"))[0]
+	var from := Vector3(60, 0.2, 13) if z == "ciudad" else link[0] if link.size() else ShibuyaPlan.arrival(z)
 	w.teleport(from)
 	for i in 240:
 		await get_tree().process_frame
-	var g := w.graph_of("" if z == "ciudad" else z)
-	var way := g.route(from, from + Vector3(-160, 0, -160))
+	var way := link
+	if way.is_empty():
+		way = w.graph_of("" if z == "ciudad" else z).route(from, from + Vector3(-160, 0, -160))
 	var u := 0.0
 	var i := 0
 	var ms := PackedFloat32Array()
@@ -33,14 +38,18 @@ func _ready() -> void:
 		var now := Time.get_ticks_usec()
 		ms.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0 + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0)
 		var dt := (now - last) / 1e6
+		if ms.size() > 1 and ms[-1] > 25.0 and ms[-1] != ms[-2]:      # el monitor guarda el peor del ultimo segundo
+			print("  pico %.0f ms a los %.1f s (proceso %.0f, fisica %.0f) en %s" % [ms[-1], (now - start) / 1e6, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, w.walker.global_position.round()])
 		last = now
-		u += dt * 4.0
+		u += dt * (4.0 if link.is_empty() else 12.0)
+		w.safe_t = 1.0      # va por la calzada: que no lo atropellen
 		while i < way.size() - 1 and u > way[i].distance_to(way[i + 1]):
 			u -= way[i].distance_to(way[i + 1])
 			i += 1
 		if i < way.size() - 1:
 			var q := way[i].lerp(way[i + 1], u / maxf(way[i].distance_to(way[i + 1]), 0.01))
 			w.walker.global_position = q + Vector3.UP * 0.2
+			w.walker.velocity = Vector3.ZERO      # si no, junta velocidad de caida, se lastima y va al hospital: carga otra zona y parece un tiron
 	var o := Array(ms)
 	o.sort()
 	var mid: float = o[o.size() / 2]

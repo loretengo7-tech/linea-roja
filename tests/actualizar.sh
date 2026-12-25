@@ -57,6 +57,7 @@ K=clave=github_pat_prueba_1234567890
 firmar "$T/p1.pck" 1.2.1 200 5
 app a; t "la app recien instalada" "$(d a version) $(d a cosa)" "1.2 vieja"
 app a bajar=1; t "sin clave avisa" "$(d a error)" "Falta la clave de lectura"
+touch "$T/srv/publico"; app p bajar=1; t "con el GitHub publico baja sin clave" "$(d p paso) $(d p error)" "5 "; app p; t "y arranca con ella" "$(d p version)" "1.2.1"; rm "$T/srv/publico"
 app a clave=github_pat_equivocada_00000 bajar=1; t "con una clave mala avisa" "$(d a error)" "La clave venció o no es correcta"
 firmar "$T/p1.pck" 1.2.1 200 5 "$T/otra.pem"; app a $K bajar=1; t "rechaza otra firma" "$(d a error)" "La actualización no tiene la firma del juego: no se instala"
 firmar "$T/p1.pck" 1.2.1 200 6; app a bajar=1; t "otra base pide instalar la app" "$(d a error | grep -c 'instalar la app nueva')" 1

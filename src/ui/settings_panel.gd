@@ -161,8 +161,7 @@ func _update() -> void:
 		_:
 			if u.step == u.S.LATEST:
 				h.add_child(UITheme.label("Es la última", 24, UITheme.GOOD))
-			if u.token() != "":
-				_btn(h, "Buscar", u.check, true)
+			_btn(h, "Buscar", u.check, true)
 	if u.step == u.S.READY:
 		_text("Cerrá el juego del todo y volvé a abrirlo: arranca con la versión nueva. Si algo saliera mal, vuelve solo a la anterior.", UITheme.GOOD)
 	if u.step == u.S.ERROR:
@@ -175,7 +174,7 @@ func _update() -> void:
 		var w := _line("Pasarla por Wi-Fi", "El otro teléfono tiene la versión %s. No gasta internet ni pide clave." % u.peers[u.better()].v)
 		_btn(w, "Pasármela", u.ask_wifi, true)
 	if u.token() == "":
-		var k := _line("Clave de lectura", "Hace falta una sola vez, porque el juego está en un GitHub privado. Queda guardada solo en este teléfono.")
+		var k := _line("Clave de lectura", "Solo hace falta cuando el GitHub del juego está en privado. Se pone una vez y queda guardada en este teléfono.")
 		_btn(k, "Crearla en GitHub", func() -> void: OS.shell_open("https://github.com/settings/personal-access-tokens/new"))
 		_btn(k, "Pegar", func() -> void:
 			var e := u.set_token(DisplayServer.clipboard_get())

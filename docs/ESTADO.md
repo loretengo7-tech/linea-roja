@@ -4,7 +4,7 @@
 
 | Prueba | Resultado |
 |---|---|
-| Compilación de scripts | 281 archivos y 135 sombreadores, 0 errores |
+| Compilación de scripts | 285 archivos y 139 sombreadores, 0 errores |
 | Recorrido completo: crear personaje, comprar, comer, trabajar, auto, nafta, carrera, casa, decorar, dormir, mascota, taller, guardar y volver a abrir | 71/71 |
 | Reglas de la vida (banco, negocios, pareja, capital inicial, etc.) | 59/59 |
 | Palanca táctil, motos con conductor, paradas y accesos | 28/28 |
@@ -28,7 +28,7 @@
 | Dos partidas: mascotas e hijos compartidos | 18 + 26, sin fallas |
 | Tele: canales, volumen, luz, GIF propios, noticiero con datos de la partida y los cinco videos de licencia libre | 42/42 |
 | Dos partidas: mirar la misma tele y pasarse un GIF | 14 + 17, sin fallas |
-| Actualización desde el juego: bajar, cortar y seguir, firma falsa, clave vencida, pasarla por Wi-Fi, volver atrás si no arranca | 17/17, contra un servidor de prueba |
+| Actualización desde el juego: bajar, cortar y seguir, firma falsa, clave vencida, pasarla por Wi-Fi, volver atrás si no arranca, y sin clave con el GitHub público | 19/19, contra un servidor de prueba |
 | Primera actualización publicada (1.2.1, 62 MB): firma válida y huella igual a la del paquete publicado | Comprobado en Releases |
 | Actualización con el juego de tamaño real (491 MB): el paquete de un cambio chico pesó 2 KB y la app lo tomó al reiniciar | Hecha en Linux |
 | **Autopista**: ida y vuelta manejando por el puente y los seis tubos; sin huecos, sin nada atravesado, sin nada que tape la calzada, túneles visibles por dentro, el barrio cambia en marcha | 19/19, 14/14 y 14/14 |
@@ -36,6 +36,7 @@
 | **Akihabara, Shibuya y Tokio unidos**: las dos avenidas tienen piso y están libres de punta a punta, se cruza en auto sin corte ni ida y vuelta, el GPS da el camino y el taxi lleva de un barrio a otro | 6/6, 15/15 y 14/14 |
 | **Los 256 locales** de los tres barrios: se entra a todos, con muebles y algo para usar | 122, 76 y 58, sin fallas |
 | Viviendas de Akihabara y Tokio: todas, compradas y recorridas | 42 y 22, sin fallas |
+| **Carteles que se mueven**: los GIF propios entran en las pantallas de la calle, los archivos rotos se saltean, y sin archivos no queda nada prendido | 4/4 |
 | **Historia nueva, "El hilo rojo"**: los 10 episodios y las 6 crónicas, de principio a fin, con las peleas y el jefe | 332/332 y 101/101 |
 | **Historia de a dos**: dos partidas conectadas, con diálogos, objetivos y finales compartidos | 35 + 38, sin fallas |
 | **AkaiPhone**: encender, desbloquear, pasar páginas, abrir y cerrar con gestos, recientes y centro de control | 19/19 |
