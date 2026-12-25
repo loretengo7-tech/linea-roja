@@ -32,8 +32,10 @@ global uniform sampler2D shib_neon : filter_linear, repeat_disable;      // lo q
 global uniform sampler2D shib_light2 : filter_linear, repeat_disable;     // el barrio de al lado, cuando esta a la vista
 global uniform vec2 shib_at2;
 global uniform vec2 shib_at;       // esquina del mapa de luz del barrio cargado
+global uniform vec2 shib_alt;      // alturas que cubre el canal A de ese mapa: desde, cuanto
+global uniform float shib_snow;    // nieve acumulada del lugar
 const float ZONE_X = 1660.0;       // desde la isla de la bahia hacia el este: la isla tambien trae su mapa (city_glow.gd)
-vec4 shib_map(vec2 p) { vec2 u = (p - shib_at) / 1024.0; vec2 v = (p - shib_at2) / 1024.0; vec4 c = abs(u.y - 0.5) > 0.5 && abs(v.y - 0.5) < 0.5 ? textureLod(shib_light2, clamp(v, 0.001, 0.999), 0.0) : textureLod(shib_light, clamp(u, 0.001, 0.999), 0.0); vec3 e = c.rgb * c.rgb * 7.0; e /= 1.0 + 0.42 * max(e.r, max(e.g, e.b)); return vec4(max(mix(vec3(dot(e, vec3(0.33))), e, 1.55), vec3(0.0)), c.a * 64.0 - 24.0); }
+vec4 shib_map(vec2 p) { vec2 u = (p - shib_at) / 1024.0; vec2 v = (p - shib_at2) / 1024.0; bool al = abs(u.y - 0.5) > 0.5 && abs(v.y - 0.5) < 0.5; vec4 c = al ? textureLod(shib_light2, clamp(v, 0.001, 0.999), 0.0) : textureLod(shib_light, clamp(u, 0.001, 0.999), 0.0); vec3 e = c.rgb * c.rgb * 7.0; e /= 1.0 + 0.42 * max(e.r, max(e.g, e.b)); return vec4(max(mix(vec3(dot(e, vec3(0.33))), e, 1.55), vec3(0.0)), al ? c.a * 64.0 - 24.0 : c.a * shib_alt.y + shib_alt.x); }
 vec3 shib_irr(vec3 p, vec3 n) {
 	if (night < 0.01) { return vec3(0.0); }
 	vec4 a = shib_map(p.xz + n.xz * 2.6);

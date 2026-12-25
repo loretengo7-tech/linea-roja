@@ -46,7 +46,7 @@ static var _list: Dictionary = {}
 class Base extends Node2D:
 	static var _art: Dictionary = {}      ## barrio -> su mapa. Se guarda: si nadie la retiene, la textura se suelta y el mapa queda en blanco
 	func _draw() -> void:
-		draw_rect(Rect2(-9000, -9000, 18000, 18000), Color("0d2836"))
+		draw_rect(Rect2(-9000, -9000, 32000, 18000), Color("0d2836"))
 		draw_rect(Rect2(-3000, -3000, 4300, 3412), Color("1d2a24"))                    # las sierras
 		draw_colored_polygon(PackedVector2Array([Vector2(1299, -3000), Vector2(1560, -2100), Vector2(1420, -1100), Vector2(1500, -400), Vector2(1299, 0)]), Color("1d2a24"))
 		draw_rect(Rect2(-CityPlan.NX * 50.0, CityPlan.Z0 - 0.0, CityPlan.NX * 100.0, CityPlan.COAST_Z - CityPlan.Z0 + 14), Color("20242b"))
@@ -129,8 +129,8 @@ func _views() -> Array:
 	var o := []
 	if r.position.x < ViaPlan.ISLE.end.x:
 		o.append("")
-	for id: String in ShibuyaPlan.WARDS:
-		var w: Dictionary = ShibuyaPlan.WARDS[id]
+	for id: String in ShibuyaPlan.infos:
+		var w: Dictionary = ShibuyaPlan.infos[id]
 		if r.intersects(Rect2(w.origin.x + w.map.position.x, w.origin.z + w.map.position.y, w.map.size.x, w.map.size.y)):
 			o.append(id)
 	return o
@@ -139,8 +139,8 @@ func _views() -> Array:
 ## Centro de cada zona, para saltar de una a otra.
 static func jumps() -> Array:
 	var o := [["Ciudad Neón", Vector2(0, -20)], ["Isla Umihoshi", Vector2(1850, 670)], ["Hoshimi-chō", Vector2(1814, 865)]]
-	for id: String in ShibuyaPlan.WARDS:
-		var w: Dictionary = ShibuyaPlan.WARDS[id]
+	for id: String in ShibuyaPlan.infos:
+		var w: Dictionary = ShibuyaPlan.infos[id]
 		o.append([w.name, Vector2(w.origin.x, w.origin.z)])
 	return o
 
@@ -165,10 +165,33 @@ func _process(_dt: float) -> void:
 		var p := world.focus()
 		center = Vector2(p.x, p.z)
 		rot = world.heading() if not world.fleet.driving else world.fleet.driving.global_rotation.y
+	_far_art()
 	_base.scale = Vector2.ONE * scale_px
 	_base.rotation = rot
 	_base.position = size * 0.5 - (center * scale_px).rotated(rot)
 	_over.queue_redraw()
+
+
+## Los mapas de los lugares lejanos se cargan cuando entran en la vista y se sueltan al irse.
+var _far: Dictionary = {}
+func _far_art() -> void:
+	var seen := _views().filter(ShibuyaPlan.is_far)
+	for id: String in _far.keys():
+		if id not in seen:
+			_far[id].queue_free()
+			_far.erase(id)
+	for id: String in seen:
+		if _far.has(id):
+			continue
+		var w: Dictionary = ShibuyaPlan.infos[id]
+		var s := Sprite2D.new()
+		s.texture = load("res://assets/%s/mapa.png" % id)
+		s.centered = false
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		s.position = Vector2(w.origin.x + w.map.position.x, w.origin.z + w.map.position.y)
+		s.scale = w.map.size / s.texture.get_size()
+		_base.add_child(s)
+		_far[id] = s
 
 
 ## Icono suelto de la planilla, para botones y referencias.
@@ -244,7 +267,7 @@ func _draw_over(o: Control) -> void:
 			_mark(o, v.out, POI[v.type], r, mini and v.type == "garaje")
 	var seen := _views()
 	for z: String in seen:
-		if z != "" and scale_px > 0.45 and (filter == "" or filter == "ramen"):
+		if z != "" and ShibuyaPlan.wards[z].is_open() and scale_px > 0.45 and (filter == "" or filter == "ramen"):
 			var wd: Ward = ShibuyaPlan.wards[z]
 			for e: Array in wd.data.yatai:
 				_mark(o, wd.at(e[0], e[1]), OWN.yatai, r * 0.72)
@@ -291,7 +314,7 @@ func _draw_over(o: Control) -> void:
 			names = (CITY + VIA) if "" in seen else []
 			for z: String in seen:
 				if z != "":
-					var w: Dictionary = ShibuyaPlan.WARDS[z]
+					var w: Dictionary = ShibuyaPlan.infos[z]
 					names = names + w.labels.map(func(e: Array) -> Array: return [e[0], w.origin.x + e[1], w.origin.z + e[2]])
 		else:
 			names = jumps().map(func(e: Array) -> Array: return [e[0], e[1].x, e[1].y])
@@ -373,7 +396,7 @@ func _pick(q: Vector2) -> void:
 		if z == "":
 			continue
 		var wd: Ward = ShibuyaPlan.wards[z]
-		for e: Array in wd.data.yatai:
+		for e: Array in wd.data.yatai if wd.is_open() else []:
 			o.append([["Puesto de ramen", "Puesto de takoyaki", "Puesto de oden y sake"][int(e[3])], wd.at(e[0], e[1])])
 		o.append(["Estación de " + wd.info.name, wd.arrival()])
 	if filter == "bus":

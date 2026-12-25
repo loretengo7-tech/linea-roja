@@ -99,6 +99,8 @@ static func _isle() -> void:
 				im.set_pixel(i % 256, i / 256, Color(sqrt(minf(e[i].x / 7.0, 1.0)), sqrt(minf(e[i].y / 7.0, 1.0)), sqrt(minf(e[i].z / 7.0, 1.0)), (ViaPlan.IY + 24.0) / 64.0))
 		_isle_tex = [ImageTexture.create_from_image(im), ImageTexture.create_from_image(fr)]
 	RenderingServer.global_shader_parameter_set("shib_light", _isle_tex[0])
+	RenderingServer.global_shader_parameter_set("shib_alt", Vector2(-24, 64))
+	RenderingServer.global_shader_parameter_set("shib_snow", 0.0)
 	RenderingServer.global_shader_parameter_set("shib_neon", _isle_tex[1])
 	RenderingServer.global_shader_parameter_set("shib_at", ISLE_AT)
 	ward_light(_isle_tex[0], ISLE_AT)

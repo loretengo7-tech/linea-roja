@@ -7,10 +7,10 @@ func realty(a: Dictionary) -> void:
 	if a.has("id"):
 		_prop(a)
 		return
-	var tab: String = a.get("tab", a.zone if ShibuyaPlan.WARDS.has(a.get("zone", "")) else "sale")
+	var tab: String = a.get("tab", a.zone if ShibuyaPlan.infos.has(a.get("zone", "")) else "sale")
 	var off := Life.events.discount("property")
 	var b := ui.panel("Inmobiliaria Horizonte", "Índice del mercado: %d %%" % int(Life.s.index.property * 100.0) + ("   ·   Remate de hoy: 8 % menos" if off < 1.0 else ""))
-	ui.tabs(b, [["sale", "Todo"], ["flat", "Departamentos"], ["house", "Casas"], ["lux", "De lujo"]] + ShibuyaPlan.WARDS.keys().map(func(w: String) -> Array: return [w, "En " + ShibuyaPlan.WARDS[w].name]) + [["own", "Terrenos"], ["mine", "Mis propiedades"]], tab, func(t: String) -> void: set_arg("tab", t))
+	ui.tabs(b, [["sale", "Todo"], ["flat", "Departamentos"], ["house", "Casas"], ["lux", "De lujo"]] + ShibuyaPlan.WARDS.keys().map(func(w: String) -> Array: return [w, "En " + ShibuyaPlan.WARDS[w].name]) + ShibuyaPlan.far_ids().map(func(w: String) -> Array: return [w, "En " + ShibuyaPlan.infos[w].name]) + [["own", "Terrenos"], ["mine", "Mis propiedades"]], tab, func(t: String) -> void: set_arg("tab", t))
 	var ids: Array = CityPlan.properties.keys()
 	ids.sort_custom(func(x: String, y: String) -> bool: return CityPlan.properties[x].price < CityPlan.properties[y].price)
 	var n := 0
@@ -18,11 +18,15 @@ func realty(a: Dictionary) -> void:
 		var i: Dictionary = CityPlan.properties[id]
 		var mine := Life.estate.mine(id)
 		var own: bool = i.template == "own"
-		if tab == "mine" != mine or (ShibuyaPlan.WARDS.has(tab) and i.get("zone", "") != tab) or (tab == "flat" and i.kind != "flat") or (tab == "house" and (i.kind != "house" or own)) or (tab == "own" and not own) or (tab == "lux" and i.template not in ["penthouse", "mansion", "villa", "duplex"]):
+		if tab == "mine" != mine or (ShibuyaPlan.infos.has(tab) and i.get("zone", "") != tab) or (tab == "flat" and i.kind != "flat") or (tab == "house" and (i.kind != "house" or own)) or (tab == "own" and not own) or (tab == "lux" and i.template not in ["penthouse", "mansion", "villa", "duplex"]):
 			continue
 		n += 1
+		if n > 90:      # con todas las ciudades son cientos: el resto se ve por ciudad
+			continue
 		var s := Life.estate.spec(id)
 		ui.row(b, i.name, _about(id, s), [["Ver", func() -> void: set_arg("id", id), true]], null, ("Tuya" if Life.estate.owned(id) else "Alquilada") if mine else Life.money(Life.estate.price(id) * off))
+	if n > 90:
+		ui.note(b, "Y %d más: elegí una ciudad arriba para verlas." % (n - 90))
 	if n == 0:
 		ui.note(b, "No hay nada en esta lista.")
 

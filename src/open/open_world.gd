@@ -563,7 +563,11 @@ func _enter_zone(z: String) -> void:
 
 ## Arma lo que rodea a un punto antes de mostrarlo.
 func _load_around(p: Vector3) -> void:
-	_enter_zone(zone_of(p))
+	var to := zone_of(p)
+	_enter_zone(to)
+	ShibuyaPlan.tidy([to])
+	if ShibuyaPlan.is_far(to):
+		ShibActs.fixtures_of(self, to)
 	if in_tokyo():
 		shib.load_around(p)
 		shib.folk.prime(p, sky.state.get("rain", 0.0))
@@ -862,6 +866,8 @@ func find_route(a: Vector3, b: Vector3) -> PackedVector3Array:
 	var on_b := ViaPlan.on(b) or ViaPlan.on_isle(b)
 	if za == zb and not on_a and not on_b:
 		return graph_of(za).route(a, b)
+	if ShibuyaPlan.is_far(za) or ShibuyaPlan.is_far(zb):
+		return PackedVector3Array()
 	if za != "" and zb != "" and not on_a and not on_b:
 		return _across(a, b, za, zb)
 	if on_a and not on_b:
@@ -1127,11 +1133,11 @@ func _loose_cars(o: Array, p: Vector3) -> void:
 		return
 	for l: Array in [traffic.list, via.traffic.list]:
 		for c: Dictionary in l:
-			if c.xf.origin.distance_squared_to(p) > 64.0 or c.v > 3.0 or c.has("gone") or c.len > 9.0 or c.has("free") and c.free.v.length() > 1.5:
+			if c.xf.origin.distance_squared_to(p) > 64.0 or c.v > 5.0 or c.has("gone") or c.len > 9.0 or c.has("free") and c.free.v.length() > 1.5:
 				continue
 			var q: Vector3 = c.xf.affine_inverse() * p
 			var out := Vector2(maxf(absf(q.x) - c.w * 0.5, 0), maxf(absf(q.z) - c.len * 0.5, 0)).length()
-			if out < 1.5 and absf(q.y) < 2.0:
+			if out < 2.4 and absf(q.y) < 2.0:
 				_add_prompt(o, {"text": "Robar " + VehicleRegistry.config(c.m).display_name, "act": "steal_car", "data": {"car": c, "list": l}, "pos": c.xf.origin}, out + 0.8, 3)
 	for i in sectors.parked.size():
 		var e: Array = sectors.parked[i]
@@ -1198,7 +1204,7 @@ func _meter(v: Vehicle) -> void:
 	if Life.bank.can(4.0):
 		Life.bank.pay(4.0, "Parquímetro")
 		c["meter"] = Life.day()
-		Life.notify("Parquímetro pagado", "$4 por todo el día en zona céntrica.")
+		Life.notify("Parquímetro pagado", "¥600 por todo el día en zona céntrica.")
 	elif SaveSystem.setting("fines"):
 		c["meter"] = Life.day()
 		Life.bank.bill("Multa por estacionar", 35.0)
@@ -1302,6 +1308,43 @@ func teleport(p: Vector3, yaw := 0.0) -> void:
 	traffic.clear_near(p, 25.0)
 	traffic.prime(p)
 	crowd.prime(p)
+
+
+## Autopista nacional: llega manejando a otra ciudad, por la calle que entra desde afuera.
+func drive_to(z: String) -> void:
+	var v := fleet.driving
+	if v == null or jobs.active() or road.on:
+		Life.notify("Subite a un vehículo primero", "Para ir por la autopista nacional hay que estar al volante.", "warn")
+		return
+	var toll := Life.yen(2400.0) + TrainRide.fare(zone, z) * 0.4
+	if not Life.bank.pay(toll, "Peaje a " + TrainRide.name_of(z)):
+		return
+	ui.close()
+	await ui.fade(func() -> void:
+		v.linear_velocity = Vector3.ZERO
+		var at := Vector3(0, 0.6, -112.0)
+		var yaw := 0.0
+		if z != "":
+			ShibuyaPlan.use(z)
+			var w: Ward = ShibuyaPlan.wards[z]
+			var best := -INF
+			at = w.arrival()
+			for e: Array in w.exits():
+				var s := float(w.streets[e[3]].w) - (e[0] as Vector3).distance_to(w.arrival()) * 0.002
+				if s > best:
+					best = s
+					at = e[0]
+					yaw = atan2(-e[2].x, -e[2].z)
+		_load_around(at)
+		var xf := Transform3D(Basis(Vector3.UP, yaw), at + Vector3.UP * 0.6) if z != "" else fleet.street_spot(Transit.TRAIN)
+		fleet.place(v, xf)
+		cam.behind()
+		traffic.clear_near(at, 40.0)
+		traffic.prime(at)
+		crowd.prime(at)
+		Life.advance(140.0)
+		sky.snap(Life.hour(), Life.weather()), 1.0)
+	Life.notify("Llegaste a " + TrainRide.name_of(z), "ETC · peaje %s" % Life.money(toll), "good")
 
 
 func pause_world(on: bool) -> void:

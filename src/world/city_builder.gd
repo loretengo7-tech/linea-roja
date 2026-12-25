@@ -52,11 +52,11 @@ func wet(w: float) -> void:
 
 func apply_quality() -> void:
 	_seen_at = Vector3.INF
-	facade_mat.shader = load("res://shaders/city_facade.gdshader") if GraphicsSettings.level > 1 else load("res://shaders/city_facade_lite.gdshader")
+	GraphicsSettings.shade(facade_mat, "res://shaders/city_facade.gdshader" if GraphicsSettings.look > 1 else "res://shaders/city_facade_lite.gdshader")
 	var ssr: bool = GraphicsSettings.profile.ssr > 0 and _wet
-	var s: Shader = load("res://shaders/city_ground%s.gdshader" % ("_ssr" if ssr else "_lite" if GraphicsSettings.level < 2 else ""))
+	var s := "res://shaders/city_ground%s.gdshader" % ("_ssr" if ssr else "_lite" if GraphicsSettings.look < 2 else "")
 	for m: ShaderMaterial in [ground_mat, walk_mat]:
-		m.shader = s
+		GraphicsSettings.shade(m, s)
 		if ssr:
 			m.set_shader_parameter("steps", GraphicsSettings.profile.ssr)
 	GraphicsSettings.use_depth("ssr", ssr)

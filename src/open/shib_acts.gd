@@ -41,7 +41,17 @@ func _init(a: WorldActions, w: OpenWorld) -> void:
 
 static func fixtures(w: OpenWorld) -> void:
 	w.add_fixture(Transit.TRAIN + Vector3.UP, "Trenes a Tokio", "travel", {}, 4.0)
-	for id: String in ShibuyaPlan.wards:
+	for id: String in ShibuyaPlan.WARDS:
+		fixtures_of(w, id)
+
+
+static var _put: Dictionary = {}
+## Cosas para usar en la calle de un barrio. Las de un lugar lejano se suman al llegar.
+static func fixtures_of(w: OpenWorld, id: String) -> void:
+	if _put.get(id, 0) == w.get_instance_id():
+		return
+	_put[id] = w.get_instance_id()
+	if true:
 		var wd: Ward = ShibuyaPlan.wards[id]
 		w.add_fixture(wd.arrival() + Vector3.UP, "Tomar el tren", "travel", {}, 5.0)
 		var at := func(v: Array) -> Vector3: return wd.at(float(v[0]), float(v[1]), 0.14)
@@ -54,7 +64,7 @@ static func fixtures(w: OpenWorld) -> void:
 		for v: Array in wd.data.extra:
 			var p: Vector3 = at.call([v[1], v[2]]) + Vector3(cos(v[3]), 0, sin(v[3])) * 1.0 + Vector3.UP
 			match v[0]:
-				"jp_santuario": w.add_fixture(p, "Rezar en el altar ($1)", "shrine", {}, 1.8)
+				"jp_santuario": w.add_fixture(p, "Rezar en el altar (¥150)", "shrine", {}, 1.8)
 				"jp_perro": w.add_fixture(p, "Foto con el perro fiel", "loyal_dog", {}, 2.6)
 				"jp_piedras": w.add_fixture(p, "Mirar el jardín", "garden_jp", {}, 1.6)
 		for q: Array in ShibMarks.spots(wd):
@@ -169,6 +179,11 @@ func run(act: String, d: Dictionary, v: Dictionary) -> bool:
 				Life.deed.emit("viewpoint", {})
 				_together("Se sacaron una foto con %s" % d.n)
 				Life.notify("Foto con %s" % d.n, "Salió con toda la noche atrás.", "good"))
+		"crane":
+			acts.perform("pray", 4.0, 5.0, func() -> void:
+				Life.needs.add("stress", -10.0)
+				_together("Dejaron una grulla de papel")
+				Life.notify("Grulla de papel", "La dejaste junto a miles más. Un rato de silencio.", "good"))
 		"koban": _koban()
 		_: return false
 	return true
@@ -327,7 +342,7 @@ func _cinema(v: Dictionary) -> void:
 			o.append([Tele.NAMES.get(id, id), _film.bind(v.id, "anime", i)])
 	if Tele.has_free():
 		o.append(["Función de animé libre", _film.bind(v.id, "libre", 0)])
-	world.ui.choose("Cine Akai", "¿Qué función? La entrada cuesta $14.", o)
+	world.ui.choose("Cine Akai", "¿Qué función? La entrada cuesta ¥2.100.", o)
 
 
 func _film(id: String, ch: String, i: int) -> void:

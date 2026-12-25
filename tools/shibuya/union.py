@@ -88,6 +88,7 @@ def corredor(zona):
 
 def bandas(zona):
     """Franjas del lado propio de cada limite: [(n0, n1, sentido hacia el vecino)]."""
+    if zona not in OZ: return []      # las ciudades y los pueblos sueltos no tienen vecino
     o = OZ[zona]; b = []
     for lim, sur, norte in ((140., 'akihabara', 'shibuya'), (1140., 'shibuya', 'tokio')):
         if zona == sur: b.append((o - lim, o - lim + 75, -1))        # el limite queda al sur

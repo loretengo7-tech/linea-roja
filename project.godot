@@ -139,6 +139,14 @@ shib_at2={
 "type": "vec2",
 "value": Vector2(0, -100000)
 }
+shib_alt={
+"type": "vec2",
+"value": Vector2(-24, 64)
+}
+shib_snow={
+"type": "float",
+"value": 0.0
+}
 shib_neon={
 "type": "sampler2D",
 "value": ""

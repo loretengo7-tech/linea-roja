@@ -5,6 +5,8 @@ extends Node3D
 const RUN := 330.0               ## metros que se ven antes y despues del tunel
 const TUNNEL := 5.0              ## segundos de tunel, como minimo
 const LIMBO := Vector3(40, -18, -100)      ## donde esta el tubo mientras se cambia de zona
+const CAMPO := Vector3(-3200, 1400, 0)     ## el paisaje del shinkansen, lejos de todo
+const PASEO := 14.0              ## segundos de campo, como minimo
 const CAR := 2                   ## vagon en el que se viaja
 
 var world: OpenWorld
@@ -38,10 +40,13 @@ func here() -> RailLine:
 	return world.shib.rail if world.in_tokyo() else world.metro
 
 
-static func name_of(z: String) -> String: return RailLine.STATIONS[z].name
+static func name_of(z: String) -> String: return RailLine.at(z).name
 
 
-static func fare(a: String, b: String) -> float: return Transit.TRAIN_FARE if a == "" or b == "" else 3.0
+static func fare(a: String, b: String) -> float:
+	if ShibuyaPlan.is_far(a) or ShibuyaPlan.is_far(b):
+		return Life.yen({"fuji": 4600.0, "yotsuya": 900.0, "kamakura": 1500.0, "yokohama": 900.0, "suwa": 6200.0, "sapporo": 27000.0, "otaru": 27800.0, "fukuoka": 23000.0, "hiroshima": 19000.0, "onomichi": 18000.0}.get(b if ShibuyaPlan.is_far(b) else a, 14000.0))
+	return Transit.TRAIN_FARE if a == "" or b == "" else 3.0
 
 
 func on_platform() -> bool:
@@ -68,6 +73,9 @@ func buy(z: String) -> void:
 		return
 	if not Life.bank.pay(fare(world.zone, z), "Tren a " + name_of(z)):
 		return
+	if ShibuyaPlan.is_far(z) or ShibuyaPlan.is_far(world.zone):
+		_express(z)
+		return
 	ticket = {"to": z}
 	step = "wait"
 	world.ui.close()
@@ -75,6 +83,60 @@ func buy(z: String) -> void:
 		await _lift(true)
 	here().hurry(14.0)
 	Life.notify("Boleto a " + name_of(z), "El tren llega en un momento. Acercate a la puerta cuando pare.", "good")
+
+
+## Shinkansen: sale de cualquier lado, cruza el campo con el Fuji de fondo mientras se arma el destino, y deja en la estacion.
+var far := false
+func _express(z: String) -> void:
+	if _busy:
+		return
+	_busy = true
+	far = true
+	ticket = {"to": z}
+	world.ui.close()
+	AudioManager.ui("bus_door", -4.0)
+	await world.ui.fade(func() -> void:
+		var from: String = world.insides.at
+		if world.insides.is_flat():
+			world.insides.leave_flat()
+		world.insides.at = ""
+		world.walker.stand()
+		world.on_place(from, "")
+		ride.state = "train"
+		world.walker.hide_away(true)
+		world._load_around(CAMPO)
+		world.walker.global_position = CAMPO
+		_build_cabin()
+		_cabin.global_transform = Transform3D(Basis.IDENTITY, CAMPO)
+		_tube = Paisaje.new()
+		add_child(_tube)
+		_tube.global_position = CAMPO
+		ride._ride(9.0)
+		ride._view = maxi(world.cam.mode, 0) if world.cam.mode != WorldCamera.Mode.FIRST else 0
+		world.cam.set_mode(WorldCamera.Mode.FIRST)
+		world.cam.pitch = -0.02
+		_turn_cam()
+		_hum.play()
+		_t = 0.0
+		step = "dark", 0.3)
+	_busy = false
+	var w: Dictionary = ShibuyaPlan.infos.get(z, {"name": "Ciudad Neón", "jp": "中央駅"})
+	Life.notify("Shinkansen a " + w.name, "%s  ·  Mirá por la ventanilla: hoy se ve el Fuji." % w.jp, "good")
+
+
+func _end_express() -> void:
+	_busy = true
+	await world.ui.fade(func() -> void:
+		var z: String = ticket.to
+		_clear()
+		ride.state = ""
+		ride._leave(_land(z), 0.0)
+		world.teleport(_land(z))
+		Life.advance(95.0)
+		world.sky.snap(Life.hour(), Life.weather())
+		ride.to_name = name_of(z)
+		ride._arrived(), 0.6)
+	_busy = false
 
 
 func _lift(up: bool) -> void:
@@ -153,7 +215,7 @@ func prompts(o: Array, p: Vector3) -> void:
 func riding_prompts(o: Array) -> void:
 	if step != "stop":
 		o.append({"text": "Saltear el viaje", "act": "ride", "data": {"do": "skip"}, "d": 0.0, "pri": 0})
-	if step in ["out", "in"]:
+	if step in ["out", "in"] or far and step == "dark":
 		o.append({"text": "Ver desde afuera" if world.cam.mode == WorldCamera.Mode.FIRST else "Volver al asiento", "act": "ride", "data": {"do": "view"}, "d": 0.0, "pri": 1})
 
 
@@ -173,7 +235,7 @@ func look_yaw() -> float:
 	return atan2(-f.x, -f.z)
 
 
-func dark() -> bool: return step == "dark"
+func dark() -> bool: return step == "dark" and not far
 
 
 func _process(dt: float) -> void:
@@ -197,8 +259,11 @@ func _process(dt: float) -> void:
 			if u > line.halt(e) + RUN or u > float(e[4].len) - 30.0:
 				_go_dark()
 		"dark":
-			_cabin.global_transform = Transform3D(Basis(Vector3.UP, -PI * 0.5), LIMBO)
-			for c: Node3D in _tube.get_children():
+			if far:
+				_cabin.global_transform = Transform3D(Basis.IDENTITY, CAMPO)
+			else:
+				_cabin.global_transform = Transform3D(Basis(Vector3.UP, -PI * 0.5), LIMBO)
+			for c: Node3D in _tube.get_children() if not far else []:
 				if c.has_meta("quieto"):
 					continue
 				c.position.z = fposmod(c.position.z + 24.0 * dt + 30.0, 60.0) - 30.0
@@ -207,8 +272,11 @@ func _process(dt: float) -> void:
 			if z != "" and not world.ward_ready(z):
 				world._prepare(z)
 				world.shib.work(6.0)
-			elif _t > TUNNEL:
-				_come_out()
+			elif _t > (PASEO if far else TUNNEL):
+				if far:
+					_end_express()
+				else:
+					_come_out()
 		"in":
 			_cabin.global_transform = line.car_xf(CAR)
 			v = line.speed()
@@ -248,7 +316,7 @@ func _come_out() -> void:
 	_busy = true
 	await world.ui.fade(func() -> void:
 		var z: String = ticket.to
-		var s: Dictionary = RailLine.STATIONS[z]
+		var s: Dictionary = RailLine.at(z)
 		world.walker.global_position = _land(z)
 		world._load_around(_land(z))
 		line = here()
@@ -290,6 +358,7 @@ func _arrive() -> void:
 
 func _clear() -> void:
 	step = ""
+	far = false
 	if is_instance_valid(line):
 		line.aboard = false
 	ticket = {}

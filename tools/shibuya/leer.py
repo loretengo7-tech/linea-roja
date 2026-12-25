@@ -94,7 +94,7 @@ def tile(m):
 if __name__ == '__main__':
     bld, road, bridge, far, seen = [], [], [], [], set()
     with Pool(2) as pool:
-        for b, r, g, f in pool.imap(tile, Z.TILES):
+        for b, r, g, f in pool.imap(tile, Z.TILES or os.environ['TESELAS'].split()):
             bld += [x for x in b if x['id'] not in seen]; far += [x[:3] for x in f if x[3] not in seen]
             seen |= {x['id'] for x in b} | {x[3] for x in f}; road += r; bridge += g
     os.makedirs(OUT, exist_ok=True)

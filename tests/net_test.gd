@@ -141,16 +141,16 @@ func _ready() -> void:
 		t("campo para el monto", box.size() == 1)
 		box[0].text = "2.500.000"
 		box[0].text_changed.emit(box[0].text)
-		var go := w.ui._screen.find_children("*", "Button", true, false).filter(func(x: Button) -> bool: return x.text == "Enviar $2.500.000" and not x.disabled)
+		var go := w.ui._screen.find_children("*", "Button", true, false).filter(func(x: Button) -> bool: return x.text == "Enviar ¥2.500.000" and not x.disabled)
 		t("boton con el monto", go.size() == 1)
 		go[0].pressed.emit()
 		w.ui.close()
-		t("sale de su cuenta", absf(a0 - Life.bank.total() - 2500000.0) < 0.01 and n._sent.size() == 1)
+		t("sale de su cuenta", absf(a0 - Life.bank.total() - 2500000.0 / Life.YEN) < 0.01 and n._sent.size() == 1)
 		await until("el otro confirma", func() -> bool: return n._sent.is_empty(), 5.0)
-		t("no manda lo que no tiene ni montos raros", not n.send_money(id, 9.0e8) and not n.send_money(id, -5.0) and not n.send_money(id, NAN) and not n.send_money(999, 5.0) and absf(a0 - Life.bank.total() - 2500000.0) < 0.01)
+		t("no manda lo que no tiene ni montos raros", not n.send_money(id, 9.0e8) and not n.send_money(id, -5.0) and not n.send_money(id, NAN) and not n.send_money(999, 5.0) and absf(a0 - Life.bank.total() - 2500000.0 / Life.YEN) < 0.01)
 	else:
-		await until("le llega la transferencia", func() -> bool: return absf(Life.bank.total() - a0 - 2500000.0) < 0.01)
-		t("queda en el banco y avisa por mensaje", Life.s.log.any(func(e: Dictionary) -> bool: return e.why.begins_with("Transferencia de") and e.v == 2500000.0) and Life.s.msgs.any(func(e: Dictionary) -> bool: return "2.500.000" in str(e)))
+		await until("le llega la transferencia", func() -> bool: return absf(Life.bank.total() - a0 - 2500000.0 / Life.YEN) < 0.01)
+		t("queda en el banco y avisa por mensaje", Life.s.log.any(func(e: Dictionary) -> bool: return e.why.begins_with("Transferencia de") and absf(e.v - 2500000.0 / Life.YEN) < 0.01) and Life.s.msgs.any(func(e: Dictionary) -> bool: return "2.500.000" in str(e)))
 	# Cuenta conjunta
 	var m0 := Life.bank.total()
 	if host:
@@ -236,17 +236,17 @@ func _money(id: int) -> void:
 		var e: LineEdit = w.ui._screen.find_children("*", "LineEdit", true, false).filter(func(x: LineEdit) -> bool: return x.placeholder_text == "Otro monto")[0]
 		e.text = "2.500.000"
 		e.text_changed.emit(e.text)
-		var b: Array = w.ui._screen.find_children("*", "Button", true, false).filter(func(x: Button) -> bool: return x.text == "Enviar $2.500.000")
+		var b: Array = w.ui._screen.find_children("*", "Button", true, false).filter(func(x: Button) -> bool: return x.text == "Enviar ¥2.500.000")
 		t("boton con el monto escrito", b.size() == 1 and not b[0].disabled)
 		if b.size() == 1: b[0].pressed.emit()
-		await until("sale de la cuenta y el otro confirma", func() -> bool: return m - Life.bank.total() > 2300000.0 and n._sent.is_empty())
-		await until("vuelve una parte", func() -> bool: return absf(m - 2400000.0 - Life.bank.total()) < 0.01)
+		await until("sale de la cuenta y el otro confirma", func() -> bool: return m - Life.bank.total() > 2300000.0 / Life.YEN and n._sent.is_empty())
+		await until("vuelve una parte", func() -> bool: return absf(m - 2400000.0 / Life.YEN - Life.bank.total()) < 0.01)
 		w.ui.close()
 		await get_tree().create_timer(0.5).timeout
 	else:
-		await until("llegan 2.500.000", func() -> bool: return absf(Life.bank.total() - m - 2500000.0) < 0.01)
+		await until("llegan 2.500.000", func() -> bool: return absf(Life.bank.total() - m - 2500000.0 / Life.YEN) < 0.01)
 		t("queda guardado", absf(float(Life._read(1).bank) - Life.s.bank) < 0.01)
-		t("manda de vuelta", n.send_money(id, 100000.0))
+		t("manda de vuelta", n.send_money(id, 100000.0 / Life.YEN))
 		await until("confirmado", func() -> bool: return n._sent.is_empty())
 		n._sent[77] = [id, 50.0, "x"]          # corte antes de la confirmacion
 		m = Life.bank.total()

@@ -91,7 +91,7 @@ for i in range(105):
     G.column(d, (x + 9, y + (56 if fl else 12), x + 87, y + 468), a, b, fg, fg); vc.append(bg if lum(bg) > 60 else fg)
 BAN = ('ＴＶアニメ 放送中', '劇場版 大ヒット上映中', '新刊 発売中', 'ニューシングル', '夏のライブツアー', '全国ロードショー')
 for i in range(12):      # anime de verdad (anime.py); uno de cada dos lleva su banda de estreno
-    x, y = 2048 + (i % 4) * 512, 2400 + (i // 4) * 480; im.paste(anime.foto(i + dict(shibuya=0, akihabara=8, tokio=4)[ID], 512 / 480).resize((512, 480), Image.LANCZOS), (x, y))
+    x, y = 2048 + (i % 4) * 512, 2400 + (i // 4) * 480; im.paste(anime.foto(i + dict(shibuya=0, akihabara=8, tokio=4).get(ID, 2), 512 / 480).resize((512, 480), Image.LANCZOS), (x, y))
     if i % 2: d = ImageDraw.Draw(im); c = BASEC[(i * 3) % 10]; d.rectangle((x, y + 404, x + 511, y + 479), fill=c); d.text((x + 256, y + 442), BAN[i // 2], font=G.jp(46), fill=WHITE if lum(c) < 165 else INK, anchor='mm')
 ImageDraw.Draw(im).rectangle((3960, 3960, 4095, 4095), fill=(34, 34, 38))
 for i in range(60):

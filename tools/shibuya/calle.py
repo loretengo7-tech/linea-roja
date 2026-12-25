@@ -14,6 +14,7 @@ asphalt, walk = d['asphalt'], d['walk']
 rng = np.random.default_rng(7)
 white, yellow, tact = [], [], []
 cross = []         # [a, b, ancho, nodo, grupo]: sendas con su semaforo
+AUTO = getattr(Z, 'AUTO', None); PUEBLO = AUTO is not None and AUTO['clase'] == 'pueblo'      # calles sin vereda: se camina por el borde
 signals = []       # postes [x, y, yaw, nodo, grupo]
 SIGNAL = [n for n in N if not n.startswith('e_') and n not in Z.SIN_SEMAFORO]
 
@@ -29,12 +30,12 @@ def rect(c, u, a, b):
     return Polygon([c + u * a / 2 + v * b / 2, c - u * a / 2 + v * b / 2, c - u * a / 2 - v * b / 2, c + u * a / 2 - v * b / 2])
 
 
-def zebra(a, b, w, node, grp, end=True):
+def zebra(a, b, w, node, grp, end=True, pinta=True):
     a, b = np.array(a, float), np.array(b, float)
     L = np.linalg.norm(b - a); u = (b - a) / L
-    for k in range(int((L - 0.6) / 0.9) + 1):
+    for k in range(int((L - 0.6) / 0.9) + 1 if pinta else 0):
         white.append(rect(a + u * (0.55 + k * 0.9), u, 0.45, w))
-    for q, s in ((a, -1), (b, 1)):
+    for q, s in ((a, -1), (b, 1)) if pinta else ():
         tact.append(rect(q + u * s * 0.75, u, 0.6, w))
     cross.append([tuple(a), tuple(b), w, node, grp])
 
@@ -54,15 +55,17 @@ for i, e in enumerate(edges):
         while s < len(q) - 6 and ((l + r)[s] > 1.25 * e['w'] or (l + r)[s] < 0.75 * e['w']) or s < 4: s += 1
         s = min(s, 24)
         arms[n].append((i, end, s, math.atan2(tt[s][1], tt[s][0])))
+        if AUTO is not None and len(q) < s + 9:      # tramo cortito entre dos cruces: sin senda ni linea
+            e['ini' if end == 0 else 'fin'] = len(q) // 3 * 2.0; continue
         if deg > 2 or n in SIGNAL:
             k = s + 2
             if n == 'A' and Z.CRUCE: k = Z.CRUCE_K[e['b'] if e['a'] == 'A' else e['a']]
             else:
-                zebra(q[k] + nn[k] * (l[k] - 0.05), q[k] - nn[k] * (r[k] - 0.05), 4.0 if e['w'] > 9 else 3.0, n, i * 2 + end)
+                zebra(q[k] + nn[k] * (l[k] - 0.05), q[k] - nn[k] * (r[k] - 0.05), 4.0 if e['w'] > 9 else 3.0, n, i * 2 + end, pinta=AUTO is None or n in SIGNAL or (e['w'] > 8.5 and l[k] < e['w']))
             stop = k + 2
             # linea de detencion sobre la mano que llega (izquierda del que viene)
             lane = r[stop] if True else 0
-            white.append(rect(q[stop] - nn[stop] * (lane / 2 + 0.05), tt[stop], 0.45, max(lane - 0.6, 1.0)))
+            if not PUEBLO or n in SIGNAL or e['w'] < 8: white.append(rect(q[stop] - nn[stop] * (lane / 2 + 0.05), tt[stop], 0.45, max(lane - 0.6, 1.0)))
             e['ini' if end == 0 else 'fin'] = stop * 2.0
             if n in SIGNAL and e['main']:
                 sp = q[stop] - nn[stop] * (r[stop] + 0.7)
@@ -111,7 +114,19 @@ alley = asphalt.difference(main).buffer(-0.5).buffer(0.5)
 d['alley'] = alley
 area = box(*P)
 foot = d['foot'].buffer(0.45)
-ok = unary_union([walk, d['tact'], alley]).buffer(0.05).buffer(-0.5).difference(foot).difference(d['island'].buffer(0.4)).intersection(area)
+borde = []
+if AUTO is not None:
+    ve = walk.buffer(1.2); shapely.prepare(ve)
+    for e in edges:
+        p = e['p']; t, nr = frame(p)
+        for sg, wd in ((1, e['l']), (-1, e['r'])):
+            q = [None if ve.contains(Point(p[k] + nr[k] * sg * (wd[k] + .8))) or abs(wd[k] - e['w'] / 2) > e['w'] * .35 else p[k] + nr[k] * sg * (wd[k] - .75) for k in range(len(p))]; tr = []
+            for a in q + [None]:
+                if a is not None: tr.append(a); continue
+                if len(tr) > 2: borde.append(LineString(tr).buffer(.8, cap_style='flat'))
+                tr = []
+borde = unary_union(borde) if borde else Polygon()
+ok = unary_union([walk, d['tact'], alley, borde.intersection(asphalt), d.get('capas', {}).get(18, Polygon()), d.get('capas', {}).get(19, Polygon())]).buffer(0.05).buffer(-0.5).difference(foot).difference(d['island'].buffer(0.4)).intersection(area)
 ok = unary_union([g for g in getattr(ok, 'geoms', [ok]) if g.area > 12])
 x0, y0, x1, y1 = P
 C = np.column_stack((rng.uniform(x0, x1, 260000), rng.uniform(y0, y1, 260000)))
@@ -185,8 +200,20 @@ for g in getattr(alley, 'geoms', [alley]):
         if not main.contains(Point(c)) and all(np.linalg.norm(c - z[:2]) > 21 for z in poles) and Aok.contains(Point(c)) and not asphalt.contains(Point(q - inn * 0.9)) and not (Z.SIN_POSTES[0] < c[0] < Z.SIN_POSTES[2] and Z.SIN_POSTES[1] < c[1] < Z.SIN_POSTES[3]): poles.append((*c, math.atan2(inn[1], inn[0])))
         s += 7.0
 for c in poles: put('pole', *c)
+if AUTO is not None:      # calles sin vereda: el poste va contra el borde, de un lado y del otro
+    fo_ = d['foot'].buffer(.25); shapely.prepare(fo_); vl = walk.buffer(.5); shapely.prepare(vl); ag = d['rio'].buffer(.5); shapely.prepare(ag); n_ = 0
+    for e in edges:
+        p = e['p']; t, nr = frame(p); des = 16.0; lado = 1
+        for k in range(2, len(p) - 2):
+            des += 2.0
+            if des < 27: continue
+            for sg in (lado, -lado):
+                wd = (e['l'] if sg > 0 else e['r'])[k]; c = p[k] + nr[k] * sg * (wd - .18); q = Point(c)
+                if wd < 2.2 or abs(wd - e['w'] / 2) > e['w'] * .3 or fo_.contains(q) or vl.contains(q) or ag.contains(q) or busy.contains(q) or any(np.hypot(*(c - z[:2])) < 15 for z in poles): continue
+                poles.append((*c, math.atan2(-nr[k][1] * sg, -nr[k][0] * sg))); put('pole', *poles[-1]); des = 0.0; lado = -sg; n_ += 1; break
+    print('postes de calle', n_)
 wires = []
-PT = np.array([c[:2] for c in poles]); tk = cKDTree(PT)
+PT = np.array([c[:2] for c in poles] or [[9e3, 9e3]]); tk = cKDTree(PT)
 fb = d['foot'].buffer(-0.8); shapely.prepare(fb)
 for i, j in tk.query_pairs(36):
     if not fb.intersects(LineString([PT[i], PT[j]])) and sum(1 for w in wires if i in w or j in w) < 3: wires.append((i, j))

@@ -82,7 +82,7 @@ func run(act: String, d: Dictionary, pos := Vector3.ZERO) -> void:
 			if c.is_empty():
 				Life.notify("Acercá tu auto al lavadero", "", "warn")
 			else:
-				ui.choose("Lavadero", "¿Qué lavado querés para %s?" % Life.garage.title(c), [["Básico · $10", _wash.bind(c, false)], ["Premium · $28", _wash.bind(c, true)]])
+				ui.choose("Lavadero", "¿Qué lavado querés para %s?" % Life.garage.title(c), [["Básico · ¥1.500", _wash.bind(c, false)], ["Premium · ¥4.200", _wash.bind(c, true)]])
 		"tele": ui.open("tele", {})
 		"tele_full": ui.open("tele_full", {})
 		"my_garage": ui.open("home_garage", {"id": OwnGarage.ID})
@@ -432,7 +432,7 @@ func _wash(c: Dictionary, premium: bool) -> void:
 func can_train() -> bool:
 	if world.insides.at != "" and CityPlan.venues.has(world.insides.at) and Life.s.get("gym_day", -1) != Life.day():
 		if not Life.bank.can(8.0) or not Life.bank.pay(8.0, "Pase diario de gimnasio"):
-			Life.notify("El pase diario cuesta $8", "", "bad")
+			Life.notify("El pase diario cuesta ¥1.200", "", "bad")
 			return false
 		Life.s["gym_day"] = Life.day()
 	if Life.needs.on() and Life.needs.v("energy") < 12.0:

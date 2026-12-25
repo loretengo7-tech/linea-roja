@@ -447,7 +447,7 @@ func _physics_process(dt: float) -> void:
 		_flip = 0.0
 		upright()
 	if v.global_position.y < CityPlan.WATER_Y - 1.2 and v.global_position.z > 410.0 and not ShibuyaPlan.here(v.global_position) and world.water_at(v.global_position) > -10.0:
-		Life.notify("El auto cayó al agua", "La grúa lo sacó por $90.", "bad")
+		Life.notify("El auto cayó al agua", "La grúa lo sacó por ¥13.500.", "bad")
 		Life.bank.pay(minf(90.0, Life.bank.total()), "Grúa")
 		Life.garage.crash(c, 1.2)
 		place(v, street_spot(Vector3(v.global_position.x, 0, 390)))

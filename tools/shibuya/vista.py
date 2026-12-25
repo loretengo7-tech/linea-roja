@@ -19,7 +19,7 @@ f = open(f'{OUT}/mallas.bin', 'rb'); index = json.loads(f.read(struct.unpack('<I
 names, tri, own = [], [], []
 for e in index:
     b = f.read(e['z'])
-    if e['t'] == 'solido' or e['n'].startswith('campo'): continue
+    if e['t'] == 'solido' or e['n'].startswith(('campo', 'monte')): continue
     b = zlib.decompress(b); n = e['v']
     p = np.frombuffer(b[:n * 12], '<f4').reshape(-1, 3); ix = np.frombuffer(b[len(b) - e['i'] * 4:], '<i4').reshape(-1, 3)
     names.append(e['n']); tri.append(p[ix]); own.append(np.full(len(ix), len(names) - 1))

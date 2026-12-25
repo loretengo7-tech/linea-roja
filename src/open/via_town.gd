@@ -183,7 +183,7 @@ func _pose() -> void:
 func fixtures(w: OpenWorld) -> void:
 	var d := plan()
 	var at := func(p: Array, y := 1.0) -> Vector3: return O + Vector3(p[0], y, p[1])
-	w.add_fixture(at.call(d.altar), "Rezar en el altar ($1)", "shrine", {}, 2.4)
+	w.add_fixture(at.call(d.altar), "Rezar en el altar (¥150)", "shrine", {}, 2.4)
 	w.add_fixture(at.call(d.torii), "Foto bajo el torii", "mark_photo", {"n": "el torii"}, 2.6)
 	w.add_fixture(O + Vector3(1.5, 1.0, 115.5), "Mirar el mar", "view", {}, 4.0)
 	w.add_fixture(O + Vector3(d.modelos[2][1], 1.6, d.modelos[2][2] - 2.0), "Foto en el puentecito", "mark_photo", {"n": "el puentecito"}, 1.6)

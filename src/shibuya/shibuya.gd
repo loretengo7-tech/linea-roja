@@ -26,8 +26,8 @@ func build() -> void:
 ## Lo pesado que conviene leer en otro hilo antes de armar el barrio.
 func files() -> Array:
 	var dir := "res://assets/%s/" % ward.id
-	var all := [dir + "mallas.res", dir + "luz.png", dir + "cielo.png", dir + "neon.png", dir + "carteles.png", dir + "fachadas.webp", "res://assets/textures/vidrieras.webp"]
-	return all + ([dir + "replicas.webp"] if ResourceLoader.exists(dir + "replicas.webp") else []) + StreetScreens.files()
+	var all := [dir + "mallas.res", dir + "luz.png", dir + "cielo.png", dir + "neon.png", dir + "carteles.png", "res://assets/textures/vidrieras.webp"]
+	return all + [dir + "replicas.webp", dir + "fachadas.webp"].filter(func(f: String) -> bool: return ResourceLoader.exists(f)) + StreetScreens.files()
 
 
 func prepare() -> void:
@@ -63,7 +63,7 @@ func raise(i: int, n: int) -> void:
 		m.name = k
 		m.mesh = pack.parts[k]
 		var lado := kind.right(1) if kind.right(1) in ["N", "S"] else ""      # horizonte que ocupa el lugar del barrio de al lado
-		m.material_override = {"edif": facade, "lejos": facade_far, "cartel": sign_mat, "replica": replica_mat, "anim": anim_mat, "suelo": ground, "campo": ground}[kind.trim_suffix(lado)]
+		m.material_override = {"edif": facade, "lejos": facade_far, "cartel": sign_mat, "replica": replica_mat, "anim": anim_mat, "suelo": ground, "campo": ground, "monte": ground}[kind.trim_suffix(lado)]
 		m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if kind == "cartel" or kind == "anim":
@@ -88,6 +88,9 @@ func raise(i: int, n: int) -> void:
 func light() -> void:
 	aside = false
 	RenderingServer.global_shader_parameter_set("shib_light", _light)
+	var alto: Array = ward.info.get("alto", [-24.0, 64.0])
+	RenderingServer.global_shader_parameter_set("shib_alt", Vector2(alto[0], alto[1]))
+	RenderingServer.global_shader_parameter_set("shib_snow", float(ward.info.get("nieve", 0.0)))
 	RenderingServer.global_shader_parameter_set("shib_neon", _neon)
 	RenderingServer.global_shader_parameter_set("shib_at", Vector2(ward.origin.x - 544.0, ward.origin.z - 512.0))
 	CityGlow.ward_light(_light, Vector2(ward.origin.x - 544.0, ward.origin.z - 512.0))
@@ -117,7 +120,9 @@ func _materials() -> void:
 	for k: Array in [["concrete_tex", "concrete_albedo"], ["greeble_tex", "greeble"], ["noise_tex", "noise"]]:
 		facade.set_shader_parameter(k[0], load("res://assets/textures/%s.png" % k[1]))
 	facade.set_shader_parameter("shop_tex", load("res://assets/textures/vidrieras.webp"))
-	facade.set_shader_parameter("fachada_tex", load("res://assets/%s/fachadas.webp" % ward.id))
+	var fach := "res://assets/%s/fachadas.webp" % ward.id
+	if ResourceLoader.exists(fach):
+		facade.set_shader_parameter("fachada_tex", load(fach))
 	facade_far = facade.duplicate()
 	facade_far.shader = load("res://shaders/shib_facade_far.gdshader")
 	_shade = StandardMaterial3D.new()
@@ -203,9 +208,9 @@ func wet(w: float) -> void:
 
 func apply_quality() -> void:
 	_seen_at = Vector3.INF
-	facade.shader = load("res://shaders/shib_facade.gdshader") if GraphicsSettings.level > 1 else load("res://shaders/shib_facade_lite.gdshader")
+	GraphicsSettings.shade(facade, "res://shaders/shib_facade.gdshader" if GraphicsSettings.look > 1 else "res://shaders/shib_facade_lite.gdshader")
 	var ssr: bool = GraphicsSettings.profile.ssr > 0 and _wet
-	ground.shader = load("res://shaders/shib_ground%s.gdshader" % ("_ssr" if ssr else "_lite" if GraphicsSettings.level < 2 else ""))
+	GraphicsSettings.shade(ground, "res://shaders/shib_ground%s.gdshader" % ("_ssr" if ssr else "_lite" if GraphicsSettings.look < 2 else ""))
 	if ssr:
 		ground.set_shader_parameter("steps", GraphicsSettings.profile.ssr)
 

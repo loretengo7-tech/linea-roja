@@ -21,7 +21,9 @@ const DAYS := ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", 
 const SEASONS := ["Verano", "Otoño", "Invierno", "Primavera"]
 const START_DAY := 60          ## 1 de marzo (meses de 30 dias)
 const START_YEAR := 2041
-const CAPITAL := 10000000.0     ## dinero inicial en el iPhone (ver give_capital)
+## Las cuentas van en una unidad propia; en pantalla todo se muestra en yenes. Asi las partidas de antes y las de otros jugadores siguen valiendo.
+const YEN := 150.0
+const CAPITAL := 500000000.0 / YEN     ## 500 millones de yenes al empezar en el iPhone (ver give_capital)
 
 var s: Dictionary = {}
 var slot := -1
@@ -102,7 +104,7 @@ func new_game(n: int, who: Dictionary, mode: String) -> void:
 	if rich:
 		give_capital(true)
 	message("Mi garaje", "Tus %d autos ya están guardados en tu garaje, en la plaza a una cuadra de la pensión. Entrá caminando, elegí uno y salí manejando." % LifeGarage.GIFT.size())
-	message("Alba (pensión)", "¡Bienvenid@ a Ciudad Neón! La pieza está paga por una semana. Después son $70 por semana." if not free else "Modo libre: todo desbloqueado. Usá el teléfono para crear vehículos, elegir propiedades, hora y clima.")
+	message("Alba (pensión)", "¡Bienvenid@ a Ciudad Neón! La pieza está paga por una semana. Después son ¥10.500 por semana." if not free else "Modo libre: todo desbloqueado. Usá el teléfono para crear vehículos, elegir propiedades, hora y clima.")
 	save_game()
 	loaded.emit()
 
@@ -128,8 +130,10 @@ func load_game(n: int) -> bool:
 ## Capital inicial, una sola vez por partida. La nueva arranca con el total justo; a la que ya existia se le suma.
 func give_capital(fresh: bool) -> void:
 	if s.get("capital", false):
+		_gift()
 		return
 	s["capital"] = true
+	s["regalo"] = true
 	if s.mode == "libre":
 		return              # el modo libre ya trae esa cantidad
 	if fresh:
@@ -139,6 +143,16 @@ func give_capital(fresh: bool) -> void:
 		s.bank += CAPITAL
 	bank.log_move(CAPITAL, "Capital inicial", "bank")
 	message("Banco Neón", "Se acreditó tu capital inicial de %s." % money(CAPITAL))
+
+
+## Al pasar a yenes: 500 millones mas para quien ya venia jugando, una sola vez.
+func _gift() -> void:
+	if s.get("regalo", false):
+		return
+	s["regalo"] = true
+	s.bank += CAPITAL
+	bank.log_move(CAPITAL, "Regalo por el cambio a yenes", "bank")
+	message("Banco Neón", "Ahora todo se maneja en yenes. Convertimos tu cuenta y te acreditamos %s de regalo." % money(CAPITAL))
 
 
 ## Lee la ranura; si el archivo quedo a medias usa la copia anterior.
@@ -418,11 +432,18 @@ func uid() -> int:
 
 
 static func money(v: float) -> String:
-	var neg := v < -0.004
-	var c := int(round(absf(v) * 100.0))
-	var t := str(c / 100)
+	return ("-¥" if v < -0.004 else "¥") + num(roundf(absf(v) * YEN))
+
+
+## Numero con puntos de miles.
+static func num(v: float) -> String:
+	var t := str(int(roundf(v)))
 	var o := ""
 	while t.length() > 3:
 		o = "." + t.right(3) + o
 		t = t.left(t.length() - 3)
-	return ("-$" if neg else "$") + t + o + (",%02d" % (c % 100) if c % 100 and c < 100000 else "")
+	return t + o
+
+
+## Yenes a la unidad de las cuentas.
+static func yen(v: float) -> float: return v / YEN

@@ -407,7 +407,7 @@ func _arrive() -> void:
 func prompts(o: Array, p: Vector3) -> void:
 	if state == "wait" and man.global_position.distance_to(p) < 2.6:
 		o.append({"text": "Recibir el pedido", "act": "courier", "data": {}, "pos": man.global_position, "d": 0.0, "pri": 0})
-		o.append({"text": "Recibir y dejar $5 de propina", "act": "courier", "data": {"tip": 5.0}, "pos": man.global_position, "d": 0.1, "pri": 0})
+		o.append({"text": "Recibir y dejar ¥750 de propina", "act": "courier", "data": {"tip": 5.0}, "pos": man.global_position, "d": 0.1, "pri": 0})
 
 
 func receive(q: Dictionary) -> void:

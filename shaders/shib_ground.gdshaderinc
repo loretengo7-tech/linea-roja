@@ -73,11 +73,41 @@ void shib_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 		vec2 rp = (r1 + r2) * 0.42; n = normalize(wn + vec3(rp.x, 0.0, rp.y)); alb = vec3(0.012, 0.030, 0.030); rough = 0.06; puddle = 1.0; return;
 	}
 	else if (k == 13) { float up = step(0.5, wn.y); vec2 s = vec2(dot(p, vec2(wn.z, -wn.x)), wpos.y); vec2 f = fract(s / vec2(2.4, 1.2)); float jn = max(step(f.x, 0.012), step(f.y, 0.022)) * (1.0 - up); alb = vec3(0.25, 0.245, 0.235) * (0.5 + 0.7 * mac.r) * (1.0 - 0.4 * jn) * mix(mix(0.5, 1.0, smoothstep(-3.2, -0.6, wpos.y)), 1.0, up); rough = 0.85; }
+	else if (k == 15) {      // arrozal: hileras de plantas con agua en medio y bordos de tierra
+		vec2 q = mat2(vec2(0.79, 0.61), vec2(-0.61, 0.79)) * p; vec2 c = q / vec2(31.0, 19.0); vec2 b = min(fract(c), 1.0 - fract(c)) * vec2(31.0, 19.0); float lejos = clamp(fwidth(q.x) * 2.2, 0.0, 1.0); float ho = chash(floor(c));
+		float hil = mix(smoothstep(0.18, 0.42, abs(fract(q.x / 0.62) - 0.5) + 0.10 * mid.g), 0.55, lejos); vec3 pl = mix(vec3(0.20, 0.42, 0.07), vec3(0.42, 0.46, 0.10), ho * 0.7) * (0.75 + 0.5 * mac.g);
+		alb = mix(vec3(0.07, 0.11, 0.10), pl, hil); float bo = smoothstep(0.75, 0.55, min(b.x, b.y)); alb = mix(alb, mix(vec3(0.24, 0.36, 0.08), vec3(0.27, 0.19, 0.11), step(0.5, mid.r)), bo); rough = mix(0.35, 0.95, max(hil, bo)); n *= 0.0;
+	}
+	else if (k == 16) {      // escalera: la huella y la contrahuella salen de la altura
+		float s = wpos.y / 0.165; float f = fract(s); float w0 = clamp(fwidth(s) * 1.6, 0.0, 1.0); alb = vec3(0.30, 0.292, 0.275) * (0.72 + 0.5 * mac.r); alb *= mix(mix(0.50, 1.12, smoothstep(0.10, 0.30, f)) + 0.35 * smoothstep(0.88, 0.96, f), 0.95, w0); alb *= mix(1.0 - 0.25 * step(0.965, fract(dot(p, vec2(0.7, 0.71)) / 1.3)), 1.0, w0); alb = mix(alb, vec3(0.16, 0.24, 0.08), 0.35 * smoothstep(0.60, 0.72, mid.g)); rough = 0.9; n *= 0.0;
+	}
+	else if (k == 17) { alb = mix(vec3(0.30, 0.225, 0.14), vec3(0.40, 0.32, 0.21), mac.g) * (0.75 + 0.45 * mid.r); alb = mix(alb, vec3(0.20, 0.32, 0.08), smoothstep(0.58, 0.70, mid.b)); rough = 0.95; n *= 0.3; }
+	else if (k == 22) {      // terreno de casa de pueblo: grava clara, canteros y pasto
+		float g = texture(noise_tex, p * 0.017).g * 0.6 + texture(noise_tex, p.yx * 0.071 + 0.4).r * 0.4; vec3 gra = mix(vec3(0.33, 0.30, 0.25), vec3(0.44, 0.41, 0.35), mid.r) * (0.80 + 0.35 * mac.r); vec3 ver = mix(vec3(0.12, 0.27, 0.06), vec3(0.23, 0.38, 0.09), mid.g);
+		alb = mix(gra, ver, smoothstep(0.50, 0.56, g)); alb *= 1.0 - 0.25 * smoothstep(0.03, 0.0, abs(g - 0.51)); rough = 0.95; n *= 0.4;
+	}
+	else if (k == 23) {      // suelo del monte: hojas y sotobosque de cerca, copas de lejos
+		float le = smoothstep(0.12, 0.5, fwidth(p.x) + fwidth(p.y)); vec3 cer = mix(vec3(0.075, 0.15, 0.045), vec3(0.20, 0.17, 0.09), smoothstep(0.45, 0.65, mid.g)) * (0.75 + 0.5 * mid.r); float c1 = texture(noise_tex, p * 0.045 + wpos.y * 0.017).g; float c2 = texture(noise_tex, p.yx * 0.013).r;
+		alb = mix(cer, mix(vec3(0.04, 0.115, 0.05), vec3(0.125, 0.26, 0.075), smoothstep(0.32, 0.70, c1 * 0.7 + c2 * 0.35)), le); rough = 1.0; n *= 0.0;
+	}
+	else if (k == 24) {      // campos de alrededor: parcelas de distintos verdes y caserios
+		vec2 q = mat2(vec2(0.88, 0.47), vec2(-0.47, 0.88)) * p; vec2 c = q / vec2(64.0, 38.0); float h = chash(floor(c)); vec2 f = min(fract(c), 1.0 - fract(c)); vec3 v = h < 0.3 ? vec3(0.18, 0.36, 0.08) : (h < 0.55 ? vec3(0.27, 0.42, 0.10) : (h < 0.75 ? vec3(0.38, 0.40, 0.13) : (h < 0.88 ? vec3(0.12, 0.27, 0.07) : vec3(0.30, 0.27, 0.23))));
+		alb = v * (0.8 + 0.4 * mac.g); alb = mix(alb, vec3(0.33, 0.32, 0.30), smoothstep(0.035, 0.02, min(f.x * 1.7, f.y)) * 0.7); rough = 0.95; n *= 0.0;
+	}
+	else if (k == 20 || k == 21) {      // montes del fondo: copas pintadas; arriba, roca y nieve
+		float c1 = texture(noise_tex, p * 0.0061 + wpos.y * 0.0021).g; float c2 = texture(noise_tex, p.yx * 0.031 + wpos.y * 0.013).r; vec3 bo = mix(vec3(0.045, 0.130, 0.060), vec3(0.13, 0.27, 0.075), smoothstep(0.30, 0.72, c1 * 0.55 + c2 * 0.5));
+		alb = bo * (0.75 + 0.5 * max(wn.y, 0.0)); if (k == 21) { vec3 ro = mix(vec3(0.20, 0.19, 0.24), vec3(0.30, 0.25, 0.26), c2); alb = mix(ro, vec3(0.90, 0.93, 1.0), smoothstep(0.40, 0.52, c2 * 0.5 + wn.y * 0.35 + 0.05)); }
+		rough = 1.0; n *= 0.0;
+	}
 #ifndef ANIME
 	else if (k == 14) { vec3 g = texture(grass_tex, p * 0.19).rgb; vec3 g2 = texture(grass_tex, p.yx * 0.047 + 0.3).rgb; alb = mix(g, g2, 0.45) * (0.5 + 0.8 * mac.g) * vec3(0.30, 0.42, 0.24); alb = mix(alb, vec3(0.16, 0.12, 0.08), smoothstep(0.60, 0.74, mid.r) * 0.6); rough = 0.95; n *= 1.8; }
 #endif
 	else if (k == 11) { alb = vec3(0.17, 0.172, 0.175) * (0.55 + 0.8 * mac.r); rough = 0.9; }
 	else { alb = vec3(0.26, 0.256, 0.25) * (0.6 + 0.5 * mid.r); rough = 0.8; }
+	if (shib_snow > 0.01 && k != 12) {      // nieve: tapa el pasto y los techos; la calle queda pisada
+		float pis = (k < 2 || k == 7 || k == 8 || k == 10) ? 0.42 : (k == 2 || k == 9 || k == 16 ? 0.62 : 1.0); float sn = smoothstep(0.62, 0.38, mid.g * 0.55 + mac.b * 0.45 + (1.0 - pis) * 0.42) * smoothstep(0.35, 0.75, wn.y) * shib_snow;
+		if (k == 20) { sn *= 0.60; } alb = mix(alb, vec3(0.74, 0.80, 0.92) * (0.88 + 0.16 * mac.r), clamp(sn, 0.0, 1.0)); rough = mix(rough, 0.95, sn);
+	}
 	float w = max(wetness, (k == 0 || k == 1 || (k >= 7 && k < 13) ? 0.34 : 0.2) * night);
 	float h = nh.b * 0.35 + mac.g * 0.75 + mid.r * 0.3 - dip; puddle = smoothstep(0.62, 0.42, h + (1.0 - w) * 0.8) * w * step(0.9, wn.y);
 	alb *= mix(1.0, 0.46, w); rough = mix(mix(rough, 0.32, w), 0.04, puddle); n *= mix(1.0, 0.4, w) * (1.0 - puddle);

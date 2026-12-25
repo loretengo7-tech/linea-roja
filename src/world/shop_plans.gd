@@ -217,7 +217,7 @@ static func make(v: Dictionary, w: float, d: float, h: float) -> Dictionary:
 			o.lights = [[-x + 2.4, 3.0, 3.0, 2.0, "b48cff", 7.5], [x - 2.4, 3.0, 3.0, 2.0, "6ab0ff", 7.5], [-x + 2.4, 3.0, d - 3.0, 2.0, "ff7ac8", 7.5], [x - 2.4, 3.0, d - 3.0, 2.0, "fff0dc", 7.5]]
 			f = [["arcade", -x + 0.6, 1.6, 90], ["arcade", -x + 0.6, 2.8, 90], ["kn_fichin", -x + 0.75, 4.1, 90], ["kn_fichin", -x + 0.75, 5.2, 90], ["arcade", -x + 0.6, 6.4, 90], ["arcade", -x + 0.6, 7.6, 90], ["jp_garra0", x - 0.7, 3.4, -90], ["jp_garra1", x - 0.7, 4.9, -90], ["kn_garra", x - 0.75, 6.5, -90], ["kn_baile", -0.9, d - 1.3, 180], ["jp_taiko_juego", 1.4, d - 1.0, 180], ["jp_gachas", x - 0.4, 1.4, -90], ["kn_flipper", -1.8, 3.0, 90], ["kn_flipper", -1.8, 4.5, 90], ["kn_hockey", 1.2, 4.0, 90], ["kn_basquet", -x + 1.9, d - 1.5, 180], ["jp_mostrador3", x - 2.2, d - 1.6, 180], ["jp_vitrina_figuras", x - 1.4, d - 0.3, 180], ["kn_premios", x - 2.9, d - 0.5, 180], ["neon_akai", -x + 0.08, 3.4, 90, 0.0], ["jp_neon_estrella", x - 0.06, 5.4, -90, 0.0]]
 			staff = [[x - 2.2, d - 0.98, 180, "", "wait"]]
-			act = [["arcade", -x + 1.5, 1.6, "Jugar una ficha ($1)"], ["arcade", -x + 1.7, 4.1, "Jugar una ficha ($1)"], ["arcade", x - 1.7, 5.1, "Jugar una ficha ($1)"]]
+			act = [["arcade", -x + 1.5, 1.6, "Jugar una ficha (¥150)"], ["arcade", -x + 1.7, 4.1, "Jugar una ficha (¥150)"], ["arcade", x - 1.7, 5.1, "Jugar una ficha (¥150)"]]
 			guests = [[-x + 1.5, 6.4, -90, "work_mid"], [x - 1.6, 3.4, 90, "work_mid"]]
 		"barber":
 			o.look = "calido"; o.floor = "tile"; o.fcol = "5a5550"; o.wall = "a8b0a6"; o.led = "ffe0b8"; o.band = "2a2c2a"

@@ -360,7 +360,7 @@ func workshop(a: Dictionary) -> void:
 	var pos := world.fleet.position_of(c)
 	if not pos.is_finite() or pos.distance_to(out) > 60.0:
 		ui.note(b, "Ese vehículo no está en el taller. Traelo o pedí la grúa.", Color(1, 0.75, 0.3))
-		ui.buttons(b, [["Grúa · $80", act(func() -> void: world.fleet.bring(id, 80.0, "Grúa al taller")), true]])
+		ui.buttons(b, [["Grúa · ¥12.000", act(func() -> void: world.fleet.bring(id, 80.0, "Grúa al taller")), true]])
 		return
 	var tab: String = a.get("tab", "fix")
 	ui.buttons(b, [["Reparar", func() -> void: set_arg("tab", "fix"), tab == "fix"], ["Mejorar", func() -> void: set_arg("tab", "up"), tab == "up"], ["Pintar", func() -> void: set_arg("tab", "paint"), tab == "paint"], ["Repuestos", func() -> void: set_arg("tab", "parts"), tab == "parts"]])
@@ -370,7 +370,7 @@ func workshop(a: Dictionary) -> void:
 		ui.refresh()
 	match tab:
 		"fix":
-			ui.note(b, "Estado general %d %%   ·   %s km   ·   valor %s" % [int(Life.garage.condition(c) * 100.0), Life.money(float(c.km)).trim_prefix("$"), Life.money(Life.garage.value(c))], UITheme.TEXT)
+			ui.note(b, "Estado general %d %%   ·   %s km   ·   valor %s" % [int(Life.garage.condition(c) * 100.0), Life.num(float(c.km)), Life.money(Life.garage.value(c))], UITheme.TEXT)
 			for p: String in LifeGarage.PARTS:
 				var v := float(c[p])
 				ui.bar(b, LifeGarage.PARTS[p], v)
@@ -498,7 +498,7 @@ func _used(a: Dictionary) -> void:
 	for i in Life.s.used.size():
 		var u: Dictionary = Life.s.used[i]
 		var classic: bool = Life.garage.spec(u.model).has("classic")
-		ui.row(b, VehicleRegistry.config(u.model).display_name + ("  · clásico para restaurar" if classic else ""), "Estado %d %%   %s km   %s" % [int(float(u.q) * 100.0), Life.money(float(u.km)).trim_prefix("$"), Life.garage.spec(u.model).fuel], [["Comprar", func() -> void:
+		ui.row(b, VehicleRegistry.config(u.model).display_name + ("  · clásico para restaurar" if classic else ""), "Estado %d %%   %s km   %s" % [int(float(u.q) * 100.0), Life.num(float(u.km)), Life.garage.spec(u.model).fuel], [["Comprar", func() -> void:
 			var p: float = u.price
 			u.price = p * off
 			var c := Life.garage.buy_used(i)

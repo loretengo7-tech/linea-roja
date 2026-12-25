@@ -50,8 +50,13 @@ func layout() -> void:
 					_zones["b2"] = [Vector2(x.call(290 * k), by - 254 * k), 36.0 * k]
 				if world.arsenal.cur() == "poderes":
 					_zones["b3"] = [Vector2(x.call(288 * k), by - 370 * k), 44.0 * k]
+				_zones["off"] = [Vector2(x.call(74 * k), by - 400 * k), 34.0 * k]
 			else:
-				_zones["weapon"] = [Vector2(x.call(184 * k), by - 186 * k), 38.0 * k]
+				_zones["fist"] = [Vector2(x.call(198 * k), by - 196 * k), 56.0 * k]
+				if world.arsenal.owned().size() > 1:
+					_zones["weapon"] = [Vector2(x.call(74 * k), by - 312 * k), 38.0 * k]
+			if _car() != null:
+				_zones["car"] = [Vector2(x.call((400 if _armed else 316) * k), by - 150 * k), 46.0 * k]
 	elif mode in ["craft", "free"]:
 		_zones = {"up": [Vector2(x.call(84 * k), by - 214 * k), 54.0 * k], "down": [Vector2(x.call(84 * k), by - 88 * k), 54.0 * k]}
 	modulate.a = clampf(float(SaveSystem.setting("touch_alpha")), 0.15, 1.0)
@@ -93,6 +98,12 @@ func _unhandled_input(e: InputEvent) -> void:
 				"crouch": world.walker.crouched = not world.walker.crouched
 				"sprint": world.walker.sprint = not world.walker.sprint
 				"weapon": _hold = 0.001
+				"fist": world.arsenal.punch()
+				"off": world.arsenal.draw(false)
+				"car":
+					var e: Variant = _car()
+					if e != null:
+						world.use_prompt(world.prompts.find(e))
 				"b0", "b1", "b2", "b3": world.arsenal.press(int(z.right(1)))
 			if z not in ["stick", "look"]:
 				Haptics.pulse(6, 0.25)
@@ -106,6 +117,8 @@ func _unhandled_input(e: InputEvent) -> void:
 				else:
 					world.arsenal.draw(not world.arsenal.out)
 				_hold = 0.0
+			elif _fingers.get(e.index, "") == "fist":
+				world.arsenal.release(0)
 			elif _fingers.get(e.index, "").begins_with("b"):
 				world.arsenal.release(int(_fingers[e.index].right(1)))
 			_fingers.erase(e.index)
@@ -170,7 +183,25 @@ func _process(dt: float) -> void:
 
 ## Lo que cambia los botones de armas.
 var _shown := ""
-func _look_of() -> String: return "%s/%s/%s/%s" % [world.arsenal.out, world.arsenal.cur(), world.insides.at == "", world.powers.kit()]
+func _look_of() -> String: return "%s/%s/%s/%s" % [world.arsenal.out, world.arsenal.cur(), world.insides.at == "", world.powers.kit()] + ("car" if _car() != null else "")
+
+
+## Hay un auto ajeno al alcance: el aviso para robarlo.
+func _car() -> Variant:
+	if world.insides.at != "":
+		return null
+	for e: Dictionary in world.prompts:
+		if e.act == "steal_car":
+			return e
+	return null
+
+
+func _label(c: Vector2, r: float, s: String) -> void:
+	var f := get_theme_default_font()
+	var n := maxi(13, int(r * 0.34))
+	var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_CENTER, -1, n).x
+	draw_string_outline(f, c + Vector2(-w * 0.5, r + n * 0.9), s, HORIZONTAL_ALIGNMENT_LEFT, -1, n, 5, Color(0, 0, 0, 0.65))
+	draw_string(f, c + Vector2(-w * 0.5, r + n * 0.9), s, HORIZONTAL_ALIGNMENT_LEFT, -1, n, Color(1, 1, 1, 0.95))
 
 
 func _draw() -> void:
@@ -189,6 +220,16 @@ func _draw() -> void:
 		draw_arc(c, r, 0, TAU, 48, Color(1, 1, 1, 0.4), 2.0, true)
 		var s := r * 0.42
 		match k:
+			"fist":
+				ArmsWheel.fist(self, c, r * 0.52, ink)
+				_label(c, r, "Pegar")
+			"off":
+				for d: float in [-1.0, 1.0]:
+					draw_line(c + Vector2(-0.8, -0.8 * d) * s, c + Vector2(0.8, 0.8 * d) * s, ink, 5.0, true)
+				_label(c, r, "Apagar" if world.arsenal.cur() == "poderes" else "Guardar")
+			"car":
+				ArmsWheel.car(self, c, r * 0.5, UITheme.ACCENT if not act else ink)
+				_label(c, r, "Robar")
 			"weapon":
 				var row: int = Arsenal.LIST[world.arsenal.cur()].row
 				if row >= 0:
@@ -215,6 +256,9 @@ func _draw() -> void:
 					var i := int(k.right(1))
 					var pw: Array = Powers.KITS[world.powers.kit()].p[i]
 					var ready: bool = world.powers.wait[i] <= 0.0 and world.powers.mana >= float(pw[2])
+					if world.powers.active(i):      # prendido: el mismo boton lo apaga
+						draw_circle(c, r, Color(world.powers.color(), 0.55))
+						_label(c, r, "Apagar")
 					ArmsWheel.sign(self, pw[0], c, s, world.powers.color() if ready else Color(1, 1, 1, 0.35))
 					if world.powers.wait[i] > 0.0:
 						draw_arc(c, r - 3.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - world.powers.wait[i] / float(pw[3])), 40, world.powers.color(), 5.0, true)

@@ -7,7 +7,7 @@ from shapely.ops import unary_union
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from zona import Z, ID
 W, OUT = sys.argv[1:3]
-d = pickle.load(open(f'{W}/calle.pkl', 'rb')); d['props'].update({k: v for k, v in pickle.load(open(f'{W}/arboles.pkl', 'rb')).items() if k in ('arbol', 'lamp')} if os.path.exists(f'{W}/arboles.pkl') else {}); J = json.load(open(OUT))
+d = pickle.load(open(f'{W}/calle.pkl', 'rb')); d['props'].update({k: v for k, v in pickle.load(open(f'{W}/arboles.pkl', 'rb')).items() if k in ('arbol', 'lamp', 'pino', 'bambu')} if os.path.exists(f'{W}/arboles.pkl') else {}); J = json.load(open(OUT))
 rng = np.random.default_rng(23)
 X0, Y0, X1, Y1 = Z.P[0] + 15, Z.P[1] + 20, Z.P[2] - 15, Z.P[3] - 15
 walk, asphalt, foot = d['walk'], d['asphalt'], d['foot']

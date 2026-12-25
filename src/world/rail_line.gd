@@ -21,6 +21,11 @@ const STATIONS := {
 	"tokio": {"name": "Tokio", "jp": "東京駅", "line": 0, "u": 675.0, "side": -1.0, "lift": Vector2(207.8, 67.5)},
 }
 
+## Estacion de cada zona; los lugares lejanos no tienen via elevada: solo el nombre.
+static func at(z: String) -> Dictionary:
+	return STATIONS[z] if STATIONS.has(z) else {"name": ShibuyaPlan.infos[z].name, "jp": ShibuyaPlan.infos[z].jp + "駅", "line": -1, "u": 0.0, "side": 1.0, "lift": Vector2.ZERO}
+
+
 ## Via de la ciudad: va sobre la avenida de Nucleo y entra en los cerros por las dos puntas.
 static func city_rail() -> Dictionary:
 	var p: Array = []

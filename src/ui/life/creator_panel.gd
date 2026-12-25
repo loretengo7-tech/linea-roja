@@ -64,7 +64,7 @@ func _ready() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	p.add_child(v)
-	v.add_child(UITheme.label("Peluquería · $25" if barber else "Tu personaje", 34, UITheme.TEXT, true))
+	v.add_child(UITheme.label("Peluquería · ¥3.750" if barber else "Tu personaje", 34, UITheme.TEXT, true))
 	if starting:
 		var n := HBoxContainer.new()
 		n.add_theme_constant_override("separation", 10)
@@ -282,7 +282,7 @@ func _fill() -> void:
 				_tints(k[0], k[1])
 			_accs()
 		"Modo":
-			for k: Array in [["vida", "Modo vida", "Empezás en una pieza alquilada con $500: hambre, sueño, trabajo, cuentas y todo por ganar."], ["libre", "Modo libre", "Ciudad abierta: dinero de sobra, vehículos y propiedades a elección, clima y hora a gusto, necesidades apagadas."]]:
+			for k: Array in [["vida", "Modo vida", "Empezás en una pieza alquilada con ¥75.000: hambre, sueño, trabajo, cuentas y todo por ganar."], ["libre", "Modo libre", "Ciudad abierta: dinero de sobra, vehículos y propiedades a elección, clima y hora a gusto, necesidades apagadas."]]:
 				var b := UITheme.button(k[1], func() -> void:
 					mode = k[0]
 					_fill(), mode == k[0])

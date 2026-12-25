@@ -40,7 +40,7 @@ for i, x in enumerate(bld):
     f = suelo.poly(*x['foot'][0])
     if any(Point(q).within(f) for q in Z.QUITAR): fuera.add(i); continue          # se modela aparte; el suelo se rellena
     if f.is_empty or not big.contains(f.centroid) or f.area < 6: continue
-    o = B(); o.i = i; o.f = f; o.use = x['use'] or '000'; o.c = np.array(f.centroid.coords[0]); o.area = f.area
+    o = B(); o.est = x.get('est'); o.i = i; o.f = f; o.use = x['use'] or '000'; o.c = np.array(f.centroid.coords[0]); o.area = f.area
     raw = x['wall'] + x['roof'] if x['wall'] else x['lod1']
     faces = []; vol = 0.0
     c0 = np.array([*o.c, 20.0])
@@ -57,6 +57,9 @@ for i, x in enumerate(bld):
     o.z0 = min(r[:, 2].min() for r, _, _ in o.faces) - BASE; o.top = max(r[:, 2].max() for r, _, _ in o.faces) - BASE
     o.h = o.top - o.g0
     all_b.append(o)
+if hasattr(Z, 'AUTO'):      # una casa pisada por una calle con autos sale; si es un edificio, la calle pasa por abajo (malla.py)
+    cor = unary_union([LineString(e['p']).buffer(max(1.5, e['w'] / 2 - 1.2), cap_style='flat') for e in d['edges']]); n_ = len(all_b)
+    sac = {o.i for o in all_b if o.h < 15 and o.f.intersects(cor) and o.f.intersection(cor).area > 3}; fuera |= sac; all_b = [o for o in all_b if o.i not in sac]; print('pisadas por la calle', n_ - len(all_b))
 print('edificios', len(all_b))
 tree = shapely.STRtree([o.f for o in all_b])
 

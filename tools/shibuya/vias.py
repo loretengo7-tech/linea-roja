@@ -99,4 +99,4 @@ for e in edges:
     e['w'] = float(np.median(e['l'] + e['r'])); e['w'] = WIDTH.get((e['a'], e['b']), e['w']); e['main'] = e['w'] >= 7.0
 d['edges'], d['nodes'] = edges, N
 pickle.dump(d, open(f'{W}/vias.pkl', 'wb'))
-for e in edges: print(e['a'], e['b'], 'largo', int(LineString(e['p']).length), 'ancho', round(e['w'], 1), 'min', round(float((e['l'] + e['r'])[3:-3].min()), 1), 'desvio', round(float(np.median(e['l'] - e['r'])), 1))
+for e in edges: print(e['a'], e['b'], 'largo', int(LineString(e['p']).length), 'ancho', round(e['w'], 1), 'min', round(float(min((e['l'] + e['r'])[3:-3], default=0)), 1), 'desvio', round(float(np.median(e['l'] - e['r'])), 1))

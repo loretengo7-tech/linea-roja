@@ -46,6 +46,8 @@ static func frame(w: Ward, e: Array) -> Transform3D:
 
 ## Nada de arboles ni postes adentro de un monumento, ni tapando el paso de las puertas.
 static func blocks(w: Ward, at: Vector3) -> bool:
+	if w.info.has("hitos"):
+		return JapanMarks.covers(w, at)
 	for e: Array in PLACES.get(w.id, []):
 		var r: float = {"torre": 36.0, "templo": 30.0, "puerta": 16.0, "daimon": 11.0, "myojin": 18.0, "puerta_chica": 9.0, "torii": 6.0, "campana": 6.0}.get(e[0], 0.0)
 		var d := Vector2(at.x - w.origin.x - e[1], at.z - w.origin.z - e[2])
@@ -82,22 +84,24 @@ const TORRE_Z := 6.0             ## cuanto sobresale hacia la calle el edificio 
 
 ## Puntos para usar: [lugar, texto, accion, datos, radio].
 static func spots(w: Ward) -> Array:
+	if w.info.has("hitos"):
+		return JapanMarks.spots_of(w)
 	var o := []
 	for e: Array in PLACES.get(w.id, []):
 		var t := frame(w, e)
 		match e[0]:
 			"torre":
-				o.append([t * Vector3(16.5, 1.4, 24.0 + TORRE_Z), "Subir al mirador ($12)", "deck_up", {"to": t * Vector3(0, DECK + 0.3, 9.4), "yaw": t.basis.get_euler().y, "cost": 12.0}, 2.6])
+				o.append([t * Vector3(16.5, 1.4, 24.0 + TORRE_Z), "Subir al mirador (¥1.800)", "deck_up", {"to": t * Vector3(0, DECK + 0.3, 9.4), "yaw": t.basis.get_euler().y, "cost": 12.0}, 2.6])
 				o.append([t * Vector3(0, DECK + 1.2, 6.2), "Bajar en ascensor", "deck_down", {"to": t * Vector3(16.5, 0.4, 26.5 + TORRE_Z), "yaw": t.basis.get_euler().y}, 2.2])
 				for q: Array in [[0.0, 12.6, 0.0], [12.6, 0.0, 90.0], [0.0, -12.6, 180.0], [-12.6, 0.0, 270.0]]:
 					o.append([t * Vector3(q[0], DECK + 1.2, q[1]), "Mirar por el telescopio", "scope", {"yaw": t.basis.get_euler().y + deg_to_rad(q[2])}, 1.7])
 			"templo", "myojin":
 				var z := 23.2 if e[0] == "templo" else 11.6
 				var y := 3.4 if e[0] == "templo" else 2.2
-				o.append([t * Vector3(0, y, z), "Rezar en el altar ($1)", "shrine", {}, 2.4])
-				o.append([t * Vector3(6.0, y, z), "Comprar un amuleto ($6)", "amulet", {"k": e[0]}, 2.0])
-				o.append([t * Vector3(-6.0, y, z), "Escribir un deseo ($4)", "ema", {"k": e[0]}, 2.0])
-			"campana": o.append([t * Vector3(0, 2.0, 2.6), "Tocar la campana ($2)", "bell", {}, 2.4])
+				o.append([t * Vector3(0, y, z), "Rezar en el altar (¥150)", "shrine", {}, 2.4])
+				o.append([t * Vector3(6.0, y, z), "Comprar un amuleto (¥900)", "amulet", {"k": e[0]}, 2.0])
+				o.append([t * Vector3(-6.0, y, z), "Escribir un deseo (¥600)", "ema", {"k": e[0]}, 2.0])
+			"campana": o.append([t * Vector3(0, 2.0, 2.6), "Tocar la campana (¥300)", "bell", {}, 2.4])
 			"torii": o.append([t * Vector3(0, 1.2, 0.0), "Foto bajo el torii", "mark_photo", {"n": "el torii"}, 2.6])
 			"puerta": o.append([t * Vector3(0, 1.2, 10.5), "Foto con la gran puerta", "mark_photo", {"n": "la gran puerta"}, 2.6])
 	return o

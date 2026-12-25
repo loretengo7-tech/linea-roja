@@ -51,7 +51,7 @@ func begin(w: Node3D, life := true) -> void:
 		street = ShibStreet.new()
 		add_child(street)
 		street.build(), _signals, _wires, _rail, _shop_fronts, _limits, func() -> void:
-		marks = ShibMarks.new()
+		marks = JapanMarks.new() if ShibuyaPlan.is_far(ward.id) else ShibMarks.new()
 		add_child(marks)
 		marks.setup(ward), func() -> void:
 		folk = ShibFolk.new()
@@ -231,6 +231,8 @@ var rail: RailLine
 
 ## Las vias elevadas del barrio, con sus pilares, los trenes y la estacion.
 func _rail() -> void:
+	if ShibuyaPlan.is_far(ward.id):
+		return
 	rail = RailLine.new()
 	add_child(rail)
 	rail.setup(ward.origin, ward.data.get("rails", []), ward, RailLine.STATIONS[ward.id])
@@ -311,5 +313,6 @@ func tick(dt: float, t: float, p: Vector3, rain: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	map.sight(cam.global_position if cam else p)
 	folk.tick(dt, t, p, rain)
-	rail.move(t, p)
+	if rail:
+		rail.move(t, p)
 	ShibKit.signal_material().set_shader_parameter("clock", t)

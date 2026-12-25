@@ -546,7 +546,7 @@ func _carteles() -> void:
 
 func _telefono() -> void:
 	var lv := func(s: String, m: String, g: String, r: float) -> int: return GraphicsSettings.level_for(s, m, g, r)
-	t("iPhone 12 usa calidad alta", lv.call("iOS", "iPhone13,2", "Apple A14 GPU", 4.0) == 2)
+	t("iPhone 12 usa calidad media", lv.call("iOS", "iPhone13,2", "Apple A14 GPU", 4.0) == 1)
 	t("un iPhone más viejo usa media y uno muy nuevo ultra", lv.call("iOS", "iPhone12,1", "", 4.0) == 1 and lv.call("iOS", "iPhone17,1", "", 8.0) == 3)
 	t("Android de gama baja", lv.call("Android", "", "Mali-G52", 4.0) == 0 and lv.call("Android", "", "Adreno (TM) 610", 4.0) == 0 and lv.call("Android", "", "PowerVR Rogue GE8320", 3.0) == 0)
 	t("Android de gama media", lv.call("Android", "", "Adreno (TM) 619", 6.0) == 1 and lv.call("Android", "", "Mali-G68", 6.0) == 1 and lv.call("Android", "", "Adreno (TM) 642L", 6.0) == 1)

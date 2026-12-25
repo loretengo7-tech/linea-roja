@@ -382,7 +382,7 @@ func _toll(r: Dictionary) -> void:
 	b.box(Transform3D(bs, x[0] + bs * Vector3(0, 4.35, 0)), Vector3(h * 1.9, 0.5, 0.6), _c(10), true)
 	b.box(Transform3D(bs, x[0] + bs * Vector3(0, 4.05, 0.05)), Vector3(h * 1.8, 0.08, 0.5), _c(5, 0.76, 0.0), true)
 	_put(b, 260.0, null, false)
-	_sign("ETC  ·  Peaje $%d" % int(TOLL), x[0] + bs * Vector3(0, 4.36, 0.34), bs, 0.42)
+	_sign("ETC  ·  Peaje %s" % Life.money(TOLL), x[0] + bs * Vector3(0, 4.36, 0.34), bs, 0.42)
 	var arm := MeshInstance3D.new()
 	var a := MeshBuffer.new()
 	for k in 8:

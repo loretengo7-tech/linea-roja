@@ -6,7 +6,13 @@ extends RefCounted
 var id := ""
 var info: Dictionary               ## la entrada de ShibuyaPlan.WARDS
 var origin: Vector3
-var data: Dictionary
+## El plano entero. El de los lugares lejanos se lee la primera vez que hace falta y se suelta al irse.
+var data: Dictionary:
+	get:
+		if data.is_empty():
+			_read()
+		return data
+var brief: Dictionary              ## lugares lejanos: solo locales y viviendas (assets/lugares/indice.json)
 var streets: Array = []            ## por tramo: {name, main, w, a, b, pts: PackedVector3Array}
 var _h: PackedFloat32Array
 var _rx: float
@@ -25,7 +31,29 @@ func _init(k: String, i: Dictionary) -> void:
 	id = k
 	info = i
 	origin = i.origin
-	data = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/plano.json" % k))
+	brief = i.get("brief", {})
+	if brief.is_empty():
+		_read()
+
+
+func is_open() -> bool: return not _h.is_empty()
+
+
+## Suelta el plano de un lugar lejano.
+func close() -> void:
+	if brief.is_empty() or not is_open():
+		return
+	data = {}
+	_h.clear()
+	streets = []
+	_near = {}
+	_asphalt = {}
+	_doors = []
+	ShibGraph._made.erase(id)
+
+
+func _read() -> void:
+	data = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/plano.json" % id))
 	var r: Dictionary = data.relief
 	_h = PackedFloat32Array(r.h)
 	_rx = r.x
@@ -44,6 +72,8 @@ func _init(k: String, i: Dictionary) -> void:
 
 ## Altura de la calzada en un punto del mundo.
 func height(x: float, z: float) -> float:
+	if _h.is_empty():
+		_read()
 	var gx := clampf((x - origin.x - _rx) / _g, 0.0, _nx - 1.001)
 	var gz := clampf((origin.z - z - _rn) / _g, 0.0, _ny - 1.001)
 	var i := int(gx)
@@ -197,6 +227,8 @@ func exits() -> Array:
 
 func arrival() -> Vector3:
 	var s: Vector3 = info.station
+	if not brief.is_empty():
+		return origin + s + Vector3.UP * 0.2
 	return at(s.x, s.z, 0.2)
 
 
@@ -218,13 +250,14 @@ func register(venues: Dictionary, properties: Dictionary) -> void:
 	var pre: Array = info.ids
 	var i := 0
 	var lobby := {}
-	for v: Dictionary in data.venues:
+	var d := data if brief.is_empty() else brief
+	for v: Dictionary in d.venues:
 		var o := Vector3(v.ox, 0, v.oz)
 		var f := origin + Vector3(v.x, v.y, v.z)
 		var vid := "%s_%d" % [pre[0], i]
 		i += 1
 		var out := origin + Vector3(v.out[0], 0, v.out[1])
-		out.y = height(out.x, out.z)
+		out.y = v.oy if v.has("oy") else height(out.x, out.z)
 		var e := {"id": vid, "type": ShibuyaPlan.TYPE.get(v.tema, v.tipo), "name": v.nombre, "block": Vector2i(-99, -99), "building": -1, "side": _side(o), "yaw": atan2(-o.x, -o.z), "front": f, "w": float(v.w), "d": float(v.d), "h": 4.4, "center": f - o * float(v.d) * 0.5, "out": out, "zone": id, "raw": v}
 		if v.tema == "barra" and v.tipo == "sushi":
 			e.type = "sushi"
@@ -233,7 +266,7 @@ func register(venues: Dictionary, properties: Dictionary) -> void:
 			lobby[int(v.cel)] = e
 		venues[vid] = e
 	var n := 0
-	for h: Dictionary in data.homes:
+	for h: Dictionary in d.homes:
 		var lb: Dictionary = lobby[int(h.slot)]
 		for p: Dictionary in h.pisos:
 			var o := Vector3(p.ox, 0, p.oz)
@@ -241,18 +274,18 @@ func register(venues: Dictionary, properties: Dictionary) -> void:
 			var pid := "%s_%d_%d" % [pre[1], int(h.slot), int(p.piso)]
 			var price := snappedf(float(ShibuyaPlan.PRICE[p.tipo]) * float(info.get("dear", 1.0)) * (1.0 + float(p.piso) * 0.012) * (1.15 if p.ultimo else 1.0), 500.0)
 			properties[pid] = {"id": pid, "name": "%s · %s%s" % [h.torre, ShibuyaPlan.FLAT_NAME[p.tipo], " en el último piso" if p.ultimo else ", piso %d" % int(p.piso)], "template": p.tipo, "style": st[n % st.size()], "price": int(price), "origin": origin + Vector3(p.x, p.y, p.z), "yaw": atan2(-o.x, -o.z), "floor": int(p.piso),
-				"building": lb.building, "lobby": lb.id, "address": address(lb.out), "entry": lb.out, "district": info.name, "kind": "flat", "span": 16.0, "block_id": Vector2i(-99, -99), "side": _side(o), "zone": id}
+				"building": lb.building, "lobby": lb.id, "address": lb.raw.dir if lb.raw.has("dir") else address(lb.out), "entry": lb.out, "district": info.name, "kind": "flat", "span": 16.0, "block_id": Vector2i(-99, -99), "side": _side(o), "zone": id}
 			n += 1
 	var c := {}
-	for h: Dictionary in data.houses:
+	for h: Dictionary in d.houses:
 		var k: Array = info.get("lots", ShibuyaPlan.LOTS).get(h.kind, ShibuyaPlan.LOTS[h.kind])
 		var m: int = c.get(h.kind, 0)
 		c[h.kind] = m + 1
 		var o := Vector3(h.ox, 0, h.oz)
 		var pid := "%s_%s_%d" % [pre[2], h.kind, m]
 		var out := origin + Vector3(h.out[0], 0, h.out[1]) + o * 0.6
-		out.y = height(out.x, out.z)
-		properties[pid] = {"id": pid, "name": k[1][m % k[1].size()] + (" II" if m >= k[1].size() else ""), "template": k[0], "style": k[3][m % k[3].size()], "price": int(k[2]) + m * 12000, "origin": origin + Vector3(h.x, h.y, h.z), "yaw": atan2(-o.x, -o.z), "floor": 0, "building": -1, "address": address(out), "entry": out,
+		out.y = h.oy if h.has("oy") else height(out.x, out.z)
+		properties[pid] = {"id": pid, "name": k[1][m % k[1].size()] + (" II" if m >= k[1].size() else ""), "template": k[0], "style": k[3][m % k[3].size()], "price": int((int(k[2]) + m * 12000) * (float(info.dear) if not brief.is_empty() else 1.0)), "origin": origin + Vector3(h.x, h.y, h.z), "yaw": atan2(-o.x, -o.z), "floor": 0, "building": -1, "address": h.dir if h.has("dir") else address(out), "entry": out,
 			"district": info.name, "kind": "house", "span": float(h.w), "deep": float(h.d), "zone": id}
 
 

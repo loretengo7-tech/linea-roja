@@ -629,7 +629,7 @@ func _realtor_pitch(ok: bool) -> void:
 		score += (1.0 if ok else 0.3) / total
 		if ok:
 			tips += 25.0
-		Life.notify("¡Operación encaminada!" if ok else "No se convenció", "Comisión extra $25" if ok else "", "good" if ok else "warn")
+		Life.notify("¡Operación encaminada!" if ok else "No se convenció", "Comisión extra ¥3.750" if ok else "", "good" if ok else "warn")
 		step += 1
 		if step >= total:
 			_finish(score)

@@ -243,6 +243,9 @@ func use(k: int) -> bool:
 	if p[0] == "fly" and w.flying:
 		_stop_fly()
 		return true
+	if active(k):      # tocar de nuevo lo apaga
+		stop(k)
+		return true
 	if wait[k] > 0.0 or mana < float(p[2]) or w.busy() and p[0] not in ["shield", "blink"]:
 		if mana < float(p[2]):
 			AudioManager.ui("lock", -10.0)
@@ -254,6 +257,36 @@ func use(k: int) -> bool:
 	world.heat.crime("power", w.global_position)
 	world.arsenal.changed.emit()
 	return true
+
+
+## Este poder esta prendido (vuelo, escudo, tiempo lento): el mismo boton lo apaga.
+func active(k: int) -> bool:
+	if kit() == "" or k > 2:
+		return false
+	match KITS[kit()].p[k][0]:
+		"fly": return world.walker.flying
+		"shield": return shield > 0.0
+		"slow": return slow > 0.0
+	return false
+
+
+func stop(k: int) -> void:
+	match KITS[kit()].p[k][0]:
+		"fly": _stop_fly()
+		"slow": _stop_slow()
+		"shield":
+			shield = 0.0
+			if is_instance_valid(_bubble):
+				_bubble.visible = false
+	AudioManager.ui("ok", -14.0)
+	world.arsenal.changed.emit()
+
+
+## Apaga todo lo prendido, al guardar los poderes.
+func stop_all() -> void:
+	for k in 3:
+		if active(k):
+			stop(k)
 
 
 func _face() -> void:

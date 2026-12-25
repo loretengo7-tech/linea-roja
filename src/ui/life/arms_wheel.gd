@@ -16,12 +16,34 @@ static func sheet() -> Texture2D:
 	return _sheet
 
 
-## Puño cerrado, dibujado.
+## Puño cerrado de frente: cuatro nudillos, el pulgar cruzado y la muñeca.
 static func fist(n: CanvasItem, c: Vector2, s: float, ink: Color) -> void:
+	var dark := Color(0.05, 0.06, 0.08, 0.85)
+	n.draw_colored_polygon(PackedVector2Array([c + Vector2(-0.62, 0.55) * s, c + Vector2(0.62, 0.55) * s, c + Vector2(0.52, 1.25) * s, c + Vector2(-0.52, 1.25) * s]), ink)
+	n.draw_line(c + Vector2(-0.62, 0.95) * s, c + Vector2(0.62, 0.95) * s, dark, s * 0.10, true)
 	for i in 4:
-		n.draw_circle(c + Vector2((i - 1.5) * s * 0.5, -s * 0.42), s * 0.29, ink)
-	n.draw_rect(Rect2(c + Vector2(-s * 1.02, -s * 0.42), Vector2(s * 2.04, s * 0.95)), ink)
-	n.draw_line(c + Vector2(-s * 0.95, s * 0.28), c + Vector2(s * 0.35, s * 0.28), Color(0, 0, 0, 0.45), s * 0.12)
+		var x := (i - 1.5) * 0.52
+		var y := -0.62 - (0.10 if i in [1, 2] else 0.0)
+		n.draw_circle(c + Vector2(x, y) * s, s * 0.27, ink)
+		n.draw_circle(c + Vector2(x, 0.18) * s, s * 0.27, ink)
+		n.draw_rect(Rect2(c + Vector2(x - 0.27, y) * s, Vector2(0.54, 0.18 - y) * s), ink)
+	n.draw_rect(Rect2(c + Vector2(-0.95, 0.1) * s, Vector2(1.9, 0.5) * s), ink)
+	for i in 3:
+		var x := (i - 1.0) * 0.52
+		n.draw_line(c + Vector2(x, -0.82) * s, c + Vector2(x, 0.08) * s, dark, s * 0.09, true)
+	n.draw_line(c + Vector2(-0.72, 0.30) * s, c + Vector2(0.42, 0.22) * s, dark, s * 0.46, true)      # pulgar, con su borde
+	n.draw_circle(c + Vector2(0.42, 0.22) * s, s * 0.23, dark)
+	n.draw_line(c + Vector2(-0.80, 0.32) * s, c + Vector2(0.38, 0.22) * s, ink, s * 0.30, true)
+	n.draw_circle(c + Vector2(0.40, 0.22) * s, s * 0.15, ink)
+
+
+## Autito de costado para el boton de robar.
+static func car(n: CanvasItem, c: Vector2, s: float, ink: Color) -> void:
+	n.draw_colored_polygon(PackedVector2Array([c + Vector2(-1.25, 0.35) * s, c + Vector2(-1.2, -0.15) * s, c + Vector2(-0.72, -0.25) * s, c + Vector2(-0.38, -0.78) * s, c + Vector2(0.45, -0.78) * s, c + Vector2(0.80, -0.22) * s, c + Vector2(1.22, -0.05) * s, c + Vector2(1.25, 0.35) * s]), ink)
+	n.draw_colored_polygon(PackedVector2Array([c + Vector2(-0.52, -0.24) * s, c + Vector2(-0.28, -0.62) * s, c + Vector2(0.36, -0.62) * s, c + Vector2(0.60, -0.24) * s]), Color(0.05, 0.06, 0.08, 0.85))
+	for x: float in [-0.68, 0.70]:
+		n.draw_circle(c + Vector2(x, 0.38) * s, s * 0.32, Color(0.05, 0.06, 0.08, 0.95))
+		n.draw_circle(c + Vector2(x, 0.38) * s, s * 0.22, ink)
 
 
 ## Dibujo simple de cada tipo de poder.

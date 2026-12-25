@@ -241,7 +241,7 @@ func _cars(b: VBoxContainer, _a: Dictionary) -> void:
 				elif c.garage != "":
 					go(Life.garage.where(c), Life.estate.door(c.garage))
 				elif p.is_finite():
-					go(Life.garage.title(c), p), true], ["Traer · $35", act(func() -> void: world.fleet.bring(id, 35.0, "Traslado de vehículo"))], ["Destrabar" if c.locked else "Trabar", act(func() -> void:
+					go(Life.garage.title(c), p), true], ["Traer · ¥5.250", act(func() -> void: world.fleet.bring(id, 35.0, "Traslado de vehículo"))], ["Destrabar" if c.locked else "Trabar", act(func() -> void:
 				c.locked = not c.locked
 				AudioManager.ui("lock", -4.0))], ["Quitar seguro" if c.insured else "Asegurar", act(func() -> void: Life.garage.insure(c, not c.insured))]])
 
@@ -483,31 +483,31 @@ func _help(b: VBoxContainer, _a: Dictionary) -> void:
 			if Life.bank.pay(80.0, "Grúa"):
 				world.fleet.place_near(u, ws.out)
 				ui.close()
-				Life.notify("Grúa en camino", "%s ya está en %s." % [Life.garage.title(c), ws.name], "good"), true]], null, "$80")
+				Life.notify("Grúa en camino", "%s ya está en %s." % [Life.garage.title(c), ws.name], "good"), true]], null, "¥12.000")
 		if Life.garage.spec(c.model).fuel != "eléctrico":
 			ui.row(b, "Combustible a domicilio", "10 litros donde esté el auto", [["Pedir", act(func() -> void:
 				if Life.bank.pay(38.0, "Asistencia: combustible"):
 					c.fuel = minf(float(c.fuel) + 10.0, float(Life.garage.spec(c.model).tank))
 					Life.advance(15.0)
-					Life.notify("Listo", "Te cargaron 10 litros.", "good")), true]], null, "$38")
+					Life.notify("Listo", "Te cargaron 10 litros.", "good")), true]], null, "¥5.700")
 		else:
 			ui.row(b, "Recarga de emergencia", "15 kWh donde esté el auto", [["Pedir", act(func() -> void:
 				if Life.bank.pay(45.0, "Asistencia: recarga"):
 					c.fuel = minf(float(c.fuel) + 15.0, float(Life.garage.spec(c.model).tank))
-					Life.advance(25.0)), true]], null, "$45")
+					Life.advance(25.0)), true]], null, "¥6.750")
 		ui.row(b, "Lavado a domicilio", "", [["Pedir", act(func() -> void:
 			if Life.garage.wash(c, true):
-				world.fleet.refresh_visual(u)), true]], null, "$28")
+				world.fleet.refresh_visual(u)), true]], null, "¥4.200")
 	ui.row(b, "Taxi", "Hasta el destino marcado en el mapa", [["Pedir", func() -> void: (ui._mods[2] as PagesCity).taxi(world.target), true]])
 	ui.row(b, "Médico a domicilio", "Salud completa", [["Llamar", act(func() -> void:
 		if Life.bank.pay(120.0, "Médico a domicilio"):
 			Life.s.needs.health = 100.0
-			Life.advance(30.0)), true]], null, "$120")
+			Life.advance(30.0)), true]], null, "¥18.000")
 	ui.row(b, "Limpieza del hogar", "Sube la comodidad y la higiene", [["Contratar", act(func() -> void:
 		if Life.bank.pay(35.0, "Servicio de limpieza"):
 			Life.needs.add("comfort", 25.0)
 			Life.needs.add("hygiene", 10.0)
-			Life.needs.add("stress", -8.0)), true]], null, "$35")
+			Life.needs.add("stress", -8.0)), true]], null, "¥5.250")
 	var hs := CityPlan.nearest_venue(world.focus(), "hospital")
 	ui.row(b, "Hospital más cercano", hs.name, [["Ir", func() -> void: go(hs.name, hs.out)]])
 
@@ -557,7 +557,7 @@ func _friends(b: VBoxContainer, a: Dictionary) -> void:
 ## Montos rapidos y uno a eleccion para alguien conectado.
 func pay_box(b: VBoxContainer, id: int) -> void:
 	ui.note(b, "Para %s. Tenés %s." % [world.net.friends[id].name, Life.money(Life.bank.total())], UITheme.TEXT)
-	ui.buttons(b, [1000.0, 10000.0, 100000.0, 1000000.0].map(func(v: float) -> Array: return [Life.money(v), act(func() -> void: world.net.send_money(id, v))]))
+	ui.buttons(b, [10000.0, 100000.0, 1000000.0, 10000000.0].map(func(y: float) -> float: return Life.yen(y)).map(func(v: float) -> Array: return [Life.money(v), act(func() -> void: world.net.send_money(id, v))]))
 	var send: Array[Button] = []
 	var e := ui.field(b, String(ui.args.get("sum", "")), "Otro monto", func(t: String) -> void:
 		ui.args["sum"] = t
@@ -572,13 +572,13 @@ func pay_box(b: VBoxContainer, id: int) -> void:
 	send[0].disabled = v0 <= 0.0
 
 
-## "1.500.000" o "1500000" -> 1500000. Los centavos despues de la coma no cuentan.
+## "1.500.000" o "1500000" yenes -> lo mismo en la unidad de las cuentas. Lo que va despues de la coma no cuenta.
 static func amount(t: String) -> float:
 	var o := ""
 	for c in t.get_slice(",", 0):
 		if c.is_valid_int():
 			o += c
-	return minf(float(o), NetPlay.SEND_MAX) if o != "" else 0.0
+	return minf(Life.yen(float(o)), NetPlay.SEND_MAX) if o != "" else 0.0
 
 
 func _emote(k: String) -> void:

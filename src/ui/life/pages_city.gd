@@ -69,7 +69,7 @@ func bank(a: Dictionary) -> void:
 				ui.row(b, world.net.friends[id].name, "Conectado a tu ciudad", [["Mandar dinero", func() -> void: ui.open("phone", {"app": "friends", "pay": id}), true]])
 			for id: String in Life.data.npcs:
 				if Life.social.rec(id).met:
-					ui.row(b, Life.data.npcs[id].name, Life.social.stage(id), [["$20", act(func() -> void: Life.bank.transfer(id, 20.0))], ["$100", act(func() -> void: Life.bank.transfer(id, 100.0))]])
+					ui.row(b, Life.data.npcs[id].name, Life.social.stage(id), [["¥3.000", act(func() -> void: Life.bank.transfer(id, 20.0))], ["¥15.000", act(func() -> void: Life.bank.transfer(id, 100.0))]])
 			ui.note(b, "Podés transferir a las personas que ya conociste.")
 
 
@@ -215,9 +215,21 @@ func bus(a: Dictionary) -> void:
 				trip(s.pos + Vector3(0, 0.2, 0), m + Transit.next_bus(Life.s.minutes), s.name, "bus_door"), true]])
 
 
-## Tren, taxi o auto entre la ciudad y los barrios de Tokio.
-func travel(_a: Dictionary) -> void:
+## Tren, taxi o auto entre la ciudad y los barrios de Tokio, y shinkansen o autopista nacional al resto de Japon.
+func travel(a: Dictionary) -> void:
 	var b := ui.panel("Estación", "Trenes a toda hora. En auto se llega por la Autopista de la Bahía, sin parar.", 0.62)
+	var tab: String = a.get("tab", "cerca")
+	ui.tabs(b, [["cerca", "Tokio y la bahía"], ["ciudad", "Ciudades de Japón"], ["pueblo", "Pueblos"]], tab, func(k: String) -> void: set_arg("tab", k))
+	if tab != "cerca":
+		ui.note(b, "En shinkansen: unos segundos de campo con el Fuji en la ventanilla. En auto: subite, abrí este mapa de viajes y pagá el peaje.")
+		for id: String in ShibuyaPlan.far_ids():
+			var w: Dictionary = ShibuyaPlan.infos[id]
+			if w.clase != tab or id == world.zone:
+				continue
+			ui.row(b, "%s  %s" % [w.name, w.jp], w.sub, [["Shinkansen · %s" % Life.money(TrainRide.fare(world.zone, id)), func() -> void: world.ride.train.buy(id), true],
+				["Autopista · %s" % Life.money(Life.yen(2400.0) + TrainRide.fare(world.zone, id) * 0.4), func() -> void: world.drive_to(id)]])
+		return
+	var lejos := ShibuyaPlan.is_far(world.zone)
 	var to: Array = []
 	if world.zone != "":
 		to.append(["", "Ciudad Neón", "Núcleo, la costa, las sierras y el aeropuerto", Transit.TRAIN + Vector3.UP * 0.1])
@@ -225,9 +237,14 @@ func travel(_a: Dictionary) -> void:
 		if id != world.zone:
 			to.append([id, ShibuyaPlan.WARDS[id].name, ShibuyaPlan.WARDS[id].sub, ShibuyaPlan.arrival(id)])
 	for e: Array in to:
+		var name_: String = "%s%s" % [e[1], "  " + ShibuyaPlan.WARDS[e[0]].jp if e[0] != "" else ""]
+		if lejos:
+			ui.row(b, name_, e[2], [["Shinkansen · %s" % Life.money(TrainRide.fare(world.zone, e[0])), func() -> void: world.ride.train.buy(e[0]), true],
+				["Autopista · %s" % Life.money(Life.yen(2400.0) + TrainRide.fare(world.zone, e[0]) * 0.4), func() -> void: world.drive_to(e[0])]])
+			continue
 		var min_: float = Transit.TRAIN_MIN if world.zone == "" or e[0] == "" else 9.0
-		var cost: float = Transit.TRAIN_FARE if min_ > 10.0 else 3.0
-		ui.row(b, "%s%s" % [e[1], "  " + ShibuyaPlan.WARDS[e[0]].jp if e[0] != "" else ""], e[2], [["Tren · %s" % Life.money(cost), func() -> void: world.ride.train.buy(e[0]), true], ["Directo", func() -> void:
+		var cost: float = TrainRide.fare(world.zone, e[0])
+		ui.row(b, name_, e[2], [["Tren · %s" % Life.money(cost), func() -> void: world.ride.train.buy(e[0]), true], ["Directo", func() -> void:
 			if world.fleet.driving or world.jobs.active():
 				Life.notify("Ahora no podés tomar el tren", "Bajá del vehículo o terminá el turno.", "warn")
 			elif Life.bank.pay(cost, "Tren a " + e[1]):
@@ -240,14 +257,14 @@ func travel(_a: Dictionary) -> void:
 func cards(a: Dictionary) -> void:
 	var al := ShibActs.album()
 	var b := ui.panel("Cartas Akai", "%d de %d cartas distintas" % [al.size(), ShibActs.CARDS.size()], 0.56)
-	ui.buttons(b, [["Abrir un sobre ($5)", func() -> void:
+	ui.buttons(b, [["Abrir un sobre (¥750)", func() -> void:
 		if Life.bank.pay(5.0, "Sobre de cartas"):
 			AudioManager.ui("shutter", -8.0)
 			ui.args["new"] = ShibActs.open_pack()
 			if al.size() == ShibActs.CARDS.size() and not Life.s.get("album_full", false):
 				Life.s["album_full"] = true
 				Life.bank.earn(2500.0, "Álbum completo")
-				Life.notify("¡Álbum completo!", "El local te premia con $2.500.", "good")
+				Life.notify("¡Álbum completo!", "El local te premia con ¥375.000.", "good")
 			ui.refresh()], ["Vender repetidas", func() -> void:
 		var v := 0.0
 		for k: String in al:

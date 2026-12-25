@@ -30,7 +30,7 @@ func _init() -> void:
 
 func _process(dt: float) -> void:
 	var blur := GraphicsSettings.motion_blur_enabled() and not suspended
-	var hot := heat if GraphicsSettings.level > 0 and not suspended else 0.0
+	var hot := heat if GraphicsSettings.look > 0 and not suspended else 0.0
 	var fine: bool = GraphicsSettings.profile.post and not suspended
 	_rect.visible = (blur or hot > 0.0 or fine) and camera != null
 	if not _rect.visible:
@@ -46,10 +46,10 @@ func _process(dt: float) -> void:
 	_m.set_shader_parameter("cam", xf.origin)
 	_m.set_shader_parameter("heat", hot)
 	_m.set_shader_parameter("sharp", GraphicsSettings.sharpness() if fine else 0.0)
-	_m.set_shader_parameter("lens", 1.0 if fine and GraphicsSettings.level > 1 else 0.0)
+	_m.set_shader_parameter("lens", 1.0 if fine and GraphicsSettings.look > 1 else 0.0)
 	_m.set_shader_parameter("vignette", 0.34 if fine else 0.0)
 	var ray := Vector3.ZERO
-	if fine and GraphicsSettings.level > 1 and sun and sun_power > 0.02:
+	if fine and GraphicsSettings.look > 1 and sun and sun_power > 0.02:
 		var to := xf.origin + sun.global_basis.z * 2000.0
 		var facing := -xf.basis.z.dot(sun.global_basis.z)
 		if facing > 0.15 and not camera.is_position_behind(to):

@@ -51,14 +51,14 @@ func _ready() -> void:
 	var sl := Life.slot
 	Life.rich = true
 	Life.new_game(3, {"name": "Ana", "surname": "Paz", "look": Look.default_look()}, "vida")
-	t("arranca con 10 millones", absf(Life.bank.total() - 10000000.0) < 0.01)
+	t("arranca con 500 millones de yenes", absf(Life.bank.total() - Life.CAPITAL) < 0.01)
 	Life.save_game()
-	t("no se repite al cargar", Life.load_game(3) and absf(Life.bank.total() - 10000000.0) < 0.01)
+	t("no se repite al cargar", Life.load_game(3) and absf(Life.bank.total() - Life.CAPITAL) < 0.01)
 	Life.s.erase("capital")
 	Life.s.bank = 700.0
 	Life.s.cash = 20.0
 	Life.save_game()
-	t("partida anterior recibe el capital", Life.load_game(3) and absf(Life.bank.total() - 10000720.0) < 0.01)
+	t("partida anterior recibe el capital", Life.load_game(3) and absf(Life.bank.total() - Life.CAPITAL - 720.0) < 0.01)
 	Life.rich = false
 	Life.new_game(3, {"name": "Ana", "surname": "Paz", "look": Look.default_look()}, "vida")
 	t("otro telefono arranca de abajo", Life.bank.total() < 1000.0)

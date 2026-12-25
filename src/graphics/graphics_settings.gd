@@ -24,6 +24,13 @@ const ANISO := [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTR
 
 var profile: Dictionary = PROFILES[2]
 var level := 2
+## Nivel con el que arranco la sesion. Define todo lo que obliga a la placa a preparar otra vez sus programas (MSAA, filtro de bordes,
+## resplandor, acabado, version de cada shader). Si el ajuste automatico baja `level` a mitad de partida, eso no se toca: rearmarlos
+## congelaba el telefono varios segundos, y otra vez al volver a subir.
+var look := 2
+var _soft := -1
+var _atlas := 0
+const FIXED := ["msaa", "fxaa", "glow", "post", "dof", "probes", "live_probe", "ssr", "motion_blur", "splits", "shadow_size"]
 var scale := 0.75
 ## Las pruebas y las escenas de carga la detienen para no reaccionar a tirones ajenos al juego.
 var adaptive := true
@@ -41,6 +48,8 @@ var _depth_users := {}
 var _slow := 0.0
 var _drop := 0            ## escalones que bajo solo en esta sesion por falta de rendimiento
 var _lock30 := false      ## ultimo recurso: 30 parejos en vez de 60 a los saltos
+var _started := false
+var _asked := false       ## lo cambio la persona en Ajustes
 var _before := 0.0        ## duracion del cuadro y escala antes de la ultima bajada, para saber si sirvio
 var _before_scale := 1.0
 var _futile := 0
@@ -68,6 +77,7 @@ func _on_setting(key: String, _v: Variant) -> void:
 			_drop = 0
 			_lock30 = false
 			SaveSystem.set_setting("learned_drop", 0)
+			_asked = true
 		apply()
 
 
@@ -99,7 +109,7 @@ func auto_level() -> int:
 static func level_for(system: String, model: String, gpu: String, ram_gb: float) -> int:
 	if system == "iOS":
 		var n := int(model.trim_prefix("iPhone").get_slice(",", 0)) if model.begins_with("iPhone") else 13
-		return 1 if n < 13 else (2 if n < 16 else 3)      # iPhone13,x es la familia del iPhone 12
+		return 1 if n < 14 else (2 if n < 16 else 3)      # iPhone13,x es la familia del iPhone 12: en Alto no sostenia y bajaba solo
 	var g := gpu.to_lower()
 	if system != "Android":
 		var weak := "llvmpipe" in g or "microsoft basic" in g
@@ -135,9 +145,16 @@ static func level_for(system: String, model: String, gpu: String, ram_gb: float)
 func apply() -> void:
 	var q := int(SaveSystem.setting("quality"))
 	level = clampi(q if q >= 0 else auto_level() - _drop, 0, 3)
+	if not _started or q >= 0 or _asked:
+		look = level
+	_started = true
+	_asked = false
 	profile = (PROFILES[level] as Dictionary).duplicate()
+	for k: String in FIXED:
+		profile[k] = PROFILES[look][k]
 	if OS.has_feature("prueba"):      # solo el APK del emulador, que dibuja con el procesador
 		level = 0
+		look = 0
 		profile = (PROFILES[0] as Dictionary).duplicate()
 		profile.merge({"scale": 0.2, "min_scale": 0.2, "fxaa": false, "shadow_size": 256}, true)
 	profile["view"] = VIEW[level]
@@ -162,13 +179,17 @@ func apply() -> void:
 	var vp := get_tree().root
 	_apply_aa()
 	vp.mesh_lod_threshold = profile.lod
-	vp.anisotropic_filtering_level = ANISO[level]
-	RenderingServer.directional_soft_shadow_filter_set_quality(SOFT[level])
+	vp.anisotropic_filtering_level = ANISO[look]
+	if _soft != look:      # el motor prepara otra vez todos sus programas con cada llamada, aunque el valor sea el mismo: congelaba el telefono
+		_soft = look
+		RenderingServer.directional_soft_shadow_filter_set_quality(SOFT[look])
 	vp.use_occlusion_culling = true
 	# MetalFX reconstruye mejor que el bilineal, pero solo existe con el driver Metal.
 	if RenderingServer.get_current_rendering_driver_name() == "metal":
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_SPATIAL
-	RenderingServer.directional_shadow_atlas_set_size(profile.shadow_size, true)
+	if _atlas != int(profile.shadow_size):
+		_atlas = profile.shadow_size
+		RenderingServer.directional_shadow_atlas_set_size(_atlas, true)
 	_set_scale(profile.scale)
 	_cooldown = 3.0
 	profile_changed.emit()
@@ -221,7 +242,7 @@ func _apply_aa() -> void:
 	if profile.fxaa and not depth:
 		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 	else:
-		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if depth or level >= 2 or OS.get_name() == "iOS" else Viewport.SCREEN_SPACE_AA_DISABLED
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if depth or look >= 2 or OS.get_name() == "iOS" else Viewport.SCREEN_SPACE_AA_DISABLED
 
 
 func _set_scale(s: float) -> void:
@@ -284,16 +305,16 @@ func _process(delta: float) -> void:
 				return
 			_before = _avg
 			_before_scale = scale
-			_set_scale(scale - 0.05)
-			_cooldown = 1.0
+			_set_scale(scale - 0.08)      # pocos pasos y grandes: cada uno rehace las imagenes de la placa
+			_cooldown = 2.0
 	elif _avg < goal * 1.03:
 		_good += delta
 		_bad = 0.0
 		_before = 0.0
 		_futile = 0
-		if _good > 10.0 and scale < profile.scale:
-			_set_scale(scale + 0.04)
-			_cooldown = 2.0
+		if _good > 14.0 and scale < profile.scale:
+			_set_scale(scale + 0.08)
+			_cooldown = 3.0
 			_good = 0.0
 
 
@@ -324,3 +345,10 @@ func settle() -> void:
 	_good = 0.0
 	_bad = 0.0
 	_cooldown = 3.0
+
+
+## Cambia el shader de un material solo si es otro: volver a poner el mismo obliga a la placa a preparar todo de nuevo (un tiron).
+static func shade(m: ShaderMaterial, path: String) -> void:
+	var s: Shader = load(path)
+	if m.shader != s:
+		m.shader = s

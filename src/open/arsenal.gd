@@ -136,9 +136,21 @@ func draw(on: bool) -> void:
 	world.walker.strafe = false
 	if on:
 		AudioManager.at(self, "espada_saca" if cur() == "katana" else "recarga" if gun() else "swish", world.focus(), -8.0)
-	elif is_instance_valid(up):
-		up.goal = 0.0
+	else:
+		if is_instance_valid(up):
+			up.goal = 0.0
+		world.powers.stop_all()
 	changed.emit()
+
+
+## El boton del puño: pega siempre a mano limpia, tenga lo que tenga elegido.
+func punch() -> void:
+	if not can():
+		draw(true)
+		return
+	if cur() != "puños":
+		choose("puños")
+	press(0)
 
 
 ## Botones: 0 disparar o pegar, 1 apuntar, 2 recargar. Con poderes, uno para cada uno.

@@ -13,7 +13,7 @@ const WARDS := {
 		"back": "Sotokanda", "alley": "Callejones de Akihabara", "dear": 0.92, "streets": AKIHABARA, "sub": "Electrónica, animé, juegos, cafés meido y dos centros comerciales",
 		"labels": [["Chuo-dori", -4, -200], ["Estación Akihabara", 150, 50], ["Santuario Myōjin", -325, -330], ["Canal Kanda", 150, 228], ["Junk Street", 62, -190], ["Puente Manseibashi", -45, 200], ["Sotokanda", -120, -250], ["Kanda", 120, 330], ["Showa-dori", 370, -130], ["UDX", 100, -170], ["Ochanomizu", -390, 150]]},
 	"tokio": {"name": "Tokio", "jp": "東京", "origin": Vector3(3400, 0, 1640), "ids": ["tk", "tf", "tc"], "tower": 30000, "map": Rect2(-500, -450, 960, 910), "station": Vector3(394.0, 0, 6.0), "meet": Vector3(366.0, 0, 4.0), "gate": ["e_gw", 16.0], "bend": [Vector2(2390, 1080), Vector2(2520, 1500), Vector2(2640, 1810)],
-		"back": "Shiba", "alley": "Callejones de Shiba", "dear": 1.15, "streets": TOKIO, "lots": {"terreno": ["own", ["Terreno en Azabu"], 140000, ["washitsu"]]}, "sub": "La torre roja, el templo con su gran puerta, parques y la calle Daimon",
+		"back": "Shiba", "alley": "Callejones de Shiba", "dear": 1.15, "streets": TOKIO, "lots": {"terreno": ["own", ["Terreno en Azabu"], 420000, ["washitsu"]]}, "sub": "La torre roja, el templo con su gran puerta, parques y la calle Daimon",
 		"labels": [["Torre Akai", -267, -150], ["Templo Zōjō", -14, -26], ["Gran puerta roja", 142, 10], ["Calle Daimon", 280, 8], ["Parque Shiba", 20, 180], ["Avenida Hibiya", 190, -120], ["Azabu", -420, -120], ["Akabanebashi", -290, 240], ["Hamamatsucho", 410, 150], ["Kamiyachō", -430, -330], ["Onarimon", 260, -330]]},
 }
 const AKIHABARA := {"e_cn-B": "Chuo-dori", "B-A": "Chuo-dori", "A-S": "Chuo-dori", "S-C2": "Chuo-dori", "C2-D": "Chuo-dori", "D-e_cs": "Chuo-dori", "P-e_sn": "Sotokanda-dori", "P-R": "Sotokanda-dori", "R-T": "Shoheibashi", "T-U": "Hongo-dori", "U-D": "Yasukuni-dori", "D-G": "Yasukuni-dori", "G-e_ge": "Yasukuni-dori", "G-e_ss": "Showa-dori", "G-H": "Showa-dori",
@@ -34,15 +34,18 @@ const TYPE := {
 }
 const HOURS := {"mall": [9, 25], "ramen": [10, 28], "sushi": [11, 24], "izakaya": [16, 29], "dulces": [9, 24], "anime": [9, 23], "karaoke": [0, 24], "cine": [9, 26], "mangacafe": [0, 24], "sento": [6, 25], "discos": [10, 23], "zakka": [8, 26], "libros": [9, 23], "flores": [8, 22], "koban": [0, 24], "juku": [8, 22]}
 const LABEL := {"mall": "Centro comercial", "ramen": "Ramen", "sushi": "Sushi", "izakaya": "Izakaya", "dulces": "Dulces y meriendas", "anime": "Animé y coleccionables", "karaoke": "Karaoke", "cine": "Cine", "mangacafe": "Café manga", "sento": "Baño público", "discos": "Discos e instrumentos", "zakka": "Tienda de variedades", "libros": "Librería", "flores": "Florería", "koban": "Comisaría de barrio", "juku": "Academia"}
-const PRICE := {"flat": 88000, "studio": 52000, "capsule": 26000, "duplex": 330000, "tatami": 58000, "otaku": 64000, "modern": 180000, "loft": 135000, "family": 128000, "galeria": 210000, "penthouse": 1350000, "cielo": 5200000}
+const PRICE := {"flat": 300000, "studio": 170000, "capsule": 60000, "duplex": 800000, "tatami": 190000, "otaku": 200000, "modern": 520000, "loft": 400000, "family": 430000, "galeria": 620000, "penthouse": 2400000, "cielo": 8000000}      ## por 150 yenes: un departamento comun, unos 45 millones
 const FLAT_NAME := {"flat": "Departamento", "studio": "Monoambiente", "capsule": "Cápsula", "duplex": "Dúplex", "tatami": "Tatami", "otaku": "Cuarto otaku", "modern": "Semipiso", "loft": "Loft", "family": "Familiar", "galeria": "Galería", "penthouse": "Penthouse", "cielo": "Residencia Cielo"}
 const FLAT_STYLE := {"flat": ["japandi", "nordic", "kawaii"], "studio": ["otaku", "nordic"], "capsule": ["neon"], "duplex": ["japandi", "luxe"], "tatami": ["washitsu", "showa"], "otaku": ["otaku", "kawaii"], "modern": ["neon", "luxe", "japandi"], "loft": ["industrial", "showa", "otaku"], "family": ["japandi", "nordic", "kawaii"], "galeria": ["washitsu", "neon", "luxe"], "penthouse": ["luxe", "washitsu", "neon", "japandi"], "cielo": ["luxe"]}
 const LOTS := {   ## diseño -> [plantilla, nombres, precio, estilos]
-	"machiya": ["kyomachiya", ["Machiya Fuji", "Machiya Suzume", "Machiya Hana"], 285000, ["washitsu", "showa", "japandi"]], "minka": ["minka", ["Minka del Bosque", "Minka Kawa", "Minka Yama"], 460000, ["washitsu", "showa", "washitsu"]],
-	"angosta": ["angosta", ["Casa Angosta Neko", "Casa Angosta Mori", "Casa Angosta Sora"], 198000, ["kawaii", "japandi", "otaku"]], "dojo": ["dojo", ["Dōjō Ryū"], 690000, ["washitsu"]], "terreno": ["own", ["Terreno en Shoto"], 96000, ["washitsu"]],
+	"machiya": ["kyomachiya", ["Machiya Fuji", "Machiya Suzume", "Machiya Hana"], 560000, ["washitsu", "showa", "japandi"]], "minka": ["minka", ["Minka del Bosque", "Minka Kawa", "Minka Yama"], 720000, ["washitsu", "showa", "washitsu"]],
+	"angosta": ["angosta", ["Casa Angosta Neko", "Casa Angosta Mori", "Casa Angosta Sora"], 390000, ["kawaii", "japandi", "otaku"]], "dojo": ["dojo", ["Dōjō Ryū"], 980000, ["washitsu"]], "terreno": ["own", ["Terreno en Shoto"], 260000, ["washitsu"]],
 }
 
 
+## Ciudades y pueblos lejanos (tools/shibuya/lugares.py), de a uno en memoria. Van en una grilla al este de FAR_X.
+const FAR_X := 6800.0
+static var infos: Dictionary = {}          ## WARDS y los lugares lejanos: id -> datos
 static var wards: Dictionary = {}
 static var cur: Ward
 static var ORIGIN: Vector3:
@@ -58,9 +61,34 @@ static var streets: Array:
 static func ensure() -> void:
 	if not wards.is_empty():
 		return
-	for k: String in WARDS:
-		wards[k] = Ward.new(k, WARDS[k])
+	infos = WARDS.duplicate()
+	for e: Dictionary in _far():
+		e.origin = Vector3(e.origin[0], 0, e.origin[1])
+		e.station = Vector3(e.station[0], e.station[1], e.station[2])
+		e["meet"] = e.station
+		e["gate"] = []
+		e["map"] = Rect2(-480, -420, 960, 840)
+		e["lugar"] = true
+		infos[e.id] = e
+	for k: String in infos:
+		wards[k] = Ward.new(k, infos[k])
 	cur = wards.shibuya
+
+
+static func _far() -> Array:
+	var f := "res://assets/lugares/indice.json"
+	return JSON.parse_string(FileAccess.get_file_as_string(f)) if FileAccess.file_exists(f) else []
+
+
+static func is_far(id: String) -> bool: return infos.get(id, {}).has("lugar")
+static func far_ids() -> Array: return infos.keys().filter(is_far)
+
+
+## Suelta los planos de los lugares lejanos que no se estan usando.
+static func tidy(keep: Array) -> void:
+	for k: String in wards:
+		if is_far(k) and k not in keep and wards[k] != cur:
+			wards[k].close()
 
 
 static func use(id: String) -> Ward:
@@ -71,6 +99,18 @@ static func use(id: String) -> Ward:
 
 ## Barrio donde cae un punto del mundo; "" en la ciudad, la autopista y las afueras.
 static func zone(p: Vector3) -> String:
+	if p.x > FAR_X:
+		ensure()
+		var best := ""
+		var bd := INF
+		for k: String in infos:
+			if is_far(k):
+				var d := Vector2(p.x - infos[k].origin.x, p.z - infos[k].origin.z).length_squared()
+				if d < bd:
+					bd = d
+					best = k
+		if best != "":
+			return best
 	return "" if p.x < ZONE_X else "akihabara" if p.z < EDGE[0] else "shibuya" if p.z < EDGE[1] else "tokio"
 
 
@@ -103,9 +143,12 @@ static func links(a: String, b: String) -> Array:
 static func here(p: Vector3) -> bool: return p.x > ZONE_X
 
 
+static func _mine(x: float, z: float) -> bool: return absf(z - cur.origin.z) < (445.0 if not cur.info.has("lugar") else 890.0) and absf(x - cur.origin.x) < (1100.0 if not cur.info.has("lugar") else 890.0)
+
+
 static func of(p: Vector3) -> Ward:
 	ensure()
-	if absf(p.z - cur.origin.z) < 445.0:
+	if _mine(p.x, p.z):
 		return cur
 	return wards.get(zone(Vector3(maxf(p.x, ZONE_X + 1.0), 0, p.z)), cur)
 
@@ -114,7 +157,7 @@ static func name_of(p: Vector3) -> String: return of(p).info.name if here(p) els
 
 
 static func loc(p: Vector3) -> Vector2: return Vector2(p.x - cur.origin.x, p.z - cur.origin.z)
-static func height(x: float, z: float) -> float: return (cur if absf(z - cur.origin.z) < 445.0 else of(Vector3(x, 0, z))).height(x, z)
+static func height(x: float, z: float) -> float: return (cur if _mine(x, z) else of(Vector3(x, 0, z))).height(x, z)
 static func at(x: float, z: float, dy := 0.0) -> Vector3: return cur.at(x, z, dy)      ## punto local del barrio cargado
 static func cell(p: Vector3) -> Vector2i: return cur.cell(p)
 static func inside(p: Vector3, m := 0.0) -> bool: return of(p).inside(p, m)
@@ -138,4 +181,4 @@ static func register(venues: Dictionary, properties: Dictionary) -> void:
 ## Partidas de antes de unir los mapas: Shibuya estaba en x = 6000.
 const OLD := Vector3(6000, 0, 0)
 static func moved(p: Vector3) -> Vector3:
-	return p - OLD + WARDS.shibuya.origin if p.x > 5000.0 else p
+	return p - OLD + WARDS.shibuya.origin if p.x > 5000.0 and p.x < FAR_X else p

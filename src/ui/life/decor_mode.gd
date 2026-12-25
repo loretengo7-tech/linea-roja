@@ -436,7 +436,7 @@ func _tint(c: String) -> void:
 
 ## Paredes y pisos de toda la vivienda.
 func _walls() -> void:
-	ui.choose("Terminaciones", "Se aplican a toda la propiedad.", [["Pintar las paredes · $60", _paints], ["Cambiar el piso", _floors_menu], ["Dejar las del estilo", _finish.bind("", "", 0)]])
+	ui.choose("Terminaciones", "Se aplican a toda la propiedad.", [["Pintar las paredes · ¥9.000", _paints], ["Cambiar el piso", _floors_menu], ["Dejar las del estilo", _finish.bind("", "", 0)]])
 
 
 func _paints() -> void:
