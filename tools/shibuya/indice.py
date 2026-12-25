@@ -37,9 +37,10 @@ for n, (ID, C) in enumerate(L.items()):
     P = J['play']; calles = {}
     for a_, b_, s in eje: calles.setdefault(s, []).append((a_, b_))
     rot = [[s, round(sum(p[0] for p in q) / len(q)), round(sum(p[1] for p in q) / len(q))] for s, q in sorted(calles.items(), key=lambda t: -len(t[1])) if s != fondo][:7]
-    if 'LLEGADA' in A: x, z = A['LLEGADA']      # elegida a mano: vereda libre, lejos de paredes y objetos
+    mira = (A.get('LLEGADA') or [0, 0, 0, 0])[2:] or [0, 0]
+    if 'LLEGADA' in A: x, z = A['LLEGADA'][:2]      # vereda libre con vista al lugar mas conocido: [x, z, hacia_x, hacia_z]
     out.append(dict(id=ID, name=C['nombre'], jp=C['jp'], clase=C['clase'], nieve=C.get('nieve', 0), sub=TXT[ID][0], origin=[7600 + 1800 * (n % 5), -2700 + 1800 * (n // 5)], ids=[ID + 'L', ID + 'D', ID + 'C'], tower=100000 + n * 10000,
-        station=[round(x, 1), round(alt(x, z), 2), round(z, 1)], back=fondo, alley='Callejones de ' + C['palabra'][0], dear=1.0 if C['clase'] == 'ciudad' else .45, streets=NOM, labels=rot, alto=J.get('alto', [-24, 64]), play=P, hitos=A.get('HITOS', []), orilla=A.get('ORILLA', []), koi=A.get('KOI', []), vias=A.get('VIAS', []),
+        station=[round(x, 1), round(alt(x, z), 2), round(z, 1)], mira=[round(float(t), 1) for t in mira], back=fondo, alley='Callejones de ' + C['palabra'][0], dear=1.0 if C['clase'] == 'ciudad' else .45, streets=NOM, labels=rot, alto=J.get('alto', [-24, 64]), play=P, hitos=A.get('HITOS', []), orilla=A.get('ORILLA', []), koi=A.get('KOI', []), vias=A.get('VIAS', []),
         brief={k: J[k] for k in ('venues', 'homes', 'houses')}))
     print(ID, len(J['venues']), 'locales', sum(len(h['pisos']) for h in J['homes']), 'deptos', len(J['houses']), 'casas')
 os.makedirs('assets/lugares', exist_ok=True); json.dump(out, open('assets/lugares/indice.json', 'w'), ensure_ascii=False, separators=(',', ':')); print(os.path.getsize('assets/lugares/indice.json') // 1024, 'KB')

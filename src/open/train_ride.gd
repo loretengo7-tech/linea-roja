@@ -130,8 +130,8 @@ func _end_express() -> void:
 		var z: String = ticket.to
 		_clear()
 		ride.state = ""
-		ride._leave(_land(z), 0.0)
-		world.teleport(_land(z))
+		ride._leave(_land(z), _face(z))
+		world.teleport(_land(z), _face(z))
 		Life.advance(95.0)
 		world.sky.snap(Life.hour(), Life.weather())
 		ride.to_name = name_of(z)
@@ -343,6 +343,12 @@ static func _land(z: String) -> Vector3:
 	return Transit.TRAIN if z == "" else ShibuyaPlan.arrival(z)
 
 
+## Al bajar se mira al lugar mas conocido.
+static func _face(z: String) -> float:
+	var m: Array = ShibuyaPlan.infos.get(z, {}).get("mira", [0.0, 0.0])
+	return atan2(-float(m[0]), -float(m[1])) if m[0] or m[1] else 0.0
+
+
 func _arrive() -> void:
 	step = "stop"
 	AudioManager.ui("bus_door", -4.0)
@@ -380,8 +386,8 @@ func skip() -> void:
 		var early := step in ["out", "dark"]
 		_clear()
 		ride.state = ""
-		ride._leave(_land(z), 0.0)
-		world.teleport(_land(z))
+		ride._leave(_land(z), _face(z))
+		world.teleport(_land(z), _face(z))
 		if early:
 			Life.advance(Transit.TRAIN_MIN if z == "" else 9.0)
 		world.sky.snap(Life.hour(), Life.weather())

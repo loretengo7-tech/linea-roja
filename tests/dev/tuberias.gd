@@ -76,10 +76,6 @@ func _ready() -> void:
 	note("Shibuya")
 	Life.s.minutes = 1440.0 * Life.day() + 660.0
 	for z: String in ["osaka", "fuji", "ginzan"]:
-		w._prepare(z)
-		while not w.ward_ready(z):
-			w.shib.work(6.0)
-			await get_tree().process_frame
 		w.teleport(ShibuyaPlan.arrival(z))
 		await secs(25)
 		note(z)

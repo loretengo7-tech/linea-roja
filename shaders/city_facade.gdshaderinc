@@ -88,12 +88,12 @@ void fragment() {
 		vec2 rub = vec2(h3(vec3(floor(id.x / 2.0), seed.x * 47.0, 11.0)), h3(vec3(id.x, seed.z * 29.0, 3.0))); float mpp = max(fwidth(pm.x), fwidth(pm.y));
 		float near_lamp = 1.0 - smoothstep(0.03, 0.11, max(fw.x, fw.y));      // de lejos los tubos del cielorraso titilan: se funden en el brillo medio
 #if defined(ANIME) && !defined(FAR)
-		vec3 room = shop ? shop_wall(rub.y > 0.5 ? f.x : 1.0 - f.x, f.y * cs.y * 0.80, rub.x, mpp) : cuarto_pintado((f - lo) / (hi - lo), accent, h, h2, id);
+		vec3 room = shop ? shop_wall(f.x, f.y * cs.y * 0.80, rub.x, mpp) : cuarto_pintado((f - lo) / (hi - lo), accent, h, h2, id);
 #elif defined(FAR)
 		vec3 room = shop ? shop_mean(rub.x, f.y * 1.2) : mix(vec3(0.42, 0.38, 0.34), vec3(0.28, 0.33, 0.38), h2) * (0.45 + 0.75 * f.y);
 #elif defined(LITE)
 		vec3 room = mix(vec3(0.42, 0.38, 0.34), vec3(0.28, 0.33, 0.38), h2) * (0.45 + 0.75 * f.y);
-		if (shop) { room = shop_wall(rub.y > 0.5 ? f.x : 1.0 - f.x, f.y * cs.y * 0.80, rub.x, mpp); }
+		if (shop) { room = shop_wall(f.x, f.y * cs.y * 0.80, rub.x, mpp); }
 #else
 		vec3 d = normalize(vdir);
 		vec3 rm = vec3(cs, shop ? 3.4 : 4.2); vec3 o = vec3(f * cs, 0.0);
@@ -106,7 +106,7 @@ void fragment() {
 		if (hy && d.y > 0.0) { room += vec3(1.7) * near_lamp * step(abs(fract(hp.x * 0.55) - 0.5), 0.07) * step(abs(fract(hp.z * 0.5) - 0.5), 0.36); }
 		if (!hy) {
 			vec2 wu = vec2(hz ? hp.x : hp.z + 7.0, hp.y); vec2 fu = floor(wu * vec2(2.2, 2.6)); float fh = h3(vec3(fu.x, h * 57.0, h2 * 9.0));
-			if (shop) { float u = hp.x / cs.x; room = hz ? shop_wall(rub.y > 0.5 ? u : 1.0 - u, hp.y * 0.80, rub.x, mpp * 1.3) : shop_mean(rub.x, hp.y * 0.27) * (0.62 + 0.25 * step(0.06, fract(hp.z * 0.9))); }
+			if (shop) { float u = hp.x / cs.x; room = hz ? shop_wall(u, hp.y * 0.80, rub.x, mpp * 1.3) : shop_mean(rub.x, hp.y * 0.27) * (0.62 + 0.25 * step(0.06, fract(hp.z * 0.9))); }
 			else { room *= mix(1.0, 0.18 + 0.4 * fh, step(hp.y, 0.7 + 1.3 * fh)); room += accent * 0.9 * step(0.93, fh) * step(abs(hp.y - 1.7), 0.35); }
 		}
 #endif

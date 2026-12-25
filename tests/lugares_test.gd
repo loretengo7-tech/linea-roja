@@ -12,6 +12,10 @@ func _ready() -> void:
 	add_child(w)
 	if not w.is_ready_to_show:
 		await w.ready_to_show
+	if OS.get_cmdline_user_args()[0] == "auto":
+		await _en_auto()
+		get_tree().quit(1 if bad else 0)
+		return
 	var ids := OS.get_cmdline_user_args()[0].split(",")
 	for z: String in ids:
 		await _lugar(z)
@@ -103,3 +107,24 @@ func _lugar(z: String) -> void:
 		w.teleport(q + Vector3(0, 0.4, 0), 0.0)
 		await wait(0.8)
 		t("%s: se llega a «%s»" % [z, what], w.walker.global_position.distance_to(q) < 3.2)
+
+
+## Por la autopista nacional: se llega manejando a cada lugar, sobre la calzada y con el auto derecho, y se vuelve.
+func _en_auto() -> void:
+	w.jobs._van("aurora_sedan", "808080")
+	await wait(0.5)
+	w.fleet.enter(w.fleet.cars.keys()[0])
+	await wait(1.0)
+	for z: String in ShibuyaPlan.far_ids() + ["shibuya", ""]:
+		await w.drive_to(z)
+		await wait(2.0)
+		var v := w.fleet.driving
+		if v == null:
+			t("en auto a %s: sigo al volante" % z, false)
+			return
+		var p := v.global_position
+		var y := ShibuyaPlan.height(p.x, p.z) if z != "" else 0.0
+		t("en auto a %s: en la calzada (%s, %.2f)" % [z, w.surface_at(p), p.y - y], w.zone == z and w.surface_at(p) == "asphalt" and absf(p.y - y) < 1.5 and v.global_basis.y.y > 0.9)
+	Life.running = false
+	Life.active = false
+	printerr("RESULTADO lugares auto: %d bien, %d mal" % [ok, bad])

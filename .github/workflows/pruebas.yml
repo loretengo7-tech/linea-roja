@@ -71,7 +71,7 @@ jobs:
           done
       - name: Las 19 ciudades y pueblos, y la cultura japonesa
         run: |
-          for p in osaka,kioto,sapporo yokohama,nagoya,fukuoka hiroshima,kanazawa,furukawa shirakawa,fuji,takayama ginzan,kinosaki,onomichi otaru,kamakura,yotsuya,suwa; do
+          for p in auto osaka,kioto,sapporo yokohama,nagoya,fukuoka hiroshima,kanazawa,furukawa shirakawa,fuji,takayama ginzan,kinosaki,onomichi otaru,kamakura,yotsuya,suwa; do
             timeout 560 godot --headless --path . --fixed-fps 60 res://tests/lugares_test.tscn -- $p > lugares.log 2>&1 || true
             grep -E "FALLA|RESULTADO|SCRIPT ERROR" lugares.log
             grep -qE "RESULTADO lugares [a-z]+: [1-9][0-9]* bien, 0 mal" lugares.log

@@ -141,12 +141,12 @@ void fragment() {
 		vec2 rub = vec2(h3(vec3(floor(id.x / 2.0), seed.x * 47.0, 11.0)), h3(vec3(id.x, seed.z * 29.0, 3.0))); float mpp = max(fwidth(pm.x), fwidth(pm.y));
 		float near_lamp = 1.0 - smoothstep(0.03, 0.11, max(fw.x, fw.y));      // de lejos los tubos del cielorraso titilan: se funden en el brillo medio
 #if defined(ANIME) && !defined(FAR)
-		vec3 room = shop ? shop_wall(rub.y > 0.5 ? f.x : 1.0 - f.x, f.y * cs.y, rub.x, mpp) : cuarto_pintado((f - lo) / (hi - lo), acc.rgb, h, h2, id);
+		vec3 room = shop ? shop_wall(f.x, f.y * cs.y, rub.x, mpp) : cuarto_pintado((f - lo) / (hi - lo), acc.rgb, h, h2, id);
 #elif defined(FAR)
 		vec3 room = shop ? shop_mean(rub.x, f.y * 1.4) : mix(vec3(0.46, 0.42, 0.38), vec3(0.36, 0.40, 0.44), h2) * (0.45 + 0.75 * f.y);
 #elif defined(LITE)
 		vec3 room = mix(vec3(0.46, 0.42, 0.38), vec3(0.36, 0.40, 0.44), h2) * (0.45 + 0.75 * f.y);
-		if (shop) { room = shop_wall(rub.y > 0.5 ? f.x : 1.0 - f.x, f.y * cs.y, rub.x, mpp); }
+		if (shop) { room = shop_wall(f.x, f.y * cs.y, rub.x, mpp); }
 #else
 		vec3 d = normalize(vdir + vec3(1e-5)); vec3 rm = vec3(cs, shop ? 3.0 : 4.4); vec3 o = vec3(f * cs, 0.0); vec3 inv = 1.0 / (d + vec3(equal(d, vec3(0.0))) * 1e-4);
 		vec3 tt = (step(vec3(0.0), d) * rm - o) * inv; bool hy = tt.y <= tt.x && tt.y <= tt.z; bool hz = !hy && tt.z <= tt.x; float tm = hy ? tt.y : (hz ? tt.z : tt.x); vec3 hp = o + d * tm;
@@ -155,7 +155,7 @@ void fragment() {
 		else {
 			vec2 wu = vec2(hz ? hp.x : hp.z + 7.0, hp.y);
 			if (shop) {
-				float u = hp.x / cs.x; room = hz ? shop_wall(rub.y > 0.5 ? u : 1.0 - u, hp.y, rub.x, mpp * 1.3) : shop_mean(rub.x, hp.y * 0.33) * (0.62 + 0.25 * step(0.06, fract(hp.z * 0.9)));
+				float u = hp.x / cs.x; room = hz ? shop_wall(u, hp.y, rub.x, mpp * 1.3) : shop_mean(rub.x, hp.y * 0.33) * (0.62 + 0.25 * step(0.06, fract(hp.z * 0.9)));
 			} else { vec2 fu = floor(wu * vec2(1.8, 2.4)); float fh = h3(vec3(fu.x, h * 57.0, h2 * 9.0)); room *= mix(1.0, 0.22 + 0.45 * fh, step(hp.y, 0.7 + 1.3 * fh)); room += acc.rgb * 0.5 * step(0.94, fh) * step(abs(hp.y - 1.6), 0.4); }
 		}
 		room *= shop ? 0.80 + 0.25 * smoothstep(0.0, rm.y, hp.y) : 0.35 + 0.85 * smoothstep(0.0, rm.y, hp.y);
