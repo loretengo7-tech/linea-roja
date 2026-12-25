@@ -19,15 +19,17 @@ var _gates: Array = []           ## pasos a nivel: [lugar, barreras, luces]
 static func list(w: Ward) -> Array: return w.info.get("hitos", [])
 
 
-func setup(w: Ward) -> void:
+func setup(w: Ward, air: Pausa = null) -> void:
 	ward = w
 	name = "Monumentos"
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	for h: Array in list(w):
+		if air and air.corto(): await air.sigue
 		_one(h)
 	_shore()
 	_koi()
 	for v: Array in w.info.get("vias", []):
+		if air and air.corto(): await air.sigue
 		_way(v)
 	if float(w.info.get("nieve", 0.0)) > 0.0:
 		_snowfall(float(w.info.nieve))

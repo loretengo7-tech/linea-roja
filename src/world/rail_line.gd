@@ -51,7 +51,7 @@ var _said := ""
 var aboard := false              ## viajando: las puertas de afuera no se dibujan
 
 
-func setup(o: Vector3, rails: Array, ground: RefCounted, st: Dictionary) -> void:
+func setup(o: Vector3, rails: Array, ground: RefCounted, st: Dictionary, air: Pausa = null) -> void:
 	origin = o
 	_ground = ground
 	station = st
@@ -68,6 +68,7 @@ func setup(o: Vector3, rails: Array, ground: RefCounted, st: Dictionary) -> void
 		if _ground and r.piers:
 			hierro.resize(pts.size())
 			for i in range(1, pts.size()):
+				if air and air.corto(): await air.sigue
 				var q := pts[i - 1].lerp(pts[i], 0.5) + origin
 				hierro[i] = 1 if _street(q) or _street(pts[i] + origin) and _street(pts[i - 1] + origin) else 0
 			var solo := hierro.duplicate()      # y un tramo mas a cada lado, hasta pasar las veredas
@@ -77,18 +78,21 @@ func setup(o: Vector3, rails: Array, ground: RefCounted, st: Dictionary) -> void
 		while not r.piers and a < pts.size() and pts[a].z > ShibZone.HIDE + 20.0:
 			a += 1
 		while a < pts.size() - 1:
+			if air and air.corto(): await air.sigue
 			var z := mini(a + 28, pts.size() - 1)
 			var n := MeshInstance3D.new()
 			n.mesh = ShibKit.viaduct(pts, a, z, float(r.deep), r.piers, stop, hierro)
 			n.position = origin
 			add_child(n)
 			a = z
+		if air and air.corto(): await air.sigue
 		if r.piers:
 			_piers(pts, float(r.deep))
 		var bb := AABB(pts[0], Vector3.ZERO)
 		for q in pts:
 			bb = bb.expand(q)
 		for s in 2:
+			if air and air.corto(): await air.sigue
 			var h := _many(Models.train(true), 2)
 			var c := _many(Models.train(false), ShibKit.CARS - 2)
 			for n: MultiMeshInstance3D in [h, c]:
@@ -106,7 +110,8 @@ func setup(o: Vector3, rails: Array, ground: RefCounted, st: Dictionary) -> void
 	_roar.max_distance = 170.0
 	_roar.volume_db = -80.0
 	add_child(_roar)
-	_platform()
+	if air and air.corto(): await air.sigue
+	await _platform(air)
 
 
 ## Puntos a la misma distancia uno del otro (unos diez metros): asi `u` son metros de verdad en toda la via.
@@ -203,7 +208,7 @@ func spot(u: float, off: float, y := 0.0) -> Transform3D:
 static func _c(r: float, g: float, b: float) -> Color: return Color(r, g, b).srgb_to_linear() * 0.8
 
 
-func _platform() -> void:
+func _platform(air: Pausa = null) -> void:
 	var con := MeshBuffer.new()
 	var steel := MeshBuffer.new()
 	var glow := MeshBuffer.new()
@@ -217,6 +222,7 @@ func _platform() -> void:
 	var step := 6.0
 	var n := int(HALF * 2.0 / step)
 	for i in n:
+		if air and air.corto(): await air.sigue
 		var u := c0 - HALF + (i + 0.5) * step
 		var x := func(off: float, y: float) -> Transform3D: return spot(u, off, y)
 		var long := step + 0.25
@@ -247,12 +253,16 @@ func _platform() -> void:
 		if absf(c0 + (k - 3.5) * 11.2 - _lift_u()) > 7.5:
 			Models.box_shape(body, Vector3(0.7, 0.9, 2.4), b * Transform3D(Basis.IDENTITY, Vector3(0.85, 0.45, 0)))
 		glow.box(b * Transform3D(Basis.IDENTITY, Vector3(0.1, 2.72, 0)), Vector3(0.12, 0.04, 6.0), Color(0.95, 0.97, 1.0), true)
+	if air and air.corto(): await air.sigue
 	var roof := Models.multi(Models.pueblo("refugio"), roofs)
 	roof.visibility_range_end = 420.0
 	add_child(roof)
+	if air and air.corto(): await air.sigue
 	_lift(con, steel, glow, glass, body)
+	if air and air.corto(): await air.sigue
 	add_child(body)
 	for e: Array in [["matte", con], ["metal", steel], ["emit", glow], ["glass", glass]]:
+		if air and air.corto(): await air.sigue
 		if not (e[1] as MeshBuffer).empty():
 			var m := MeshInstance3D.new()
 			m.mesh = Models.mesh_from({WorldMaterials.get_role(e[0]): e[1]})
@@ -263,6 +273,7 @@ func _platform() -> void:
 	stand = spot(c0, mid + 0.4, FLOOR + 0.05).origin
 	# Carteles con el nombre, de los dos lados
 	for k: float in [-24.0, 0.0, 24.0]:
+		if air and air.corto(): await air.sigue
 		var at := spot(c0 + k, mid, FLOOR + 2.55)
 		var plate := MeshBuffer.new()
 		plate.box(at, Vector3(2.9, 0.72, 0.09), _c(0.93, 0.94, 0.93), true)
@@ -274,6 +285,7 @@ func _platform() -> void:
 		for s: float in [0.0, PI]:
 			var y := at.basis.get_euler().y + s
 			CityBuilder.sign_pair(self, station.jp, station.name, at.origin + Basis(Vector3.UP, y) * Vector3(0, 0.08, 0.06), y, 2.5, 0.36, Color(0.05, 0.06, 0.07), Color(0.1, 0.12, 0.14), 70.0)
+	if air and air.corto(): await air.sigue
 	_board = Label3D.new()
 	_board.font = UITheme.font("cond")
 	_board.font_size = 64

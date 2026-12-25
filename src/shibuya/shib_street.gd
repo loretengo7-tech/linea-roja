@@ -13,7 +13,7 @@ var stalls: Array = []                 ## puestos de comida: [lugar, rumbo, tipo
 var machines: Array = []               ## expendedoras: [lugar, rumbo, tipo]
 
 
-func build() -> void:
+func build(air: Pausa = null) -> void:
 	if field:
 		return
 	ShibuyaPlan.ensure()
@@ -28,6 +28,7 @@ func build() -> void:
 	for k: String in p:
 		var l: Array = p[k]
 		for i in range(0, l.size(), 4):
+			if air and air.corto(): await air.sigue
 			var q := float(l[i + 2])
 			var yaw := atan2(cos(q), sin(q))
 			var at := ShibuyaPlan.at(l[i], l[i + 1], 0.14)
@@ -74,19 +75,23 @@ func build() -> void:
 					if k == "planter":
 						_solid(Vector3(1.2, 0.6, 1.2), at, yaw)
 	for v: Array in ShibuyaPlan.data.vend:
+		if air and air.corto(): await air.sigue
 		var at := _spot(v)
 		var yaw := atan2(cos(v[2]), sin(v[2]))
 		_box("jp_expendedora%d" % int(v[3]), at, yaw)
 		machines.append([at, yaw, int(v[3])])
 	for v: Array in ShibuyaPlan.data.yatai:
+		if air and air.corto(): await air.sigue
 		var at := _spot(v)
 		var yaw := atan2(cos(v[2]), sin(v[2]))
 		_furn("jp_yatai%d" % int(v[3]), at, yaw, 1)
 		_solid(Vector3(2.7, 1.1, 1.5), at, yaw)
 		stalls.append([at, yaw, int(v[3])])
 	for v: Array in ShibuyaPlan.data.extra:
+		if air and air.corto(): await air.sigue
 		_box(v[0], _spot([v[1], v[2]]), atan2(cos(v[3]), sin(v[3])))
 	for v: Array in ShibuyaPlan.data.get("roji", []):      # pasillos: muros, macetas, aires, faroles de poste y ropa tendida
+		if air and air.corto(): await air.sigue
 		var at := _spot([v[1], v[2]]) + Vector3(0, float(v[4]), 0)
 		var yaw := atan2(cos(v[3]), sin(v[3]))
 		var lejos := 1 if v[0] in ["bloques", "reja", "farol"] else 0
@@ -96,6 +101,7 @@ func build() -> void:
 			_solid(b, at + Vector3(sin(yaw), 0, cos(yaw)) * b.z * 0.5, yaw)
 
 	for v: Array in ShibuyaPlan.data.get("japon", []):      # gatos de la suerte, darumas, capsulas, puestos de feria, faroles de piedra...
+		if air and air.corto(): await air.sigue
 		var at := _spot([v[1], v[2]])
 		var yaw := atan2(cos(v[3]), sin(v[3]))
 		var m := Models.japon(v[0])

@@ -1,6 +1,6 @@
 extends Node
 ## Perfil de procesador manejando por la ciudad: cuanto tarda cada script por cuadro y sus picos.
-## godot --headless --path . --fixed-fps 60 res://tests/dev/cpu.tscn -- [segundos] [hora] [pie|barrio|barrio_pie]
+## godot --headless --path . --fixed-fps 60 res://tests/dev/cpu.tscn -- [segundos] [hora] [pie|barrio|barrio_pie|lugar:osaka]
 var w: OpenWorld
 var acc := {}          ## script -> [suma, pico, llamadas]
 var frame := {}
@@ -22,13 +22,20 @@ func _ready() -> void:
 	if not w.is_ready_to_show: await w.ready_to_show
 	var jp := String(a[2]).begins_with("barrio")
 	var foot := String(a[2]).ends_with("pie")
-	w.teleport(Vector3(-300, 0.3, -103) if not jp else ShibuyaPlan.at(-20, -25, 0.3), PI * 0.5)
+	var far := String(a[2]).trim_prefix("lugar:") if String(a[2]).begins_with("lugar:") else ""
+	if far != "":
+		jp = true
+		foot = true
+		ShibuyaPlan.use(far)
+	w.teleport(ShibuyaPlan.arrival(far) if far != "" else Vector3(-300, 0.3, -103) if not jp else ShibuyaPlan.at(-20, -25, 0.3), PI * 0.5)
 	await get_tree().create_timer(2.0).timeout
 	var z := -300.0
 	var way := PackedVector3Array()
 	if jp:
 		for s: Dictionary in ShibuyaPlan.streets:
 			if s.name.begins_with("Meiji") or s.name.begins_with("Dogen"): way.append_array(s.pts)
+	if far != "":
+		way = w.shib.graph.route(w.focus(), w.focus() + Vector3(150, 0, 150))
 	if not foot:
 		w.jobs.kind = ""
 		var id := w.fleet.cars.keys()
@@ -108,7 +115,7 @@ func _process(dt: float) -> void:
 		_time("barrio: moblaje", w.shib.street.field.update.bind(p))
 		_time("barrio: colisiones", w.shib.street.update.bind(p))
 		_time("barrio: multitud", w.shib.folk.tick.bind(0.0, w.shib.folk.clock, p, 0.0))
-		_time("barrio: trenes", w.shib.rail.move.bind(w.shib.folk.clock, p))
+		if w.shib.rail: _time("barrio: trenes", w.shib.rail.move.bind(w.shib.folk.clock, p))
 	else:
 		_time("mundo: moblaje", w.sectors.field.update.bind(p))
 	_time("mundo: colisiones", w.sectors.update.bind(p))

@@ -29,6 +29,8 @@ var done := false
 var aside := false                    ## se arma como barrio de al lado
 var _todo: Array[Callable] = []
 var _files: Array = []
+var _air := Pausa.new()
+var _going := false
 var _ask := -1                       ## cuadro en que se empieza a leer: antes se termina de soltar el lugar anterior
 var _got: Array = []                  ## lo ya leido, mientras se arma
 static var _kept: Dictionary = {}      ## los tres barrios unidos quedan leidos para cruzar de uno a otro sin esperas
@@ -44,21 +46,20 @@ func begin(w: Node3D, life := true) -> void:
 	map.ward = ward
 	map.aside = aside
 	add_child(map)
-	_files = map.files()
+	_files = map.files() + ShibFolk.files()
 	_ask = Engine.get_process_frames() + 2
 	_todo.assign([map.prepare])
-	for i in 60:
-		_todo.append(map.raise.bind(i, 60))
-	_todo.append_array([func() -> void: graph = ShibGraph.of(ward), func() -> void:
+	_todo.append(map.raise.bind(0, 1, _air))
+	_todo.append_array([func() -> void: graph = ShibGraph.of(ward), ward.warm.bind(_air), func() -> void:
 		street = ShibStreet.new()
 		add_child(street)
-		street.build(), _signals, _wires, _rail, _shop_fronts, _limits, func() -> void:
+		await street.build(_air), _signals, _wires, _rail, _shop_fronts, _limits, func() -> void:
 		marks = JapanMarks.new() if ShibuyaPlan.is_far(ward.id) else ShibMarks.new()
 		add_child(marks)
-		marks.setup(ward), func() -> void:
+		await marks.setup(ward, _air), func() -> void:
 		folk = ShibFolk.new()
 		add_child(folk)
-		folk.setup(graph)])
+		await folk.setup(graph, _air)])
 	if not life:
 		return
 	_todo.append_array([func() -> void:
@@ -90,17 +91,27 @@ func work(ms: float) -> bool:
 	var t0 := Time.get_ticks_usec()
 	var was := ShibuyaPlan.cur
 	ShibuyaPlan.cur = ward      # se puede armar mientras se esta en el barrio de al lado
-	while not _todo.is_empty():
-		_todo.pop_front().call()
-		if (Time.get_ticks_usec() - t0) / 1000.0 > ms:
-			break
+	_air.hasta = t0 + int(ms * 1000.0) if ms != INF else 0x7FFFFFFFFFFFFFFF
+	if _going:
+		_air.sigue.emit()
+	else:
+		_going = true
+		_run()
 	ShibuyaPlan.cur = was
-	done = _todo.is_empty()
 	if done:
 		if not ShibuyaPlan.is_far(ward.id):
 			_kept[ward.id] = _got
 		_got = []
 	return done
+
+
+## Los pasos, uno detras de otro. Se queda esperando cuando se acaba el tiempo del cuadro, tambien en medio de un paso.
+func _run() -> void:
+	while not _todo.is_empty():
+		if _air.corto():
+			await _air.sigue
+		await _todo.pop_front().call()
+	done = true
 
 
 ## Retira lo pedido al otro hilo. Lo que se pide y no se retira queda en memoria para siempre: cada ciudad visitada sumaba 55 MB.
@@ -241,11 +252,13 @@ func _wires() -> void:
 	# Por cuadras: cada tramo se descarta cuando no se ve
 	var by := {}
 	for w: Array in ShibuyaPlan.data.wires:
+		if _air.corto(): await _air.sigue
 		var k := Vector2i((p[int(w[0])] / 120.0).floor().x, (p[int(w[0])] / 120.0).floor().z)
 		if not by.has(k):
 			by[k] = []
 		by[k].append(w)
 	for k: Vector2i in by:
+		if _air.corto(): await _air.sigue
 		var n := MeshInstance3D.new()
 		n.mesh = ShibKit.wires(p, by[k])
 		n.position = ShibuyaPlan.ORIGIN
@@ -265,7 +278,7 @@ func _rail() -> void:
 		return
 	rail = RailLine.new()
 	add_child(rail)
-	rail.setup(ward.origin, ward.data.get("rails", []), ward, RailLine.STATIONS[ward.id])
+	await rail.setup(ward.origin, ward.data.get("rails", []), ward, RailLine.STATIONS[ward.id], _air)
 
 
 # --------------------------------------------------------------- frentes de los locales
@@ -277,6 +290,7 @@ func _shop_fronts() -> void:
 	var body := StaticBody3D.new()
 	add_child(body)
 	for v: Dictionary in ShibuyaPlan.data.venues:
+		if _air.corto(): await _air.sigue
 		var o := Vector3(v.ox, 0, v.oz)
 		var id := "%s_%d" % [map.ward.info.ids[0], int(v.cel)]
 		var w := float(v.w)

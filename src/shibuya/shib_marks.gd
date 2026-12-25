@@ -107,11 +107,12 @@ static func spots(w: Ward) -> Array:
 	return o
 
 
-func setup(w: Ward) -> void:
+func setup(w: Ward, air: Pausa = null) -> void:
 	ward = w
 	name = "Monumentos"
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	for e: Array in PLACES.get(w.id, []):
+		if air and air.corto(): await air.sigue
 		_raise(e)
 
 

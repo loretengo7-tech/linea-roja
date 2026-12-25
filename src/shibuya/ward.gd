@@ -126,6 +126,32 @@ func lanes() -> Array:
 	return streets
 
 
+## Las consultas de suelo y de calle mas cercana usan tablas que tardan unos 50 ms en armarse: se hacen con el barrio, repartidas.
+func warm(air: Pausa = null) -> void:
+	build_streets()
+	if not _asphalt.is_empty():
+		return
+	var o := {}      # baldosas de 2 m cubiertas por las calzadas
+	for s: Dictionary in streets:
+		if air and air.corto(): await air.sigue
+		var r := float(s.w) * 0.5
+		var disk: Array[Vector2i] = []
+		for dz in range(-int(r / 2.0) - 1, int(r / 2.0) + 2):
+			for dx in range(-int(r / 2.0) - 1, int(r / 2.0) + 2):
+				if Vector2(dx, dz).length() * 2.0 <= r + 0.6:
+					disk.append(Vector2i(dx, dz))
+		var last := Vector2i(1 << 30, 0)
+		for q: Vector3 in s.pts:
+			var c := Vector2i(floori(q.x / 2.0), floori(q.z / 2.0))
+			if c != last:      # los puntos van cada medio metro: caen muchos en la misma baldosa
+				last = c
+				for d in disk:
+					o[c + d] = true
+	_asphalt = o
+	if air and air.corto(): await air.sigue
+	nearest_street(origin)
+
+
 ## Calle mas cercana: [indice, punto, distancia].
 func nearest_street(p: Vector3, only_main := false) -> Array:
 	build_streets()
@@ -172,15 +198,8 @@ func surface(p: Vector3) -> String:
 	build_streets()
 	if p.y > height(p.x, p.z) + 0.6:
 		return "sidewalk"
-	if _asphalt.is_empty():      # baldosas de 2 m cubiertas por las calzadas
-		for s: Dictionary in streets:
-			var r := float(s.w) * 0.5
-			for i in s.pts.size():
-				var q: Vector3 = s.pts[i]
-				for dz in range(-int(r / 2.0) - 1, int(r / 2.0) + 2):
-					for dx in range(-int(r / 2.0) - 1, int(r / 2.0) + 2):
-						if Vector2(dx, dz).length() * 2.0 <= r + 0.6:
-							_asphalt[Vector2i(floori(q.x / 2.0) + dx, floori(q.z / 2.0) + dz)] = true
+	if _asphalt.is_empty():
+		warm()
 	return "asphalt" if _asphalt.has(Vector2i(floori(p.x / 2.0), floori(p.z / 2.0))) else "sidewalk"
 
 

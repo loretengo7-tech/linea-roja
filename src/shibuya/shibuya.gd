@@ -55,9 +55,10 @@ func prepare() -> void:
 
 
 ## Agrega una parte de las mallas: la `i` de `n`.
-func raise(i: int, n: int) -> void:
+func raise(i: int, n: int, air: Pausa = null) -> void:
 	var all: Array = pack.parts.keys()
 	for k: String in all.slice(all.size() * i / n, all.size() * (i + 1) / n):
+		if air and air.corto(): await air.sigue
 		var kind := k.get_slice("_", 0)
 		if kind == "solido":
 			_solid(k)

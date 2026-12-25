@@ -58,7 +58,13 @@ var _push := PackedVector4Array([Vector4(0, 0, -1, 0), Vector4(0, 0, -1, 0), Vec
 var _was := PackedVector4Array()
 
 
-func setup(g: ShibGraph) -> void:
+## Lo que conviene leer en otro hilo.
+static func files() -> Array:
+	var d := "res://assets/anime/gente/" if Estilo.anime else "res://assets/shibuya/gente/"
+	return [d + "gente.res"] + range(40).map(func(i: int) -> String: return d + "%02d.png" % i).filter(func(f: String) -> bool: return ResourceLoader.exists(f))
+
+
+func setup(g: ShibGraph, air: Pausa = null) -> void:
 	graph = g
 	DIR = "res://assets/anime/gente/" if Estilo.anime else "res://assets/shibuya/gente/"
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -66,6 +72,7 @@ func setup(g: ShibGraph) -> void:
 	var p: ShibPack = load(DIR + "gente.res")
 	_info = (JSON.parse_string(FileAccess.get_file_as_string(DIR + "acciones.json")) as Dictionary).gente
 	for i in _info.size():
+		if air and air.corto(): await air.sigue
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/shib_people.gdshader")
 		m.set_shader_parameter("tex", load(DIR + "%02d.png" % i))
