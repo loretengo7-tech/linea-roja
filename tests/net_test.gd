@@ -384,7 +384,7 @@ func _together(id: int) -> void:
 		t("aparece el boton para aceptar el baile", o.any(func(x: Dictionary) -> bool: return x.data.get("do", "") == "accept" and x.data.id == id and String(x.text) != ""))
 		q.accept(id)
 	await until("bailan el paso elegido", func() -> bool: return w.walker.human.current == "robot")
-	await get_tree().create_timer(5.0).timeout
+	await get_tree().create_timer(6.0 if host else 4.0).timeout      # quien invito corta despues
 	t("el baile sigue y se ve", w.walker.human.current == "robot" and f.anim == "robot" and f.node.current == "robot")
 	if host:
 		w.doing.stop()

@@ -112,6 +112,20 @@ func step(s: String) -> void:
 		"hero":
 			Life.s.look = Look.hero_look(p[1])
 			Life.look_changed.emit()
+		"poder": w.powers.use(int(p[1]))
+		"junto_auto":      # se para al lado del estacionado mas cercano, mirandolo
+			var best := 1e9
+			var xf := Transform3D()
+			for e: Array in w.sectors.parked:
+				var d: float = e[1].origin.distance_to(w.walker.global_position)
+				if d < best:
+					best = d
+					xf = e[1]
+			if best < 1e8:
+				var q := xf * Vector3(1.9, 0.1, 0.4)
+				w.walker.place(q, atan2(-(xf.origin - q).x, -(xf.origin - q).z))
+				w.cam.behind()
+				await get_tree().create_timer(1.0).timeout
 		"close": w.ui.close()
 		"fono":      # fono lock|unlock|hoja n|centro|recientes
 			var f := AkaiPhone.current

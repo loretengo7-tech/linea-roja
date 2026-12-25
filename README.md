@@ -4,6 +4,7 @@ Mundo abierto de vida y carreras 3D para iPhone, Android y PC con Windows, con c
 
 ![Hoshimi-chō](docs/captura_hoshimi.jpg)
 ![Shibuya de noche](docs/captura_shibuya.jpg)
+![Shirakawa-gō](docs/captura_shirakawa.jpg)
 
 ## Qué trae
 
@@ -27,7 +28,7 @@ Mundo abierto de vida y carreras 3D para iPhone, Android y PC con Windows, con c
 - 19 tipos de vivienda en 9 estilos: casas, departamentos en edificios, lofts, dúplex, penthouses y mansiones, para decorar con más de 600 muebles y objetos.
 - Terrenos para construir la casa propia desde cero: ambientes, puertas, ventanas, pisos, materiales, techo y vista 3D.
 - Familia: adoptar, criar y cuidar hijos, que crecen y van a la escuela.
-- 22 vehículos con combustible, desgaste y taller, más lanchas, yate y helicóptero.
+- 45 vehículos con combustible, desgaste y taller, más lanchas, yate y helicóptero.
 - Tele en las casas: animé con licencia libre (Sol Levante, dos avances de TV y clásicos de 1917 y 1926), cortos originales, radio Lo-Fi, noticiero con datos de la partida y un canal con tus propios GIF.
 - Actualizaciones desde el juego, sin reinstalar, y de un teléfono al otro por Wi-Fi.
 - Escuela: inscripción, materias con preguntas, exámenes, clubes y compañeros; los alumnos van y vienen con el horario. La edad del personaje se elige (12 a 80) y cambia lo que puede hacer.
@@ -36,7 +37,7 @@ Mundo abierto de vida y carreras 3D para iPhone, Android y PC con Windows, con c
 - Armas cuerpo a cuerpo y de fuego (solo adultos, sin sangre y nunca contra chicos), y poderes de animé con técnica definitiva y toma cinematográfica. Entre jugadores solo valen si los dos lo activan.
 - Modo vida (con economía) y modo libre (sin límites).
 - De a dos o hasta cuatro en la misma red Wi-Fi, mezclando iPhone y Android: vivir juntos, permisos, decorar a la vez, cuenta conjunta, transferencias de dinero, autos prestados, salidas, caminar de la mano, contactos con llamadas y mensajes, y mascotas e hijos compartidos. Para pasar la noche tienen que dormir los dos.
-- En iPhone la partida arranca con $10.000.000.
+- La moneda es el yen, con precios de Japón. En iPhone la partida arranca con ¥500.000.000.
 
 **Un solo mapa: la ciudad, la isla y tres barrios de Tokio**
 
@@ -55,6 +56,16 @@ Mundo abierto de vida y carreras 3D para iPhone, Android y PC con Windows, con c
 - Departamentos en 24 edificios, hasta el último piso (el más alto, en el 62), con vista real por las ventanas; y 34 casas japonesas y terrenos.
 - Multitud que cruza con el semáforo, tránsito por la izquierda, y trabajos dentro de cada barrio.
 
+**19 ciudades y pueblos de Japón** (en shinkansen o en auto, desde el mapa de viajes)
+
+- Ciudades: Osaka (Dōtonbori), Kioto (Gion y Yasaka), Sapporo, Yokohama, Nagoya, Fukuoka, Hiroshima y Kanazawa.
+- Pueblos y barrios: Hida-Furukawa, Shirakawa-gō, Fujiyoshida (pagoda y Monte Fuji), Takayama, Ginzan Onsen, Kinosaki, Onomichi, Otaru, Kamakura, Yotsuya (las escaleras con vista a Tokio) y Suwa (el lago visto desde el mirador).
+- Las calles, los edificios, los ríos y el relieve son los reales, de OpenStreetMap y del instituto geográfico de Japón: un recorte de unos 920 por 800 metros de cada lugar. Las fachadas, los nombres y los interiores son inventados.
+- 823 locales para entrar, y casas y departamentos para comprar en todos.
+- Cafés de manga con cabinas para leer (11 historietas de licencia libre) y pasar la noche.
+- Objetos en las calles: gachapon, linternas de piedra, darumas, tanukis, taiko, koinobori, puestos de kakigōri y oden, bicicletas y más. Vecinos con yukata.
+- 13 deportivos japoneses de los noventa y dos mil, con nombres inventados.
+
 **Carreras** (en la ciudad o desde el menú)
 
 - 10 competencias en el mundo abierto, con inscripción y premios.
@@ -66,17 +77,17 @@ Mundo abierto de vida y carreras 3D para iPhone, Android y PC con Windows, con c
 
 ## Obtener el APK (Android)
 
-1. En GitHub, abrí **Releases → App 1.8 para instalar** y bajá `AkaiYoru-android.apk`.
+1. En GitHub, abrí **Releases → App 1.9 para instalar** y bajá `AkaiYoru-android.apk`.
 2. Seguí [docs/INSTALAR_EN_ANDROID.md](docs/INSTALAR_EN_ANDROID.md).
 
 ## Obtener el juego para PC (Windows)
 
-1. En GitHub, abrí **Releases → App 1.8 para instalar** y bajá `AkaiYoru-PC-Windows.zip`.
+1. En GitHub, abrí **Releases → App 1.9 para instalar** y bajá `AkaiYoru-PC-Windows.zip`.
 2. Seguí [docs/INSTALAR_EN_PC.md](docs/INSTALAR_EN_PC.md).
 
 ## Obtener el IPA (iPhone)
 
-1. En GitHub, abrí **Releases → App 1.8 para instalar** y bajá `AkaiYoru-sin-firmar.ipa`.
+1. En GitHub, abrí **Releases → App 1.9 para instalar** y bajá `AkaiYoru-sin-firmar.ipa`.
 2. Firmalo e instalalo con [docs/INSTALAR_EN_IPHONE.md](docs/INSTALAR_EN_IPHONE.md).
 
 ## Abrir el proyecto en una computadora

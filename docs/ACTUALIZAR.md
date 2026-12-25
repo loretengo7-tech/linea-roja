@@ -1,6 +1,6 @@
 # Actualizar sin reinstalar
 
-La app 1.8 hay que instalarla una vez en cada equipo ([iPhone](INSTALAR_EN_IPHONE.md), [Android](INSTALAR_EN_ANDROID.md), [PC](INSTALAR_EN_PC.md)), encima de la anterior, sin borrarla: la partida se conserva. Une los tres barrios de Tokio, y eso cambia piezas del arranque que no pueden llegar como actualización chica. De ahí en adelante, las novedades se bajan **desde el propio juego**.
+La app 1.9 hay que instalarla una vez en cada equipo ([iPhone](INSTALAR_EN_IPHONE.md), [Android](INSTALAR_EN_ANDROID.md), [PC](INSTALAR_EN_PC.md)), encima de la anterior, sin borrarla: la partida se conserva. Une los tres barrios de Tokio, y eso cambia piezas del arranque que no pueden llegar como actualización chica. De ahí en adelante, las novedades se bajan **desde el propio juego**.
 
 ## La clave de lectura (solo si el GitHub está en privado)
 

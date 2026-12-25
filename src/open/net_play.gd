@@ -481,7 +481,7 @@ func _harm(push: Vector3, dmg: float) -> void:
 
 ## Manda dinero a cualquiera que este conectado. Sale de la cuenta al enviar y vuelve si el otro no llega a recibirlo.
 func send_money(id: int, a: float) -> bool:
-	a = floorf(a * 100.0) / 100.0
+	a = Life.whole(a) if is_finite(a) else 0.0
 	if not friends.has(id) or not is_finite(a) or a <= 0.0 or a > SEND_MAX:
 		return false
 	var who: String = friends[id].name

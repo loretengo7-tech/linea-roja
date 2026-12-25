@@ -219,12 +219,13 @@ func bus(a: Dictionary) -> void:
 func travel(a: Dictionary) -> void:
 	var b := ui.panel("Estación", "Trenes a toda hora. En auto se llega por la Autopista de la Bahía, sin parar.", 0.62)
 	var tab: String = a.get("tab", "cerca")
-	ui.tabs(b, [["cerca", "Tokio y la bahía"], ["ciudad", "Ciudades de Japón"], ["pueblo", "Pueblos"]], tab, func(k: String) -> void: set_arg("tab", k))
+	ui.tabs(b, [["cerca", "Tokio y la bahía"], ["ciudad", "Ciudades de Japón"], ["pueblo", "Pueblos y rincones"]], tab, func(k: String) -> void: set_arg("tab", k))
 	if tab != "cerca":
 		ui.note(b, "En shinkansen: unos segundos de campo con el Fuji en la ventanilla. En auto: subite, abrí este mapa de viajes y pagá el peaje.")
 		for id: String in ShibuyaPlan.far_ids():
 			var w: Dictionary = ShibuyaPlan.infos[id]
-			if w.clase != tab or id == world.zone:
+			var grupo: String = {"kioto": "ciudad", "kanazawa": "ciudad", "yotsuya": "pueblo"}.get(id, w.clase)
+			if grupo != tab or id == world.zone:
 				continue
 			ui.row(b, "%s  %s" % [w.name, w.jp], w.sub, [["Shinkansen · %s" % Life.money(TrainRide.fare(world.zone, id)), func() -> void: world.ride.train.buy(id), true],
 				["Autopista · %s" % Life.money(Life.yen(2400.0) + TrainRide.fare(world.zone, id) * 0.4), func() -> void: world.drive_to(id)]])

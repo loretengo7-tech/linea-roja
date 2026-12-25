@@ -4,7 +4,7 @@
 
 | Prueba | Resultado |
 |---|---|
-| Compilación de scripts | 285 archivos y 139 sombreadores, 0 errores |
+| Compilación de scripts | 298 archivos y 139 sombreadores, 0 errores |
 | Recorrido completo: crear personaje, comprar, comer, trabajar, auto, nafta, carrera, casa, decorar, dormir, mascota, taller, guardar y volver a abrir | 71/71 |
 | Reglas de la vida (banco, negocios, pareja, capital inicial, etc.) | 59/59 |
 | Palanca táctil, motos con conductor, paradas y accesos | 28/28 |
@@ -46,6 +46,11 @@
 | **Estilo animé**: se cambia en Ajustes con la partida abierta, ida y vuelta, y todos los sombreadores tienen su versión | 16/16 |
 | **Hoshimi-chō**: 478 puntos de paso libres, se entra a los cuatro locales, vecinos, y el tren respeta la barrera y a quien esté en la vía | 12/12 |
 | **Autos nuevos**: se compran, se suben, aceleran, frenan y se bajan | 15/15 |
+| **19 ciudades y pueblos**: llegar en shinkansen y en auto, sin huecos en el piso, entrar a los 823 locales, comprar una vivienda y volver | 185/185 y 21/21 |
+| **Memoria al viajar**: ocho viajes seguidos entre ciudades | Estable, entre 713 y 736 MB (antes sumaba unos 55 MB por viaje y no los devolvía) |
+| **Cambio de barrio**: el peor cuadro de guiones al acercarse al barrio de al lado | 18 ms, contra 91 a 95 ms antes, en una computadora |
+| **Sombreadores que se compilan en medio del juego** | Ninguno en los barrios, de noche, con lluvia, al cambiar la calidad y en Osaka, Fujiyoshida y Ginzan |
+| **Cultura japonesa**: objetos en las calles, café de manga, lectura y paso a nivel | 31/31 |
 | Carreras de punta a punta con rivales | 24/24 |
 | Salir del juego en cualquier momento del menú sin que quede colgado | 7 momentos distintos |
 | Shibuya: llegar y volver en tren, usar puestos, máquinas y juegos | 39/39 y 21/21 |
@@ -57,7 +62,7 @@
 | Reglas de carrera, guardado, física | 13/13, 7/7, 15/15 |
 | Carrera completa, contrarreloj, modo libre | 19/19, 4/4, 3/3 |
 | APK firmado, instalado y abierto en un Android 14 emulado, con OpenGL | La 1.4 llegó al menú; adentro del mundo no se probó ahí |
-| Sombreadores compilados de antemano para que el teléfono no lo haga jugando | 218 archivos en el APK y 218 en el IPA, sin fallas del compilador de Metal. Si alguno falla, el IPA sale sin ellos, como en la 1.3 |
+| Sombreadores compilados de antemano para que el teléfono no lo haga jugando | El IPA de la 1.8 salió sin ellos por un error del armado, y eso explica buena parte de los congelamientos. Desde la 1.9 el armado falla si faltan |
 | El APK de la 1.4 se instala encima de la 1.3 | Misma firma y número de versión mayor (22 contra 20), comprobado en los archivos |
 
 La red se probó con dos partidas en la misma computadora, no con dos teléfonos. El toque se probó con eventos simulados y las imágenes con un renderizador por software. La versión 1.0 se jugó en un iPhone y en un Android, conectados entre sí; de ahí salieron los arreglos de esta. La 1.5 se jugó en un iPhone 12: anda fluida, con microtirones; de ahí salieron los arreglos de la 1.6. **La 1.6 y la 1.7 todavía no se abrieron en ningún teléfono ni en una PC con Windows.**
@@ -111,6 +116,8 @@ Dibujar la mitad ayuda, pero **no dice cuántos FPS da un teléfono**. Para sabe
 - Sensación táctil, inclinación, vibración, zonas seguras y sonido.
 - La actualización desde el juego en un iPhone y en un Android de verdad: hasta ahora se probó en una computadora.
 - El video de la tele (Theora, decodificado por el procesador): se ve bien en las pruebas, pero no se midió cuánto consume en un teléfono.
+- Las 19 ciudades y pueblos: aspecto, fluidez y memoria.
+- Los tirones de la 1.8: las causas encontradas se corrigieron y se midieron en una computadora, no en el iPhone.
 - La autopista y los tres barrios de Tokio: aspecto, fluidez y memoria, sobre todo al cambiar de barrio en el túnel. Shibuya es la zona más cargada y la primera a mirar con **Mostrar FPS**.
 - La historia de a dos entre un iPhone y un Android de verdad.
 - La carga más corta: se midió en una computadora.
@@ -125,6 +132,7 @@ Dibujar la mitad ayuda, pero **no dice cuántos FPS da un teléfono**. Para sabe
 - Se recorre un barrio a la vez y el de al lado se carga entero al acercarse al borde. Cerca de esos bordes hay dos barrios en memoria: es lo más pesado del juego y falta verlo en un teléfono. Desde más lejos se ve su perfil, no sus calles. Los que no tienen puerta marcada no se pueden visitar.
 - El servidor de salas (`servidor/`) está publicado; la dirección está en `data/red.json`. Falta probarlo entre teléfonos de verdad.
 - En las peleas de la historia de a dos, cada teléfono tiene sus propios Ecos; alcanza con que gane uno.
+- Las 19 ciudades y pueblos no están pegados al mapa: se viaja en shinkansen o por autopista, con un corte corto. Se recorre un recorte de cada lugar, no la ciudad entera, y sus fachadas son interpretaciones, no copias foto por foto como las calles conocidas de Shibuya, Akihabara y Tokio.
 - Los destinos del aeropuerto son viajes con efecto en la partida, no ciudades para recorrer.
 - La ropa de los personajes prediseñados cambia de color, no de prenda. Frieren además tiene capa, bastón y pijama que se ponen y se sacan.
 - Las fotos se guardan en la carpeta del juego (app Archivos), no en Fotos.
