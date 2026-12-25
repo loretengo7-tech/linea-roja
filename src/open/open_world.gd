@@ -468,6 +468,8 @@ func front_of(id: String) -> Node3D: return via.isle if via.isle.has(id) else to
 
 ## Barrio que corresponde a un punto; "" = ciudad, puente e isla. En la autopista manda por cual de sus manos se va.
 func zone_of(p: Vector3) -> String:
+	if ride and ride.train.on_rails():      # las vias se van del borde del barrio: hasta bajar se sigue en el de la linea
+		return zone
 	var t := ViaPlan.ward_at(p)
 	return t if t != "?" else ShibuyaPlan.zone(p)
 
@@ -502,9 +504,13 @@ func _empieza(w: String) -> ShibZone:
 ## El lugar que viene: se arma al acercarse (por la ruta o por la avenida que lo une con el vecino) y queda a la vista.
 var side: ShibZone
 const ANTES := 700.0
+## Lugar al que se esta yendo en tren: se arma durante el viaje, para llegar sin espera.
+var pronto := ""
 func _beside(p: Vector3) -> void:
 	var want := ""
-	if zone == "pais":
+	if pronto != "":
+		want = pronto
+	elif zone == "pais":
 		var v := fleet.driving.linear_velocity if fleet.driving else craft.velocity() if craft.piloting else Vector3.ZERO
 		var c := Pais.cercano(p, (v * Vector3(1, 0, 1)).limit_length(60.0) * 6.0)
 		if c[1] < ANTES:
@@ -523,14 +529,14 @@ func _beside(p: Vector3) -> void:
 		if shib and shib.map:
 			shib.map.open_side("")
 		_tapas()
-	if side == null and want != "" and shib and shib.done:
+	if side == null and want != "" and (pronto != "" or shib and shib.done):
 		side = _empieza(want)
 	if side == null:
 		return
 	if not side.done:
-		if side.work(4.0):
+		if side.work(6.0 if pronto != "" else 4.0) and pronto == "":
 			_show_beside()
-	else:
+	elif pronto == "":
 		var cam3 := get_viewport().get_camera_3d()
 		side.map.sight(cam3.global_position if cam3 else p)
 
@@ -613,6 +619,8 @@ func _enter_zone(z: String) -> void:
 ## Arma lo que rodea a un punto antes de mostrarlo.
 func _load_around(p: Vector3) -> void:
 	var to := zone_of(p)
+	if to == pronto:
+		pronto = ""
 	_enter_zone(to)
 	ShibuyaPlan.tidy([to, side.ward.id if side else ""])
 	if ShibuyaPlan.is_far(to):

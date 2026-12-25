@@ -237,6 +237,7 @@ func look_yaw() -> float:
 	return atan2(-f.x, -f.z)
 
 
+func on_rails() -> bool: return step in ["out", "in"]
 func dark() -> bool: return step == "dark" and not far
 
 
@@ -272,8 +273,8 @@ func _process(dt: float) -> void:
 			v = 18.0
 			var z: String = ticket.to
 			if z != "" and not world.ward_ready(z):
-				world._prepare(z)
-				world.shib.work(6.0)
+				world.pronto = z
+				world._beside(world.walker.global_position)
 			elif _t > (PASEO if far else TUNNEL):
 				if far:
 					_end_express()
@@ -365,6 +366,7 @@ func _arrive() -> void:
 
 
 func _clear() -> void:
+	world.pronto = ""
 	step = ""
 	far = false
 	if is_instance_valid(line):
