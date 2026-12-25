@@ -80,7 +80,13 @@ jobs:
           set -euo pipefail
           GODOT=~/godot/Godot.app/Contents/MacOS/Godot
           "$GODOT" --version
-          "$GODOT" --headless --path . --import
+          # A veces el importador se cuelga en la Mac: se corta a los 25 minutos y sigue desde lo ya importado
+          importar() {
+            "$GODOT" --headless --path . --import > "$RUNNER_TEMP/importar.log" 2>&1 & local p=$!
+            for ((i = 0; i < 300; i++)); do kill -0 $p 2>/dev/null || { wait $p; return $?; }; sleep 5; done
+            echo "importacion colgada; importados: $(ls .godot/imported | wc -l)"; tail -3 "$RUNNER_TEMP/importar.log"; kill -9 $p; wait $p 2>/dev/null || true; return 1
+          }
+          importar || importar || importar || { tail -30 "$RUNNER_TEMP/importar.log"; exit 1; }
           "$GODOT" --headless --path . res://tests/check_scripts.tscn
 
       - name: Exportar el proyecto de Xcode
