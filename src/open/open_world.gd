@@ -1240,9 +1240,13 @@ func leave_car(force := false) -> bool:
 func hurt_me(k: float, from: Vector3, in_car := false) -> void:
 	if safe_t > 0.0 or not in_car and powers.blocks(from):
 		return
+	if powers.kit() != "":      # quien tiene poderes aguanta mucho mas
+		k *= Powers.HARD
 	if in_car and fleet.driving:
 		var c := fleet.rec()
-		c.body = maxf(5.0, float(c.body) - k * 0.5)
+		c.body = maxf(4.0, float(c.body) - k * 0.8)
+		if float(c.body) <= 9.0:
+			combat._light(fleet.driving, Combat.FUSE)
 		AudioManager.at(self, "golpe_metal", fleet.driving.global_position, -4.0)
 		return
 	Haptics.pulse(30, 0.8)
@@ -1257,13 +1261,13 @@ func hurt_me(k: float, from: Vector3, in_car := false) -> void:
 
 
 var _pain := 0.0                  ## golpes acumulados cuando las necesidades estan apagadas
-func on_pedestrian_hit(sp: float) -> void:
+func on_pedestrian_hit(sp: float, dead := false) -> void:
 	if sp > 5.5:      # un roce a paso de hombre no es para llamar a la policia
-		heat.crime("hit", focus())
-	Life.add_rep(-3.0 if sp > 5.5 else -1.0)
+		heat.crime("kill" if dead else "hit", focus())
+	Life.add_rep(-6.0 if dead else -3.0 if sp > 5.5 else -1.0)
 	Life.needs.add("stress", 10.0)
 	fleet.smooth = maxf(0.0, fleet.smooth - 0.5)
-	Life.notify("Atropellaste a alguien", "Está bien, pero tu reputación bajó.", "bad")
+	Life.notify("Atropellaste a alguien", "No sobrevivió. Tu reputación bajó mucho." if dead else "Se va a recuperar, pero tu reputación bajó.", "bad")
 	if SaveSystem.setting("fines"):
 		Life.bank.bill("Multa de tránsito", 60.0 + sp * 6.0)
 

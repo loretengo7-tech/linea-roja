@@ -297,7 +297,7 @@ func _shoot(s: Dictionary) -> void:
 			if not struck.has(h.ref):
 				struck[h.ref] = true
 				world.combat.strike(h.kind, h.ref, d * float(s.power), float(s.secs), s.crime, float(s.dmg) * (n * 0.6 if n > 1 else 1.0))
-		elif h.kind in ["car", "patrol"]:
+		elif Combat.is_car(h.kind):
 			any = true
 			world.fx.sparks(h.pos, 0.6)
 			if i == 0:
@@ -409,7 +409,7 @@ func _land() -> void:
 		world.combat.panic(w.global_position, 12.0)
 		return
 	var h := world.combat.ray(w.global_position + Vector3.UP * 0.9, fw, float(s.reach))
-	if not h.is_empty() and h.kind in ["car", "patrol"]:
+	if not h.is_empty() and Combat.is_car(h.kind):
 		world.fx.sparks(h.pos, 0.8)
 		AudioManager.at(self, "golpe_metal", h.pos, -2.0)
 		world.combat.dent(h.kind, h.ref, float(s.dmg), fw * 0.2, h.pos)

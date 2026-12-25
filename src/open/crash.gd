@@ -82,6 +82,19 @@ func step(c: Dictionary, dt: float) -> void:
 	f.v = fw * a + rt * s
 	f.w = move_toward(f.w * (1.0 - 1.1 * dt), 0.0, 1.2 * dt)
 	var sp: float = f.v.length()
+	if f.has("vy"):      # la explosion lo levanta
+		f.vy -= 15.0 * dt
+		xf.origin.y += f.vy * dt
+		if f.vy < 0.0 and xf.origin.y <= float(f.get("y0", xf.origin.y)):
+			xf.origin.y = f.y0
+			f.erase("vy")
+			f.erase("y0")
+			_noise(xf.origin, 9.0)
+		elif not f.has("y0"):
+			f["y0"] = c.xf.origin.y
+		xf.origin += f.v * dt
+		c.xf = xf
+		return
 	if sp > 0.05 or absf(f.w) > 0.02:
 		f.rest = 0.0
 		if sp > 1.0:

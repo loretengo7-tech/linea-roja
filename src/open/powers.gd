@@ -25,6 +25,8 @@ const LAST := {
 }
 const ELEMENTS := ["fuego", "hielo", "rayo", "agua", "luz", "sombra"]
 const SLOW := 5.0
+const HARD := 0.28               ## parte del daño que le llega a quien tiene poderes
+const HEAL := 1.6                ## y se recupera solo, por segundo
 
 var world: OpenWorld
 var mana := 100.0
@@ -212,9 +214,17 @@ func _freeze() -> void:
 		_hits(at, 14.0, 15.0, 45.0))
 
 
+## Reparte daño de poder: pega mucho mas que un arma, y rompe lo que hay en la calle.
+func _blast(at: Vector3, r: float, force: float, dmg: float, dir := Vector3.ZERO, half := 0.0) -> int:
+	world.combat.magic = true
+	var n := world.combat.blast(at, r, force, "wound", color(), dmg, dir, half)
+	world.combat.magic = false
+	return n
+
+
 func _hits(at: Vector3, r: float, force: float, dmg: float, dir := Vector3.ZERO) -> void:
 	_spent = true          # la propia tecnica no se recarga sola
-	var n := world.combat.blast(at, r, force, "wound", color(), dmg, dir, -0.2 if dir != Vector3.ZERO else 0.0)
+	var n := _blast(at, r, force, dmg, dir, -0.2 if dir != Vector3.ZERO else 0.0)
 	_spent = false
 	if n > 0:
 		world.arsenal.hit_t = 0.25
@@ -341,7 +351,7 @@ func _slash() -> void:
 
 
 func _strike(at: Vector3, r: float, force: float, dir: Vector3, half: float, dmg: float) -> int:
-	var n := world.combat.blast(at, r, force, "wound", color(), dmg, dir, half)
+	var n := _blast(at, r, force, dmg, dir, half)
 	if n > 0:
 		world.arsenal.hit_t = 0.25
 		AudioManager.at(self, "golpe_%d" % (randi() % 5), at, 0.0)
@@ -362,10 +372,11 @@ func _beam() -> void:
 		beam_fx(a, b, c)
 		world.net.power("beam", a, b - a, c)
 		var any := false
+		world.combat.magic = true
 		for t: Array in world.combat.people(a, a.distance_to(b)) + world.combat.cars(a, a.distance_to(b)):
 			var q: Vector3 = t[2] + Vector3.UP * 0.9
 			var k := clampf((q - a).dot(d), 0.0, a.distance_to(b))
-			var car: bool = t[0] in ["car", "patrol"]
+			var car := Combat.is_car(t[0])
 			if (a + d * k).distance_to(q) > (1.9 if car else 0.95):
 				continue
 			any = true
@@ -373,6 +384,8 @@ func _beam() -> void:
 				world.combat.dent(t[0], t[1], 34.0, d * 4.5, a + d * k)
 			else:
 				world.combat.strike(t[0], t[1], d * 9.0, 7.0, "wound", 24.0)
+		world.combat.smash(b, 2.6)
+		world.combat.magic = false
 		if any:
 			world.arsenal.hit_t = 0.25
 		world.combat.panic(b, 30.0))
@@ -414,7 +427,7 @@ func _burst(at: Vector3, c: Color, mine: bool) -> void:
 	world.fx.ring(at, 3.4, c, 0.45)
 	AudioManager.at(self, "explosion_chica", at, 0.0, 1.0, 120.0)
 	if mine:
-		if world.combat.blast(at, 3.4, 9.0, "wound", c, 28.0) > 0:
+		if _blast(at, 3.8, 9.0, 28.0) > 0:
 			world.arsenal.hit_t = 0.25
 		world.combat.panic(at, 28.0)
 
@@ -472,10 +485,12 @@ func _pull() -> void:
 		if h.is_empty() or h.kind == "wall":
 			return
 		var d: Vector3 = (h.pos - a) * Vector3(1, 0, 1)
-		if h.kind in ["car", "patrol"]:
+		world.combat.magic = true
+		if Combat.is_car(h.kind):
 			world.combat.dent(h.kind, h.ref, 10.0, -d.normalized() * 6.0, h.pos)
 		else:
-			world.combat.strike(h.kind, h.ref, -d.normalized() * clampf(sqrt(maxf(d.length() - 1.5, 0.0) * 20.0), 1.0, 9.0), 6.0, "wound", 12.0)
+			world.combat.strike(h.kind, h.ref, -d.normalized() * clampf(sqrt(maxf(d.length() - 1.5, 0.0) * 20.0), 1.0, 9.0), 6.0, "wound", 5.0)
+		world.combat.magic = false
 		world.arsenal.hit_t = 0.25)
 
 
@@ -598,6 +613,8 @@ func _process(dt: float) -> void:
 	for i in 3:
 		wait[i] = maxf(0.0, wait[i] - real)
 	charge(real * 0.8)
+	if kit() != "" and world.heat.stars == 0 and Life.needs.on() and Life.needs.v("health") < 100.0:
+		Life.needs.add("health", real * HEAL)
 	mana = minf(100.0, mana + real * (0.0 if w.flying else 9.0))
 	if slow > 0.0:
 		slow -= real
@@ -625,7 +642,9 @@ func _process(dt: float) -> void:
 		for t: Array in world.combat.people(w.global_position, 1.7):
 			if not _hit.has(t[1]):
 				_hit[t[1]] = true
+				world.combat.magic = true
 				world.combat.strike(t[0], t[1], w.velocity.normalized() * 6.0 + Vector3(randf() - 0.5, 0, randf() - 0.5) * 3.0, 5.5, "wound", 14.0)
+				world.combat.magic = false
 				AudioManager.at(self, "golpe_%d" % (randi() % 5), w.global_position, 0.0)
 	_slam_t -= dt
 	if _slams and w.is_on_floor() and _slam_t <= 0.0:

@@ -9,6 +9,8 @@ class Body:
 	var h: Human
 	var cop := false
 	var on := false
+	var hurt := 0.0
+	var dead := false
 	var mode := ""              ## phone run go stand down hands
 	var pos := Vector3.ZERO
 	var yaw := 0.0
@@ -74,6 +76,8 @@ func _take(cop: bool) -> Body:
 
 func put(b: Body, p: Vector3, yaw: float, mode: String) -> void:
 	b.on = true
+	b.hurt = 0.0
+	b.dead = false
 	b.pos = _floor(p)
 	b.yaw = yaw
 	b.mode = mode
@@ -116,12 +120,15 @@ func _floor(p: Vector3) -> Vector3:
 
 
 func cops() -> Array[Body]:
-	return people.filter(func(b: Body) -> bool: return b.cop and b.on)
+	return people.filter(func(b: Body) -> bool: return b.cop and b.on and not b.dead)
 
 
 ## Alguien lo golpea o lo empuja: cae sin lastimarse de verdad y despues se levanta.
 func strike(b: Body, push: Vector3, secs := 6.0) -> void:
 	if b.mode == "down":
+		b.t = maxf(b.t, secs)
+		if b.h.current == "u_up":
+			b.h.play("u_knock", 1.0, 0.1)
 		return
 	b.mode = "down"
 	b.t = secs
@@ -149,9 +156,13 @@ func _step(b: Body, dt: float, i: int, eye: Vector3) -> void:
 			b.t -= dt
 			b.pos += b.push * dt
 			b.push = b.push.move_toward(Vector3.ZERO, dt * 11.0)
-			if b.t < 1.4 and b.h.current != "u_up":
+			if b.dead:
+				if b.t <= 0.0:
+					_off(b)
+					return
+			elif b.t < 1.4 and b.h.current != "u_up":
 				b.h.play("u_up", 1.0, 0.15)
-			if b.t <= 0.0:
+			if b.t <= 0.0 and not b.dead:
 				if b.cop:
 					b.mode = "go"
 				else:

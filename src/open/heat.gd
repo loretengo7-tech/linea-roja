@@ -2,13 +2,14 @@ class_name Heat
 extends Node3D
 ## Busqueda policial con estrellas. Un delito cuenta si alguien lo ve: el testigo llama y a los segundos salen los patrulleros.
 ## Mientras te ven, siguen; si los perdes de vista las estrellas parpadean y se van solas al rato.
-## Con una o dos te detienen; de tres para arriba tambien tiran. Nadie muere: te multan o te despertas en el hospital.
+## Con una o dos te detienen; de tres para arriba tambien tiran. Si te bajan, te despertas en el hospital.
 
 signal changed
 
 const CRIMES := {      ## delito -> [puntos, texto]
 	"steal": [1.0, "Robo de vehículo"], "hit": [1.0, "Atropello"], "punch": [0.7, "Pelea en la calle"], "weapon": [0.6, "Arma a la vista"],
-	"shot": [1.4, "Disparos"], "wound": [1.6, "Ataque armado"], "power": [1.0, "Poderes en la vía pública"], "wreck": [0.8, "Daños"], "ram": [1.6, "Choque a un patrullero"], "cop": [2.6, "Ataque a un policía"]}
+	"shot": [1.4, "Disparos"], "wound": [1.6, "Ataque armado"], "power": [1.0, "Poderes en la vía pública"], "wreck": [0.8, "Daños"], "ram": [1.6, "Choque a un patrullero"], "cop": [2.6, "Ataque a un policía"],
+	"kill": [2.4, "Homicidio"], "kill_cop": [3.4, "Mataste a un policía"]}
 const STEP := [0.0, 0.95, 2.6, 5.4, 9.5, 15.0]      ## puntos para cada estrella
 const PATROLS := [0, 1, 2, 2, 3, 3]
 const TOP := [0.0, 23.0, 27.0, 31.0, 35.0, 39.0]
@@ -55,11 +56,11 @@ func crime(kind: String, at: Vector3) -> void:
 	if quiet or world.story.on or not SaveSystem.setting("police") or _busy:
 		return
 	var c: Array = CRIMES[kind]
-	if stars > 0 and seen or kind in ["ram", "cop"]:
+	if stars > 0 and seen or kind in ["ram", "cop", "kill_cop"]:
 		_raise(c[0], c[1])
 		spot = at
 		return
-	if not _witness(at, 55.0 if kind in ["shot", "wound"] else 32.0):
+	if not _witness(at, 55.0 if kind in ["shot", "wound", "kill"] else 32.0):
 		return
 	_calls.append([c[0], c[1]])
 	if call_t <= 0.0:
@@ -188,7 +189,7 @@ func _sees(p: Vector3) -> bool:
 	var sp := get_world_3d().direct_space_state
 	var eye := p + Vector3.UP * 1.1
 	for c in cars:
-		if c.on and c.position.distance_to(p) < SEE_CAR and sp.intersect_ray(PhysicsRayQueryParameters3D.create(c.position + Vector3.UP * 1.3, eye, 1)).is_empty():
+		if c.on and not c.dead() and c.position.distance_to(p) < SEE_CAR and sp.intersect_ray(PhysicsRayQueryParameters3D.create(c.position + Vector3.UP * 1.3, eye, 1)).is_empty():
 			return true
 	for b in world.extras.cops():
 		if b.mode != "down" and b.pos.distance_to(p) < SEE_COP and sp.intersect_ray(PhysicsRayQueryParameters3D.create(b.pos + Vector3.UP * 1.5, eye, 1)).is_empty():
@@ -200,12 +201,12 @@ func _sees(p: Vector3) -> bool:
 func _send(dt: float, p: Vector3) -> void:
 	_send_t -= dt
 	for c in cars:
-		if c.on and (c.position.distance_to(p) > 260.0 or c.stuck > 1.2 and c.position.distance_to(p) > 45.0 and not world.extras._seen(c.position)):
+		if c.on and (c.position.distance_to(p) > 260.0 or c.dead() and c._idle > 6.0 and (c._idle > 30.0 or not world.extras._seen(c.position)) or c.stuck > 1.2 and c.position.distance_to(p) > 45.0 and not world.extras._seen(c.position)):
 			c.off()
 	if _send_t > 0.0 or world.insides.is_flat():
 		return
 	_send_t = 1.6
-	if active().size() >= mini(PATROLS[stars], cars.size()):
+	if active().filter(func(c: Patrol) -> bool: return not c.dead()).size() >= mini(PATROLS[stars], cars.size()):
 		return
 	var free: Patrol = null
 	for c in cars:
@@ -213,7 +214,7 @@ func _send(dt: float, p: Vector3) -> void:
 			free = c
 			break
 	var xf := _entry(p)
-	if xf.origin != Vector3.INF:
+	if xf.origin != Vector3.INF and free:
 		free.top = TOP[stars]
 		free.appear(xf)
 
@@ -252,7 +253,7 @@ func _orders(dt: float, p: Vector3, in_car: bool, sp: float) -> void:
 		_around_t = 7.0
 		_around = Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized() * randf_range(20.0, 60.0)
 	for c in cars:
-		if not c.on:
+		if not c.on or c.dead():
 			continue
 		c.top = TOP[stars]
 		c.goal = p if seen else spot + _around.rotated(Vector3.UP, c._n * 2.1)
@@ -387,6 +388,7 @@ func _retire() -> void:
 		if c.on:
 			c.top = 9.0
 			if c.goal == Vector3.INF:
+				c.parked = false
 				c.goal = c.position + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized() * 160.0
 				c._siren.stop()
 				c.parked = false

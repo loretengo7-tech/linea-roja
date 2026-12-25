@@ -18,6 +18,10 @@ var top := 26.0
 var goal := Vector3.INF
 var parked := false              ## frenado con los policias abajo
 var crew := 1
+var hp := 260.0
+var wreck := false               ## estallo
+var empty := false               ## se quedo sin nadie que lo maneje
+var _idle := 0.0
 var stuck := 0.0
 var back := 0.0
 var far_t := 0.0
@@ -106,6 +110,11 @@ func off() -> void:
 
 func appear(xf: Transform3D) -> void:
 	on = true
+	hp = 260.0
+	wreck = false
+	empty = false
+	_idle = 0.0
+	_char(false)
 	visible = true
 	process_mode = Node.PROCESS_MODE_INHERIT
 	position = xf.origin
@@ -125,10 +134,57 @@ func appear(xf: Transform3D) -> void:
 	_siren.play(randf() * 2.0)
 
 
+func dead() -> bool: return wreck or empty
+
+
+## Estalla: queda la carroceria quemada en la calle.
+func blow() -> void:
+	wreck = true
+	parked = true
+	v = 0.0
+	_siren.stop()
+	_char(true)
+	world.heat.crime("kill_cop" if crew > 0 else "cop", position)
+	crew = 0
+
+
+func _char(burnt: bool) -> void:
+	for m: MeshInstance3D in car.find_children("*", "MeshInstance3D", true, false):
+		if burnt:
+			m.set_meta("own", m.material_override)
+			m.material_override = _coal()
+		elif m.has_meta("own"):
+			m.material_override = m.get_meta("own")
+			m.remove_meta("own")
+	for m in _lamp:
+		m.visible = not burnt
+	if _light:
+		_light.visible = not burnt
+	if burnt and is_instance_valid(car.driver):
+		car.driver.visible = false
+	elif is_instance_valid(car.driver):
+		car.driver.visible = true
+
+
+static var _black: StandardMaterial3D
+static func _coal() -> StandardMaterial3D:
+	if _black == null:
+		_black = StandardMaterial3D.new()
+		_black.albedo_color = Color(0.03, 0.03, 0.033)
+		_black.roughness = 0.95
+	return _black
+
+
 func _physics_process(dt: float) -> void:
 	cd -= dt
 	far_t += dt
-	_blink()
+	if dead():
+		_idle += dt
+		parked = true
+		if _idle > 3.0:
+			_siren.stop()
+	if not wreck:
+		_blink()
 	var f := -Basis(Vector3.UP, yaw).z
 	var want := 0.0
 	var steer := 0.0

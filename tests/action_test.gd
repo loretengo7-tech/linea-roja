@@ -230,6 +230,8 @@ func crowd_near(n: int, r := 12.0) -> void:
 		if not k.used:
 			w.crowd._place(k, w.focus(), false)
 		k.state = "phone"
+		k.hurt = 0.0
+		k.dead = false
 		k.t = 60.0
 		k.pos = w.focus() + Vector3(sin(i * 0.5) * (2.5 + i), 0, -cos(i * 0.5) * (2.5 + i))
 
@@ -294,12 +296,114 @@ func _armas() -> void:
 	var at0: Vector3 = c.xf.origin
 	for i in 7:
 		w.combat.dent("car", c, 18.0, Vector3(0.05, 0, 0), at0)
-	t("el auto termina averiado", Crash.broken(c) and c.has("burnt"))
+	t("el auto termina averiado y estalla", Crash.broken(c) and await until(func() -> bool: return c.has("burnt"), 5.0))
 	ar.draw(false)
 	t("se guarda", not ar.out)
 	Life.s.look["age"] = 15
 	t("a un menor no le venden armas de fuego", not Arsenal.allowed("pistola") and Arsenal.allowed("bate"))
 	Life.s.look.erase("age")
+
+
+## Que la gente y la policia se mueran, que los autos estallen y que los poderes arrasen.
+func _bajas() -> void:
+	SaveSystem.data.settings.police = false
+	w.teleport(Vector3(-206, 0.2, -190), 0.0)
+	await wait(1.0)
+	crowd_near(3)
+	var a := w.crowd.folk[0]
+	a.pos = w.focus() + Vector3(3, 0, 0)
+	w.combat.strike("walk", a, Vector3(3, 0, 0), 5.0, "", 18.0)
+	t("un tiro lo voltea pero vive", a.state == "down" and not a.dead)
+	w.combat.strike("walk", a, Vector3(3, 0, 0), 5.0, "", 18.0)
+	t("el segundo lo mata", a.dead)
+	t("no se le pega mas", not w.combat.people(a.pos, 1.0).any(func(q: Array) -> bool: return is_same(q[1], a)))
+	await wait(6.0)
+	t("no se levanta", a.used and a.state == "down")
+	t("despues desaparece", await until(func() -> bool: return not a.used or not a.dead, 6.0))
+	var b := w.extras._take(true)
+	w.extras.put(b, w.focus() + Vector3(4, 0, 0), 0.0, "stand")
+	for i in 4:
+		w.combat.strike("body", b, Vector3(2, 0, 0), 5.0, "wound", 18.0)
+	t("un policia aguanta cuatro tiros", not b.dead)
+	w.combat.strike("body", b, Vector3(2, 0, 0), 5.0, "wound", 18.0)
+	t("y al quinto cae", b.dead and w.extras.cops().is_empty())
+	w.extras.put(b, w.focus() + Vector3(4, 0, 0), 0.0, "stand")
+	t("el siguiente llega entero", b.hurt == 0.0 and not b.dead)
+	w.combat.magic = true
+	w.combat.strike("body", b, Vector3(2, 0, 0), 5.0, "wound", 24.0)
+	w.combat.magic = false
+	t("un poder lo baja de una", b.dead)
+	# autos
+	var c := near_car()
+	w.walker.place(c.xf.origin + Vector3(14, 0.3, 0), 0.0)
+	c.v = 0.0
+	w.combat.dent("car", c, 80.0, Vector3.ZERO, c.xf.origin)
+	t("se prende fuego", w.combat.ablaze(c) and not c.has("burnt"))
+	t("y estalla", await until(func() -> bool: return c.has("burnt"), 6.0) and c.col.r < 0.05)
+	t("vuela y vuelve al piso", await until(func() -> bool: return not c.free.has("vy"), 3.0) and absf(c.xf.origin.y) < 0.6)
+	if not w.sectors.parked.is_empty():
+		var e: Array = w.sectors.parked[0]
+		for q: Array in w.sectors.parked:
+			if q[1].origin.distance_to(w.focus()) < e[1].origin.distance_to(w.focus()):
+				e = q
+		var n := w.sectors.parked.size()
+		var at: Vector3 = e[1].origin
+		w.teleport(at + Vector3(12, 0.3, 0), 0.0)
+		w.combat.dent("parked", e, 150.0, Vector3.ZERO, at)
+		t("el estacionado pasa a la calle", w.sectors.parked.size() < n)
+		t("y tambien estalla", await until(func() -> bool: return w.traffic.list.any(func(q: Dictionary) -> bool: return q.has("burnt") and q.xf.origin.distance_to(at) < 6.0), 2.0))
+	# patrullero
+	var p := w.heat.cars[0]
+	p.appear(Transform3D(Basis.IDENTITY, w.focus() + Vector3(0, 0, -14)))
+	for i in 9:
+		w.combat.dent("patrol", p, 18.0, Vector3.ZERO, p.position)
+	t("el patrullero aguanta", not p.wreck)
+	w.combat.dent("patrol", p, 120.0, Vector3.ZERO, p.position)
+	t("y estalla", await until(func() -> bool: return p.wreck, 5.0))
+	p.off()
+	p.appear(Transform3D(Basis.IDENTITY, w.focus() + Vector3(0, 0, -14)))
+	t("el que lo reemplaza llega sano", not p.wreck and p.hp > 200.0)
+	p.off()
+	# romper la calle
+	var f: InstanceField = w.sectors.field
+	var id := ""
+	var spot := Vector3.INF
+	for k: String in ["bin", "hydrant", "planter"]:
+		if f._items.has(k):
+			for cell: Vector2i in f._items[k].xf:
+				if not f._items[k].xf[cell].is_empty():
+					id = k
+					spot = f._items[k].xf[cell][0][0].origin
+	if id != "":
+		var had: int = f._items[id].n
+		t("rompe %s" % id, w.combat.smash(spot, 3.0) > 0 and f._items[id].n < had)
+		w.combat._mend(w.combat._gone.pop_back())
+		t("y vuelve a su lugar", f._items[id].n == had)
+	# vida de quien tiene poderes
+	Life.s.needs_on = true
+	Life.s.look = Look.hero_look("toji")
+	Life.look_changed.emit()
+	w.safe_t = 0.0
+	Life.s.needs.health = 100.0
+	w.hurt_me(40.0, w.focus() + Vector3.RIGHT)
+	var big := 100.0 - float(Life.s.needs.health)
+	Life.s.look = Look.default_look()
+	Arsenal.data().el = ""
+	Life.look_changed.emit()
+	Life.s.needs.health = 100.0
+	w.hurt_me(40.0, w.focus() + Vector3.RIGHT)
+	var small := 100.0 - float(Life.s.needs.health)
+	t("con poderes aguanta mas del triple (%.0f contra %.0f)" % [big, small], big > 0.0 and small > big * 3.0)
+	Life.s.needs_on = false
+	# auto propio
+	Life.s.needs.health = 100.0
+	var v := w.fleet.steal("aurora_sedan", w.fleet.street_spot(w.focus()), Color.RED)
+	await wait(0.4)
+	w.fleet.enter("job")
+	await wait(0.3)
+	w.safe_t = 0.0
+	w.combat._light(v, 0.3)
+	t("el que manejo estalla y salgo", await until(func() -> bool: return v.has_meta("burnt") and w.fleet.driving == null, 3.0))
 
 
 func _poderes() -> void:
@@ -389,6 +493,8 @@ func _tecnica() -> void:
 		w.arsenal.draw(true)
 		var k = w.crowd.folk[0]
 		if not k.used: w.crowd._place(k, w.focus(), false)
+		k.hurt = 0.0
+		k.dead = false
 		k.state = "phone"
 		k.t = 60.0
 		k.pos = w.focus() + w.powers.flat() * 5.0

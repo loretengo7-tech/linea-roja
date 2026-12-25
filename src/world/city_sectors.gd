@@ -98,6 +98,57 @@ func _solid(size: Vector3, at: Vector3, yaw := 0.0) -> void:
 	solids[k].append([s, Transform3D(Basis(Vector3.UP, yaw), at + Vector3(0, size.y * 0.5, 0))])
 
 
+const FIRM := ["halo", "farol", "poste", "lamp", "grada", "gas_", "p_", "helipad", "crane", "antenna"]      ## lo que no se rompe
+const FRAIL := ["jp_", "roji_", "arbol_", "bin", "hydrant", "planter", "totem", "sign_", "bench", "fence", "goal", "hoop", "dumpster"]
+
+
+## Rompe el mobiliario cercano: [[modelo, lugar], ...], solidos y expendedoras que saco.
+func smash(at: Vector3, r: float) -> Array:
+	var out: Array = field.take(at, r, func(id: String) -> bool: return not FIRM.any(func(k: String) -> bool: return id.contains(k)) and FRAIL.any(func(k: String) -> bool: return id.begins_with(k)))
+	var hard: Array = []
+	if out.is_empty():
+		return [out, hard, []]
+	var c := field.key(at)
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var k := c + Vector2i(dx, dz)
+			if not solids.has(k):
+				continue
+			var stay: Array = []
+			for s: Array in solids[k]:
+				var o: Vector3 = s[1].origin
+				var near: bool = o.distance_to(at) < r + 3.0 and s[0].size.x < 4.0 and s[0].size.z < 4.0 and out.any(func(q: Array) -> bool: return Vector2(q[1].origin.x - o.x, q[1].origin.z - o.z).length() < 1.0)
+				if near: hard.append([k, s])
+				else: stay.append(s)
+			if stay.size() != solids[k].size():
+				solids[k] = stay
+				_rebody(k)
+	return [out, hard, _unplug(out)]
+
+
+func mend(items: Array, hard: Array, plugs: Array) -> void:
+	for q: Array in items:
+		field.give(q[0], q[2])
+	var redo := {}
+	for h: Array in hard:
+		solids[h[0]].append(h[1])
+		redo[h[0]] = true
+	for k: Vector2i in redo:
+		_rebody(k)
+	_plug(plugs)
+
+
+func _unplug(_out: Array) -> Array: return []
+func _plug(_l: Array) -> void: pass
+
+
+func _rebody(k: Vector2i) -> void:
+	if _bodies.has(k):
+		_bodies[k].queue_free()
+		_bodies.erase(k)
+		_body(k)
+
+
 ## Saca de la calle el auto estacionado `i`: deja de dibujarse y de chocar.
 func take_parked(i: int) -> void:
 	var e: Array = parked[i]

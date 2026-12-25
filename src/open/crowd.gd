@@ -19,6 +19,8 @@ class Walk:
 	var yaw := 0.0
 	var calm := 0.0
 	var used := false
+	var hurt := 0.0            ## daño que lleva; `dead` cuando no se levanta mas
+	var dead := false
 	var vel := 0.0
 	var i := 0                 ## en Shibuya: punto de la red de veredas al que va, el anterior y la senda que cruza
 	var prev := -1
@@ -108,6 +110,8 @@ func _place(k: Walk, p: Vector3, far_only: bool) -> bool:
 		k.state = "walk"
 		k.speed = _rng.randf_range(0.95, 1.6)
 		k.used = true
+		k.hurt = 0.0
+		k.dead = false
 		k.h.visible = true
 		k.h.process_mode = Node.PROCESS_MODE_INHERIT
 		k.h.scale = Vector3.ONE
@@ -202,6 +206,10 @@ func _step(k: Walk, dt: float, p: Vector3, rain: float, v: Vehicle) -> void:
 			k.t -= dt
 			k.pos += Vector3(sin(k.yaw), 0, cos(k.yaw)) * k.vel * dt
 			k.vel = move_toward(k.vel, 0.0, dt * 9.0)
+			if k.dead:
+				if k.t <= 0.0:
+					_hide(k)
+				return
 			if k.t < 1.45 and k.h.current == "u_knock":
 				k.h.play("u_up", 1.0, 0.15)
 			if k.t < 0.0:
@@ -365,19 +373,35 @@ func scare(p: Vector3, r: float) -> void:
 
 
 func _knock(k: Walk, v: Vehicle, sp: float) -> void:
+	if k.h.look.has("kid"):      # los chicos siempre alcanzan a correrse
+		_flee(k, k.pos - v.global_position)
+		k.pos += (Vector3(-v.global_basis.z.z, 0, v.global_basis.z.x) * signf((v.global_transform.affine_inverse() * k.pos).x + 0.01)).normalized() * -1.6
+		return
 	_release(k)
 	k.state = "down"
 	k.t = 5.0
+	k.hurt += maxf(0.0, sp - 7.0) * 5.0      # despacio lo tira; rapido no se levanta
+	k.dead = k.hurt >= Combat.LIFE.walk
+	if k.dead:
+		k.t = Combat.REST
+		world.combat.kills += 1
+		world.combat.fade(k.pos)
 	k.vel = minf(sp * 0.7, 9.0)
 	var d := v.linear_velocity.normalized()
 	k.yaw = atan2(d.x, d.z)
 	k.h.play("u_knock", 1.0, 0.1)
 	AudioManager.at(self, "crash_0", k.pos, -6.0)
-	world.on_pedestrian_hit(sp)
+	world.on_pedestrian_hit(sp, k.dead)
 
 
 ## Un golpe, un tiro o un poder.
 func strike(k: Walk, push: Vector3, secs: float) -> void:
+	if k.state == "down":      # ya estaba en el piso
+		k.t = maxf(k.t, secs)
+		k.vel = maxf(k.vel, minf(push.length() * 0.5, 5.0))
+		if k.h.current == "u_up":
+			k.h.play("u_knock", 1.0, 0.1)
+		return
 	_release(k)
 	k.state = "down"
 	k.t = secs

@@ -113,6 +113,16 @@ func _make(a: Vector2i, b: Vector2i, u: float) -> Dictionary:
 	return {"m": m, "a": a, "b": b, "n": _pick_next(a, b), "u": u, "v": LIMIT * 0.7, "len": float(i.L), "w": float(i.W), "h": float(i.H), "r": float(i.r), "roll": _rng.randf(), "steer": 0.0, "who": _rng.randi() % TrafficKit.DRIVERS, "col": paint, "xf": Transform3D.IDENTITY, "brake": 0.0, "turn": 0.0, "stun": 0.0, "limit": LIMIT * _rng.randf_range(0.85, 1.12) * (0.8 if m in ["metro_bus", "titan_truck"] else 1.0), "dirt": _rng.randf() * 0.5, "wait": 0.0}
 
 
+## Un auto suelto y sin conductor (estaba estacionado): queda averiado donde esta.
+func loose(m: String, xf: Transform3D, paint: Color) -> Dictionary:
+	var i := TrafficKit.info(m)
+	var no := Vector2i(-99, -99)
+	var c := {"m": m, "a": no, "b": no, "n": no, "u": 0.0, "v": 0.0, "len": float(i.L), "w": float(i.W), "h": float(i.H), "r": float(i.r), "roll": 0.0, "steer": 0.0, "who": 0, "col": paint, "xf": xf, "brake": 0.0, "turn": 0.0, "stun": 0.0, "limit": LIMIT, "dirt": 0.2, "wait": 0.0, "left": true}
+	c["free"] = {"v": Vector3.ZERO, "w": 0.0, "rest": 0.0, "dmg": 12.0, "t": 0.0, "broken": true}
+	list.append(c)
+	return c
+
+
 ## Largo total: recta hasta la linea y curva del cruce.
 func _pose(c: Dictionary, u: float) -> Transform3D:
 	var f := _dir(c.a, c.b)
@@ -409,7 +419,7 @@ func _draw_all() -> void:
 			if d > 26.0 and v.dot(look) < -c.len:
 				continue
 			(near if d < shade else far).append(c)
-			if d < reach and _seats.get(m) != null:
+			if d < reach and not c.has("left") and _seats.get(m) != null:
 				crew[c.who].append((c.xf as Transform3D) * (_seats[m] as Transform3D))
 		_put(_mm[m][0], near, lit)
 		_put(_mm[m][1], far, lit)

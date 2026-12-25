@@ -115,6 +115,24 @@ func build(air: Pausa = null) -> void:
 		else:
 			_solid(Vector3(1.7, 0.45, 0.8), at + Vector3(sin(yaw), 0, cos(yaw)) * 0.75, yaw)
 
+## Una expendedora o un puesto roto no se puede usar.
+func _unplug(out: Array) -> Array:
+	var l: Array = [[], []]
+	for k in 2:
+		var all := machines if k == 0 else stalls
+		for i in range(all.size() - 1, -1, -1):
+			if out.any(func(q: Array) -> bool: return q[1].origin.distance_squared_to(all[i][0]) < 0.3):
+				l[k].append(all[i])
+				all.remove_at(i)
+	return l
+
+
+func _plug(l: Array) -> void:
+	if l.size() == 2:
+		machines.append_array(l[0])
+		stalls.append_array(l[1])
+
+
 static func _spot(v: Array) -> Vector3: return ShibuyaPlan.at(float(v[0]), float(v[1]), 0.14)
 
 

@@ -70,6 +70,53 @@ func drop(id: String, at: Vector3) -> void:
 				return
 
 
+## Saca todo lo que este a menos de `r` y que `ok(modelo)` acepte: [[modelo, lugar, ficha], ...]. Los arboles se van con su version lejana.
+func take(at: Vector3, r: float, ok: Callable) -> Array:
+	var out: Array = []
+	var c := key(at)
+	var n := ceili(r / cell)
+	for id: String in _keys:
+		if not ok.call(id):
+			continue
+		var twin := "lejos_" + id.trim_prefix("arbol_") if id.begins_with("arbol_") else ""
+		for dz in range(-n, n + 1):
+			for dx in range(-n, n + 1):
+				var k := c + Vector2i(dx, dz)
+				var l: Array = _items[id].xf.get(k, [])
+				for i in range(l.size() - 1, -1, -1):
+					var o: Vector3 = l[i][0].origin
+					if absf(o.y - at.y) > 5.0 or Vector2(o.x - at.x, o.z - at.z).length() > r:
+						continue
+					out.append([id, l[i][0], l[i]])
+					l.remove_at(i)
+					_items[id].n -= 1
+					_items[id].cells.erase(k)
+					if twin != "" and _items.has(twin):
+						var m: Array = _items[twin].xf.get(k, [])
+						for j in m.size():
+							if m[j][0].origin.distance_squared_to(o) < 0.04:
+								out.append([twin, m[j][0], m[j]])
+								m.remove_at(j)
+								_items[twin].n -= 1
+								_items[twin].cells.erase(k)
+								break
+	if not out.is_empty():
+		_dirty = true
+	return out
+
+
+## Devuelve algo que se saco con `take`.
+func give(id: String, e: Array) -> void:
+	if _items.has(id):
+		var c := key(e[0].origin)
+		if not _items[id].xf.has(c):
+			_items[id].xf[c] = []
+		_items[id].xf[c].append(e)
+		_items[id].cells.erase(c)
+		_items[id].n += 1
+		_dirty = true
+
+
 ## Distancia minima a la que se ve un modelo (la version plana de un arbol empieza donde termina la malla).
 func start_at(id: String, meters: float) -> void:
 	if _items.has(id):

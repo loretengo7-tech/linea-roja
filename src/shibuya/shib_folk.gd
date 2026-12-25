@@ -32,6 +32,8 @@ class One:
 	var mm: MultiMesh
 	var slot := -1
 	var down := 0                ## 1 en el piso, 2 se levanta, 3 huye
+	var hurt := 0.0
+	var dead := false            ## no se levanta: cuando termina de estar en el piso aparece otro lejos
 	var slide := 0.0
 	var calm := 0.0              ## instante en que deja de huir
 
@@ -192,6 +194,8 @@ func _born() -> One:
 func _place(o: One, p: Vector3, far_only: bool) -> void:
 	_drop(o)
 	o.down = 0
+	o.hurt = 0.0
+	o.dead = false
 	o.slide = 0.0
 	var q := graph.loc(p)
 	var r := reach()
@@ -307,7 +311,10 @@ func _run(o: One) -> void:
 
 ## Un golpe: cae hacia atras, resbala y despues se levanta y huye.
 func strike(o: One, push: Vector3, secs: float) -> void:
-	if o.down in [1, 2] or o.i < 0:
+	if o.i < 0:
+		return
+	if o.down == 1:
+		o.t1 = maxf(o.t1, clock + secs)
 		return
 	o.a = at(o)
 	_drop_cross(o)
@@ -370,6 +377,10 @@ func _face(o: One, y: float) -> void:
 func _step(o: One, p: Vector3) -> void:
 	if o.i < 0:
 		_place(o, p, true)
+		return
+	if o.down == 1 and o.dead:
+		_place(o, p, true)
+		_write(o)
 		return
 	if o.down == 1:                                  # termino de estar en el piso: se levanta donde quedo
 		o.a += Basis(Vector3.UP, o.yaw).z * -o.slide * 0.25

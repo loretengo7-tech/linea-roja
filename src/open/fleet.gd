@@ -494,6 +494,8 @@ func _on_impact(s: float, _p: Vector3, _n: Vector3, v: Vehicle) -> void:
 		smooth = maxf(0.0, smooth - k * 0.35)
 		last_hit = 3.0
 		v.visual.set_wear(float(rec().dirt), clampf(1.0 - float(rec().body) / 100.0, 0.0, 1.0))
+		if float(rec().body) <= 9.0 and s > 5.0:
+			world.combat._light(v, Combat.FUSE)
 		if s > 8.5:
 			Life.needs.hurt((s - 8.0) * 2.6, "Tuviste un accidente grave.")
 
@@ -556,6 +558,39 @@ func take_out(id: String) -> bool:
 
 
 ## Guarda en el garaje propio un auto que esta en la puerta.
+## Estalla uno de los autos del jugador: queda quemado un rato y despues la grua lo lleva al garaje, roto pero entero.
+func blow(v: Vehicle) -> void:
+	if v.has_meta("burnt"):
+		return
+	v.set_meta("burnt", true)
+	var id: String = v.get_meta("uid")
+	if v == driving:
+		world.leave_car(true)
+		world.hurt_me(70.0, v.global_position)
+	var c := rec(id)
+	if not c.is_empty():
+		c.body = 4.0
+		c.engine = minf(float(c.engine), 12.0)
+		c.susp = minf(float(c.susp), 15.0)
+	v.frozen = false
+	v.apply_central_impulse(Vector3.UP * v.mass * 5.5)
+	v.apply_torque_impulse(Vector3(randf_range(-1, 1), randf_range(-0.5, 0.5), randf_range(-1, 1)) * v.mass * 1.6)
+	for m: MeshInstance3D in v.find_children("*", "MeshInstance3D", true, false):
+		m.material_override = Patrol._coal()
+	_wake.erase(id)
+	get_tree().create_timer(16.0, false).timeout.connect(func() -> void:
+		if not is_instance_valid(v) or not cars.has(id) or cars[id] != v:
+			return
+		if id == "job":
+			return_borrowed()
+			return
+		if not put_away(id):      # garaje lleno: queda en la calle mas cercana
+			var at := street_spot(v.global_position)
+			_free(id)
+			_spawn(c, at)
+		Life.notify("La grúa se llevó tu auto", "Está en el garaje, para reparar.", "warn"))
+
+
 func put_away(id: String) -> bool:
 	var c := Life.garage.car(id)
 	var b := Life.garage.free_bay()
