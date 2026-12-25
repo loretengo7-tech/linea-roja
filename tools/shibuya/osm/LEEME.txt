@@ -1,0 +1,3 @@
+Extracto de OpenStreetMap (© colaboradores de OpenStreetMap, https://www.openstreetmap.org/copyright), hecho con tools/shibuya/osm.py.
+Se distribuye bajo la Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+Tiene solo rubro, posicion y piso de los locales, y la posicion de cosas de la calle. No guarda nombres de negocios.

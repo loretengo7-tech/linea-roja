@@ -19,7 +19,7 @@ f = open(f'{OUT}/mallas.bin', 'rb'); index = json.loads(f.read(struct.unpack('<I
 names, tri, own = [], [], []
 for e in index:
     b = f.read(e['z'])
-    if e['t'] == 'solido' or e['n'] == 'campo': continue
+    if e['t'] == 'solido' or e['n'].startswith('campo'): continue
     b = zlib.decompress(b); n = e['v']
     p = np.frombuffer(b[:n * 12], '<f4').reshape(-1, 3); ix = np.frombuffer(b[len(b) - e['i'] * 4:], '<i4').reshape(-1, 3)
     names.append(e['n']); tri.append(p[ix]); own.append(np.full(len(ix), len(names) - 1))
@@ -29,7 +29,7 @@ J = json.load(open(f'{OUT}/plano.json')); R = J['relief']; HH = np.array(R['h'])
 def ground(x, z):
     a = np.clip(((x - R['x']) / R['g']).round().astype(int), 0, R['nx'] - 1); b = np.clip(((-z - R['n']) / R['g']).round().astype(int), 0, R['ny'] - 1); return HH[b, a]
 d = pickle.load(open(f'{W}/calle.pkl', 'rb')); foot = d['foot'].buffer(.3); shapely.prepare(foot)
-x0, z0, x1, z1 = J['play']; nx, nz = int(math.ceil((x1 - x0) / T)), int(math.ceil((z1 - z0) / T))
+q_ = np.array([J['play']] + J.get('mas', [])); x0, z0 = q_[:, :2].min(0).tolist(); x1, z1 = q_[:, 2:].max(0).tolist(); nx, nz = int(math.ceil((x1 - x0) / T)), int(math.ceil((z1 - z0) / T))
 # direcciones: parejas en rumbo, juntas cerca del horizonte
 k = np.arange(RAYS); az = k * 2.399963; el = np.radians(-9 + 70 * ((k + .5) / RAYS) ** 1.6); D = np.column_stack((np.cos(el) * np.cos(az), np.sin(el), np.cos(el) * np.sin(az))).astype('<f4')
 rng = np.random.default_rng(3); seen = np.zeros((nz, nx, len(names)), bool); open_ = np.zeros((nz, nx), bool)

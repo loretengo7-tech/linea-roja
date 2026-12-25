@@ -26,6 +26,7 @@ cross = unary_union([LineString([(c[0], -c[1]), (c[2], -c[3])]).buffer(c[4] / 2 
                     + [Point(x, -y).buffer(1.7) for c in J['cross'] for x, y in ((c[0], c[1]), (c[2], c[3]))])
 sig = np.array([(s[0], -s[1]) for s in J['signals']])
 fijos = [rect(v[0], -v[1], -v[2], 1.15, .85) for v in J['vend']] + [rect(v[0], -v[1], -v[2], 3.0, 1.9, .3) for v in J['yatai']] + [Point(v[1], -v[2]).buffer(1.0) for v in J['extra']]
+fijos += [rect(v[1], -v[2], -v[3], {'aire': 1.8, 'macetas': 2.2}.get(v[0], 2.4), .6, .25) for v in J.get('roji', []) if v[0] not in ('farol', 'ropa')]
 fijo = unary_union(fijos)
 SIZE = {'lamp': .22, 'pole': .22, 'tree': .35, 'bikes': .9, 'bin': .55, 'hydrant': .3, 'planter': .7, 'sign_post': .2}
 SIG = {'lamp': 6.0, 'pole': 3.0, 'tree': 4.5, 'bikes': 2.5, 'bin': 2.0, 'hydrant': 1.2, 'planter': 2.0, 'sign_post': 3.5}
@@ -51,6 +52,7 @@ def why(k, x, y):
     if len(sig) and np.hypot(*(sig - (x, y)).T).min() < SIG[k]: return 'semaforo'
     if near(x, y, r + .25): return 'otro objeto'
     return ''
+movido = {}
 for k in ('pole', 'lamp', 'tree', 'planter', 'bikes', 'bin', 'sign_post', 'hydrant'):
     l = P.get(k, []); out = []; t = tot.setdefault(k, {})
     for i in range(0, len(l), 4):
@@ -69,6 +71,7 @@ for k in ('pole', 'lamp', 'tree', 'planter', 'bikes', 'bin', 'sign_post', 'hydra
             else: t['sacados'] = t.get('sacados', 0) + 1; continue
             if k == 'lamp':      # el brazo siempre mira a la calzada
                 q = shapely.ops.nearest_points(road, Point(x, y))[0]; a = math.atan2(q.y - y, q.x - x)
+        if k == 'pole': movido[(l[i], l[i + 1])] = (round(x, 2), round(-y, 2))
         add(x, y, SIZE[k]); out += [round(x, 2), round(-y, 2), round(-a, 3), s]
     P[k] = out
 # Barandas: tramos de dos metros a lo largo del cordon, seguidos. Se cortan solo donde hace falta pasar.
@@ -99,6 +102,9 @@ for e in d['edges']:
             else: cierra()
         cierra()
 P['rail'] = [v for x, y, a in out for v in (round(x, 2), round(-y, 2), round(-a, 3), 1.0)]
+for v in J.get('roji', []):      # el farol va con su poste
+    if v[0] == 'farol' and (v[1], v[2]) in movido: v[1:3] = movido[(v[1], v[2])]
+J['roji'] = [v for v in J.get('roji', []) if v[0] != 'farol' or (v[1], v[2]) in movido.values()]
 print('barandas', antes, '->', len(out))
 for k, v in tot.items(): print(k, v)
 if not VER: json.dump(J, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))

@@ -97,3 +97,7 @@ El mismo proyecto se exporta con los perfiles `Android` (arm64) y `Android prueb
 ## Sonidos
 
 Todos están en `assets/audio`. Para cambiar uno, reemplazalo por otro **con el mismo nombre y formato**. Los motores son bucles `engine_<voz>_<rpm>_<on|off>.wav`, uno por régimen, con y sin acelerador. `tools/gen_audio.py` y `tools/gen_audio_world.py` regeneran los originales.
+
+## Barrios reales
+
+Cómo se generan Shibuya, Akihabara y Tokio, qué es real y qué es inventado: [`tools/shibuya/LEEME.md`](../tools/shibuya/LEEME.md). Las piezas de los pasillos salen de `tools/roji.py`.

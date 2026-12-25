@@ -24,7 +24,7 @@ func build() -> void:
 ## Lo pesado que conviene leer en otro hilo antes de armar el barrio.
 func files() -> Array:
 	var dir := "res://assets/%s/" % ward.id
-	return [dir + "mallas.res", dir + "luz.png", dir + "cielo.png", dir + "neon.png", dir + "carteles.png", "res://assets/textures/vidrieras.webp"]
+	return [dir + "mallas.res", dir + "luz.png", dir + "cielo.png", dir + "neon.png", dir + "carteles.png", dir + "fachadas.webp", "res://assets/textures/vidrieras.webp"]
 
 
 func prepare() -> void:
@@ -93,6 +93,7 @@ func _materials() -> void:
 	for k: Array in [["concrete_tex", "concrete_albedo"], ["greeble_tex", "greeble"], ["noise_tex", "noise"]]:
 		facade.set_shader_parameter(k[0], load("res://assets/textures/%s.png" % k[1]))
 	facade.set_shader_parameter("shop_tex", load("res://assets/textures/vidrieras.webp"))
+	facade.set_shader_parameter("fachada_tex", load("res://assets/%s/fachadas.webp" % ward.id))
 	facade_far = facade.duplicate()
 	facade_far.shader = load("res://shaders/shib_facade_far.gdshader")
 	_shade = StandardMaterial3D.new()

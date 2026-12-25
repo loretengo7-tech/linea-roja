@@ -3,6 +3,7 @@ extends CitySectors
 ## Mobiliario de las calles de Shibuya: faroles, postes, barandas, bicicletas, arboles, expendedoras y puestos. Mismo manejo que en la ciudad.
 
 const TREES := {"akihabara": ["ginkgo", "broad_b", "ginkgo"], "tokio": ["sakura", "broad_b", "sakura", "broad_a"]}
+const SOLIDOS := {"bloques": Vector3(2.4, 1.5, 0.2), "reja": Vector3(2.4, 1.8, 0.2), "macetas": Vector3(2.0, 0.6, 0.5), "aire": Vector3(1.5, 0.8, 0.45)}
 const PARK := ["broad_a", "sakura", "broad_b", "sakura", "pine_a", "broad_a", "sakura"]
 var stalls: Array = []                 ## puestos de comida: [lugar, rumbo, tipo]
 var machines: Array = []               ## expendedoras: [lugar, rumbo, tipo]
@@ -71,6 +72,14 @@ func build() -> void:
 		stalls.append([at, yaw, int(v[3])])
 	for v: Array in ShibuyaPlan.data.extra:
 		_box(v[0], _spot([v[1], v[2]]), atan2(cos(v[3]), sin(v[3])))
+	for v: Array in ShibuyaPlan.data.get("roji", []):      # pasillos: muros, macetas, aires, faroles de poste y ropa tendida
+		var at := _spot([v[1], v[2]]) + Vector3(0, float(v[4]), 0)
+		var yaw := atan2(cos(v[3]), sin(v[3]))
+		var lejos := 1 if v[0] in ["bloques", "reja", "farol"] else 0
+		field.add("roji_" + v[0], Models.roji(v[0]), Transform3D(Basis(Vector3.UP, yaw), at), lejos, Color(0, 0, 0, 0), lejos == 1 and v[0] != "farol")
+		if SOLIDOS.has(v[0]):
+			var b: Vector3 = SOLIDOS[v[0]]
+			_solid(b, at + Vector3(sin(yaw), 0, cos(yaw)) * b.z * 0.5, yaw)
 
 
 static func _spot(v: Array) -> Vector3: return ShibuyaPlan.at(float(v[0]), float(v[1]), 0.14)
@@ -102,6 +111,8 @@ func lamps(p: Vector3) -> Array:
 	var o: Array = super(p)
 	for t: Transform3D in field.near("jp_farola", p, 1):
 		o.append([t.origin, t.origin + Vector3(0, 4.3, 0)])
+	for t: Transform3D in field.near("roji_farol", p, 1):
+		o.append([t.origin - Vector3(0, 4.2, 0), t.origin + t.basis.z * 1.1 + Vector3(0, 0.55, 0)])
 	for s: Array in stalls:
 		if s[0].distance_squared_to(p) < 3600.0:
 			o.append([s[0], s[0] + Vector3(sin(s[1]), 2.2, cos(s[1]))])

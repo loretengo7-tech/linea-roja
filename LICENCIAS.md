@@ -46,6 +46,8 @@ Se redujeron triángulos, se unieron texturas y se adaptaron al esqueleto del ju
 | 237 muebles y objetos fotorrealistas (piezas `ph_`), varias fotos de comida de las etiquetas y texturas de madera, piedra, tela y revoque | [Poly Haven](https://polyhaven.com) | CC0 |
 | Comidas y máquinas de arcade (piezas `cm_` y `kn_`) | [Kenney](https://kenney.nl): Food Kit, Mini Arcade y Mini Market | CC0 |
 | Edificios, calles y relieve de Shibuya, Akihabara y Tokio (modificados: malla reducida, relieve corregido, pasajes, locales e interiores inventados) | 「3D都市モデル（Project PLATEAU）渋谷区・千代田区・台東区・文京区・中央区・港区（2025年度）」（国土交通省）（https://www.mlit.go.jp/plateau/）を加工して作成 | CC BY 4.0 |
+| Fachadas de los edificios (colores, ventanas y lugar de los carteles) | Redibujadas en estilo animé a partir de las fotos aéreas que trae el mismo modelo PLATEAU (2025年度), con `tools/shibuya/fotos.py` y `fachadas.py`. Las fotos no se incluyen; los carteles con marcas se sacaron y en su lugar van inventados | CC BY 4.0 |
+| Qué tipo de negocio hay en cada edificio y dónde están las máquinas expendedoras, buzones y demás (`tools/shibuya/osm/*.json`) | © colaboradores de OpenStreetMap, https://www.openstreetmap.org/copyright . Extracto reducido: solo rubro, posición y piso, sin nombres. Los archivos del extracto se distribuyen bajo la misma licencia | ODbL 1.0 |
 | Normales del agua | three.js | MIT |
 | Peatones, perros y captura de movimiento | Microsoft Rocketbox | MIT |
 | Tipografía Barlow | Jeremy Tribby | SIL OFL 1.1 (`assets/fonts/OFL-Barlow.txt`) |
@@ -67,6 +69,9 @@ El juego muestra estas atribuciones en **Ajustes → Créditos**.
 | Callecita de colores de Hoshimi-chō | ["Stylized Little Japanese Town Street"](https://sketchfab.com/3d-models/200fc33b8a2b4da98e71590feeb255a8), Michał Solarek | CC BY 4.0 |
 | Izakaya | ["Japanese Restaurant "Inakaya""](https://sketchfab.com/3d-models/97594e92c418491ab7f032ed2abbf596), Jellepostma | CC BY 4.0 |
 | Panadería | ["Japanese Bakery shop"](https://sketchfab.com/3d-models/87cb93f1b80c481d8f36c1c611a11488), xiverra | CC BY 4.0 |
+| Reja y farol de poste de los pasillos | ["Japan street"](https://sketchfab.com/3d-models/e5cdc0a52c074d82af6b7d087043acba), abhayexe | CC BY 4.0 |
+| Aire acondicionado de los pasillos | ["Air Conditioner"](https://sketchfab.com/3d-models/a3ef91c6626e4e2790c1a6cc47c7c76b), Rylae Shylna (risteralline) | CC BY 4.0 |
+| Macetas de los pasillos | ["Stylized herbaceous plant"](https://sketchfab.com/3d-models/cf3d0eb04a2444c09dd939fa11063cd5) y ["Stylized flowerpot"](https://sketchfab.com/3d-models/7fe339cf1ba74c06ac54d462d2efc941), ZIFS | CC BY 4.0 |
 | Expendedora | ["Drink Machine"](https://sketchfab.com/3d-models/ba7704105ee247b48ddbbbdc9ef0d598), aumiella | CC BY 4.0 |
 | Tren (exterior; franja y rótulos cambiados) | ["JR東日本E231系電車"](https://sketchfab.com/3d-models/98d47a9e4aca454d9c02eb2c690fdaee), own.guest (texturas de masayu-i) | CC BY 4.0 |
 | Tren (interior) | ["Subway_[interior]"](https://sketchfab.com/3d-models/b7f25426ac674a9291ba092fb9fe8406), yuuuusukeeee | CC BY 4.0 |

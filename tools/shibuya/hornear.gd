@@ -48,6 +48,10 @@ func _init() -> void:
 				a[Mesh.ARRAY_CUSTOM0] = b.slice(at, at + n * 4)
 				at += n * 4
 				flags = Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+				if e.has("f"):      # donde esta el dibujo de su fachada real
+					a[Mesh.ARRAY_CUSTOM1] = b.slice(at, at + n * 8).to_float32_array()
+					at += n * 8
+					flags |= Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
 			a[Mesh.ARRAY_COLOR] = c
 		a[Mesh.ARRAY_INDEX] = b.slice(at, at + int(e.i) * 4).to_int32_array()
 		tris += int(e.i) / 3
@@ -64,7 +68,7 @@ func _init() -> void:
 		v.bits = Marshalls.base64_to_raw(v.bits)
 		pack.parts["vista"] = v
 	var err := ResourceSaver.save(pack, to + "mallas.res", ResourceSaver.FLAG_COMPRESS)
-	for q in ["carteles.png", "luz.png", "plano.json"]:
+	for q in ["carteles.png", "luz.png", "plano.json", "fachadas.webp"]:
 		if FileAccess.file_exists(dir + "/" + q):
 			DirAccess.copy_absolute(dir + "/" + q, ProjectSettings.globalize_path(to + q))
 	print("horneado ", pack.parts.size(), " piezas, ", tris, " triangulos, ", error_string(err))

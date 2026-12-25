@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageFilter
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, R + '/tools'); sys.path.insert(0, R + '/tools/shibuya')
 import gen_signs as G, afiches
-from zona import catalogo
+from zona import catalogo, ID
 OUT = sys.argv[1]
 rng = np.random.default_rng(3)
 im = Image.new('RGB', (4096, 4096), (14, 14, 18)); rgb = lambda s: tuple(int(s[i:i + 2], 16) for i in (0, 2, 4))
@@ -67,34 +67,33 @@ for i, (a, b, c, l, fr) in enumerate(rows):
     x, y = (i % 4) * 512, (i // 4) * 80
     if fr: stripes(ImageDraw.Draw(im), x, y, a, b, c, [rgb(q) for q in fr])
     else: cell(x, y, a, b, (228, 168, 84) if l == 'negro' and i >= len(catalogo.V) else c, l)
-GEN = [('居酒屋', 'TABERNA'), ('歯科クリニック', 'DENTISTA'), ('ネイルサロン', 'SALÓN DE UÑAS'), ('整体院', 'QUIROPRAXIA'), ('学習塾', 'ACADEMIA'), ('写真館', 'ESTUDIO DE FOTOS'), ('英会話', 'CLASES DE INGLÉS'), ('古本', 'LIBROS USADOS'), ('時計修理', 'RELOJERÍA'), ('中華料理', 'COMIDA CHINA'), ('焼鳥', 'BROCHETAS'), ('定食屋', 'MENÚ DEL DÍA'),
-       ('コインランドリー', 'LAVANDERÍA'), ('貸会議室', 'SALAS DE REUNIÓN'), ('ダンススタジオ', 'ESCUELA DE BAILE'), ('印刷所', 'IMPRENTA'), ('鍼灸院', 'ACUPUNTURA'), ('法律事務所', 'ESTUDIO JURÍDICO'), ('脱毛サロン', 'ESTÉTICA'), ('旅行代理店', 'AGENCIA DE VIAJES'), ('携帯修理', 'ARREGLO DE CELULARES'), ('革製品', 'ARTÍCULOS DE CUERO'), ('雀荘', 'SALÓN DE MAHJONG'), ('韓国料理', 'COMIDA COREANA'),
-       ('インドカレー', 'CURRY INDIO'), ('ピザ窯', 'PIZZERÍA'), ('買取専門', 'COMPRA DE USADOS'), ('占いの館', 'TAROT'), ('ヨガ教室', 'YOGA'), ('合鍵', 'CERRAJERÍA'), ('帽子屋', 'SOMBRERERÍA'), ('珈琲豆', 'CAFÉ EN GRANO'), ('画廊', 'GALERÍA'), ('弁当', 'VIANDAS'), ('眼科', 'OFTALMÓLOGO'), ('音楽教室', 'ESCUELA DE MÚSICA'), ('立飲み', 'BAR DE PARADO'), ('洋服直し', 'ARREGLO DE ROPA'), ('花火店', 'PIROTECNIA'), ('自転車', 'BICICLETERÍA'),
-       ('ジム', 'GIMNASIO'), ('パスタ', 'PASTAS'), ('焼肉', 'PARRILLA'), ('串カツ', 'FRITURAS'), ('文房具', 'LIBRERÍA'), ('豆腐店', 'TOFU'), ('茶葉', 'TÉ EN HEBRAS'), ('駐車場', 'ESTACIONAMIENTO')]
-GEN = [*getattr(catalogo, 'GEN', []), *GEN][:48]
+import rubros
+uso = {}
+f_ = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'osm', ID + '.json')
+if os.path.exists(f_):
+    for l in json.load(open(f_))['locales']: uso[l[0]] = uso.get(l[0], 0) + 1
+GEN = rubros.repartir(uso, 60)
 BASEC = [(196, 32, 40), (24, 78, 168), (28, 120, 70), (236, 178, 30), (232, 96, 28), (120, 60, 160), (30, 140, 160), (210, 60, 120), (40, 40, 46), (244, 245, 246)]
 gc, vc = [], []
-for i, (a, b) in enumerate(GEN):
-    k = 144 + i; c = BASEC[int(rng.integers(10))]; l = ['', '', '', 'blanco', 'neon', 'madera', 'papel', 'negro'][int(rng.integers(8))]
-    cell((k % 4) * 512, (k // 4) * 80, a, b, c if lum(c) < 235 else (60, 90, 160), l)
-VT = [('居酒屋', 'taberna'), ('カラオケ', 'karaoke'), ('ラーメン', 'ramen'), ('歯科', 'dentista'), ('焼肉', 'parrilla'), ('まんが喫茶', 'café de manga'), ('ネイル', 'uñas'), ('美容室', 'peluquería'), ('寿司', 'sushi'), ('薬局', 'farmacia'), ('マッサージ', 'masajes'), ('英会話', 'inglés'), ('ゲーム', 'juegos'), ('古着', 'ropa usada'), ('占い', 'tarot'), ('ダーツ', 'dardos'), ('ビリヤード', 'billar'), ('麻雀', 'mahjong'), ('珈琲', 'café'), ('予備校', 'academia'), ('皮膚科', 'dermatólogo'),
-      ('不動産', 'inmobiliaria'), ('レコード', 'discos'), ('中古カメラ', 'cámaras'), ('ホテル', 'hotel'), ('サウナ', 'sauna'), ('焼鳥', 'brochetas'), ('しゃぶしゃぶ', 'shabu shabu'), ('質屋', 'empeños'), ('眼鏡', 'anteojos'), ('整骨院', 'huesos'), ('ヨガ', 'yoga'), ('ボウリング', 'bowling'), ('串揚げ', 'frituras'), ('旅行', 'viajes'), ('携帯', 'celulares')]
-VT = [*getattr(catalogo, 'VT', []), *VT]
+for i, (rb, k_) in enumerate(GEN):
+    k = 144 + i; c, l, tx = rubros.R[rb]; a, b = tx[k_ % len(tx)]; cell((k % 4) * 512, (k // 4) * 80, a, b.upper(), rgb(c), l if k_ == 0 or rng.random() < .6 else ['', 'blanco', 'negro', 'papel'][int(rng.integers(4))])
+VT = rubros.repartir(uso, 105)
 for i in range(105):
-    a, b = VT[i % len(VT)]; x, y = 2048 + (i % 21) * 96, (i // 21) * 480; d = ImageDraw.Draw(im)
-    c = BASEC[(i * 7 + i // 10) % 10]; r = rng.random()
+    rb, k_ = VT[i]; a, b = rubros.R[rb][2][k_ % len(rubros.R[rb][2])]; x, y = 2048 + (i % 21) * 96, (i // 21) * 480; d = ImageDraw.Draw(im)
+    c = rgb(rubros.R[rb][0]) if k_ == 0 or rng.random() < .55 else BASEC[(i * 7 + i // 10) % 10]; r = rng.random()
     if r < .55: bg, fg = c, WHITE if lum(c) < 165 else INK
     elif r < .8: bg, fg = WHITE, c if lum(c) < 200 else (200, 30, 40)
     else: bg, fg = (12, 10, 20), mix(c, WHITE, .4) if lum(c) > 62 else (255, 214, 120)
     d.rectangle((x, y, x + 95, y + 479), fill=bg); 
     if rng.random() < .4: d.rectangle((x + 3, y + 3, x + 92, y + 476), outline=fg, width=2)
-    f = int(rng.integers(1, 9)); fl = '%d階' % f if r < .7 else ''
+    fl = ''
     if fl: d.rectangle((x + 8, y + 8, x + 87, y + 50), fill=fg); d.text((x + 48, y + 29), fl, font=G.jp(32), fill=bg, anchor='mm')
     G.column(d, (x + 9, y + (56 if fl else 12), x + 87, y + 468), a, b, fg, fg); vc.append(bg if lum(bg) > 60 else fg)
 for i in range(12): im.paste(afiches.poster(i).resize((512, 480), Image.LANCZOS), (2048 + (i % 4) * 512, 2400 + (i // 4) * 480))
 ImageDraw.Draw(im).rectangle((3960, 3960, 4095, 4095), fill=(34, 34, 38))
-for i in range(48):
+for i in range(60):
     k = 144 + i; gc.append(tuple(np.asarray(im.crop(((k % 4) * 512, (k // 4) * 80, (k % 4) * 512 + 512, (k // 4) * 80 + 80))).reshape(-1, 3).astype(float).mean(0)))
 lin = lambda c: [round((v / 255) ** 2.2 * .9 + .06, 3) for v in c]
-json.dump(dict(v=[lin(c) for c in vc], g=[lin(c) for c in gc]), open(OUT + '/carteles.json', 'w'))
+ind = lambda T: {k: [i for i, q in enumerate(T) if q[0] == k] for k in rubros.IDS}      # casillas de cada rubro
+json.dump(dict(v=[lin(c) for c in vc], g=[lin(c) for c in gc], vi=ind(VT), gi=ind(GEN)), open(OUT + '/carteles.json', 'w'))
 im.save(OUT + '/carteles.png', optimize=True); print('carteles.png', os.path.getsize(OUT + '/carteles.png') // 1024, 'KB', len(rows))

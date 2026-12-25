@@ -8,6 +8,10 @@ uniform sampler2D concrete_tex : source_color, filter_linear_mipmap, repeat_enab
 #endif
 uniform sampler2D greeble_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+#ifndef FAR
+uniform sampler2D fachada_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;      // fachadas reales redibujadas (tools/shibuya/fachadas.py): RGB muro, A vidrio
+varying vec2 fu;
+#endif
 varying vec2 pm;
 varying flat vec4 seed;
 varying flat vec4 acc;
@@ -20,6 +24,9 @@ float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x *
 #endif
 float ln(float x, float at, float hw) { float w = fwidth(x) + 0.002; return smoothstep(hw + w, hw - w, abs(x - at)); }
 void vertex() {
+#ifndef FAR
+	fu = CUSTOM1.xy;
+#endif
 	seed = CUSTOM0; acc = COLOR; dims = UV2; pm = UV;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 n = normalize(MODEL_NORMAL_MATRIX * NORMAL); vec3 tg = normalize(vec3(n.z, 0.0, -n.x) + vec3(1e-5, 0.0, 0.0));
@@ -36,6 +43,11 @@ void fragment() {
 #ifdef CUT
 	vec3 cq = (cut_inv * vec4(wpos, 1.0)).xyz;
 	if (all(greaterThan(cq, cut_lo)) && all(lessThan(cq, cut_hi))) { discard; }
+#endif
+#ifndef FAR
+	vec4 fo = texture(fachada_tex, fu); bool hayfo = fu.x > 0.0;
+#else
+	const vec4 fo = vec4(0.0); const bool hayfo = false;
 #endif
 	int code = int(seed.y * 32.0 + 0.5); bool shopw = code >= 16; int st = code >= 16 ? code - 16 : code;
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -73,7 +85,8 @@ void fragment() {
 		else if (st == 9) { wall = k < 0.5 ? vec3(0.50, 0.42, 0.35) : vec3(0.56, 0.55, 0.53); cs = vec2(2.4, 3.1); lo = vec2(0.20, 0.30); hi = vec2(0.80, 0.80); litp = 0.55; tile = 1.0; }
 		else { wall = k < 0.5 ? vec3(0.44, 0.43, 0.41) : vec3(0.34, 0.35, 0.36); cs = vec2(4.6, 3.6); lo = vec2(0.42, 0.44); hi = vec2(0.58, 0.72); litp = 0.35; }
 		float top = shopw ? 4.35 : 0.0;
-		bool shop = shopw && low < top;
+		bool shop = shopw && low < top; bool real = hayfo && !shop;
+		if (real) { cs = vec2(3.0, 3.5); lo = vec2(0.0); hi = vec2(1.0); tile = 0.0; if (st == 3) { cur = 0.0; } }
 		vec2 q = vec2(pm.x, shop ? low : pm.y);
 		if (shop) { cs = vec2(3.4, 4.35); lo = vec2(0.035, 0.05); hi = vec2(0.965, 0.66); }
 		cs.x = dims.x / max(floor(dims.x / cs.x + 0.5), 1.0);
@@ -91,6 +104,7 @@ void fragment() {
 			blank = max(blank, step(dims.y - 1.1, pm.y));
 			if (dims.x < 1.3) { blank = 1.0; }
 			win *= 1.0 - blank;
+			if (real) { blank = 0.0; float wa = clamp(0.95 * max(fwidth(pm.x), fwidth(pm.y)), 0.02, 0.5); win = smoothstep(0.5 - wa, 0.5 + wa, fo.a); }
 		}
 		bool shut = shop && h2 > 0.80;                       // persiana baja: el local esta cerrado
 		float lit = shop ? float(!shut) : step(1.0 - litp * (0.65 + 0.7 * seed.z), cur > 0.4 ? mix(h, h3(vec3(id.y, 3.0, seed.w * 77.0)), 0.5) : h);
@@ -118,7 +132,7 @@ void fragment() {
 		}
 		room *= shop ? 0.80 + 0.25 * smoothstep(0.0, rm.y, hp.y) : 0.35 + 0.85 * smoothstep(0.0, rm.y, hp.y);
 #endif
-		float cort = (!shop && st != 0) ? step(0.52, h2) * step(1.0 - fract(h2 * 7.0) * 0.85, (f.y - lo.y) / (hi.y - lo.y)) : 0.0;     // cortina o persiana americana
+		float cort = (!shop && !real && st != 0) ? step(0.52, h2) * step(1.0 - fract(h2 * 7.0) * 0.85, (f.y - lo.y) / (hi.y - lo.y)) : 0.0;     // cortina o persiana americana
 		room = mix(room, vec3(0.62, 0.58, 0.50) * (0.75 + 0.25 * step(0.35, fract(pm.y * 8.0))), cort);
 		vec3 inside = room * (shop ? mix(vec3(1.0), warm, 0.22) : warm) * lit;
 		// muro
@@ -131,13 +145,13 @@ void fragment() {
 		#ifndef ANIME
 		wall *= mix(1.0, 0.60, smoothstep(0.50, 0.82, texture(noise_tex, vec2(pm.x * 0.06, pm.y * 0.018) + seed.x).b) * (st == 0 ? 0.1 : 0.45));
 #endif
-		if (st == 7) {   // medianera: caños, bajadas y equipos
+		if (st == 7 && !real) {   // medianera: caños, bajadas y equipos
 			float cx = fract(pm.x / 4.6 + seed.x); wall = mix(wall, vec3(0.30) * con, ln(cx * 4.6, 0.6, 0.05) + ln(cx * 4.6, 0.8, 0.035));
 			vec2 aq = vec2(cx * 4.6 - 2.9, fract(pm.y / 3.6) * 3.6 - 1.2); float ac = step(abs(aq.x), 0.42) * step(abs(aq.y), 0.30) * step(0.45, h3(vec3(floor(pm.y / 3.6), floor(pm.x / 4.6 + seed.x), 8.0))) * step(3.0, low);
 			wall = mix(wall, mix(vec3(0.34), vec3(0.09), smoothstep(0.25, 0.22, length(aq - vec2(0.1, 0.0)))), ac * (1.0 - smoothstep(0.05, 0.16, fwidth(pm.y))));
 		}
 #endif
-		if (st == 3) {   // balcon con baranda, tabique y ropa tendida
+		if (st == 3 && !real) {   // balcon con baranda, tabique y ropa tendida
 			float bal = 1.0 - blank; float slab = smoothstep(0.05 + fw.y, 0.05 - fw.y, f.y); float bar = step(f.y, 0.36) * step(0.05, f.y);
 			float solidb = step(0.5, seed.x); float rk = bar * bal * mix((step(0.78, fract(pm.x * 7.5)) + step(0.335, f.y)) * (1.0 - far) + 0.35 * far, 1.0, solidb); rk = clamp(rk, 0.0, 1.0);
 			wall = mix(wall, vec3(0.60) * con, slab * bal); win *= 1.0 - slab * bal;
@@ -153,10 +167,13 @@ void fragment() {
 #ifdef FAR
 		wall = tono_pared(wall, seed); glass = mix(vec3(0.10, 0.22, 0.35), vec3(0.037, 0.036, 0.105), night);
 #else
-		pintar_fachada(wall, glass, pm, f, cs, lo, hi, dims, blank, h2, seed, tile);
+		if (real) { pintar_real(wall, glass, fo, pm, f, h2, seed); } else { pintar_fachada(wall, glass, pm, f, cs, lo, hi, dims, blank, h2, seed, tile); }
 #endif
 #endif
-		if (st == 0) { vec2 sp2 = smoothstep(vec2(0.02) + fw, vec2(0.0), min(f, 1.0 - f)); wall = mix(glass * 1.8, wall, max(max(sp2.x, sp2.y), 0.35)); metal = 0.35; rough = 0.3; }
+#ifndef ANIME
+		if (real) { wall = fo.rgb * con * 1.5; }
+#endif
+		if (st == 0 && !real) { vec2 sp2 = smoothstep(vec2(0.02) + fw, vec2(0.0), min(f, 1.0 - f)); wall = mix(glass * 1.8, wall, max(max(sp2.x, sp2.y), 0.35)); metal = 0.35; rough = 0.3; }
 		if (shut) { inside = vec3(0.0); room = vec3(0.0); wall = mix(wall, vec3(0.36, 0.37, 0.38) * (0.65 + 0.4 * step(0.4, fract(q.y * 9.0))), win); win = 0.0; metal = 0.3; }
 		if (shop) {      // dintel con toldo, cartelera y zocalo
 			float dl = step(0.68, f.y); vec3 sat = acc.rgb * acc.rgb; vec3 fas = h < 0.38 ? vec3(0.055) : (h < 0.80 ? sat * 0.42 + 0.02 : vec3(0.42)); wall = mix(wall * 0.9, fas, dl); emi += sat * dl * 0.16 * night * float(!shut) * smoothstep(1.0, 0.68, f.y);
@@ -168,7 +185,7 @@ void fragment() {
 		rough = 0.9; sp = 0.2; metal = 0.0; if (!shop) { inside *= vec3(1.45, 1.20, 0.86); emi += alb * win * (1.0 - lit) * 0.5 * night; }
 #endif
 		float pw = shop ? 0.85 + 0.35 * h2 : 0.20 + 0.75 * h3(vec3(id.y, id.x, 5.0));
-		vec3 avg = mix(vec3(0.34, 0.31, 0.27), warm * 0.3, 0.4) * (shop ? 1.6 : litp * (0.5 + seed.z) * 0.62) * (1.0 - blank) * (hi.x - lo.x) * (hi.y - lo.y) * 1.5;
+		vec3 avg = mix(vec3(0.34, 0.31, 0.27), warm * 0.3, 0.4) * (shop ? 1.6 : litp * (0.5 + seed.z) * 0.62) * (1.0 - blank) * (real ? win * 0.8 : 1.0) * (hi.x - lo.x) * (hi.y - lo.y) * 1.5;
 		// De lejos una ventana mide menos que un pixel: se agrupan en manzanas de 2, 4, 8... para que la fachada siga titilando y no quede de un solo color
 		if (far > 0.01 && !shop) { vec2 grp = exp2(ceil(log2(max(fw, vec2(0.5)) * 1.3))); float gh = h3(vec3(floor(g / grp) + 0.5, seed.x * 37.0)); float gh2 = h3(vec3(floor(g / grp).yx + 3.5, seed.z * 23.0)); float g3 = gh * gh * gh; avg *= 0.13 + 6.4 * g3 * g3 * gh * (1.0 - 0.7 * (1.0 - far) * (1.0 - e.y)); avg *= mix(vec3(1.25, 0.95, 0.66), vec3(0.80, 1.0, 1.22), step(0.55, gh2)); }
 		float reach = 1.0 + 1.5 * smoothstep(50.0, 260.0, length(vdir)) * night;      // la vista desde lo alto se expone para las luces, como una foto nocturna

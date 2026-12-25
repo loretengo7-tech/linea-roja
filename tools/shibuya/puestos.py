@@ -5,7 +5,7 @@ import numpy as np, shapely
 from shapely.geometry import Point, Polygon, LineString, box
 from shapely.ops import unary_union
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from zona import Z
+from zona import Z, ID
 W, OUT = sys.argv[1:3]
 d = pickle.load(open(f'{W}/calle.pkl', 'rb')); d['props'].update({k: v for k, v in pickle.load(open(f'{W}/arboles.pkl', 'rb')).items() if k in ('arbol', 'lamp')} if os.path.exists(f'{W}/arboles.pkl') else {}); J = json.load(open(OUT))
 rng = np.random.default_rng(23)
@@ -82,8 +82,41 @@ for g in L:
     for p, q in zip(c[:-1], c[1:]):
         if np.linalg.norm(q - p) > 3.2: segs.append((p, q))
 rng.shuffle(segs)
+# Primero las de verdad: donde las marca OpenStreetMap, arrimadas a la pared que tienen al lado
+OSM = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'osm', ID + '.json')))['cosas']
+LS = [LineString(q) for q in segs]; LT = shapely.STRtree(LS); reales = 0
+def en_pared(x, y, k, w, dd, tope=7.0):
+    """(centro, rumbo) de algo de ancho w pegado a la pared mas cercana a ese punto, corriendolo a los lados si no entra."""
+    for j in sorted(LT.query(Point(x, y).buffer(tope)), key=lambda j: LS[j].distance(Point(x, y)))[:4]:
+        p, q = segs[j]; L = np.linalg.norm(q - p); t = (q - p) / L; nr = np.array([-t[1], t[0]]); u0 = float(np.clip((np.array([x, y]) - p) @ t, w * k / 2, max(w * k / 2, L - w * k / 2)))
+        for du in (0, .8, -.8, 1.7, -1.7, 2.8, -2.8, 4.2, -4.2):
+            u = u0 + du
+            if not w * k / 2 <= u <= L - w * k / 2 + .01: continue
+            m = p + t * u; n2 = -nr if foot.contains(Point(*(m + nr * .5))) else nr; a = math.atan2(n2[1], n2[0]); g = rect(*(m + n2 * (dd / 2 + .32)), a, k * w, dd)
+            if any(g.buffer(.25).intersects(v) for v in used) or not wall.contains(g) or not place(g): continue
+            return m + n2 * (dd / 2 + .32), a
+    return None
+grupos = []
+for x, y in OSM.get('maquina', []):
+    g = next((g for g in grupos if math.dist(g[0], (x, y)) < 4.5), None)
+    if g: g[1] += 1
+    else: grupos.append([(x, y), 1])
+for (x, y), k in grupos:
+    if not (X0 - 8 < x < X1 + 8 and Y0 - 8 < y < Y1 + 8): continue
+    for k in (min(k, 4), 1):
+        e = en_pared(x, y, k, 1.12, .8)
+        if e: break
+    if not e: continue
+    c, a = e; r = np.array([-math.sin(a), math.cos(a)]); reales += k
+    for i in range(k): m = c + r * (i - (k - 1) / 2) * 1.12; vend.append([round(float(m[0]), 2), round(float(-m[1]), 2), round(-a, 3), int(rng.integers(3))])
+for k, w, dd in (('buzon', .7, .7), ('reciclaje', 1.2, .8)):
+    for x, y in OSM.get(k, []):
+        if not (X0 < x < X1 and Y0 < y < Y1): continue
+        e = en_pared(x, y, 1, w, dd, 10.0)
+        if e: extra.append(['jp_' + k, round(float(e[0][0]), 2), round(float(-e[0][1]), 2), round(-e[1], 3)])
+print('con lugar real: expendedoras', reales, 'buzones y reciclaje', len(extra))
 for p, q in segs:
-    if len(vend) >= 150: break
+    if len(vend) >= 170 or reales > 90 and len(vend) > reales + 12: break
     m = p + (q - p) * rng.uniform(.3, .7); t = (q - p) / np.linalg.norm(q - p); nr = np.array([-t[1], t[0]])
     if not (X0 < m[0] < X1 and Y0 < m[1] < Y1): continue
     if foot.contains(Point(*(m + nr * .5))): nr = -nr
@@ -95,7 +128,7 @@ for p, q in segs:
     for c in cs: vend.append([round(float(c[0]), 2), round(float(-c[1]), 2), round(-a, 3), int(rng.integers(3))])
 # Objetos con lugar propio: santuarios de esquina, buzones, estatua del perro
 for kind, w, dd, n, r in Z.OBJETOS:
-    got = 0
+    got = sum(e[0] == kind for e in extra)      # los reales ya estan
     for t in range(6000):
         if got >= n: break
         x, y = (rng.normal(Z.ESTATUA[0], 5), rng.normal(Z.ESTATUA[1], 5)) if r else (rng.uniform(X0 + 10, X1 - 10), rng.uniform(Y0 + 15, Y1 - 15))
@@ -103,12 +136,35 @@ for kind, w, dd, n, r in Z.OBJETOS:
         if not r and dist > dd / 2 + 1.0: continue
         g = rect(x, y, a, w, dd)
         if fits(g, .1) and min([1e9] + [math.dist((x, y), (e[1], -e[2])) for e in extra if e[0] == kind]) > 45 and place(g): extra.append([kind, round(x, 2), round(-y, 2), round(-a, 3)]); got += 1
+# Pasillos (roji): en las calles angostas, contra las paredes sin local, van muros de bloques o con reja, macetas y aires; arriba, ropa tendida; en los postes, faroles
+cerca = unary_union([walk, d['alley'], asphalt]).buffer(2.5); no = [foot.buffer(.03), doors, main]; [shapely.prepare(g) for g in (cerca, *no)]
+junto = foot.boundary.buffer(1.0); shapely.prepare(junto)
+def cabe(r): return junto.covers(r) and cerca.contains(r) and not any(g.intersects(r) for g in no)      # tambien en el terreno propio de cada casa, que es donde van los muros
+roji = []; ang = lambda n: round(-math.atan2(n[1], n[0]), 3); FA = {}
+def angosta(p, n, tope=8.5): return LineString([p + n * 1.2, p + n * tope]).intersects(foot) or main.distance(Point(p + n * 3)) > 14
+for cen, t, n, L, g, top in sorted(pickle.load(open(f'{W}/lisas.pkl', 'rb')), key=lambda q: -q[3]) if os.path.exists(f'{W}/lisas.pkl') else []:
+    if not (X0 < cen[0] < X1 and Y0 < cen[1] < Y1) or L < 2.8 or len(roji) > 620 or not angosta(cen, n): continue
+    muro = rng.random() < .55; tipo = 'reja' if rng.random() < .45 else 'bloques'; k = min(6, int((L - .5) / 2.42)); u = -k * 2.42 / 2 + 1.21; j = 0
+    while muro and j < k:
+        c = cen + t * (u + j * 2.42) + n * .24; r = rect(*(c + n * .10), math.atan2(n[1], n[0]), 2.42, .30); j += 1
+        if cabe(r) and not any(r.intersects(v) for v in used) and place(r): roji.append([tipo, *np.round([c[0], -c[1]], 2).tolist(), ang(n), 0])
+    u = -L / 2 + 1.4
+    while not muro and u < L / 2 - 1.2:
+        que = 'macetas' if rng.random() < .6 else 'aire'; w, dd = (2.3, .7) if que == 'macetas' else (1.9, .55); c = cen + t * u + n * .2; r = rect(*(c + n * (dd / 2 + .02)), math.atan2(n[1], n[0]), w, dd); u += rng.uniform(2.6, 5.5)
+        if cabe(r) and not any(r.buffer(.15).intersects(v) for v in used) and place(r): roji.append([que, *np.round([c[0], -c[1]], 2).tolist(), ang(n), 0])
+    if 6.5 < top - g < 26:
+        for f in range(1, min(4, int((top - g - 1) / 3.3))):
+            if rng.random() < .13: c = cen + t * rng.uniform(-.5, .5) * max(0, L - 2.6) + n * .06; roji.append(['ropa', *np.round([c[0], -c[1]], 2).tolist(), ang(n), round(3.3 * f + 2.3, 2)])
+for q in d['props'].get('pole', []):
+    p = np.array(q[:2]); l = _seg[_tree.nearest(Point(p))]; w_ = l.interpolate(l.project(Point(p))); n = p - (w_.x, w_.y); D_ = np.linalg.norm(n)
+    if .05 < D_ < 3 and angosta(p, n / D_, 7.5): roji.append(['farol', *np.round([p[0], -p[1]], 2).tolist(), ang(n / D_), 4.3])
+import collections; print('paredes', len(FA), 'pasillos', dict(collections.Counter(r[0] for r in roji)))
 B = unary_union([u.buffer(.3) for u in used]); keep = [int(v) for k, e in enumerate(d['pedE']) if on[k] for v in e]
 pr = {}
 wide = unary_union([LineString([(q[0], -q[1]) for q in e['p']]).buffer(e['w'] / 2 + 3.2) for e in J['edges'] if e['main'] and e['w'] >= 11])      # farol alto en las avenidas, bajo en el resto
 for k, l in d['props'].items():
     q = [p for p in l if not B.contains(Point(p[0], p[1]))] if k != 'pole' else l       # los postes llevan los cables: no se mueven
     pr[k] = [v for p in q for v in (round(p[0], 2), round(-p[1], 2), round(-p[2], 3), round(p[3], 2) if k != 'lamp' else (1 if wide.contains(Point(p[0], p[1])) else 2))]
-J.update(yatai=yatai, vend=vend, extra=extra, pede=keep, props=pr, pedw=''.join('1' if q else '0' for q in shapely.contains_xy(walk.buffer(.05), P[:, 0], P[:, 1])))
+J.update(yatai=yatai, vend=vend, extra=extra, roji=roji, pede=keep, props=pr, pedw=''.join('1' if q else '0' for q in shapely.contains_xy(walk.buffer(.05), P[:, 0], P[:, 1])))
 json.dump(J, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
 print('puestos', len(yatai), 'expendedoras', len(vend), 'otros', len(extra), 'tramos', len(d['pedE']), '->', len(keep) // 3)

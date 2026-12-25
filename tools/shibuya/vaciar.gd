@@ -56,6 +56,7 @@ func _ready() -> void:
 				var flags := 0
 				if kind != "suelo":
 					flags = Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+					if arr[Mesh.ARRAY_CUSTOM1] != null: flags |= Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
 				if arr[Mesh.ARRAY_TANGENT] != null:
 					arr[Mesh.ARRAY_TANGENT] = H._tangents(arr[Mesh.ARRAY_NORMAL])
 				var o := ArrayMesh.new()
@@ -169,7 +170,8 @@ func _mix(arr: Array, i: int, j: int, k: float) -> int:
 			var w: int = l.size() / arr[Mesh.ARRAY_VERTEX].size() if c != Mesh.ARRAY_VERTEX else 0
 			w = 4
 			for q in w: l.append(l[i * w + q])
-		elif l is PackedFloat32Array: pass
+		elif l is PackedFloat32Array:
+			for q in 2: l.append(lerpf(l[i * 2 + q], l[j * 2 + q], k))      # CUSTOM1: lugar en el atlas de fachadas
 		else: l.append(l[i].lerp(l[j], k))
 		arr[c] = l
 	return arr[Mesh.ARRAY_VERTEX].size() - 1

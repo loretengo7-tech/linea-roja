@@ -39,3 +39,24 @@ void pintar_fachada(inout vec3 wall, inout vec3 glass, vec2 p, vec2 f, vec2 cs, 
 	glass = mix(mix(vec3(0.050, 0.115, 0.200), vec3(0.150, 0.330, 0.500), w.y) * v2, mix(vec3(0.020, 0.022, 0.060), vec3(0.055, 0.050, 0.150), w.y), night) + br * mix(vec3(0.10, 0.13, 0.15), vec3(0.018, 0.020, 0.045), night);
 	glass *= mix(0.55, 1.0, smoothstep(1.0, 0.80, w.y));
 }
+
+// Fachada real redibujada: el muro y el borde exacto del vidrio vienen del atlas; aca van la pincelada, el marco y los reflejos
+void pintar_real(inout vec3 wall, inout vec3 glass, vec4 fo, vec2 p, vec2 f, float h2, vec4 sd) {
+	float mp = max(fwidth(p.x), fwidth(p.y)); float dt = 1.0 - smoothstep(0.02, 0.10, mp);
+	vec4 a = texture(pint_pared, p * 0.085 + sd.xz); float ce = smoothstep(0.30, 0.10, mp);
+	// Un gris de foto queda triste al lado del cielo: los muros sin color toman un tono propio (crema, perla, durazno, lila)
+	float k = fract(sd.x * 7.7 + sd.w * 3.3); float gris = 1.0 - smoothstep(0.04, 0.22, max(fo.r, max(fo.g, fo.b)) - min(fo.r, min(fo.g, fo.b)));
+	vec3 to = k < 0.34 ? vec3(1.13, 1.01, 0.82) : (k < 0.56 ? vec3(1.17, 0.96, 0.84) : (k < 0.72 ? vec3(0.92, 1.01, 1.12) : (k < 0.86 ? vec3(1.02, 0.96, 1.08) : vec3(1.04, 1.02, 0.98))));
+	fo.rgb *= mix(vec3(1.0), to, gris);
+	wall = pintar(vivo(fo.rgb, 1.25) * 0.92 + vec3(0.012, 0.013, 0.020), a.r, 0.45);
+	wall *= 1.0 + (a.g - 0.5) * 0.22 * dt;
+	vec3 canto = wall * 1.35 + vec3(0.055); float w = 0.95 * mp + 0.01;
+	wall = mix(wall, canto, smoothstep(0.30 - w, 0.30 + w, fo.a) * ce * 0.85);                             // marco claro, 15 cm
+	wall = mix(wall, wall * vec3(0.42, 0.40, 0.56), smoothstep(0.45 - w, 0.45 + w, fo.a) * ce);           // y su linea de tinta contra el vidrio
+	wall = mix(wall, wall * vec3(0.72, 0.70, 0.86), smoothstep(0.05, 0.03, abs(fract(p.y / 3.5) - 0.02) * 3.5) * dt * 0.6);      // junta de cada piso
+	float dg = fract((p.x + p.y * 1.1) * 0.30 + h2); float br = smoothstep(0.02, 0.05, dg) * smoothstep(0.24, 0.21, dg) + 0.6 * smoothstep(0.28, 0.30, dg) * smoothstep(0.34, 0.32, dg);
+	br *= step(0.45, fract(h2 * 5.3)) * dt; float v2 = 0.72 + 0.56 * fract(h2 * 3.1);
+	glass = mix(mix(vec3(0.050, 0.115, 0.200), vec3(0.150, 0.330, 0.500), f.y) * v2, mix(vec3(0.020, 0.022, 0.060), vec3(0.055, 0.050, 0.150), f.y), night) + br * mix(vec3(0.10, 0.13, 0.15), vec3(0.018, 0.020, 0.045), night);
+	glass *= mix(1.0, 0.55, smoothstep(0.62, 0.52, fo.a) * ce);                                            // sombra del marco sobre el vidrio
+	vec2 mo = abs(fract(vec2(p.x / 1.5, p.y / 3.5)) - 0.5); glass = mix(glass, wall * 0.75, smoothstep(0.465, 0.475, mo.x) * dt * 0.8);      // parantes
+}

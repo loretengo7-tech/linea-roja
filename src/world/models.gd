@@ -299,6 +299,20 @@ static func pueblo(id: String) -> Mesh:
 	return _pueblo[id]
 
 
+## Piezas de los pasillos japoneses (tools/roji.py), con el mismo material pintado que Hoshimi-cho.
+static var _roji: Dictionary = {}
+static func roji(id: String) -> Mesh:
+	if _roji.is_empty():
+		var s := ShaderMaterial.new()
+		s.shader = load("res://shaders/pueblo.gdshader")
+		var r := (load("res://assets/anime/roji/roji.glb") as PackedScene).instantiate()
+		for n: MeshInstance3D in r.find_children("*", "MeshInstance3D", true, false):
+			n.mesh.surface_set_material(0, s)
+			_roji[String(n.name)] = n.mesh
+		r.free()
+	return _roji[id]
+
+
 ## El mismo arbol con la copa florecida.
 static func _bloom(id: String, from: String, c: Color) -> void:
 	var o := []
