@@ -142,7 +142,7 @@ def main():
                 paso = {'t': PASOS[m[1]], 'text': m[3], **a}
                 for k in ('at', 'to', 'from'):
                     if k in paso: lugar(str(paso[k]))
-                if not con: paso['akari'] = False
+                if not con or paso.pop('espera', False) or paso['t'] == 'tail' and paso.get('who') == 'akari': paso['akari'] = False
                 if 'con' in paso:
                     paso['con'] = [[num(x) for x in q.split(':')] for q in paso['con'].split(',')]
                     for q in paso['con']:

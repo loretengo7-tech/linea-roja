@@ -520,6 +520,8 @@ func foto(texto := "") -> void:
 func _process(dt: float) -> void:
 	if not on:
 		return
+	if String(step.at).begins_with("b:"):      # nadie cruza el puente mientras tanto
+		world.traffic.clear_near(_o, 75.0)
 	var letra := run.panel.letra()
 	for w: String in gente:
 		var a: Actor = gente[w]

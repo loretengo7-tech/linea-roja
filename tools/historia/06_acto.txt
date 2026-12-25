@@ -16,7 +16,7 @@ ren (sorpresa cara): Soy Ren. Nagoya. El tren. Los dos boletos.
 yo (verguenza read): Ren. Ojos dorados. ES EL HERMANO. …Sos vos.
 ren (duda cara): ¿El hermano de quién?
 * espera 1
-ren (melancolia mira_cielo perfil): Anoche soñé con una puerta. Una puerta de madera, con rayitas de lápiz. Me subí al primer tren y bajé acá. Yo me crié en este pueblo.
+ren (melancolia mira_cielo cara): Anoche soñé con una puerta. Una puerta de madera, con rayitas de lápiz. Me subí al primer tren y bajé acá. Yo me crié en este pueblo.
 yo (dulce mano_hombro medio): Busquemos esa puerta.
 [busca que=papel act=Mirar_de_cerca anim=inspect at=i:1798:833] Recorré el pueblo con Ren
 - i:1797:857 | La panadería. La dueña dice que guarda un pan de melón todos los jueves. «Para la nena de los ojos», y no sabe cuál.
@@ -85,7 +85,7 @@ yo (sonrisa_llorosa estira_mano): Vamos. Te llevo yo. Esta vez manejo despacio.
 rise 10 La luna volvió a ponerse roja. En todo Japón, la gente salió a la vereda sin saber por qué.
 orbit 9 Kiku puso la mesa a las tres de la mañana. Ren corrió al primer tren. Nao levantó la cámara.
 push 9 Nadie sabía qué estaban esperando. Todos estaban esperando lo mismo.
-[escena at=c:-300:414 who=akari con=yo:0:1.6] Akari te espera en la playa
+[escena at=c:-300:414 who=akari espera con=yo:0:1.6] Akari te espera en la playa
 * roja si
 * musica misterio
 akari (miedo frio cara): Las sombras no me dejan pasar. Me quieren acá. Apagada.
@@ -182,7 +182,7 @@ akari (sorpresa mira_muneca mano): …Tengo frío.
 akari (sorpresa cara): Tengo frío. ¡Tengo FRÍO!
 * aparece ren -7 1.5
 * musica akari
-ren (llanto lejos): ¡AKARI!
+ren (llanto medio): ¡AKARI!
 akari (sorpresa ojos): Ren… ¿me ves?
 * corre ren -0.9 0.4
 * abraza ren akari corre
@@ -199,7 +199,7 @@ akari (sorpresa cara): {yo}. ¿Dónde está {yo}?
 akari (feliz saluda_dos lejos): ¡{yo}! ¡{yo}, me ven! ¡TODOS ME VEN!
 * corre akari 0 6.2
 * mira yo akari
-akari (sonrisa_llorosa cheer medio): ¡Funcionó! ¡Me dio frío! ¡Me abrazó Ren! ¡Vamos por el helado, ya mismo, no me importa que sean las seis de la mañana!
+akari (sonrisa_llorosa cheer cara): ¡Funcionó! ¡Me dio frío! ¡Me abrazó Ren! ¡Vamos por el helado, ya mismo, no me importa que sean las seis de la mañana!
 * espera 1.4
 yo (sereno cara): Eh… hola.
 * musica final
@@ -218,11 +218,12 @@ yo (dulce cara): Qué lindo nombre. ¿Estás bien? Estás llorando.
 akari (sonrisa_llorosa seca_lagrima ojos): Sí. Es que hoy salió el sol. Y lo vi.
 * espera 1.6
 * negro 2.5
+[akari no]
 [cine] Un año después
 rise 11 Un año después.
 orbit 9 Kiku sigue poniendo tres platos. Ahora se sientan tres.
 push 9 Y a veces, cuando atardece, {yo} sube una escalera sin saber por qué.
-[escena at=m:yotsuya:mark_photo:1 who=yo con=akari:-4.2:3.4:sereno:idle:despues] Subí hasta la escalera
+[escena at=m:yotsuya:mark_photo:1 who=yo con=akari:-4.2:3.4:sereno:idle:despues act=Sentarse_en_la_escalera] Subí hasta la escalera
 * hora 17.6
 * clima clear
 * musica no
@@ -265,6 +266,7 @@ akari (sonrisa_llorosa ojos): Uno.
 yo (sonrisa_llorosa ojos): Dos.
 * negro 2
 narra: Esa noche, {yo} abrió el álbum. En la foto vieja, donde había una mancha de luz, había dos personas riéndose.
+[akari si]
 [escena at=p:yotsuya:26:200 who=kiku con=yo:-1.3:1.0,akari:1.3:1.0,farolero:-1.2:5.5:sereno:idle:despues] Kiku tiene la cena lista
 * hora 20
 * musica akari

@@ -188,7 +188,14 @@ func _step(c: Dictionary, e: Dictionary, n: String) -> void:
 		"talk":
 			await _go(s.goal + s._abierto(e.at) * 1.8)
 			await wait(1.0)
-			var h: Node3D = s._cast[e.who].node if s._cast.has(e.who) else null
+			if e.who == "yo":
+				t(n + ": no espera nadie", not s._cast.has("yo"))
+				t(n + ": se ofrece (%s)" % _names(), await _press("story"))
+				await _escena(n)
+				return
+			var h: Node3D = s._cast[e.who].node if s._cast.has(e.who) else s.comp.h if e.who == "akari" and e.get("akari", true) else null
+			var iguales := (1 if s._cast.has("akari") else 0) + (1 if is_instance_valid(s.comp.h) and s.comp.h.visible else 0)
+			t(n + ": hay una sola Akari", iguales <= 1)
 			t(n + ": esta %s" % e.who, h != null)
 			if h == null: return
 			t(n + ": %s tiene lugar alrededor" % e.who, w.solid_at(h.global_position) and s._ray(h.global_position + Vector3.UP, h.global_position + Vector3.UP * 1.9).is_empty())

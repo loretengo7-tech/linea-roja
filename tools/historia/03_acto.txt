@@ -223,7 +223,7 @@ nene (sorpresa mano_pecho cara): Ay. Qué cosa. Tuve una amiga que caminaba para
 * destello akari
 akari (sonrisa_llorosa cabeza_baja ojos): Caminábamos toda la noche. Hasta que se rompió una sandalia y nos llevamos a caballito.
 akari (vidriosos cara): Es un recuerdo hermoso. ¿Por qué me da miedo agarrarlo?
-[escena at=p:kinosaki:200:30 who=akari con=yo:0:1.4] Buscá a Akari junto al canal
+[escena at=p:kinosaki:200:30 who=akari espera con=yo:0:1.4] Buscá a Akari junto al canal
 * hora 21
 * musica triste
 * vista

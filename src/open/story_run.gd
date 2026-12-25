@@ -467,6 +467,8 @@ func clima(k: String) -> void:
 
 
 func _omen(yes: bool) -> void:
+	if yes and Life.story.rec().get("red", false):      # si ya venia roja, no vuelve a teñirse de a poco
+		world.sky.omen = 1.0
 	Life.story.rec().red = yes
 	world.sky.omen_to = 1.0 if yes else 0.0
 	if yes and not world.sky.dark() and (mate == 0 or boss):      # la noche roja es de noche
@@ -595,6 +597,8 @@ func _clear_cast(keep: Array) -> void:
 	for w: String in _cast.keys():
 		if w in keep:
 			continue
+		if w == "akari" and is_instance_valid(_cast[w].node):      # la que esperaba es la que despues acompaña
+			comp.desde = _cast[w].node.global_position
 		for n: Variant in [_cast[w].node, _cast[w].car]:
 			if is_instance_valid(n):
 				n.queue_free()
@@ -648,9 +652,14 @@ func _process(dt: float) -> void:
 			e.node.rotation.y = lerp_angle(e.node.rotation.y, atan2(-f.x, -f.z), 1.0 - exp(-dt * 4.0))
 
 
+## En un paso con who=yo no espera nadie: es quien juega quien llega.
+## Si Akari ya viene al lado tampoco: se habla con la que acompaña, no con otra igual.
+func _hay_quien() -> bool: return step.get("who", "yo") != "yo" and not (con_akari and step.get("who", "") == "akari")
+
+
 ## Arma lo que hay en el lugar cuando ya esta cargado y cerca.
 func _stage(p: Vector3) -> void:
-	if goal != Vector3.ZERO and step.has("who") and step.t in ["talk", "game"] and goal.distance_to(p) < SEE and _loaded(goal):
+	if goal != Vector3.ZERO and _hay_quien() and step.t in ["talk", "game"] and goal.distance_to(p) < SEE and _loaded(goal):
 		var solo: String = step.at
 		_spawn(step.who, solo, step.get("car", ""))
 		var k := 1
@@ -698,7 +707,7 @@ func prompts(o: Array, p: Vector3, driving: bool) -> void:
 		"talk", "game":
 			if _busy == "" and not driving and _cast.has(step.get("who", "")) and _cast[step.who].node.global_position.distance_to(p) < NEAR:
 				o.append({"text": (step.get("act", "Hablar con " + speaker(step.who))) if step.t == "talk" else step.act, "act": "story", "data": {"do": "go"}, "pos": _cast[step.who].node.global_position, "d": -2.0, "pri": 0})
-			elif _busy == "" and not driving and not step.has("who") and goal.distance_to(p) < NEAR:
+			elif _busy == "" and not driving and not _hay_quien() and goal.distance_to(p) < NEAR:
 				o.append({"text": step.get("act", "Seguir"), "act": "story", "data": {"do": "go"}, "pos": goal, "d": -2.0, "pri": 0})
 		"find":
 			if not driving:

@@ -5,7 +5,7 @@
 [cine titulo]
 rise 10 Dicen que si la montaña se deja ver el primer día, es que te estaba esperando.
 orbit 8 Hoy no hay una sola nube.
-[escena at=k:fuji who=akari] Akari está mirando la montaña
+[escena at=k:fuji who=akari espera] Akari está mirando la montaña
 * hora 15.5
 * musica akari
 * vista

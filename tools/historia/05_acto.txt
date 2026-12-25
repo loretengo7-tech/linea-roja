@@ -21,7 +21,7 @@ akari (duda ojos): {yo}, ¿estás bien? Te pusiste color nieve.
 [busca que=farol act=Encender_el_farol_de_nieve anim=take at=k:ouchi] Encendé los faroles de nieve del pueblo
 - p:ouchi:70:90 | Un farol de nieve con una vela adentro. La nieve no se derrite. Nadie sabe bien por qué.
 - p:ouchi:150:90 | akari: Este lo hice con forma de pato. ¿Ves el pico? Bueno. Imaginalo.
-- p:ouchi:230:90 | Hay una huella de mano chiquita en la nieve, de hace mucho. Y al lado, la tuya entra justo.
+- p:ouchi:230:60 | Hay una huella de mano chiquita en la nieve, de hace mucho. Y al lado, la tuya entra justo.
 [escena at=k:ouchi who=fumi con=akari:0.9:0.6] Contale a Fumi un final para el cuento
 * hora 18
 * musica triste
@@ -116,7 +116,7 @@ mizuki (sorpresa point): ¡Se lo llevó el viento! ¡Por las tablas, rápido!
 - p:oze:80:0 | «REN: maquinista. Ojos dorados. ES EL HERMANO. No te olvides.» Lo leés dos veces. No le ponés cara.
 - p:oze:170:0 | «Vainilla con sal. Cuenta faroles. Se ríe con toda la cara. Hoy tenía un moño rojo.»
 - p:oze:260:0 | La última hoja no está. Hay huellas de alguien liviano sobre las tablas mojadas.
-[escena at=p:oze:260:0 who=akari con=yo:0:1.6] Akari tiene la última hoja
+[escena at=p:oze:260:0 who=akari espera con=yo:0:1.6] Akari tiene la última hoja
 * hora 11
 * musica triste
 akari (vacio read cara): …
@@ -145,7 +145,7 @@ yo (llanto cara): Sí.
 mizuki (vidriosos hold): Dejó esto. Estaba prendido abajo del cartel de la rana. Yo creo que es tuyo. O de ella.
 * destello
 * luces
-[foto at=m:oze:mark_photo pie=Oze,_buen_día act=Foto_en_el_humedal] Esperá a Akari en el mirador
+[foto at=m:oze:mark_photo espera pie=Oze,_buen_día act=Foto_en_el_humedal] Esperá a Akari en el mirador
 * hora 17.5
 * clima clear
 akari (vidriosos cabeza_baja grupo): Volví. No por vos. Por la rana.
@@ -228,7 +228,7 @@ erik (melancolia cara): Le falta la última nota. Todas las noches le doy cuerda
 erik (duda think): Hace tres años alguien me dijo: «No le ponga la última. Así no se termina».
 akari (llanto susurra cara): Eso lo dije yo.
 [sigue who=akari from=p:otaru:40:240 to=p:otaru:300:240] Akari se fue sola por el canal: seguila
-[escena at=p:otaru:300:240 who=akari con=yo:0:1.7] Alcanzá a Akari
+[escena at=p:otaru:300:240 who=akari espera con=yo:0:1.7] Alcanzá a Akari
 * hora 18.5
 * musica triste
 
@@ -268,7 +268,7 @@ yo (sorpresa lejos): ¿Akari?
 yo (miedo cara): ¡AKARI!
 * negro 1.4
 narra: Se llevó la última luz apagada en el bolsillo. Y por primera vez, el hilo no tiró.
-[escena at=k:otaru who=erik con=yo:0:1.6] Volvé a lo de Issei
+[escena at=k:otaru who=erik con=yo:0:1.6 espera] Volvé a lo de Issei
 * hora 21
 * musica no
 erik (duda medio): ¿Y la persona que vino con vos?

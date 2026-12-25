@@ -361,7 +361,7 @@ func _a_lo_anime(grey: float, out: float, day: float, sunny: bool, over: Color) 
 	var dia := clampf(1.0 - tarde - noche, 0.0, 1.0)
 	var mezcla := func(a: Color, b: Color, c: Color) -> Color: return a * dia + b * tarde + c * noche
 	_mat.set_shader_parameter("momento", Vector3(dia, tarde, noche))
-	_mat.set_shader_parameter("tinte", Vector4(over.r, over.g, over.b, smoothstep(0.10, 1.0, grey) * 0.90) if omen < 0.001 else Vector4(1.0, 0.16, 0.10, lerpf(0.0, 0.95, omen)))
+	_mat.set_shader_parameter("tinte", Vector4(over.r, over.g, over.b, smoothstep(0.10, 1.0, grey) * 0.90) if omen < 0.001 else Vector4(lerpf(1.0, 0.40, noche), lerpf(0.16, 0.035, noche), lerpf(0.10, 0.040, noche), 0.95 * omen))
 	_mat.set_shader_parameter("giro", 0.147 + atan2(sun.basis.z.x, sun.basis.z.z) / TAU if sunny else _giro)
 	if sunny:
 		_giro = 0.147 + atan2(sun.basis.z.x, sun.basis.z.z) / TAU

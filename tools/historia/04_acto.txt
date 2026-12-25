@@ -5,7 +5,7 @@
 [cine titulo]
 rise 9 Una ciudad hecha de escaleras. Los gatos la conocen mejor que los carteros.
 orbit 8 {yo} no durmió. Akari tampoco, pero ella nunca duerme.
-[escena at=k:onomichi who=akari con=yo:0:1.5] Akari te está esperando al pie de la escalera
+[escena at=k:onomichi who=akari espera con=yo:0:1.5] Akari te está esperando al pie de la escalera
 * hora 9
 * musica akari
 akari (dulce manos_atras cara): Buen día. ¿Cómo me llamo?
@@ -191,7 +191,7 @@ yo (sonrisa_llorosa cara): Que la vea yo no alcanza. Una sola persona no alcanza
 farolero (llanto bow cara): No. Nunca alcanza. Eso es lo que la hace una persona.
 * destello
 * luces
-[escena at=k:fukuoka who=akari con=yo:0:1.4] Akari te está esperando en el puesto
+[escena at=k:fukuoka who=akari espera con=yo:0:1.4] Akari te está esperando en el puesto
 * hora 23
 * musica triste
 akari (feliz saluda_dos medio): ¡Tardaste! Te guardé el asiento. Bueno, te lo guardé acostándome en los dos.

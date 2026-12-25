@@ -54,7 +54,7 @@ akari (sorpresa point): ¡Ahí! ¡Esa luz! ¡Eso es mío! No sé cómo sé, pero
 akari: ¡Corré! ¡Yo no puedo agarrarla, ya probé! ¡Me atraviesa!
 akari: Izquierda, izquierda… ¡la otra izquierda!
 akari: ¡Se cansa! ¡Yo también! ¿Me puedo cansar? ¡Qué novedad!
-[escena at=p:yotsuya:260:330 who=akari] Dale la luz a Akari
+[escena at=p:yotsuya:260:330 who=akari espera] Dale la luz a Akari
 * luces
 akari (sorpresa estira_mano mano): Está tibia. Como cuando sacás la ropa del sol.
 * musica triste
@@ -71,6 +71,7 @@ akari (verguenza cabeza_baja): Cuento faroles. Si llego a diez antes de tener mi
 yo (dulce mira_cielo): Uno.
 akari (sorpresa ojos): …
 akari (sonrisa_llorosa mira_cielo espalda): Dos.
+[akari si]
 [escena at=p:yotsuya:26:200 who=kiku con=kiku:0:0:dulce,akari:1.2:0.6:dulce] Volvé a lo de Kiku, que se enfría la cena
 * hora 19.4
 * musica akari
@@ -97,7 +98,7 @@ akari (picara vsign): Yo, quieta. Qué optimista.
 [cine titulo]
 rise 9 Tres mil personas por cada semáforo. Akari dice que no puede fallar.
 orbit 8 Dice que lo calculó en el cuaderno. En el cuaderno hay un dibujo de un pato.
-[escena at=k:shibuya who=akari] Encontrate con Akari en el cruce
+[escena at=k:shibuya who=akari espera] Encontrate con Akari en el cruce
 * hora 15
 * musica alegre
 akari (feliz manos_atras grupo): Regla número uno de ser invisible: nunca te pares donde camina un turista.
@@ -139,7 +140,7 @@ maru (duda): ¿Qué faroles? Yo los veo prendidos.
 [pelea at=p:shibuya:110:200 n=4] Protegé la luz de Akari de las sombras
 akari (miedo): ¡Vienen de donde se apagó la luz!
 akari (miedo): ¡No las dejes acercarse! ¡Se comen lo que uno se acuerda!
-[escena at=p:shibuya:110:200 who=akari] Fijate cómo está Akari
+[escena at=p:shibuya:110:200 who=akari espera] Fijate cómo está Akari
 * clima no
 * musica triste
 akari (miedo frio cara): Había alguien. Un hombre alto, con un farol apagado en la mano. No peleaba. Miraba.
@@ -212,7 +213,7 @@ akari (picara vsign grupo): Poné cara de récord.
 [cine titulo]
 rise 9 Desde arriba, Tokio parece una respuesta. Desde abajo es una pregunta con mucho ruido.
 orbit 8 El último tren sale a las doce y siete. Casi siempre.
-[escena at=m:tokio:mark_photo who=akari] Reunite con Akari en la gran puerta
+[escena at=m:tokio:mark_photo who=akari espera] Reunite con Akari en la gran puerta
 * hora 17
 * musica akari
 akari (dulce mira_cielo grupo): Anoche conté faroles desde tu ventana. Llegué a sesenta.

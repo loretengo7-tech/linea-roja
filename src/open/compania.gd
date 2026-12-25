@@ -15,6 +15,7 @@ var _charla := 60.0
 var _dicho := {}
 var _trabada := 0.0
 var _v := 0.0
+var desde := Vector3.INF                 ## donde quedo parada al terminar una escena
 
 
 func setup(r: StoryRun) -> void:
@@ -62,7 +63,8 @@ func _process(dt: float) -> void:
 		if not world.solid_at(world.focus()):
 			return
 		h = run.crear("akari")
-		h.global_position = run._floor(world.trail_near(world.walker.global_position, 1.6))
+		h.global_position = run._floor(desde if desde.is_finite() and desde.distance_to(world.focus()) < 14.0 else world.trail_near(world.walker.global_position, 1.6))
+		desde = Vector3.INF
 		return
 	var v := world.fleet.driving
 	if v:
