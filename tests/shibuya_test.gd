@@ -608,6 +608,13 @@ func _carrera() -> void:
 
 ## Hoshimi-cho: las sendas estan libres, se entra a los cuatro locales, hay gente y el tren respeta la barrera y a quien esta en la via.
 func _pueblo() -> void:
+	var here := Vector3(1787, ViaPlan.IY, 704)      # el auto pedido en la isla queda a la vista, y dos no se enciman
+	var spots: Array = []
+	for c: Dictionary in Life.s.cars.slice(0, 4):
+		w.fleet.place_near(str(int(c.uid)), here)
+		spots.append(w.fleet.position_of(c))
+	var apart := spots.all(func(a: Vector3) -> bool: return spots.all(func(b: Vector3) -> bool: return a == b or a.distance_to(b) > 2.5))
+	t("en la isla los autos pedidos quedan cerca y separados", spots.size() > 1 and apart and spots.all(func(a: Vector3) -> bool: return a.distance_to(here) < 70.0) and spots[0] != spots[-1])
 	w.teleport(ViaTown.STOP, 0.0)
 	await wait(1.2)
 	var town: ViaTown = w.via.isle.town

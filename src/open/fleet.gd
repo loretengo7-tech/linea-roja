@@ -106,8 +106,13 @@ func _park_new(c: Dictionary) -> void:
 
 ## Lugar libre junto al cordon, cerca de `p`, en el sentido de circulacion.
 func street_spot(p: Vector3, length := 4.8) -> Transform3D:
-	if ViaPlan.on_isle(p):
-		return Transform3D(Basis.IDENTITY, Vector3(1708.2 + 2.8 * (randi() % 34), ViaPlan.IY + 0.05, 642.6))
+	if ViaPlan.on_isle(p):      # la fila libre del parador: el lugar desocupado mas cercano
+		var near := Vector3.INF
+		for i in 34:
+			var at := Vector3(1708.2 + 2.8 * i, ViaPlan.IY + 0.05, 642.6)
+			if at.distance_to(p) < near.distance_to(p) and _clear(at, 1.5):      # en bateria: alcanza con el ancho
+				near = at
+		return Transform3D(Basis.IDENTITY, near if near.is_finite() else Vector3(1708.2, ViaPlan.IY + 0.05, 642.6))
 	if ShibuyaPlan.here(p):
 		return _shibuya_spot(p, length)
 	if not CityPlan.in_city(p, 30.0) or p.z < CityPlan.Z0 - 14.0:
