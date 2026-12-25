@@ -86,6 +86,8 @@ func setup(g: ShibGraph) -> void:
 		_pool.assign(all.slice(0, 12 - mini(y, 4)))
 		for i in y:
 			_pool.append(16 + (i + absi(hash(id))) % 4)
+	if graph.get("ward") != null and ShibuyaPlan.is_far(graph.ward.id):      # un pueblo chico no tiene el gentio de una estacion
+		density = clampf(graph.ped.size() / 4500.0, 0.28, 1.0)
 	_umat = ShaderMaterial.new()
 	_umat.shader = load("res://shaders/shib_umbrella.gdshader")
 	_umb = _multi(_umbrella(), _umat)

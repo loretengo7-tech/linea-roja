@@ -17,7 +17,7 @@ H = {
     'kanazawa': [['santuario', 191, -94, 0, 1, 9, ''], ['torii', 180, -72, 0, 1, 0, ''], ['santuario', -269, 39, 0, 1, 9, '']],
     'furukawa': [['templo_chico', 30, 211, 0, -1, 13, ''], ['campana', 6, 226, 0, -1, 6, '']],
     'shirakawa': [['campana', -20, 216, .63, -.78, 6, ''], ['santuario', -73, 325, 0, 1, 9, ''], ['torii', -80, 300, 0, 1, 0, ''], ['colgante', -244, 141, 0, 1, 0, 'eje', 'highway']],
-    'fuji': [['pagoda', -150, -309, .35, .94, 9, ''], ['santuario', -260, -201, 0, 1, 9, ''], ['torii', -262, -170, 0, 1, 0, '']],
+    'fuji': [['pagoda', -150, -309, .35, .94, 9, ''], ['santuario', -260, -201, 0, 1, 9, ''], ['torii', -262, -170, 0, 1, 0, ''], ['mirador', -144.3, -345.9, -.41, .91, 0, '']],
     'takayama': [['puente_rojo', 0, 170, 0, 1, 0, 'eje', 'highway'], ['pagoda_chica', -450, -226, 0, 1, 8, ''], ['santuario', -109, -70, 1, 0, 8, '']],
     'ginzan': [['santuario', 88, 20, 0, -1, 8, ''], ['torii', 80, 6, 0, -1, 0, '']],
     'kinosaki': [['santuario', -267, 19, 0, 1, 9, ''], ['torii', -267, 36, 0, 1, 0, ''], ['santuario', 192, -80, 0, 1, 8, '']],
@@ -25,7 +25,7 @@ H = {
     'otaru': [['reloj', 109, 262, 0, -1, 0, ''], ['santuario', -200, 300, 0, 1, 9, '']],
     'kamakura': [['santuario', 300, -60, 0, 1, 9, '']],
     'yotsuya': [['santuario', -89, -38, 1, 0, 9, ''], ['torii', -62, -38, 1, 0, 0, ''], ['baranda', -15, -8, 1, 0, 0, 'eje', 'steps'], ['templo_chico', 74, -60, 0, 1, 12, '']],
-    'suwa': [['locomotora', -311, 143, 1, 0, 0, ''], ['santuario', -360, -177, 0, 1, 0, ''], ['torii', -350, -168, 1, 0, 0, '']],
+    'suwa': [['locomotora', -311, 143, 1, 0, 0, ''], ['santuario', -360, -177, 0, 1, 0, ''], ['torii', -350, -168, 1, 0, 0, ''], ['mirador', 408, -212, -.95, -.31, 0, '']],
 }
 ORILLA = {'osaka': ['bonbori', 7], 'kioto': ['sauce', 12], 'fukuoka': ['bonbori', 14], 'kanazawa': ['sauce_gas', 11], 'ginzan': ['gas', 9], 'kinosaki': ['sauce_gas', 9], 'otaru': ['gas', 12], 'takayama': ['sauce', 14], 'furukawa': ['', 0], 'nagoya': ['', 0]}
 KOI = ('furukawa', 'kinosaki', 'takayama')

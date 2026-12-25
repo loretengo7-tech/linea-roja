@@ -95,6 +95,14 @@ def suelto(k, w, dd, n, sep, zonas=None, da=9.):
 for k, w, dd in FERIA: suelto(k, w, dd, 5, 60)
 suelto('sombrilla', 3.0, 3.0, 9 if PUEBLO or ID in ('kioto', 'kanazawa', 'kamakura') else 2, 45); suelto('toro', .9, .9, cuantos('toro') + (10 if PUEBLO else 5), 30)
 if PUEBLO or ID in ('kioto', 'kamakura', 'kanazawa', 'hiroshima'): suelto('koinobori', 1.6, 9.2, 6, 70, [verde], 16.)
+def en_calle(q):      # nada sobre el asfalto por donde pasan los autos
+    for e in d['edges']:
+        hw = (e.get('w') or 5) / 2 - .2
+        for a, b in zip(e['p'], e['p'][1:]):
+            dx, dy = b[0] - a[0], b[1] - a[1]; k = min(max(((q[1] - a[0]) * dx + (-q[2] - a[1]) * dy) / (dx * dx + dy * dy or 1), 0), 1)
+            if math.hypot(q[1] - a[0] - k * dx, -q[2] - a[1] - k * dy) < hw: return True
+    return False
+o = [q for q in o if not en_calle(q)]
 J['japon'] = o
 for s in SAL: json.dump({**json.load(open(s)), 'japon': o}, open(s, 'w'), ensure_ascii=False, separators=(',', ':'))
 print(ID, 'objetos', len(o), dict(collections.Counter(q[0] for q in o)))

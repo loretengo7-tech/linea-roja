@@ -188,7 +188,7 @@ static func pieces(h: Human, e: Dictionary) -> Array:
 static func look_of(e: Dictionary) -> Dictionary:
 	var l := Look.default_look(e.sex)
 	if e.has("body"):
-		l.merge({"a_body": e.body, "a_hair": e.hair}, true)
+		l.merge({"a_body": e.body, "a_hair": e.hair, "a_de": l.outfit}, true)
 	else:
 		l.outfit = e.outfit
 		l.face = Look.faces(e.sex).find(e.face)

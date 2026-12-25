@@ -693,6 +693,56 @@ func _baranda() -> void:      ## las barandas rojas de la escalera del santuario
 				_tube(a + Vector3.UP * y, b + Vector3.UP * y, 0.035, 0.035, red, 6))
 
 
+## Terraza para mirar la vista: tablas, baranda, escalera por atras, banco y telescopio. El frente (z) mira al paisaje.
+func _mirador() -> void:
+	var dk := _alto_mirador(ward)
+	var wood := col("8a7260", 1)
+	var dark := col("5a3a26", 1)
+	for x: float in [-4.6, 0.0, 4.6]:
+		for z: float in [-2.6, 2.6]:
+			_box(Vector3(x, dk * 0.5 - 2.5, z), Vector3(0.3, dk + 5.0, 0.3), dark)
+	_box(Vector3(0, dk - 0.1, 0), Vector3(10.0, 0.2, 6.0), wood)
+	_solid.append([Transform3D(Basis.IDENTITY, Vector3(0, dk - 0.15, 0)), Vector3(10.0, 0.3, 6.0)])
+	var rail := func(p: Vector3, q: Vector3) -> void:
+		var l := p.distance_to(q)
+		var n := maxi(1, roundi(l / 1.2))
+		for i in n + 1:
+			_box(p.lerp(q, float(i) / n) + Vector3(0, 0.52, 0), Vector3(0.1, 1.04, 0.1), dark)
+		for y: float in [0.45, 1.05]:
+			_beam(p + Vector3(0, y, 0), q + Vector3(0, y, 0), 0.09, wood)
+		_solid.append([Transform3D(Basis.looking_at((q - p).normalized()), (p + q) * 0.5 + Vector3.UP * 0.6), Vector3(0.12, 1.2, l)])
+	var y := Vector3(0, dk, 0)
+	rail.call(y + Vector3(-4.9, 0, 2.9), y + Vector3(4.9, 0, 2.9))
+	for s: float in [-1.0, 1.0]:
+		rail.call(y + Vector3(4.9 * s, 0, 2.9), y + Vector3(4.9 * s, 0, -2.9))
+		rail.call(y + Vector3(4.9 * s, 0, -2.9), y + Vector3(1.3 * s, 0, -2.9))
+	# escalera hacia atras, hasta el suelo de verdad
+	var up := 0.0
+	var run := 1.2
+	while run < 14.0:
+		var q := _here * Vector3(0, 0, -3.0 - run)
+		up = q.y - _here.origin.y + ward.at(q.x - ward.origin.x, q.z - ward.origin.z, 0.0).y - q.y
+		if absf(dk - up) <= run / 1.6:
+			break
+		run += 0.4
+	var n := maxi(2, ceili(absf(dk - up) / 0.18))
+	for i in n:
+		var k := (i + 0.5) / n
+		_box(Vector3(0, lerpf(dk, up, k) - 0.1, -3.0 - run * k), Vector3(2.4, 0.16, run / n + 0.06), wood)
+	var e := Vector3(0, up, -3.0 - run)
+	var o := Vector3(0, dk, -3.0)
+	_solid.append([Transform3D(Basis.looking_at((e - o).normalized()), (o + e) * 0.5 + Vector3.DOWN * 0.12), Vector3(2.4, 0.2, o.distance_to(e) + 0.2)])
+	# banco y telescopio
+	_box(y + Vector3(-2.6, 0.42, -1.2), Vector3(2.4, 0.1, 0.5), col("c8412c", 1))
+	for x: float in [-3.5, -1.7]:
+		_box(y + Vector3(x, 0.2, -1.2), Vector3(0.12, 0.4, 0.4), dark)
+	_tube(y + Vector3(2.4, 0, 2.2), y + Vector3(2.4, 1.15, 2.2), 0.07, 0.05, col("d8dade", 1), 8)
+	_tube(y + Vector3(2.4, 1.28, 1.9), y + Vector3(2.4, 1.34, 2.55), 0.11, 0.15, col("2f6fb0", 1), 10)
+
+
+static func _alto_mirador(w: Ward) -> float: return 4.6 if w.id == "suwa" else 2.9
+
+
 func _cable() -> void:      ## teleferico: cable de estacion a estacion y dos cabinas
 	var pts := _line()
 	var a := pts[0] + Vector3.UP * 7.0
@@ -1189,6 +1239,10 @@ static func spots_of(w: Ward) -> Array:
 			"corredor", "cangrejo", "pulpo", "noria_oval", "neon": o.append([t * Vector3(0, 1.2, 6.0), "Foto con el cartel", "mark_photo", {"n": "el cartel gigante"}, 3.0])
 			"arco", "domo": o.append([t * Vector3(0, 1.2, 8.0), "Dejar una grulla de papel", "crane", {}, 3.0])
 			"locomotora": o.append([t * Vector3(0, 1.2, 3.0), "Foto con la locomotora", "mark_photo", {"n": "la locomotora"}, 3.0])
+			"mirador":
+				var dk := _alto_mirador(w)
+				o.append([t * Vector3(2.4, dk + 1.2, 1.4), "Mirar por el telescopio", "scope", {"yaw": t.basis.get_euler().y}, 1.6])
+				o.append([t * Vector3(-0.6, dk + 1.2, 1.6), "Foto con la vista", "mark_photo", {"n": {"fuji": "la pagoda y el Fuji", "suwa": "el lago"}.get(w.id, "la vista")}, 1.8])
 			"baranda": o.append([w.at(h[7][0][0], h[7][0][1], 1.2), "Foto en la escalera del encuentro", "mark_photo", {"n": "la escalera de la película"}, 3.4])
 			"puente_rojo": o.append([w.at(h[7][0][0], h[7][0][1], 1.2), "Foto en el puente rojo", "mark_photo", {"n": "el puente rojo"}, 3.4])
 	return o
@@ -1197,7 +1251,7 @@ static func spots_of(w: Ward) -> Array:
 ## Donde no van arboles ni postes.
 static func covers(w: Ward, at: Vector3) -> bool:
 	for h: Array in list(w):
-		var r: float = {"templo": 24.0, "myojin": 17.0, "ovalo": 40.0, "torre_tv": 17.0, "torre_faro": 14.0, "domo": 17.0, "paifang": 7.5, "santuario": 8.5, "templo_chico": 11.0, "templo_chino": 9.5, "puerta_chica": 9.0, "campana": 5.0, "torii": 5.0, "locomotora": 12.0, "arco": 6.0, "llama": 6.0}.get(h[0], 0.0)
+		var r: float = {"templo": 24.0, "myojin": 17.0, "ovalo": 40.0, "torre_tv": 17.0, "torre_faro": 14.0, "domo": 17.0, "paifang": 7.5, "santuario": 8.5, "templo_chico": 11.0, "templo_chino": 9.5, "puerta_chica": 9.0, "campana": 5.0, "torii": 5.0, "locomotora": 12.0, "arco": 6.0, "llama": 6.0, "mirador": 9.0}.get(h[0], 0.0)
 		if h[0].begins_with("pagoda"):
 			r = 8.0
 		if r > 0.0 and Vector2(at.x - w.origin.x - float(h[1]), at.z - w.origin.z - float(h[2])).length_squared() < r * r:

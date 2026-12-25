@@ -47,6 +47,9 @@ Se redujeron triángulos, se unieron texturas y se adaptaron al esqueleto del ju
 | Comidas y máquinas de arcade (piezas `cm_` y `kn_`) | [Kenney](https://kenney.nl): Food Kit, Mini Arcade y Mini Market | CC0 |
 | Edificios, calles y relieve de Shibuya, Akihabara y Tokio (modificados: malla reducida, relieve corregido, pasajes, locales e interiores inventados) | 「3D都市モデル（Project PLATEAU）渋谷区・千代田区・台東区・文京区・中央区・港区（2025年度）」（国土交通省）（https://www.mlit.go.jp/plateau/）を加工して作成 | CC BY 4.0 |
 | Fachadas de los edificios (colores, ventanas y lugar de los carteles) | Redibujadas en estilo animé a partir de las fotos aéreas que trae el mismo modelo PLATEAU (2025年度), con `tools/shibuya/fotos.py` y `fachadas.py`. Las fotos no se incluyen; los carteles con marcas se sacaron y en su lugar van inventados | CC BY 4.0 |
+| Edificios de Osaka, Kioto, Sapporo, Yokohama, Nagoya, Fukuoka, Hiroshima, Kanazawa, Kamakura y Yotsuya (modificados: malla reducida, locales e interiores inventados) | 「3D都市モデル（Project PLATEAU）」大阪市・京都市・札幌市・横浜市・名古屋市・福岡市・広島市・金沢市・鎌倉市・藤沢市・新宿区・港区（国土交通省）を加工して作成 | CC BY 4.0 |
+| Calles, casas y nombres de esas ciudades y de los pueblos (Hida-Furukawa, Shirakawa-gō, Fujiyoshida, Takayama, Ginzan, Kinosaki, Onomichi, Otaru, Suwa) | © OpenStreetMap contributors | ODbL |
+| Montañas y relieve de los lugares nuevos | 「地理院タイル（標高タイル）」（国土地理院）を加工して作成. La altura del Fuji se ve exagerada a propósito | Términos de uso de GSI, compatibles con CC BY 4.0 |
 | Qué tipo de negocio hay en cada edificio y dónde están las máquinas expendedoras, buzones y demás (`tools/shibuya/osm/*.json`) | © colaboradores de OpenStreetMap, https://www.openstreetmap.org/copyright . Extracto reducido: solo rubro, posición y piso, sin nombres. Los archivos del extracto se distribuyen bajo la misma licencia | ODbL 1.0 |
 | Normales del agua | three.js | MIT |
 | Peatones, perros y captura de movimiento | Microsoft Rocketbox | MIT |
@@ -62,6 +65,15 @@ El juego muestra estas atribuciones en **Ajustes → Créditos**.
 | Recurso | Fuente | Licencia |
 |---|---|---|
 | Cuerpos, ropa y peinados de la gente | [VRoid Studio CC0 models](https://opengameart.org/content/vroid-studio-cc0-models), VRoid Project (pixiv) | CC0 |
+| Gente: uniforme con chaleco y pelo largo | ["【Anime Character】Arisa (Free / Unity 3D)"](https://sketchfab.com/3d-models/anime-characterarisa-free-unity-3d-284317925844496994d76ef4ea6024b6), 3D動漫風角色屋 / 3D Anime Character Store (alex94i60) | CC BY 4.0 |
+| Gente: blusa, pollera y pelo redondo | ["【Anime Character】Megumi (Free/V2/Unity 3D)"](https://sketchfab.com/3d-models/anime-charactermegumi-freev2unity-3d-7fd83ee73969460b9c64d6dcedc24f58), 3D動漫風角色屋 / 3D Anime Character Store (alex94i60) | CC BY 4.0 |
+| Gente: uniforme con chaleco y pelo revuelto | ["【Anime Character】Souta (Free / Unity 3D)"](https://sketchfab.com/3d-models/anime-charactersouta-free-unity-3d-fa79710a9b7b4bf79fe4bf63edd8cfd8), 3D動漫風角色屋 / 3D Anime Character Store (alex94i60) | CC BY 4.0 |
+| Gente: cárdigan y pantalón | ["【Anime Character】Yong (Free/Unity 3D)"](https://sketchfab.com/3d-models/anime-characteryong-freeunity-3d-558dcef5e91f498a8c355e00daef2677), 3D動漫風角色屋 / 3D Anime Character Store (alex94i60) | CC BY 4.0 |
+| Gente: peinado de lado | ["【Anime Character / alex94i60】Akira (Free)"](https://sketchfab.com/3d-models/anime-character-alex94i60akira-free-4aaa6283e29641b2b680b9bd61c8d711), 3D動漫風角色屋 / 3D Anime Character Store (alex94i60) | CC BY 4.0 |
+| Gente: cola alta | ["【Anime Character】Janna (Free / Unity 3D)"](https://sketchfab.com/3d-models/anime-characterjanna-free-unity-3d-675f02504f0848baba20bd125b7863a7), 3D動漫風角色屋 / 3D Anime Character Store (alex94i60) | CC BY 4.0 |
+| Gente: mechón al costado | ["【Anime Character / alex94i60】Mia (Free)"](https://sketchfab.com/3d-models/anime-character-alex94i60mia-free-cada77f0f5a643c9a5088af545854bf0), 3D動漫風角色屋 / 3D Anime Character Store (alex94i60) | CC BY 4.0 |
+| Gente: peinado en capas | ["【Anime Character / alex94i60】Youko (Free/Miko)"](https://sketchfab.com/3d-models/anime-character-alex94i60youko-freemiko-bc240153cdfb40858317a4ec613cd804), 3D動漫風角色屋 / 3D Anime Character Store (alex94i60) | CC BY 4.0 |
+| Yukatas | Modeladas para este juego con `tools/build_vroid.py`, sobre los cuerpos CC0 de VRoid | Propias |
 | Autos comunes (cinco modelos) | ["Traffic Car Pack"](https://sketchfab.com/3d-models/916a8b149ae24d8b8c9cf12d4a1c64d4), JUSTGAME | CC BY 4.0 |
 | Kei cuadrado | ["Daihatsu Move Conte (Low Poly)"](https://sketchfab.com/3d-models/eff914331c194de0abe20a33d2c3a2c3), NNXST | CC BY 4.0 |
 | Kei de carga | ["Suzuki Carry kei truck low poly"](https://sketchfab.com/3d-models/6bc99e709e9748da98cc9ac676684510), bean (alwayshasbean) | CC BY 4.0 |
