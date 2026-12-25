@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, R + '/tools'); sys.path.insert(0, R + '/tools/shibuya')
-import gen_signs as G, afiches
+import gen_signs as G, anime
 from zona import catalogo, ID
 OUT = sys.argv[1]
 rng = np.random.default_rng(3)
@@ -89,7 +89,10 @@ for i in range(105):
     fl = ''
     if fl: d.rectangle((x + 8, y + 8, x + 87, y + 50), fill=fg); d.text((x + 48, y + 29), fl, font=G.jp(32), fill=bg, anchor='mm')
     G.column(d, (x + 9, y + (56 if fl else 12), x + 87, y + 468), a, b, fg, fg); vc.append(bg if lum(bg) > 60 else fg)
-for i in range(12): im.paste(afiches.poster(i).resize((512, 480), Image.LANCZOS), (2048 + (i % 4) * 512, 2400 + (i // 4) * 480))
+BAN = ('ＴＶアニメ 放送中', '劇場版 大ヒット上映中', '新刊 発売中', 'ニューシングル', '夏のライブツアー', '全国ロードショー')
+for i in range(12):      # anime de verdad (anime.py); uno de cada dos lleva su banda de estreno
+    x, y = 2048 + (i % 4) * 512, 2400 + (i // 4) * 480; im.paste(anime.foto(i + dict(shibuya=0, akihabara=8, tokio=4)[ID], 512 / 480).resize((512, 480), Image.LANCZOS), (x, y))
+    if i % 2: d = ImageDraw.Draw(im); c = BASEC[(i * 3) % 10]; d.rectangle((x, y + 404, x + 511, y + 479), fill=c); d.text((x + 256, y + 442), BAN[i // 2], font=G.jp(46), fill=WHITE if lum(c) < 165 else INK, anchor='mm')
 ImageDraw.Draw(im).rectangle((3960, 3960, 4095, 4095), fill=(34, 34, 38))
 for i in range(60):
     k = 144 + i; gc.append(tuple(np.asarray(im.crop(((k % 4) * 512, (k // 4) * 80, (k % 4) * 512 + 512, (k // 4) * 80 + 80))).reshape(-1, 3).astype(float).mean(0)))

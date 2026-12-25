@@ -115,6 +115,23 @@ Canal "Animé libre": animé con licencia libre o de dominio público, bajado de
 
 Textos de las licencias: https://creativecommons.org/licenses/by/4.0/ y https://creativecommons.org/licenses/by/3.0/. En los dos avances, Wikimedia verificó la licencia en el canal oficial. No se usaron videos cuya licencia figura sin revisar.
 
+## Animé de los carteles, los posters y las tapas de manga
+
+Los bucles que se mueven en la calle (`assets/calle/gifs.webp`), los posters de los tres barrios (`assets/*/carteles.png`, `replicas.webp`) y los de los interiores (`assets/textures/art_jp.webp`) son cuadros de videos que sus autores publicaron con licencia Creative Commons Atribución. Cambios: cuadros sueltos, recortados y achicados; algunos llevan encima una banda con un texto inventado. Los autores no participan del juego ni lo avalan.
+
+| Obra | Autor | Licencia | Fuente |
+|---|---|---|---|
+| TVアニメ「ヒロインたるもの！～嫌われヒロインと内緒のお仕事～」オープニングムービー | HoneyWorks OFFICIAL | CC BY 3.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:TV%E3%82%A2%E3%83%8B%E3%83%A1%E3%80%8C%E3%83%92%E3%83%AD%E3%82%A4%E3%83%B3%E3%81%9F%E3%82%8B%E3%82%82%E3%81%AE%EF%BC%81%EF%BD%9E%E5%AB%8C%E3%82%8F%E3%82%8C%E3%83%92%E3%83%AD%E3%82%A4%E3%83%B3%E3%81%A8%E5%86%85%E7%B7%92%E3%81%AE%E3%81%8A%E4%BB%95%E4%BA%8B%EF%BD%9E%E3%80%8D%E3%82%AA%E3%83%BC%E3%83%97%E3%83%8B%E3%83%B3%E3%82%B0%E3%83%A0%E3%83%BC%E3%83%93%E3%83%BC.webm) |
+| TVアニメ「ヒロインたるもの！～嫌われヒロインと内緒のお仕事～」エンディングムービー | Canción © HoneyWorks; imágenes © ヒロインたるもの製作委員会 / Production committee of Heroines Run the Show | CC BY 3.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:TV%E3%82%A2%E3%83%8B%E3%83%A1%E3%80%8C%E3%83%92%E3%83%AD%E3%82%A4%E3%83%B3%E3%81%9F%E3%82%8B%E3%82%82%E3%81%AE%EF%BC%81%EF%BD%9E%E5%AB%8C%E3%82%8F%E3%82%8C%E3%83%92%E3%83%AD%E3%82%A4%E3%83%B3%E3%81%A8%E5%86%85%E7%B7%92%E3%81%AE%E3%81%8A%E4%BB%95%E4%BA%8B%EF%BD%9E%E3%80%8D%E3%82%A8%E3%83%B3%E3%83%87%E3%82%A3%E3%83%B3%E3%82%B0%E3%83%A0%E3%83%BC%E3%83%93%E3%83%BC.webm) |
+| ヒカリ証明論／HoneyWorks feat.GUMI | HoneyWorks OFFICIAL | CC BY 3.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:%E3%83%92%E3%82%AB%E3%83%AA%E8%A8%BC%E6%98%8E%E8%AB%96%EF%BC%8FHoneyWorks_feat.GUMI.webm) |
+| イタキス feat. 服部樹里・山本幸大（CV：佐倉綾音・松岡禎丞）／HoneyWorks | HoneyWorks OFFICIAL | CC BY 3.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:%E3%82%A4%E3%82%BF%E3%82%AD%E3%82%B9_feat._%E6%9C%8D%E9%83%A8%E6%A8%B9%E9%87%8C%E3%83%BB%E5%B1%B1%E6%9C%AC%E5%B9%B8%E5%A4%A7%EF%BC%88CV%EF%BC%9A%E4%BD%90%E5%80%89%E7%B6%BE%E9%9F%B3%E3%83%BB%E6%9D%BE%E5%B2%A1%E7%A6%8E%E4%B8%9E%EF%BC%89%EF%BC%8FHoneyWorks.webm) |
+| ┗-∵-┓夢ファンファーレ／HoneyWorks feat.初音ミク&GUMI | HoneyWorks OFFICIAL | CC BY 3.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:%E2%94%97-%E2%88%B5-%E2%94%93%E5%A4%A2%E3%83%95%E3%82%A1%E3%83%B3%E3%83%95%E3%82%A1%E3%83%BC%E3%83%AC%EF%BC%8FHoneyWorks_feat.%E5%88%9D%E9%9F%B3%E3%83%9F%E3%82%AF%26GUMI.webm) |
+| 【MV】新時代／Full Throttle4 feat. LIP×LIP （CV：斉藤壮馬・内田雄馬・内山昂輝・島﨑信長）【HoneyWorks】 | HoneyWorks OFFICIAL | CC BY 3.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:%E3%80%90MV%E3%80%91%E6%96%B0%E6%99%82%E4%BB%A3%EF%BC%8FFull_Throttle4_feat._LIP%C3%97LIP_%EF%BC%88CV%EF%BC%9A%E6%96%89%E8%97%A4%E5%A3%AE%E9%A6%AC%E3%83%BB%E5%86%85%E7%94%B0%E9%9B%84%E9%A6%AC%E3%83%BB%E5%86%85%E5%B1%B1%E6%98%82%E8%BC%9D%E3%83%BB%E5%B3%B6%EF%A8%91%E4%BF%A1%E9%95%B7%EF%BC%89%E3%80%90HoneyWorks%E3%80%91.webm) |
+| 【MV】HALLOWEEN KISS／LIP×LIP（勇次郎・愛蔵／CV：内山昂輝・島﨑信長）【HoneyWorks】 | HoneyWorks OFFICIAL | CC BY 4.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:%E3%80%90MV%E3%80%91HALLOWEEN_KISS%EF%BC%8FLIP%C3%97LIP%EF%BC%88%E5%8B%87%E6%AC%A1%E9%83%8E%E3%83%BB%E6%84%9B%E8%94%B5%EF%BC%8FCV%EF%BC%9A%E5%86%85%E5%B1%B1%E6%98%82%E8%BC%9D%E3%83%BB%E5%B3%B6%EF%A8%91%E4%BF%A1%E9%95%B7%EF%BC%89%E3%80%90HoneyWorks%E3%80%91.webm) |
+| i☆Ris the Movie: Full Energy!! (avance) | i☆Ris, canal oficial | CC BY 3.0 | El mismo de la tele, más arriba |
+
+Las tiras de letras que corren (`assets/calle/letras.webp`) son originales. No hay imágenes de series comerciales sin licencia abierta: cada jugador puede poner sus propios GIF en su teléfono (tele, canal "Mis GIF") y salen también en las pantallas de la calle; esos archivos no van en el juego ni en este repositorio.
+
 ## Guías de trabajo (`.claude/skills/`, no van dentro del juego)
 
 Copiadas de proyectos MIT; cada carpeta lleva su licencia: [godot-skill-quality](https://github.com/laurentvv/godot-skill-quality), [godot-skills](https://github.com/EL4CTEO/godot-skills) y [GodotPrompter](https://github.com/jame581/GodotPrompter).

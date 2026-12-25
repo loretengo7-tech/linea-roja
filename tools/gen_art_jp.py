@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atlas de arte japones y de animé para la decoracion (assets/textures/art_jp.webp, 2048 x 2048). Personajes, obras y marcas inventados.
+"""Atlas de arte japones y de animé para la decoracion (assets/textures/art_jp.webp, 2048 x 2048). Titulos y marcas inventados; las ilustraciones de posters y tapas son cuadros de anime de licencia libre (LICENCIAS.md).
 `RECT` lo usa tools/models/furniture_japan.py para ubicar cada dibujo. Uso: python3 tools/gen_art_jp.py"""
 import math, os, sys
 import numpy as np
@@ -15,7 +15,7 @@ RECT['fuji'] = (1024, 1472, 1024, 512)
 
 def main():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)) + '/shibuya')
-    import gen_signs as G, afiches as A
+    import gen_signs as G, afiches as A, anime as V
     INK, WH = A.INK, A.WHITE; mix = A.mix; out = Image.new('RGB', (N, N), (120, 110, 100))
     def put(k, im): x, y, w, h = RECT[k]; out.paste(im.convert('RGB').resize((w, h), Image.LANCZOS), (x, y))
     def cv(w, h, a, b=None): t = np.linspace(0, 1, h)[:, None, None]; return Image.fromarray((np.array(a) * (1 - t) + np.array(b or a) * t).repeat(w, 1).astype('u1'))
@@ -23,8 +23,12 @@ def main():
     def angosto(im, *a, **k):      # el mismo titulo, pero compuesto para el recorte vertical
         c = im.crop((192, 0, 832, 960)); A.W = 640; T0(c, *a, **k); A.W = 1024; im.paste(c, (192, 0))
     A.title = angosto; PV = [A.poster(i) for i in range(12)]; A.title = T0
-    for k, i in enumerate((0, 1, 3, 4, 6, 7, 9, 11)): put('p%d' % k, PV[i].crop((192, 0, 832, 960)) if i != 9 else PO[i].resize((640, 960)))
-    for k, i in enumerate((2, 5, 8, 10)): put('q%d' % k, PO[i].crop((32, 0, 992, 960)))
+    # posters: cuadros de anime de licencia libre (tools/shibuya/anime.py); la mitad lleva su banda de estreno
+    def banda(im, s, c, n): d = ImageDraw.Draw(im); w, h = im.size; d.rectangle((0, h - n, w, h), fill=c); d.text((w / 2, h - n / 2), s, font=G.jp(int(n * .62)), fill=WH, anchor='mm'); return im
+    BAN = ('放送中', '大ヒット上映中', '新刊発売中', '全国ツアー'); BC = ((214, 34, 52), (30, 60, 170), (120, 50, 160), (20, 130, 110))
+    for k, i in enumerate((0, 1, 8, 13, 5, 7, 11, 14)):
+        im = V.foto(i, 640 / 960).resize((640, 960), Image.LANCZOS); put('p%d' % k, banda(im, BAN[k // 2], BC[k // 2], 130) if k % 2 else im)
+    for k, i in enumerate((3, None, None, 12)): put('q%d' % k, V.foto(i, 1.) if i is not None else PO[(2, 5, 8, 10)[k]].crop((32, 0, 992, 960)))
     # fotos de comida
     im = cv(960, 960, (60, 34, 24), (30, 16, 12)); d = ImageDraw.Draw(im); A.ramen(d, 480, 500, 380); put('q4', im)
     im = cv(960, 960, (30, 60, 62), (14, 34, 40)); d = ImageDraw.Draw(im); d.rounded_rectangle((90, 560, 870, 700), 20, fill=(150, 98, 58), outline=INK, width=8)
@@ -55,10 +59,7 @@ def main():
     H = [(60, 50, 60), (240, 200, 90), (230, 60, 50), (110, 200, 220), (190, 120, 80), (240, 240, 246), (150, 90, 190), (240, 130, 170)]; ST = ['corto', 'puas', 'largo', 'colitas']; EX = ['', 'auris', 'mono', 'campera', 'orejas', 'vincha', 'monyo', 'delantal', 'casco']; r = np.random.default_rng(5)
     T = ['夜風', '星街', '鉄拳部', '雪の庭', '電脳記', '月狼', '海の音', '拳骨丸', '花札姫', '空賊王', '黒猫便', '剣と飴', '恋文', '零号機', '竜の弟子', '百鬼堂']
     for i in range(16):
-        im = A.back(mix(H[(i * 3 + 1) % 8], WH, .45), mix(H[(i * 5 + 4) % 8], INK, .1), ('rayos', 'puntos', 'velocidad', 'petalos', 'estrellas', 'ciudad')[i % 6], mix(H[(i + 2) % 8], WH, .3), i + 20); im = im.crop((192, 0, 832, 960)).copy()
-        if i in (6, 13): A.robot(im, 320, 430, 270)
-        elif i in (9, 14): A.beast(im, 320, 460, 300, H[(i + 1) % 8], WH, kind=i % 3)
-        else: A.chara(im, 320, 440, 400, H[(i * 3) % 8], H[(i * 5 + 3) % 8], H[(i * 7 + 2) % 8], ST[i % 4], EX[i % 9], wink=i % 5 == 0, mouth=('sonrisa', 'serio', 'grito')[i % 3])
+        im = V.foto(i + 3, 640 / 960).resize((640, 960), Image.LANCZOS)      # tapa con un cuadro de anime de verdad
         d = ImageDraw.Draw(im); t = T[i]; f = G.jp(int(600 / max(len(t), 3.2)), i % 3 == 0); d.text((320, 110), t, font=f, fill=WH if i % 2 else (255, 236, 90), anchor='mm', stroke_width=12, stroke_fill=INK); d.ellipse((490, 800, 620, 930), fill=WH, outline=INK, width=8); d.text((555, 865), str(i % 9 + 1), font=G.es(100), fill=INK, anchor='mm'); put('manga%d' % i, im)
         b = im.crop((0, 160, 640, 800)).copy(); d = ImageDraw.Draw(b); d.rectangle((0, 0, 640, 90), fill=(200, 30, 40) if i % 3 == 0 else (30, 60, 170) if i % 3 == 1 else (30, 30, 36)); d.text((24, 45), ('ゲーム', 'フィギュア', 'プラモ')[i % 3], font=G.jp(60), fill=WH, anchor='lm'); d.rectangle((0, 540, 640, 640), fill=WH); d.text((320, 590), T[(i + 5) % 16], font=G.jp(78), fill=INK, anchor='mm'); put('box%d' % i, b)
     # noren

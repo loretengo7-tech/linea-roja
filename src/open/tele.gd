@@ -418,7 +418,9 @@ static func files() -> Array:
 	return o
 
 
-func refresh() -> void: _files = files()
+func refresh() -> void:
+	_files = files()
+	StreetScreens.refresh()
 
 
 ## Tipo real del archivo segun sus primeros bytes ("" = no sirve).

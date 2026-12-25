@@ -10,6 +10,7 @@ Con `ZONA=shibuya|akihabara|tokio`, una carpeta de trabajo `W` y una de salida `
 | `osm.py` | Baja el extracto de OpenStreetMap: rubro, posición y piso de cada negocio, sin nombres → `osm/<zona>.json` |
 | `fotos.py GML W URL` | Lista qué foto y qué recorte corresponde a cada pared. Las fotos se bajan aparte y **no** van al repositorio |
 | `fachadas.py W FOTOS O` | Endereza la foto de cada pared, quita lo que la tapa y la redibuja: muro en paños de color y ventanas en rectángulos por piso → `O/fachadas.webp`. Anota dónde había carteles grandes. Con `x n radio` al final saca solo una muestra |
+| `anime.py videos <carpeta>`, `anime.py letras` | Cuadros sueltos y bucles de los videos con licencia libre (`anime/*.jpg`, `assets/calle/gifs.webp`) y tiras de letras que corren (`letras.webp`). `CLIPS`, `N`, `COL` y `FIL` deben coincidir con `shaders/shib_anim.gdshader` |
 | `carteles.py O` | Atlas de rótulos y afiches inventados, por rubro (`rubros.py`) |
 | `malla.py W O` | Geometría final, carteles por piso según el rubro real, carteles en el lugar que muestra la foto, azoteas y telones |
 | `puestos.py W O/plano.json` | Expendedoras, buzones y reciclaje donde los marca OpenStreetMap; puestos de comida; pasillos (muros, macetas, aires, ropa, faroles) sin cortar nunca el paso |
@@ -22,3 +23,9 @@ Con `ZONA=shibuya|akihabara|tokio`, una carpeta de trabajo `W` y una de salida `
 El orden y la cantidad de locales (`venues`, `homes`, `houses`) no puede cambiar: las partidas guardadas los nombran por número.
 
 **Qué es real y qué no.** Son reales el volumen, la altura y el lugar de cada edificio, el color del muro y la distribución de ventanas donde hay foto (1092 de 1613 edificios en Shibuya, 1358 de 2173 en Akihabara y 640 de 1250 en Tokio), y el rubro de los negocios anotados. Son inventados los nombres, los logos, los afiches, los interiores y las fachadas sin foto o sin ventanas.
+
+## Calles copiadas edificio por edificio
+
+`replicas_<zona>.py` arma a mano las cuadras más conocidas (el cruce de Shibuya, Center-gai, la avenida de Akihabara con su puente verde, Daimon...) sobre el volumen real de cada edificio: `replicas.py` tiene las piezas (muro, vidriera, cartel, bandera, valla, pantalla), `replica_dibujos.py` los dibujos y `replica_arte.py` la lámina de cada barrio. `marcas.py` son las cadenas, con nombre y logo inventados. Se miraron fotos libres de Wikimedia Commons y KartaView para ver qué hay en cada lugar y se volvió a dibujar todo; **ninguna foto va en el repositorio**.
+
+**Carteles que se mueven** (piezas `anim`, `shib_anim.gdshader`): bucles de animé, letras que corren y pantallas grandes que cambian cada siete segundos. En las réplicas se eligen con `GIF`, `f.letras` y `f.pantalla`; en el resto los sortea `mueve()` de `malla.py` (la mitad de los afiches, casi un tercio de los rótulos sin local y una de cada cinco columnas). Las pantallas intercalan los GIF propios del jugador (`src/shibuya/street_screens.gd`).

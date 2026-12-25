@@ -39,7 +39,7 @@ func _init() -> void:
 			at += n * 8
 			var c := b.slice(at, at + n * 16).to_color_array()
 			at += n * 16
-			if e.t in ["cartel", "replica"]:
+			if e.t in ["cartel", "replica", "anim"]:
 				for i in n:
 					c[i].a *= 0.5
 			else:

@@ -12,6 +12,7 @@ var facade_far: ShaderMaterial    ## la misma fachada sin interiores ni detalle 
 var ground: ShaderMaterial
 var sign_mat: ShaderMaterial
 var replica_mat: ShaderMaterial
+var anim_mat: ShaderMaterial
 var _shade: StandardMaterial3D
 var _wet := false
 var _solids: Dictionary = {}      ## parte -> StaticBody3D
@@ -26,7 +27,7 @@ func build() -> void:
 func files() -> Array:
 	var dir := "res://assets/%s/" % ward.id
 	var all := [dir + "mallas.res", dir + "luz.png", dir + "cielo.png", dir + "neon.png", dir + "carteles.png", dir + "fachadas.webp", "res://assets/textures/vidrieras.webp"]
-	return all + ([dir + "replicas.webp"] if ResourceLoader.exists(dir + "replicas.webp") else [])
+	return all + ([dir + "replicas.webp"] if ResourceLoader.exists(dir + "replicas.webp") else []) + StreetScreens.files()
 
 
 func prepare() -> void:
@@ -62,10 +63,10 @@ func raise(i: int, n: int) -> void:
 		m.name = k
 		m.mesh = pack.parts[k]
 		var lado := kind.right(1) if kind.right(1) in ["N", "S"] else ""      # horizonte que ocupa el lugar del barrio de al lado
-		m.material_override = {"edif": facade, "lejos": facade_far, "cartel": sign_mat, "replica": replica_mat, "suelo": ground, "campo": ground}[kind.trim_suffix(lado)]
+		m.material_override = {"edif": facade, "lejos": facade_far, "cartel": sign_mat, "replica": replica_mat, "anim": anim_mat, "suelo": ground, "campo": ground}[kind.trim_suffix(lado)]
 		m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if kind == "cartel":
+		if kind == "cartel" or kind == "anim":
 			m.visibility_range_end = 330.0
 		elif kind == "replica":
 			m.visibility_range_end = 480.0
@@ -128,6 +129,7 @@ func _materials() -> void:
 	sign_mat = ShaderMaterial.new()
 	sign_mat.shader = load("res://shaders/shib_sign.gdshader")
 	sign_mat.set_shader_parameter("atlas", load("res://assets/%s/carteles.png" % ward.id))
+	anim_mat = StreetScreens.material()
 	var rep := "res://assets/%s/replicas.webp" % ward.id
 	if ResourceLoader.exists(rep):      # edificios copiados a mano (tools/shibuya/replicas.py)
 		replica_mat = ShaderMaterial.new()

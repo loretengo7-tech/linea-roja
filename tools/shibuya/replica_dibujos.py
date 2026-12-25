@@ -1,15 +1,15 @@
 """Dibujos compartidos por las replicas de los tres barrios: placas, afiches, pantallas animadas. Los nombres son inventados."""
 import functools, math
 import numpy as np
-import afiches
+import afiches, anime
 from replicas import arco
 from replica_arte import Lienzo, mez, rgb, INK, fuente
 P = functools.partial
 
 
 @functools.lru_cache(None)
-def poster(i): return afiches.poster(i)
-def cara(i, x=.19, y=.04, w=.62, h=.66): q = poster(i); return q.crop((int(x * 1024), int(y * 960), int((x + w) * 1024), int((y + h) * 960)))
+def poster(i): return afiches.poster(i) if i in (5, 8) else anime.foto(i)      # el plato de ramen y la lata siguen dibujados; lo demas es anime de verdad
+def cara(i, x=.19, y=.04, w=.62, h=.66): return anime.rostro(i, 1.12 if w > .7 else 1.)
 
 
 def lets(w, h, t, fondo, c, f='sans', alto=.6, luz=.9, base=.05, **k):

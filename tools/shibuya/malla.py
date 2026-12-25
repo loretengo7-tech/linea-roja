@@ -223,9 +223,24 @@ NH, NG, NV, NP = 144, 60, 105, 12      # rotulos propios, por rubro, verticales,
 DARK = (4090 / AT, 4090 / AT)
 
 
+AR = np.random.default_rng(19)
+from replicas import recorte, vel
+def mueve(Q, n, w, h, cell, e):
+    """Parte de los carteles sorteados se mueve: afiches que son un bucle de anime y rotulos de letras que corren. True si ya lo dibujo."""
+    if isinstance(cell, str): return False
+    u, v = cell[0], cell[1]
+    if u >= .5 and 2399 / AT < v < 3900 / AT:      # afiche
+        if AR.random() > .5: return False
+        a, b, x, y = recorte(w / h); face('anim', Q[:, :2].mean(0), Q, np.array([[0, 1, 2], [0, 2, 3]]), np.array([*n, 0.]), [(a, y), (x, y), (x, b), (a, b)], None, (int(AR.integers(16)) / 255, 0, 0, e), None); return True
+    if u < .5 and round(v * AT / 80) * 4 + round(u * 8) >= NH and w > 2.4 and AR.random() < .30:      # rotulo apaisado sin local propio
+        l = w / (32 * h); o = AR.random() * .5; face('anim', Q[:, :2].mean(0), Q, np.array([[0, 1, 2], [0, 2, 3]]), np.array([*n, 0.]), [(o, 1), (o + l, 1), (o + l, 0), (o, 0)], None, (int(AR.integers(24)) / 255, 1 / 255, vel(AR.uniform(.7, 1.6), h) / 255, e), None); return True
+    return False
+
+
 def sign(c, p, t, n, z, w, h, cell, e=1.0):
     """Placa mirando a n, centrada en p (este, norte) y z."""
     a = [p - t * w / 2, p + t * w / 2]; Q = np.array([(*a[0], z - h / 2), (*a[1], z - h / 2), (*a[1], z + h / 2), (*a[0], z + h / 2)])
+    if mueve(Q, n, w, h, cell, e): return
     if isinstance(cell, str): REP.cara(Q, (*n, 0.), cell, e=e * .9); return      # cartel de una cadena: esta en el atlas de las replicas
     u, v, du, dv = cell
     face('cartel', c, Q, np.array([[0, 1, 2], [0, 2, 3]]), np.array([*n, 0.]), [(u + .0004, v + dv - .0004), (u + du - .0004, v + dv - .0004), (u + du - .0004, v + .0004), (u + .0004, v + .0004)], None, (1, 1, 1, e), None)
@@ -238,7 +253,11 @@ def side(c, a, b, n, z0, z1):
 def flag_sign(c, p, t, n, z, w, h, cell):
     """Cartel perpendicular a la fachada: dos caras y canto."""
     q = p + n * (w / 2 + .22); th = .11
-    for s in (1, -1): sign(c, q + t * s * th, n * -s, t * s, z, w, h, cell)
+    if not isinstance(cell, str) and AR.random() < .22:      # columna de letras que sube
+        i = int(AR.integers(24, 32)); l = h / (32 * w); b = vel(AR.uniform(.35, .8), w) / 255
+        for s in (1, -1): m, tt = q + t * s * th, n * -s; a_ = [m - tt * w / 2, m + tt * w / 2]; face('anim', m, np.array([(*a_[0], z - h / 2), (*a_[1], z - h / 2), (*a_[1], z + h / 2), (*a_[0], z + h / 2)]), np.array([[0, 1, 2], [0, 2, 3]]), np.array([*(t * s), 0.]), [(l, 1), (l, 0), (0, 0), (0, 1)], None, (i / 255, 1 / 255, b, 1.), None)
+    else:
+      for s in (1, -1): sign(c, q + t * s * th, n * -s, t * s, z, w, h, cell)
     e = q + n * w / 2; side(c, e - t * th, e + t * th, np.array([*n, 0.]), z - h / 2, z + h / 2)
     a, b = q - n * w / 2, q + n * w / 2
     for s, zz in ((1, z + h / 2), (-1, z - h / 2)):
@@ -298,7 +317,7 @@ for iw, (bi, wi, cen, t, n, L, g, top, st, u0, near, cut) in enumerate(walls_str
             sign(c, cen + n * .2 + t * u, t, n, g + 5.35 + 3.4 * (fl - .12), w, w * (80 / 512 if mk is None else 56 / 288), cell_h(NH + i) if mk is None else REP.marca(mk, False), .95); nsig += 1; real += rb is not None
     # marquesinas: los locales de planta baja, repartidos en el orden en que estan en la calle
     if not cut and L > 3.4:
-        k = min(len(bajo), max(1, int(L / 4.0))) if bajo else (1 if sr.random() < dens * .9 else 0)
+        k = min(len(bajo), max(1, int(L / 4.0))) if bajo else ((max(1, int(L / 6)) if centro else 1) if sr.random() < (.95 if centro else dens * .9) else 0)
         fila = sorted(bajo, key=lambda q: float((np.array(q[1:3]) - cen) @ t))[:k]
         for m in range(k):
             w = min(L / k - .4, 5.4); i = casilla('gi', fila[m][0] if fila else str(sr.choice(rubros.RELLENO + ['konbini', 'ramen', 'cafe', 'comida', 'dulces']))); pc = cen + n * .16 + t * ((m + .5) / k - .5) * L
@@ -368,6 +387,14 @@ for si, s in enumerate(slots):
     col = hexc(v['color'])
     for k in range(max(1, int(w / 2.5))): glow.append((*(p + n * 1.4 + t * (k + .5 - max(1, int(w / 2.5)) / 2) * 2.5), col * .35 + np.array([1, .86, .66]) * .65, 1.5, 3.4))
     glow.append((*(p + n * 2.5), col, .9, 6))
+nre = 0
+for f, u0, u1 in REP.libres([(s['x'], s['n'], (min(1.15, (s['w'] - .3) * 80 / 512) * 512 / 80) / 2 + .2) for s in slots]):      # la planta baja de los edificios copiados tambien lleva el rotulo de cada local
+    k = max(1, round((u1 - u0) / 7))
+    for m in range(k):
+        u = u0 + (u1 - u0) * (m + .5) / k; w = min((u1 - u0) / k - .4, 5.6); p, n = f.p(u, f.d + .16), f.nor(u); t = np.array([-n[1], n[0]])
+        q = sorted((np.hypot(x - p[0], y - p[1]), rb) for rb, x, y, *_ in OSM['locales'] if abs(x - p[0]) + abs(y - p[1]) < 12); rb = q[0][1] if q else str(AR.choice(rubros.RELLENO + ['konbini', 'ramen', 'cafe', 'comida', 'dulces']))
+        i = int(AR.choice(VCOL['gi'][rb if rb in VCOL['gi'] else 'cafe'])); sign(p, p, t, n, f.g + 4.12, w, w * 80 / 512, cell_h(NH + i)); glow.append((*(p + n * 1.7), np.array([1, .84, .62]), .8, 4)); nsig += 1; nre += 1
+print('rotulos de planta baja en edificios copiados', nre)
 REP.emitir(face, f'{OUT}/replicas.webp')
 print('carteles de cadena', nmar)
 print('carteles', nsig + len(slots), 'con dato real', real, 'edificios con dato', len(LOCALES))

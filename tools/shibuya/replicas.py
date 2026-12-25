@@ -11,7 +11,7 @@ lin = lambda c: tuple((q / 255) ** 2.2 for q in RA.rgb(c))
 
 class Replicas:
     def __init__(s, zona, ht):
-        s.ht, s.zona = ht, zona; s.at = RA.Atlas(); s.q = []; s.glow = []; s.frentes = []; s.pantallas = []; s.libre = []; s.edif = set(); s.n = 0
+        s.ht, s.zona = ht, zona; s.at = RA.Atlas(); s.q = []; s.mov = []; s.glow = []; s.frentes = []; s.pantallas = []; s.libre = []; s.edif = set(); s.n = 0
         try: m = importlib.import_module('replicas_' + zona)
         except ModuleNotFoundError: return
         m.armar(s)
@@ -25,6 +25,7 @@ class Replicas:
 
     def cara(s, P, n, cel, uv=((0, 1), (1, 1), (1, 0), (0, 0)), col='ffffff', e=0.):
         """Cuadrilatero P (este, norte, z) en orden antihorario visto de frente: abajo izq, abajo der, arriba der, arriba izq."""
+        if isinstance(cel, tuple): s.mov.append((np.array(P, float), np.array(n, float), cel, np.array(uv, float), e)); return      # se mueve: ver anime.py y shib_anim.gdshader
         s.at.pide(cel); s.q.append((np.array(P, float), np.array(n, float), cel, np.array(uv, float), lin(col), e))
 
     def luz(s, p, col, f, r): s.glow.append((float(p[0]), float(p[1]), np.array(lin(col)) ** .6, f, r))
@@ -43,7 +44,26 @@ class Replicas:
         """La pared generica (centro, normal) queda detras de una replica: sin carteles sorteados."""
         return any(f.linea.distance(Point(cen)) < 2.6 for f in s.frentes if f.tapa)
 
+    def libres(s, puertas):
+        """Tramos de la franja de arriba de las vidrieras que quedaron sin cartel: (frente, u0, u1). `puertas` = locales con entrada propia (este, norte, medio ancho)."""
+        for f in s.frentes:
+            if not f.tapa: continue
+            oc = list(f.ocup)
+            for x, y, w in puertas:
+                q = Point(x, y)
+                if f.linea.distance(q) < 2: u = f.linea.project(q); oc.append((u - w, u + w))
+            for k in range(len(f.l)):
+                u = f.c[k] + .2
+                for a, b in sorted(oc) + [(f.c[k + 1] - .2, 1e9)]:
+                    if b < u: continue
+                    e = min(a, f.c[k + 1] - .2)
+                    if e - u > 2.6: yield f, u, e
+                    u = max(u, b)
+                    if u > f.c[k + 1]: break
+
     def emitir(s, face, ruta):
+        for P, n, cel, uv, e in s.mov: face('anim', P[:, :2].mean(0), P, np.array([[0, 1, 2], [0, 2, 3]]), n, uv, None, (*(c / 255 for c in cel), e), None)
+        print('replicas: caras que se mueven', len(s.mov))
         if not s.q: return
         im, u = s.at.arma(ruta); M = {k: v for k, v in s.at.uv.items()}
         for P, n, cel, uv, col, e in s.q:
@@ -53,7 +73,7 @@ class Replicas:
 
 class Frente:
     def __init__(s, R, pts, d=.14, g=None, tapa=True):
-        s.R = R; P = np.array(pts, float); s.P = P; e = np.diff(P, axis=0); s.l = np.hypot(*e.T); s.t = e / s.l[:, None]; s.n = np.column_stack((s.t[:, 1], -s.t[:, 0])); s.c = np.concatenate([[0], np.cumsum(s.l)]); s.L = float(s.c[-1]); s.d = d; s.tapa = tapa; s.linea = LineString(P)
+        s.R = R; s.tapa = tapa; s.ocup = []; P = np.array(pts, float); s.P = P; e = np.diff(P, axis=0); s.l = np.hypot(*e.T); s.t = e / s.l[:, None]; s.n = np.column_stack((s.t[:, 1], -s.t[:, 0])); s.c = np.concatenate([[0], np.cumsum(s.l)]); s.L = float(s.c[-1]); s.d = d; s.tapa = tapa; s.linea = LineString(P)
         # en las esquinas el desplazamiento va por la bisectriz: las placas se juntan sin rendija
         s.v = [s.n[0]] + [(a + b) / max(1 + a @ b, .4) for a, b in zip(s.n[:-1], s.n[1:])] + [s.n[-1]]
         m = s.p(s.L / 2, 1.5); s.g = float(R.ht(*m)) if g is None else g
@@ -70,6 +90,7 @@ class Frente:
 
     def tira(s, u0, u1, z0, z1, cel, d=0., col='ffffff', e=0., uv=(0, 0, 1, 1)):
         """Placa que sigue la curva del frente. uv = recorte del dibujo (x0, y0, x1, y1)."""
+        if z0 < 5 and z1 > 3.4 and (d > .02 or z0 < 3.4): s.ocup.append((u0, u1))
         C = s.cortes(u0, u1); d += s.d
         for a, b in zip(C[:-1], C[1:]):
             m = (a + b) / 2; n = s.nor(m); A, B = s.p(a + 1e-6, d), s.p(b - 1e-6, d); k = lambda q: uv[0] + (uv[2] - uv[0]) * (q - u0) / (u1 - u0)
@@ -95,8 +116,13 @@ class Frente:
 
     def R_t(s, u): return s.t[s.seg(u)]
 
+    def letras(s, u, z, w, h, i, d=.3, v=1.4, e=1.1):
+        """Tira de letras que corre: `i` = tira de anime.TIRAS (0 a 23), v = metros por segundo."""
+        u0, u1 = max(u - w / 2, 0.), min(u + w / 2, s.L); s.caja(u0, u1, z - h / 2, z + h / 2, 0, d, (i, 1, vel(v, h)), e=e, canto='22242e', uv=(0, 0, (u1 - u0) / (32 * h), 1))
+
     def cartel(s, u, z, w, h, k, fn=None, px=None, d=.22, e=1., canto='4a4c58', luz=None):
         """Cartel centrado en (u, z). `px` = pixeles por metro (por defecto, segun el tamano)."""
+        if k in GIF: s.caja(max(u - w / 2, 0.), min(u + w / 2, s.L), z - h / 2, z + h / 2, 0, d, (GIF[k], 0, 0), e=1.1, canto='22242e', uv=recorte(w / h)); luz and s.R.luz(s.p(u, 3), luz, min(1.2, .35 + w * h / 60), 5 + max(w, h) * .6); return
         if fn: px = px or min(60, 560 / max(w, h)); s.R.arte(k, max(32, round(w * px)), max(24, round(h * px)), fn)
         u0, u1 = max(u - w / 2, .0), min(u + w / 2, s.L); s.caja(u0, u1, z - h / 2, z + h / 2, 0, d, k, e=e, canto=canto)
         if luz: s.R.luz(s.p(u, 3), luz, min(1.2, .35 + w * h / 60), 5 + max(w, h) * .6)
@@ -113,12 +139,13 @@ class Frente:
 
     def valla(s, u, z, w, h, k, fn=None, px=None, d=-1.2, e=1., patas=1.6, luz=None, curva=False, uv=(0, 0, 1, 1)):
         """Cartelera de azotea sobre bastidor: `z` es el borde de abajo; detras va el reticulado."""
-        if fn: px = px or min(60, 900 / max(w, h)); s.R.arte(k, round(w * px), round(h * px), fn)
+        if k in GIF: k, uv, curva = (GIF[k], 0, 0), recorte(w / h), curva
+        elif fn: px = px or min(60, 900 / max(w, h)); s.R.arte(k, round(w * px), round(h * px), fn)
         D = s.d; s.d = 0
         if curva: s.caja(u - w / 2, u + w / 2, z, z + h, d - .3, d, k, e=e, atras=True, uv=uv)
         else:
             n, t = s.nor(u), s.R_t(u); c = s.p(u, d); a, b = c - t * w / 2, c + t * w / 2; z0, z1 = s.g + z, s.g + z + h; q = -n * .3
-            s.R.cara([(*a, z0), (*b, z0), (*b, z1), (*a, z1)], (*n, 0), k, e=e); s.R.cara([(*(b + q), z0), (*(a + q), z0), (*(a + q), z1), (*(b + q), z1)], (*-n, 0), 'cercha', ((0, 1), (w / 8, 1), (w / 8, 0), (0, 0)) if w <= 8 else ((0, 1), (1, 1), (1, 0), (0, 0)))
+            s.R.cara([(*a, z0), (*b, z0), (*b, z1), (*a, z1)], (*n, 0), k, ((uv[0], uv[3]), (uv[2], uv[3]), (uv[2], uv[1]), (uv[0], uv[1])), e=e); s.R.cara([(*(b + q), z0), (*(a + q), z0), (*(a + q), z1), (*(b + q), z1)], (*-n, 0), 'cercha', ((0, 1), (w / 8, 1), (w / 8, 0), (0, 0)) if w <= 8 else ((0, 1), (1, 1), (1, 0), (0, 0)))
             for p, r in ((a, -t), (b, t)): Q = [(*p, z0), (*(p + q), z0), (*(p + q), z1), (*p, z1)]; Q = Q if r @ t > 0 else [Q[1], Q[0], Q[3], Q[2]]; s.R.cara(Q, (*r, 0), 'liso', col='5a5e6a')
             s.R.cara([(*a, z1), (*b, z1), (*(b + q), z1), (*(a + q), z1)], (0, 0, 1), 'liso', col='7a7e8a')
             N = max(2, round(w / 3))
@@ -129,9 +156,17 @@ class Frente:
         if luz: s.R.luz(s.p(u, d + 5), luz, min(1.2, .4 + w * h / 90), 8 + w * .5)
 
     def pantalla(s, u, z, w, h, d=.4):
-        """Pantalla animada: cuatro cuadros apilados del atlas que el material va pasando."""
-        s.caja(u - w / 2 - .2, u + w / 2 + .2, z - h / 2 - .2, z + h / 2 + .2, 0, d, col='22242e'); r = w / h; k = 'ancha' if r > 2.6 else ('cuadrada' if r < 1.25 else 'media')
-        s.tira(u - w / 2, u + w / 2, z - h / 2, z + h / 2, s.R.arte('p_' + k, {'ancha': 1024, 'cuadrada': 256, 'media': 456}[k], 1024, __import__('replica_dibujos').PANTALLA), d + .06, e=2., uv=(0, 0, 1, .25)); s.R.luz(s.p(u, 9), '8fb0ff', 2.2 * w * h / 90, 17)
+        """Pantalla animada: va pasando los bucles de anime; las grandes llevan abajo una tira de noticias que corre."""
+        s.caja(u - w / 2 - .2, u + w / 2 + .2, z - h / 2 - .2, z + h / 2 + .2, 0, d, col='22242e'); f = min(1.1, h * .13) if h > 5 else 0; z0 = z - h / 2 + f
+        s.R.n += 1; s.tira(u - w / 2, u + w / 2, z0, z + h / 2, ((s.R.n * 5) % 16, 2, 0), d + .06, e=1.6, uv=recorte(w / (h - f)))
+        if f: s.tira(u - w / 2, u + w / 2, z0 - f, z0, ((22, 2, 7, 23)[s.R.n % 4], 1, vel(1.8, f)), d + .06, e=1.4, uv=(0, 0, w / (32 * f), 1))
+        s.R.luz(s.p(u, 9), '8fb0ff', 2.2 * w * h / 90, 17)
+
+
+# carteles copiados cuyo dibujo es ahora un bucle de anime (casilla: cual, de anime.CLIPS)
+GIF = dict(pa_a0=6, pa_a2=9, pa_a3=12, la_p0=1, la_p2=7, bk_p=5, cu_t=10, je_a=4, je_g=8, je_t=13, yo_p=9, at_p=11, tr_p=8, to_n=12, zi_q=3)
+def recorte(r): r /= 16 / 9; return (.5 - r / 2, 0., .5 + r / 2, 1.) if r < 1 else (0., .5 - .5 / r, 1., .5 + .5 / r)
+def vel(v, h): return int(min(255, max(1, round(v / (32 * h) * 5 * 255))))
 
 
 def arco(cx, cy, r, a0, a1, k=8):
