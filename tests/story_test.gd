@@ -129,9 +129,9 @@ func _escena(n: String) -> void:
 	var s := w.story
 	var e := s.esc
 	var was := s.st
-	for i in 60:
+	for i in 150:
 		await get_tree().process_frame
-		if e.on and not e.gente.is_empty(): break
+		if e.on and not e.gente.is_empty() and s.shot.current: break
 	t(n + ": empieza la escena", e.on and s.shot.current and s._busy == "talk")
 	var tapado := 0
 	var total := 0
@@ -249,7 +249,9 @@ func _step(c: Dictionary, e: Dictionary, n: String) -> void:
 				t(n + ": hay algo en %s" % e.spots[i][0], s._spots[i].node != null)
 				t(n + ": se puede usar (%s)" % _names(), await _press("story"))
 				await wait(2.6)
-			await wait(3.0)
+			for i in 24:      # espera a que termine de hablar
+				await wait(0.5)
+				if s.st != was: break
 			t(n + ": completo", s.st != was)
 		"deed":
 			for i in int(e.get("n", 1)):

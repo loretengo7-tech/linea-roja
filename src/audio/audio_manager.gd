@@ -8,6 +8,7 @@ var _music: AudioStreamPlayer
 var _ambient: AudioStreamPlayer
 var _rain: AudioStreamPlayer
 var _ui: AudioStreamPlayer
+var _habla: AudioStreamPlayer     ## voces de la historia, de a una
 var _cache := {}
 var _music_name := ""
 var _tw := {}
@@ -29,6 +30,17 @@ func _ready() -> void:
 	rv.damping = 0.35
 	rv.wet = 0.0
 	AudioServer.add_bus_effect(AudioServer.get_bus_index("Engine"), rv)
+	# La musica y el ambiente se corren solos mientras alguien habla
+	for b: String in ["Music", "Ambient"]:
+		var baja := AudioEffectCompressor.new()
+		baja.threshold = -38.0
+		baja.ratio = 2.2
+		baja.attack_us = 30000.0
+		baja.release_ms = 700.0
+		baja.sidechain = "Voice"
+		AudioServer.add_bus_effect(AudioServer.get_bus_index(b), baja)
+	_habla = _player("Voice")
+	_habla.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_music = _player("Music")
 	_music.finished.connect(_menu)
 	_ambient = _player("Ambient")
@@ -120,6 +132,35 @@ func play_music(name: String) -> void:
 		_menu()
 		return
 	_swap(_music, sound(name, true) if name != "" else null, -6.0)
+
+
+## Voz grabada de un personaje (assets/voces). Corta la anterior y devuelve cuanto dura; 0 si no hay.
+func voz(clave: String) -> float:
+	_habla.stop()
+	var r := "res://assets/voces/%s.ogg" % clave
+	if not ResourceLoader.exists(r):
+		return 0.0
+	_habla.stream = load(r)
+	_habla.play()
+	return _habla.stream.get_length()
+
+
+func callar() -> void: _habla.stop()
+func hablando() -> bool: return _habla.playing
+
+
+## Por donde va la voz (0 a 1) y si en este instante suena: mueve los labios. -1 = no habla nadie.
+func voz_va() -> float:
+	if not _habla.playing or _habla.stream == null:
+		return -1.0
+	return clampf(_habla.get_playback_position() / maxf(_habla.stream.get_length(), 0.1), 0.0, 1.0)
+
+
+func voz_suena() -> bool: return AudioServer.get_bus_peak_volume_left_db(AudioServer.get_bus_index("Voice"), 0) > -34.0
+
+
+## Volumen de la voz en este instante, 0 a 1.
+func voz_fuerte() -> float: return clampf((AudioServer.get_bus_peak_volume_left_db(AudioServer.get_bus_index("Voice"), 0) + 36.0) / 28.0, 0.0, 1.0)
 
 
 ## Musica de la historia: suena mientras dure la escena o el episodio; vacio = vuelve el silencio.

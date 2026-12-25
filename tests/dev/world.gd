@@ -337,6 +337,42 @@ func step(s: String) -> void:
 				else:
 					w.story.panel.full()
 					w.story.tap()
+		"cine":    # cine a05 7 7 14: la escena sola, con voz, de un renglon al otro (con --write-movie); lo de antes va rapido y sin dibujar
+			var c := Life.story.find(p[1])
+			for q: Dictionary in Life.story.chapters():
+				if q.id == c.id: break
+				if not Life.story.done(q.id): Life.story.rec().done.append(q.id)
+			var i := int(p[2]) - 1
+			var g := LifeStory.place(c.steps[i].get("at", c.at))
+			w.get_viewport().disable_3d = true
+			w.teleport(w.story._floor(g) + w.story._abierto(c.steps[i].at) * 2.0 + Vector3.UP * 0.2, 0.0)
+			for f in 400:
+				await get_tree().process_frame
+				if w.zone_of(g) == "" or w.ward_ready(w.zone_of(g)): break
+			await get_tree().create_timer(1.5).timeout
+			if not w.story.on or w.story.ch.id != c.id: w.story.start(c, 0)
+			w.story._drop()
+			w.story._enter(i)
+			for f in 200:
+				await get_tree().process_frame
+				if w.story._cast.has(w.story.step.get("who", "")): break
+			w.story._go()
+			var e := w.story.esc
+			var antes := -2
+			for f in 9000:
+				await get_tree().process_frame
+				if not w.story.on or w.story.st != i or f > 60 and not e.on or e.i > int(p[4]): break
+				var ya := e.i >= int(p[3]) - 1
+				w.get_viewport().disable_3d = not ya
+				w.story.panel.auto = ya
+				if e.i == antes or e._ocupada or not e.on: continue
+				antes = e.i
+				print("#CINE %d renglon %d %s" % [Engine.get_frames_drawn(), e.i, w.story.panel.get("_full") if w.story.panel.get("_full") != null else ""])
+				if not e.ops.is_empty(): w.story.pick(int(p[5]) if p.size() > 5 else 0)
+				elif not ya:
+					w.story.panel.full()
+					w.story.tap()
+			print("#CINE %d fin" % Engine.get_frames_drawn())
 		"print":
 			var e := Expression.new()
 			e.parse(s.substr(6), ["w", "Life", "CityPlan"])

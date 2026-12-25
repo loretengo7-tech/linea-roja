@@ -6,6 +6,17 @@ extends Node3D
 
 const FIJOS := ["manos_atras", "cruza_brazos", "llora", "llora_rodillas", "abraza_a", "abraza_b", "frio", "cabeza_baja", "mira_cielo", "estira_mano", "mano_hombro", "mira_muneca", "farol", "susurra", "mano_pecho", "sit", "floor", "warm", "pray", "hold", "swing", "sleep"]      ## quedan hasta el gesto siguiente
 const INTENSO := ["llanto", "llanto_cerrado", "sonrisa_llorosa", "vidriosos", "miedo", "dolor", "vacio", "ausente", "verguenza", "sorpresa"]
+## Lo que hacen las manos cuando el guion no pide nada especial. Vacio = habla con el movimiento comun.
+const MANOS := {
+	"dulce": ["", "mano_mejilla", "", "abre_manos", "aprieta_manos"], "feliz": ["abre_manos", "", "aprieta_manos"], "risa": ["", "tapa_boca"],
+	"picara": ["se_inclina", "mano_cintura", "manos_atras", ""], "guino": ["mano_cintura", "se_inclina"], "sonrisa_llorosa": ["mano_pecho", "aprieta_manos", "", "aprieta_ropa"],
+	"llanto": ["aprieta_ropa", "mano_pecho", "aprieta_manos"], "llanto_cerrado": ["aprieta_ropa", "tapa_boca", "aprieta_manos"], "vidriosos": ["aprieta_ropa", "", "mano_pecho"],
+	"melancolia": ["", "aprieta_manos", "manos_atras", "aprieta_ropa"], "triste": ["aprieta_ropa", "", "cabeza_baja"], "sorpresa": ["", "manos_boca", "abre_manos"],
+	"duda": ["think", "", "abre_manos", "mano_nuca"], "verguenza": ["mano_nuca", "aprieta_ropa", "mano_mejilla"], "enojo": ["punos", "abre_manos"], "serio": ["", "cruza_brazos", "abre_manos"],
+	"miedo": ["abraza_sola", "aprieta_manos"], "dolor": ["mano_pecho", "abraza_sola"], "vacio": ["mira_manos", "cabeza_baja"], "sereno": ["", "abre_manos", "manos_atras"], "": ["", "abre_manos", ""],
+}
+const JOVEN := ["se_inclina", "mano_nuca", "mano_mejilla", "manos_boca"]      ## no van con la gente mayor
+const TOCA := ["abraza_a", "abraza_b", "mano_hombro", "hold", "llora_rodillas", "farol", "photo"]      ## la mano esta apoyada en algo: el cuerpo se mueve apenas
 const PASO := 1.45
 const CORRE := 4.4
 
@@ -14,6 +25,8 @@ class Actor:
 	var n: Node3D                 ## Human o gato
 	var h: Human
 	var cara: Rostro
+	var cuerpo: Cuerpo
+	var manos := 0                ## por donde va en MANOS
 	var propio := true            ## lo creo la escena: se libera al terminar
 	var meta := Vector3.INF
 	var vel := PASO
@@ -43,6 +56,9 @@ var _cam := {}
 var _turno := 0
 var _luces: Node3D
 var _espera := 0.0
+var _mudo := 0.0
+var _asintio := 0
+var _con_voz := false             ## el renglon tiene voz grabada
 
 
 func setup(r: StoryRun) -> void:
@@ -75,6 +91,9 @@ func empezar(st: Dictionary) -> void:
 	if _k != k or not on:
 		return
 	_armar()
+	await _preparar()
+	if _k != k or not on:
+		return
 	run._take_cam()
 	_plano("grupo", _principal())
 	var primero: Variant = lineas[0] if not lineas.is_empty() else null
@@ -83,6 +102,35 @@ func empezar(st: Dictionary) -> void:
 		run.panel.velo(Color.BLACK, 0.0, 0.45)
 	_ocupada = false
 	seguir()
+
+
+## Hornea los gestos de la escena con la pantalla en negro, para que ninguno trabe al aparecer.
+func _preparar() -> void:
+	var g := {}
+	for e: Variant in lineas:
+		var l: Variant = e.l if e is Dictionary and e.has("l") else e
+		if l is Array:
+			g[_t(l, 3)] = true
+			if _t(l, 3) == "":
+				for q: String in MANOS.get(_t(l, 2), MANOS[""]):
+					g[q] = true
+		elif l is Dictionary and l.has("do") and l.do[0] == "abraza":
+			g["abraza_a"] = true
+			g["abraza_b"] = true
+	g.erase("")
+	var t := Time.get_ticks_msec()
+	var hechos := {}
+	for w: String in gente:
+		var h: Human = gente[w].h
+		if h == null or hechos.has(h._sex):
+			continue
+		hechos[h._sex] = true
+		for q: String in g:
+			if not h.anim.has_animation(q):
+				h.knows(q)
+				if Time.get_ticks_msec() - t > 12:
+					await get_tree().process_frame
+					t = Time.get_ticks_msec()
 
 
 func _principal() -> String: return step.get("who", "akari")
@@ -190,6 +238,7 @@ func poner(w: String, p: Vector3) -> Actor:
 	a.n.global_position = p
 	if a.h:
 		a.cara = Rostro.en(a.h)
+		a.cuerpo = Cuerpo.en(a.h)
 		a.h.play("idle", 1.0, 0.0)
 		if a.cara:
 			a.cara.poner("sereno", 1.0, 0.01)
@@ -303,17 +352,22 @@ func decir(e: Array) -> void:
 	for q: String in gente:      # los demas escuchan
 		var b: Actor = gente[q]
 		if b != a and b.h and not b.gesto in FIJOS and b.meta == Vector3.INF:
-			b.gesto = ""
-			b.h.play("idle")
+			if b.gesto == "" or not b.animo in INTENSO:      # con el corazon en la mano no se baja la guardia de golpe
+				b.gesto = ""
+				b.h.play("idle", 1.0, 0.55)
 	if a:
 		if _t(e, 2) != "":
 			animo(a, e[2])
 		if _t(e, 3) != "":
 			gesto(a, e[3])
 		elif a.h and not a.gesto in FIJOS and a.meta == Vector3.INF:
-			a.gesto = ""
-			a.h.play("talk2" if _turno % 3 == 2 and a.h.knows("talk2") else "talk")
-		run._voice(w)
+			var g := _manos(a, _t(e, 2))
+			if g != "":
+				gesto(a, g, 0.5)
+			else:
+				a.gesto = ""
+				a.h.play("talk2" if _turno % 3 == 2 and a.h.knows("talk2") else "talk", 1.0, 0.45)
+	run._voice(w, e[1])
 	_turno += 1
 	var c := _t(e, 4)
 	if c == "" and a:
@@ -322,6 +376,21 @@ func decir(e: Array) -> void:
 		_plano(c, w if a else _principal())
 	run.panel.say("" if w == "narra" else run.speaker(w), StoryRun.dicho(e[1]), w == "narra")
 	_espera = 0.0
+	_con_voz = AudioManager.hablando()
+
+
+## Gesto para un renglon sin gesto propio. Va en orden y no al azar: de a dos se ve lo mismo en los dos telefonos.
+func _manos(a: Actor, m: String) -> String:
+	if a.h.hold or a.h.prop_id != "":      # tiene algo en la mano
+		return ""
+	var l: Array = MANOS.get(m if m != "" else a.animo, MANOS[""])
+	for n in l.size():
+		var g: String = l[a.manos % l.size()]
+		a.manos += 1
+		if g in JOVEN and Look.years(a.h.look) > 45 or g != "" and g == a.gesto or g != "" and not a.h.knows(g):
+			continue
+		return g
+	return ""
 
 
 static func _t(e: Array, n: int) -> String: return e[n] if e.size() > n else ""
@@ -474,7 +543,7 @@ func _girar(a: Actor, p: Vector3) -> void:
 		a.rumbo = atan2(-d.x, -d.z)
 
 
-func gesto(a: Actor, g: String, fade := 0.3) -> void:
+func gesto(a: Actor, g: String, fade := 0.45) -> void:
 	a.gesto = g
 	if a.h:
 		a.h.play(g, 1.0, fade)
@@ -486,6 +555,8 @@ func animo(a: Actor, m: String, seg := 0.4) -> void:
 	a.animo = m
 	if a.cara and is_instance_valid(a.cara):
 		a.cara.poner(m, 1.0, seg)
+	if is_instance_valid(a.cuerpo):
+		a.cuerpo.poner(m)
 
 
 func destello(p: Vector3) -> void:
@@ -531,6 +602,23 @@ func _process(dt: float) -> void:
 	if String(step.at).begins_with("b:"):      # nadie cruza el puente mientras tanto
 		world.traffic.clear_near(_o, 75.0)
 	var letra := run.panel.letra()
+	var va := AudioManager.voz_va()      # con voz grabada, los labios siguen el sonido y no las letras que aparecen
+	if va >= 0.0:
+		_con_voz = true
+		var d := run.panel.said()
+		letra = d[int(va * (d.length() - 1))] if d != "" and AudioManager.voz_suena() else ","
+	elif _con_voz:
+		letra = ""
+	# el cuerpo de quien habla sigue el volumen; en las pausas, quien escucha asiente
+	var fuerte := -1.0
+	if va >= 0.0:
+		fuerte = AudioManager.voz_fuerte()
+	elif letra != "":      # sin voz grabada, el ritmo lo da el texto
+		fuerte = 0.0 if letra in [" ", ",", "."] else 0.6
+	_mudo = _mudo + dt if fuerte < 0.05 else 0.0
+	var calla := _mudo > 0.22 and _mudo - dt <= 0.22 and Time.get_ticks_msec() - _asintio > 3200
+	if calla:
+		_asintio = Time.get_ticks_msec()
 	for w: String in gente:
 		var a: Actor = gente[w]
 		if not is_instance_valid(a.n):
@@ -558,6 +646,11 @@ func _process(dt: float) -> void:
 		if a.cara and is_instance_valid(a.cara):
 			a.cara.decir(letra if w == habla else "")
 			a.cara.mira = _donde_mira(a)
+		if is_instance_valid(a.cuerpo):
+			a.cuerpo.fuerza = lerpf(a.cuerpo.fuerza, 0.3 if a.gesto in TOCA else 1.0, 1.0 - exp(-4.0 * dt))
+			a.cuerpo.voz = fuerte if w == habla else -1.0
+			if calla and w != habla and a.meta == Vector3.INF and not a.animo in ["ausente", "vacio", "cerrados"]:
+				a.cuerpo.asentir(0.5 if a.animo in INTENSO else 1.0)
 	_mueve_cam(dt)
 	if run.mate and not run.boss and not _ocupada:
 		if not ops.is_empty():
@@ -567,7 +660,9 @@ func _process(dt: float) -> void:
 			seguir()
 	if run.panel.auto and not _ocupada and ops.is_empty() and not run.panel.typing():
 		_espera += dt
-		if _espera > 1.0 + run.panel.said().length() * 0.032:
+		if AudioManager.hablando():
+			_espera = minf(_espera, 0.4)      # termina de hablar y un respiro
+		elif _espera > 1.0 + (0.0 if _con_voz else run.panel.said().length() * 0.032):
 			_espera = 0.0
 			run.tap()
 

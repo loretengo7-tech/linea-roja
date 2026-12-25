@@ -25,9 +25,12 @@ func bake(lib: AnimationLibrary, base: String, name: String, length: float, fram
 		tr.append(t)
 	var pt := out.add_track(Animation.TYPE_POSITION_3D)
 	out.track_set_path(pt, NodePath("Skeleton3D:" + P + "Pelvis"))
+	# Un ciclo que no dura lo mismo que su base daria un tiron al volver a empezar: en ese caso la base va y vuelve
+	var resto := fposmod(length * base_speed, src.length)
+	var ida: bool = loop and minf(resto, src.length - resto) > 0.02
 	for f in frames + 1:
 		var u := float(f) / frames
-		_sample(src, fposmod(base_at + u * length * base_speed, src.length))
+		_sample(src, fposmod(base_at + (0.25 - 0.25 * cos(u * TAU) if ida else u) * length * base_speed, src.length))
 		_solve()
 		pose.call(self, u)
 		for b in n:
@@ -69,10 +72,18 @@ func turn(b: String, e: Vector3) -> void: _apply(id(b), Quaternion.from_euler(e)
 
 
 func _apply(b: int, q: Quaternion) -> void:
+	var hombros := {}      # cuelgan del cuello: si el cuello gira, ellos no
+	if skel.get_bone_name(b) == P + "Neck":
+		for l: String in ["L Clavicle", "R Clavicle"]:
+			hombros[id(l)] = _g[id(l)].basis.get_rotation_quaternion()
 	var p := skel.get_bone_parent(b)
 	var pg := Quaternion.IDENTITY if p < 0 else _g[p].basis.get_rotation_quaternion()
 	skel.set_bone_pose_rotation(b, (pg.inverse() * q * _g[b].basis.get_rotation_quaternion()).normalized())
 	_solve()
+	for h: int in hombros:
+		skel.set_bone_pose_rotation(h, (_g[b].basis.get_rotation_quaternion().inverse() * hombros[h]).normalized())
+	if not hombros.is_empty():
+		_solve()
 
 
 func move_root(d: Vector3) -> void:

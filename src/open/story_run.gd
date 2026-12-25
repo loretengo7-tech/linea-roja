@@ -133,6 +133,8 @@ func speaker(who: String) -> String:
 	if who == "yo" or who == "yo2":
 		var mine := (who == "yo") == boss or mate == 0
 		return Life.s.name if mine else mate_name().get_slice(" ", 0)
+	if who in ["narra", "voz"]:
+		return ""
 	return "Número desconocido" if who == "?" else String(Life.story.cast(who).get("name", who))
 
 
@@ -253,6 +255,7 @@ func quit(tell := true) -> void:
 		_bye.rpc_id(mate)
 	_drop()
 	on = false
+	AudioManager.callar()
 	var r := Life.story.rec()
 	r.id = ""
 	r.st = 0
@@ -489,8 +492,7 @@ func _fight() -> void:
 	if not world.arsenal.out:
 		world.arsenal.draw(true)
 	for e: Array in _pick_lines(step.get("lines", [])):
-		_voice(e[0])
-		var s := 1.4 + String(e[1]).length() * 0.045
+		var s := maxf(1.4 + String(e[1]).length() * 0.045, _voice(e[0], e[1]) + 0.3)
 		panel.caption(speaker(e[0]), dicho(e[1]), s)
 		await get_tree().create_timer(s).timeout
 		if _scene != k or not on:
@@ -536,9 +538,9 @@ func _preview(c: Dictionary) -> void:
 	for e: Array in l:
 		if on:
 			return
-		_voice(e[0])
-		panel.caption(speaker(e[0]), dicho(e[1]), 6.0)
-		await get_tree().create_timer(6.2).timeout
+		var s := maxf(6.0, _voice(e[0], e[1]) + 0.6)
+		panel.caption(speaker(e[0]), dicho(e[1]), s)
+		await get_tree().create_timer(s + 0.2).timeout
 
 
 # ---------------------------------------------------------------- reparto
@@ -770,14 +772,16 @@ func _got(i: int) -> void:
 		StoryProps.taken(s.node, step.what)
 	AudioManager.ui("checkpoint", -8.0)
 	var r := String(s.line).split(": ", true, 1)
+	var dura := 0.0
 	if r.size() > 1 and (r[0] in ["yo", "akari"] or not Life.story.cast(r[0]).is_empty()):
-		_voice(r[0])
-		panel.caption(speaker(r[0]), dicho(r[1]), 4.8)
+		dura = _voice(r[0], r[1])
+		panel.caption(speaker(r[0]), dicho(r[1]), maxf(4.8, dura + 0.5))
 	else:
-		panel.caption("", s.line, 4.8)
+		dura = _voice("narra", s.line)
+		panel.caption("", s.line, maxf(4.8, dura + 0.5))
 	_target()
 	if found.size() >= _spots.size():
-		_after(3.4, _complete)
+		_after(maxf(3.4, dura + 0.3), _complete)
 
 
 # ---------------------------------------------------------------- carreras y contrarreloj
@@ -1040,8 +1044,7 @@ func _charla(l: Array) -> void:
 			await get_tree().create_timer(0.4).timeout
 		if _scene != k or not on:
 			return
-		_voice(e[0])
-		var s := 2.0 + String(e[1]).length() * 0.056
+		var s := maxf(2.0 + String(e[1]).length() * 0.056, _voice(e[0], e[1]) + 0.2)
 		panel.caption(speaker(e[0]), dicho(e[1]), s)
 		await get_tree().create_timer(s + 0.7).timeout
 		if _scene != k or not on:
@@ -1130,6 +1133,7 @@ func _cine_end() -> void:
 
 ## Cada uno puede saltar su escena; de a dos, el paso avanza cuando termina quien guia.
 func skip() -> void:
+	AudioManager.callar()
 	if _busy == "cine":
 		_scene += 1
 		_cine_end()
@@ -1149,7 +1153,7 @@ func _center() -> Vector3:
 
 ## Una toma. rise: sube desde la calle; orbit: rodea; push: se acerca despacio.
 func _film(s: Array, c: Vector3, k: int) -> void:
-	var secs := float(s[1])
+	var secs := maxf(float(s[1]), _voice("narra", s[2]) + 0.7)
 	panel.caption(speaker(s[3]) if s.size() > 3 else "", s[2], secs - 0.4, true)
 	_take_cam()
 	var dir := _open_dir(c, 15.0 if s[0] != "orbit" else 10.0)
@@ -1262,8 +1266,7 @@ func _phone() -> void:
 	for e: Array in _pick_lines(step.lines):
 		if not (e[0] in ["yo", "yo2"]):
 			AudioManager.ui("phone", -14.0)
-		_voice(e[0])
-		var s := 1.7 + String(e[1]).length() * 0.052
+		var s := maxf(1.7 + String(e[1]).length() * 0.052, _voice(e[0], e[1]) + 0.35)
 		panel.caption(speaker(e[0]), dicho(e[1]), s)
 		await get_tree().create_timer(s).timeout
 		if _scene != k or not on:
@@ -1299,6 +1302,7 @@ func pick(i: int) -> void:
 
 
 func _talk_end() -> void:
+	AudioManager.callar()
 	_busy = "ready"
 	esc.terminar()
 	_free_cam()
@@ -1308,11 +1312,29 @@ func _talk_end() -> void:
 	_complete()
 
 
-func _voice(who: String) -> void:
+## Clave de la voz grabada: personaje + texto tal como esta en el guion (tools/voces/lineas.py hace la misma cuenta).
+static func clave_voz(who: String, t: String, sex := "m") -> String:
+	return ("%s|%s" % [who, t.strip_edges()]).md5_text().left(10) + ("f" if who == "yo" and sex == "f" else "")
+
+
+func _sexo(who: String) -> String:
+	if who == "yo" or who == "yo2":
+		if (who == "yo") == boss or mate == 0:
+			return Life.s.look.get("sex", "m")
+		return world.net.friends[mate].node.look.get("sex", "f") if world.net.friends.has(mate) and is_instance_valid(world.net.friends[mate].node) else "f"
+	return Life.story.cast(who).get("sex", "f")
+
+
+## Dice el renglon con su voz en japones y devuelve cuanto dura. Sin grabacion queda el sonido corto de siempre.
+func _voice(who: String, t := "") -> float:
+	var sex := _sexo(who)
+	var dura := AudioManager.voz(clave_voz(who, t, sex)) if t != "" else 0.0
+	if dura > 0.0 or who in ["narra", "voz"]:
+		return dura
 	var c := Life.story.cast(who)
-	var sex: String = c.get("sex", Life.s.look.sex if (who == "yo") == boss or mate == 0 else "f")
 	var at: Vector3 = _cast[who].node.global_position if _cast.has(who) and is_instance_valid(_cast[who].node) else world.focus()
 	AudioManager.at(world, "voice_" + sex, at, -6.0, float(c.get("pitch", 1.0)), 60.0)
+	return 0.0
 
 
 # ---------------------------------------------------------------- de a dos

@@ -58,6 +58,8 @@ func _ready() -> void:
 		var look := Look.default_look(sex)
 		look.merge(q.look, true)
 		look["a_de"] = look.outfit
+		if q.has("quien"):
+			look = StoryRun.look_of(q.quien)
 		var h := Human.create(look)
 		v.add_child(h)
 		h.rotation.y = deg_to_rad(q.get("giro", 0.0))
@@ -66,6 +68,9 @@ func _ready() -> void:
 		if r:
 			r.poner(q.get("animo", "sereno"), 1.0, 0.05)
 			r._guino = 99.0
+		var cu := Cuerpo.en(h)
+		if cu:
+			cu.poner(q.get("animo", "sereno"))
 		var cam := Camera3D.new()
 		v.add_child(cam)
 		var hd := (h.skeleton.get_bone_global_rest(h.skeleton.find_bone("Bip01 Head")).origin.y + 0.06) * h.scale.y * float(look.get("height", 1.0))

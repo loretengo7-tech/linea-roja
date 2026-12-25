@@ -170,8 +170,7 @@ func frase() -> String:
 
 
 func dice(t: String) -> void:
-	run._voice("akari")
-	run.panel.caption("Akari", t, 2.2 + t.length() * 0.055)
+	run.panel.caption("Akari", t, maxf(2.2 + t.length() * 0.055, run._voice("akari", t) + 0.5))
 	if h and _auto == null and _v < 0.1:
 		h.play("talk")
 		_quieta = 1.0

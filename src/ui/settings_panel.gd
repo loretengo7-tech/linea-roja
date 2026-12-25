@@ -113,7 +113,7 @@ func _refresh() -> void:
 			_slider("Opacidad de los controles a pie", "touch_alpha", 0.2, 1.0, "%d %%", 100.0)
 			_toggle("Diagnóstico de rendimiento", "diag", "FPS, dibujos, memoria y entidades en pantalla")
 		4:
-			for q: Array in [["General", "vol_master"], ["Motor", "vol_engine"], ["Efectos", "vol_fx"], ["Ambiente", "vol_ambient"], ["Música", "vol_music"], ["Voces y mascotas", "vol_voice"]]:
+			for q: Array in [["General", "vol_master"], ["Motor", "vol_engine"], ["Efectos", "vol_fx"], ["Ambiente", "vol_ambient"], ["Música", "vol_music"], ["Voces", "vol_voice"]]:
 				_slider(q[0], q[1], 0.0, 1.0, "%d %%", 100.0)
 			_toggle("Música en el menú", "music_menu", "")
 			_choice("Tema del menú", "menu_song", [["Van rotando", 0], ["Piano", 1], ["Koto", 2], ["Termas", 3], ["Bosque", 4]], "Oath, Arukas Bloom, Hot Springs Town y Shinrin-Yoku")

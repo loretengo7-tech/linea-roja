@@ -200,6 +200,9 @@ func _process_modification_with_delta(dt: float) -> void:
 	c += Vector2(sin(_t * 31.0), sin(_t * 37.0)) * 0.006 * tiembla + Vector2(sin(_t * 0.7), sin(_t * 0.9)) * 0.012
 	_mat.set_shader_parameter("mirada", Vector2(clampf(ojos.x, -0.45, 0.45) * 0.013, clampf(ojos.y, -0.3, 0.3) * 0.010) + Vector2(sin(floorf(_t * 0.8) * 12.9), sin(floorf(_t * 0.8) * 7.7)) * 0.0006)
 	for e: Array in [[_cuello, 0.35], [_cabeza, 0.65]]:
-		var p := sk.get_bone_global_pose(e[0])
 		var b := Basis(Vector3.UP, c.x * e[1]) * Basis(Vector3.RIGHT, -c.y * e[1])
+		if e[0] == _cuello:
+			Cuerpo.gira_cuello(sk, _cuello, b)
+			continue
+		var p := sk.get_bone_global_pose(e[0])
 		sk.set_bone_global_pose(e[0], Transform3D(b * p.basis, p.origin))

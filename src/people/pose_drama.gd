@@ -9,6 +9,9 @@ const P := {
 	"mira_cielo": ["idle", 5.0, 14, true], "estira_mano": ["idle", 3.4, 14, true], "llora_rodillas": ["crouch", 2.2, 14, true], "abraza_a": ["idle", 4.0, 16, true], "abraza_b": ["idle", 4.0, 16, true],
 	"frio": ["idle", 1.6, 16, true], "negar": ["idle", 1.9, 18, false], "asentir": ["idle", 1.5, 14, false], "cabeza_baja": ["idle", 4.6, 14, true], "mano_hombro": ["idle", 3.6, 12, true],
 	"seca_lagrima": ["idle", 2.6, 18, false], "mira_muneca": ["idle", 3.8, 14, true], "farol": ["idle", 4.2, 14, true], "saluda_dos": ["idle", 1.2, 14, true], "susurra": ["idle", 3.4, 14, true], "retrocede": ["idle", 1.6, 16, false], "llora": ["idle", 1.9, 14, true],
+	"abre_manos": ["idle", 5.2, 20, true], "mano_nuca": ["idle", 3.8, 16, true], "aprieta_manos": ["idle", 4.0, 14, true], "aprieta_ropa": ["idle", 4.0, 14, true],
+	"mano_cintura": ["idle", 4.6, 16, true], "se_inclina": ["idle", 4.2, 16, true], "manos_boca": ["idle", 3.6, 14, true], "abraza_sola": ["idle", 4.4, 14, true],
+	"punos": ["idle", 3.6, 14, true], "mano_mejilla": ["idle", 4.2, 14, true], "mira_manos": ["idle", 4.6, 14, true],
 }
 
 
@@ -31,6 +34,58 @@ static func _pose(k: PoseBaker, n: String, u: float) -> void:
 	var s := sin(a)
 	var e := smoothstep(0.0, 0.25, u) * (1.0 - smoothstep(0.75, 1.0, u))
 	match n:
+		"abre_manos":      # explica: las manos se abren de a una, despacio
+			var c := k.at("Pelvis")
+			for q: Array in [["L", 1.0, 0.0], ["R", -1.0, PI * 0.8]]:
+				var o := 0.5 + 0.5 * sin(a + q[2])
+				_arm(k, q[0], c + Vector3(q[1] * (0.17 + 0.07 * o), 0.10 + 0.07 * o, 0.22 + 0.04 * o), Vector3(q[1], -0.7, -0.6), Vector3(q[1] * (0.05 + 0.40 * o), 0.10 + 0.15 * o, 1))
+		"mano_nuca":
+			k.turn("Neck", Vector3(0.12, -0.10, -0.08 - 0.02 * s))
+			_arm(k, "R", k.at("Head") + Vector3(-0.10, -0.01 + 0.008 * sin(a * 2.0), -0.075), Vector3(-1, 0.25, 0.25), Vector3(0.45, 0.30, -0.35))
+		"aprieta_manos":
+			k.turn("Spine1", Vector3(0.05 + 0.01 * s, 0, 0))
+			var c := k.at("Spine2") + Vector3(0, -0.02 + 0.006 * s, 0.215)
+			_arm(k, "L", c + Vector3(0.05, -0.05, 0), Vector3(1, -1, 0), Vector3(-0.30, 1, 0.10))
+			_arm(k, "R", c + Vector3(-0.05, -0.06, 0.01), Vector3(-1, -1, 0), Vector3(0.30, 1, 0.10))
+		"aprieta_ropa":
+			k.turn("Neck", Vector3(0.20, 0, 0.02 * s))
+			var c := k.at("Pelvis") + Vector3(0, -0.05, 0.205)
+			_arm(k, "L", c + Vector3(0.12, 0.004 * s, 0), Vector3(1, 0, -0.6), Vector3(-0.12, -1, 0.10))
+			_arm(k, "R", c + Vector3(-0.12, 0.004 * s, 0), Vector3(-1, 0, -0.6), Vector3(0.12, -1, 0.10))
+		"mano_cintura":
+			k.turn("Spine1", Vector3(-0.02, 0.05 * s, -0.04))
+			var c := k.at("Pelvis")
+			_arm(k, "R", c + Vector3(-0.185, 0.09, 0.02), Vector3(-1, 0, -0.5), Vector3(0.45, -0.35, 0.75))
+			_arm(k, "L", c + Vector3(0.21 + 0.03 * s, 0.13 + 0.03 * s, 0.22), Vector3(1, -0.7, -0.6), Vector3(0.25, 0.35, 1))
+		"se_inclina":      # asomarse con las manos atras
+			k.turn("Spine", Vector3(0.14, 0, 0))
+			k.turn("Spine1", Vector3(0.12, 0.05 * s, 0.05 + 0.02 * s))
+			k.turn("Neck", Vector3(-0.20, 0, 0.08))
+			var c := k.at("Pelvis") + Vector3(0, 0.04, -0.17)
+			_arm(k, "L", c + Vector3(0.05, 0, 0), Vector3(1, 0, -0.7), Vector3(-0.7, -0.7, -0.1))
+			_arm(k, "R", c + Vector3(-0.05, 0.02, -0.02), Vector3(-1, 0, -0.7), Vector3(0.7, -0.7, -0.1))
+		"manos_boca":
+			k.turn("Spine1", Vector3(-0.03, 0, 0))
+			k.turn("Neck", Vector3(0.06 + 0.01 * s, 0, 0))
+			for q: Array in [["L", 1.0, 0.0], ["R", -1.0, 0.018]]:
+				_arm(k, q[0], k.at("Head") + Vector3(q[1] * 0.075, -0.135 + 0.003 * s, 0.115 + q[2]), Vector3(q[1], -1, 0.1), Vector3(-q[1] * 0.42, 1, 0.02))
+		"abraza_sola":
+			k.turn("Spine1", Vector3(0.08 + 0.008 * s, 0, 0))
+			k.turn("Neck", Vector3(0.18, 0.05, 0))
+			var c := k.at("Spine2")
+			_arm(k, "L", c + Vector3(-0.055, -0.13, 0.145), Vector3(1, -1, 0.2), Vector3(-1, 0.1, -0.4))
+			_arm(k, "R", c + Vector3(0.055, -0.17, 0.175), Vector3(-1, -1, 0.2), Vector3(1, 0.1, -0.4))
+		"punos":
+			k.turn("Spine1", Vector3(0.06, 0, 0))
+			for q: Array in [["L", 1.0], ["R", -1.0]]:
+				_arm(k, q[0], k.at("Pelvis") + Vector3(q[1] * 0.24, -0.03 + 0.006 * s, 0.03), Vector3(q[1], 0, -1), Vector3(0, -1, 0.25))
+		"mano_mejilla":
+			k.turn("Neck", Vector3(0.07, 0, -0.10 - 0.015 * s))
+			_arm(k, "R", k.at("Head") + Vector3(-0.095, -0.075, 0.075), Vector3(-1, -1, 0.2), Vector3(0.22, 1, 0.02))
+		"mira_manos":
+			k.turn("Neck", Vector3(0.36, 0, 0))
+			for q: Array in [["L", 1.0], ["R", -1.0]]:
+				_arm(k, q[0], k.at("Spine2") + Vector3(q[1] * 0.10, -0.10 + 0.006 * s, 0.24), Vector3(q[1], -1, -0.2), Vector3(-q[1] * 0.15, 0.30, 1))
 		"mano_pecho":
 			k.turn("Spine1", Vector3(0.05 + 0.012 * s, 0, 0))
 			k.turn("Neck", Vector3(0.20 + 0.02 * s, 0, 0.05))
@@ -125,7 +180,7 @@ static func _pose(k: PoseBaker, n: String, u: float) -> void:
 		"susurra":
 			k.turn("Spine1", Vector3(0.16, 0.06, 0))
 			k.turn("Neck", Vector3(0.06, 0.10, 0.06))
-			_arm(k, "L", k.at("Head") + Vector3(0.085, -0.10, 0.10), Vector3(1, -0.9, 0), Vector3(-0.15, 1, 0.12))
+			_arm(k, "L", k.at("Head") + Vector3(0.105, -0.135, 0.085), Vector3(1, -0.9, 0), Vector3(-0.15, 1, 0.12))
 		"retrocede":
 			var w := smoothstep(0.0, 0.25, u)
 			var r := k.at("R Foot")
