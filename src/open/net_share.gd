@@ -27,6 +27,7 @@ var _t := 0.0
 var _ghost_t := 0.0
 var _walk_t := 0.0
 var _z := 0.0
+var _ultima := {}                ## cuando llego la ultima publicacion de cada amigo
 
 
 func setup(n: NetPlay) -> void:
@@ -601,6 +602,35 @@ func _come(p: Vector3) -> void:
 	if net.friends.has(id) and p.is_finite():
 		world.set_target(net.friends[id].name, p)
 		Life.notify("%s te espera" % net.friends[id].name, "Su ubicación quedó marcada en el mapa.", "msg")
+
+
+## Lo que se publica en Tanzaku les llega a los amigos conectados, con la foto chica.
+func tanzaku(p: Dictionary) -> void:
+	if not on():
+		return
+	var im := FileAccess.get_file_as_bytes(p.foto) if p.get("foto", "") != "" else PackedByteArray()
+	if im.size() > 90000:
+		im = PackedByteArray()
+	for id: int in net.friends:
+		_publico.rpc_id(id, String(p.t), im)
+
+
+@rpc("any_peer", "reliable")
+func _publico(t: String, jpg: PackedByteArray) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	var uid: String = net.duo.peers.get(id, {}).get("id", "")
+	if not net.friends.has(id) or uid == "" or jpg.size() > 90000 or t.length() > 200:
+		return
+	if Time.get_ticks_msec() - int(_ultima.get(id, -9999)) < 1500:      # nadie puede llenarle el inicio al otro
+		return
+	_ultima[id] = Time.get_ticks_msec()
+	var foto := ""
+	var im := Image.new()
+	if not jpg.is_empty() and im.load_jpg_from_buffer(jpg) == OK and im.get_width() <= 640 and im.get_height() <= 640:
+		foto = Life.red.guardar_foto(im)
+	Life.red.recibir(uid, net.friends[id].name, t, foto)
+	Life.notify(net.friends[id].name + " publicó en Tanzaku", t.left(60), "msg")
+	changed.emit()
 
 
 func unread() -> int:

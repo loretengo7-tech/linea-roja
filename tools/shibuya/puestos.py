@@ -18,6 +18,9 @@ free = free.difference(main)
 doors = unary_union([Polygon([(v['x'] + v['oz'] * s * (v['w'] / 2 + .3) + v['ox'] * o, -(v['z'] - v['ox'] * s * (v['w'] / 2 + .3) + v['oz'] * o)) for s, o in ((-1, -.2), (1, -.2), (1, 3.2), (-1, 3.2))]) for v in J['venues']] +
                     [Point(h['out'][0], -h['out'][1]).buffer(3.5) for h in J['houses']])
 curb = unary_union([Point(c[i], -c[i + 1]).buffer(4.5) for c in J['cross'] for i in (0, 2)])
+if hasattr(Z, 'AUTO'):      # ni en la plataforma ni en la escalera de un templo
+    import hitos
+    doors = unary_union([doors, hitos.despeja(ID).buffer(2.5)] + [Point(h[1], -h[2]).buffer(4.0) for h in hitos.H.get(ID, []) if h[6] == '' and not h[5]])
 free = free.difference(doors).difference(curb)
 wall = unary_union([walk, d['alley']]).buffer(.05).difference(foot.buffer(.12)).difference(doors).difference(main)      # contra las paredes
 used = []

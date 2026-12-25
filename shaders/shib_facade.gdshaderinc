@@ -69,6 +69,7 @@ void fragment() {
 #if defined(ANIME) && !defined(FAR)
 		alb = pintar(seed.w < 0.5 ? vec3(0.10, 0.14, 0.24) : (seed.w < 0.75 ? vec3(0.34, 0.13, 0.08) : vec3(0.08, 0.20, 0.18)), texture(pint_pared, pm * 0.42).a, 1.1);
 #endif
+		if (wn.y < -0.2) { alb = vec3(0.30, 0.185, 0.105) * (0.62 + 0.5 * smoothstep(0.10, 0.16, abs(fract((pm.x + pm.y) * 1.3) - 0.5))); rough = 0.85; }      // por debajo del alero: tablas y tirantes
 	} else if (st == 10) {                                   // equipos de azotea
 		vec2 q = fract(pm / vec2(0.8, 0.9)); float fan = smoothstep(0.36, 0.33, length(q - 0.5)); float gr = step(0.5, fract(pm.y * 14.0));
 		alb = mix(vec3(0.46, 0.46, 0.44), vec3(0.05) + 0.12 * gr, fan * step(abs(wn.y), 0.4)) * (0.65 + 0.5 * texture(noise_tex, pm * 0.2 + seed.x).r); rough = 0.6; metal = 0.2;

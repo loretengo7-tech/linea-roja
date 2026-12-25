@@ -278,22 +278,26 @@ for x_, y_, a_, b_, g_ in C.get('casitas', []):      # refugios y casas que el m
     bld.append(dict(foot=[(np.column_stack((xy_, np.full(len(xy_), z_))), [])], h=6.6, n=2, firme=False, use='411', roof=[], wall=[], under=[], lod1=[], id=f'm{len(bld)}'))
 des = hitos.despeja(ID); VIAS = hitos.vias(WAY, V); riel = unary_union([LineString([(a, -b) for a, b in l]).buffer(1.9) for _, l in VIAS] or [Polygon()]); saca = unary_union([des, riel.buffer(-.7)]); n_ = len(bld); bld = [b for b in bld if not (lambda q: not q.is_empty and (q.intersection(saca).area > .12 * q.area or q.intersection(des).area > 4))(pol([b['foot'][0][0][:, :2]]))] if not saca.is_empty else bld; print('despejados por monumentos y vias', n_ - len(bld), 'vias', len(VIAS))
 if C.get('escuela'):      # la escuela del pueblo: un edificio largo de madera de dos pisos, con patio al frente, sobre la calle mas plana y cerca del centro
-    libre_ = unary_union([agua.buffer(2), riel, des, calzada.buffer(.2)]); shapely.prepare(libre_); fb_ = [pol([b['foot'][0][0][:, :2]]) for b in bld]; TB_ = shapely.STRtree(fb_); ew, ed, pat = 25.4, 14.2, 7.0; mej = None
-    for l_, a_, t_, r_ in CAL:
-        if a_ < 3.2: continue
-        for s_ in np.arange(6, l_.length - 6, 5.0):
-            p0, p1 = (np.array(l_.interpolate(s_ + k).coords[0]) for k in (-3, 3)); u_ = (p1 - p0) / max(np.linalg.norm(p1 - p0), 1e-6); c_ = (p0 + p1) / 2
-            if abs(c_[0]) > 330 or abs(c_[1]) > 280: continue
-            for sg in (1, -1):
-                n_ = np.array([-u_[1], u_[0]]) * sg; f0 = c_ + n_ * (a_ / 2 + 1.0); f1 = f0 + n_ * pat; rec = lambda q, w, d: Polygon([q - u_ * w / 2, q + u_ * w / 2, q + u_ * w / 2 + n_ * d, q - u_ * w / 2 + n_ * d])
-                R_ = rec(f1, ew, ed); T_ = rec(f0, ew, pat + ed)
-                if libre_.intersects(T_): continue
-                cx = np.array(T_.exterior.coords); desn = float(np.ptp(ht(cx[:, 0], cx[:, 1]))); toca = [j for j in TB_.query(T_, 'intersects') if fb_[j].intersects(T_)]
-                if desn > 2.2 or len(toca) > 3: continue
-                nota = np.hypot(*c_) + len(toca) * 45 + desn * 60
-                if mej is None or nota < mej[0]: mej = (nota, R_, rec(f0 - n_ * 1.2, ew, pat + 1.2), toca, T_)
+    libre_ = unary_union([agua.buffer(2), riel, des, calzada.buffer(.2)]); shapely.prepare(libre_); fb_ = [pol([b['foot'][0][0][:, :2]]) for b in bld]; TB_ = shapely.STRtree(fb_); ew, ed = 25.4, 14.2; mej = None
+    for pat, des_, toc_ in ((7.0, 2.2, 3), (4.0, 3.4, 5), (2.5, 4.6, 8)):      # en la costa con montaña no hay tanto lugar plano: patio mas chico y muro de contencion
+        if mej: break
+        for l_, a_, t_, r_ in CAL:
+            if a_ < 3.2: continue
+            for s_ in np.arange(6, l_.length - 6, 5.0):
+                p0, p1 = (np.array(l_.interpolate(s_ + k).coords[0]) for k in (-3, 3)); u_ = (p1 - p0) / max(np.linalg.norm(p1 - p0), 1e-6); c_ = (p0 + p1) / 2
+                if abs(c_[0]) > 330 or abs(c_[1]) > 280 or calzada.distance(Point(c_)) > 1: continue      # sobre una calle, no sobre un sendero suelto
+                for sg in (1, -1):
+                    n_ = np.array([-u_[1], u_[0]]) * sg; f0 = c_ + n_ * (a_ / 2 + 1.0); f1 = f0 + n_ * pat; rec = lambda q, w, d: Polygon([q - u_ * w / 2, q + u_ * w / 2, q + u_ * w / 2 + n_ * d, q - u_ * w / 2 + n_ * d])
+                    R_ = rec(f1, ew, ed); T_ = rec(f0, ew, pat + ed)
+                    if libre_.intersects(T_): continue
+                    cx = np.array(T_.exterior.coords); desn = float(np.ptp(ht(cx[:, 0], cx[:, 1]))); toca = [j for j in TB_.query(T_, 'intersects') if fb_[j].intersects(T_)]
+                    if desn > des_ or len(toca) > toc_: continue
+                    bo_ = np.array([f1 - n_ * .9 + u_ * k_ for k_ in np.linspace(-ew / 2, ew / 2, 9)]); fr_ = ht(bo_[:, 0], bo_[:, 1])
+                    if np.ptp(fr_) > .42: continue      # la puerta y las ventanas van todas al mismo nivel
+                    nota = np.hypot(*c_) + len(toca) * 45 + desn * 60
+                    if mej is None or nota < mej[0]: mej = (nota, R_, rec(f0 - n_ * 1.2, ew, pat + 1.2), toca, float(fr_.max()))
     if mej:
-        _, R_, PAT_, toca, T_ = mej; bld = [b for j, b in enumerate(bld) if j not in set(toca)]; xy_ = np.array(R_.exterior.coords); z_ = float(ht(xy_[:, 0], xy_[:, 1]).max()) + BASE; plazas = plazas.union(PAT_)
+        _, R_, PAT_, toca, zf_ = mej; bld = [b for j, b in enumerate(bld) if j not in set(toca)]; xy_ = np.array(R_.exterior.coords); z_ = zf_ + .1 + BASE; plazas = plazas.union(PAT_)
         bld.append(dict(foot=[(np.column_stack((xy_, np.full(len(xy_), z_))), [])], h=6.6, n=2, firme=False, use='422', roof=[], wall=[], under=[], lod1=[], id='escuela')); print('escuela en', R_.centroid.coords[0], 'saca', len(toca))
     else: print('SIN LUGAR para la escuela')
 sitio = unary_union([espacio, calzada]).buffer(1.5); shapely.prepare(sitio)
@@ -394,6 +398,15 @@ for p, t in WAY.values():
             q = l.interpolate(s)
             if lib2.contains(q): arb.append((q.x, q.y, float(rng.uniform(0, 6.28)), float(rng.uniform(.6, .85)), 2))
 nada = unary_union([des, riel.buffer(1.5)]); shapely.prepare(nada); arb = [a for a in arb if not nada.contains(Point(a[:2]))]
+# la copa tampoco entra en casas ni monumentos: si no hay lugar el arbol es mas chico, y si ni asi entra, no va
+def poda(L):
+    fp_ = [pol([b['foot'][0][0][:, :2]]) for b in bld]; t_ = shapely.STRtree(fp_); o = []; R_ = {1: 3.9, 2: 4.5, 3: 1.6}
+    for a in L:
+        p_ = Point(a[:2]); d_ = min([fp_[j].distance(p_) for j in t_.query(p_.buffer(R_[a[4]] * a[3] + .8), 'intersects')] + ([des.distance(p_)] if not des.is_empty else [99.])) - .7      # .7: lo que vuela el alero
+        k_ = min(a[3], d_ / R_[a[4]])
+        if k_ >= (.5 if a[4] != 3 else .8): o.append((*a[:3], float(k_), a[4]))
+    print('arboles sin lugar para la copa', len(L) - len(o), 'de', len(L)); return o
+arb = poda(arb)
 print('verde m2', int(verde.area), 'arroz', int(arroz.area), 'arboles', len(arb), 'escaleras m2', int(capas[18].area))
 pickle.dump(dict(H=H, asphalt=asphalt, walk=vered, island=Polygon(), lots=lots, foot=foot, cross=Polygon(), high=[], V=V, G=G, BASE=BASE, capas=capas, rio=rio, bajo=bajo, puentes=puentes, verde=verde, arboles=arb, calzada=calzada, bosque=bosque), open(f'{W}/plano.pkl', 'wb'))
 

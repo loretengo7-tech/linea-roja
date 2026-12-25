@@ -192,7 +192,7 @@ func run(act: String, d: Dictionary, pos := Vector3.ZERO) -> void:
 		"sit": w.doing.sit(f, d)
 		"computer":
 			w.doing.begin({"a": "scroll_up", "sit": "scroll", "at": "seat", "gap": 0.5, "screen": true}, "pc", d)
-			ui.open("phone", {"app": "home", "pc": true})
+			ui.open("compu", {})
 		"wardrobe": _then("open", 0.9, d, func() -> void:
 			var it := world.doing._home(d)
 			var out := world.walker.facing + PI

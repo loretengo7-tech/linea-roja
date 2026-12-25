@@ -173,7 +173,9 @@ func _a() -> void:
 	await wait(0.2)
 	t("empezar", press("Empezar a vivir", cp))
 	await world_ready()
-	t("aparece en la pieza", w.insides.at == "room_start" and Life.s.look.hero == "scarlet" and w.walker.human.look.h_top == "2f5fb0")
+	t("la cuadra de Yotsuya tiene un depto para empezar", CityPlan.venue(Life.s.home).get("zone", "") == "yotsuya" or CityPlan.properties[Life.s.home].get("zone", "") == "yotsuya")
+	t("el primer auto espera cerca", Life.s.cars.size() > 0 and (w.fleet.cars.has(Life.s.car) or not w.fleet.cars.is_empty()))
+	t("aparece en su depto", w.insides.at == Life.s.home and Life.s.look.hero == "scarlet" and w.walker.human.look.h_top == "2f5fb0")
 	# Salir a la calle
 	var it: Interior = w.insides.current()
 	w.walker.place(it.world(0, 0.05, float(it.plan.d) + 1.3), 0.0)

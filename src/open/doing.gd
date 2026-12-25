@@ -503,7 +503,7 @@ func _process(dt: float) -> void:
 		_keep = []
 	if d.has("rock"):
 		w.human.rotation.x = float(d.rock) * sin(_age * 2.0)
-	if d.get("screen", false) and world.ui.page == "":      # cerro la computadora
+	if d.get("screen", false) and world.ui.page == "" and world.ui._game == null and _age > 0.3:      # cerro la computadora
 		stop()
 		return
 	if d.get("loop", false) and not w.human.anim.is_playing():

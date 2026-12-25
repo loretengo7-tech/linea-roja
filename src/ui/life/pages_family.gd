@@ -56,7 +56,7 @@ func _portrait(k: Dictionary, h: float) -> Preview:
 # ---------------------------------------------------------------- familia
 
 func family(_a: Dictionary) -> void:
-	var b := ui.panel("Familia", "Hogar Semillas acompaña cada adopción", 0.6, func() -> void: ui.open("phone", {}))
+	var b := ui.panel("Familia", "Hogar Semillas acompaña cada adopción", 0.6, func() -> void: ui.inicio())
 	var l := Life.kids.all()
 	if l.is_empty():
 		ui.note(b, "Todavía son pocos en casa. Podés adoptar un bebé o un chico más grande, criarlo, jugar, ayudarlo con la tarea y verlo crecer.")

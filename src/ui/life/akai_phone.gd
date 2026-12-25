@@ -48,6 +48,10 @@ static func prefs() -> Dictionary:
 
 static func wall() -> Texture2D:
 	var w: String = prefs().get("wall", "roja")
+	if w.begins_with("user://"):      # una foto propia
+		var t := PagesRed.fondo(w)
+		if t:
+			return t
 	var p := "res://assets/anime/cine/%s.webp" % w
 	return load(p if ResourceLoader.exists(p) else "res://assets/anime/cine/roja.webp")
 

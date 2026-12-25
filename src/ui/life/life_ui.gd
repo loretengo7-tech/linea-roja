@@ -26,6 +26,7 @@ var _scroll := 0
 var _scroller: ScrollContainer
 var _money: Label
 var _photo := false
+var _compu := false             ## se esta usando una computadora: todo se abre en su ventana
 var _handset := false              ## lo que se ve esta adentro del telefono
 var _back := Callable()
 
@@ -67,7 +68,7 @@ func setup(w: OpenWorld) -> void:
 	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_veil)
-	for m: LifePages in [PagesShop.new(), PagesHome.new(), PagesCity.new(), PagesPhone.new(), PagesFun.new(), PagesFamily.new(), PagesTele.new(), PagesManga.new()]:
+	for m: LifePages in [PagesShop.new(), PagesHome.new(), PagesCity.new(), PagesPhone.new(), PagesFun.new(), PagesFamily.new(), PagesTele.new(), PagesManga.new(), PagesRed.new(), PagesPC.new()]:
 		m.ui = self
 		m.world = w
 		_mods.append(m)
@@ -136,11 +137,12 @@ func open(id: String, a := {}) -> void:
 		world.walker.finish_act()
 	if page != id:
 		_scroll = 0
-	_handset = not a.get("pc", false) if id == "phone" else _handset and page != ""
+	_compu = id == "compu" or a.get("pc", false) or _compu and page != ""
+	_handset = not _compu and (id == "phone" or _handset and page != "")
 	page = id
 	args = a
 	world.cam.pan = 0.0
-	if id == "phone" and not a.get("pc", false) and world.walker.mode == Walker.Mode.FOOT and not world.walker.loaded:
+	if id == "phone" and not _compu and world.walker.mode == Walker.Mode.FOOT and not world.walker.loaded:
 		world.walker.stance = "phone"
 		world.walker.human.prop("phone")
 	refresh()
@@ -201,6 +203,7 @@ func close() -> void:
 	var was := page
 	page = ""
 	_handset = false
+	_compu = false
 	if AkaiPhone.view != "":
 		AkaiPhone.leave(root)
 	_clear()
@@ -228,6 +231,8 @@ func panel(title: String, sub := "", width := 0.6, back := Callable()) -> VBoxCo
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_screen.add_child(shade)
 	_back = back
+	if _compu:
+		return _panel_in(PagesPC.ventana(self), title, sub, back if back.is_valid() else inicio)
 	if _handset:
 		return _panel_in(AkaiPhone.app(self), title, sub, back)
 	var p := PanelContainer.new()
@@ -258,7 +263,11 @@ func phone_back() -> void:
 	if _back.is_valid():
 		_back.call()
 	else:
-		open("phone", {})
+		inicio()
+
+
+## Pantalla de inicio del aparato que se esta usando: telefono o computadora.
+func inicio() -> void: open("compu" if _compu else "phone", {})
 
 
 func _fill(p: PanelContainer, title: String, sub: String, back: Callable) -> VBoxContainer:
@@ -287,7 +296,7 @@ func _fill(p: PanelContainer, title: String, sub: String, back: Callable) -> VBo
 	_money.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	h.add_child(_money)
 	_money.text = "Efectivo %s\nBanco %s" % [Life.money(Life.s.cash), Life.money(Life.s.bank)]
-	var c := UITheme.button("Cerrar", close)
+	var c := UITheme.button("Cerrar", inicio if _compu else close)
 	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(c)
 	_scroller = ScrollContainer.new()
@@ -493,7 +502,8 @@ func game(kind: String, a: Dictionary, done: Callable) -> void:
 		_game.queue_free()
 		_game = null
 		_apply()
-		world.walker.human.play("idle")
+		if not world.doing.on():
+			world.walker.human.play("idle")
 		if s >= 0.0 or a.get("job", false) or Life.work.shift.size() > 0:
 			done.call(s))
 

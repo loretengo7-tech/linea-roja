@@ -53,6 +53,8 @@ for k, l in L_.items():
     w = 1 / (d + 1) ** 2 * np.clip(1 - d / 800, 0, 1); num[m] += w * E; den[m] += w; cerca = d < dmin[m]; dmin[m] = np.minimum(dmin[m], d); K[m] = np.minimum(K[m], ss(200, 640, d) if l.ciudad else ss(70, 560, d))
     lw, la = l.borde(x, z, 1), l.borde(x, z, 2); D = np.where(la >= 110, 270 if k == 'suwa' else 170, 90) * on[m]; hay = (d > 0) & np.isfinite(lw) & (d < D); gran = hay & (la >= 110); q = np.zeros(X.shape, bool); q[m] = hay; AG |= q; NIV[m] = np.where(hay & cerca, np.where((la >= 110) & (k in COSTA), lw + (MAR - lw) * ss(8, D * .9, d), lw), NIV[m])
     U[m] = np.maximum(U[m], np.clip(1.25 - d / 430, 0, 1) * (1. if l.ciudad else 0)); N[m] = np.maximum(N[m], l.nieve * np.clip(1.5 - d / 260, 0, 1))
+for k, l in L_.items():      # los suburbios de una ciudad no llegan hasta el paisaje de un pueblo: alrededor quedan bosque y campo
+    if not l.ciudad: x0, z0, x1, z1 = l.r; U *= ss(420, 780, np.hypot(X - np.clip(X, x0, x1), Z - np.clip(Z, z0, z1)))
 dentro = dmin <= 0; H = np.where(den > 0, num / np.maximum(den, 1e-12) * (1 - K) + H * K, H); T |= dentro; T &= ~AG      # la costa es la del mapa aprobado: solo cambia pegado a los lugares que dan al agua
 
 T[(abs(X - J.FIJOS['muelle'][0]) < 120 + 34 * on) & (Z < J.FIJOS['muelle'][1] + 40) & (Z > J.FIJOS['muelle'][1] - 400)] = True      # la lengua de tierra donde toca el puente

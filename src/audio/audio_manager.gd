@@ -145,6 +145,7 @@ func voz(clave: String) -> float:
 	return _habla.stream.get_length()
 
 
+func hay_voz(clave: String) -> bool: return ResourceLoader.exists("res://assets/voces/%s.ogg" % clave)
 func callar() -> void: _habla.stop()
 func hablando() -> bool: return _habla.playing
 

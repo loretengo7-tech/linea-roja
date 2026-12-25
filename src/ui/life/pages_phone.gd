@@ -2,7 +2,7 @@ class_name PagesPhone
 extends LifePages
 ## Telefono: cada aplicacion usa los mismos sistemas que los locales.
 
-const APPS := [["maps", "Mapas", "2f9e6e"], ["bank", "Banco", "2f6fd0"], ["props", "Propiedades", "c0508a"], ["cars", "Vehículos", "c9302c"], ["jobs", "Empleos", "8a6d2f"], ["shop", "Delivery", "d0802f"], ["pets", "Mascotas", "3f9aa8"], ["races", "Carreras", "FF4A1C"], ["weather", "Clima", "4a86c8"], ["calendar", "Calendario", "b0413a"], ["msgs", "Mensajes", "3aa85a"], ["camera", "Cámara", "55595f"], ["biz", "Negocios", "6a4fc0"], ["smart", "Mi casa", "4f8f8a"], ["help", "Asistencia", "b8952f"], ["friends", "Amigos", "7a54b8"], ["duo", "Juntos", "d0446e"], ["family", "Familia", "e0873a"], ["contacts", "Contactos", "587a3a"], ["missions", "Objetivos", "9a5a2f"], ["story", "Historia", "8e0a10"], ["arms", "Armería", "3a3f55"], ["school", "Escuela", "2f7a9a"], ["manga", "Mangas", "b8327a"], ["os", "Ajustes", "4a4d57"]]
+const APPS := [["maps", "Mapas", "2f9e6e"], ["bank", "Banco", "2f6fd0"], ["props", "Propiedades", "c0508a"], ["cars", "Vehículos", "c9302c"], ["jobs", "Empleos", "8a6d2f"], ["shop", "Delivery", "d0802f"], ["pets", "Mascotas", "3f9aa8"], ["races", "Carreras", "FF4A1C"], ["weather", "Clima", "4a86c8"], ["calendar", "Calendario", "b0413a"], ["msgs", "Mensajes", "3aa85a"], ["camera", "Cámara", "55595f"], ["biz", "Negocios", "6a4fc0"], ["smart", "Mi casa", "4f8f8a"], ["help", "Asistencia", "b8952f"], ["friends", "Amigos", "7a54b8"], ["duo", "Juntos", "d0446e"], ["family", "Familia", "e0873a"], ["contacts", "Contactos", "587a3a"], ["missions", "Objetivos", "9a5a2f"], ["story", "Historia", "8e0a10"], ["arms", "Armería", "3a3f55"], ["school", "Escuela", "2f7a9a"], ["red", "Tanzaku", "d0446e"], ["manga", "Mangas", "b8327a"], ["os", "Ajustes", "4a4d57"]]
 
 
 class AppIcon extends Button:
@@ -37,6 +37,39 @@ class AppIcon extends Button:
 				line.call([Vector2(-17, -6), Vector2(-7, -3)], 3.0)
 				line.call([Vector2(-17, 4), Vector2(-7, 7)], 3.0)
 				draw_circle(o + Vector2(12, 0), 5, w)
+			"web":
+				draw_arc(o, 21, 0, TAU, 40, w, 4.0, true)
+				draw_line(o + Vector2(-21, 0), o + Vector2(21, 0), w, 3.0, true)
+				for k: float in [0.42, 1.0]:
+					var q := PackedVector2Array()
+					for i in 33:
+						q.append(o + Vector2(cos(TAU * i / 32.0) * 21.0 * (k if k < 1.0 else 0.0), sin(TAU * i / 32.0) * 21.0))
+					draw_polyline(q, w, 3.0, true)
+			"subs":
+				line.call([Vector2(-24, -17), Vector2(24, -17), Vector2(24, 17), Vector2(-24, 17), Vector2(-24, -17)], 4.0)
+				line.call([Vector2(-15, 9), Vector2(3, 9)], 4.0)
+				line.call([Vector2(8, 9), Vector2(15, 9)], 4.0)
+			"fotos":
+				line.call([Vector2(-23, -18), Vector2(23, -18), Vector2(23, 18), Vector2(-23, 18), Vector2(-23, -18)], 4.0)
+				draw_circle(o + Vector2(-11, -7), 4.5, w)
+				draw_colored_polygon(PackedVector2Array([o + Vector2(-19, 14), o + Vector2(-5, 0), o + Vector2(3, 7), o + Vector2(11, -3), o + Vector2(19, 14)]), w)
+			"dibujo":
+				line.call([Vector2(-20, 20), Vector2(-16, 6), Vector2(10, -20), Vector2(20, -10), Vector2(-6, 16), Vector2(-20, 20)], 4.0)
+				line.call([Vector2(3, -13), Vector2(13, -3)], 3.0)
+			"minas":
+				draw_circle(o, 13, w)
+				for i in 8:
+					line.call([Vector2.from_angle(i * TAU / 8.0) * 12.0, Vector2.from_angle(i * TAU / 8.0) * 21.0], 4.0)
+				draw_circle(o + Vector2(-4, -4), 3.5, c)
+			"notas":
+				line.call([Vector2(-17, -21), Vector2(17, -21), Vector2(17, 21), Vector2(-17, 21), Vector2(-17, -21)], 4.0)
+				for y in [-10, 0, 10]:
+					line.call([Vector2(-9, y), Vector2(9, y)], 3.0)
+			"red":      # la tira de papel de los deseos, colgada
+				line.call([Vector2(0, -27), Vector2(0, -19)], 3.0)
+				line.call([Vector2(-12, -19), Vector2(12, -19), Vector2(12, 24), Vector2(-12, 24), Vector2(-12, -19)], 4.0)
+				for y in [-9, 0, 9]:
+					line.call([Vector2(-5, y), Vector2(5, y)], 3.5)
 			"school":
 				line.call([Vector2(-26, -6), Vector2(0, -20), Vector2(26, -6), Vector2(0, 8), Vector2(-26, -6)], 4.0)
 				line.call([Vector2(-15, 1), Vector2(-15, 15), Vector2(0, 22), Vector2(15, 15), Vector2(15, 1)], 4.0)
@@ -118,54 +151,19 @@ class AppIcon extends Button:
 
 func phone(a: Dictionary) -> void:
 	var app: String = a.get("app", "home")
-	var nm := "Computadora" if a.get("pc", false) else "Teléfono"
-	if app == "home" and not a.get("pc", false):
-		AkaiPhone.home(ui, self)
-		return
 	if app == "home":
-		_home(ui.panel(nm, "%s · %s · %s" % [Life.date_text(), Life.time_text(), LifeUI.WEATHER_NAMES[Life.weather()]], 0.5))
+		AkaiPhone.home(ui, self)
 		return
 	var t := ""
 	for e: Array in APPS:
 		if e[0] == app:
 			t = e[1]
-	var b := ui.panel(t, "", 0.6, func() -> void: ui.open("phone", {}))
+	var b := ui.panel(t, "", 0.6, func() -> void: ui.inicio())
 	call("_" + app, b, a)
 
 
-func _home(b: VBoxContainer) -> void:
-	var unread := 0
-	for m: Dictionary in Life.s.msgs:
-		unread += 0 if m.read else 1
-	var g := GridContainer.new()
-	g.columns = 6
-	g.add_theme_constant_override("h_separation", 6)
-	g.add_theme_constant_override("v_separation", 14)
-	b.add_child(g)
-	for e: Array in APPS:
-		var v := VBoxContainer.new()
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		v.add_theme_constant_override("separation", 2)
-		g.add_child(v)
-		var i := AppIcon.new()
-		i.id = e[0]
-		i.c = Color(e[2])
-		i.flat = true
-		i.focus_mode = Control.FOCUS_NONE
-		i.custom_minimum_size = Vector2(100, 86)
-		i.mouse_filter = Control.MOUSE_FILTER_PASS
-		i.badge = unread if e[0] == "msgs" else world.net.share.unread() if e[0] == "contacts" else Life.s.bills.size() if e[0] == "bank" else 0
-		i.pressed.connect(func() -> void:
-			AudioManager.ui()
-			_launch(e[0]))
-		v.add_child(i)
-		var l := UITheme.label(e[1], 18)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(l)
-
-
 func unread() -> int: return Life.s.msgs.filter(func(m: Dictionary) -> bool: return not m.read).size()
-func badge(id: String) -> int: return unread() if id == "msgs" else world.net.share.unread() if id == "contacts" else Life.s.bills.size() if id == "bank" else 0
+func badge(id: String) -> int: return unread() if id == "msgs" else world.net.share.unread() if id == "contacts" else Life.s.bills.size() if id == "bank" else Life.red.nuevas() if id == "red" else 0
 
 
 func launch(id: String) -> void:
@@ -185,6 +183,7 @@ func _launch(id: String) -> void:
 		"camera": ui.photo_mode()
 		"family": ui.open("family", {})
 		"manga": ui.open("mangas", {})
+		"red": ui.open("tanzaku", {})
 		_: ui.open("phone", {"app": id})
 
 

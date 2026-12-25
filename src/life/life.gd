@@ -53,6 +53,7 @@ var _dirty := false
 
 var duo: LifeDuo
 var campus: LifeCampus
+var red: LifeRed
 var shared := false              ## hay amigos en la ciudad: el reloj es comun
 var wait := 0.0                  ## minutos que este reloj espera al de quien abrio la ciudad
 var shared_weather := ""        ## clima de quien abrio la ciudad en red
@@ -61,10 +62,10 @@ var rich := OS.get_name() == "iOS"   ## este telefono arranca con el capital com
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
-	for f in ["items", "recipes", "clothes", "vehicles", "jobs", "businesses", "furniture", "pets", "races", "missions", "skills", "npcs", "dialogue", "school", "story", "campus"]:
+	for f in ["items", "recipes", "clothes", "vehicles", "jobs", "businesses", "furniture", "pets", "races", "missions", "skills", "npcs", "dialogue", "school", "story", "campus", "red"]:
 		data[f] = JSON.parse_string(FileAccess.get_file_as_string("res://data/life/%s.json" % f))
 	bank = LifeBank.new(); needs = LifeNeeds.new(); bag = LifeInventory.new(); estate = LifeEstate.new(); garage = LifeGarage.new(); work = LifeWork.new()
-	pets = LifePets.new(); kids = LifeKids.new(); social = LifeSocial.new(); missions = LifeMissions.new(); business = LifeBusiness.new(); events = LifeEvents.new(); story = LifeStory.new(); duo = LifeDuo.new(); campus = LifeCampus.new()
+	pets = LifePets.new(); kids = LifeKids.new(); social = LifeSocial.new(); missions = LifeMissions.new(); business = LifeBusiness.new(); events = LifeEvents.new(); story = LifeStory.new(); duo = LifeDuo.new(); campus = LifeCampus.new(); red = LifeRed.new()
 	deed.connect(missions.on_deed)
 
 
@@ -317,6 +318,7 @@ func _on_hour(h: int) -> void:
 	kids.on_hour(h)
 	events.on_hour(h)
 	estate.on_hour(h)
+	red.on_hour()
 
 
 func _on_day(d: int) -> void:

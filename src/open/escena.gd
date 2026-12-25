@@ -565,6 +565,25 @@ func _llega(a: Actor) -> void:
 		t += get_process_delta_time()
 
 
+## Al llegar caminando queda mirando lo que dice el guion (`* mira`) o, si no dice nada, a quien tenga al lado: no para donde venia.
+func _enfrenta(a: Actor) -> void:
+	if a.mira == "vista":
+		_girar(a, a.n.global_position + _vista * 5.0)
+		return
+	if gente.has(a.mira):
+		_girar(a, gente[a.mira].n.global_position)
+		return
+	if a.mira != "":
+		return
+	var b: Actor = null
+	for q: String in gente:
+		var o: Actor = gente[q]
+		if o != a and o.n.visible and o.h and o.n.global_position.distance_to(a.n.global_position) < (2.6 if b == null else b.n.global_position.distance_to(a.n.global_position)):
+			b = o
+	if b:
+		_girar(a, b.n.global_position)
+
+
 func _girar(a: Actor, p: Vector3) -> void:
 	var d := p - a.n.global_position
 	if Vector2(d.x, d.z).length() > 0.05:
@@ -661,8 +680,10 @@ func _process(dt: float) -> void:
 				a.meta = Vector3.INF
 				if a.se_va:
 					a.n.visible = false
-				elif a.h:
-					a.h.play("idle", 1.0, 0.25)
+				else:
+					_enfrenta(a)
+					if a.h:
+						a.h.play("idle", 1.0, 0.25)
 			else:
 				a.n.global_position += d.normalized() * paso
 				a.n.global_position.y = lerpf(a.n.global_position.y, run._floor(a.n.global_position).y, 1.0 - exp(-dt * 14.0))

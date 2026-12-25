@@ -1,15 +1,15 @@
 extends Node
 ## Figuras recortadas (con transparencia) para los cuadros del menu y de la pantalla de carga.
-##   xvfb-run godot --path . --rendering-method mobile res://tests/dev/figuras.tscn -- <carpeta> rin,goro,halcon...
+##   xvfb-run godot --path . --rendering-method mobile res://tests/dev/figuras.tscn -- <carpeta> akari,ren,halcon...
 
 const W := Vector2i(1600, 738)
 ## quien -> [animacion, segundo, giro del cuerpo, altura a la que mira la camara, distancia, luz de atras izquierda, derecha]
 const WHO := {
-	"rin": ["idle", 0.6, 24.0, 1.30, 1.95, "ff3a1c", "3a7bff", 0.42],
-	"goro": ["wait", 0.8, -20.0, 1.42, 2.1, "ffb05a", "ff3a1c"],
-	"kuro": ["idle", 0.4, -26.0, 1.50, 2.1, "ff2a18", "8a5cff"],
-	"denki": ["idle", 1.4, 22.0, 1.40, 2.1, "ffd23a", "2ad4ff"],
-	"miyo": ["idle", 0.9, -22.0, 1.32, 2.1, "ff5a3a", "ffd9a0"],
+	"akari": ["idle", 0.9, -22.0, 1.36, 2.1, "ff5a3a", "ffd9a0"],
+	"ren": ["idle", 0.4, 24.0, 1.46, 2.1, "ff2a18", "3a7bff"],
+	"yo": ["idle", 1.4, -20.0, 1.42, 2.1, "ffd23a", "2ad4ff"],
+	"kiku": ["idle", 0.6, 22.0, 1.26, 2.0, "ffb05a", "ff3a1c"],
+	"farolero": ["idle", 0.8, -24.0, 1.50, 2.2, "ffb05a", "8a5cff"],
 }
 ## auto -> [pintura, giro, distancia, altura]
 const CARS := {"laferrari": ["laferrari", "a80d12", 32.0, 6.3, 0.62], "halcon": ["halcon_82", "b0120c", 32.0, 6.3, 0.62], "bmw": ["bmw_m4", "1a2f6e", -34.0, 6.3, 0.62]}
@@ -64,7 +64,7 @@ func _one(k: String, dir: String) -> void:
 	v.add_child(cam)
 	if WHO.has(k):
 		var q: Array = WHO[k]
-		var look := StoryRun.look_of(k)
+		var look: Dictionary = StoryRun.look_of(k) if k != "yo" else Gente.look("nagi_m")
 		if a.size() > 2:      # probar otros rasgos: {"face": 3}
 			look.merge(JSON.parse_string(a[2]), true)
 		var h := Human.create(look)

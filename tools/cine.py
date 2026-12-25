@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 ANIME = 'anime' in sys.argv[3:]
 O = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets/anime/cine/' if ANIME else 'assets/cine/'); W, H = 1600, 738
-FIG = {'shibuya': 'rin', 'puente': 'laferrari', 'akihabara': 'denki', 'ciudad': 'kuro', 'tokio': 'miyo', 'isla': 'bmw', 'roja': 'goro', 'hoshimi': 'miyo'}
+FIG = {'shibuya': 'kiku', 'puente': 'laferrari', 'akihabara': 'yo', 'ciudad': 'ren', 'tokio': 'akari', 'isla': 'bmw', 'roja': 'farolero', 'hoshimi': 'akari'}
 
 
 def grade(a, red=False):

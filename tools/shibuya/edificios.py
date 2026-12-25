@@ -41,7 +41,7 @@ for i, x in enumerate(bld):
     if any(Point(q).within(f) for q in Z.QUITAR): fuera.add(i); continue          # se modela aparte; el suelo se rellena
     if f.is_empty or not big.contains(f.centroid) or f.area < 6: continue
     o = B(); o.est = x.get('est'); o.i = i; o.f = f; o.use = x['use'] or '000'; o.c = np.array(f.centroid.coords[0]); o.area = f.area
-    raw = x['wall'] + x['roof'] if x['wall'] else x['lod1']
+    raw = x['wall'] + x['roof'] + (x['under'] if x.get('est') is not None else []) if x['wall'] else x['lod1']      # la cara de abajo del alero: sin ella el techo desaparece visto desde la vereda
     faces = []; vol = 0.0
     c0 = np.array([*o.c, 20.0])
     for r, hs in raw:
@@ -140,7 +140,7 @@ slots, used = [], {}
 PASO, CAIDA = (45, 0.9) if os.environ.get('ZONA') == 'shirakawa' else (5.5, 0.5)      # en la aldea las casas estan entre los arrozales, lejos del camino
 
 
-def try_slot(f, s, w, dd):
+def try_slot(f, s, w, dd, paso=None):
     bi, wi, a, t, n, L, u0 = f; o = all_b[bi]
     c = a + t * s; R = Polygon([c - t * w / 2 - n * .08, c + t * w / 2 - n * .08, c + t * w / 2 - n * dd, c - t * w / 2 - n * dd])
     if not o.f.buffer(0.12).covers(R): return None
@@ -152,7 +152,7 @@ def try_slot(f, s, w, dd):
     g = ht(e[:, 0], e[:, 1])
     if np.ptp(g) > CAIDA: return None
     q = pt.query(e2)[0]
-    if q > PASO: return None
+    if q > (paso or PASO): return None
     k = 0.14 if walk.contains(Point(c + n * 0.9)) else 0.04
     y = float(max(g[1:4]) + k)
     wall = o.faces[wi][0]; z = wall[:, 2] - BASE
@@ -160,21 +160,21 @@ def try_slot(f, s, w, dd):
     return dict(b=bi, wi=wi, x=float(c[0]), n=float(c[1]), nx=float(n[0]), nn=float(n[1]), w=w, d=dd, y=y, u=float(u0 + s), out=(c + n * 1.7).tolist(), R=R)
 
 
-def find(x, n, w, dd, reach=70, hh=0.0):
+def find(x, n, w, dd, reach=70, hh=0.0, justo=False):
     best = None
     D = np.hypot(Fm[:, 0] - x, Fm[:, 1] - n)
     for i in np.argsort(D):
         if D[i] > reach + 30 or (best and D[i] - fronts[i][5] / 2 > best[0]): break
         f = fronts[i]
         if all_b[f[0]].h < hh: continue
-        for kw, kd in ((1, 1), (.9, .9), (.82, .8), (.72, .7)):
+        for kw, kd in ((1, 1),) if justo else ((1, 1), (.9, .9), (.82, .8), (.72, .7)):
             ww, d2 = max(w * kw, 4.2), max(dd * kd, 5.5)
             if f[5] < ww + .3: continue
             hit = False
             for s in np.arange(ww / 2 + .15, f[5] - ww / 2 - .14, 0.6):
                 c = f[2] + f[3] * s; sc = math.hypot(c[0] - x, c[1] - n) + (1 - kw) * 70
                 if best and sc >= best[0]: continue
-                q = try_slot(f, s, round(ww, 2), round(d2, 2))
+                q = try_slot(f, s, round(ww, 2), round(d2, 2), 90 if justo else None)      # el patio de la escuela da a la calle aunque ahi no haya vereda
                 if q: best = (sc, q); hit = True
             if hit: break
     return best
@@ -187,8 +187,9 @@ if PASO > 9:      # pocas casas: primero lo que un pueblo necesita
     L = []
     for v in sorted(order, key=lambda v: q.index(v['tema']) if v['tema'] in q else 99): L.append((rango(v), len(L), v)); vistos.add(v['tema'])
     order = [v for _, _, v in sorted(L, key=lambda l: l[:2])]
+order.sort(key=lambda v: v['tema'] != 'escuela')      # la escuela va en su edificio, antes de que otro local lo ocupe
 for v in order:
-    r = find(v['x'], v['n'], v['w'], v['d'])
+    r = (find(v['x'], v['n'], v['w'], v['d'], 900, justo=True) if v['tema'] == 'escuela' else None) or find(v['x'], v['n'], v['w'], v['d'])
     if r is None: r = find(v['x'], v['n'], v['w'] * .8, v['d'] * .8, 160 if PASO < 9 else 900)
     if r is None: print('SIN FRENTE', v['nombre']); continue
     q = r[1]; used.setdefault(q['b'], []).append(q['R'].buffer(0.25)); q.update(v={k: z for k, z in v.items() if k not in ('x', 'n', 'w', 'd')}, lejos=round(r[0], 1)); slots.append(q)
