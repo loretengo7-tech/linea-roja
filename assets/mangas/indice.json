@@ -1,0 +1,112 @@
+[
+ {
+  "id": "pepper01",
+  "titulo": "Pepper & Carrot 1: Poción de vuelo",
+  "autor": "David Revoy",
+  "credito": "Pepper&Carrot, de David Revoy. Traducción: TheFaico. Licencia CC BY 4.0 (peppercarrot.com).",
+  "paginas": 3,
+  "rtl": false,
+  "ruta": "res://assets/mangas/pepper01_%02d.webp",
+  "tapa": "res://assets/mangas/pepper01_tapa.webp"
+ },
+ {
+  "id": "pepper02",
+  "titulo": "Pepper & Carrot 2: Las pociones arcoíris",
+  "autor": "David Revoy",
+  "credito": "Pepper&Carrot, de David Revoy. Traducción: TheFaico. Licencia CC BY 4.0 (peppercarrot.com).",
+  "paginas": 5,
+  "rtl": false,
+  "ruta": "res://assets/mangas/pepper02_%02d.webp",
+  "tapa": "res://assets/mangas/pepper02_tapa.webp"
+ },
+ {
+  "id": "pepper03",
+  "titulo": "Pepper & Carrot 3: Los ingredientes secretos",
+  "autor": "David Revoy",
+  "credito": "Pepper&Carrot, de David Revoy. Traducción: TheFaico. Licencia CC BY 4.0 (peppercarrot.com).",
+  "paginas": 8,
+  "rtl": false,
+  "ruta": "res://assets/mangas/pepper03_%02d.webp",
+  "tapa": "res://assets/mangas/pepper03_tapa.webp"
+ },
+ {
+  "id": "pepper04",
+  "titulo": "Pepper & Carrot 4: Golpe de genialidad",
+  "autor": "David Revoy",
+  "credito": "Pepper&Carrot, de David Revoy. Traducción: TheFaico. Licencia CC BY 4.0 (peppercarrot.com).",
+  "paginas": 6,
+  "rtl": false,
+  "ruta": "res://assets/mangas/pepper04_%02d.webp",
+  "tapa": "res://assets/mangas/pepper04_tapa.webp"
+ },
+ {
+  "id": "pepper05",
+  "titulo": "Pepper & Carrot 5: Especial de Navidad",
+  "autor": "David Revoy",
+  "credito": "Pepper&Carrot, de David Revoy. Traducción: TheFaico. Licencia CC BY 4.0 (peppercarrot.com).",
+  "paginas": 5,
+  "rtl": false,
+  "ruta": "res://assets/mangas/pepper05_%02d.webp",
+  "tapa": "res://assets/mangas/pepper05_tapa.webp"
+ },
+ {
+  "id": "pepper06",
+  "titulo": "Pepper & Carrot 6: El concurso de pociones",
+  "autor": "David Revoy",
+  "credito": "Pepper&Carrot, de David Revoy. Traducción: TheFaico. Licencia CC BY 4.0 (peppercarrot.com).",
+  "paginas": 10,
+  "rtl": false,
+  "ruta": "res://assets/mangas/pepper06_%02d.webp",
+  "tapa": "res://assets/mangas/pepper06_tapa.webp"
+ },
+ {
+  "id": "pepper07",
+  "titulo": "Pepper & Carrot 7: El deseo",
+  "autor": "David Revoy",
+  "credito": "Pepper&Carrot, de David Revoy. Traducción: TheFaico. Licencia CC BY 4.0 (peppercarrot.com).",
+  "paginas": 6,
+  "rtl": false,
+  "ruta": "res://assets/mangas/pepper07_%02d.webp",
+  "tapa": "res://assets/mangas/pepper07_tapa.webp"
+ },
+ {
+  "id": "pepper08",
+  "titulo": "Pepper & Carrot 8: El cumpleaños de Pepper",
+  "autor": "David Revoy",
+  "credito": "Pepper&Carrot, de David Revoy. Traducción: TheFaico. Licencia CC BY 4.0 (peppercarrot.com).",
+  "paginas": 7,
+  "rtl": false,
+  "ruta": "res://assets/mangas/pepper08_%02d.webp",
+  "tapa": "res://assets/mangas/pepper08_tapa.webp"
+ },
+ {
+  "id": "pepper09",
+  "titulo": "Pepper & Carrot 9: El antídoto",
+  "autor": "David Revoy",
+  "credito": "Pepper&Carrot, de David Revoy. Traducción: TheFaico. Licencia CC BY 4.0 (peppercarrot.com).",
+  "paginas": 8,
+  "rtl": false,
+  "ruta": "res://assets/mangas/pepper09_%02d.webp",
+  "tapa": "res://assets/mangas/pepper09_tapa.webp"
+ },
+ {
+  "id": "pepper11",
+  "titulo": "Pepper & Carrot 11: Las brujas de Chaosah",
+  "autor": "David Revoy",
+  "credito": "Pepper&Carrot, de David Revoy. Traducción: TheFaico. Licencia CC BY 4.0 (peppercarrot.com).",
+  "paginas": 7,
+  "rtl": false,
+  "ruta": "res://assets/mangas/pepper11_%02d.webp",
+  "tapa": "res://assets/mangas/pepper11_tapa.webp"
+ },
+ {
+  "id": "pepper12",
+  "titulo": "Pepper & Carrot 12: Limpieza de otoño",
+  "autor": "David Revoy",
+  "credito": "Pepper&Carrot, de David Revoy. Traducción: TheFaico. Licencia CC BY 4.0 (peppercarrot.com).",
+  "paginas": 7,
+  "rtl": false,
+  "ruta": "res://assets/mangas/pepper12_%02d.webp",
+  "tapa": "res://assets/mangas/pepper12_tapa.webp"
+ }
+]

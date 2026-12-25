@@ -123,13 +123,7 @@ func run(act: String, d: Dictionary, v: Dictionary) -> bool:
 					Life.needs.add("stress", -22.0)
 					_together("Cantaron a dúo")
 					_score("karaoke_best", s, 45.0, {"style": 7.0}))
-		"mangaroom":
-			if _pay(8.0, "Cubículo de manga"):
-				_rest("read", 120.0, func() -> void:
-					Life.needs.add("stress", -26.0)
-					Life.needs.add("energy", 14.0)
-					Life.gain("style", 5.0)
-					Life.notify("Dos tomos de un tirón", "Leíste dos horas en tu cubículo, con bebida libre.", "good"))
+		"mangaroom": ui.open("mangacafe", {"name": v.get("name", "Café manga")})
 		"cinema": _cinema(v)
 		"sento":
 			if _pay(6.0, "Baño público"):

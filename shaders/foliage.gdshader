@@ -41,6 +41,7 @@ void fragment() {
 	vec3 c0 = vec3(0.045, 0.165, 0.150); vec3 c1 = vec3(0.105, 0.300, 0.120); vec3 c2 = vec3(0.265, 0.490, 0.110); vec3 c3 = vec3(0.560, 0.720, 0.190);
 	if (bloom.a > 0.2) { vec3 b = bloom.rgb; c0 = mix(c0, b * vec3(0.50, 0.28, 0.48), 0.9); c1 = mix(c1, b * vec3(0.78, 0.50, 0.66), 0.95); c2 = mix(c2, b, 0.95); c3 = mix(c3, b * 0.6 + 0.40, 0.95); }
 	vec3 c = mix(c0, c1, smoothstep(0.20, 0.32, v)); c = mix(c, c2, smoothstep(0.42, 0.54, v)); c = mix(c, c3, smoothstep(0.66, 0.80, v));
+	if (shib_snow > 0.01) { c = mix(c, vec3(0.80, 0.87, 0.98) * (0.72 + 0.28 * smoothstep(0.35, 0.6, v)), shib_snow * smoothstep(0.42, 0.56, v + (t.g - 0.3) * 0.5)); }
 	ALBEDO = c * COLOR.rgb * mix(1.0, 0.8, wetness); EMISSION = street * c * 0.8 + c * vec3(0.10, 0.09, 0.20) * night; ROUGHNESS = 1.0; SPECULAR = 0.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(rr, 0.0)).xyz);
 #else

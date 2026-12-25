@@ -98,8 +98,9 @@ FICHA = {
 info = json.load(open(ROOT + 'assets/models/traffic.json')); TPL = open(ROOT + 'vehicles/volta_ev/vehicle.tres').read(); nodos = {}
 
 
-def hacer(id, cuerpo, ruedas, atlas, ry, vidrio, alto_vidrio=.55, base=512):
-    """cuerpo: (V, N, UV, T); ruedas: 4 de lo mismo, sin orden; ry: giro para que la trompa quede hacia -Z."""
+def hacer(id, cuerpo, ruedas, atlas, ry, vidrio, alto_vidrio=.55, base=512, cod=None, lejos=None):
+    """cuerpo: (V, N, UV, T); ruedas: 4 de lo mismo, sin orden; ry: giro para que la trompa quede hacia -Z.
+    cod: codigo de pieza por vertice (1 vidrio, 2 faro, 3 stop, 4 giro) para los modelos sin textura; lejos: (cuerpo, ruedas, cod) livianos para el transito."""
     nom, marca, anio, txt, col, kw, kg, top, z100, drive, grip, brake, largo = FICHA[id]
     c, s = round(math.cos(math.radians(ry))), round(math.sin(math.radians(ry))); R = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]], float)
     todo = [cuerpo] + ruedas; todo = [(V @ R.T, N @ R.T, U, T) for V, N, U, T in todo]; bv = todo[0][0][np.unique(todo[0][3])]
@@ -111,13 +112,18 @@ def hacer(id, cuerpo, ruedas, atlas, ry, vidrio, alto_vidrio=.55, base=512):
     H = V[np.unique(T)][:, 1].max(); b = np.random.RandomState(1).dirichlet((1, 1, 1), 24); q = np.einsum('bk,tkc->tbc', b, U[T]); px = vidrio[np.clip((q[..., 1] % 1 * vidrio.shape[0]).astype(int), 0, vidrio.shape[0] - 1), np.clip((q[..., 0] % 1 * vidrio.shape[1]).astype(int), 0, vidrio.shape[1] - 1)].mean(1)
     m3 = V[T].mean(1); G = (px > .5) & (m3[:, 1] > H * alto_vidrio) & (abs(m3[:, 0]) < np.percentile(np.abs(bv[:, 0] - cen[0]) * k, 92) * .97)      # los espejos no son ventanas
     if id == 'miyako_bus': G &= m3[:, 2] < -largo / 2 + .55      # solo el parabrisas: las otras ventanas van pintadas
-    sc = lambda U: np.c_[np.clip(U[:, 0], .002, .998) * 2 / 3, np.clip(U[:, 1], .002, .998)]; Z = np.zeros(len(V)); ub = sc(U)
+    sc = lambda U: np.c_[np.clip(U[:, 0], .002, .998) * 2 / 3, np.clip(U[:, 1], .002, .998)]; Z = np.zeros(len(V)) if cod is None else cod.astype(float); ub = sc(U)
+    if cod is not None: G = cod[T[:, 0]] == 1; Z = np.where(Z == 1, 0, Z)
     f = ROOT + f'vehicles/{id}/'; os.makedirs(f, exist_ok=True); im.save(f + 'atlas.png', optimize=True)
     model = {'body': [('LR_pack', V, N, ub, Z, T[~G]), ('LR_glass', V, N, ub, Z + 1, T[G])]}
     for t, w in zip(('fl', 'fr', 'rl', 'rr'), W): model['wheel_' + t] = [('LR_pack', w[0], w[1], w[2], np.zeros(len(w[0])), w[3])]
     save(f + 'model.glb', model)
     AV, AN, AU, AC, AT = [], [], [], [], []; n = 0
     for v, nn, u, cc, t in [(V, N, ub, Z, T[~G]), (V, N, ub, Z + 1, T[G])] + [(w[0], w[1], w[2], np.zeros(len(w[0])), w[3]) for w in W]: AV.append(v); AN.append(nn); AU.append(u); AC.append(cc); AT.append(t + n); n += len(v)
+    if lejos:
+        (v_, n_, u_, t_), rs, cd = lejos; mv = lambda x: (x @ R.T - cen) * k; g_ = cd[t_[:, 0]] == 1; AV, AN, AU, AC, AT = [], [], [], [], []; n = 0
+        rs = [(mv(w[0]), w[1] @ R.T, w[2], w[3]) for w in rs]; rs = sorted(rs, key=lambda w: (w[0][w[3]].mean((0, 1))[2] > 0, w[0][w[3]].mean((0, 1))[0] > 0))
+        for v, nn, u, cc, t in [(mv(v_), n_ @ R.T, sc(u_), np.zeros(len(v_)), t_[~g_]), (mv(v_), n_ @ R.T, sc(u_), np.ones(len(v_)), t_[g_])] + [(w[0], w[1], w[2], np.zeros(len(w[0])), w[3]) for w in rs]: AV.append(v); AN.append(nn); AU.append(u); AC.append(cc); AT.append(t + n); n += len(v)
     nodos[id + '_T'] = [('W_pack_' + id, *map(np.concatenate, (AV, AN, AU, AC, AT)))]
     L, An = float(np.ptp(V[np.unique(T)][:, 2])), float(np.percentile(np.abs(V[np.unique(T)][:, 0]), 92) * 2); rr = ra[2]; y1 = L / 2; mt = top * 1.02 / 3.6
     info[id] = dict(L=L, W=An, H=float(H), r=float(ra[0]), wheels=[[float(x) for x in c] for c in ce], pack=True, color=True)
@@ -147,64 +153,70 @@ def llanta(im):
 def rect_de(ws): u = np.concatenate([w[2][np.unique(w[3])] for w in ws]); return (*u.min(0), *u.max(0))
 
 
-# ---- cinco compactos (JUSTGAME)
-P, imgs, tex = leer(SRC + 'trafico/m.glb')
-claro = lambda H, S, V: (S < .22) & (V > .40)
-DEF = {'Car_1': ('tsuki_coupe', claro, [(378, 227, 432, 243), (373, 298, 427, 312)], [(398, 246, 412, 260), (85, 134, 100, 149)]),
-       'Car_2': ('sora_hatch', lambda H, S, V: (H > .50) & (H < .64) & (S > .18) & (V > .20), [(467, 132, 480, 190), (470, 354, 484, 412)], [(440, 153, 462, 172), (424, 376, 438, 392)]),
-       'Car_3': ('kumo_hatch', lambda H, S, V: ((S < .20) & (V > .42)) | ((H > .55) & (H < .68) & (S < .32) & (V > .24) & (V < .6)), [(74, 388, 134, 402), (468, 184, 482, 238)], [(94, 443, 112, 458), (76, 236, 92, 246)]),
-       'Car_4': ('mori_mini', lambda H, S, V: (H > .22) & (H < .45) & (S > .10) & (V > .22), [(438, 70, 458, 104)], [(204, 340, 230, 350), (470, 238, 482, 250), (98, 300, 119, 324)]),
-       'Car_5': ('akane_hatch', lambda H, S, V: ((H > .92) | (H < .03)) & (S > .42) & (V > .24), [(338, 132, 370, 148)], [(346, 152, 364, 168)])}
-for n, (id, pin, pl, em) in DEF.items():
-    i = next(i for i, p in enumerate(P) if p[0].startswith(n + '_')); name, m, V, N, U, T = P[i]; R = []
-    for q in P[i + 1:i + 3]:
-        x = q[2][:, 2] - q[2][:, 2].mean(); side = x[q[5]].mean(1) > 0; R += [(q[2], q[3], q[4], q[5][side]), (q[2], q[3], q[4], q[5][~side])]
-    im = tex(m); U = U % 1.0; r = rect_de(R); wi = imgs[1]; w, h = wi.size
-    ru = wi.crop((int(r[0] * w), int(r[1] * h), int(math.ceil(r[2] * w)), int(math.ceil(r[3] * h)))); R = [rueda_uv(q, r) for q in R]; im = tapar(im, {'Car_5': [(449, 148, 467, 170)]}.get(n, [])); a = np.asarray(im.filter(ImageFilter.MedianFilter(5)), float) / 255
-    hacer(id, (V, N, U, T), R, hoja(aplanar(im, pin, pl, em), llanta(ru), 512), -90, (a.max(-1) < .20).astype(float))
-# ---- kei cuadradito (NNXST): la textura pinta vidrios con gris oscuro
-P, imgs, tex = leer(SRC + 'move/m.glb'); _, m, V, N, U, T = P[0]; C = comps(V, T); U = U % 1.0; R = []; keep = np.ones(len(T), bool)
-for k in np.unique(C):
-    q = V[T[C == k]].reshape(-1, 3); s = np.ptp(q, 0)
-    if abs(s[1] - s[2]) < .01 and .4 < s[1] < .7: R.append((V, N, U, T[C == k])); keep[C == k] = False
-r = rect_de(R); im = tex(m); w, h = im.size; ru = im.crop((int(r[0] * w), int(r[1] * h), int(r[2] * w), int(r[3] * h))); a = np.asarray(im, float) / 255; vid = (abs(a.max(-1) - .235) < .035) & (np.ptp(a, axis=-1) < .02)
-at = aplanar(im, lambda H, S, V: (S < .05) & (V > .965), [(int(.815 * w), int(.51 * h), int(.99 * w), int(.60 * h))], [(0, int(.265 * h), int(.62 * w), int(.51 * h)), (int(.26 * w), int(.10 * h) + 9, int(.51 * w), int(.24 * h))], True)
-hacer('koto_kei', (V, N, U, T[keep]), [rueda_uv(q, r) for q in R], hoja(at, llanta(ru), 512), 180, vid.astype(float))
-# ---- camioncito kei con lona (alwayshasbean)
-P, imgs, tex = leer(SRC + 'carry/m.glb'); _, m, V, N, U, T = P[0]; C = comps(V, T); U = U % 1.0; R = []; keep = np.ones(len(T), bool)
-for k in np.unique(C):
-    q = V[T[C == k]].reshape(-1, 3); s = np.ptp(q, 0)
-    if abs(s[1] - s[2]) < .02 and 1. < s[1] < 1.4: R.append((V, N, U, T[C == k])); keep[C == k] = False
-r = rect_de(R); im = imgs[0]; w, h = im.size; ru = im.crop((int(r[0] * w), int(r[1] * h), int(r[2] * w), int(r[3] * h))); br = np.asarray(imgs[1].convert('L').resize((w, h)), float) / 255; V01 = np.asarray(im.convert('L'), float) / 255
-at = aplanar(im, lambda H, S, V: (S < .22) & (V > .36), [(int(.325 * w), int(.02 * h), int(.445 * w), int(.185 * h))], [(int(.865 * w), int(.46 * h), int(.905 * w), int(.53 * h))], True)
-yy, xx = np.mgrid[0:h, 0:w]; lona = (xx < .47 * w) & (yy > .43 * h) & (yy < .80 * h) & (at[..., 3] > .5); at[lona, 3] = 0; at[lona, :3] = at[lona, :3] * [.42, .60, .74]      # lona celeste
-hacer('hako_kei', (V, N, U, T[keep]), [rueda_uv(q, r) for q in R], hoja(at, llanta(ru), 512), 180, ((br > .62) & (V01 < .30)).astype(float))
-# ---- colectivo (Toei Bus): la franja naranja toma la pintura
-P, imgs, tex = leer(SRC + 'toei/m.glb'); _, m, V, N, U, T = P[0]; C = comps(V, T); U = U % 1.0; R = {}; keep = np.ones(len(T), bool)
-for k in np.unique(C):
-    q = V[T[C == k]].reshape(-1, 3); s = np.ptp(q, 0); c = (q.min(0) + q.max(0)) / 2
-    if abs(s[0] - s[1]) < 1 and 90 < s[0] < 110: R.setdefault((c[0] > 0, c[2] > -50), []).append(T[C == k]); keep[C == k] = False
-R = [(V, N, U, np.concatenate(t)) for t in R.values()]; r = rect_de(R); im = imgs[0]; w, h = im.size; ru = im.crop((int(r[0] * w), int(r[1] * h), int(r[2] * w), int(r[3] * h))); vi = np.asarray(imgs[1].convert('RGB').resize((w, h)), float) / 255
-im = tapar(im, [(int(x * w / 1024), int(y * h / 1024), int(X * w / 1024), int(Y * h / 1024)) for x, y, X, Y in ((146, 593, 236, 613), (170, 614, 210, 644), (434, 685, 522, 707), (496, 645, 556, 669), (526, 90, 650, 114), (392, 352, 484, 376), (120, 114, 266, 138), (706, 378, 896, 404))])
-at = aplanar(im, lambda H, S, V: (H > .30) & (H < .45) & (S > .6) & (V > .35), [], []); e = (slice(int(.86 * h), int(.985 * h)), slice(int(.27 * w), int(.45 * w))); at[e] = [.82, .77, .74, 0]
-hacer('miyako_bus', (V, N, U, T[keep]), [rueda_uv(q, r) for q in R], hoja(at, ru, 1024), -90, ((vi[..., 0] > .8) & (vi[..., 1] < .3)).astype(float), .35)
-# ---- patrullero (julian.minblocks): sin la marca del auto ni el escudo real; las letras son inventadas
-P, imgs, tex = leer(SRC + 'poli2/m.glb'); g = lambda *n: [p for p in P if p[0].startswith(n)]
-def junta(L):
-    o = [[], [], [], []]; n = 0
-    for p in L:
-        for k, i in enumerate((2, 3, 4)): o[k].append(p[i])
-        o[3].append(p[5] + n); n += len(p[2])
-    return tuple(map(np.concatenate, o))
-im = imgs[0].convert('RGB'); d = ImageDraw.Draw(im); w, h = im.size
-from PIL import ImageFont, ImageOps
-fj = '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'
-def letra(x0, y0, x1, y1, t, fondo, tinta, k):
-    d.rectangle((x0, y0, x1, y1), fill=fondo); q = Image.new('RGB', (x1 - x0, y1 - y0), fondo); ImageDraw.Draw(q).text((q.width / 2, q.height / 2), t, font=ImageFont.truetype(fj, k), fill=tinta, anchor='mm'); im.paste(ImageOps.flip(q), (x0, y0))
-N_, B_ = (0, 0, 0), (255, 255, 255)
-for x in (80, 690): d.rectangle((x, 400, x + 250, 429), fill=N_); d.rectangle((x, 430, x + 250, 462), fill=B_); letra(x + 20, 432, x + 230, 462, '星 見 警 察', B_, (24, 28, 60), 26); letra(x + 40, 403, x + 210, 428, 'POLICE', N_, B_, 20)
-d.rectangle((270, 8, 335, 66), fill=N_); letra(836, 790, 972, 822, '星見警察', B_, (24, 28, 60), 28)
-a = np.asarray(im, float) / 255; vid = (np.abs(a - .25).max(-1) < .03).astype(float); at = np.dstack([a * .97, np.zeros((h, w))]); R = [junta(g(n)) for n in ('Cylinder.003', 'Cylinder.006', 'Cylinder.010', 'Cylinder.011')]; C = junta(g('Vert.005', 'Vert.001', 'Cube.001'))
-C = (C[0], C[1], C[2] % 1.0, C[3]); R = [(v, n, u % 1.0, t) for v, n, u, t in R]; r = rect_de(R); ru = im.crop((int(r[0] * w), int(r[1] * h), int(r[2] * w) + 1, int(r[3] * h) + 1))
-hacer('patrulla', C, [rueda_uv(q, r) for q in R], hoja(at, ru, 512), 0, vid, .5)
-save(ROOT + 'tools/models/fuente/traffic_anime.glb', nodos); json.dump(info, open(ROOT + 'assets/models/traffic.json', 'w'), default=float)
+
+def principal():
+    global P, imgs, tex
+    # ---- cinco compactos (JUSTGAME)
+    P, imgs, tex = leer(SRC + 'trafico/m.glb')
+    claro = lambda H, S, V: (S < .22) & (V > .40)
+    DEF = {'Car_1': ('tsuki_coupe', claro, [(378, 227, 432, 243), (373, 298, 427, 312)], [(398, 246, 412, 260), (85, 134, 100, 149)]),
+           'Car_2': ('sora_hatch', lambda H, S, V: (H > .50) & (H < .64) & (S > .18) & (V > .20), [(467, 132, 480, 190), (470, 354, 484, 412)], [(440, 153, 462, 172), (424, 376, 438, 392)]),
+           'Car_3': ('kumo_hatch', lambda H, S, V: ((S < .20) & (V > .42)) | ((H > .55) & (H < .68) & (S < .32) & (V > .24) & (V < .6)), [(74, 388, 134, 402), (468, 184, 482, 238)], [(94, 443, 112, 458), (76, 236, 92, 246)]),
+           'Car_4': ('mori_mini', lambda H, S, V: (H > .22) & (H < .45) & (S > .10) & (V > .22), [(438, 70, 458, 104)], [(204, 340, 230, 350), (470, 238, 482, 250), (98, 300, 119, 324)]),
+           'Car_5': ('akane_hatch', lambda H, S, V: ((H > .92) | (H < .03)) & (S > .42) & (V > .24), [(338, 132, 370, 148)], [(346, 152, 364, 168)])}
+    for n, (id, pin, pl, em) in DEF.items():
+        i = next(i for i, p in enumerate(P) if p[0].startswith(n + '_')); name, m, V, N, U, T = P[i]; R = []
+        for q in P[i + 1:i + 3]:
+            x = q[2][:, 2] - q[2][:, 2].mean(); side = x[q[5]].mean(1) > 0; R += [(q[2], q[3], q[4], q[5][side]), (q[2], q[3], q[4], q[5][~side])]
+        im = tex(m); U = U % 1.0; r = rect_de(R); wi = imgs[1]; w, h = wi.size
+        ru = wi.crop((int(r[0] * w), int(r[1] * h), int(math.ceil(r[2] * w)), int(math.ceil(r[3] * h)))); R = [rueda_uv(q, r) for q in R]; im = tapar(im, {'Car_5': [(449, 148, 467, 170)]}.get(n, [])); a = np.asarray(im.filter(ImageFilter.MedianFilter(5)), float) / 255
+        hacer(id, (V, N, U, T), R, hoja(aplanar(im, pin, pl, em), llanta(ru), 512), -90, (a.max(-1) < .20).astype(float))
+    # ---- kei cuadradito (NNXST): la textura pinta vidrios con gris oscuro
+    P, imgs, tex = leer(SRC + 'move/m.glb'); _, m, V, N, U, T = P[0]; C = comps(V, T); U = U % 1.0; R = []; keep = np.ones(len(T), bool)
+    for k in np.unique(C):
+        q = V[T[C == k]].reshape(-1, 3); s = np.ptp(q, 0)
+        if abs(s[1] - s[2]) < .01 and .4 < s[1] < .7: R.append((V, N, U, T[C == k])); keep[C == k] = False
+    r = rect_de(R); im = tex(m); w, h = im.size; ru = im.crop((int(r[0] * w), int(r[1] * h), int(r[2] * w), int(r[3] * h))); a = np.asarray(im, float) / 255; vid = (abs(a.max(-1) - .235) < .035) & (np.ptp(a, axis=-1) < .02)
+    at = aplanar(im, lambda H, S, V: (S < .05) & (V > .965), [(int(.815 * w), int(.51 * h), int(.99 * w), int(.60 * h))], [(0, int(.265 * h), int(.62 * w), int(.51 * h)), (int(.26 * w), int(.10 * h) + 9, int(.51 * w), int(.24 * h))], True)
+    hacer('koto_kei', (V, N, U, T[keep]), [rueda_uv(q, r) for q in R], hoja(at, llanta(ru), 512), 180, vid.astype(float))
+    # ---- camioncito kei con lona (alwayshasbean)
+    P, imgs, tex = leer(SRC + 'carry/m.glb'); _, m, V, N, U, T = P[0]; C = comps(V, T); U = U % 1.0; R = []; keep = np.ones(len(T), bool)
+    for k in np.unique(C):
+        q = V[T[C == k]].reshape(-1, 3); s = np.ptp(q, 0)
+        if abs(s[1] - s[2]) < .02 and 1. < s[1] < 1.4: R.append((V, N, U, T[C == k])); keep[C == k] = False
+    r = rect_de(R); im = imgs[0]; w, h = im.size; ru = im.crop((int(r[0] * w), int(r[1] * h), int(r[2] * w), int(r[3] * h))); br = np.asarray(imgs[1].convert('L').resize((w, h)), float) / 255; V01 = np.asarray(im.convert('L'), float) / 255
+    at = aplanar(im, lambda H, S, V: (S < .22) & (V > .36), [(int(.325 * w), int(.02 * h), int(.445 * w), int(.185 * h))], [(int(.865 * w), int(.46 * h), int(.905 * w), int(.53 * h))], True)
+    yy, xx = np.mgrid[0:h, 0:w]; lona = (xx < .47 * w) & (yy > .43 * h) & (yy < .80 * h) & (at[..., 3] > .5); at[lona, 3] = 0; at[lona, :3] = at[lona, :3] * [.42, .60, .74]      # lona celeste
+    hacer('hako_kei', (V, N, U, T[keep]), [rueda_uv(q, r) for q in R], hoja(at, llanta(ru), 512), 180, ((br > .62) & (V01 < .30)).astype(float))
+    # ---- colectivo (Toei Bus): la franja naranja toma la pintura
+    P, imgs, tex = leer(SRC + 'toei/m.glb'); _, m, V, N, U, T = P[0]; C = comps(V, T); U = U % 1.0; R = {}; keep = np.ones(len(T), bool)
+    for k in np.unique(C):
+        q = V[T[C == k]].reshape(-1, 3); s = np.ptp(q, 0); c = (q.min(0) + q.max(0)) / 2
+        if abs(s[0] - s[1]) < 1 and 90 < s[0] < 110: R.setdefault((c[0] > 0, c[2] > -50), []).append(T[C == k]); keep[C == k] = False
+    R = [(V, N, U, np.concatenate(t)) for t in R.values()]; r = rect_de(R); im = imgs[0]; w, h = im.size; ru = im.crop((int(r[0] * w), int(r[1] * h), int(r[2] * w), int(r[3] * h))); vi = np.asarray(imgs[1].convert('RGB').resize((w, h)), float) / 255
+    im = tapar(im, [(int(x * w / 1024), int(y * h / 1024), int(X * w / 1024), int(Y * h / 1024)) for x, y, X, Y in ((146, 593, 236, 613), (170, 614, 210, 644), (434, 685, 522, 707), (496, 645, 556, 669), (526, 90, 650, 114), (392, 352, 484, 376), (120, 114, 266, 138), (706, 378, 896, 404))])
+    at = aplanar(im, lambda H, S, V: (H > .30) & (H < .45) & (S > .6) & (V > .35), [], []); e = (slice(int(.86 * h), int(.985 * h)), slice(int(.27 * w), int(.45 * w))); at[e] = [.82, .77, .74, 0]
+    hacer('miyako_bus', (V, N, U, T[keep]), [rueda_uv(q, r) for q in R], hoja(at, ru, 1024), -90, ((vi[..., 0] > .8) & (vi[..., 1] < .3)).astype(float), .35)
+    # ---- patrullero (julian.minblocks): sin la marca del auto ni el escudo real; las letras son inventadas
+    P, imgs, tex = leer(SRC + 'poli2/m.glb'); g = lambda *n: [p for p in P if p[0].startswith(n)]
+    def junta(L):
+        o = [[], [], [], []]; n = 0
+        for p in L:
+            for k, i in enumerate((2, 3, 4)): o[k].append(p[i])
+            o[3].append(p[5] + n); n += len(p[2])
+        return tuple(map(np.concatenate, o))
+    im = imgs[0].convert('RGB'); d = ImageDraw.Draw(im); w, h = im.size
+    from PIL import ImageFont, ImageOps
+    fj = '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'
+    def letra(x0, y0, x1, y1, t, fondo, tinta, k):
+        d.rectangle((x0, y0, x1, y1), fill=fondo); q = Image.new('RGB', (x1 - x0, y1 - y0), fondo); ImageDraw.Draw(q).text((q.width / 2, q.height / 2), t, font=ImageFont.truetype(fj, k), fill=tinta, anchor='mm'); im.paste(ImageOps.flip(q), (x0, y0))
+    N_, B_ = (0, 0, 0), (255, 255, 255)
+    for x in (80, 690): d.rectangle((x, 400, x + 250, 429), fill=N_); d.rectangle((x, 430, x + 250, 462), fill=B_); letra(x + 20, 432, x + 230, 462, '星 見 警 察', B_, (24, 28, 60), 26); letra(x + 40, 403, x + 210, 428, 'POLICE', N_, B_, 20)
+    d.rectangle((270, 8, 335, 66), fill=N_); letra(836, 790, 972, 822, '星見警察', B_, (24, 28, 60), 28)
+    a = np.asarray(im, float) / 255; vid = (np.abs(a - .25).max(-1) < .03).astype(float); at = np.dstack([a * .97, np.zeros((h, w))]); R = [junta(g(n)) for n in ('Cylinder.003', 'Cylinder.006', 'Cylinder.010', 'Cylinder.011')]; C = junta(g('Vert.005', 'Vert.001', 'Cube.001'))
+    C = (C[0], C[1], C[2] % 1.0, C[3]); R = [(v, n, u % 1.0, t) for v, n, u, t in R]; r = rect_de(R); ru = im.crop((int(r[0] * w), int(r[1] * h), int(r[2] * w) + 1, int(r[3] * h) + 1))
+    hacer('patrulla', C, [rueda_uv(q, r) for q in R], hoja(at, ru, 512), 0, vid, .5)
+    save(ROOT + 'tools/models/fuente/traffic_anime.glb', nodos); json.dump(info, open(ROOT + 'assets/models/traffic.json', 'w'), default=float)
+
+
+if __name__ == '__main__': principal()

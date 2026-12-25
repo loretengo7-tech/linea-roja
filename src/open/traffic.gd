@@ -6,7 +6,7 @@ extends Node3D
 const LANE := 2.45
 const IN := 15.6              ## linea de detencion, desde el centro del cruce
 const LIMIT := 12.5           ## 45 km/h
-static var MIX: Array = ["aurora_sedan", "nimbo_hatch", "kodiak_suv", "brisa_hatch", "taxi_neo", "aurora_wagon", "volta_ev", "nido_van", "pampa_pickup", "cargo_van", "metro_bus", "centella_coupe", "taxi_neo", "duna_4x4", "titan_truck", "aurora_sedan", "nimbo_hatch", "raya_moto"].map(TrafficKit.comun)
+static var MIX: Array = ["aurora_sedan", "nimbo_hatch", "kodiak_suv", "brisa_hatch", "taxi_neo", "aurora_wagon", "volta_ev", "nido_van", "pampa_pickup", "cargo_van", "metro_bus", "centella_coupe", "taxi_neo", "duna_4x4", "titan_truck", "aurora_sedan", "nimbo_hatch", "raya_moto"].map(TrafficKit.comun) + TrafficKit.de_calle()
 const BODIES := 7
 
 var world: Node3D

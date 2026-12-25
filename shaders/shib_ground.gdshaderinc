@@ -105,7 +105,8 @@ void shib_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 	else if (k == 11) { alb = vec3(0.17, 0.172, 0.175) * (0.55 + 0.8 * mac.r); rough = 0.9; }
 	else { alb = vec3(0.26, 0.256, 0.25) * (0.6 + 0.5 * mid.r); rough = 0.8; }
 	if (shib_snow > 0.01 && k != 12) {      // nieve: tapa el pasto y los techos; la calle queda pisada
-		float pis = (k < 2 || k == 7 || k == 8 || k == 10) ? 0.42 : (k == 2 || k == 9 || k == 16 ? 0.62 : 1.0); float sn = smoothstep(0.62, 0.38, mid.g * 0.55 + mac.b * 0.45 + (1.0 - pis) * 0.42) * smoothstep(0.35, 0.75, wn.y) * shib_snow;
+		float pis = (k < 2 || k == 7 || k == 8 || k == 10) ? 0.42 : (k == 2 || k == 9 || k == 16 ? 0.62 : 1.0); vec2 pn = mat2(vec2(0.82, 0.57), vec2(-0.57, 0.82)) * p; float man = texture(noise_tex, pn * 0.0137).g * 0.45 + texture(noise_tex, pn.yx * 0.0512 + 0.3).b * 0.30 + mac.b * 0.25; if (k == 20 || k == 23) { man += 0.06; }      // manchas grandes giradas: sin cuadricula
+		float sn = smoothstep(0.66, 0.42, man + (1.0 - pis) * 0.42) * smoothstep(0.35, 0.75, wn.y) * shib_snow;
 		if (k == 20) { sn *= 0.60; } alb = mix(alb, vec3(0.74, 0.80, 0.92) * (0.88 + 0.16 * mac.r), clamp(sn, 0.0, 1.0)); rough = mix(rough, 0.95, sn);
 	}
 	float w = max(wetness, (k == 0 || k == 1 || (k >= 7 && k < 13) ? 0.34 : 0.2) * night);

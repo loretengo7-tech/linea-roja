@@ -2,7 +2,7 @@ class_name PagesPhone
 extends LifePages
 ## Telefono: cada aplicacion usa los mismos sistemas que los locales.
 
-const APPS := [["maps", "Mapas", "2f9e6e"], ["bank", "Banco", "2f6fd0"], ["props", "Propiedades", "c0508a"], ["cars", "Vehículos", "c9302c"], ["jobs", "Empleos", "8a6d2f"], ["shop", "Delivery", "d0802f"], ["pets", "Mascotas", "3f9aa8"], ["races", "Carreras", "FF4A1C"], ["weather", "Clima", "4a86c8"], ["calendar", "Calendario", "b0413a"], ["msgs", "Mensajes", "3aa85a"], ["camera", "Cámara", "55595f"], ["biz", "Negocios", "6a4fc0"], ["smart", "Mi casa", "4f8f8a"], ["help", "Asistencia", "b8952f"], ["friends", "Amigos", "7a54b8"], ["duo", "Juntos", "d0446e"], ["family", "Familia", "e0873a"], ["contacts", "Contactos", "587a3a"], ["missions", "Objetivos", "9a5a2f"], ["story", "Historia", "8e0a10"], ["arms", "Armería", "3a3f55"], ["school", "Escuela", "2f7a9a"], ["os", "Ajustes", "4a4d57"]]
+const APPS := [["maps", "Mapas", "2f9e6e"], ["bank", "Banco", "2f6fd0"], ["props", "Propiedades", "c0508a"], ["cars", "Vehículos", "c9302c"], ["jobs", "Empleos", "8a6d2f"], ["shop", "Delivery", "d0802f"], ["pets", "Mascotas", "3f9aa8"], ["races", "Carreras", "FF4A1C"], ["weather", "Clima", "4a86c8"], ["calendar", "Calendario", "b0413a"], ["msgs", "Mensajes", "3aa85a"], ["camera", "Cámara", "55595f"], ["biz", "Negocios", "6a4fc0"], ["smart", "Mi casa", "4f8f8a"], ["help", "Asistencia", "b8952f"], ["friends", "Amigos", "7a54b8"], ["duo", "Juntos", "d0446e"], ["family", "Familia", "e0873a"], ["contacts", "Contactos", "587a3a"], ["missions", "Objetivos", "9a5a2f"], ["story", "Historia", "8e0a10"], ["arms", "Armería", "3a3f55"], ["school", "Escuela", "2f7a9a"], ["manga", "Mangas", "b8327a"], ["os", "Ajustes", "4a4d57"]]
 
 
 class AppIcon extends Button:
@@ -32,6 +32,11 @@ class AppIcon extends Button:
 				for x in [-14, 0, 14]:
 					line.call([Vector2(x, -4), Vector2(x, 14)])
 				line.call([Vector2(-22, 20), Vector2(22, 20)], 5.0)
+			"manga":
+				line.call([Vector2(0, -14), Vector2(-24, -20), Vector2(-24, 14), Vector2(0, 20), Vector2(24, 14), Vector2(24, -20), Vector2(0, -14), Vector2(0, 20)], 4.0)
+				line.call([Vector2(-17, -6), Vector2(-7, -3)], 3.0)
+				line.call([Vector2(-17, 4), Vector2(-7, 7)], 3.0)
+				draw_circle(o + Vector2(12, 0), 5, w)
 			"school":
 				line.call([Vector2(-26, -6), Vector2(0, -20), Vector2(26, -6), Vector2(0, 8), Vector2(-26, -6)], 4.0)
 				line.call([Vector2(-15, 1), Vector2(-15, 15), Vector2(0, 22), Vector2(15, 15), Vector2(15, 1)], 4.0)
@@ -179,6 +184,7 @@ func _launch(id: String) -> void:
 		"smart": ui.open("smart", {})
 		"camera": ui.photo_mode()
 		"family": ui.open("family", {})
+		"manga": ui.open("mangas", {})
 		_: ui.open("phone", {"app": id})
 
 

@@ -222,17 +222,18 @@ static func tree(id: String) -> Array:
 			return _trees[id]
 		_bloom("sakura", "broad_b", Color(1.0, 0.70, 0.80, 0.94))
 		_bloom("ginkgo", "broad_a", Color(0.95, 0.70, 0.14, 0.86))
+		_bloom("momiji", "broad_b", Color(0.86, 0.22, 0.12, 0.92))
 	return _trees[id]
 
 
 ## Copas de ramilletes (tools/estilo/arboles.py) en lugar de las hojas realistas; pinos y palmeras quedan.
 const HOJAS := {      # sombra, medio, claro y punta
 	"broad_a": ["1d5054", "327a4a", "62a046", "a6c85c"], "broad_b": ["1d4c56", "2f7452", "579a4c", "9cc566"], "bush_a": ["1b4a4a", "2b6c46", "529042", "8fb856"],
-	"sakura": ["c870a0", "e68fb4", "f5adc8", "ffd8e4"], "ginkgo": ["9a4726", "cc7622", "e8a42e", "f6d060"]}
+	"sakura": ["c870a0", "e68fb4", "f5adc8", "ffd8e4"], "ginkgo": ["9a4726", "cc7622", "e8a42e", "f6d060"], "momiji": ["7a1f2c", "b8322a", "e0562e", "f79a4a"]}
 static func _arboles_anime() -> void:
 	var r := (load("res://assets/anime/plantas/arboles.glb") as PackedScene).instantiate()
 	for id: String in HOJAS:
-		var de: String = {"sakura": "broad_b", "ginkgo": "broad_a"}.get(id, id)
+		var de: String = {"sakura": "broad_b", "ginkgo": "broad_a", "momiji": "broad_b"}.get(id, id)
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/arbol_anime.gdshader")
 		m.set_shader_parameter("tex", load("res://assets/anime/plantas/hojas.png"))
@@ -245,6 +246,52 @@ static func _arboles_anime() -> void:
 			o.append(h)
 		_trees[id] = o
 	r.free()
+
+
+## Mata de bambu: cañas segmentadas que se abren arriba y penachos de hojas. [de cerca, de lejos]
+static var _bambu: Array = []
+static func bambu() -> Array:
+	if _bambu.is_empty():
+		var mt := ShaderMaterial.new()
+		mt.shader = load("res://shaders/arbol_anime.gdshader")
+		mt.set_shader_parameter("tex", load("res://assets/anime/plantas/hojas.png"))
+		mt.set_shader_parameter("sway", 0.11)
+		for i in 4:
+			mt.set_shader_parameter(["sombra", "medio", "claro", "punta"][i], Color(["2c5a3a", "4f8a3c", "86b84a", "c4dc72"][i]))
+		for far: bool in [false, true]:
+			var r := RandomNumberGenerator.new()
+			r.seed = 5
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			var put := func(v: Vector3, n: Vector3, uv: Vector2, c: float) -> void:
+				st.set_color(Color(c, 1.0, 0.0))
+				st.set_normal(n)
+				st.set_uv(uv)
+				st.add_vertex(v)
+			for c in 3 if far else 6:
+				var a := r.randf() * TAU
+				var o := Vector3(cos(a), 0, sin(a)) * r.randf_range(0.15, 1.1)
+				var top := o * 1.9 + Vector3.UP * r.randf_range(8.5, 11.5)
+				var w := 0.07 if far else 0.05
+				for s in 3 if far else 4:
+					var n0 := Vector3(cos(s * TAU / 3.0), 0, sin(s * TAU / 3.0))
+					var n1 := Vector3(cos((s + 1) * TAU / 3.0), 0, sin((s + 1) * TAU / 3.0))
+					if s == 3:
+						continue
+					for q: Array in [[o + n0 * w, n0], [o + n1 * w, n1], [top + n1 * w * 0.4, n1], [o + n0 * w, n0], [top + n1 * w * 0.4, n1], [top + n0 * w * 0.4, n0]]:
+						put.call(q[0], q[1], Vector2(2.0, 0.0), 0.75)
+				for k in 4 if far else 9:
+					var t := r.randf_range(0.42, 1.0)
+					var p := o.lerp(top, t)
+					var d := Vector3(r.randf_range(-1, 1), r.randf_range(-0.5, 0.15), r.randf_range(-1, 1)).normalized()
+					var side := d.cross(Vector3.UP).normalized() * (1.0 if far else 0.62)
+					var l := d * (2.1 if far else 1.35)
+					var nn := (Vector3.UP + d * 0.5).normalized()
+					for q: Array in [[p - side, Vector2(0, 1)], [p + side, Vector2(1, 1)], [p + side + l, Vector2(1, 0)], [p - side, Vector2(0, 1)], [p + side + l, Vector2(1, 0)], [p - side + l, Vector2(0, 0)]]:
+						put.call(q[0], nn, q[1], 0.35 + t * 0.6)
+			st.set_material(mt)
+			_bambu.append(st.commit())
+	return _bambu
 
 
 ## Coche del tren: el de la punta o uno del medio (tools/tren_modelo.py). La franja lleva el color de la linea.

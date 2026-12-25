@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "zeta_35"
+model_path = "res://vehicles/zeta_35/model.glb"
+category = "civil"
+two_wheels = false
+half_track_f = 0.768
+half_track_r = 0.773
+axle_f = -1.351
+axle_r = 1.303
+radius_f = 0.329
+radius_r = 0.332
+size = Vector3(1.75, 1.30, 4.31)
+display_name = "Zeta 35"
+brand = "Kurogane"
+year = 2004
+description = "Cupé musculosa de seis cilindros, fácil de querer."
+default_paint = Color(0.9098, 0.4549, 0.1647, 1)
+default_metallic = 0.2
+default_gloss = 0.7
+mass = 1450
+cg_height = 0.47
+weight_front = 0.52
+power_kw = 206
+power_rpm = 6000
+torque_nm = 334
+torque_rpm = 3200
+idle_rpm = 800
+redline = 6600
+gears = PackedFloat32Array(3.6, 2.1, 1.45, 1.1, 0.86, 0.7)
+final_drive = 4.555
+reverse_gear = 1.0
+shift_time = 0.18
+top_speed_kmh = 250
+zero_to_100 = 5.7
+drive = 0
+grip = 1.06
+brake_decel = 10.5
+spring_hz = 1.6
+damping = 0.6
+suspension_travel = 0.15
+anti_roll = 0.5
+max_steer_deg = 40
+downforce = 0.2
+engine_voice = "i6"
+engine_pitch = 1.1
+cockpit_camera = Vector3(-0.359, 0.981, 0.350)
+hood_camera = Vector3(0, 1.04, -1.19)
+bumper_camera = Vector3(0, 0.6, -2.23)
+has_interior = true
+headlights = Vector3(0.66, 0.58, -2.12)
+exhausts = PackedVector3Array(-0.4, 0.28, 2.10)

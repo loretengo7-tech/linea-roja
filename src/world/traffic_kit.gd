@@ -6,13 +6,24 @@ const PAINTS := [Color(0.02, 0.022, 0.026), Color(0.55, 0.56, 0.57), Color(0.30,
 const PAINTS_ANIME := [Color(0.055, 0.065, 0.10), Color(0.80, 0.82, 0.86), Color(0.86, 0.86, 0.84), Color(0.62, 0.045, 0.06), Color(0.10, 0.28, 0.62), Color(0.30, 0.62, 0.72), Color(0.88, 0.48, 0.56), Color(0.90, 0.56, 0.10), Color(0.28, 0.58, 0.34), Color(0.52, 0.42, 0.74)]
 ## En el estilo anime los autos comunes son los japoneses de tools/autos_anime.py; los del garaje no cambian.
 const CAMBIO := {"aurora_sedan": "sora_hatch", "nimbo_hatch": "koto_kei", "kodiak_suv": "kumo_hatch", "brisa_hatch": "akane_hatch", "aurora_wagon": "mori_mini", "volta_ev": "tsuki_coupe", "nido_van": "koto_kei", "pampa_pickup": "hako_kei", "metro_bus": "miyako_bus", "centella_coupe": "tsuki_coupe", "duna_4x4": "mori_mini"}
+## Deportivos y furgoneta de dibujo plano (tools/autos_toon.py). En la calle hay unos pocos por partida: cada modelo distinto es un dibujo mas.
+const TOON := ["hachi_86", "sakura_s", "hana_5", "rota_7", "raijin_vi", "zeta_35", "savia_7", "tsubame_2000", "oni_r", "ryu_mk4", "kaze_ns", "fuji_22", "hakobu_van"]
+static var _toon: Array = []
 static var _m: Dictionary = {}
 static var _info: Dictionary = {}
 static var _glass: ShaderMaterial
 
 
+static func de_calle() -> Array:
+	if _toon.is_empty() and Estilo.anime:
+		var o := TOON.slice(0, 12)
+		o.shuffle()
+		_toon = ["hakobu_van"] + o.slice(0, 5)
+	return _toon
+
+
 static func comun(id: String) -> String: return CAMBIO.get(id, id) if Estilo.anime else id
-static func one_sided(id: String) -> bool: return id in CAMBIO.values()      ## los del estilo anime no traen el lado de adentro de la carroceria
+static func one_sided(id: String) -> bool: return id in CAMBIO.values() or id in TOON      ## los del estilo anime no traen el lado de adentro de la carroceria
 static func paint(k: int) -> Color: return (PAINTS_ANIME if Estilo.anime else PAINTS)[k % PAINTS.size()]
 
 

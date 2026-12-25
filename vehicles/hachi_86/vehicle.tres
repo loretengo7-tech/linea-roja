@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "hachi_86"
+model_path = "res://vehicles/hachi_86/model.glb"
+category = "civil"
+two_wheels = false
+half_track_f = 0.669
+half_track_r = 0.671
+axle_f = -1.257
+axle_r = 1.145
+radius_f = 0.276
+radius_r = 0.276
+size = Vector3(1.54, 1.27, 4.20)
+display_name = "Hachi 86"
+brand = "Kitano"
+year = 1986
+description = "Liviano, de tracción trasera y con faros que se levantan. Dicen que uno igual reparte tofu en la montaña."
+default_paint = Color(0.9490, 0.9490, 0.9333, 1)
+default_metallic = 0.2
+default_gloss = 0.7
+mass = 940
+cg_height = 0.46
+weight_front = 0.52
+power_kw = 96
+power_rpm = 6000
+torque_nm = 156
+torque_rpm = 3200
+idle_rpm = 800
+redline = 6600
+gears = PackedFloat32Array(3.6, 2.1, 1.45, 1.1, 0.86, 0.7)
+final_drive = 4.988
+reverse_gear = 1.0
+shift_time = 0.18
+top_speed_kmh = 190
+zero_to_100 = 8.3
+drive = 0
+grip = 1.0
+brake_decel = 9.8
+spring_hz = 1.6
+damping = 0.6
+suspension_travel = 0.15
+anti_roll = 0.5
+max_steer_deg = 40
+downforce = 0.2
+engine_voice = "i6"
+engine_pitch = 1.1
+cockpit_camera = Vector3(-0.331, 0.947, 0.297)
+hood_camera = Vector3(0, 1.02, -1.16)
+bumper_camera = Vector3(0, 0.6, -2.18)
+has_interior = true
+headlights = Vector3(0.58, 0.57, -2.07)
+exhausts = PackedVector3Array(-0.4, 0.28, 2.05)

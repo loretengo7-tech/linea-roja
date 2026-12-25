@@ -108,14 +108,27 @@ def style_of(o):
 
 # Edificios que cruzan la calle por arriba: se les abre un pasaje de cinco metros de alto en lugar de taparla
 from shapely.geometry import LineString
-CORR, passages = [], {}
+CORR, passages = [], {}; EJES = [LineString([q[:2] for q in e['p']]) for e in d['edges']]
 for e in d['edges']:
     c = LineString([q[:2] for q in e['p']]); CORR.append((c.buffer(max(1.5, min(e['w'] / 2 - 1, e.get('lanes', 1) * e.get('lw', 3.0) + .2)), cap_style='flat'), c.buffer(e['w'] / 2), c.buffer(e['w'] / 2 + 2.6)))
-road_in, walk_in = [], []
+road_in, walk_in = [], []; LADO, SACA = {}, set()      # LADO: la calle le come una franja del costado; se recorta de arriba a abajo, sin dejar un tunel sobre la vereda
+def altura(o, x, y):
+    """Cota del techo del edificio en un punto (None si ahi no hay techo)."""
+    m = None
+    for r, hs, n in o.faces:
+        if n[2] < .35: continue
+        if not Polygon(r[:, :2]).buffer(.05).contains(Point(x, y)): continue
+        z = r[0, 2] - ((x - r[0, 0]) * n[0] + (y - r[0, 1]) * n[1]) / n[2] - BASE; m = z if m is None else max(m, z)
+    return m
 for bi, o in enumerate(all_b):
     hit = [c for c in CORR if c[0].intersects(o.f) and c[0].intersection(o.f).area > 2]
     if not hit: continue
-    way = unary_union([c[2] for c in hit]).simplify(.3); full = o.f.union(o.f.buffer(6.5).buffer(-6.5)).buffer(0)      # incluye los puentes entre dos bloques, que no figuran en la planta
+    way = unary_union([c[2] for c in hit]).simplify(.3)
+    if all(q.intersection(o.f).length < 1 for q in EJES if q.intersects(o.f.envelope)):      # la calle pasa por el costado, no por abajo
+        con = any(s['b'] == bi for s in slots) or any(o.f.buffer(2).contains(Point(q['x'], q['n'])) for h in E['homes'] for q in h['pisos'][:1]); q = o.f.intersection(way)
+        if not con and q.area > .45 * o.f.area or not con and o.f.area - q.area < 40: SACA.add(bi); road_in.append(q); print('se saca por pisar la calle', o.i, round(o.f.centroid.x), round(-o.f.centroid.y)); continue
+        if not con: LADO[bi] = way; road_in.append(unary_union([c[1] for c in hit]).intersection(q)); walk_in.append(q.difference(road_in[-1])); print('se recorta el costado', o.i, 'm2', round(q.area)); continue
+    full = o.f.union(o.f.buffer(6.5).buffer(-6.5)).buffer(0)      # incluye los puentes entre dos bloques, que no figuran en la planta
     K = way.intersection(full); K = max(suelo.parts(K), key=lambda q: q.area)
     xy = np.array(K.exterior.segmentize(3).coords); passages[bi] = (K, float(ht(xy[:, 0], xy[:, 1]).max()) + 5.0, way, full)
     r = unary_union([c[1] for c in hit]).intersection(K); road_in.append(r); walk_in.append(K.difference(r))
@@ -129,6 +142,7 @@ for bi, o in enumerate(all_b):
     if AUTO is not None: hue = float(np.interp(hue, (0, .62, .72, .9, 1), (0, .35, .6, .8, 1)))      # casas claras y tejas oscuras, sobre todo
     acc = PAL[rng.integers(len(PAL))]; near = foco.distance(Point(o.c)); shopz = (o.use in SHOP_USE or AUTO is not None and bi in CON_LOCAL) and near < Z.COMERCIO; casa_ = getattr(o, 'est', None); TAPA = [(np.array([s['x'], s['n']]), np.array([s['nx'], s['nn']]), s['w'], s['y']) for s in slots if s['b'] == bi] if casa_ is not None else []
     c0 = o.c; ref = float(ht(*o.c)); H_ = o.top - ref
+    if bi in SACA: continue
     lots_ = len(o.faces)
     for wi, (r, hs, n) in enumerate(o.faces):
         P3 = np.column_stack((r[:, 0], r[:, 1], r[:, 2] - BASE))
@@ -138,6 +152,12 @@ for bi, o in enumerate(all_b):
             ix = tri(P3 if n[2] > 0 else P3, [np.column_stack((h[:, 0], h[:, 1], h[:, 2])) for h in hs]); Q = np.vstack([P3] + [np.column_stack((h[:, 0], h[:, 1], h[:, 2] - BASE)) for h in hs])
             tile = 12 if (n[2] < .985 and st == 8) else 7
             if casa_ is not None: tile = 15 if casa_ == 'gassho' else 12
+            if bi in LADO and Polygon(P3[:, :2]).intersects(LADO[bi]):
+                for q in suelo.parts(Polygon(P3[:, :2], [h[:, :2] for h in hs]).buffer(0).difference(LADO[bi])):
+                    if q.area < .05: continue
+                    ex = np.array(q.exterior.coords)[:-1]; hh = [np.array(h.coords)[:-1] for h in q.interiors]; ix = tri(ex, hh); a = np.vstack([ex] + hh); Q = np.column_stack((a, P3[0, 2] - ((a[:, 0] - P3[0, 0]) * n[0] + (a[:, 1] - P3[0, 1]) * n[1]) / n[2]))
+                    face('edif', c0, Q, ix, n, Q[:, :2], (30, H_), (*acc, .5), (seed, tile / 32, seed2, hue)); stat['tri'] += len(ix)
+                continue
             face('edif', c0, Q, ix, n, Q[:, :2], (30, H_), (*acc, .5), (seed, tile / 32, seed2, hue)); stat['tri'] += len(ix); continue
         z = P3[:, 2]
         t = np.array([-n[1], n[0]]); L_ = np.linalg.norm(t)
@@ -177,6 +197,10 @@ for bi, o in enumerate(all_b):
             top = s['y'] + (3.62 if s['w'] < 5 else 4.32)
             pg = pg.difference(box(s['u'] - s['w'] / 2, s['y'] - 3, s['u'] + s['w'] / 2, top))
         for a0, a1 in open_: pg = pg.difference(box(a0, -99, a1, passages[bi][1]))
+        if bi in LADO:
+            x = LineString(m2).intersection(LADO[bi].buffer(.05))
+            for q in getattr(x, 'geoms', [x]):
+                if q.length > .05: v = np.array(q.coords) @ t; pg = pg.difference(box(v.min(), -99, v.max(), 999))
         org = P3[0]; hz = org[:2] @ t; k0 = org[:2] - t * hz
         for q in suelo.parts(pg):
             if q.area < .01: continue
@@ -193,6 +217,15 @@ for bi, o in enumerate(all_b):
         if flag:
             k = max(1, int(L / 3))
             for j in range(k): p = m2[0] + (m2[1] - m2[0]) * (j + .5) / k + nn * 1.2; glow.append((*p, acc * .9 + .1, .55 * min(L / k / 3, 1), 3.2))
+    if bi in LADO:      # la fachada nueva, sobre la linea del recorte y hasta donde llegue el techo en cada tramo
+        for q in suelo.parts(o.f.difference(LADO[bi])):
+            rg = np.array(q.exterior.coords); ccw = q.exterior.is_ccw
+            for a, b in zip(rg[:-1], rg[1:]):
+                m = (a + b) / 2; ln = np.hypot(*(b - a))
+                if ln < .3 or o.f.boundary.distance(Point(m)) < .1: continue
+                nn = np.array([(b - a)[1], -(b - a)[0]]) / ln * (1 if ccw else -1); zz = altura(o, *(m - nn * .25))
+                if zz is None: continue
+                nb, ne = float(ht(*a)) - .7, float(ht(*b)) - .7; q4 = np.array([(*a, nb), (*b, ne), (*b, zz), (*a, zz)]); face('edif', c0, q4, np.array([[0, 1, 2], [0, 2, 3]]), np.array([*nn, 0.]), [(0, nb - ref), (ln, ne - ref), (ln, zz - ref), (0, zz - ref)], (ln, H_), (*acc, .5), (seed, st / 32, seed2, hue)); stat['tri'] += 2
     if bi in passages:       # techo y costados del pasaje
         K, zc, _, full = passages[bi]; ex = np.array(K.exterior.coords)[:-1]; ix = tri(ex, []); Q = np.column_stack((ex, np.full(len(ex), zc)))
         face('edif', c0, Q, ix, np.array([0, 0, -1.]), Q[:, :2], (30, 5), (*acc, .5), (seed, 7 / 32, seed2, hue))
@@ -486,7 +519,8 @@ elif not green.is_empty or not patio.is_empty:
     print('farolas de parque', n0)
     pickle.dump({k: d['props'][k] for k in ('arbol', 'lamp')}, open(f'{W}/arboles.pkl', 'wb')); print('verde m2', int(green.area), 'patio', int(patio.area), 'arboles', len(L_))
 KIND = {'asphalt': 0, 'alley': 1, 'walk': 2, 'lots': 3, 'island': 4, 'kerb': 5, 'side': 6, 'white': 7, 'yellow': 8, 'tact': 9, 'pave': 10}
-layers = [(asphalt.difference(alley), 0, 0.0), (alley.difference(pave), 1, 0.0), (pave, 10, 0.0), (walk.difference(d['tact']), 2, .14), (d['tact'], 9, .145), (lots, 3, .10), (d['island'], 4, .20), (green, 14, .10), (d['mark'], 7, .012), (d['markY'], 8, .012)]
+ip_ = Point(0, 0).buffer(getattr(Z, 'ISLA_PISO', 0)) if getattr(Z, 'ISLA_PISO', 0) else Polygon()
+layers = [(asphalt.difference(alley), 0, 0.0), (alley.difference(pave), 1, 0.0), (pave, 10, 0.0), (walk.difference(d['tact']), 2, .14), (d['tact'], 9, .145), (lots, 3, .10), (d['island'].difference(ip_), 4, .20), (d['island'].intersection(ip_), 2, .20), (green, 14, .10), (d['mark'], 7, .012), (d['markY'], 8, .012)]
 if AUTO is not None:
     cp = d['capas']; ar_ = cp[17].difference(plots.buffer(.3)); alley = alley.difference(unary_union([cp[10], cp[18], cp[19]])); layers = [(asphalt.difference(unary_union([alley, cp[10], cp[18], cp[19]])), 0, 0.0), (alley, 1, 0.0), (cp[10], 10, 0.0), (cp[18], 16, 0.02), (cp[19], 17, 0.02), (ar_, 15, .06)] + layers[3:]; bq_ = d.get('bosque', Polygon()); layers = [y for (g, k, dy) in layers for y in ([(g.difference(bq_), 14, dy), (g.intersection(bq_), 23, dy)] if k == 14 else [(g, 22 if k == 3 and PUEBLO else k, dy)])]
 gt = 0

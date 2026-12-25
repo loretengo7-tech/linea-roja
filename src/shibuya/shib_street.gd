@@ -2,8 +2,12 @@ class_name ShibStreet
 extends CitySectors
 ## Mobiliario de las calles de Shibuya: faroles, postes, barandas, bicicletas, arboles, expendedoras y puestos. Mismo manejo que en la ciudad.
 
-const TREES := {"akihabara": ["ginkgo", "broad_b", "ginkgo"], "tokio": ["sakura", "broad_b", "sakura", "broad_a"]}
+const TREES := {"akihabara": ["ginkgo", "broad_b", "ginkgo"], "tokio": ["sakura", "broad_b", "sakura", "broad_a"], "osaka": ["ginkgo", "ginkgo", "broad_a"], "sapporo": ["pine_a", "broad_a"], "kioto": ["momiji", "broad_b", "sakura"],
+	"yokohama": ["ginkgo", "broad_a"], "nagoya": ["broad_a", "ginkgo", "broad_b"], "fukuoka": ["broad_a", "sakura"], "hiroshima": ["sakura", "broad_b", "broad_a"], "kanazawa": ["momiji", "pine_a", "sakura"]}
 const SOLIDOS := {"bloques": Vector3(2.4, 1.5, 0.2), "reja": Vector3(2.4, 1.8, 0.2), "macetas": Vector3(2.0, 0.6, 0.5), "aire": Vector3(1.5, 0.8, 0.45)}
+## Los arboles sueltos de cada lugar: cerezos en los pueblos del Fuji, arces rojos en la montaña, pinos en la nieve
+const PARKS := {"kioto": ["momiji", "sakura", "momiji", "broad_b", "pine_a", "momiji"], "takayama": ["momiji", "broad_a", "sakura", "momiji", "pine_a"], "furukawa": ["momiji", "broad_b", "sakura", "broad_a", "momiji"],
+	"suwa": ["broad_a", "momiji", "sakura", "pine_b", "broad_b"], "kanazawa": ["pine_a", "momiji", "sakura", "pine_a", "broad_b"], "shirakawa": ["pine_a", "momiji", "broad_a", "pine_b"], "fuji": ["sakura", "sakura", "broad_b", "sakura", "momiji", "pine_a"]}
 const PARK := ["broad_a", "sakura", "broad_b", "sakura", "pine_a", "broad_a", "sakura"]
 var stalls: Array = []                 ## puestos de comida: [lugar, rumbo, tipo]
 var machines: Array = []               ## expendedoras: [lugar, rumbo, tipo]
@@ -18,7 +22,9 @@ func build() -> void:
 	field.name = "Mobiliario"
 	add_child(field)
 	var p: Dictionary = ShibuyaPlan.data.props
-	var trees: Array = TREES.get(ShibuyaPlan.cur.id, ["broad_b", "broad_a"])
+	var snow := float(ShibuyaPlan.cur.info.get("nieve", 0.0)) > 0.1
+	var trees: Array = ["pine_a", "broad_b"] if snow else TREES.get(ShibuyaPlan.cur.id, ["broad_b", "broad_a"])
+	var park: Array = ["pine_a", "broad_a", "pine_b", "pine_a"] if snow else PARKS.get(ShibuyaPlan.cur.id, PARK)
 	for k: String in p:
 		var l: Array = p[k]
 		for i in range(0, l.size(), 4):
@@ -49,12 +55,20 @@ func build() -> void:
 					field.add("lejos_" + id, Models.tree(id)[1], Transform3D(Basis(Vector3.UP, q).scaled(Vector3.ONE * sc), at), 2, Color(0, 0, 0, 0), false)
 					field.start_at("lejos_" + id, 86.0)
 				"arbol":      # arboles de los parques: sin tronco solido lejos de la vista, todos distintos
-					var id: String = PARK[(i / 4) % PARK.size()]
+					var id: String = park[(i / 4) % park.size()]
 					var sc := float(l[i + 3])
 					at.y -= 0.05
 					_tree(id, at, sc, q)
 					field.add("lejos_" + id, Models.tree(id)[1], Transform3D(Basis(Vector3.UP, q).scaled(Vector3.ONE * sc), at), 2, Color(0, 0, 0, 0), false)
 					field.start_at("lejos_" + id, 86.0)
+				"pino", "bambu":      # bosque de la ladera: de lejos son dos planos, para que se vea entero sin pesar
+					var pine := k == "pino"
+					var id: String = ("pine_b" if (i / 4) % 5 < 2 else "pine_a") if pine else "bambu"
+					var xf := Transform3D(Basis(Vector3.UP, q).scaled(Vector3.ONE * float(l[i + 3])), at + Vector3.DOWN * 0.15)
+					var t: Array = Models.tree(id) if pine else Models.bambu()
+					field.add("arbol_" + id, t[0], xf, 0, Color(0, 0, 0, 0), false)
+					field.add("lejos_" + id, t[1], xf, 4 if pine else 2, Color(0, 0, 0, 0), false)
+					field.start_at("lejos_" + id, 86.0 if not pine else 84.0)
 				"hydrant", "planter", "sign_post":
 					_put({"sign_post": "sign_parking" if (i / 4) % 2 else "sign_speed"}.get(k, k), at, yaw, 0)
 					if k == "planter":

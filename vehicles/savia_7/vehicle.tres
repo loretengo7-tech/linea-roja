@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "savia_7"
+model_path = "res://vehicles/savia_7/model.glb"
+category = "civil"
+two_wheels = false
+half_track_f = 0.708
+half_track_r = 0.720
+axle_f = -1.208
+axle_r = 1.227
+radius_f = 0.242
+radius_r = 0.242
+size = Vector3(1.64, 1.12, 4.32)
+display_name = "Savia 7"
+brand = "Akane"
+year = 1984
+description = "Cupé clásica de motor rotativo y faros escamoteables."
+default_paint = Color(0.4863, 0.7216, 0.6588, 1)
+default_metallic = 0.2
+default_gloss = 0.7
+mass = 1010
+cg_height = 0.40
+weight_front = 0.52
+power_kw = 100
+power_rpm = 6000
+torque_nm = 162
+torque_rpm = 3200
+idle_rpm = 800
+redline = 6600
+gears = PackedFloat32Array(3.6, 2.1, 1.45, 1.1, 0.86, 0.7)
+final_drive = 4.259
+reverse_gear = 1.0
+shift_time = 0.18
+top_speed_kmh = 195
+zero_to_100 = 8.4
+drive = 0
+grip = 0.98
+brake_decel = 9.6
+spring_hz = 1.6
+damping = 0.6
+suspension_travel = 0.15
+anti_roll = 0.5
+max_steer_deg = 40
+downforce = 0.2
+engine_voice = "i6"
+engine_pitch = 1.1
+cockpit_camera = Vector3(-0.343, 0.943, 0.459)
+hood_camera = Vector3(0, 0.89, -1.19)
+bumper_camera = Vector3(0, 0.6, -2.24)
+has_interior = true
+headlights = Vector3(0.62, 0.50, -2.13)
+exhausts = PackedVector3Array(-0.4, 0.28, 2.11)

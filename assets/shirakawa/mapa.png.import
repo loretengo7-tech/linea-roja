@@ -2,28 +2,30 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dduf4tb8rut31"
-path="res://.godot/imported/mapa.png-9619348d2351ec79e6e6f477fa989925.ctex"
+uid="uid://b2bkoddo7on3y"
+path.bptc="res://.godot/imported/mapa.png-9619348d2351ec79e6e6f477fa989925.bptc.ctex"
+path.astc="res://.godot/imported/mapa.png-9619348d2351ec79e6e6f477fa989925.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/shirakawa/mapa.png"
-dest_files=["res://.godot/imported/mapa.png-9619348d2351ec79e6e6f477fa989925.ctex"]
+dest_files=["res://.godot/imported/mapa.png-9619348d2351ec79e6e6f477fa989925.bptc.ctex", "res://.godot/imported/mapa.png-9619348d2351ec79e6e6f477fa989925.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

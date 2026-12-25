@@ -79,8 +79,8 @@ void fragment() {
 		float n = texture(noise_tex, vec2(dot(wpos.xz, vec2(0.9, 0.43)) * 0.35, wpos.y * 0.09)).r; float ca = fract(wpos.y / 0.62 + n * 0.25); alb = mix(vec3(0.20, 0.145, 0.085), vec3(0.42, 0.32, 0.19), n) * (0.70 + 0.42 * smoothstep(0.0, 0.5, ca)); alb = mix(alb, vec3(0.13, 0.20, 0.07), 0.45 * smoothstep(0.60, 0.74, texture(noise_tex, wpos.xz * 0.11).g)); if (wn.y < 0.0) { alb *= 0.55; } rough = 0.95;
 	} else if (st == 13 || st == 14) {                       // casa de madera con reja (machiya) y deposito blanco (kura)
 		float k = seed.w; float pb = step(low, 2.85); float bw = dims.x / max(floor(dims.x / 1.82 + 0.5), 1.0); float bx = pm.x / bw; float bi = floor(bx); float fx = fract(bx); float mpp = max(fwidth(pm.x), 0.001); float lejos = clamp(mpp * 14.0 - 0.35, 0.0, 1.0);
-		float hh = h3(vec3(bi, pb, seed.x * 91.0)); vec3 wood = k < 0.45 ? vec3(0.165, 0.088, 0.052) : (k < 0.78 ? vec3(0.27, 0.155, 0.085) : vec3(0.095, 0.070, 0.062)); vec3 yeso = k < 0.5 ? vec3(0.66, 0.60, 0.47) : vec3(0.76, 0.755, 0.72); float y = pb > 0.5 ? low : low - 2.85; float on = step(0.42, hh); vec3 luz = vec3(1.0, 0.66, 0.34);
-		float poste = max(ln(fx * bw, 0.0, 0.07), ln(fx * bw, bw, 0.07)); float viga = max(ln(low, 2.85, 0.10), ln(pm.y, dims.y - 0.12, 0.12));
+		float piso = max(floor((low - 2.85) / 2.75), 0.0) * (1.0 - pb); float tope = dims.y + low - pm.y; float hh = h3(vec3(bi, pb + piso * 1.7, seed.x * 91.0)); float hay = pb > 0.5 ? 1.0 : step(2.85 + piso * 2.75 + 2.2, tope); vec3 wood = k < 0.45 ? vec3(0.165, 0.088, 0.052) : (k < 0.78 ? vec3(0.27, 0.155, 0.085) : vec3(0.095, 0.070, 0.062)); vec3 yeso = k < 0.5 ? vec3(0.66, 0.60, 0.47) : vec3(0.76, 0.755, 0.72); float y = pb > 0.5 ? low : low - 2.85 - piso * 2.75; float on = step(0.42, hh); vec3 luz = vec3(1.0, 0.66, 0.34);
+		float poste = max(ln(fx * bw, 0.0, 0.07), ln(fx * bw, bw, 0.07)); float viga = max(pb > 0.5 ? 0.0 : ln(y, 0.0, 0.10), ln(pm.y, dims.y - 0.12, 0.12));
 		if (dims.x < 1.7) { alb = mix(st == 14 ? vec3(0.80, 0.79, 0.76) : yeso, wood, poste * float(st == 13)); }
 		else if (st == 14) {
 			alb = vec3(0.82, 0.81, 0.78) * (0.92 + 0.12 * texture(noise_tex, pm * 0.06 + seed.x).r); vec2 d2 = vec2(pm.x + low, pm.x - low) / 0.62; vec2 fd = abs(fract(d2) - 0.5); float re = smoothstep(0.38, 0.42, max(fd.x, fd.y)); vec3 nam = mix(vec3(0.13, 0.14, 0.17), vec3(0.80, 0.79, 0.77), mix(re, 0.32, lejos)); alb = mix(alb, nam, step(low, 1.75) * step(0.0, low));
@@ -89,16 +89,16 @@ void fragment() {
 			float nx = fract(fx * 3.0); float nor = step(2.05, low) * step(low, 2.72) * step(0.045, nx); vec3 tela = hh < 0.34 ? vec3(0.055, 0.085, 0.25) : (hh < 0.67 ? vec3(0.42, 0.055, 0.045) : vec3(0.62, 0.57, 0.44)); float dib = smoothstep(0.17, 0.14, length(vec2((nx - 0.5) * bw / 3.0, low - 2.38)));
 			vec3 ad = mix(vec3(0.40, 0.26, 0.15), vec3(0.62, 0.45, 0.27), step(0.5, fract(low * 1.7 + hh))) * (0.55 + 0.45 * step(0.12, fract(low * 1.7 + hh))); alb = mix(ad, wood * 0.8, step(low, 0.42)); emi += ad * luz * (0.10 + 1.15 * night) * step(0.42, low); alb = mix(alb, mix(tela, vec3(0.80, 0.77, 0.68), dib), nor); emi = mix(emi, mix(tela, vec3(0.8), dib) * luz * night * 0.7, nor); float ma = max(poste, max(step(2.72, low), 0.0)); alb = mix(alb, wood, ma); emi *= 1.0 - ma;
 		} else {
-			float ven = pb > 0.5 ? step(0.30, hh) * step(0.55, y) * step(y, 2.35) : step(0.38, hh) * step(0.75, y) * step(y, 1.95); float pue = pb * step(hh, 0.16) * step(y, 2.2); float mar = step(0.10, fx) * step(fx, 0.90);
+			float ven = pb > 0.5 ? step(0.30, hh) * step(0.55, y) * step(y, 2.35) : hay * step(dims.y > 7.6 ? 0.12 : 0.34, hh) * step(0.75, y) * step(y, 1.95); float pue = pb * step(hh, 0.16) * step(y, 2.2); float mar = step(0.10, fx) * step(fx, 0.90);
 			float bar = mix(smoothstep(0.20, 0.32, abs(fract(pm.x / 0.13) - 0.5)), 0.55, lejos); vec3 pan = mix(wood, yeso, step(0.5, fract(hh * 5.3))); alb = pb > 0.5 ? mix(pan, wood * 0.9, step(y, 0.55)) : yeso; alb *= 0.92 + 0.14 * texture(noise_tex, pm * vec2(0.5, 0.07) + seed.x).r;
 			vec3 vid = mix(vec3(0.70, 0.66, 0.56) * 0.55, luz, night * on * 0.6); alb = mix(alb, mix(vid, wood * 0.75, bar), ven * mar); emi += luz * ven * mar * (1.0 - bar) * on * night * 0.85;
 			vec2 sh = abs(fract(vec2(fx * 4.0, y * 3.0)) - 0.5); float pap = step(max(sh.x, sh.y), 0.44); alb = mix(alb, mix(wood, vec3(0.74, 0.70, 0.60), pap), pue * mar); emi += luz * pap * pue * mar * night * 0.6; alb = mix(alb, wood, max(poste, viga));
-			if (pb < 0.5) { float hor = ln(y, 0.70, 0.05) + ln(y, 2.0, 0.05); alb = mix(alb, wood, clamp(hor, 0.0, 1.0)); }
+			if (pb < 0.5 && hay > 0.5) { float hor = ln(y, 0.70, 0.05) + ln(y, 2.0, 0.05); alb = mix(alb, wood, clamp(hor, 0.0, 1.0)); }
 		}
 		alb *= 0.80 + 0.20 * smoothstep(0.0, 2.5, low); rough = 0.85; sp = 0.2;
 #ifdef ANIME
 #ifndef FAR
-		alb = pintar(alb, texture(pint_pared, pm * 0.33).a, 0.6);
+		alb = pintar(alb, texture(pint_pared, pm * 0.33).a, 0.22);
 #endif
 #endif
 	} else {

@@ -77,6 +77,19 @@ El juego muestra estas atribuciones en **Ajustes → Créditos**.
 | Tren (interior) | ["Subway_[interior]"](https://sketchfab.com/3d-models/b7f25426ac674a9291ba092fb9fe8406), yuuuusukeeee | CC BY 4.0 |
 | Refugio de andén | ["Nazo no eki"](https://sketchfab.com/3d-models/6cbd6ce6354f44a4b6517e8176d8741b), thomasnguyen | CC BY 4.0 |
 | Patrullero (sin insignias reales) | ["Japanese Police Car low poly"](https://sketchfab.com/3d-models/07bc7b73bf4541d1bb4683af771bf2f2), julian.minblocks | CC BY 4.0 |
+| Hachi 86 | ["TOON Japan : Toyota Corolla AE86"](https://sketchfab.com/3d-models/toon-japan-toyota-corolla-ae86-0bd7f0023fda4039acc79d7e342ca15a), LePointBAT | CC BY 4.0 |
+| Raijin VI | ["TOON Japan : Mitsubishi Lancer Evolution 6"](https://sketchfab.com/3d-models/toon-japan-mitsubishi-lancer-evolution-6-98edd4ea10f644f9988f40c1d7df3225), LePointBAT | CC BY 4.0 |
+| Ryū 4 | ["TOON Japan : Toyota Supra MK4"](https://sketchfab.com/3d-models/toon-japan-toyota-supra-mk4-0efd9e771bcc4b78b4065a46c54acb2a), LePointBAT | CC BY 4.0 |
+| Kaze NS | ["TOON Japan : Honda NSX"](https://sketchfab.com/3d-models/toon-japan-honda-nsx-d8bb76afe9c14a7ebe424b9c2ae178e3), LePointBAT | CC BY 4.0 |
+| Oni R | ["TOON Japan : Nissan Skyline R34"](https://sketchfab.com/3d-models/toon-japan-nissan-skyline-r34-30c3e10eeed64f30b65786bc3ca9cbdb), LePointBAT | CC BY 4.0 |
+| Sakura S | ["TOON Japan : Nissan Silvia S13"](https://sketchfab.com/3d-models/toon-japan-nissan-silvia-s13-c0495b8df2a3431ca9cccf2339b9ae16), LePointBAT | CC BY 4.0 |
+| Tsubame 2000 | ["TOON Japan : Honda S2000"](https://sketchfab.com/3d-models/toon-japan-honda-s2000-f1a1ee2e7b7648e6bea693434333370c), LePointBAT | CC BY 4.0 |
+| Rota 7 | ["TOON Japan : Mazda RX-7"](https://sketchfab.com/3d-models/toon-japan-mazda-rx-7-4463a1036c7f49679118407f462de9d9), LePointBAT | CC BY 4.0 |
+| Zeta 35 | ["TOON Japan : Nissan 350Z"](https://sketchfab.com/3d-models/toon-japan-nissan-350z-c59fd84ed93647689321a49e756a956e), LePointBAT | CC BY 4.0 |
+| Hana 5 | ["TOON Japan : Mazda MX5 Miata"](https://sketchfab.com/3d-models/toon-japan-mazda-mx5-miata-60d1e139e73e4f00bdaebf394cc0f6ad), LePointBAT | CC BY 4.0 |
+| Savia 7 | ["TOON Japan : Mazda RX-7 Savanna"](https://sketchfab.com/3d-models/toon-japan-mazda-rx-7-savanna-034a81d5824b4a3380b0a9b8907759fd), LePointBAT | CC BY 4.0 |
+| Fuji 22 | ["TOON Japan : Subaru Impreza 22B STi"](https://sketchfab.com/3d-models/toon-japan-subaru-impreza-22b-sti-60fdfd0a70c44ad1bca0d3764e42f347), LePointBAT | CC BY 4.0 |
+| Hakobu | ["Low Poly 2013 Toyota HiAce"](https://sketchfab.com/3d-models/low-poly-2013-toyota-hiace-f83b4ed4d8534efb81def77b6c1b642d), Alvin.Woodly | CC BY 4.0 |
 | Armas de fuego y bate | ["Stylized guns and weapons"](https://sketchfab.com/3d-models/4b554cd71ff34170b6a68591d697aad7), haykel1993 | CC BY 4.0 |
 | Katana | ["No Name - Katana"](https://sketchfab.com/3d-models/80d9caaa1fa04502af666135196456e1), Wawann | CC BY 4.0 |
 | Placares | ["Low-Poly PSX Style Wardrobe with Clothes"](https://sketchfab.com/3d-models/ecd06988e0de4b0dbfd96045be2c18a9), vanillao03 | CC BY 4.0 |
@@ -114,6 +127,14 @@ Canal "Animé libre": animé con licencia libre o de dominio público, bajado de
 | La historia del Rey Mono (1926) | Noburō Ōfuji | Dominio público | Limpieza de grano y música propia | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:The_Story_of_the_Monkey_King_(1926).webm) |
 
 Textos de las licencias: https://creativecommons.org/licenses/by/4.0/ y https://creativecommons.org/licenses/by/3.0/. En los dos avances, Wikimedia verificó la licencia en el canal oficial. No se usaron videos cuya licencia figura sin revisar.
+
+## Historietas del café de mangas
+
+Las páginas se arman con `tools/historietas.js` a partir de los archivos del autor (dibujo y globos traducidos por separado). No se cambió ni el dibujo ni el texto; se pasaron a WebP.
+
+| Obra | Autor | Licencia | Fuente |
+|---|---|---|---|
+| Pepper&Carrot, episodios 1 a 9, 11 y 12, en español | David Revoy. Traducción: TheFaico | CC BY 4.0 | [Repositorio del autor](https://github.com/Deevad/peppercarrot_ep01_translation), [peppercarrot.com](https://www.peppercarrot.com) |
 
 ## Animé de los carteles, los posters y las tapas de manga
 

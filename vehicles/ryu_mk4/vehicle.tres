@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ryu_mk4"
+model_path = "res://vehicles/ryu_mk4/model.glb"
+category = "civil"
+two_wheels = false
+half_track_f = 0.767
+half_track_r = 0.783
+axle_f = -1.311
+axle_r = 1.254
+radius_f = 0.317
+radius_r = 0.317
+size = Vector3(1.77, 1.25, 4.52)
+display_name = "Ryū 4"
+brand = "Kitano"
+year = 1996
+description = "Gran turismo de seis cilindros. Le sobra motor en cualquier recta."
+default_paint = Color(0.7843, 0.1255, 0.1098, 1)
+default_metallic = 0.2
+default_gloss = 0.7
+mass = 1510
+cg_height = 0.45
+weight_front = 0.52
+power_kw = 240
+power_rpm = 6000
+torque_nm = 389
+torque_rpm = 3200
+idle_rpm = 800
+redline = 6600
+gears = PackedFloat32Array(3.6, 2.1, 1.45, 1.1, 0.86, 0.7)
+final_drive = 4.030
+reverse_gear = 1.0
+shift_time = 0.18
+top_speed_kmh = 270
+zero_to_100 = 5.0
+drive = 0
+grip = 1.08
+brake_decel = 10.8
+spring_hz = 1.6
+damping = 0.6
+suspension_travel = 0.15
+anti_roll = 0.5
+max_steer_deg = 40
+downforce = 0.2
+engine_voice = "i6"
+engine_pitch = 1.1
+cockpit_camera = Vector3(-0.358, 0.943, 0.386)
+hood_camera = Vector3(0, 1.00, -1.24)
+bumper_camera = Vector3(0, 0.6, -2.34)
+has_interior = true
+headlights = Vector3(0.67, 0.56, -2.23)
+exhausts = PackedVector3Array(-0.4, 0.28, 2.21)

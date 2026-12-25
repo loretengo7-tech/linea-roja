@@ -35,6 +35,7 @@ void fragment() {
 		c = mix(sombra, medio, smoothstep(0.16, 0.24, v)); c = mix(c, claro, smoothstep(0.40, 0.50, v)); c = mix(c, punta, smoothstep(0.70, 0.80, v));
 		c = mix(c, c * vec3(0.90, 1.0, 1.10), var * 0.6);
 	}
+	if (shib_snow > 0.01) { c = mix(c, vec3(0.80, 0.87, 0.98), shib_snow * smoothstep(0.15, 0.45, n.y + (l - 0.6) * 0.6)); }
 	ALBEDO = c * mix(1.0, 0.8, wetness); EMISSION = street * c * 0.8 + c * vec3(0.10, 0.09, 0.20) * night;
 	ROUGHNESS = 1.0; SPECULAR = 0.0; NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 }

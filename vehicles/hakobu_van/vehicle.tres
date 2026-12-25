@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "hakobu_van"
+model_path = "res://vehicles/hakobu_van/model.glb"
+category = "civil"
+two_wheels = false
+half_track_f = 0.760
+half_track_r = 0.749
+axle_f = -1.271
+axle_r = 1.255
+radius_f = 0.378
+radius_r = 0.378
+size = Vector3(1.81, 1.91, 4.70)
+display_name = "Hakobu"
+brand = "Kitano"
+year = 2013
+description = "La furgoneta que mueve a medio Japón."
+default_paint = Color(0.9333, 0.9412, 0.9333, 1)
+default_metallic = 0.2
+default_gloss = 0.7
+mass = 1750
+cg_height = 0.69
+weight_front = 0.52
+power_kw = 100
+power_rpm = 6000
+torque_nm = 162
+torque_rpm = 3200
+idle_rpm = 800
+redline = 6600
+gears = PackedFloat32Array(3.6, 2.1, 1.45, 1.1, 0.86, 0.7)
+final_drive = 7.859
+reverse_gear = 1.0
+shift_time = 0.18
+top_speed_kmh = 165
+zero_to_100 = 13.5
+drive = 0
+grip = 0.92
+brake_decel = 8.8
+spring_hz = 1.6
+damping = 0.6
+suspension_travel = 0.15
+anti_roll = 0.5
+max_steer_deg = 40
+downforce = 0.2
+engine_voice = "i6"
+engine_pitch = 1.1
+cockpit_camera = Vector3(-0.400, 1.553, -0.914)
+hood_camera = Vector3(0, 1.53, -1.29)
+bumper_camera = Vector3(0, 0.6, -2.43)
+has_interior = true
+headlights = Vector3(0.69, 0.86, -2.32)
+exhausts = PackedVector3Array(-0.4, 0.28, 2.30)

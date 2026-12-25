@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kaze_ns"
+model_path = "res://vehicles/kaze_ns/model.glb"
+category = "civil"
+two_wheels = false
+half_track_f = 0.768
+half_track_r = 0.737
+axle_f = -1.293
+axle_r = 1.249
+radius_f = 0.275
+radius_r = 0.303
+size = Vector3(1.73, 1.10, 4.43)
+display_name = "Kaze NS"
+brand = "Tsubame"
+year = 1992
+description = "Motor central y carrocería de aluminio: el samurái de los superdeportivos."
+default_paint = Color(0.6902, 0.0863, 0.1020, 1)
+default_metallic = 0.2
+default_gloss = 0.7
+mass = 1350
+cg_height = 0.40
+weight_front = 0.52
+power_kw = 206
+power_rpm = 6000
+torque_nm = 334
+torque_rpm = 3200
+idle_rpm = 800
+redline = 6600
+gears = PackedFloat32Array(3.6, 2.1, 1.45, 1.1, 0.86, 0.7)
+final_drive = 3.855
+reverse_gear = 1.0
+shift_time = 0.18
+top_speed_kmh = 270
+zero_to_100 = 5.2
+drive = 0
+grip = 1.12
+brake_decel = 11.2
+spring_hz = 1.6
+damping = 0.6
+suspension_travel = 0.15
+anti_roll = 0.5
+max_steer_deg = 40
+downforce = 0.2
+engine_voice = "i6"
+engine_pitch = 1.1
+cockpit_camera = Vector3(-0.356, 0.943, 0.080)
+hood_camera = Vector3(0, 0.88, -1.22)
+bumper_camera = Vector3(0, 0.6, -2.29)
+has_interior = true
+headlights = Vector3(0.66, 0.50, -2.19)
+exhausts = PackedVector3Array(-0.4, 0.28, 2.17)

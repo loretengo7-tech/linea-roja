@@ -44,7 +44,7 @@ BOCA = ('e_dg', 14.0)                   # extremo de calle y metros hasta la boc
 COMERCIO = 470                          # hasta donde las plantas bajas son vidrieras
 AGUA_Y = 0.0
 MIRA = lambda x, n: N['A'] if (x + 7) ** 2 + (n + 4) ** 2 < 6400 else ((-105, 0) if x < 0 else (30, 100))      # hacia donde da cada pantalla
-VERDE, PATIO = [], []
+VERDE, PATIO = [], []; ISLA_PISO = 95      # los canteros del medio del cruce van con baldosas, no con pasto
 # Via de la linea Yamanote, medida en el modelo del puente: [z, x, y del riel]
 RIELES = [dict(eje=[[130.0, 78.0, 7.1], [60.0, 71.5, 7.1], [0.0, 70.0, 7.1], [-60.0, 70.3, 7.0], [-140.0, 74.0, 6.6], [-220.0, 79.5, 6.4], [-290.0, 83.6, 6.3], [-360.0, 88.0, 6.4], [-430.0, 93.0, 6.8], [-520.0, 99.0, 7.0], [-900.0, 124.0, 7.0]], hondo=4.6)]
 FORRO, FAROL_PARQUE = 0, 27.0

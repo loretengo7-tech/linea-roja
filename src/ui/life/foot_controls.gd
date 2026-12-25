@@ -101,9 +101,9 @@ func _unhandled_input(e: InputEvent) -> void:
 				"fist": world.arsenal.punch()
 				"off": world.arsenal.draw(false)
 				"car":
-					var e: Variant = _car()
-					if e != null:
-						world.use_prompt(world.prompts.find(e))
+					var near: Variant = _car()
+					if near != null:
+						world.use_prompt(world.prompts.find(near))
 				"b0", "b1", "b2", "b3": world.arsenal.press(int(z.right(1)))
 			if z not in ["stick", "look"]:
 				Haptics.pulse(6, 0.25)

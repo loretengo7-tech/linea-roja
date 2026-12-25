@@ -98,11 +98,13 @@ class Geo:
 # gris del tapizado, calidez, gris de los paneles de puerta
 BAR = np.random.RandomState(2).dirichlet((1, 1, 1), 12)
 SEATS = {'akane_hatch': (.10, .2, .10), 'mori_mini': (.40, .5, .24), 'patrulla': (.20, .8, .10), 'sora_hatch': (.34, .4, .22), 'kumo_hatch': (.20, .1, .16), 'tsuki_coupe': (.36, .95, .10), 'koto_kei': (.48, .6, .34), 'hako_kei': (.12, 0, .16), 'miyako_bus': (.20, .1, .2),
-         'aurora_sedan': (.30, .75, .22), 'aurora_wagon': (.10, 0, .16), 'brisa_hatch': (.12, 0, .10), 'centella_coupe': (.30, .95, .08), 'duna_4x4': (.14, .3, .12), 'kodiak_suv': (.42, .65, .20), 'nido_van': (.26, .2, .22), 'nimbo_hatch': (.13, 0, .12),
+         'hachi_86': (.14, .3, .10), 'raijin_vi': (.16, 0, .10), 'ryu_mk4': (.30, .9, .10), 'kaze_ns': (.10, 0, .07), 'oni_r': (.13, 0, .09), 'sakura_s': (.36, .4, .12), 'tsubame_2000': (.34, 1., .08), 'rota_7': (.12, 0, .08),
+         'zeta_35': (.34, .8, .10), 'hana_5': (.30, .8, .10), 'savia_7': (.34, .7, .16), 'fuji_22': (.18, 0, .10), 'hakobu_van': (.24, .1, .18), 'aurora_sedan': (.30, .75, .22), 'aurora_wagon': (.10, 0, .16), 'brisa_hatch': (.12, 0, .10), 'centella_coupe': (.30, .95, .08), 'duna_4x4': (.14, .3, .12), 'kodiak_suv': (.42, .65, .20), 'nido_van': (.26, .2, .22), 'nimbo_hatch': (.13, 0, .12),
          'pampa_pickup': (.24, .8, .14), 'rayo_gt': (.06, 0, .05), 'taxi_neo': (.09, 0, .12), 'volta_ev': (.62, .1, .30), 'halcon_82': (.28, .9, .10), 'cargo_van': (.10, 0, .12), 'titan_truck': (.12, .2, .14), 'metro_bus': (.10, 0, .1)}
 info = json.load(open(R + 'assets/models/traffic.json')); cars, cabs = {}, {}
 own, pack = load(R + 'tools/models/fuente/traffic.glb'), load(R + 'tools/models/fuente/traffic_pack.glb')
 if os.path.exists(R + 'tools/models/fuente/traffic_anime.glb'): pack.update(load(R + 'tools/models/fuente/traffic_anime.glb'))
+if os.path.exists(R + 'tools/models/fuente/traffic_toon.glb'): pack.update(load(R + 'tools/models/fuente/traffic_toon.glb'))
 for id in list(info):
     is_pack = id + '_T' in pack; at, T = (pack if is_pack else own)[id + '_T']; V, N = at['POSITION'], at['NORMAL']; I = info[id]
     code = at['TEXCOORD_1'][:, 0].round() if is_pack else np.floor(at['TEXCOORD_0'][:, 0]); G = code[T[:, 0]] == (1 if is_pack else 2)

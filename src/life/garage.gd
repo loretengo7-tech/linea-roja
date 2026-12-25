@@ -105,7 +105,7 @@ func sell(uid: String) -> bool:
 func refresh_used() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([Life.s.seed, Life.day() / 3, "usados"])
-	var pool := ["nimbo_hatch", "aurora_sedan", "brisa_hatch", "aurora_wagon", "nido_van", "pampa_pickup", "raya_moto", "centella_coupe", "duna_4x4", "cargo_van", "kodiak_suv", "koto_kei", "mori_mini", "kumo_hatch", "sora_hatch", "akane_hatch", "hako_kei"]
+	var pool := ["nimbo_hatch", "aurora_sedan", "brisa_hatch", "aurora_wagon", "nido_van", "pampa_pickup", "raya_moto", "centella_coupe", "duna_4x4", "cargo_van", "kodiak_suv", "koto_kei", "mori_mini", "kumo_hatch", "sora_hatch", "akane_hatch", "hako_kei", "hachi_86", "sakura_s", "hana_5", "zeta_35", "savia_7", "tsubame_2000", "hakobu_van"]
 	Life.s.used = []
 	for i in 6:
 		var m: String = "halcon_82" if i == 0 else "nimbo_hatch" if i == 1 else pool[r.randi() % pool.size()]
