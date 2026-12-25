@@ -205,6 +205,18 @@ func step(s: String) -> void:
 				var g: Vector3 = w.jobs.goal.pos
 				w.teleport(g + Vector3(float(p[2]), 0.2, float(p[3])), atan2(float(p[2]), float(p[3])))
 				await get_tree().create_timer(1.0).timeout
+		"local":      # local <tipo> <zona>: entra al primer local de ese tipo
+			for v: Dictionary in CityPlan.venues.values():
+				if v.type == p[1] and v.get("zone", "") == p[2]:
+					w.teleport(v.out + Vector3(0, 0.3, 0), 0.0)
+					for i in 300:
+						await get_tree().process_frame
+						var it := w.insides.get_live(v.id)
+						if it and it.is_live(): break
+					w.walker.place(w.insides.get_live(v.id).world(0.0, 0.05, 1.9), w.insides.get_live(v.id).global_rotation.y)
+					await get_tree().create_timer(1.0).timeout
+					print("#local ", v.name, " en ", w.insides.at, " ", w.insides.get_live(v.id).things.map(func(e: Dictionary) -> String: return "%s %s" % [e.act, e.local]))
+					break
 		"arma":      # arma <id>: la compra y la saca
 			if Arsenal.SHOP.has(p[1]): Arsenal.data().own[p[1]] = 99
 			Arsenal.data().mag[p[1]] = 99

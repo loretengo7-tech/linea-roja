@@ -280,7 +280,7 @@ func refresh() -> void:
 	InstanceField.sun = sun.basis.z if sun.shadow_enabled else Vector3.ZERO
 	sun.light_cull_mask = 0xFFFFF if beam or not indoor else 0x0007F if sun_inside else 0x0007D
 	sun.shadow_opacity = (1.0 - grey * 0.45) * (0.7 if moon else 1.0)
-	sun.shadow_blur = 1.0 + grey * 2.0
+	sun.shadow_blur = 0.0 if Estilo.anime else 1.0 + grey * 2.0      # animé: borde limpio, sin el granulado del filtro
 	var lum := lerpf(1.0, 0.07, night)
 	var over := (Color(0.60, 0.65, 0.71) * lum).lerp(Color(0.17, 0.10, 0.17) * lerpf(0.22, 1.0, veil), night * 0.85)      # nubes bajas teñidas por la ciudad
 	_mat.set_shader_parameter("zenith", (c.call("zenith") as Color).lerp(over * 0.75, grey))

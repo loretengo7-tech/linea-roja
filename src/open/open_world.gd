@@ -567,6 +567,7 @@ func _load_around(p: Vector3) -> void:
 	_enter_zone(to)
 	ShibuyaPlan.tidy([to])
 	if ShibuyaPlan.is_far(to):
+		ShibZone.forget()
 		ShibActs.fixtures_of(self, to)
 	if in_tokyo():
 		shib.load_around(p)

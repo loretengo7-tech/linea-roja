@@ -29,6 +29,9 @@ var done := false
 var aside := false                    ## se arma como barrio de al lado
 var _todo: Array[Callable] = []
 var _files: Array = []
+var _ask := -1                       ## cuadro en que se empieza a leer: antes se termina de soltar el lugar anterior
+var _got: Array = []                  ## lo ya leido, mientras se arma
+static var _kept: Dictionary = {}      ## los tres barrios unidos quedan leidos para cruzar de uno a otro sin esperas
 
 
 ## Prepara el armado: `work` lo va haciendo.
@@ -42,8 +45,7 @@ func begin(w: Node3D, life := true) -> void:
 	map.aside = aside
 	add_child(map)
 	_files = map.files()
-	for f: String in _files:
-		ResourceLoader.load_threaded_request(f, "", false, ResourceLoader.CACHE_MODE_REUSE)
+	_ask = Engine.get_process_frames() + 2
 	_todo.assign([map.prepare])
 	for i in 60:
 		_todo.append(map.raise.bind(i, 60))
@@ -74,10 +76,17 @@ func begin(w: Node3D, life := true) -> void:
 func work(ms: float) -> bool:
 	if done:
 		return true
+	if _ask >= 0:
+		if ms != INF and Engine.get_process_frames() < _ask:
+			return false
+		_ask = -1
+		for f: String in _files:
+			ResourceLoader.load_threaded_request(f, "", false, ResourceLoader.CACHE_MODE_REUSE)
 	if ms != INF:      # lo pesado lo lee otro hilo: hasta que no este, no se traba el juego esperandolo
 		for f: String in _files:
 			if ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 				return false
+	_collect()
 	var t0 := Time.get_ticks_usec()
 	var was := ShibuyaPlan.cur
 	ShibuyaPlan.cur = ward      # se puede armar mientras se esta en el barrio de al lado
@@ -87,7 +96,28 @@ func work(ms: float) -> bool:
 			break
 	ShibuyaPlan.cur = was
 	done = _todo.is_empty()
+	if done:
+		if not ShibuyaPlan.is_far(ward.id):
+			_kept[ward.id] = _got
+		_got = []
 	return done
+
+
+## Retira lo pedido al otro hilo. Lo que se pide y no se retira queda en memoria para siempre: cada ciudad visitada sumaba 55 MB.
+func _collect() -> void:
+	for f: String in _files:
+		_got.append(ResourceLoader.load_threaded_get(f))
+	_files = []
+
+
+func _exit_tree() -> void:
+	if _ask < 0:
+		_collect()
+
+
+## De viaje a un lugar lejano, los barrios de Tokio se sueltan.
+static func forget() -> void:
+	_kept = {}
 
 
 ## Paredes invisibles en el borde de lo que se puede recorrer.

@@ -27,6 +27,7 @@ func _ready() -> void:
 	get_tree().quit(1 if bad else 0)
 
 
+var _vistos := []
 func _lugar(z: String) -> void:
 	w.ride.train.buy(z)
 	var s := 0.0
@@ -34,6 +35,13 @@ func _lugar(z: String) -> void:
 		await wait(0.5)
 		s += 0.5
 	await wait(1.0)
+	printerr("        memoria %d MB, %d nodos, %d recursos, barrios en memoria %d" % [OS.get_static_memory_usage() >> 20, Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT), ShibuyaPlan.wards.values().filter(func(q: Ward) -> bool: return q.is_open()).size()])
+	if OS.has_environment("FUGA"):
+		_vistos.append([z, weakref(w.shib), weakref(w.shib.map), weakref(w.shib.map.pack), weakref(w.shib.graph)])
+		for a: Array in _vistos:
+			printerr("        ", a[0], a.slice(1).map(func(r: WeakRef) -> bool: return r.get_ref() != null), " grafo ", ShibGraph._made.has(a[0]), " taxi ", Cab._lines.has(a[0]), " refs ", a[3].get_ref().get_reference_count() if a[3].get_ref() else 0)
+	if OS.get_cmdline_user_args().size() > 1:      # solo el viaje
+		return
 	var p := w.walker.global_position
 	t("%s: llego en %.0f s" % [z, s], w.zone == z)
 	printerr("        en ", p, " suelo ", ShibuyaPlan.height(p.x, p.z), " piso ", w.walker.is_on_floor(), " ", w.walker.get_slide_collision_count())
