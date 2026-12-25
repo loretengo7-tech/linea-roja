@@ -1282,8 +1282,9 @@ func _talk() -> void:
 func tap() -> void:
 	if _busy != "talk" or panel.choosing():
 		return
-	if mate and not boss and not panel.typing():
+	if mate and not boss and not panel.typing():      # de a dos, los renglones los pasa quien guia y el otro lo sigue
 		_say.rpc_id(mate, st, esc.i + 1)
+		return
 	esc.tap()
 
 
@@ -1292,6 +1293,8 @@ func pick(i: int) -> void:
 		return
 	if mate:
 		_choice.rpc_id(mate, st, i)
+		if not boss:
+			return
 	esc.elegir(i)
 
 
@@ -1352,6 +1355,7 @@ func _sync(id: String, i: int) -> void:
 	if f == 0 or c.is_empty() or i < 0 or i >= c.steps.size():
 		return
 	if on and mate == f and not boss and ch.id == id:
+		esc.terminar()      # quien guia puede terminar la escena un instante antes
 		_free_cam()
 		panel.bars(false)
 		panel.clear()
@@ -1400,7 +1404,11 @@ func _scene_on(i: int) -> void:
 
 @rpc("any_peer", "reliable")
 func _say(i: int, n: int) -> void:
-	if on and _peer(mate) and i == st and _busy == "talk" and n > esc.i and not esc._ocupada and esc.ops.is_empty():
+	if not on or not _peer(mate) or i != st or _busy != "talk":
+		return
+	if not boss:
+		esc.hasta = maxi(esc.hasta, n)
+	elif n > esc.i and not esc._ocupada and esc.ops.is_empty():
 		esc.seguir()
 
 
@@ -1412,8 +1420,12 @@ func _salta(i: int) -> void:
 
 @rpc("any_peer", "reliable")
 func _choice(i: int, k: int) -> void:
-	if on and _peer(mate) and i == st and _busy == "talk" and k >= 0 and k < esc.ops.size():
-		esc.elegir(k)
+	if not on or not _peer(mate) or i != st or _busy != "talk":
+		return
+	if not boss:
+		esc.elegidas.append(k)
+	elif k >= 0 and k < esc.ops.size():
+		pick(k)
 
 
 @rpc("any_peer", "reliable")

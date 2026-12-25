@@ -52,6 +52,10 @@ func setup(r: StoryRun) -> void:
 
 # ---------------------------------------------------------------- armar y desarmar
 
+var hasta := -1                          ## de a dos: renglon por el que va quien guia
+var elegidas: Array[int] = []            ## y lo que se eligio, en orden
+
+
 func empezar(st: Dictionary) -> void:
 	step = st
 	on = true
@@ -63,6 +67,8 @@ func empezar(st: Dictionary) -> void:
 	habla = ""
 	_turno = 0
 	_ocupada = true
+	hasta = -1
+	elegidas = []
 	world.ui._apply()
 	run.panel.bars(true)
 	await run.panel.velo(Color.BLACK, 1.0, 0.25)
@@ -267,6 +273,8 @@ func seguir() -> void:
 			ops = l.op
 			run.panel.full()
 			run.panel.choose(ops)
+			if run.mate and run.boss:
+				run._say.rpc_id(run.mate, run.st, i)
 			return
 		decir(l)
 		if run.mate and run.boss:
@@ -551,6 +559,12 @@ func _process(dt: float) -> void:
 			a.cara.decir(letra if w == habla else "")
 			a.cara.mira = _donde_mira(a)
 	_mueve_cam(dt)
+	if run.mate and not run.boss and not _ocupada:
+		if not ops.is_empty():
+			if not elegidas.is_empty():
+				elegir(elegidas.pop_front())
+		elif hasta > i:
+			seguir()
 	if run.panel.auto and not _ocupada and ops.is_empty() and not run.panel.typing():
 		_espera += dt
 		if _espera > 1.0 + run.panel.said().length() * 0.032:
@@ -622,6 +636,9 @@ func _plano(que: String, w: String, secs := 7.0) -> void:
 	var pone: Array = []      # [posicion, a donde mira]
 	var fov := 34.0
 	var avance := 0.07
+	var pegados: bool = gente.has(w) and gente[w].gesto in ["abraza_a", "abraza_b"]      # en un abrazo la otra cabeza tapa: se mira de costado
+	if pegados and que == "ojos":
+		que = "cara"
 	var chico: bool = gente.has(w) and gente[w].h == null
 	if chico and que in ["cara", "ojos", "hombro", "medio", "perfil"]:
 		fov = 32.0
@@ -635,7 +652,7 @@ func _plano(que: String, w: String, secs := 7.0) -> void:
 					pone.append([a + d.rotated(Vector3.UP, q) * 0.72 + Vector3.UP * 0.01, a - Vector3.UP * 0.012])
 			"cara":
 				fov = 29.0
-				for q: float in [lado * 0.36, -lado * 0.36, lado * 0.7, -lado * 0.7, 0.1]:
+				for q: float in ([lado * 1.2, -lado * 1.2, lado * 1.5, -lado * 1.5] if pegados else [lado * 0.36, -lado * 0.36, lado * 0.7, -lado * 0.7, 0.1]):
 					pone.append([a + d.rotated(Vector3.UP, q) * 1.05 + Vector3.UP * 0.02, a - l * 0.05 * signf(q) - Vector3.UP * 0.02])
 			"medio":
 				fov = 35.0

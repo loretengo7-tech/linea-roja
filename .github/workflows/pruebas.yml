@@ -96,7 +96,7 @@ jobs:
       - name: Dos partidas conectadas
         run: |
           # Corre en tiempo real y depende de la velocidad de la máquina: cada parte tiene un segundo intento
-          for p in "" salidas juntos familia tele historia; do
+          for p in "" salidas juntos familia tele historia carrera; do
             for k in 1 2; do
               bash tests/net.sh $p > red.log || true
               cat red.log

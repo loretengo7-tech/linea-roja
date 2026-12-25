@@ -26,8 +26,8 @@ func until(n: String, f: Callable, secs := 20.0) -> void:
 func _ready() -> void:
 	role = OS.get_cmdline_user_args()[0]
 	var part: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else ""
-	NetPlay.port += 10 * ["", "salidas", "juntos", "familia", "tele", "historia", "pelea", "corte"].find(part)      # se pueden correr a la vez
-	NetPlay.beacon += 10 * ["", "salidas", "juntos", "familia", "tele", "historia", "pelea", "corte"].find(part)
+	NetPlay.port += 10 * ["", "salidas", "juntos", "familia", "tele", "historia", "pelea", "corte", "carrera"].find(part)      # se pueden correr a la vez
+	NetPlay.beacon += 10 * ["", "salidas", "juntos", "familia", "tele", "historia", "pelea", "corte", "carrera"].find(part)
 	Life.dir = "user://net_"
 	for i in 4: Life.delete_game(i)
 	var host := role == "host"
@@ -64,6 +64,11 @@ func _ready() -> void:
 		return
 	var id: int = n.friends.keys()[0]
 	t("modelo del otro", n.friends[id].node.look.get("hero", "") == ("frieren" if host else "scarlet"))
+	if part in ["historia", "carrera"]:
+		if part == "historia": await _story(id)
+		else: await _story_race(id)
+		_end()
+		return
 	await _money(id)
 	var home := "pent_1" if host else ""
 	if host:
@@ -81,7 +86,6 @@ func _ready() -> void:
 			"juntos": await _together(id)
 			"tele": await _telly()
 			"familia": await _family(id)
-			"historia": await _story(id)
 			"pelea": await _fight(id)
 			"corte": await _cut()
 		_end()
@@ -543,7 +547,8 @@ func _telly() -> void:
 func _story(id: int) -> void:
 	var host := role == "host"
 	var s := w.story
-	var c1 := Life.story.find("e1")
+	var c1 := Life.story.find("a02")
+	Life.story.rec().done.append("a01")
 	var money := Life.bank.total()
 	if host:
 		t("sabe que puede invitar", s.mate_ready() == id)
@@ -552,15 +557,34 @@ func _story(id: int) -> void:
 	else:
 		await until("llega la invitacion", func() -> bool: return s._asked.get("f", 0) == id)
 		t("no empieza sin aceptar", not s.on)
-		s._yes.rpc_id(id, "e1")
+		s._yes.rpc_id(id, "a02")
 		w.ui._drop_dialog()
 		w.ui._apply()
-		await until("empieza conmigo", func() -> bool: return s.on and s.mate == id and not s.boss and s.ch.id == "e1")
+		await until("empieza conmigo", func() -> bool: return s.on and s.mate == id and not s.boss and s.ch.id == "a02")
 	await until("escena de cine en los dos", func() -> bool: return s._busy == "cine" and s.shot.current)
 	await get_tree().create_timer(0.6).timeout
 	if host:
 		s.skip()
-	await until("pasan juntos a la llamada", func() -> bool: return s.step.t == "phone" and not s.shot.current)
+	await until("pasan juntos a hablar con Akari", func() -> bool: return s.step.t == "talk" and s._busy == "")
+	await _stand(s.goal)
+	await until("los dos ven a Akari", func() -> bool: return s._cast.has("akari"))
+	await until("estamos cerca", func() -> bool: return not s._far_mate())
+	if not host:
+		await get_tree().create_timer(0.6).timeout
+		s.use({"do": "go"})
+	await until("escena abierta en los dos", func() -> bool: return s.esc.on)
+	await until("en la escena estan los dos y Akari", func() -> bool: return s.esc.gente.has("yo") and s.esc.gente.has("yo2") and s.esc.gente.has("akari"))
+	t("nombres cruzados", s.speaker("yo") == "Ana" and s.speaker("yo2") == "Leo")
+	var said := {}
+	var e := Time.get_ticks_msec() + 45000
+	while s.st == 1 and s.esc.on and Time.get_ticks_msec() < e:      # un renglon cada uno
+		said[s.panel.said()] = true
+		if s.panel.choosing():
+			if not host: s.pick(1)
+		elif (s.esc.i % 3 == 0) != host or s.panel.typing():
+			s.tap()
+		await get_tree().create_timer(0.12).timeout
+	t("leyeron la misma escena (%d renglones)" % said.size(), said.size() >= 5)
 	await until("pasan juntos a buscar", func() -> bool: return s.step.t == "find", 40.0)
 	var n := s._spots.size()
 	for i in n:
@@ -569,72 +593,54 @@ func _story(id: int) -> void:
 			s.use({"do": "find", "i": i})
 			await get_tree().create_timer(2.2).timeout
 	await until("lo que encuentra el otro cuenta (%d)" % n, func() -> bool: return s.step.t != "find", 25.0)
-	await until("pasan juntos a hablar con Akari", func() -> bool: return s.step.t == "talk", 40.0)
-	await _stand(s.goal)
-	await until("los dos ven a Akari", func() -> bool: return s._cast.has("akari"))
-	await until("estamos cerca", func() -> bool: return not s._far_mate())
-	if not host:
-		await get_tree().create_timer(0.6).timeout
-		s.use({"do": "go"})
-	await until("dialogo abierto en los dos", func() -> bool: return s._busy == "talk")
-	t("nombres cruzados", s.speaker("yo") == "Ana" and s.speaker("yo2") == "Leo")
-	var said := {}
-	var e := Time.get_ticks_msec() + 25000
-	while s.step.t == "talk" and s._busy == "talk" and Time.get_ticks_msec() < e:      # un renglon cada uno
-		said[s.panel.said()] = true
-		if s.panel.choosing():
-			if not host: s.pick(1)
-		elif (s._line % 2 == 0) == host:
-			s.panel.full()
-			s.tap()
-		await get_tree().create_timer(0.15).timeout
-	t("leyeron el mismo dialogo (%d renglones)" % said.size(), said.size() >= 5)
+	if host:      # los pasos del medio son iguales a los de recien
+		for i in 3:
+			await get_tree().create_timer(0.6).timeout
+			s._advance()
 	await until("pasan juntos a la pelea", func() -> bool: return s.step.t == "fight")
 	await _stand(s.goal)
 	await until("pelean los dos", func() -> bool: return s._busy == "fight", 25.0)
-	await get_tree().create_timer(1.0).timeout
+	for i in 40 if host else 5:      # quien guia no termina antes de que el otro llegue a cargar la zona
+		w.safe_t = 1.0
+		await get_tree().create_timer(0.2).timeout
 	e = Time.get_ticks_msec() + 40000
-	while s.step.t == "fight" and Time.get_ticks_msec() < e:
+	while s.step.get("t", "") == "fight" and Time.get_ticks_msec() < e:
 		w.safe_t = 1.0
 		if host:
 			for q: Array in w.combat.people(w.focus(), 30.0):
 				if q[0] == "eco": w.combat.strike("eco", q[1], Vector3(3, 0, 0), 5.0, "", 40.0)
 		await get_tree().create_timer(0.2).timeout
-	await until("con que gane uno alcanza", func() -> bool: return s.step.t == "talk")
-	await _stand(s.goal)
-	await until("los dos ven a Rin", func() -> bool: return s._cast.has("rin"))
-	await until("estamos cerca otra vez", func() -> bool: return not s._far_mate())
+	await until("con que gane uno alcanza", func() -> bool: return s.step.get("t", "") == "talk")
 	if host:
-		await get_tree().create_timer(0.6).timeout
-		s.use({"do": "go"})
-	await until("otro dialogo", func() -> bool: return s._busy == "talk")
-	e = Time.get_ticks_msec() + 25000
-	while s.on and s._busy == "talk" and Time.get_ticks_msec() < e:
-		if host:
-			if s.panel.choosing(): s.pick(0)
-			else:
-				s.panel.full()
-				s.tap()
-		await get_tree().create_timer(0.15).timeout
-	await until("capitulo completo para los dos", func() -> bool: return not s.on and Life.story.done("e1"))
+		for i in 2:
+			await get_tree().create_timer(0.6).timeout
+			s._advance()
+	await until("capitulo completo para los dos", func() -> bool: return not s.on and Life.story.done("a02"))
 	t("cobran los dos", Life.bank.total() >= money + float(c1.reward) - 50.0)
-	# Carrera: corren los dos con los mismos rivales y alcanza con que gane uno
+
+
+## Carrera: corren los dos con los mismos rivales y alcanza con que gane uno.
+func _story_race(id: int) -> void:
+	var host := role == "host"
+	var s := w.story
 	if host:
-		s.start(Life.story.find("e2"), id)
+		s.start(Life.story.find("a15"), id)
 	else:
-		s._asked = {"id": "e2", "f": id}
-	await until("segundo capitulo", func() -> bool: return s.on and s.ch.id == "e2" and s.mate == id)
+		s._asked = {"id": "a15", "f": id}
+	await until("segundo capitulo", func() -> bool: return s.on and s.ch.id == "a15" and s.mate == id)
 	if host:
 		await get_tree().create_timer(0.6).timeout
 		s.skip()
 		await get_tree().create_timer(0.6).timeout
 		s._advance()
 	await until("largada", func() -> bool: return s.step.t == "race")
+	await _stand(LifeStory.place("c:-300:414"))      # la partida empieza adentro de la pieza
 	var c: Dictionary = Life.s.cars[0]
 	w.fleet.place_near(str(int(c.uid)), w.focus())
 	await get_tree().create_timer(0.6).timeout
 	w.fleet.enter(str(int(c.uid)))
 	await get_tree().create_timer(0.8).timeout
+	t("subo al auto (modo %d, auto a %.1f m)" % [w.walker.mode, w.fleet.cars[str(int(c.uid))].global_position.distance_to(w.focus()) if "cars" in w.fleet and w.fleet.cars.has(str(int(c.uid))) else -1.0], w.fleet.driving != null)
 	if host:
 		s.use({"do": "race"})
 	await until("corren los dos", func() -> bool: return w.road.on and w.road.rivals.size() == 1, 12.0)
