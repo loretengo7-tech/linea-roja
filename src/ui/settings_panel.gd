@@ -116,6 +116,8 @@ func _refresh() -> void:
 			for q: Array in [["General", "vol_master"], ["Motor", "vol_engine"], ["Efectos", "vol_fx"], ["Ambiente", "vol_ambient"], ["Música", "vol_music"], ["Voces y mascotas", "vol_voice"]]:
 				_slider(q[0], q[1], 0.0, 1.0, "%d %%", 100.0)
 			_toggle("Música en el menú", "music_menu", "")
+			_choice("Tema del menú", "menu_song", [["Van rotando", 0], ["Piano", 1], ["Koto", 2], ["Termas", 3], ["Bosque", 4]], "Oath, Arukas Bloom, Hot Springs Town y Shinrin-Yoku")
+			_toggle("Música en la historia", "music_story", "Piano y cuerdas en las escenas")
 			_toggle("Música en carrera", "music_race", "")
 		5: _update()
 		6:

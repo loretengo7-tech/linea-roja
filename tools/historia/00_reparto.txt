@@ -1,0 +1,37 @@
+# Las luces de Akari: reparto. cuerpo pelo hN (color de pelo) eN (ojos) | top= bottom= age= pitch= mechon=
+@ akari | Akari | f | f_blanco shino h4 e12 | top=f6efe0 acc=hilo age=20 pitch=1.12
+@ ren | Ren | m | m_abrigo ondas h3 e12 | bottom=1d2230 age=26 pitch=1.0
+@ kiku | Kiku | f | f_yukata rodetes h7 e0 | top=5b6b8c age=74 height=.93 pitch=0.86
+@ farolero | El Farolero | m | m_yukata oscuro h7 e4 | top=23242e age=70 height=1.04 pitch=0.8
+@ yoru | Yoru | m | gato |
+# quienes guardan cada luz
+@ maru | Maru | f | f_marina corto_c h9 e6 | age=22 pitch=1.05
+@ denji | Tetsuo | m | m_buzo hongo h0 e0 | top=3a4a6a age=31 pitch=0.95
+@ aoi | Aoi | f | f_colegio coleta h1 e3 | age=20 pitch=1.08
+@ genji | Genji | m | m_cardigan corto h7 e1 | top=5a4636 age=68 pitch=0.82
+@ nao | Nao | f | f_buzo bob h2 e7 | top=2f6f8c age=24 pitch=1.03
+@ lian | Lian | f | f_noche rodetes h0 e9 | top=9c1f2c age=35 pitch=0.98
+@ sayo | Sayo | f | f_verde melena h3 e3 | age=27 pitch=1.0
+@ haru | Haru | m | m_urbano revuelto h1 e2 | top=5a7a4a age=29 pitch=0.97
+@ tomoe | Tomoe | f | f_blusa lado h7 e4 | age=61 pitch=0.88
+@ shinta | Shinta | m | m_yukata corto h0 e0 | top=384a3a age=33 pitch=0.92
+@ mio | Mio | f | f_uni alta h2 e11 | age=20 pitch=1.1
+@ taketo | Taketo | m | m_abrigo hongo h7 e1 | bottom=3a2f28 age=66 pitch=0.8
+@ yae | Yae | f | f_yukata lado h7 e0 | top=7a5a6a age=69 height=.95 pitch=0.88
+@ kaoru | Kaoru | f | f_capa largo_a h6 e8 | age=30 pitch=0.97
+@ jo | Jo | m | m_buzo mechon h9 e6 | top=1d2f4a age=25 pitch=1.0
+@ tsuki | Tsuki | f | f_miko lacio h0 e8 | bottom=a81f2c age=23 pitch=1.04
+@ soji | Sōji | m | m_yukata oscuro h0 e5 | top=2c3a5a age=41 pitch=0.9
+@ ume | Ume | f | f_yukata bob h7 e1 | top=8a4a3a age=77 height=.92 pitch=0.84
+@ kai | Kai | m | m_urbano ondas h2 e11 | top=1f4a5a age=28 pitch=0.95
+@ nene | Nene | f | f_yukata colitas h12 e10 | top=c05a7a age=21 pitch=1.14
+@ goto | Gotō | m | m_uni corto h0 e1 | top=1c2434 age=45 pitch=0.86
+@ hana | Hana | f | f_blusa ondas h5 e2 | age=26 pitch=1.02
+@ sumi | Sumi | f | f_blusa bob h7 e0 | age=88 height=.93 pitch=0.82
+@ aki | Aki | m | m_cardigan melena h1 e3 | top=7a3a2a age=36 pitch=0.93
+@ rio | Rio | f | f_urbana capas h18 e5 | age=23 pitch=1.06
+@ fumi | Fumi | f | f_yukata melena h7 e1 | top=4a5a4a age=72 height=.94 pitch=0.86
+@ gin | Gin | m | m_yukata ondas h2 e4 | top=5a2f2a age=38 pitch=0.9
+@ mizuki | Mizuki | f | f_buzo coleta h13 e2 | top=4a6a5a age=25 pitch=1.05
+@ snow | Yukiko | f | f_blanco lacio h14 e2 | top=d6e2f2 age=28 pitch=1.0
+@ erik | Issei | m | m_cardigan lado h7 e2 | top=2a3a4a age=70 pitch=0.84

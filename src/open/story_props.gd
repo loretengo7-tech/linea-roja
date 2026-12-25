@@ -35,6 +35,59 @@ static func make(what: String) -> Node3D:
 			o.omni_range = 4.0
 			o.position.y = 1.2
 			n.add_child(o)
+		"luz":      # un recuerdo de Akari: una luz tibia que late y suelta chispas
+			for e: Array in [[0.10, 6.0, 1.0], [0.24, 1.2, 0.28]]:
+				var s := MeshInstance3D.new()
+				var q := SphereMesh.new()
+				q.radius = e[0]
+				q.height = float(e[0]) * 2.0
+				q.radial_segments = 16
+				q.rings = 8
+				s.mesh = q
+				var m := _mat(Color(1.0, 0.78, 0.42, e[2]), e[1])
+				if e[2] < 1.0:
+					m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+				s.material_override = m
+				s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				s.position.y = 1.15
+				n.add_child(s)
+				var t := s.create_tween().set_loops()
+				t.tween_property(s, "scale", Vector3.ONE * 1.25, 0.9).set_trans(Tween.TRANS_SINE)
+				t.tween_property(s, "scale", Vector3.ONE * 0.9, 0.9).set_trans(Tween.TRANS_SINE)
+			var o := OmniLight3D.new()
+			o.light_color = Color(1.0, 0.74, 0.42)
+			o.light_energy = 2.0
+			o.omni_range = 6.0
+			o.position.y = 1.2
+			n.add_child(o)
+			var c := motas(10, 0.5)
+			c.position.y = 1.15
+			n.add_child(c)
+		"papel":      # carta, boleto o foto: una hoja que flota
+			var q := _hoja(Vector2(0.24, 0.32), Color("fbf4e2"))
+			q.position.y = 1.05
+			n.add_child(q)
+			_brilla(n, q)
+		"boleto":
+			var q := _hoja(Vector2(0.26, 0.13), Color("e9a0a8"))
+			q.position.y = 1.0
+			n.add_child(q)
+			_brilla(n, q)
+		"cinta":
+			var q := _hoja(Vector2(0.09, 0.5), Color("e0263a"))
+			q.position.y = 1.1
+			n.add_child(q)
+			_brilla(n, q)
+		"grulla": n.add_child(_grulla(Color("f7d9df")))
+		"flor":
+			for i in 5:
+				var q := _hoja(Vector2(0.13, 0.13), Color("ff9fb8"))
+				q.position = Vector3(sin(i * TAU / 5.0) * 0.09, 1.0 + cos(i * TAU / 5.0) * 0.09, 0)
+				q.rotation.z = -i * TAU / 5.0
+				n.add_child(q)
+			_tube(n, 0.04, 0.04, 0.03, Vector3(0, 1.0, 0), Color("ffd86a"), Vector3(PI / 2.0, 0, 0))
+			_brilla(n, n.get_child(0))
 		"luna": n.add_child(_decal("luna", 2.0, 1.6))
 		"huella": n.add_child(_decal("huella", 1.1, 0.4))
 		"cartel":
@@ -99,37 +152,129 @@ static func taken(n: Node3D, what: String) -> void:
 			t.tween_callback(func() -> void: n.visible = false)
 
 
-## Lona sobre un auto: techo, capot y caida hasta el piso.
-static func cover(s: Vector3) -> Node3D:
-	var b := MeshBuffer.new()
-	var w := s.x * 0.5 + 0.10
-	var l := s.z * 0.5 + 0.12
-	var prof := [[-l, 0.0], [-l + 0.05, 0.52], [-l + 0.9, 0.80], [-0.55, 0.92], [-0.05, s.y + 0.06], [0.95, s.y + 0.05], [1.45, 1.0], [l - 0.1, 0.86], [l, 0.0]]
-	var g := Color(0.33, 0.35, 0.33)
-	var rows: Array = []
-	for e: Array in prof:
-		var r: Array = []
-		for k in 9:
-			var u := k / 8.0 * 2.0 - 1.0
-			var drop := pow(absf(u), 5.0)
-			var fold := 0.035 * sin(float(e[0]) * 9.0 + k * 2.1) * drop
-			r.append(Vector3((w + fold) * signf(u) * pow(absf(u), 0.62), lerpf(float(e[1]), 0.02, drop), float(e[0]) + 0.03 * sin(k * 3.7)))
-		rows.append(r)
-	for i in rows.size() - 1:
-		for k in 8:
-			var c := g * (0.86 + 0.14 * absf(sin(i * 1.7 + k * 0.9)))
-			c.a = 1.0
-			b.quad_pts(rows[i][k], rows[i][k + 1], rows[i + 1][k + 1], rows[i + 1][k], Vector2(1, 1), c)
-	var m := MeshInstance3D.new()
-	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b.arrays())
-	m.mesh = am
-	var mt := StandardMaterial3D.new()
-	mt.vertex_color_use_as_albedo = true
-	mt.roughness = 0.95
-	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.material_override = mt
-	return m
+## Destello al aparecer o irse.
+static func chispas() -> CPUParticles3D:
+	var c := motas(46, 0.25)
+	c.one_shot = true
+	c.explosiveness = 0.85
+	c.emitting = false
+	c.lifetime = 1.6
+	c.initial_velocity_min = 0.4
+	c.initial_velocity_max = 1.7
+	c.gravity = Vector3(0, 0.55, 0)
+	return c
+
+
+## Lucecitas tibias flotando.
+static func motas(k := 26, r := 2.6) -> CPUParticles3D:
+	var c := CPUParticles3D.new()
+	c.amount = k
+	c.lifetime = 4.0
+	c.preprocess = 2.0
+	c.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	c.emission_sphere_radius = r
+	c.direction = Vector3.UP
+	c.spread = 70.0
+	c.initial_velocity_min = 0.05
+	c.initial_velocity_max = 0.22
+	c.gravity = Vector3(0, 0.06, 0)
+	c.scale_amount_min = 0.5
+	c.scale_amount_max = 1.3
+	var q := QuadMesh.new()
+	q.size = Vector2(0.055, 0.055)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.albedo_color = Color(1.0, 0.80, 0.46)
+	var g := GradientTexture2D.new()
+	g.gradient = Gradient.new()
+	g.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0.5, 0.5)
+	g.fill_to = Vector2(0.5, 0.0)
+	g.width = 32
+	g.height = 32
+	m.albedo_texture = g
+	q.material = m
+	c.mesh = q
+	var cr := Gradient.new()
+	cr.offsets = PackedFloat32Array([0.0, 0.2, 0.75, 1.0])
+	cr.colors = PackedColorArray([Color(1, 1, 1, 0), Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])
+	c.color_ramp = cr
+	return c
+
+
+static func _hoja(s: Vector2, c: Color) -> MeshInstance3D:
+	var n := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = s
+	n.mesh = q
+	var m := _mat(c, 0.35)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	n.material_override = m
+	return n
+
+
+## Flota, gira y tiene un brillo para verse de lejos.
+static func _brilla(n: Node3D, q: Node3D) -> void:
+	var t := q.create_tween().set_loops()
+	t.tween_property(q, "rotation:y", TAU, 5.0).from(0.0)
+	var c := motas(8, 0.4)
+	c.position.y = 1.0
+	n.add_child(c)
+
+
+static func _grulla(c: Color) -> Node3D:
+	var im := ImmediateMesh.new()
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var p := {"c": Vector3(0, 0, 0), "a": Vector3(0, 0.03, 0.09), "b": Vector3(0, 0.03, -0.09), "l": Vector3(0.20, 0.13, 0), "r": Vector3(-0.20, 0.13, 0), "h": Vector3(0, 0.15, 0.17), "k": Vector3(0, 0.09, 0.22), "t": Vector3(0, 0.17, -0.19)}
+	for f: String in ["cal", "clb", "car", "crb", "cah", "ahk", "cbt"]:
+		var v := [p[f[0]], p[f[1]], p[f[2]]]
+		im.surface_set_normal(((v[1] - v[0]) as Vector3).cross(v[2] - v[0]).normalized())
+		for q: Vector3 in v:
+			im.surface_add_vertex(q)
+	im.surface_end()
+	var n := MeshInstance3D.new()
+	n.mesh = im
+	var m := _mat(c, 0.35)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	n.material_override = m
+	n.position.y = 1.05
+	var o := Node3D.new()
+	o.add_child(n)
+	_brilla(o, n)
+	return o
+
+
+## Lo que un personaje lleva en la mano dentro de una escena.
+static func mesh(que: String) -> Mesh:
+	match que:
+		"farol":
+			var c := CylinderMesh.new()
+			c.top_radius = 0.075
+			c.bottom_radius = 0.075
+			c.height = 0.24
+			c.radial_segments = 12
+			c.material = _mat(Color("ffb060"), 2.2)
+			return c
+		"luz":
+			var s := SphereMesh.new()
+			s.radius = 0.055
+			s.height = 0.11
+			s.radial_segments = 14
+			s.rings = 7
+			s.material = _mat(Color(1.0, 0.80, 0.45), 6.0)
+			return s
+	var b := BoxMesh.new()      # papel, foto, boleto
+	b.size = Vector3(0.10, 0.002, 0.14) if que != "plato" else Vector3(0.18, 0.02, 0.18)
+	b.material = _mat(Color("fbf4e2") if que != "boleto" else Color("e9a0a8"), 0.2)
+	return b
+
+
+static func agarre(que: String) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3(0, -0.20, 0.05) if que == "farol" else Vector3(0.0, -0.02, 0.05))
 
 
 # ---------------------------------------------------------------- piezas

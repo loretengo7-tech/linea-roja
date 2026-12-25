@@ -1,0 +1,742 @@
+class_name Escena
+extends Node3D
+## Una escena de la historia: ubica a los actores, los hace caminar, abrazarse, llorar o reir, y corta entre planos como en un anime.
+## El guion llega en renglones: [quien, texto, animo, gesto, plano], acciones {"do": [...]}, opciones {"op": [...]} y renglones que
+## dependen de lo que se eligio antes {"si": marca, "l": renglon}.
+
+const FIJOS := ["manos_atras", "cruza_brazos", "llora", "llora_rodillas", "abraza_a", "abraza_b", "frio", "cabeza_baja", "mira_cielo", "estira_mano", "mano_hombro", "mira_muneca", "farol", "susurra", "mano_pecho", "sit", "floor", "warm", "pray", "hold", "swing", "sleep"]      ## quedan hasta el gesto siguiente
+const INTENSO := ["llanto", "llanto_cerrado", "sonrisa_llorosa", "vidriosos", "miedo", "dolor", "vacio", "ausente", "verguenza", "sorpresa"]
+const PASO := 1.45
+const CORRE := 4.4
+
+class Actor:
+	var who := ""
+	var n: Node3D                 ## Human o gato
+	var h: Human
+	var cara: Rostro
+	var propio := true            ## lo creo la escena: se libera al terminar
+	var meta := Vector3.INF
+	var vel := PASO
+	var rumbo := 0.0
+	var mira := ""                ## a quien mira; vacio = a quien habla
+	var gesto := ""
+	var animo := "sereno"
+	var se_va := false
+	var alto := 1.6
+
+var run: StoryRun
+var world: OpenWorld
+var on := false
+var gente: Dictionary = {}        ## quien -> Actor
+var habla := ""
+var step := {}
+var lineas: Array = []
+var i := -1
+var ops: Array = []
+var _o := Vector3.ZERO
+var _f := Vector3.BACK
+var _s := Vector3.RIGHT
+var _vista := Vector3.FORWARD
+var _k := 0
+var _ocupada := false             ## corre una accion con pausa
+var _cam := {}
+var _turno := 0
+var _luces: Node3D
+var _espera := 0.0
+
+
+func setup(r: StoryRun) -> void:
+	run = r
+	world = r.world
+
+
+# ---------------------------------------------------------------- armar y desarmar
+
+func empezar(st: Dictionary) -> void:
+	step = st
+	on = true
+	_k += 1
+	var k := _k
+	i = -1
+	ops = []
+	lineas = st.lines.duplicate()
+	habla = ""
+	_turno = 0
+	_ocupada = true
+	world.ui._apply()
+	run.panel.bars(true)
+	await run.panel.velo(Color.BLACK, 1.0, 0.25)
+	if _k != k or not on:
+		return
+	_armar()
+	run._take_cam()
+	_plano("grupo", _principal())
+	var primero: Variant = lineas[0] if not lineas.is_empty() else null
+	var corre: bool = primero is Dictionary and primero.has("do") and primero.do[0] in ["negro", "blanco"]
+	if not corre:
+		run.panel.velo(Color.BLACK, 0.0, 0.45)
+	_ocupada = false
+	seguir()
+
+
+func _principal() -> String: return step.get("who", "akari")
+
+
+func _armar() -> void:
+	var at := LifeStory.place(step.at)
+	_o = run._floor(at)
+	_f = LifeStory.facing(step.at)
+	if _f == Vector3.ZERO:
+		_f = run._open_dir(_o, 7.0)
+	_f = (_f * Vector3(1, 0, 1)).normalized()
+	_s = Vector3(-_f.z, 0, _f.x)
+	_vista = run._long_dir(_o, 6.0)
+	if world.fleet.driving:
+		world.leave_car(true)
+	world.traffic.clear_near(_o, 9.0)
+	var p := _principal()
+	var pos := {p: Vector2(0, 0), "yo": Vector2(0, 1.75), "akari": Vector2(1.15, 1.35), "yo2": Vector2(-1.1, 1.6)}
+	if p == "akari":
+		pos.akari = Vector2.ZERO
+	if p == "yo":
+		pos.yo = Vector2.ZERO
+	var quienes: Array = [p] if p != "yo" else []
+	var n := 0
+	for c: Array in step.get("con", []):
+		if not c[0] in quienes:
+			quienes.append(c[0])
+		if c.size() > 2:
+			pos[c[0]] = Vector2(c[1], c[2])
+	for l: Variant in lineas:
+		var w := _quien_habla(l)
+		if w != "" and not w in quienes and not w in ["yo", "yo2", "?", "voz", "narra"] and not Life.story.cast(w).is_empty():
+			quienes.append(w)
+	if not "yo" in quienes and not step.get("sin_yo", false):
+		quienes.append("yo")
+	if run.mate and not step.get("sin_yo", false):
+		quienes.append("yo2")
+	for w: String in quienes:
+		if not pos.has(w):
+			pos[w] = [Vector2(-1.15, 0.15), Vector2(1.25, -0.1), Vector2(-1.9, 1.0), Vector2(2.0, 0.7)][mini(n, 3)]
+			n += 1
+		poner(w, sitio(pos[w]))
+	for w: String in gente:
+		var a: Actor = gente[w]
+		var hacia := (_o + _f * 0.9 if w != p else _o + _f * 1.75) - a.n.global_position
+		if gente.size() == 1:
+			hacia = _f
+		a.rumbo = atan2(-hacia.x, -hacia.z) if hacia.length() > 0.2 else atan2(-_f.x, -_f.z)
+		a.n.rotation.y = a.rumbo
+	for c: Array in step.get("con", []):
+		if c.size() > 3 and c[3] != "":
+			animo(gente[c[0]], c[3], 0.01)
+		if c.size() > 4 and c[4] != "":
+			gesto(gente[c[0]], c[4], 0.0)
+	world.walker.hide_away(true)
+	_despejar(true)
+
+
+func _quien_habla(l: Variant) -> String:
+	if l is Array:
+		return l[0]
+	if l.has("l"):
+		return l.l[0]
+	return ""
+
+
+## Lugar de la escena: x hacia el costado, y hacia adelante. Si hay una pared en el medio, queda de este lado.
+func sitio(v: Vector2) -> Vector3:
+	var d := _s * v.x + _f * v.y
+	var l := d.length()
+	if l > 0.05:
+		var h := run._ray(_o + Vector3.UP * 1.0, _o + Vector3.UP * 1.0 + d.normalized() * (l + 0.35))
+		if h:
+			d = d.normalized() * maxf(Vector2(h.position.x - _o.x, h.position.z - _o.z).length() - 0.35, 0.0)
+	return run._floor(_o + d)
+
+
+func poner(w: String, p: Vector3) -> Actor:
+	var a := Actor.new()
+	a.who = w
+	if w in ["yo", "yo2"]:
+		var mio := (w == "yo") == run.boss or run.mate == 0
+		var l: Dictionary = Life.s.look
+		if not mio and world.net.friends.has(run.mate):
+			var fr: Variant = world.net.friends[run.mate].node
+			l = fr.look if is_instance_valid(fr) and fr is Human else l
+		a.h = Human.create(l, true)
+		a.n = a.h
+		world.add_child(a.n)
+	elif w == "akari" and is_instance_valid(run.comp.h):
+		a.h = run.comp.h
+		a.n = a.h
+		a.propio = false
+		run.comp.prestar(true)
+	elif run._cast.has(w) and is_instance_valid(run._cast[w].node):
+		a.n = run._cast[w].node
+		a.h = a.n as Human
+		a.propio = false
+	else:
+		a.n = run.crear(w)
+		a.h = a.n as Human
+	a.n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	a.n.visible = true
+	a.n.global_position = p
+	if a.h:
+		a.cara = Rostro.en(a.h)
+		a.h.play("idle", 1.0, 0.0)
+		if a.cara:
+			a.cara.poner("sereno", 1.0, 0.01)
+	else:
+		a.alto = 0.26
+	gente[w] = a
+	return a
+
+
+func terminar() -> void:
+	if not on:
+		return
+	on = false
+	_k += 1
+	_despejar(false)
+	luces(false)
+	var fin: Vector3 = gente.yo.n.global_position if gente.has("yo") and gente.yo.n.visible else Vector3.INF
+	var yaw: float = gente.yo.n.rotation.y if gente.has("yo") else 0.0
+	for w: String in gente:
+		var a: Actor = gente[w]
+		if not is_instance_valid(a.n):
+			continue
+		if a.h:
+			a.h.drop_mesh()
+			if a.cara and is_instance_valid(a.cara):
+				a.cara.poner("sereno")
+				a.cara.decir("")
+				a.cara.mira = null
+		if w == "akari" and not a.propio:
+			run.comp.prestar(false, a.n.visible)
+		elif a.propio:
+			a.n.queue_free()
+		elif a.h:
+			a.h.play("idle")
+			run._cast[w].pos = a.n.global_position
+	gente = {}
+	world.walker.hide_away(false)
+	if fin.is_finite() and world.solid_at(fin):
+		world.walker.place(fin + Vector3.UP * 0.05, yaw)
+	run.panel.velo(Color.BLACK, 0.0, 0.4)
+
+
+## Los peatones que quedaron adentro de la escena esperan afuera.
+func _despejar(si: bool) -> void:
+	if si:
+		world.crowd_scare(_o, 6.0)
+
+
+# ---------------------------------------------------------------- guion
+
+func tap() -> void:
+	if not on or _ocupada or not ops.is_empty():
+		return
+	if run.panel.typing():
+		run.panel.full()
+		return
+	seguir()
+
+
+## Hace las acciones que sigan y muestra el proximo renglon.
+func seguir() -> void:
+	var k := _k
+	while on and _k == k:
+		i += 1
+		if i >= lineas.size():
+			run._talk_end()
+			return
+		var l: Variant = lineas[i]
+		if l is Dictionary and l.has("si"):
+			if Life.story.marca(l.si) == bool(l.get("no", false)):
+				continue
+			l = l.l
+		if l is Dictionary and l.has("do"):
+			_ocupada = true
+			await hacer(l.do)
+			if _k != k or not on:
+				return
+			_ocupada = false
+			continue
+		if l is Dictionary and l.has("op"):
+			ops = l.op
+			run.panel.full()
+			run.panel.choose(ops)
+			return
+		decir(l)
+		if run.mate and run.boss:
+			run._say.rpc_id(run.mate, run.st, i)
+		return
+
+
+func elegir(n: int) -> void:
+	if ops.is_empty() or n < 0 or n >= ops.size():
+		return
+	var o: Array = ops[n]
+	ops = []
+	run.panel.unchoose()
+	if o.size() > 2 and o[2] != "":
+		Life.story.marcar(o[2])
+	var mas: Array = [["yo", o[0]]] if not o[0].begins_with("(") else []
+	mas.append_array(o[1])
+	lineas = lineas.slice(0, i + 1) + mas + lineas.slice(i + 1)
+	seguir()
+
+
+func decir(e: Array) -> void:
+	var w: String = e[0]
+	var a: Actor = gente.get(w)
+	habla = w if a else habla
+	for q: String in gente:      # los demas escuchan
+		var b: Actor = gente[q]
+		if b != a and b.h and not b.gesto in FIJOS and b.meta == Vector3.INF:
+			b.gesto = ""
+			b.h.play("idle")
+	if a:
+		if _t(e, 2) != "":
+			animo(a, e[2])
+		if _t(e, 3) != "":
+			gesto(a, e[3])
+		elif a.h and not a.gesto in FIJOS and a.meta == Vector3.INF:
+			a.gesto = ""
+			a.h.play("talk2" if _turno % 3 == 2 and a.h.knows("talk2") else "talk")
+		run._voice(w)
+	_turno += 1
+	var c := _t(e, 4)
+	if c == "" and a:
+		c = "cara" if _t(e, 2) in INTENSO else ["hombro", "medio", "hombro", "perfil", "cara"][_turno % 5]
+	if c != "":
+		_plano(c, w if a else _principal())
+	run.panel.say("" if w == "narra" else run.speaker(w), StoryRun.dicho(e[1]), w == "narra")
+	_espera = 0.0
+
+
+static func _t(e: Array, n: int) -> String: return e[n] if e.size() > n else ""
+
+
+## Termina la escena sin esperar: respeta las marcas y se detiene en las decisiones.
+func saltar() -> void:
+	if not on or not ops.is_empty():
+		return
+	_k += 1
+	_ocupada = false
+	while i < lineas.size() - 1:
+		i += 1
+		var l: Variant = lineas[i]
+		if l is Dictionary and l.has("op") and l.op.any(func(o: Array) -> bool: return o.size() > 2 and o[2] != ""):
+			ops = l.op
+			run.panel.velo(Color.BLACK, 0.0, 0.2)
+			run.panel.choose(ops)
+			return
+		if l is Dictionary and l.has("do") and l.do[0] in ["marca", "hora", "clima", "musica", "roja", "foto"]:
+			hacer(l.do)
+	run._talk_end()
+
+
+# ---------------------------------------------------------------- acciones
+
+func hacer(d: Array) -> void:
+	var a: Actor = gente.get(d[1]) if d.size() > 1 else null
+	match String(d[0]):
+		"camina", "corre":
+			if a:
+				a.meta = sitio(Vector2(d[2], d[3]))
+				a.vel = PASO if d[0] == "camina" else CORRE
+				a.gesto = ""
+				if d.size() > 4:
+					await _llega(a)
+		"va":      # se acerca a otro
+			var b: Actor = gente.get(d[2])
+			if a and b:
+				var v := (a.n.global_position - b.n.global_position) * Vector3(1, 0, 1)
+				a.meta = run._floor(b.n.global_position + v.normalized() * (float(d[3]) if d.size() > 3 else 0.85))
+				a.gesto = ""
+				await _llega(a)
+				_girar(a, b.n.global_position)
+				_girar(b, a.n.global_position)
+		"abraza":
+			var b: Actor = gente.get(d[2])
+			if a and b:
+				var v := (a.n.global_position - b.n.global_position) * Vector3(1, 0, 1)
+				v = v.normalized() if v.length() > 0.1 else _s
+				a.vel = CORRE if d.size() > 3 and d[3] == "corre" else PASO
+				a.meta = run._floor(b.n.global_position + v * 0.40)
+				_girar(b, a.meta)
+				await _llega(a)
+				a.n.global_position = run._floor(b.n.global_position + v * 0.33)
+				_girar(a, b.n.global_position)
+				a.n.rotation.y = a.rumbo
+				gesto(a, "abraza_a", 0.35)
+				gesto(b, "abraza_b", 0.5)
+				await _pausa(0.6)
+		"suelta":
+			if a:
+				a.gesto = ""
+				if a.h:
+					a.h.drop_mesh()
+					a.h.play("idle", 1.0, 0.4)
+		"separa":
+			if a:
+				a.gesto = ""
+				a.h.play("idle", 1.0, 0.4)
+				a.meta = run._floor(a.n.global_position + a.n.global_basis.z * 0.7)
+				a.vel = 0.9
+		"mira": 
+			if a:
+				a.mira = d[2]
+				if gente.has(d[2]):
+					_girar(a, gente[d[2]].n.global_position)
+				elif d[2] == "vista":
+					_girar(a, a.n.global_position + _vista * 5.0)
+				elif d[2] == "afuera":
+					_girar(a, a.n.global_position + (a.n.global_position - _centro()) + _f * 0.01)
+		"vista":      # todos miran el paisaje
+			for w: String in gente:
+				gente[w].mira = "vista"
+				_girar(gente[w], gente[w].n.global_position + _vista * 5.0)
+		"gesto": if a: gesto(a, d[2])
+		"animo": if a: animo(a, d[2])
+		"lleva": if a and a.h: a.h.hold_mesh(StoryProps.mesh(d[2]), StoryProps.agarre(d[2]))
+		"vase":
+			if a:
+				var v := (a.n.global_position - _centro()) * Vector3(1, 0, 1)
+				v = v.normalized() if v.length() > 0.2 else -_f
+				if d.size() > 2 and d[2] == "vista":
+					v = _vista
+				var l := run._reach(a.n.global_position, v, 9.0)
+				a.meta = run._floor(a.n.global_position + v * l)
+				a.se_va = true
+				a.gesto = ""
+				a.vel = CORRE if d.size() > 2 and d[2] == "corre" else PASO
+		"aparece":
+			var p := sitio(Vector2(d[2], d[3])) if d.size() > 3 else (a.n.global_position if a else _o)
+			if a == null:
+				a = poner(d[1], p)
+				_girar(a, _o + _f * 0.9)
+				a.n.rotation.y = a.rumbo
+			a.n.global_position = p
+			a.n.visible = true
+			if d[1] in ["akari", "farolero", "yoru"]:
+				destello(p + Vector3.UP * a.alto * 0.6)
+		"desvanece":
+			if a:
+				destello(a.n.global_position + Vector3.UP * a.alto * 0.6)
+				await _pausa(0.25)
+				a.n.visible = false
+		"destello":
+			destello((a.n.global_position if a else _o) + Vector3.UP * 1.1)
+		"negro": await run.panel.velo(Color.BLACK, 1.0, float(d[1]) if d.size() > 1 else 0.6)
+		"blanco": await run.panel.velo(Color(1, 0.98, 0.95), 1.0, float(d[1]) if d.size() > 1 else 0.6)
+		"abre": await run.panel.velo(run.panel.velo_color(), 0.0, float(d[1]) if d.size() > 1 else 0.8)
+		"hora": run.hora(float(d[1]))
+		"clima": run.clima(d[1])
+		"roja": run._omen(d[1] == "si")
+		"musica": AudioManager.play_story(d[1] if d.size() > 1 else "")
+		"sonido": AudioManager.ui(d[1], float(d[2]) if d.size() > 2 else -8.0)
+		"espera": await _pausa(float(d[1]))
+		"toma":
+			run.panel.clear()
+			_plano(d[1], d[2] if d.size() > 2 else _principal(), float(d[3]) if d.size() > 3 else 3.0)
+			await _pausa(float(d[3]) if d.size() > 3 else 3.0)
+		"luces": luces(d.size() < 2 or d[1] == "si")
+		"titulo": run.titulo()
+		"foto": await foto(String(d[1]) if d.size() > 1 else "")
+		"marca": Life.story.marcar(d[1])
+		_: push_error("Accion de escena desconocida: " + str(d))
+
+
+func _pausa(s: float) -> void: await get_tree().create_timer(s).timeout
+
+
+func _llega(a: Actor) -> void:
+	var t := 0.0
+	while on and a.meta != Vector3.INF and t < 7.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+
+
+func _girar(a: Actor, p: Vector3) -> void:
+	var d := p - a.n.global_position
+	if Vector2(d.x, d.z).length() > 0.05:
+		a.rumbo = atan2(-d.x, -d.z)
+
+
+func gesto(a: Actor, g: String, fade := 0.3) -> void:
+	a.gesto = g
+	if a.h:
+		a.h.play(g, 1.0, fade)
+	elif a.n.has_method("gesto"):
+		a.n.gesto(g)
+
+
+func animo(a: Actor, m: String, seg := 0.4) -> void:
+	a.animo = m
+	if a.cara and is_instance_valid(a.cara):
+		a.cara.poner(m, 1.0, seg)
+
+
+func destello(p: Vector3) -> void:
+	var c := StoryProps.chispas()
+	world.add_child(c)
+	c.global_position = p
+	c.emitting = true
+	AudioManager.ui("magia_luz", -14.0)
+	get_tree().create_timer(3.0).timeout.connect(c.queue_free)
+
+
+## Lucecitas que flotan alrededor.
+func luces(si: bool) -> void:
+	if si and not is_instance_valid(_luces):
+		_luces = StoryProps.motas()
+		world.add_child(_luces)
+		_luces.global_position = _o + _f * 0.9 + Vector3.UP * 1.2
+	elif not si and is_instance_valid(_luces):
+		_luces.queue_free()
+		_luces = null
+
+
+## Saca la foto que queda en el album.
+func foto(texto := "") -> void:
+	run.panel.clear()
+	run.panel.visible = false
+	if DisplayServer.get_name() == "headless":
+		await get_tree().process_frame
+	else:
+		await RenderingServer.frame_post_draw
+	run.album(texto)
+	run.panel.visible = true
+	AudioManager.ui("shutter", -4.0)
+	await run.panel.velo(Color.WHITE, 1.0, 0.05)
+	await run.panel.velo(Color.WHITE, 0.0, 0.5)
+
+
+# ---------------------------------------------------------------- cuadro a cuadro
+
+func _process(dt: float) -> void:
+	if not on:
+		return
+	var letra := run.panel.letra()
+	for w: String in gente:
+		var a: Actor = gente[w]
+		if not is_instance_valid(a.n):
+			continue
+		if a.meta != Vector3.INF:
+			var d := (a.meta - a.n.global_position) * Vector3(1, 0, 1)
+			var paso := a.vel * dt
+			if d.length() <= paso + 0.02:
+				a.n.global_position = Vector3(a.meta.x, a.n.global_position.y, a.meta.z)
+				a.n.global_position.y = run._floor(a.n.global_position).y
+				a.meta = Vector3.INF
+				if a.se_va:
+					a.n.visible = false
+				elif a.h:
+					a.h.play("idle", 1.0, 0.25)
+			else:
+				a.n.global_position += d.normalized() * paso
+				a.n.global_position.y = lerpf(a.n.global_position.y, run._floor(a.n.global_position).y, 1.0 - exp(-dt * 14.0))
+				a.rumbo = atan2(-d.x, -d.z)
+				if a.h:
+					a.h.locomote(a.vel)
+			if a.n.has_method("anda"):
+				a.n.anda(a.vel if a.meta != Vector3.INF else 0.0)
+		a.n.rotation.y = lerp_angle(a.n.rotation.y, a.rumbo, 1.0 - exp(-dt * 6.0))
+		if a.cara and is_instance_valid(a.cara):
+			a.cara.decir(letra if w == habla else "")
+			a.cara.mira = _donde_mira(a)
+	_mueve_cam(dt)
+	if run.panel.auto and not _ocupada and ops.is_empty() and not run.panel.typing():
+		_espera += dt
+		if _espera > 1.0 + run.panel.said().length() * 0.032:
+			_espera = 0.0
+			run.tap()
+
+
+func _donde_mira(a: Actor) -> Variant:
+	if a.gesto in ["cabeza_baja", "llora", "llora_rodillas", "abraza_a", "abraza_b", "mira_cielo", "mira_muneca", "pray"] or a.animo in ["cerrados", "ausente", "vacio"]:
+		return null
+	match a.mira:
+		"vista": return a.n.global_position + _vista * 20.0 + Vector3.UP * 3.0
+		"cielo": return a.n.global_position + a.n.global_basis.z * -6.0 + Vector3.UP * 7.0
+		"suelo": return a.n.global_position + a.n.global_basis.z * -1.2
+		"afuera", "nadie": return null
+	var b: Actor = gente.get(a.mira) if a.mira != "" else gente.get(habla) if habla != a.who else gente.get(_principal() if a.who != _principal() else "yo")
+	return cabeza(b.who) if b and b != a and b.n.visible else null
+
+
+func cabeza(w: String) -> Vector3:
+	var a: Actor = gente.get(w)
+	if a == null or not is_instance_valid(a.n):
+		return _o + Vector3.UP * 1.6
+	if a.h:
+		var b := a.h.skeleton.find_bone("Bip01 Head")
+		return (a.h.skeleton.global_transform * a.h.skeleton.get_bone_global_pose(b)).origin + Vector3.UP * 0.07
+	return a.n.global_position + Vector3.UP * a.alto
+
+
+func _centro() -> Vector3:
+	var c := Vector3.ZERO
+	var n := 0
+	for w: String in gente:
+		if gente[w].n.visible and not gente[w].se_va:
+			c += gente[w].n.global_position
+			n += 1
+	return c / n if n else _o
+
+
+# ---------------------------------------------------------------- camara
+
+## Elige desde donde se ve: prueba posiciones hasta encontrar una sin paredes ni otra persona adelante, y se mueve apenas.
+func _plano(que: String, w: String, secs := 7.0) -> void:
+	var a := cabeza(w)
+	var otro := ""
+	if habla != "" and habla != w and gente.has(habla):
+		otro = habla
+	elif w != "yo" and gente.has("yo"):
+		otro = "yo"
+	elif w != _principal() and gente.has(_principal()):
+		otro = _principal()
+	else:
+		for q: String in gente:
+			if q != w:
+				otro = q
+	var frente := -(gente[w].n as Node3D).global_basis.z if gente.has(w) else _f
+	if gente.has(w):
+		frente = Vector3(-sin(gente[w].rumbo), 0, -cos(gente[w].rumbo))
+	var d := (cabeza(otro) - a) * Vector3(1, 0, 1) if otro != "" else frente
+	d = d.normalized() if d.length() > 0.2 else frente
+	if gente.has(w) and gente[w].mira in ["vista", "afuera"] or d.dot(frente) < 0.2:
+		d = frente
+	var l := Vector3(-d.z, 0, d.x)
+	var lado := 1.0 if w in ["yo", "yo2"] else -1.0
+	var pone: Array = []      # [posicion, a donde mira]
+	var fov := 34.0
+	var avance := 0.07
+	var chico: bool = gente.has(w) and gente[w].h == null
+	if chico and que in ["cara", "ojos", "hombro", "medio", "perfil"]:
+		fov = 32.0
+		for q: float in [0.5, -0.5, 1.0, -1.0, 0.0]:
+			pone.append([a + d.rotated(Vector3.UP, q) * 1.25 + Vector3.UP * 0.16, a - Vector3.UP * 0.04])
+	else:
+		match que:
+			"ojos":
+				fov = 24.0
+				for q: float in [lado * 0.22, -lado * 0.22, 0.0]:
+					pone.append([a + d.rotated(Vector3.UP, q) * 0.72 + Vector3.UP * 0.01, a + Vector3.UP * 0.02])
+			"cara":
+				fov = 29.0
+				for q: float in [lado * 0.36, -lado * 0.36, lado * 0.7, -lado * 0.7, 0.1]:
+					pone.append([a + d.rotated(Vector3.UP, q) * 1.05 + Vector3.UP * 0.02, a - l * 0.05 * signf(q) - Vector3.UP * 0.02])
+			"medio":
+				fov = 35.0
+				for q: float in [lado * 0.6, -lado * 0.6, lado * 1.0, -lado * 1.0]:
+					pone.append([a + d.rotated(Vector3.UP, q) * 1.85 - Vector3.UP * 0.12, a - Vector3.UP * 0.22])
+			"abajo":
+				fov = 40.0
+				for q: float in [lado * 0.45, -lado * 0.45, 0.0]:
+					pone.append([a + d.rotated(Vector3.UP, q) * 1.5 - Vector3.UP * 0.95, a])
+			"perfil", "dos":
+				fov = 36.0
+				var b := cabeza(otro) if otro != "" else a + d * 1.2
+				var m := (a + b) * 0.5
+				var r := maxf(a.distance_to(b) * 1.15, 1.2) + 0.9
+				for q: float in [lado, -lado]:
+					for g: float in [0.0, 0.35, -0.35]:
+						pone.append([m + (l * q).rotated(Vector3.UP, g) * r - Vector3.UP * 0.06, m - Vector3.UP * 0.12])
+				avance = 0.05
+			"mano":
+				fov = 26.0
+				var h: Human = gente[w].h if gente.has(w) else null
+				var p := a - Vector3.UP * 0.4
+				if h:
+					p = (h.skeleton.global_transform * h.skeleton.get_bone_global_pose(h.skeleton.find_bone("Bip01 L Hand"))).origin
+				for q: float in [-0.5, 0.5, 0.0]:
+					pone.append([p + frente.rotated(Vector3.UP, q) * 0.62 + Vector3.UP * 0.16, p])
+			"grupo", "lejos", "alto":
+				var c := _centro() + Vector3.UP * 1.15
+				var r := 0.0
+				for q: String in gente:
+					if gente[q].n.visible:
+						r = maxf(r, Vector2(gente[q].n.global_position.x - c.x, gente[q].n.global_position.z - c.z).length())
+				fov = 40.0
+				var dist := r * 1.5 + 2.6
+				var up := 0.35
+				if que == "lejos":
+					dist = r + 8.5
+					up = 1.7
+				elif que == "alto":
+					dist = r + 5.0
+					up = 5.5
+				for q: float in [0.75, -0.75, 1.3, -1.3, 0.3, 1.9, -1.9, 2.6, 3.14]:
+					pone.append([c + _f.rotated(Vector3.UP, q) * dist + Vector3.UP * up, c])
+				avance = 0.10
+			"espalda", "paisaje":
+				fov = 46.0
+				var c := _centro() + Vector3.UP * 1.3
+				var r := 3.0 if que == "espalda" else 5.5
+				for q: float in [0.0, 0.3, -0.3, 0.6, -0.6]:
+					pone.append([c - _vista.rotated(Vector3.UP, q) * r + Vector3.UP * (0.45 if que == "espalda" else 1.4), c + _vista * 30.0 + Vector3.UP * 3.0])
+				avance = 0.04
+			"cielo":
+				fov = 50.0
+				pone.append([_centro() + _f * 2.2 + Vector3.UP * 0.7, _centro() + Vector3.UP * 14.0 - _f * 6.0])
+			_:      # hombro
+				var b := cabeza(otro) if otro != "" else a + d * 1.75
+				var r := clampf(a.distance_to(b) + 0.55, 1.4, 3.2)
+				fov = 31.0
+				for q: Array in [[lado, 0.42], [-lado, 0.42], [lado, 0.85], [-lado, 0.85]]:
+					pone.append([a + d * r + l * float(q[0]) * float(q[1]) + Vector3.UP * 0.10, a - l * float(q[0]) * 0.10 - Vector3.UP * 0.05])
+	var mejor: Array = []
+	for corto: float in [1.0, 0.8, 0.6]:
+		for q: Array in pone:
+			var at: Vector3 = (q[0] as Vector3 - a) * corto + a if not que in ["grupo", "lejos", "alto", "espalda", "paisaje", "cielo"] else _centro() + Vector3.UP * 1.15 + (q[0] - _centro() - Vector3.UP * 1.15) * corto
+			if _libre(a if not que in ["mano", "cielo"] else q[1], at, w, otro if que in ["hombro", "perfil", "dos"] else ""):
+				mejor = [at, q[1]]
+				break
+		if not mejor.is_empty():
+			break
+	if mejor.is_empty():
+		mejor = [a + d * 0.85 + Vector3.UP * 0.05, a]
+	var hasta: Vector3 = mejor[0].lerp(mejor[1], avance) if mejor[0].distance_to(mejor[1]) < 20.0 else mejor[0] + (mejor[1] - mejor[0]).normalized() * 0.35
+	_cam = {"a": mejor[0], "b": hasta, "m": mejor[1], "t": 0.0, "s": secs, "w": w, "d": mejor[1] - a}
+	run.shot.fov = fov
+	run.shot.global_position = mejor[0]
+	run.shot.look_at(mejor[1], Vector3.UP if absf((mejor[1] - mejor[0]).normalized().y) < 0.98 else Vector3.BACK)
+	_luz(a, d, l * (lado if que != "perfil" else 1.0))
+
+
+## Luz suave sobre la cara, mas de noche.
+func _luz(a: Vector3, d: Vector3, l: Vector3) -> void:
+	run._key.global_position = a + d * 1.15 + l * 0.8 + Vector3.UP * 0.45
+	run._key.light_energy = 1.35 if world.sky.dark() else 0.3
+	run._key.visible = true
+
+
+func _libre(a: Vector3, at: Vector3, w: String, otro: String) -> bool:
+	if run._ray(a, at + (at - a).normalized() * 0.15):
+		return false
+	for q: String in gente:
+		if q == w or not gente[q].n.visible or gente[q].h == null:
+			continue
+		var p: Vector3 = gente[q].n.global_position
+		var c := Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), Vector2(a.x, a.z), Vector2(at.x, at.z))
+		if c.distance_to(Vector2(p.x, p.z)) < (0.30 if q != otro else 0.18) and at.y < p.y + 1.9:
+			return false
+	return true
+
+
+func _mueve_cam(dt: float) -> void:
+	if _cam.is_empty() or not run.shot.current:
+		return
+	_cam.t += dt
+	var u := 1.0 - exp(-1.6 * float(_cam.t) / float(_cam.s))
+	run.shot.global_position = (_cam.a as Vector3).lerp(_cam.b, u) + Vector3(sin(_cam.t * 0.9), sin(_cam.t * 1.3 + 1.0), 0) * 0.004
+	var m: Vector3 = _cam.m
+	if gente.has(_cam.w) and gente[_cam.w].meta != Vector3.INF:      # si camina, la camara lo sigue
+		_cam.m = m.lerp(cabeza(_cam.w) + _cam.d, 1.0 - exp(-dt * 4.0))
+	if m.distance_to(run.shot.global_position) > 0.2:
+		run.shot.look_at(m, Vector3.UP if absf((m - run.shot.global_position).normalized().y) < 0.98 else Vector3.BACK)

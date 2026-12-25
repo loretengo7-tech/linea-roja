@@ -435,41 +435,95 @@ func _missions(b: VBoxContainer, _a: Dictionary) -> void:
 
 
 
-## Capitulos y cronicas: por donde va, empezar, seguir o volver a jugar; solo o de a dos.
-func _story(b: VBoxContainer, _a: Dictionary) -> void:
+## Episodios: por donde va, seguir o volver a jugar, el album de fotos y, despues del final, llamar a Akari.
+func _story(b: VBoxContainer, a: Dictionary) -> void:
 	var run := world.story
+	if a.get("album", false):
+		_album(b)
+		return
 	if run.on:
 		var who := " · con " + run.mate_name() if run.mate else ""
 		ui.row(b, "Ahora: " + run.ch.name + who, run.text(), [["Ver en el mapa", func() -> void:
 			var m := run.marks()
 			if not m.is_empty():
 				go(run.ch.name, m[0][1]), true], ["Dejar para después", act(func() -> void: run.quit())]])
+	var r := Life.story.rec()
+	if Life.story.over():
+		ui.row(b, "Akari", "Está libre hoy. Dice que ya terminó la lista y que quiere empezarla de nuevo.", [["Que vuelva a casa" if r.llamada else "Llamarla", act(func() -> void:
+			r.llamada = not r.llamada
+			Life.touch()), not r.llamada]])
+	if not r.fotos.is_empty():
+		ui.row(b, "Álbum de Akari", "%d de %d lugares" % [r.fotos.size(), Life.story.chapters().size()], [["Ver", func() -> void: ui.open("phone", {"app": "story", "album": true}), true]])
 	var f := run.mate_ready()
-	ui.note(b, "%s está en la ciudad: pueden jugarla de a dos desde el lugar donde empieza cada capítulo, o desde acá." % world.net.friends[f].name if f else "Se juega en solitario o de a dos: conectate con tu pareja o un amigo (Amigos) y van a ver los mismos objetivos, escenas y diálogos.")
+	if f:
+		ui.note(b, "%s está cerca: pueden jugar los episodios de a dos." % world.net.friends[f].name)
 	for c: Dictionary in Life.story.chapters():
 		var d := Life.story.done(c.id)
+		for q: Array in ACTOS:
+			if int(q[0]) == int(c.n):
+				ui.title(b, q[1])
 		if not Life.story.open(c):
 			ui.row(b, "Episodio %d · ???" % int(c.n), "Se abre al terminar el anterior")
-			continue
-		ui.row(b, "Capítulo %d · %s%s" % [int(c.n), c.name, "  ✓" if d else ""], "%s · %s" % [c.zone, c.text], _story_buttons(c, d, f), null, Life.money(float(c.reward)))
-	ui.title(b, "Crónicas")
+			break
+		ui.row(b, "Episodio %d · %s%s" % [int(c.n), c.name, "  ✓" if d else ""], "%s · %s" % [c.zone, c.text], _story_buttons(c, d, f), null, Life.money(float(c.reward)))
+	if not Life.story.side().is_empty():
+		ui.title(b, "Crónicas")
 	for c: Dictionary in Life.story.side():
 		var d := Life.story.done(c.id)
 		if Life.story.open(c):
 			ui.row(b, c.name + ("  ✓" if d else ""), "%s · %s" % [c.zone, c.text], _story_buttons(c, d, f), null, Life.money(float(c.reward)))
 	if Life.story.over() and not run.on:
-		var red: bool = Life.story.rec().red
-		ui.row(b, "Cielo de la noche roja", "Tiñe el cielo de la bahía cuando quieras.", [["Apagar" if red else "Encender", func() -> void:
-			Life.story.rec().red = not red
+		var red: bool = r.red
+		ui.row(b, "La noche roja", "Volver a ver el cielo de aquella noche.", [["Apagar" if red else "Encender", func() -> void:
+			r.red = not red
 			world.sky.omen_to = 0.0 if red else 1.0
 			Life.touch()
 			ui.refresh(), true]])
 
 
+const ACTOS := [[1, "Acto 1 · La chica que nadie ve"], [7, "Acto 2 · Lo que guardan las montañas"], [16, "Acto 3 · Mil puertas rojas"], [22, "Acto 4 · El mar en silencio"], [26, "Acto 5 · La nieve no hace ruido"], [31, "Acto 6 · La segunda noche roja"]]
+
+
+## Las fotos que se sacaron en cada lugar. Con el correr de la historia, algunas se van borrando.
+func _album(b: VBoxContainer) -> void:
+	ui.title(b, "Álbum de Akari")
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", 12)
+	g.add_theme_constant_override("v_separation", 12)
+	b.add_child(g)
+	var i := 0
+	for q: Dictionary in Life.story.rec().fotos:
+		var v := VBoxContainer.new()
+		g.add_child(v)
+		var t := TextureRect.new()
+		t.custom_minimum_size = Vector2(300, 150)
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		var ruta := StoryRun.foto_de(q.id)
+		var im: Image = Image.load_from_file(ruta) if FileAccess.file_exists(ruta) else null
+		if im == null:
+			im = Image.create(16, 8, false, Image.FORMAT_RGB8)
+			im.fill(Color(0.93, 0.86, 0.78))
+		t.texture = ImageTexture.create_from_image(im)
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/foto_recuerdo.gdshader")
+		m.set_shader_parameter("olvido", Life.story.borrosa(i))
+		t.material = m
+		v.add_child(t)
+		var l := UITheme.label(String(q.pie), 17, UITheme.MUTED)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 300
+		v.add_child(l)
+		i += 1
+
+
 func _story_buttons(c: Dictionary, d: bool, f: int) -> Array:
 	if world.story.on and world.story.ch.id == c.id:
 		return []
-	var o := [["Ir", func() -> void: go(c.name, LifeStory.place(c.at)), not d]]
+	var o := [["Marcar", func() -> void: go(c.name, LifeStory.place(c.at)), not d]]
+	if not world.story.on and LifeStory.place(c.at).distance_to(world.focus()) > 250.0:
+		o.append(["Ir con Ren", func() -> void: world.story.con_ren(c)])
 	o.append(["Jugar otra vez" if d else "Empezar", func() -> void:
 		ui.close()
 		world.story.start(c, 0)])

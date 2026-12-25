@@ -1,6 +1,7 @@
 class_name StoryPanel
 extends Control
-## Lo que se ve de la historia: franjas de cine, titulo del capitulo, dialogos que se escriben solos, opciones y subtitulos.
+## Lo que se ve de la historia: franjas de cine, titulo del episodio, dialogos centrados que se escriben solos, opciones, subtitulos,
+## automatico, saltar y los fundidos.
 
 const BAR := 78.0
 
@@ -17,6 +18,12 @@ var _big: Control
 var _chars := 0.0
 var _left := -1.0                 ## segundos que le quedan al subtitulo; -1 = espera un toque
 var _touch: Control
+var _raya: ColorRect
+var _auto: Button
+var _tela: ColorRect              ## fundido a negro o a blanco, por debajo del texto
+var _tela_tw: Tween
+var auto := false
+var _narra := false
 
 
 func _ready() -> void:
@@ -33,6 +40,11 @@ func _ready() -> void:
 	_shade.texture = g
 	_shade.stretch_mode = TextureRect.STRETCH_SCALE
 	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tela = ColorRect.new()
+	_tela.color = Color(0, 0, 0, 0)
+	_tela.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_tela.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_tela)
 	add_child(_shade)
 	_touch = Control.new()
 	_touch.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -42,11 +54,18 @@ func _ready() -> void:
 			run.tap())
 	_touch.visible = false
 	add_child(_touch)
-	_name = UITheme.label("", 25, UITheme.ACCENT)
-	_name.add_theme_font_override("font", UITheme.font("cond_i"))
+	_raya = ColorRect.new()
+	_raya.color = Color(1.0, 0.80, 0.50, 0.75)
+	_raya.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_raya)
+	_name = UITheme.label("", 30, Color(1.0, 0.82, 0.52))
+	_name.add_theme_font_override("font", UITheme.font("cond"))
+	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_text = UITheme.label("", 30)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	_more = UITheme.label("Tocá para seguir", 17, UITheme.MUTED)
 	for l: Label in [_name, _text, _more]:
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -59,6 +78,11 @@ func _ready() -> void:
 	add_child(_opts)
 	_skip = UITheme.button("Saltar", func() -> void: run.skip())
 	add_child(_skip)
+	_auto = UITheme.button("Auto", func() -> void:
+		auto = not auto
+		_auto.text = "Auto  ▶" if auto else "Auto")
+	add_child(_auto)
+	_auto.visible = false
 	clear()
 	_skip.visible = false
 
@@ -66,7 +90,8 @@ func _ready() -> void:
 func bars(yes: bool) -> void:
 	_bars_to = 1.0 if yes else 0.0
 	_touch.visible = yes and run._busy == "talk"
-	_skip.visible = yes and run._busy == "cine"
+	_skip.visible = yes
+	_auto.visible = yes and run._busy == "talk"
 
 
 func clear() -> void:
@@ -87,9 +112,28 @@ func full() -> void:
 	_text.visible_characters = -1
 
 
-func say(who: String, t: String) -> void:
+## Letra que se esta escribiendo: mueve los labios de quien habla.
+func letra() -> String: return _text.text[clampi(_text.visible_characters, 0, _text.text.length() - 1)] if typing() else ""
+
+
+## Fundido: `a` 1 tapa todo, 0 deja ver.
+func velo(c: Color, a: float, secs: float) -> void:
+	if _tela_tw and _tela_tw.is_valid():
+		_tela_tw.kill()
+	_tela.color = Color(c.r, c.g, c.b, _tela.color.a)
+	_tela_tw = create_tween()
+	_tela_tw.tween_property(_tela, "color:a", a, maxf(secs, 0.01))
+	await get_tree().create_timer(maxf(secs, 0.01) + 0.02).timeout
+
+
+func velo_color() -> Color: return _tela.color
+
+
+func say(who: String, t: String, narra := false) -> void:
+	_narra = narra
 	_name.text = who
 	_text.text = t
+	_text.add_theme_color_override("font_color", Color(1.0, 0.93, 0.80) if narra else Color.WHITE)
 	_chars = 0.0
 	_text.visible_characters = 0
 	_left = -1.0
@@ -107,7 +151,7 @@ func choose(l: Array) -> void:
 	unchoose()
 	full()
 	for i in l.size():
-		var b := UITheme.button(l[i][0], func() -> void: run.pick(i), i == 0)
+		var b := UITheme.button(StoryRun.dicho(l[i][0]), func() -> void: run.pick(i), i == 0)
 		b.custom_minimum_size = Vector2(430, 62)
 		_opts.add_child(b)
 
@@ -121,7 +165,8 @@ func unchoose() -> void:
 func _process(dt: float) -> void:
 	_bars = move_toward(_bars, _bars_to, dt * 2.6)
 	if _text.visible_characters >= 0:
-		_chars += dt * 46.0
+		var c := _text.text[clampi(int(_chars), 0, _text.text.length() - 1)] if _text.text != "" else ""
+		_chars += dt * (5.0 if c in ["…", "."] else 9.0 if c in [",", "—"] else 24.0 if _narra else 40.0)      # respira en la puntuacion
 		_text.visible_characters = mini(int(_chars), _text.text.length())
 	if _left >= 0.0:
 		_left -= dt
@@ -136,8 +181,13 @@ func _process(dt: float) -> void:
 	var cine := _bars > 0.01
 	var y := size.y - (178.0 if cine else 214.0) - m.w * 0.4
 	_text.size = Vector2(w, 100)
-	_text.position = Vector2((size.x - w) * 0.5, y + 32.0)
-	_name.position = Vector2((size.x - w) * 0.5, y - 2.0)
+	_text.position = Vector2((size.x - w) * 0.5, y + 40.0)
+	_name.size = Vector2(w, 34)
+	_name.position = Vector2((size.x - w) * 0.5, y - 6.0)
+	_raya.visible = _name.text != ""
+	_raya.size = Vector2(150, 2)
+	_raya.position = Vector2(size.x * 0.5 - 75.0, y + 33.0)
+	_auto.position = Vector2(24.0 + m.x, 16.0 + m.y)
 	_more.position = Vector2((size.x + w) * 0.5 - _more.size.x, size.y - 44.0 - m.w * 0.4)
 	_shade.visible = on
 	_shade.position = Vector2(0, y - 46.0)

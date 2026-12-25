@@ -30,6 +30,7 @@ func _ready() -> void:
 	rv.wet = 0.0
 	AudioServer.add_bus_effect(AudioServer.get_bus_index("Engine"), rv)
 	_music = _player("Music")
+	_music.finished.connect(_menu)
 	_ambient = _player("Ambient")
 	_rain = _player("Ambient")
 	_ui = _player("FX")
@@ -48,6 +49,17 @@ func _player(bus: String) -> AudioStreamPlayer:
 func _on_setting(key: String, _v: Variant) -> void:
 	if key.begins_with("vol_"):
 		apply_volumes()
+	elif key == "menu_song":
+		_menu()
+
+
+## Pone el tema del menu que toca.
+func _menu() -> void:
+	if _music_name != "music_menu":
+		return
+	var fijo := int(SaveSystem.setting("menu_song"))
+	_tema = fijo - 1 if fijo > 0 else (_tema + 1) % MENU.size()
+	_swap(_music, sound(MENU[_tema], fijo > 0), -6.0)
 
 
 func apply_volumes() -> void:
@@ -94,11 +106,24 @@ func ui(name: String = "ui_tap", db := -8.0) -> void:
 	_ui.play()
 
 
+## Temas del menu: van rotando, o queda siempre el elegido en Ajustes.
+const MENU := ["music_menu", "music_menu_2", "music_menu_3", "music_menu_4"]
+var _tema := -1
+
+
 func play_music(name: String) -> void:
 	if name == _music_name:
 		return
 	_music_name = name
+	if name == "music_menu":
+		_tema = -1
+		_menu()
+		return
 	_swap(_music, sound(name, true) if name != "" else null, -6.0)
+
+
+## Musica de la historia: suena mientras dure la escena o el episodio; vacio = vuelve el silencio.
+func play_story(name: String) -> void: play_music("" if name in ["", "no"] or not SaveSystem.setting("music_story") else "hist_" + name)
 
 
 func play_ambient(name: String, db := -8.0) -> void:

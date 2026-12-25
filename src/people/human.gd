@@ -106,7 +106,7 @@ static func _make_extra(lib: AnimationLibrary, sex: String) -> void:
 func knows(n: String) -> bool:
 	if anim.has_animation(n):
 		return true
-	if not PoseMore.has(n) and not PoseMove.has(n):
+	if not PoseMore.has(n) and not PoseMove.has(n) and not PoseDrama.has(n):
 		return false
 	_bake(_sex, n)
 	return anim.has_animation(n)
@@ -117,6 +117,8 @@ static func _bake(sex: String, n: String) -> void:
 	var sk: Skeleton3D = m.find_children("*", "Skeleton3D", true, false)[0]
 	if PoseMove.has(n):
 		PoseMove.bake(_library(sex), sk, n, sex == "f")
+	elif PoseDrama.has(n):
+		PoseDrama.bake(_library(sex), sk, n)
 	else:
 		PoseMore.bake(_library(sex), sk, n)
 	m.free()

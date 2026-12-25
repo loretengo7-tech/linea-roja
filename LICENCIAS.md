@@ -122,7 +122,7 @@ El juego muestra estas atribuciones en **Ajustes → Créditos**.
 
 Las demás casas, el santuario, los árboles y los sombreadores del estilo son propios (`tools/pueblito.py`, `tools/estilo/`).
 
-## Sonidos de terceros (recortados, filtrados y mezclados con `tools/pasos.py` y `tools/accion_sonidos.py`)
+## Sonidos de terceros (recortados, filtrados y mezclados con `tools/pasos.py`, `tools/accion_sonidos.py` y `tools/musica_sonidos.py`)
 
 | Recurso | Fuente (opengameart.org) | Licencia |
 |---|---|---|
@@ -134,6 +134,17 @@ Las demás casas, el santuario, los árboles y los sombreadores del estilo son p
 | Golpes | "37 hits/punches", Independent.nu | CC0 |
 | Golpes al aire, espada, recarga y magia | "Swishes Sound Pack" y "RPG Sound Pack", artisticdude | CC0 |
 | Rayo y hielo | "Ice & Electricity Magic", Iwan 'qubodup' Gabovitch (http://qubodup.net) | CC BY 3.0 |
+| Música del menú 1 | "Oath (Anime Piano Music)", axtoncrolley | CC BY 3.0 |
+| Música del menú 2 | "Arukas Bloom", TAD | CC BY 4.0 |
+| Música del menú 3 | "Hot Springs Town", Kistol | CC0 |
+| Música del menú 4 | "Shinrin-Yoku", Varon Kein | CC BY 4.0 |
+| Música de las carreras | "Determination - Anime Style Music", HydroGene | CC0 |
+| Botones, monedas, cerradura y puerta | "Interface Sounds" y "50 RPG sound effects", Kenney (kenney.nl) | CC0 |
+| Campanitas (botones, teléfono, notas) | "Glass Bell Sounds", Varkalandar | CC BY 3.0 |
+| Aviso de logro | "UI-Accept or Forward", ViRiX (David McKee) | CC BY 3.0 |
+| Brillo | "Shimmer glitter magic", The Berklee College of Music | CC BY 3.0 |
+
+Las músicas del menú y de las carreras tienen el volumen igualado; los sonidos están recortados, afinados y mezclados con `tools/musica_sonidos.py`. La música de la historia (`hist_*`) es original: `tools/musica_historia.py`.
 
 ## La tele
 

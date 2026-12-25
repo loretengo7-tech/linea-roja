@@ -1,0 +1,389 @@
+# ACTO 1 · La chica que nadie ve
+== a01 | Yotsuya | La chica de la escalera | 階段の少女 | k:yotsuya | 6000 | 3
+~ Una foto con alguien borrado, un hilo rojo en la muñeca y un gato que parece saber adónde vas.
+> akari: En el próximo episodio: ¡mil personas cruzando a la vez! Alguna me tiene que ver. Estadística pura.
+[akari no]
+[cine titulo] 
+rise 9 Una noche, la luna se puso roja sobre todo Japón. Duró hasta el amanecer.
+orbit 9 Al otro día, todos sintieron que se olvidaban de alguien. Nadie supo de quién.
+push 8 Pasaron los años. Vos seguís despertándote con la mano cerrada, como si agarraras otra.
+[escena at=p:yotsuya:26:200 who=kiku con=kiku:0:0:dulce] Saludá a Kiku, la vecina que cocina para todo el barrio
+* hora 16.6
+* musica akari
+kiku (feliz saluda_dos grupo): ¡{yo}! Vení, vení. Hice de más. Siempre hago de más.
+yo (dulce): Kiku, ¿otra vez puso tres platos? Somos dos.
+kiku (duda think): Ya sé. Todos los días digo «hoy pongo dos». Y las manos ponen tres.
+kiku (melancolia mano_pecho cara): Debe ser la edad. O alguien que está por llegar y viene lento.
+? ¿Y si no llega nadie? => kiku (dulce): Entonces se lo come el gato. Pero el plato se pone igual.
+? Déjelo servido, por las dudas. =plato => kiku (sonrisa_llorosa asentir): Eso hago. Eso mismo hago.
+kiku (sereno): ¿Seguís con ese hilo en la muñeca? Está gastadísimo.
+yo (duda mira_muneca mano): No me lo puedo sacar. No es que no pueda… es que no quiero, y no sé por qué.
+* sonido cat
+* aparece yoru -1.6 1.2
+kiku (sorpresa point): Mirá, Yoru. Ese gato no se acerca a nadie, y a vos te mira como si le debieras algo.
+yoru (medio): Miau.
+* vase yoru
+yo (sorpresa): Se lleva algo en la boca. ¿Eso es… mi foto?
+[guia from=k:yotsuya to=m:yotsuya:mark_photo:1] Seguí a Yoru, el gato negro
+yo: La foto de la mesa de luz. Estoy yo, y al lado hay una mancha con forma de persona.
+yo: La tengo desde siempre. Nunca la pude tirar.
+yo: ¿Me estás esperando? Los gatos no esperan.
+[escena at=m:yotsuya:mark_photo:1 who=akari con=yo:0:2.4:sereno] Subí hasta la escalera del encuentro
+* hora 17.7
+* musica no
+narra (espalda): La escalera. El sol justo en el borde de los techos.
+* espera 0.8
+yo (duda): Yoru… ¿adónde te metiste?
+akari (sorpresa manos_atras lejos): ¿{yo}?
+* musica akari
+* toma ojos yo 2.2
+yo (sorpresa retrocede cara): ¿Nos conocemos?
+akari (feliz saluda_dos medio): ¡Me escuchaste! ¡Me escuchaste, me escuchaste, me escuchaste!
+akari (risa victory): Tres años gritándole a la gente en la oreja y me escuchás vos, hablando normal.
+yo (duda): ¿Cómo sabés mi nombre?
+akari (duda think cara): No sé. Es lo único que sé. Me llamo Akari, le tengo miedo a la noche y vos te llamás {yo}.
+akari (verguenza shy): Hasta ahí llega mi autobiografía.
+? ¿Sos un fantasma? => akari (enojo cruza_brazos): ¡Qué falta de respeto! Los fantasmas asustan. Yo no asusto ni a las palomas.
+? ¿Necesitás ayuda? =ayuda => akari (vidriosos mano_pecho): Nadie me había preguntado eso. Bueno. Nadie me había preguntado nada.
+akari (sereno mira_muneca mano): Mirá. Tenés uno igual.
+yo (sorpresa mira_muneca): El mismo hilo.
+akari (dulce ojos): A veces tira. Dos tironcitos. Yo creía que era mi imaginación.
+* destello
+akari (sorpresa point): ¡Ahí! ¡Esa luz! ¡Eso es mío! No sé cómo sé, pero eso es mío.
+[luz from=m:yotsuya:mark_photo:1 to=m:yotsuya:shrine] Alcanzá la luz antes de que se pierda
+akari: ¡Corré! ¡Yo no puedo agarrarla, ya probé! ¡Me atraviesa!
+akari: Izquierda, izquierda… ¡la otra izquierda!
+akari: ¡Se cansa! ¡Yo también! ¿Me puedo cansar? ¡Qué novedad!
+[escena at=m:yotsuya:shrine who=akari] Dale la luz a Akari
+* luces
+akari (sorpresa estira_mano mano): Está tibia. Como cuando sacás la ropa del sol.
+* musica triste
+* destello akari
+akari (vidriosos mano_pecho ojos): Ah.
+yo (duda): ¿Qué viste?
+akari (melancolia): Una mesa chiquita. Vapor. Alguien que me decía «comé, que se enfría». Yo me reía con la boca llena.
+akari (sonrisa_llorosa cara): Alguien me esperaba para comer, {yo}. Yo le importaba a alguien.
+yo (dulce mano_hombro): Entonces hay más. Más luces.
+akari (duda): Las siento. Lejos. Muchas. Están por todo el país… y cada una la guarda una persona.
+akari (miedo frio): Y se está haciendo de noche.
+yo (sereno): ¿Qué pasa de noche?
+akari (verguenza cabeza_baja): Cuento faroles. Si llego a diez antes de tener miedo, no pasa nada.
+yo (dulce mira_cielo): Uno.
+akari (sorpresa ojos): …
+akari (sonrisa_llorosa mira_cielo espalda): Dos.
+[escena at=p:yotsuya:26:200 who=kiku con=kiku:0:0:dulce,akari:1.2:0.6:dulce] Volvé a lo de Kiku, que se enfría la cena
+* hora 19.4
+* musica akari
+kiku (feliz): Llegaste justo. Sentate ahí. No, ahí no.
+yo (duda): ¿Por qué ahí no?
+kiku (duda think): No sé. Me pareció que estaba ocupado.
+akari (sorpresa cara): Me senté yo.
+kiku (dulce): Qué raro. Hoy el tercer plato no me da pena.
+akari (sonrisa_llorosa llora ojos): Tiene el mismo olor. Es esta mesa. Era *esta* mesa.
+yo (dulce): Kiku, ¿puedo contarle algo raro?
+kiku (picara): A mi edad, nena o nene, lo raro es lo único que vale la pena.
+kiku (sereno estira_mano mano): Llevate esto. Un cuaderno. Para que anotes lo que no quieras olvidar.
+akari (feliz saluda_dos): ¡Yo escribo! ¡Yo hago la lista! Lugar número uno: Yotsuya. ¡Tachado!
+[foto at=m:yotsuya:mark_photo:1 pie=Yotsuya,_la_escalera act=Sacarle_una_foto_a_Akari] Sacale una foto a Akari en la escalera
+* hora 18
+akari (duda grupo): ¿Y si no salgo?
+yo (dulce): Salís. Quedate quieta.
+akari (picara vsign): Yo, quieta. Qué optimista.
+* musica akari
+
+== a02 | Shibuya | Mil personas y ninguna | 千人の交差点 | k:shibuya | 7000 | 3
+~ Akari tiene un plan científico: pararse en el cruce más lleno del mundo hasta que alguien la vea.
+> akari: En el próximo episodio: una máquina que tiene mis iniciales. ¿Y si fui famosa? ¿Y si fui MALA?
+[cine titulo]
+rise 9 Tres mil personas por cada semáforo. Akari dice que no puede fallar.
+orbit 8 Dice que lo calculó en el cuaderno. En el cuaderno hay un dibujo de un pato.
+[escena at=k:shibuya who=akari] Encontrate con Akari en el cruce
+* hora 15
+* musica alegre
+akari (feliz manos_atras grupo): Regla número uno de ser invisible: nunca te pares donde camina un turista.
+yo (duda): ¿Te pisan?
+akari (risa tapa_boca): Me atraviesan. Hace cosquillas. Es humillante.
+akari (serio point medio): Bien. Yo me paro en el medio y vos mirás caras. Si uno parpadea raro, ganamos.
+? ¿Y si no parpadea nadie? =nadie => akari (dulce manos_atras): Entonces me invitás algo. Yo no como, pero me gusta que me inviten.
+? Te miro yo. Con eso alcanza. =miro => akari (verguenza shy): …Eso no vale. Eso es trampa. No digas esas cosas de golpe.
+[busca que=luz act=Preguntar_si_la_ven anim=talk at=k:shibuya] Preguntales a los que esperan si ven a la chica rubia
+- p:shibuya:40:20 | yo: Disculpe, ¿ve a una chica al lado mío? … Se sacó una foto conmigo y se fue.
+- p:shibuya:70:140 | akari: ¡Hola! ¡Señor! ¡Señor del maletín! …Me bostezó en la cara, {yo}.
+- p:shibuya:85:260 | akari: Una nena me saludó. Ah, no. Saludaba al cartel del perro.
+[escena at=p:shibuya:60:200 who=maru con=akari:1.2:1.0] Una bailarina callejera te está mirando
+* hora 18.4
+* musica akari
+maru (sereno cruza_brazos medio): Llevás media hora hablando con el aire. Me encanta. ¿Es una performance?
+yo (verguenza): Algo así.
+maru (duda think cara): Te digo algo que no le digo a nadie. Yo bailo todas las tardes en ese rincón, y dejo un lugar libre a la derecha.
+yo (sorpresa): ¿Para quién?
+maru (melancolia mano_pecho): Ni idea. Pero si lo ocupo, me sale todo mal.
+akari (vidriosos manos_atras): {yo}. La canción que suena en su teléfono. Yo la sé.
+maru (sorpresa): Che… ¿sentiste eso? Como si alguien contara. «Cinco, seis, siete, ocho».
+akari (feliz): ¡Conté yo!
+yo (dulce): Bailá. Te acompaña alguien.
+[juego kind=beat at=p:shibuya:60:200 min=0.35 rounds=1 act=Marcar_el_ritmo] Marcales el ritmo a Maru y a Akari
+[escena at=p:shibuya:60:200 who=maru con=akari:-1.3:0.1:feliz:dance] Mirá lo que pasa en el lugar vacío
+maru (llanto cara): No sé por qué estoy llorando. Me salió perfecto y estoy llorando.
+* destello
+* luces
+maru (vidriosos estira_mano): Tomá. Hace años que tengo esta cosa en el pecho. Creo que es tuya.
+* destello akari
+akari (sonrisa_llorosa ojos): Ensayábamos en la vidriera de una tienda cerrada. Ella me decía «la derecha es tuya, no me la pises».
+akari (melancolia cabeza_baja): Y después un día vino sola. Y dejó el lugar igual.
+* musica misterio
+* sonido magia_hielo
+* clima fog
+akari (miedo point cara): {yo}… los faroles. Se están apagando los faroles.
+maru (duda): ¿Qué faroles? Yo los veo prendidos.
+[pelea at=p:shibuya:110:200 n=4] Protegé la luz de Akari de las sombras
+akari (miedo): ¡Vienen de donde se apagó la luz!
+akari (miedo): ¡No las dejes acercarse! ¡Se comen lo que uno se acuerda!
+[escena at=p:shibuya:110:200 who=akari] Fijate cómo está Akari
+* clima no
+* musica triste
+akari (miedo frio cara): Había alguien. Un hombre alto, con un farol apagado en la mano. No peleaba. Miraba.
+yo (serio): ¿Lo conocés?
+akari (duda negar): No. Pero me miró con lástima. Eso es peor.
+akari (melancolia cabeza_baja): No funcionó, ¿no? Mil personas y ninguna.
+{miro} yo (dulce mano_hombro): Te miro yo. Ya te dije que alcanza.
+{!miro} yo (dulce mano_hombro): Una te guardó el lugar tres años. No es ninguna.
+akari (sonrisa_llorosa seca_lagrima ojos): Lugar número dos. Shibuya. Tachado.
+[foto at=k:shibuya pie=Shibuya,_el_cruce act=Foto_en_el_cruce] Sacale una foto en el medio del cruce
+* hora 20
+akari (risa victory grupo): ¡Una donde esté YO y todos los demás salgan movidos!
+
+== a03 | Akihabara | AKR, puntaje máximo | 最高得点 | k:akihabara | 7000 | 3
+~ En un arcade viejo hay un récord que nadie pudo borrar en tres años. Las iniciales son AKR.
+> akari: En el próximo episodio: un tren, dos boletos y un chico con cara de no dormir. ¿Por qué se me hace un nudo acá?
+[cine titulo]
+orbit 9 Hay máquinas que no se apagan nunca porque nadie recuerda dónde está el enchufe.
+rise 8 Y hay récords que quedan. Con tres letras alcanza para que alguien haya existido.
+[escena at=k:akihabara who=akari] Buscá con Akari el arcade de los carteles viejos
+* hora 14
+* musica alegre
+akari (sorpresa saluda_dos grupo): ¡Robots! ¡Muñequitos! ¡Una tienda entera de cables! ¿Quién necesita tantos cables?
+yo (dulce): Vos hablabas de una canción de ocho notas. ¿Era de un juego?
+akari (feliz point): ¡Pi-pi-pi, pó! Sí. La tengo pegada desde ayer. Suena adentro de una caja con luces.
+akari (duda think cara): Oíme. ¿De qué color era la puerta de lo de Kiku?
+yo (duda): Azul… creo. ¿Por?
+akari (sereno manos_atras): Era roja. Nada. Me gusta que uno de los dos se acuerde bien.
+[busca que=papel act=Leer_el_volante anim=read at=k:akihabara] Seguí los volantes del arcade viejo
+- p:akihabara:60:10 | «ARCADE TETSUO. Abierto hasta que se corte la luz.» La flecha señala para allá.
+- p:akihabara:110:40 | akari: Este tiene un dibujo mío. O sea… un dibujo malo. Reconozco mi estilo.
+- p:akihabara:150:20 | «¡Superá a AKR y jugás gratis para siempre!» La fecha tiene tres años.
+[escena at=p:akihabara:150:20 who=denji con=akari:1.2:1.1] Hablá con el dueño del arcade
+denji (sueno idle medio): Cerrado. Abierto. Depende. ¿Venís por el récord?
+yo (sereno): ¿Quién es AKR?
+denji (duda shrug): Nadie sabe. Un día estaba ahí. Desenchufé la máquina, cambié la placa, la llevé a arreglar… y vuelve.
+denji (melancolia cara): Le tomé cariño. A la noche, cuando cierro, le digo «buenas noches, AKR». Vivo solo. No me juzgues.
+akari (vidriosos mano_pecho): Lo escuché. Creo que lo escuché. Todas las noches.
+denji (serio cruza_brazos): Si me ganás a mí, te dejo tocar la máquina. Regla de la casa.
+[juego kind=arcade at=p:akihabara:150:20 min=0.3 act=Jugar_contra_Tetsuo] Ganale a Tetsuo en su propia máquina
+[busca que=caja act=Revisar_la_caja anim=take at=p:akihabara:150:20] Buscá la placa original en los puestos de repuestos
+- p:akihabara:90:200 | Cables, cables y un pato de goma. Akari pide el pato. No se puede.
+- p:akihabara:130:260 | Una placa con una etiqueta escrita a mano: «No tirar. Es de ella».
+- p:akihabara:120:120 | akari: Esta letra es de Tetsuo. Él sabía. Y después no supo más.
+[escena at=p:akihabara:150:20 who=denji con=akari:1.2:1.1] Llevale la placa a Tetsuo
+* hora 19.5
+* musica triste
+denji (sorpresa cara): Es mi letra. «Es de ella». ¿De quién? ¿Yo tenía… a alguien que venía a jugar?
+akari (melancolia manos_atras): Todas las tardes. Me fiabas las fichas. Me decías «pagame cuando seas campeona mundial».
+yo (melancolia): Le fiabas las fichas. Te iba a pagar cuando fuera campeona mundial.
+denji (vidriosos llora cara): Mocosa. Me debe cuarenta y tres mil yenes.
+* luces
+* destello
+akari (sonrisa_llorosa estira_mano ojos): Le quiero dar un abrazo. ¿Se lo podés dar vos?
+? (Abrazarlo de parte de ella) =abrazo => * abraza yo denji || denji (llanto): No sé quién sos. Pero gracias por venir a jugar.
+? (Darle la mano) => yo (dulce): Dice que ya casi es campeona. || denji (sonrisa_llorosa): Que venga cuando quiera. Acá no se apaga nada.
+* destello akari
+akari (sonrisa_llorosa medio): Tres. Ya tengo tres. Y sigo sin saber mi apellido.
+* musica misterio
+akari (miedo point): Mirá la vereda de enfrente. El hombre del farol.
+* toma lejos akari 2.4
+yo (serio): Se fue.
+akari (duda): No. Se fue *antes* de que lo miráramos. Como si ya supiera cuándo.
+[foto at=k:akihabara pie=Akihabara,_AKR act=Foto_con_los_carteles] Foto bajo los carteles
+akari (picara vsign grupo): Poné cara de récord.
+
+== a04 | Tokio | Dos boletos | 二枚の切符 | k:tokio | 8000 | 4
+~ Un maquinista compra todas las noches dos boletos para el último tren. Viaja solo.
+> akari: En el próximo episodio: ¡el mar! Tengo una duda importante sobre los helados y nadie me la quiso contestar.
+[cine titulo]
+rise 9 Desde arriba, Tokio parece una respuesta. Desde abajo es una pregunta con mucho ruido.
+orbit 8 El último tren sale a las doce y siete. Casi siempre.
+[escena at=m:tokio:mark_photo who=akari] Reunite con Akari en la gran puerta
+* hora 17
+* musica akari
+akari (dulce mira_cielo grupo): Anoche conté faroles desde tu ventana. Llegué a sesenta.
+yo (picara): ¿Y el miedo?
+akari (verguenza): En el sesenta y uno.
+akari (sorpresa mano_pecho cara): Pará. ¿Sentís? Dos tironcitos. El hilo… va para la estación.
+[ve to=p:tokio:120:200 r=8] Seguí el hilo hasta la estación
+akari: ¿Y si la próxima persona no me quiere? ¿Y si fui insoportable?
+yo: Hablás dormida y contás en voz alta.
+akari: ¡Yo no duermo! …¿Cuento en voz alta?
+akari: Che. En la escalera, el primer día, ¿yo tenía flequillo?
+yo: …No me acuerdo. ¿Importa?
+akari: No, no. Curiosidad.
+[escena at=p:tokio:120:200 who=ren con=akari:1.3:1.0] Hablá con el maquinista
+* hora 20.5
+* musica triste
+ren (sereno idle medio): ¿El de las veinte cuarenta? Atrasado. Todo atrasado. Perdón.
+yo (duda): Tenés dos boletos en la mano.
+ren (sorpresa cara): Ah. Sí. Es… una costumbre idiota. Saco dos. Uno lo tiro al llegar.
+akari (vacio ojos): …
+yo (dulce): ¿Hace cuánto?
+ren (melancolia cabeza_baja): Tres años. Los compañeros creen que me dejó una novia. Yo no tuve novia. Nunca. Y sin embargo me falta alguien.
+ren (vidriosos mano_pecho ojos): Es como tener el teléfono en la mano y buscarlo por toda la casa.
+akari (llanto mano_pecho cara): {yo}. ¿Por qué lloro? No lo conozco. ¿Por qué estoy llorando?
+yo (melancolia): Regalame el segundo boleto. Lo voy a usar.
+* musica no
+ren (sorpresa): ¿Eh?
+yo (serio): Vamos los tres.
+ren (duda): ¿Tres?
+[contrarreloj to=m:tokio:bell secs=240] Se te voló el boleto: alcanzalo antes de que salga el tren
+[busca que=boleto act=Agarrar_el_boleto anim=take at=m:tokio:bell] Juntá los boletos que Ren tiró durante tres años
+- p:tokio:60:200 | «Destino: Kamakura.» Los bordes están doblados, como si alguien los hubiera leído mil veces.
+- m:tokio:bell | «Destino: Yotsuya.» Atrás, en lápiz: «volvé temprano».
+- p:tokio:150:120 | akari: Este tiene un dibujo de un pato. {yo}, este lo dibujé yo.
+[escena at=p:tokio:120:200 who=ren con=akari:1.3:1.0] Mostrale los boletos a Ren
+* hora 23.6
+* musica triste
+yo (dulce estira_mano): Estaban por toda la estación. Este tiene un dibujo.
+ren (vidriosos ojos): Un pato. Siempre dibujaba patos. ¿Quién… quién dibujaba patos?
+* destello
+* luces
+ren (dolor mano_pecho): Me duele acá. Llevátelo. Por favor, llevátelo, quien sea que seas.
+* destello akari
+akari (llanto_cerrado llora cara): Me llevaba de la mano. Por el andén. Yo pisaba solamente las baldosas amarillas y él esperaba.
+akari (llanto): Todo el mundo apurado y él esperaba que yo terminara de pisar las amarillas.
+yo (melancolia): Se llama Akari.
+ren (sorpresa ojos): Akari.
+* espera 1.2
+ren (llanto cabeza_baja): No. Nada. Lindo nombre. ¿Por qué se me cierra la garganta con un nombre?
+akari (sonrisa_llorosa estira_mano): Decile que algún día piso todas de una.
+yo (sonrisa_llorosa): Dice que algún día las pisa todas de una.
+ren (sonrisa_llorosa seca_lagrima cara): No entiendo nada. Pero si tienen que ir a algún lado, los llevo. Tengo un boleto de más.
+[foto at=m:tokio:bell pie=Tokio,_el_último_tren act=Foto_con_la_ciudad] Una foto antes de que amanezca
+* hora 5.4
+akari (dulce mira_cielo espalda): Ya no queda ningún farol prendido y no tengo miedo. ¿Eso cuenta?
+
+== a05 | Kamakura | Hablar bajito | 小さな声 | k:kamakura | 8000 | 4
+~ El mar, un heladero jubilado que atiende a nadie y lo que se siente cuando nadie te mira.
+> akari: En el próximo episodio: faroles, dragones y panes rellenos. Y ese señor. No me gusta ese señor.
+[cine titulo]
+rise 9 Un Buda de bronce lleva ochocientos años mirando el mar sin decir una palabra.
+push 8 Akari dice que ella no aguantaría ni ocho minutos.
+[escena at=k:kamakura who=akari] Bajá con Akari hacia el mar
+* hora 16
+* musica akari
+akari (feliz manos_atras grupo): Huele a sal. ¿Vos sabías que me acuerdo de los olores? De caras, nada. De olores, todos.
+yo (dulce): ¿A qué huelo yo?
+akari (verguenza shy cara): A… lluvia en la vereda. No me mires.
+akari (duda): Mirá, un puesto de helados abierto. En pleno invierno. Con el señor dormido.
+[guia from=k:kamakura to=p:kamakura:150:150] Yoru conoce el camino al puesto
+akari: ¿Yoru me ve a mí o ve un pescado?
+yo: Te ve. Te espera a vos, no a mí.
+akari: Hola, gato. Gracias por ver.
+[escena at=p:kamakura:150:150 who=genji con=akari:1.2:1.0] Despertá a Genji, el heladero
+genji (sueno medio): ¿Eh? ¿Cliente? No, no. No vendo. Tengo nomás.
+yo (duda): ¿Un puesto de helados que no vende?
+genji (melancolia mano_pecho cara): Uno de vainilla con sal. Lo hago todas las mañanas y a la noche lo tiro. Mi mujer dice que me fui.
+genji (duda): Hay alguien que venía a buscarlo. O yo lo soñé. A esta altura es lo mismo.
+akari (sorpresa): Vainilla con sal. Suena horrible. Lo quiero.
+genji (picara): Me falta la sal buena, la de las rocas. ¿Me hacés el favor? Las piernas ya no me bajan a la playa.
+[busca que=caja act=Juntar_sal anim=take at=p:kamakura:150:150] Juntá la sal que dejó el mar
+- p:kamakura:190:170 | akari: Yo cuido las cosas. ¿De quién? No sé. Pero las cuido.
+- p:kamakura:220:140 | Un frasquito de vidrio, casi lleno de arena. La sal está abajo.
+- p:kamakura:240:190 | yo: Desde acá se ve todo el mar. Akari se quedó callada. Eso es nuevo.
+[juego kind=order set=cafe rounds=3 min=0.35 at=p:kamakura:150:150 act=Preparar_el_helado] Ayudá a Genji a preparar el helado
+[escena at=p:kamakura:240:190 who=akari con=yo:0.9:0.2] Sentate con Akari a mirar el mar
+* hora 17.8
+* musica triste
+* vista
+narra (paisaje): El helado se derrite en tu mano. Akari lo mira como quien mira una vidriera.
+akari (melancolia mira_cielo espalda): ¿Sabés qué es lo raro de que nadie te vea?
+yo (duda perfil): ¿Que no podés pedir un helado?
+* mira akari yo
+akari (risa tapa_boca cara): ¡Ja!
+* espera 0.7
+akari (melancolia cabeza_baja ojos): Que una empieza a hablar bajito… para no molestar a nadie.
+* espera 1.2
+yo (melancolia ojos): …
+? A mí no me molestás. Hablá fuerte. =fuerte => akari (vidriosos): No sé si me sale. || yo (dulce): Probá. || akari (risa saluda_dos lejos): ¡HOLA, MAR! ¡ME LLAMO AKARI! || akari (sonrisa_llorosa cara): Ay. Cómo se siente eso.
+? (Hablarle bajito también) =bajito => yo (dulce susurra cara): Entonces yo también. Así nos escuchamos nosotros. || akari (sonrisa_llorosa ojos): …Tonto lindo plan. Me gusta.
+akari (dulce): Dame. Hacé de cuenta que muerdo.
+* luces
+* destello
+akari (sorpresa mano_pecho): Está frío. {yo}. ¡Está FRÍO! ¡Lo siento!
+* destello akari
+akari (sonrisa_llorosa ojos): El señor me lo guardaba. Yo llegaba corriendo desde la escuela y él decía «el raro de siempre para la rara de siempre».
+yo (dulce mano_hombro): La rara de siempre.
+akari (dulce): Lugar número cinco. Anotá: «frío». Subrayado.
+[foto at=m:kamakura:shrine pie=Kamakura,_vainilla_con_sal act=Foto_en_el_santuario] Subí al santuario y sacale una foto
+* hora 17.6
+akari (feliz manos_atras grupo): Subimos doscientos escalones para esto. Sacala bien.
+
+== a06 | Yokohama | El hombre del farol | 灯を消す人 | k:yokohama | 9000 | 4
+~ La noche de los mil faroles. Alguien los está apagando, uno por uno, y no corre.
+> akari: En el próximo episodio: una montaña que se ve desde todos lados y no se deja tocar. Me cae bien.
+[cine titulo]
+rise 9 En el barrio chino hay mil faroles rojos. Esta noche cuentan novecientos noventa.
+orbit 8 Lian dice que el viento no apaga de a uno. Y que el viento no pide perdón.
+[escena at=k:yokohama who=lian con=akari:1.2:1.0] Hablá con Lian, la que enciende los faroles
+* hora 19
+* musica misterio
+lian (serio cruza_brazos medio): Diez apagados. En orden. Con el pabilo cortado prolijo, como quien le cierra los ojos a alguien.
+yo (serio): ¿Lo vio?
+lian (duda think): Un viejo alto. Me dijo «disculpe, señora» y siguió. ¿Qué clase de ladrón pide disculpas?
+akari (miedo frio cara): Es él.
+lian (melancolia mano_pecho): Uno de esos era especial. El último de la calle. Lo prendo aunque llueva, y no me acuerdo para quién.
+[busca que=farol act=Encender_el_farol anim=reach_up at=k:yokohama] Volvé a encender los faroles apagados
+- p:yokohama:50:0 | akari: Uno. Ese ya no da miedo.
+- p:yokohama:80:40 | akari: Dos. Tiene olor a jengibre.
+- p:yokohama:110:80 | El pabilo está cortado con una tijera chiquita. De costura.
+- p:yokohama:140:120 | akari: Cuatro… {yo}, los de atrás se están apagando otra vez.
+[sigue who=farolero from=p:yokohama:90:180 to=p:yokohama:260:200] Seguí al hombre del farol sin que te vea
+[escena at=p:yokohama:260:200 who=farolero con=yo:0:2.6,akari:1.3:2.4:miedo:frio] Enfrentá al Farolero
+* musica misterio
+* lleva farolero farol
+* gesto farolero farol
+farolero (sereno farol lejos): Caminás fuerte. Ella siempre caminaba más liviano.
+yo (enojo): ¿Quién es usted? ¿Por qué apaga las luces?
+farolero (melancolia farol cara): Porque duelen menos apagadas.
+akari (miedo): Me ve. {yo}, me está mirando a mí. *Me ve*.
+farolero (melancolia bow): Buenas noches, señorita. Lamento mucho lo que vengo a hacer.
+? ¡No la toque! =firme => farolero (dulce): Así mismo lo dije yo. Con esa misma cara. Hace mucho.
+? ¿Usted también la conoce? => farolero (melancolia negar): A ella no. A otra. La mía se reía con toda la cara.
+farolero (serio cara): Te van a decir que junten las luces. Que con todas alcanza. Y es verdad: alcanza.
+farolero (vidriosos ojos): Lo que nadie dice es de dónde sale el aceite.
+yo (duda): ¿Qué aceite?
+farolero (melancolia cabeza_baja): Preguntale a la foto.
+* sonido magia_hielo
+* negro 0.4
+* desvanece farolero
+* abre 0.5
+akari (sorpresa cara): Se llevó la luz. La del último farol. Se la llevó apagada.
+[pelea at=p:yokohama:260:200 n=6] Las sombras salen de la oscuridad que dejó
+akari (enojo): ¡Eso era mío! ¡Devuélvanmelo!
+akari (serio): ¡Atrás tuyo! ¡Yo te aviso, vos pegá!
+[escena at=k:yokohama who=lian con=akari:1.2:1.0] Volvé con Lian
+* hora 22
+* musica triste
+lian (sorpresa estira_mano mano): Encontré esto en el farol del final. Está apagada, pero no está fría.
+akari (melancolia estira_mano ojos): Una luz apagada. ¿Se puede… volver a prender?
+yo (serio mano_hombro): Contá conmigo.
+akari (vidriosos cara): Uno.
+yo (dulce): Dos.
+lian (sonrisa_llorosa): Tres. No sé qué contamos, pero tres.
+* luces
+* destello akari
+akari (sonrisa_llorosa mano_pecho ojos): Lian me dejaba prender el último. Me alzaba. Yo decía «este es el mío» y ella decía «este es el tuyo».
+akari (duda cara): {yo}… ¿qué quiso decir con «preguntale a la foto»?
+yo (duda mira_muneca): No sé.
+* toma mano yo 2.4
+narra (cielo): La foto de la mesa de luz sigue igual. O casi. Hoy la mancha te pareció un poco más grande.
+[foto at=m:yokohama:mark_photo pie=Yokohama,_los_mil_faroles act=Foto_entre_los_faroles] Mil faroles prendidos: sacale una foto
+* hora 20.5
+akari (feliz saluda_dos grupo): ¡Este es el mío! ¡Que salga ese de atrás!
