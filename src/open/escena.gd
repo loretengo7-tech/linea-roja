@@ -568,13 +568,17 @@ func _donde_mira(a: Actor) -> Variant:
 	return cabeza(b.who) if b and b != a and b.n.visible else null
 
 
+const CARA := Vector3(0, 0.055, 0.0)      ## de la articulacion de la cabeza al medio de la cara
+
 func cabeza(w: String) -> Vector3:
 	var a: Actor = gente.get(w)
 	if a == null or not is_instance_valid(a.n):
 		return _o + Vector3.UP * 1.6
 	if a.h:
-		var b := a.h.skeleton.find_bone("Bip01 Head")
-		return (a.h.skeleton.global_transform * a.h.skeleton.get_bone_global_pose(b)).origin + Vector3.UP * 0.07
+		var s := a.h.skeleton
+		var b := s.find_bone("Bip01 Head")
+		var g := s.get_bone_global_pose(b)      # la cara acompana a la cabeza cuando se agacha o se levanta
+		return s.global_transform * (g * (s.get_bone_global_rest(b).affine_inverse() * (s.get_bone_global_rest(b).origin + CARA / s.global_basis.get_scale().y)))
 	return a.n.global_position + Vector3.UP * a.alto
 
 
@@ -626,7 +630,7 @@ func _plano(que: String, w: String, secs := 7.0) -> void:
 			"ojos":
 				fov = 24.0
 				for q: float in [lado * 0.22, -lado * 0.22, 0.0]:
-					pone.append([a + d.rotated(Vector3.UP, q) * 0.72 + Vector3.UP * 0.01, a + Vector3.UP * 0.02])
+					pone.append([a + d.rotated(Vector3.UP, q) * 0.72 + Vector3.UP * 0.01, a - Vector3.UP * 0.012])
 			"cara":
 				fov = 29.0
 				for q: float in [lado * 0.36, -lado * 0.36, lado * 0.7, -lado * 0.7, 0.1]:
@@ -687,7 +691,7 @@ func _plano(que: String, w: String, secs := 7.0) -> void:
 			_:      # hombro
 				var b := cabeza(otro) if otro != "" else a + d * 1.75
 				var r := clampf(a.distance_to(b) + 0.55, 1.4, 3.2)
-				fov = 31.0
+				fov = 27.0
 				for q: Array in [[lado, 0.42], [-lado, 0.42], [lado, 0.85], [-lado, 0.85]]:
 					pone.append([a + d * r + l * float(q[0]) * float(q[1]) + Vector3.UP * 0.10, a - l * float(q[0]) * 0.10 - Vector3.UP * 0.05])
 	var mejor: Array = []
@@ -702,7 +706,7 @@ func _plano(que: String, w: String, secs := 7.0) -> void:
 	if mejor.is_empty():
 		mejor = [a + d * 0.85 + Vector3.UP * 0.05, a]
 	var hasta: Vector3 = mejor[0].lerp(mejor[1], avance) if mejor[0].distance_to(mejor[1]) < 20.0 else mejor[0] + (mejor[1] - mejor[0]).normalized() * 0.35
-	_cam = {"a": mejor[0], "b": hasta, "m": mejor[1], "t": 0.0, "s": secs, "w": w, "d": mejor[1] - a}
+	_cam = {"a": mejor[0], "b": hasta, "m": mejor[1], "t": 0.0, "s": secs, "w": w, "d": mejor[1] - a, "cerca": que in ["cara", "ojos", "medio", "hombro"]}
 	run.shot.fov = fov
 	run.shot.global_position = mejor[0]
 	run.shot.look_at(mejor[1], Vector3.UP if absf((mejor[1] - mejor[0]).normalized().y) < 0.98 else Vector3.BACK)
@@ -736,7 +740,7 @@ func _mueve_cam(dt: float) -> void:
 	var u := 1.0 - exp(-1.6 * float(_cam.t) / float(_cam.s))
 	run.shot.global_position = (_cam.a as Vector3).lerp(_cam.b, u) + Vector3(sin(_cam.t * 0.9), sin(_cam.t * 1.3 + 1.0), 0) * 0.004
 	var m: Vector3 = _cam.m
-	if gente.has(_cam.w) and gente[_cam.w].meta != Vector3.INF:      # si camina, la camara lo sigue
+	if gente.has(_cam.w) and (gente[_cam.w].meta != Vector3.INF or _cam.cerca):      # si camina, baja la cabeza o llora, la camara lo sigue
 		_cam.m = m.lerp(cabeza(_cam.w) + _cam.d, 1.0 - exp(-dt * 4.0))
 	if m.distance_to(run.shot.global_position) > 0.2:
 		run.shot.look_at(m, Vector3.UP if absf((m - run.shot.global_position).normalized().y) < 0.98 else Vector3.BACK)

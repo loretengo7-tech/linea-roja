@@ -156,6 +156,7 @@ static func look_of(who: String) -> Dictionary:
 	for k: String in ["beard", "build", "height", "top", "bottom", "shoes", "acc", "outfit", "age", "a_body", "a_de", "a_hair", "a_tex", "mechon"]:
 		if c.has(k):
 			l[k] = c[k]
+	l.a_de = l.outfit      # la ropa del reparto manda sobre la que daria el conjunto
 	return l
 
 

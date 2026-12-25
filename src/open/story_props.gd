@@ -393,39 +393,18 @@ static func texture(what: String) -> Texture2D:
 
 ## Camino por las veredas del barrio entre dos puntos (el mas corto en pasos).
 static func walk(g: ShibGraph, a: Vector3, b: Vector3) -> PackedVector3Array:
-	var from := g.nearest_ped(a)
-	var to := g.nearest_ped(b)
-	var dist := {from: 0.0}
-	var prev := {}
-	var q: Array = [[0.0, from]]
-	while not q.is_empty():
-		var bi := 0
-		for i in q.size():
-			if q[i][0] < q[bi][0]:
-				bi = i
-		var e: Array = q.pop_at(bi)
-		var n: int = e[1]
-		if n == to:
-			break
-		if e[0] > dist[n]:
-			continue
-		var w: PackedInt32Array = g.ways[n]
-		for k in range(0, w.size(), 2):
-			var d: float = dist[n] + g.ped[n].distance_to(g.ped[w[k]])
-			if d < dist.get(w[k], INF):
-				dist[w[k]] = d
-				prev[w[k]] = n
-				q.append([d, w[k]])
+	var w := g.ward
+	var na: int = g._snap(a)[0]
+	var nb: int = g._snap(b)[0]
 	var o := PackedVector3Array()
-	if not dist.has(to):
-		return o
-	var n := to
-	while true:
-		o.append(g.spot(n))
-		if n == from:
-			break
-		n = prev[n]
-	o.reverse()
+	var m := g.astar.get_point_path(na, nb)
+	for i in m.size():      # siempre contra el mismo cordon, sin cortar las esquinas
+		var d := ((m[mini(i + 1, m.size() - 1)] - m[maxi(i - 1, 0)]) * Vector3(1, 0, 1)).normalized()
+		var st: Dictionary = w.streets[w.nearest_street(m[i])[0]]
+		var q := m[i] + Vector3(-d.z, 0, d.x) * maxf(minf(float(st.w), 9.0) * 0.5 - 0.9, 0.0)
+		q.y = w.height(q.x, q.z) + 0.05
+		if o.is_empty() or o[-1].distance_to(q) > 1.5:
+			o.append(q)
 	return o
 
 

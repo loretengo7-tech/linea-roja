@@ -161,18 +161,28 @@ func _pais_spot(p: Vector3, length: float) -> Transform3D:
 func _shibuya_spot(p: Vector3, length: float) -> Transform3D:
 	var best := Transform3D(Basis.IDENTITY, p)
 	var score := INF
-	for s: Dictionary in ShibuyaPlan.of(p).lanes():
-		var q: PackedVector3Array = s.pts
-		if float(s.w) < 7.5 or q[q.size() / 2].distance_to(p) > 260.0:
-			continue
-		for i in range(8, q.size() - 9, 2):
-			var f := (q[i + 1] - q[i - 1]).normalized()
-			for k: float in [-1.0, 1.0]:
-				var at := q[i] + Vector3(-f.z, 0, f.x).normalized() * k * (float(s.w) * 0.5 - 1.25)
-				var d := at.distance_to(p)
-				if d < score and ShibuyaPlan.inside(at, 6.0) and not ShibuyaPlan.on_crossing(at, 4.0) and _clear(at, length):
-					score = d
-					best = Transform3D(Basis.looking_at(f * -k, Vector3.UP), at + Vector3.UP * 0.05)
+	for lejos: float in [260.0, 900.0]:
+		for s: Dictionary in ShibuyaPlan.of(p).lanes():
+			var q: PackedVector3Array = s.pts
+			var w := float(s.w)
+			if w < 3.4 or q[q.size() / 2].distance_to(p) > lejos:
+				continue
+			var pena := 0.0 if w >= 7.5 else 45.0 if w >= 5.4 else 80.0      # en los pueblos las calles son angostas: sirven, pero solo si no hay una ancha a mano
+			var m := mini(8, q.size() / 4) if pena == 0.0 else mini(3, q.size() / 4)
+			for i in range(maxi(m, 1), q.size() - maxi(m, 1) - 1, 2 if q.size() > 12 else 1):
+				if q[i].distance_to(p) + pena > score + 12.0:
+					continue
+				var f := (q[i + 1] - q[i - 1]).normalized()
+				for k: float in [-1.0, 1.0]:
+					var at := q[i] + Vector3(-f.z, 0, f.x).normalized() * k * maxf(w * 0.5 - 1.25, 0.0)
+					var d := at.distance_to(p)
+					if d < 2.6:      # nunca encima de la persona
+						continue
+					if d + pena < score and ShibuyaPlan.inside(at, 6.0) and not ShibuyaPlan.on_crossing(at, 4.0) and _clear(at, length):
+						score = d + pena
+						best = Transform3D(Basis.looking_at(f * -k, Vector3.UP), at + Vector3.UP * 0.05)
+		if score < INF:
+			break
 	return best
 
 

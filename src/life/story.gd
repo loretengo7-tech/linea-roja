@@ -156,40 +156,61 @@ static func facing(key: String) -> Vector3:
 	return _face(v)
 
 
-static var _pasos := {}           ## barrio -> metros caminando desde el encuentro a cada punto de vereda
+static var _pasos := {}           ## barrio -> {punto de la calle: metros caminando desde el encuentro}
 
-## Punto de la vereda a `m` metros caminando del encuentro, para el lado de `g` grados (0 = este, 90 = sur).
+
+## Punto a `m` metros caminando del encuentro, para el lado de `g` grados (0 = este, 90 = sur). En la vereda, o contra el borde donde no hay.
 static func _vereda(z: String, m: float, g: float) -> Vector3:
 	var w: Ward = ShibuyaPlan.wards[z]
 	var gr := ShibGraph.of(w)
 	var c := w.at(w.info.meet.x, w.info.meet.z, 0.0)
+	var s := gr.astar
 	if not _pasos.has(z):
-		var d := PackedFloat32Array()
-		d.resize(gr.ped.size())
-		d.fill(-1.0)
-		var q := PackedInt32Array([gr.nearest_ped(c)])
-		d[q[0]] = 0.0
+		var n0 := s.get_closest_point(c)
+		var d := {n0: 0.0}
+		var q := PackedInt64Array([n0])
 		var i := 0
 		while i < q.size():
-			var a := q[i]
+			var p := q[i]
 			i += 1
-			var ws: PackedInt32Array = gr.ways[a]
-			for e in range(0, ws.size(), 2):
-				if d[ws[e]] < 0.0:
-					d[ws[e]] = d[a] + gr.ped[a].distance_to(gr.ped[ws[e]])
-					q.append(ws[e])
+			for e in s.get_point_connections(p):
+				var x: float = d[p] + s.get_point_position(p).distance_to(s.get_point_position(e))
+				if x < d.get(e, INF) - 0.5:
+					d[e] = x
+					q.append(e)
 		_pasos[z] = d
-	var ds: PackedFloat32Array = _pasos[z]
-	var o := Vector2(w.info.meet.x, w.info.meet.z)
 	var dir := Vector2.from_angle(deg_to_rad(g))
-	var best := gr.nearest_ped(c)
+	var best := c
 	var bs := INF
-	for i in ds.size():
-		if ds[i] < 0.0:
-			continue
-		var v := gr.ped[i] - o
-		var s := absf(ds[i] - m) / maxf(m, 20.0) + (1.0 - v.normalized().dot(dir)) * 0.8
-		if s < bs:
-			bs = s
-			best = i
-	return gr.spot(best)
+	for i: int in _pasos[z]:
+		var p := s.get_point_position(i)
+		var v := Vector2(p.x - c.x, p.z - c.z)
+		var k: float = absf(_pasos[z][i] - m) / maxf(m, 20.0) + (1.0 - v.normalized().dot(dir)) * 0.8 + (0.25 if i < 1000 else 0.0)      # en una cuadra, no en el medio del cruce
+		if k < bs:
+			bs = k
+			best = p
+	return orilla(w, best)
+
+
+## Del eje de la calle a donde se puede estar parado: la vereda mas cercana, o el borde si es un callejon.
+static func orilla(w: Ward, p: Vector3) -> Vector3:
+	var e := w.nearest_street(p)
+	var st: Dictionary = w.streets[e[0]]
+	var gr := ShibGraph.of(w)
+	if not gr.ped.is_empty():
+		var v := gr.spot(gr.nearest_ped(p))
+		if Vector2(v.x - p.x, v.z - p.z).length() < float(st.w) * 0.5 + 5.0:
+			return v
+	var b := borde(st, p, 1.0)
+	return w.at(b.x - w.origin.x, b.z - w.origin.z, 0.05)
+
+
+## Contra el cordon, del lado `lado`, siguiendo la calle.
+static func borde(st: Dictionary, p: Vector3, lado: float) -> Vector3:
+	var q: PackedVector3Array = st.pts
+	var k := 0
+	for i in q.size():
+		if q[i].distance_squared_to(p) < q[k].distance_squared_to(p):
+			k = i
+	var d := ((q[mini(k + 1, q.size() - 1)] - q[maxi(k - 1, 0)]) * Vector3(1, 0, 1)).normalized()
+	return p + Vector3(-d.z, 0, d.x) * lado * maxf(float(st.w) * 0.5 - 0.9, 0.0)

@@ -24,7 +24,7 @@ kiku (sorpresa point): Mirá, Yoru. Ese gato no se acerca a nadie, y a vos te mi
 yoru (medio): Miau.
 * vase yoru
 yo (sorpresa): Se lleva algo en la boca. ¿Eso es… mi foto?
-[guia from=k:yotsuya to=m:yotsuya:mark_photo:1] Seguí a Yoru, el gato negro
+[guia from=p:yotsuya:30:180 to=p:yotsuya:130:230] Seguí a Yoru, el gato negro
 yo: La foto de la mesa de luz. Estoy yo, y al lado hay una mancha con forma de persona.
 yo: La tengo desde siempre. Nunca la pude tirar.
 yo: ¿Me estás esperando? Los gatos no esperan.
@@ -50,11 +50,11 @@ yo (sorpresa mira_muneca): El mismo hilo.
 akari (dulce ojos): A veces tira. Dos tironcitos. Yo creía que era mi imaginación.
 * destello
 akari (sorpresa point): ¡Ahí! ¡Esa luz! ¡Eso es mío! No sé cómo sé, pero eso es mío.
-[luz from=m:yotsuya:mark_photo:1 to=m:yotsuya:shrine] Alcanzá la luz antes de que se pierda
+[luz from=p:yotsuya:40:300 to=p:yotsuya:260:330] Alcanzá la luz antes de que se pierda
 akari: ¡Corré! ¡Yo no puedo agarrarla, ya probé! ¡Me atraviesa!
 akari: Izquierda, izquierda… ¡la otra izquierda!
 akari: ¡Se cansa! ¡Yo también! ¿Me puedo cansar? ¡Qué novedad!
-[escena at=m:yotsuya:shrine who=akari] Dale la luz a Akari
+[escena at=p:yotsuya:260:330 who=akari] Dale la luz a Akari
 * luces
 akari (sorpresa estira_mano mano): Está tibia. Como cuando sacás la ropa del sol.
 * musica triste

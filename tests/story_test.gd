@@ -70,7 +70,7 @@ func _drive(p: Vector3) -> void:
 		return
 	var c := Life.garage.car(str(int(Life.s.cars[0].uid)))
 	w.fleet.place_near(str(int(c.uid)), p)
-	for i in 20:      # el modelo del auto se carga en segundo plano: con la maquina ocupada tarda mas
+	for i in 60:      # el modelo del auto se carga en segundo plano: con la maquina ocupada tarda mas
 		await wait(0.4)
 		w.fleet.enter(str(int(c.uid)))
 		if w.fleet.driving: break
@@ -193,6 +193,7 @@ func _step(c: Dictionary, e: Dictionary, n: String) -> void:
 			if h == null: return
 			t(n + ": %s tiene lugar alrededor" % e.who, w.solid_at(h.global_position) and s._ray(h.global_position + Vector3.UP, h.global_position + Vector3.UP * 1.9).is_empty())
 			if e.get("akari", true) and e.who != "akari": t(n + ": Akari vino", is_instance_valid(s.comp.h) and s.comp.h.visible)
+			if h.global_position.distance_to(w.focus()) > 3.2: print("    quedo a %.1f m: yo %s, %s %s, busca %s" % [h.global_position.distance_to(w.focus()), w.focus(), e.who, h.global_position, s._busy])
 			t(n + ": se le puede hablar (%s)" % _names(), await _press("story"))
 			await _escena(n)
 		"foto":
@@ -342,10 +343,13 @@ func _lugares() -> void:
 		for k: String in ks:
 			var p := LifeStory.place(k)
 			t("%s %s: %s" % [c.id, ks[k], k], p != Vector3.ZERO and p.is_finite())
+			var z := w.zone_of(p)
+			if z != "" and z != "pais" and absf(ShibuyaPlan.wards[z].height(p.x, p.z) - p.y) > 0.6 and k[0] == "p": t("%s: %s esta a %.1f m del suelo" % [c.id, k, p.y - ShibuyaPlan.wards[z].height(p.x, p.z)], false)
 		for e: Dictionary in c.steps:
 			if e.t in ["luz", "guia", "tail"]:
 				var ca := StoryProps.walk(ShibGraph.of(ShibuyaPlan.of(LifeStory.place(e.from))), LifeStory.place(e.from), LifeStory.place(e.to))
 				t("%s: camino %s -> %s (%d m)" % [c.id, e.from, e.to, StreetGraph.length(ca)], StreetGraph.length(ca) > 40.0 and StreetGraph.length(ca) < 700.0)
+				t("%s: el camino empieza en %s y termina en %s" % [c.id, e.from, e.to], not ca.is_empty() and ca[0].distance_to(LifeStory.place(e.from)) < 25.0 and ca[-1].distance_to(LifeStory.place(e.to)) < 25.0)
 			for i in e.get("spots", []).size():
 				for j in i:
 					var d := LifeStory.place(e.spots[i][0]).distance_to(LifeStory.place(e.spots[j][0]))

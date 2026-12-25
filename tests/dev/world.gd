@@ -301,27 +301,42 @@ func step(s: String) -> void:
 		"game": w.ui.game(p[1], {"title": "Prueba", "rounds": 5}, func(_s: float) -> void: pass)
 		"lamps": print("LUCES ", w.insides.current().lit, " ", w.insides.current().lights.map(func(l: OmniLight3D) -> Array: return [l.visible, l.light_energy, l.global_position, l.light_cull_mask]), " yo ", w.walker.global_position)
 		"at": w.walker.place(w.insides.current().world(float(p[1]), 0.1, float(p[2])), deg_to_rad(float(p[3])))
-		"story":      # story c3 [paso]: abre un capitulo en ese paso, ya en el lugar
-			for i in 10:
-				if i + 1 < int(p[1].substr(1)) and p[1][0] == "e": Life.story.rec().done.append("e%d" % (i + 1))
+		"ep":      # ep a01 paso r1,r2,...: juega la escena de ese paso y saca una captura en esos renglones (0 = el primero); * = todos
 			var c := Life.story.find(p[1])
-			w.teleport(LifeStory.place(c.steps[int(p[2]) if p.size() > 2 else 0].get("at", c.at)) + Vector3(0.9, 0.2, 0.9), 0.0)
-			await get_tree().create_timer(2.0).timeout
-			w.story.start(c, 0)
-			if p.size() > 2:
-				w.story._drop()
-				w.story._enter(int(p[2]))
-			await get_tree().create_timer(1.2).timeout
-		"say":      # abre el dialogo del paso y avanza hasta ese renglon
-			var e: Dictionary = w.story._cast[w.story.step.who]
-			w.walker.place(e.node.global_position + e.dir * 1.5 + Vector3.UP * 0.1, 0.0)
-			await get_tree().create_timer(0.5).timeout
-			w.story._go()
-			for i in int(p[1]):
-				w.story.panel.full()
-				w.story.tap()
-			w.story.panel.full()
-			await get_tree().create_timer(0.5).timeout
+			for q: Dictionary in Life.story.chapters():
+				if q.id == c.id: break
+				if not Life.story.done(q.id): Life.story.rec().done.append(q.id)
+			var i := int(p[2]) - 1
+			var g := LifeStory.place(c.steps[i].get("at", c.at))
+			w.teleport(w.story._floor(g) + w.story._abierto(c.steps[i].at) * 2.0 + Vector3.UP * 0.2, 0.0)
+			for f in 400:
+				await get_tree().process_frame
+				if w.zone_of(g) == "" or w.ward_ready(w.zone_of(g)): break
+			await get_tree().create_timer(1.5).timeout
+			if not w.story.on or w.story.ch.id != c.id: w.story.start(c, 0)
+			w.story._drop()
+			w.story._enter(i)
+			for f in 200:
+				await get_tree().process_frame
+				if w.story._cast.has(w.story.step.get("who", "")): break
+			if w.story.step.t == "foto": w.story._foto()
+			else: w.story._go()
+			var e := w.story.esc
+			var quiero := Array(p[3].split(",")) if p.size() > 3 else ["*"]
+			var antes := -2
+			for f in 4000:
+				await get_tree().process_frame
+				if not w.story.on or w.story.st != i or f > 60 and not e.on: break
+				if e.i == antes or e._ocupada or not e.on: continue
+				antes = e.i
+				if "*" in quiero or str(e.i) in quiero:
+					await get_tree().create_timer(0.9).timeout
+					w.story.panel.full()
+					await step("shot %s_%d_%02d" % [p[1], i + 1, e.i])
+				if not e.ops.is_empty(): w.story.pick(0)
+				else:
+					w.story.panel.full()
+					w.story.tap()
 		"print":
 			var e := Expression.new()
 			e.parse(s.substr(6), ["w", "Life", "CityPlan"])

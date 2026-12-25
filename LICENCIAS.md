@@ -144,7 +144,7 @@ Las demás casas, el santuario, los árboles y los sombreadores del estilo son p
 | Aviso de logro | "UI-Accept or Forward", ViRiX (David McKee) | CC BY 3.0 |
 | Brillo | "Shimmer glitter magic", The Berklee College of Music | CC BY 3.0 |
 
-Las músicas del menú y de las carreras tienen el volumen igualado; los sonidos están recortados, afinados y mezclados con `tools/musica_sonidos.py`. La música de la historia (`hist_*`) es original: `tools/musica_historia.py`.
+Las músicas del menú y de las carreras tienen el volumen igualado; los sonidos están recortados, afinados y mezclados con `tools/musica_sonidos.py`. La música de la historia (`hist_*`) es original (`tools/musica_historia.py`), tocada con las grabaciones de "Salamander Grand Piano", de Alexander Holm (CC BY 3.0), en la versión de [Tone.js](https://github.com/Tonejs/audio), y con las cuerdas de [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), de Versilian Studios (CC0).
 
 ## La tele
 
