@@ -1,6 +1,6 @@
 """Suma al mapa de luz de un barrio lo que alumbra a ras de la calle: puestos, maquinas expendedoras y puertas de locales.
 Uso: python3 tools/shibuya/luces.py <zona> <luz.png recien horneada por malla.py>   -> assets/<zona>/luz.png"""
-import json, sys
+import json, math, sys
 import numpy as np
 from PIL import Image
 Z, SRC = sys.argv[1:3]
@@ -10,6 +10,10 @@ def pool(x, z, col, e, r):
     if a >= b or c >= d: return
     yy, xx = np.mgrid[c:d, a:b]; L[c:d, a:b] += (e / (1 + ((xx + .5 - i) ** 2 + (yy + .5 - j) ** 2) / r ** 2) ** 1.7)[..., None] * np.asarray(col, 'f4')
 hx = lambda h: np.array([int(h[k:k + 2], 16) / 255 for k in (0, 2, 4)])
+lu = J['props'].get('lamp', [])[-4 * J['faroles_union']:] if J.get('faroles_union') else []      # los de la avenida que une los barrios (union.py)
+for k in range(0, len(lu), 4):
+    i, j = lu[k] + math.cos(lu[k + 2]) * 1.3 + 544, lu[k + 1] + math.sin(lu[k + 2]) * 1.3 + 512; a, b, c, d = (int(np.clip(q, 0, N)) for q in (i - 22, i + 23, j - 22, j + 23)); yy, xx = np.mgrid[c:d, a:b]
+    if a < b and c < d: L[c:d, a:b] += (409.2 / ((xx + .5 - i) ** 2 + (yy + .5 - j) ** 2 + 43.56) ** 1.5)[..., None] * np.array([1, .84, .66], 'f4')
 for y in J['yatai']: pool(y[0], y[1], (1, .62, .28), 1.5, 2.6)
 for v in J['vend']: pool(v[0], v[1], (.72, .90, 1), .6, 1.5)
 for v in J['venues']:

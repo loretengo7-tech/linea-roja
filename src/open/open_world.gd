@@ -473,6 +473,42 @@ func _prepare(w: String) -> void:
 	shib.begin(self)
 
 
+## El barrio de al lado: se arma al acercarse a la avenida que los une y queda a la vista, para cruzar sin corte.
+var side: ShibZone
+func _beside(p: Vector3) -> void:
+	var b := ShibuyaPlan.border(p, zone)
+	if side and (zone == "" or b[1] != side.ward.id or b[0] > 330.0):
+		side.queue_free()
+		side = null
+		if shib:
+			shib.map.open_side("")
+	if side == null and zone != "" and b[0] < 240.0 and shib.done:
+		side = ShibZone.new()
+		side.aside = true
+		side.visible = false
+		add_child(side)
+		var was := ShibuyaPlan.cur
+		ShibuyaPlan.cur = ShibuyaPlan.wards[b[1]]
+		side.begin(self)
+		ShibuyaPlan.cur = was
+	if side == null:
+		return
+	if not side.done:
+		if side.work(4.0):
+			_show_beside()
+	else:
+		var cam3 := get_viewport().get_camera_3d()
+		side.map.sight(cam3.global_position if cam3 else p)
+
+
+func _show_beside() -> void:
+	side.set_aside()
+	side.on_hour()
+	var south := side.ward.origin.z > shib.ward.origin.z
+	shib.map.open_side("S" if south else "N")
+	side.map.open_side("N" if south else "S")
+
+
 ## Pasa las calles, el transito, la gente y el mobiliario al barrio `z`. Lo que no se usa queda apagado y escondido.
 var zone := ""
 var _own: Array = []
@@ -480,6 +516,28 @@ func _enter_zone(z: String) -> void:
 	if z == zone:
 		return
 	insides.empty()
+	if side and side.ward.id == z:      # caminando o manejando al barrio de al lado: cambian de lugar
+		side.work(INF)
+		crowd.lend(side.crowd)
+		var old := shib
+		shib = side
+		side = old
+		ShibuyaPlan.use(z)
+		zone = z
+		streets = shib.graph
+		sectors = shib.street
+		traffic = shib.traffic
+		crowd = shib.crowd
+		traffic.clock = side.traffic.clock
+		shib.set_active(true)
+		_show_beside()
+		_lamp_at.clear()
+		shib.on_hour()
+		return
+	if side:
+		side.queue_free()
+		side = null
+		shib.map.open_side("")
 	if z != "" and zone != "":      # de un barrio a otro (tren): primero se sale del que esta
 		_enter_zone("")
 	if z != "":
@@ -627,6 +685,8 @@ var tunnel := false
 func _travel(p: Vector3, dt: float) -> void:
 	tunnel = p.x > ViaPlan.HUB.x and ViaPlan.covered(p) or ride.train.dark()
 	var z := zone_of(p)
+	if z != "" and zone != "" and z != zone and side and side.ward.id == z and ShibuyaPlan.border(p, zone)[0] < 14.0:
+		z = zone      # sobre el limite no va y viene
 	if z != zone:
 		var smooth := tunnel and (fleet.driving != null or net.duo.riding or ride.on or walker.mode != Walker.Mode.HIDDEN)
 		if z == "" or ward_ready(z) or not smooth:      # sin tunnel de por medio: llego de acompañante o lo movieron
@@ -639,6 +699,7 @@ func _travel(p: Vector3, dt: float) -> void:
 			_prepare(ViaPlan.roads[n.id].ward)
 	if shib and not shib.done:
 		shib.work(5.0)
+	_beside(p)
 	via.update(p, dt)
 
 
@@ -801,6 +862,8 @@ func find_route(a: Vector3, b: Vector3) -> PackedVector3Array:
 	var on_b := ViaPlan.on(b) or ViaPlan.on_isle(b)
 	if za == zb and not on_a and not on_b:
 		return graph_of(za).route(a, b)
+	if za != "" and zb != "" and not on_a and not on_b:
+		return _across(a, b, za, zb)
 	if on_a and not on_b:
 		var n := ViaPlan.near(a)
 		if not n.is_empty() and ViaPlan.on(a):      # ya va por la mano que lleva: no lo manda a la rotonda
@@ -816,6 +879,30 @@ func find_route(a: Vector3, b: Vector3) -> PackedVector3Array:
 	var o := ViaPlan.to_hub(a, za, graph_of)
 	o.append_array(ViaPlan.from_hub(b, zb, graph_of))
 	return o
+
+
+## De un barrio de Tokio a otro por las avenidas que los unen.
+func _across(a: Vector3, b: Vector3, za: String, zb: String) -> PackedVector3Array:
+	const ROW := ["akihabara", "shibuya", "tokio"]
+	var i := ROW.find(za)
+	var to := ROW.find(zb)
+	var out := PackedVector3Array()
+	var at := a
+	while i != to:
+		var next := i + signi(to - i)
+		var best := PackedVector3Array()
+		var bd := INF
+		for l: PackedVector3Array in ShibuyaPlan.links(ROW[i], ROW[next]):
+			var d := at.distance_to(l[0]) + l[l.size() - 1].distance_to(b)
+			if d < bd:
+				bd = d
+				best = l
+		out.append_array(graph_of(ROW[i]).route(at, best[0]))
+		out.append_array(best)
+		at = best[best.size() - 1]
+		i = next
+	out.append_array(graph_of(zb).route(at, b))
+	return out
 
 
 func _reroute(p: Vector3) -> void:

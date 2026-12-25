@@ -26,6 +26,7 @@ func build(w: Node3D, life := true) -> void:
 
 var ward: Ward
 var done := false
+var aside := false                    ## se arma como barrio de al lado
 var _todo: Array[Callable] = []
 var _files: Array = []
 
@@ -38,6 +39,7 @@ func begin(w: Node3D, life := true) -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	map = Shibuya.new()
 	map.ward = ward
+	map.aside = aside
 	add_child(map)
 	_files = map.files()
 	for f: String in _files:
@@ -77,10 +79,13 @@ func work(ms: float) -> bool:
 			if ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 				return false
 	var t0 := Time.get_ticks_usec()
+	var was := ShibuyaPlan.cur
+	ShibuyaPlan.cur = ward      # se puede armar mientras se esta en el barrio de al lado
 	while not _todo.is_empty():
 		_todo.pop_front().call()
 		if (Time.get_ticks_usec() - t0) / 1000.0 > ms:
 			break
+	ShibuyaPlan.cur = was
 	done = _todo.is_empty()
 	return done
 
@@ -91,16 +96,25 @@ func _limits() -> void:
 	var b := StaticBody3D.new()
 	b.collision_layer = 1
 	b.collision_mask = 0
-	var w: float = r[2] - r[0]
-	var d: float = r[3] - r[1]
-	var m := Vector3((r[0] + r[2]) * 0.5, 40, (r[1] + r[3]) * 0.5)
-	for q: Array in [[Vector3(-w * 0.5 - 2, 0, 0), Vector3(4, 120, d + 8)], [Vector3(w * 0.5 + 2, 0, 0), Vector3(4, 120, d + 8)], [Vector3(0, 0, -d * 0.5 - 2), Vector3(w + 8, 120, 4)], [Vector3(0, 0, d * 0.5 + 2), Vector3(w + 8, 120, 4)]]:
+	var wall := func(x0: float, z0: float, x1: float, z1: float, t: float) -> void:
 		var s := BoxShape3D.new()
-		s.size = q[1]
+		s.size = Vector3(x1 - x0 + t, 120.0, z1 - z0 + t)
 		var c := CollisionShape3D.new()
 		c.shape = s
-		c.position = ShibuyaPlan.ORIGIN + m + q[0]
+		c.position = ward.origin + Vector3((x0 + x1) * 0.5, 40.0, (z0 + z1) * 0.5)
 		b.add_child(c)
+	for k: String in ["n", "s"]:      # se abren donde pasa la avenida que lleva al barrio de al lado
+		var z: float = float(r[1]) - 2.0 if k == "n" else float(r[3]) + 2.0
+		var x: float = float(r[0]) - 2.0
+		for a: Array in ward.data.get("abre", []):
+			if a[0] == k:
+				wall.call(x, z, float(a[1]) - 2.0, z, 4.0)
+				x = float(a[2]) + 2.0
+		wall.call(x, z, float(r[2]) + 2.0, z, 4.0)
+	for x: float in [float(r[0]) - 2.0, float(r[2]) + 2.0]:
+		wall.call(x, float(r[1]) - 2.0, x, float(r[3]) + 2.0, 4.0)
+	for m: Array in ward.data.get("muros", []):
+		wall.call(m[0], m[1], m[2], m[3], 0.6)
 	add_child(b)
 	if ViaPlan.ARMS.has(ward.id) and not ward.info.gate.is_empty():      # por aca se entra y se sale: se corre la pared al costado de la boca
 		var g := ViaPlan.gate(ward.id)
@@ -114,6 +128,8 @@ func _limits() -> void:
 			var mid: float = g[0].z if on_x else g[0].x
 			var lo: float = (c.position.z - s.size.z * 0.5) if on_x else (c.position.x - s.size.x * 0.5)
 			var hi: float = (c.position.z + s.size.z * 0.5) if on_x else (c.position.x + s.size.x * 0.5)
+			if mid - half < lo or mid + half > hi:      # la boca cae en otro tramo de la pared
+				continue
 			for e: Array in [[lo, mid - half], [mid + half, hi]]:
 				var q := CollisionShape3D.new()
 				q.shape = BoxShape3D.new()
@@ -131,6 +147,21 @@ func set_active(on: bool) -> void:
 		CityGlow.town()
 	visible = on
 	process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+	for n: Node3D in [traffic, crowd, folk]:
+		if n:
+			n.visible = true
+			n.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+## Queda a la vista como barrio de al lado: calles, edificios y mobiliario, sin gente ni autos propios.
+func set_aside() -> void:
+	map.light_aside()
+	visible = true
+	process_mode = Node.PROCESS_MODE_INHERIT      # apagado del todo tambien perderia el piso y las paredes
+	for n: Node3D in [traffic, crowd, folk]:
+		if n:
+			n.visible = false
+			n.process_mode = Node.PROCESS_MODE_DISABLED
 
 
 # --------------------------------------------------------------- semaforos
@@ -243,7 +274,7 @@ func set_front(id: String, on: bool) -> void:
 ## Persianas: cada local abre y cierra con su horario.
 func on_hour() -> void: world_hour(Life.hour())
 func world_hour(h: float) -> void:
-	for v: Dictionary in ShibuyaPlan.data.venues:
+	for v: Dictionary in ward.data.venues:
 		var e: Array = _front["%s_%d" % [map.ward.info.ids[0], int(v.cel)]]
 		var c := _fronts.get_instance_custom_data(e[0])
 		c.g = float(CityPlan.is_open(ShibuyaPlan.TYPE.get(v.tema, v.tipo), h) or v.tipo == "lobby")

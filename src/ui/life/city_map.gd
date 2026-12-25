@@ -78,6 +78,14 @@ class Base extends Node2D:
 			if not _art.has(id):
 				_art[id] = load("res://assets/%s/mapa.png" % id)
 			draw_texture_rect(_art[id], Rect2(w.origin.x + a.position.x, w.origin.z + a.position.y, a.size.x, a.size.y), false)
+		for id: String in ["akihabara", "tokio"]:      # las avenidas que unen los barrios
+			var lines: Array = ShibuyaPlan.links(id, "shibuya")
+			ShibuyaPlan.wards[id].build_streets()
+			for st: Dictionary in ShibuyaPlan.wards[id].streets.slice(-6):
+				if st.name in ["Kyōkai-dori", "Shin-Meiji-dori"]:
+					lines.append(st.pts)
+			for l: PackedVector3Array in lines:
+				draw_polyline(_line(l), Color("747d8d"), 13.0)
 		draw_rect(ViaPlan.ISLE, Color("2c323a"))
 		draw_rect(ViaPlan.TOWN, Color("35402f"))
 		for q: Array in [[1797, 804, 6, 98], [1716, 830, 166, 4], [1716, 853.5, 170, 5], [1716, 878, 166, 4]]:

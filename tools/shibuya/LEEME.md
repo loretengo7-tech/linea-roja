@@ -14,7 +14,8 @@ Con `ZONA=shibuya|akihabara|tokio`, una carpeta de trabajo `W` y una de salida `
 | `malla.py W O` | Geometría final, carteles por piso según el rubro real, carteles en el lugar que muestra la foto, azoteas y telones |
 | `puestos.py W O/plano.json` | Expendedoras, buzones y reciclaje donde los marca OpenStreetMap; puestos de comida; pasillos (muros, macetas, aires, ropa, faroles) sin cortar nunca el paso |
 | `via_tokio.py via_tokio.json O/plano.json` | Solo Tokio: la vía elevada |
-| `revisar.py W O/plano.json` | **Siempre al final**: corre lo que quedó en la calzada, en una puerta o en una senda |
+| `revisar.py W O/plano.json` | **Después de tocar objetos**: corre lo que quedó en la calzada, en una puerta o en una senda |
+| `union.py O/plano.json` | Une los barrios: suma las avenidas Kyōkai-dori y Shin-Meiji-dori, sus faroles, árboles, cruces, sendas y la abertura en la pared del borde. **No es repetible**: siempre sobre un plano recién hecho |
 | `vista.py W O` | Qué partes se ven desde cada lugar |
 | `hornear.gd -- O <zona>` | Pasa todo a `assets/<zona>`. Después: importar, `vaciar.tscn -- <zona>` y `luces.py <zona> assets/<zona>/luz.png` |
 

@@ -2,6 +2,7 @@ class_name ShibuyaPlan
 extends RefCounted
 ## Los barrios de Tokio. `cur` es el que esta cargado; las consultas por un punto del mundo van al barrio donde cae ese punto.
 
+const EDGE := [195.0, 1090.0]        ## z donde termina Akihabara y donde empieza Tokio (tools/shibuya/union.py)
 const ZONE_X := 2350.0             ## al este de aca (dentro de los tuneles) empieza Tokio; igual que en shaders/city.gdshaderinc
 ## Cada barrio con su lugar en el mundo. `ids`: prefijos de locales, departamentos y casas; no cambian nunca, estan en las partidas guardadas.
 const WARDS := {
@@ -70,17 +71,33 @@ static func use(id: String) -> Ward:
 
 ## Barrio donde cae un punto del mundo; "" en la ciudad, la autopista y las afueras.
 static func zone(p: Vector3) -> String:
-	if p.x < ZONE_X:
-		return ""
-	var best := ""
-	var d := INF
-	for k: String in WARDS:
-		var o: Vector3 = WARDS[k].origin
-		var q := Vector2(o.x - p.x, o.z - p.z).length_squared()
-		if q < d:
-			d = q
-			best = k
-	return best
+	return "" if p.x < ZONE_X else "akihabara" if p.z < EDGE[0] else "shibuya" if p.z < EDGE[1] else "tokio"
+
+
+## Metros hasta el limite con otro barrio, y cual es: [distancia, id]. Los limites son avenidas: se cruzan caminando o manejando.
+static func border(p: Vector3, from: String) -> Array:
+	match from:
+		"akihabara": return [absf(p.z - EDGE[0]), "shibuya"]
+		"tokio": return [absf(p.z - EDGE[1]), "shibuya"]
+		"shibuya": return [absf(p.z - EDGE[0]), "akihabara"] if absf(p.z - EDGE[0]) < absf(p.z - EDGE[1]) else [absf(p.z - EDGE[1]), "tokio"]
+	return [INF, ""]
+
+
+## Tramos que unen dos barrios vecinos, en el sentido de `a` hacia `b`.
+static func links(a: String, b: String) -> Array:
+	var out := []
+	for w: Ward in [wards[a], wards[b]]:
+		for l: Dictionary in w.data.get("puentes", []):
+			if l.a == a and l.b == b or l.a == b and l.b == a:
+				var pts := PackedVector3Array()
+				for q: Array in l.p:
+					var g := Vector3(w.origin.x + float(q[0]), 0, w.origin.z + float(q[1]))
+					g.y = height(g.x, g.z)
+					pts.append(g)
+				if l.a != a:
+					pts.reverse()
+				out.append(pts)
+	return out
 
 
 static func here(p: Vector3) -> bool: return p.x > ZONE_X
@@ -88,7 +105,7 @@ static func here(p: Vector3) -> bool: return p.x > ZONE_X
 
 static func of(p: Vector3) -> Ward:
 	ensure()
-	if absf(p.z - cur.origin.z) < 700.0:
+	if absf(p.z - cur.origin.z) < 445.0:
 		return cur
 	return wards.get(zone(Vector3(maxf(p.x, ZONE_X + 1.0), 0, p.z)), cur)
 
@@ -97,7 +114,7 @@ static func name_of(p: Vector3) -> String: return of(p).info.name if here(p) els
 
 
 static func loc(p: Vector3) -> Vector2: return Vector2(p.x - cur.origin.x, p.z - cur.origin.z)
-static func height(x: float, z: float) -> float: return (cur if absf(z - cur.origin.z) < 700.0 else of(Vector3(x, 0, z))).height(x, z)
+static func height(x: float, z: float) -> float: return (cur if absf(z - cur.origin.z) < 445.0 else of(Vector3(x, 0, z))).height(x, z)
 static func at(x: float, z: float, dy := 0.0) -> Vector3: return cur.at(x, z, dy)      ## punto local del barrio cargado
 static func cell(p: Vector3) -> Vector2i: return cur.cell(p)
 static func inside(p: Vector3, m := 0.0) -> bool: return of(p).inside(p, m)

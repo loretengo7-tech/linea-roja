@@ -14,6 +14,9 @@ var _rn: float
 var _g: float
 var _nx: int
 var _ny: int
+var _step: PackedFloat32Array      # muro de contencion en la union con el vecino: cuanto sube en cada columna
+var _step_n: float
+var _step_up: bool
 var _asphalt := {}
 var _near := {}
 
@@ -30,6 +33,10 @@ func _init(k: String, i: Dictionary) -> void:
 	_g = r.g
 	_nx = int(r.nx)
 	_ny = int(r.ny)
+	if r.has("salto"):
+		_step = PackedFloat32Array(r.salto.d)
+		_step_n = r.salto.n
+		_step_up = r.salto.lado > 0
 	for v: Dictionary in ShibMarks.venues(self):      # los locales de adentro de los monumentos van al final: no corren los numeros de los demas
 		v["cel"] = data.venues.size()
 		data.venues.append(v)
@@ -43,7 +50,12 @@ func height(x: float, z: float) -> float:
 	var j := int(gz)
 	var u := gx - i
 	var v := gz - j
-	return lerpf(lerpf(_h[j * _nx + i], _h[j * _nx + i + 1], u), lerpf(_h[(j + 1) * _nx + i], _h[(j + 1) * _nx + i + 1], u), v)
+	var h := lerpf(lerpf(_h[j * _nx + i], _h[j * _nx + i + 1], u), lerpf(_h[(j + 1) * _nx + i], _h[(j + 1) * _nx + i + 1], u), v)
+	if _step.size() and _rn + j * _g <= _step_n and _step_n < _rn + (j + 1) * _g:      # la celda del muro: escalon, no rampa
+		var past := (origin.z - z > _step_n) == _step_up
+		var mixed := v if _step_up else 1.0 - v
+		h += ((1.0 if past else 0.0) - mixed) * lerpf(_step[i], _step[i + 1], u)
+	return h
 
 
 func at(x: float, z: float, dy := 0.0) -> Vector3:
@@ -59,7 +71,12 @@ func cell(p: Vector3) -> Vector2i:
 func inside(p: Vector3, m := 0.0) -> bool:
 	var r: Array = data.play
 	var q := p - origin
-	return q.x > float(r[0]) + m and q.x < float(r[2]) - m and q.z > float(r[1]) + m and q.z < float(r[3]) - m
+	if q.x > float(r[0]) + m and q.x < float(r[2]) - m and q.z > float(r[1]) + m and q.z < float(r[3]) - m:
+		return true
+	for e: Array in data.get("mas", []):      # la avenida que lo une con el barrio de al lado
+		if q.x > float(e[0]) + m and q.x < float(e[2]) - m and q.z > float(e[1]) and q.z < float(e[3]):
+			return true
+	return false
 
 
 func build_streets() -> void:
@@ -71,7 +88,7 @@ func build_streets() -> void:
 		var pts := PackedVector3Array()
 		for q: Array in e.p:
 			pts.append(at(float(q[0]), float(q[1])))
-		streets.append({"name": e.get("n", names.get("%s-%s" % [n[e.a], n[e.b]], info.back)), "main": e.main, "w": float(e.w), "a": int(e.a), "b": int(e.b), "pts": pts})
+		streets.append({"name": e.get("n", names.get(e.get("nn", "%s-%s" % [n[e.a], n[e.b]]), info.back)), "main": e.main, "w": float(e.w), "a": int(e.a), "b": int(e.b), "pts": pts})
 
 
 func lanes() -> Array:

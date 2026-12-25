@@ -29,7 +29,7 @@ func files() -> Array:
 
 func prepare() -> void:
 	name = "Shibuya"
-	position = ShibuyaPlan.ORIGIN
+	position = ShibuyaPlan.cur.origin
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	ShibuyaPlan.ensure()
 	ward = ShibuyaPlan.cur
@@ -59,13 +59,14 @@ func raise(i: int, n: int) -> void:
 		var m := MeshInstance3D.new()
 		m.name = k
 		m.mesh = pack.parts[k]
-		m.material_override = {"edif": facade, "lejos": facade_far, "cartel": sign_mat, "suelo": ground, "campo": ground}[kind]
+		var lado := kind.right(1) if kind.right(1) in ["N", "S"] else ""      # horizonte que ocupa el lugar del barrio de al lado
+		m.material_override = {"edif": facade, "lejos": facade_far, "cartel": sign_mat, "suelo": ground, "campo": ground}[kind.trim_suffix(lado)]
 		m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if kind == "cartel":
 			m.visibility_range_end = 330.0
 		add_child(m)
-		_cells.append([m, m.mesh.get_aabb(), _bit.get(k, -1), kind == "edif"])
+		_cells.append([m, m.mesh.get_aabb(), _bit.get(k, -1), kind == "edif", lado])
 		if kind == "edif":      # la sombra la dan las caras de atras: las de adelante se rayaban a si mismas
 			var h := MeshInstance3D.new()
 			h.name = k + "_sombra"
@@ -74,17 +75,35 @@ func raise(i: int, n: int) -> void:
 			h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 			h.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 			add_child(h)
-	if i == n - 1:
+	if i == n - 1 and not aside:
 		light()
 
 
 ## El mapa de luz es uno solo para todos los materiales: lo pone el barrio que se esta mostrando.
 func light() -> void:
+	aside = false
 	RenderingServer.global_shader_parameter_set("shib_light", _light)
 	RenderingServer.global_shader_parameter_set("shib_neon", _neon)
 	RenderingServer.global_shader_parameter_set("shib_at", Vector2(ward.origin.x - 544.0, ward.origin.z - 512.0))
 	CityGlow.ward_light(_light, Vector2(ward.origin.x - 544.0, ward.origin.z - 512.0))
 	CityGlow.open_sky(ward.id, Rect2(ward.origin.x - 544.0, ward.origin.z - 512.0, 1024.0, 1024.0))
+
+
+## Se muestra como barrio de al lado: su luz va en el segundo mapa.
+var aside := false
+func light_aside() -> void:
+	aside = true
+	RenderingServer.global_shader_parameter_set("shib_light2", _light)
+	RenderingServer.global_shader_parameter_set("shib_at2", Vector2(ward.origin.x - 544.0, ward.origin.z - 512.0))
+
+
+## Apaga el horizonte del lado `s` ("N", "S" o ""): ahi esta el barrio vecino de verdad.
+var _off := ""
+func open_side(s: String) -> void:
+	if s != _off:
+		_off = s
+		_row = -2
+		_seen_at = Vector3.INF
 
 
 func _materials() -> void:
@@ -142,7 +161,7 @@ func sight(eye: Vector3) -> void:
 	if eye.distance_squared_to(_seen_at) < 9.0:
 		return
 	_seen_at = eye
-	var p := eye - ShibuyaPlan.ORIGIN
+	var p := eye - ward.origin
 	var row := -1
 	if not _see.is_empty() and eye.y - ShibuyaPlan.height(eye.x, eye.z) < 9.0:
 		var i := floori((p.x - float(_see.x)) / float(_see.t))
@@ -154,7 +173,7 @@ func sight(eye: Vector3) -> void:
 	for e: Array in _cells:
 		var n: MeshInstance3D = e[0]
 		if row != _row:
-			n.visible = row < 0 or e[2] < 0 or bits[row + (e[2] >> 3)] & (128 >> (e[2] & 7)) != 0
+			n.visible = (e[4] == "" or e[4] != _off) and (row < 0 or e[2] < 0 or bits[row + (e[2] >> 3)] & (128 >> (e[2] & 7)) != 0)
 		if e[3] and n not in _cut:
 			var b: AABB = e[1]
 			var d := (p.clamp(b.position, b.end) - p).length()

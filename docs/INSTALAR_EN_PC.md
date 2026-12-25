@@ -1,6 +1,6 @@
 # Instalar el juego en PC (Windows 10 u 11 de 64 bits)
 
-1. En GitHub: **Releases → App 1.6 para instalar → `AkaiYoru-PC-Windows.zip`**.
+1. En GitHub: **Releases → App 1.7 para instalar → `AkaiYoru-PC-Windows.zip`**.
 2. Clic derecho → **Extraer todo**. Abrilo siempre desde la carpeta extraída, no desde adentro del zip: el `.exe` y el `.pck` tienen que quedar juntos.
 3. Abrí `AkaiYoru.exe`. Si Windows muestra "Windows protegió su PC", es porque el programa no tiene una firma paga: **Más información → Ejecutar de todas formas**. Hacelo solo con el archivo bajado de tu propio GitHub.
 

@@ -2,12 +2,12 @@ config_version=5
 
 [akai]
 
-base=16
+base=17
 
 [application]
 
 config/name="Akai Yoru"
-config/version="1.6.0"
+config/version="1.7.0"
 run/main_scene="res://scenes/menu.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 boot_splash/bg_color=Color(0.055, 0.06, 0.068, 1)
@@ -130,6 +130,14 @@ shib_light={
 shib_at={
 "type": "vec2",
 "value": Vector2(0, 0)
+}
+shib_light2={
+"type": "sampler2D",
+"value": ""
+}
+shib_at2={
+"type": "vec2",
+"value": Vector2(0, -100000)
 }
 shib_neon={
 "type": "sampler2D",

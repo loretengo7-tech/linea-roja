@@ -172,6 +172,7 @@ func _open() -> void:
 	_vp.mesh_lod_threshold = 2.0
 	add_child(_vp)
 	_cam = Camera3D.new()
+	_cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_cam.cull_mask = 0xFFFFF
 	_vp.add_child(_cam)
 	var e := get_world_3d().environment

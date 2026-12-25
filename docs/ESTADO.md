@@ -33,6 +33,7 @@
 | Actualización con el juego de tamaño real (491 MB): el paquete de un cambio chico pesó 2 KB y la app lo tomó al reiniciar | Hecha en Linux |
 | **Autopista**: ida y vuelta manejando por el puente y los seis tubos; sin huecos, sin nada atravesado, sin nada que tape la calzada, túneles visibles por dentro, el barrio cambia en marcha | 19/19, 14/14 y 14/14 |
 | **Akihabara y Tokio**: llegar, centros comerciales con escalera mecánica, monumentos | 4/4, 10/10 y 10/10 |
+| **Akihabara, Shibuya y Tokio unidos**: las dos avenidas tienen piso y están libres de punta a punta, se cruza en auto sin corte ni ida y vuelta, el GPS da el camino y el taxi lleva de un barrio a otro | 6/6, 15/15 y 14/14 |
 | **Los 256 locales** de los tres barrios: se entra a todos, con muebles y algo para usar | 122, 76 y 58, sin fallas |
 | Viviendas de Akihabara y Tokio: todas, compradas y recorridas | 42 y 22, sin fallas |
 | **Historia nueva, "El hilo rojo"**: los 10 episodios y las 6 crónicas, de principio a fin, con las peleas y el jefe | 332/332 y 101/101 |
@@ -58,7 +59,7 @@
 | Sombreadores compilados de antemano para que el teléfono no lo haga jugando | 218 archivos en el APK y 218 en el IPA, sin fallas del compilador de Metal. Si alguno falla, el IPA sale sin ellos, como en la 1.3 |
 | El APK de la 1.4 se instala encima de la 1.3 | Misma firma y número de versión mayor (22 contra 20), comprobado en los archivos |
 
-La red se probó con dos partidas en la misma computadora, no con dos teléfonos. El toque se probó con eventos simulados y las imágenes con un renderizador por software. La versión 1.0 se jugó en un iPhone y en un Android, conectados entre sí; de ahí salieron los arreglos de esta. La 1.5 se jugó en un iPhone 12: anda fluida, con microtirones; de ahí salieron los arreglos de la 1.6. **La 1.6 todavía no se abrió en ningún teléfono ni en una PC con Windows.**
+La red se probó con dos partidas en la misma computadora, no con dos teléfonos. El toque se probó con eventos simulados y las imágenes con un renderizador por software. La versión 1.0 se jugó en un iPhone y en un Android, conectados entre sí; de ahí salieron los arreglos de esta. La 1.5 se jugó en un iPhone 12: anda fluida, con microtirones; de ahí salieron los arreglos de la 1.6. **La 1.6 y la 1.7 todavía no se abrieron en ningún teléfono ni en una PC con Windows.**
 
 El Android emulado no muestra Vulkan de Godot (un proyecto vacío también queda en negro), así que la prueba usa OpenGL en la calidad mínima. El primer arranque compila los sombreadores con el procesador y a veces Android lo corta por lento; en ese caso la prueba lo abre de nuevo. Sirve para saber que el juego se instala, abre, carga, llega al menú y sale bien; no dice nada de Vulkan ni de velocidad.
 
@@ -120,7 +121,7 @@ Dibujar la mitad ayuda, pero **no dice cuántos FPS da un teléfono**. Para sabe
 - La tele no trae One Piece ni otras series comerciales completas. Trae animé con licencia libre o de dominio público, cortos originales y lo que cada uno cargue en "Mis GIF".
 - iOS no le da a Godot un selector de archivos: los GIF se pasan por la app Archivos o pegando un enlace.
 - En Shibuya, Akihabara y Tokio los locales, sus nombres y sus interiores son inventados: de los barrios reales salen los edificios, las calles y el relieve. Las distancias entre barrios también: están más cerca que en la realidad.
-- Hay un solo barrio de Tokio en memoria a la vez: cambia a mitad del túnel. Desde lejos se ve su perfil, no sus calles. Los que no tienen puerta marcada no se pueden visitar.
+- Se recorre un barrio a la vez y el de al lado se carga entero al acercarse al borde. Cerca de esos bordes hay dos barrios en memoria: es lo más pesado del juego y falta verlo en un teléfono. Desde más lejos se ve su perfil, no sus calles. Los que no tienen puerta marcada no se pueden visitar.
 - El servidor de salas (`servidor/`) está publicado; la dirección está en `data/red.json`. Falta probarlo entre teléfonos de verdad.
 - En las peleas de la historia de a dos, cada teléfono tiene sus propios Ecos; alcanza con que gane uno.
 - Los destinos del aeropuerto son viajes con efecto en la partida, no ciudades para recorrer.

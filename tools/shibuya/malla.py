@@ -118,8 +118,11 @@ for bi, o in enumerate(all_b):
     print('pasaje bajo', o.i, 'm2', round(K.area), 'techo', round(passages[bi][1], 1), 'edificio hasta', round(o.top, 1))
 
 
+import hitos
+HITO = hitos.cual(ID, all_b)
 for bi, o in enumerate(all_b):
     st = style_of(o); seed, seed2, hue = rng.random(), rng.random(), rng.random()
+    if bi == HITO: st, hue = 1, .25
     acc = PAL[rng.integers(len(PAL))]; near = foco.distance(Point(o.c)); shopz = o.use in SHOP_USE and near < Z.COMERCIO
     c0 = o.c; ref = float(ht(*o.c)); H_ = o.top - ref
     lots_ = len(o.faces)
@@ -151,7 +154,7 @@ for bi, o in enumerate(all_b):
         if flag and bi not in CON_LOCAL and not by_wall.get((bi, wi)) and np.hypot(*cen) > 130 and foot.intersects(LineString([cen + nn * 1.2, cen + nn * 10])) and (bi * 7 + 3) % 10 < 7: flag = 0
         if ground and not flag and not by_wall.get((bi, wi)) and inn < 2 and L > 2.8 and z.min() < g + .9 and foot.intersects(Point(cen - nn * .4)): lisas.append((cen, t, nn, float(L), g, float(z.max())))
         elif not ground and st_w in (2, 4) and L < 3: st_w = 7
-        goff = np.clip((g - ref + 8) / 16, 0, 1); fm = FACH['mapa'].get((bi, wi))
+        goff = np.clip((g - ref + 8) / 16, 0, 1); fm = FACH['mapa'].get((bi, wi)) if bi != HITO else None
         if fm and st_w == 7: st_w = st
         if fm and L > 5 and inn < 2 and st_w in (1, 2, 3, 4, 6) and np.ptp(P3[:, 2]) > 6 and foot.distance(Point(cen + nn * 2.5)) > 1 and ciega(fm, L, np.ptp(P3[:, 2])): fm = None; stat['ciegas'] = stat.get('ciegas', 0) + 1      # pared ciega sobre una calle: va con ventanas y balcones dibujados
         holes = [np.column_stack((h[:, 0], h[:, 1], h[:, 2] - BASE)) for h in hs]
@@ -242,6 +245,7 @@ def flag_sign(c, p, t, n, z, w, h, cell):
         Q = np.array([(*(a - t * th), zz), (*(b - t * th), zz), (*(b + t * th), zz), (*(a + t * th), zz)]); face('cartel', c, Q, np.array([[0, 1, 2], [0, 2, 3]]), np.array([0, 0, float(s)]), [DARK] * 4, None, (.5, .5, .5, 0), None)
 
 
+FACH['tablas'] = [q for q in FACH['tablas'] if q['b'] != HITO]; walls_street = [q for q in walls_street if q[0] != HITO]
 VCOL = json.load(open(f'{OUT}/carteles.json'))
 # Que hay en cada edificio, segun OpenStreetMap: rubro y piso
 import rubros
@@ -333,6 +337,9 @@ for bi, wi, cen, t, n, L, g, top, st, u0, near, cut in sorted(walls_street, key=
         if foot.contains(Point(p + n * .8)): continue
         sign(c, p, t, n, z, w, h, cell_v(int(ar.choice(VCOL['vi'][str(ar.choice(hay))]))), 1.0); ntel += 1
         for q in (-1, 1): x = p + t * q * w / 2; side(c, x - n * .3, x, np.array([*(t * q), 0.]), z - h / 2, z + h / 2)
+if HITO >= 0: hitos.armar(all_b[HITO], ht, face, sign, side, tubo, tri, cell_v, cell_p, glow, AT, BASE)
+for k, (p, t, n, z, w, h) in enumerate(union.murales(ID, H, V)):      # el muro entre barrios, forrado de afiches
+    sign(p, p, t, n, z, w, h, cell_p((k * 5 + 3) % NP), .9); glow.append((*(p + n * 3), np.array([.9, .85, 1.]), .8, 8))
 print('carteleras de azotea', naz, 'telones', ntel)
 # carteles donde estan de verdad: su lugar y su tamano salen de la foto; el dibujo es inventado
 ntab = 0
@@ -375,9 +382,13 @@ for (x, n0), w, h, z in Z.PANTALLAS:
 print('pantallas', len(SCR))
 
 # ------------------------------------------------ puentes y viaductos
-for q in bridge:
+CO_ = union.corredor(ID)
+for bq, q in enumerate(bridge):
+    pq = np.vstack([np.asarray(r, float)[:, :2] for r, hs in q]); hq = shapely.convex_hull(shapely.multipoints(pq))
+    if not box(*V).contains(hq.centroid) and hq.area < 5000 and hq.intersection(CO_).area > 2: print('se saca el puente', bq, pq.mean(0).round()); continue      # quedaria atravesado en la avenida que une los barrios
     for r, hs in q:
         r = np.asarray(r, float); r = r[:-1] if np.allclose(r[0], r[-1]) else r
+        if not V[1] < r[:, 1].mean() < V[3] and CO_.distance(Point(r[:, :2].mean(0))) < 26 and bq not in Z.VIADUCTOS[:1]: continue      # puentes peatonales a la altura de esa avenida: sus rampas la cerraban
         if len(r) < 3 or not (V[0] - 180 < r[:, 0].mean() < V[2] + 180 and V[1] - 180 < r[:, 1].mean() < V[3] + 80): continue
         a = np.roll(r, -1, 0); n = np.array([((r[:, 1] - a[:, 1]) * (r[:, 2] + a[:, 2])).sum(), ((r[:, 2] - a[:, 2]) * (r[:, 0] + a[:, 0])).sum(), ((r[:, 0] - a[:, 0]) * (r[:, 1] + a[:, 1])).sum()]); l = np.linalg.norm(n)
         if l < 1e-6: continue
@@ -491,7 +502,7 @@ print('suelo triangulos', gt)
 # Lo edificado mas alla del borde: lo que da a la avenida que une los barrios va con fachada completa; el resto, al horizonte
 inner = box(V[0] - 25, V[1] - 25, V[2] + 25, V[3] + 25)
 FARB = [(np.asarray(f), h, z) for f, h, z in far] + [(np.asarray(b['foot'][0][0]), b['h'], b['h'] and min(r[:, 2].min() for r, _ in (b['wall'] or b['lod1']))) for b in bld if not inner.contains(suelo.poly(*b['foot'][0]).centroid) and b['h']]
-CERCA = union.cerca(ID, V, FARB, BASE, ht, face, SHOP_USE, PAL)
+CERCA = union.cerca(ID, V, FARB, BASE, ht, face, glow, PAL)
 
 # ------------------------------------------------ colisiones: suelo + paredes bajas, por celda
 def weld(v, k, n):

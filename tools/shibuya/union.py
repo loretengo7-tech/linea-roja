@@ -24,7 +24,7 @@ UNION = {
 # Lo que se abre en las paredes de Shibuya, y el camino del GPS de un barrio al otro
 ABRE = {'shibuya': [('n', 55., 163.), ('s', 330., 377.)], 'akihabara': [('s', -128., 372.)], 'tokio': [('n', 64., 377.)]}
 PUENTES = [dict(a='akihabara', b='shibuya', p=[(97, 135.5), (97, 150), (96.5, 172), (92, 192), (82, 202), (74, 212)]), dict(a='akihabara', b='shibuya', p=[(151, 135.5), (151, 170), (150.5, 203.5), (149, 222)]),
-           dict(a='tokio', b='shibuya', p=[(293, 1133), (338, 1133), (354, 1127), (363, 1113), (366.5, 1098), (360, 1078), (341, 1043), (322, 1015), (300, 982), (281, 954), (296, 941), (317, 932), (331, 917)])]
+           dict(a='tokio', b='shibuya', p=[(293, 1133), (338, 1133), (354, 1127), (363, 1113), (366.5, 1098), (360, 1078), (340, 1045), (327, 1027), (314, 1010), (302, 993), (290.5, 977), (281.5, 961), (279, 953), (284, 949), (297, 944.5), (317, 933), (330, 922)])]
 
 
 def curva(P, paso=2.0):
@@ -40,7 +40,7 @@ def formas(u):
     ls = [LineString(p) for p in L]; cz = unary_union([l.buffer(ANCHO / 2, cap_style='flat') for l in ls]); cz = cz.buffer(4).buffer(-8).buffer(4)
     cz = unary_union([cz] + [l.buffer(ANCHO / 2 - .4, cap_style='flat') for l in ls])
     ver = unary_union([l.buffer(ANCHO / 2 + VEREDA, cap_style='flat') for l in ls]).union(cz.buffer(VEREDA * .6)).buffer(3).buffer(-3).difference(cz)
-    z0, z1 = sorted(u['orilla']); franja = box(-560, z0 + .02, 520, z1 - .02)
+    z0, z1 = sorted(u['orilla']); franja = box(-560, z0, 520, z1)
     sendas = []
     for c in u['cruces']:
         for l in ls:
@@ -112,7 +112,7 @@ def campo(zona, V, x, n):
     return ''
 
 
-def cerca(zona, V, FARB, BASE, ht, face, SHOP, PAL):
+def cerca(zona, V, FARB, BASE, ht, face, glow, PAL):
     """Los edificios reales de la franja, con la misma fachada que los del barrio y negocios pintados sobre la avenida. Devuelve cuales uso."""
     co = corredor(zona); rng = np.random.default_rng(11); usados = set(); ba = bandas(zona); nt = 0
     for i, (f, h, z) in enumerate(FARB):
@@ -122,18 +122,35 @@ def cerca(zona, V, FARB, BASE, ht, face, SHOP, PAL):
         if not any(a <= c.y <= b for a, b, _ in ba) or not -545 < c.x < 500: continue
         usados.add(i)
         if co.intersection(pg).area > 1.5: continue
-        pg = shapely.geometry.polygon.orient(pg.simplify(.35)); r = np.array(pg.exterior.coords)[:-1]; g = min(float(z) - BASE, float(np.min(ht(r[:, 0], r[:, 1])))); top = max(float(z) - BASE, g) + float(h); H_ = top - g
-        st = 8 if h < 8.5 else int(rng.choice([1, 2, 3, 4, 4, 2])); sd, s2, hu = rng.random(3); ac = PAL[rng.integers(len(PAL))]; at = (c.x, c.y)
+        pg = shapely.geometry.polygon.orient(pg.simplify(.35)); r = np.array(pg.exterior.coords)[:-1]; g = min(float(z) - BASE, float(np.min(ht(r[:, 0], r[:, 1])))); top = max(float(z) - BASE, g) + float(h); H_ = top - g; pie = 1.2
+        if any(abs(OZ[zona] - UNION[k]['muro'] - y) < 14 or abs(OZ[zona] - UNION[k]['muro'] - q) < 14 or q < OZ[zona] - UNION[k]['muro'] < y for k in UNION if zona in (k, UNION[k]['vecino']) for q, y in [(pg.bounds[1], pg.bounds[3])]): pie = 14.      # al borde del muro: que no quede en el aire
+        st = 8 if h < 8.5 and co.distance(pg) > 16 else int(rng.choice([1, 2, 3, 4, 4, 2])); sd, s2, hu = rng.random(3); ac = PAL[rng.integers(len(PAL))]; at = (c.x, c.y)
         for a, b in zip(r, np.roll(r, -1, 0)):
             e = b - a; L = float(np.hypot(*e))
             if L < .3: continue
-            t = e / L; n = np.array([t[1], -t[0]]); m = (a + b) / 2 + n * 9; tienda = st != 8 and co.distance(Point(m)) < 3 and L > 2.5
-            Q = np.array([(*a, g - 1.2), (*b, g - 1.2), (*b, top), (*a, top)])
-            face('edif', at, Q, np.array([[0, 1, 2], [0, 2, 3]]), np.array([*n, 0.]), [(0, -1.2), (L, -1.2), (L, H_), (0, H_)], (L, H_), (*ac, .5), (sd, ((st if L > 1.6 else 7) + 16 * tienda) / 32, s2, hu)); nt += 2
+            t = e / L; n = np.array([t[1], -t[0]]); m = (a + b) / 2 + n * 9; tienda = st != 8 and co.distance(Point(m)) < 9 and L > 2.5
+            Q = np.array([(*a, g - pie), (*b, g - pie), (*b, top), (*a, top)])
+            if tienda:
+                for k in range(max(1, int(L / 3))): glow.append((*(a + e * (k + .5) / max(1, int(L / 3)) + n * 1.2), np.array(ac) * .9 + .1, .55, 3.2))
+            face('edif', at, Q, np.array([[0, 1, 2], [0, 2, 3]]), np.array([*n, 0.]), [(0, -pie), (L, -pie), (L, H_), (0, H_)], (L, H_), (*ac, .5), (sd, ((st if L > 1.6 else 7) + 16 * tienda) / 32, s2, hu)); nt += 2
         import mapbox_earcut
         ix = mapbox_earcut.triangulate_float64(r.astype(float), np.array([len(r)], np.uint32)).reshape(-1, 3); Q = np.column_stack((r, np.full(len(r), top)))
         face('edif', at, Q, ix, np.array([0, 0, 1.]), Q[:, :2], (30, H_), (*ac, .5), (sd, 7 / 32, s2, hu)); nt += len(ix)
     print('edificios de la franja', len(usados), 'triangulos', nt); return usados
+
+
+def murales(zona, H, V):
+    """Afiches gigantes sobre el muro de contencion: [(punto, t, n, z, ancho, alto)] en el barrio duenio."""
+    if zona not in UNION: return []
+    u = UNION[zona]; o = OZ[zona]; _, _, A, B = relieve(zona, u, H, V); sur = u['orilla'][1] > u['orilla'][0]; ym = o - u['muro']; past = -1. if sur else 1.; out = []
+    x = V[0] + np.arange(len(A)) * 8.; co = corredor(zona)
+    for c in np.arange(u['abre'][0] + 9, u['abre'][1] - 9, 12.):
+        if min(abs(c - q) for q in u['liso']) < 13 or u['liso'][0] < c < u['liso'][1]: continue
+        a, b = float(np.interp(c, x, A)), float(np.interp(c, x, B)); n = np.array([0., -past if b > a else past]); alto = abs(b - a)
+        p = np.array([c, ym]) + n * .22
+        if alto < 5.2 or co.distance(Point(p)) > 12: continue
+        h = min(alto - 1.8, 7.2); out.append((p, np.array([-n[1], n[0]]), n, min(a, b) + 1. + h / 2, h * 512 / 480, h))
+    return out
 
 
 def piso(zona, suelo, H, V):
@@ -147,7 +164,7 @@ def piso(zona, suelo, H, V):
             s = np.clip((i * 8. - tm) / (largo - tm), 0, 1); s = s * s * (3 - 2 * s); R.append(r[2] + (r[3] - r[2]) * (lx * s + (1 - lx) * alta))
         R = np.array(R); return R[::-1] if sur else R
     y0 = V[1] - 112. if sur else V[3]; G0 = suelo.V; suelo.V = (V[0], y0, V[0] + 8 * (H.shape[1] - 1), y0 + 112.); GR = [filas(0.), filas(1.)]
-    ym = o - u['muro']; z0, z1 = o - max(u['orilla']), o - min(u['orilla']); fr = box(V[0], z0 + .01, V[2], z1 - .01); baja = (box(-999, ym, 999, 9999) if sur else box(-999, -9999, 999, ym)).intersection(fr); alta = fr.difference(baja)
+    ym = o - u['muro']; z0, z1 = o - max(u['orilla']), o - min(u['orilla']); fr = box(V[0], z0 - .15, V[2], z1 + .15); baja = (box(-999, ym, 999, 9999) if sur else box(-999, -9999, 999, ym)).intersection(fr); alta = fr.difference(baja)
     cz, ve, vd = L(f['calzada']), L(f['vereda']), L(u['verde']) if not u['verde'].is_empty else Polygon(); lots = fr.difference(unary_union([cz, ve, vd])); out = {}
     capas = [(cz, 0, 0.), (ve, 2, .14), (lots, 3, .10), (vd, 14, .10), (L(f['blanco']), 7, .012), (L(f['amarillo']), 8, .012)]
     nx = int((V[2] - V[0]) / 120 + .999)
@@ -193,7 +210,9 @@ def sumar(zona, J):
     o = OZ[zona]; J['abre'] = [list(a) for a in ABRE[zona]]
     if zona not in UNION: return
     u = UNION[zona]; f = formas(u); r = J['relief']; V = (r['x'], r['n'], r['x'] + 8 * (r['nx'] - 1), r['n'] + 8 * (r['ny'] - 1))
-    H, n0, _, _ = relieve(zona, u, np.array(r['h'], float).reshape(r['ny'], r['nx']), V); r['n'], r['ny'], r['h'] = float(n0), H.shape[0], [round(float(q), 2) for q in H.ravel()]
+    H, n0, A_, B_ = relieve(zona, u, np.array(r['h'], float).reshape(r['ny'], r['nx']), V); r['n'], r['ny'], r['h'] = float(n0), H.shape[0], [round(float(q), 2) for q in H.ravel()]
+    x = V[0] + np.arange(H.shape[1]) * 8.; lx = np.clip(np.minimum((x - u['liso'][0]) / 10 + .5, (u['liso'][1] - x) / 10 + .5), 0, 1)      # escalon del muro: ahi no se promedia lo de abajo con lo de arriba
+    r['salto'] = dict(n=round(o - u['muro'], 2), lado=-1 if u['orilla'][1] > u['orilla'][0] else 1, d=[round(float(q), 2) for q in (1 - lx) * (B_ - A_)])
     names = J['names']; N = J['nodes']; R = lambda v: round(float(v), 2)
     for e in J['edges']:      # los nombres de calle se buscan por el nombre de las puntas: se fijan antes de renombrarlas
         for p in u['puntas']:
@@ -266,10 +285,18 @@ def sumar(zona, J):
                 if h % 13 == 0: prop('lamp', p, a)
                 elif h % 13 in (4, 9): prop('tree', p, rng.uniform(0, 6.28), rng.uniform(.75, 1.0))
                 elif h % 13 not in (12, 1, 6): prop('rail', p, a)
+        # maquinas expendedoras, de a dos o tres, al fondo de la vereda
+        for sg, t0 in (('left', 14.), ('right', 31.)):
+            g = ln.parallel_offset(ANCHO / 2 + VEREDA - .55, sg); g = g if g.geom_type == 'LineString' else max(g.geoms, key=lambda q: q.length)
+            for t in np.arange(t0, g.length - 8, 46.):
+                gr = [g.interpolate(t + k * 1.12) for k in range(2 + int(rng.integers(2)))]
+                if not all(ok(p, .3) for p in gr): continue
+                for p in gr: q = ln.interpolate(ln.project(p)); J['vend'].append([R(p.x), R(p.y - o), round(math.atan2(q.y - p.y, q.x - p.x), 3), int(rng.integers(3))]); n_['vend'] = n_.get('vend', 0) + 1
     if not u['verde'].is_empty:
         x0, z0, x1, z1 = u['verde'].bounds
         for i in range(14):
             p = Point(rng.uniform(x0 + 2, x1 - 2), rng.uniform(z0 + 2, z1 - 2)); prop('arbol', p, rng.uniform(0, 6.28), rng.uniform(.8, 1.15))
+    J['faroles_union'] = n_.get('lamp', 0)
     J['mas'] = [[R(u['abre'][0]), R(min(u['orilla'][0], u['muro']) - 30 - o), R(u['abre'][1]), R(max(u['orilla'][0], u['muro']) + 30 - o)]] + ([[45., R(140 - o), 175., R(200 - o)]] if zona == 'akihabara' else [[325., R(1085 - o), 380., R(1130 - o)]])
     J['muros'] = [[R(a), R(b - o), R(c), R(d - o)] for a, b, c, d in u['muros']]
     J['puentes'] = [dict(a=p['a'], b=p['b'], p=[[R(x), R(z - o)] for x, z in p['p']]) for p in PUENTES if p['a'] == zona]

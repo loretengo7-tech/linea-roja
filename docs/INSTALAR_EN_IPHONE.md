@@ -6,7 +6,7 @@ Desde la 1.4 hace falta **iOS 16 o posterior** (se ve en Ajustes → General →
 
 ## Con Sideloadly (Windows o Mac)
 
-1. En GitHub: **Releases → App 1.6 para instalar → `AkaiYoru-sin-firmar.ipa`**.
+1. En GitHub: **Releases → App 1.7 para instalar → `AkaiYoru-sin-firmar.ipa`**.
 2. Instalá [Sideloadly](https://sideloadly.io). En Windows también pide iTunes e iCloud en las versiones de la web de Apple, no las de Microsoft Store.
 3. Conectá el iPhone por USB y aceptá "Confiar en esta computadora".
 4. Arrastrá el IPA a Sideloadly, escribí tu Apple ID y tocá **Start**.

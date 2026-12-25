@@ -2,7 +2,7 @@
 
 El APK sale **listo para instalar**: no hace falta computadora, cuenta ni firma aparte.
 
-1. En GitHub: **Releases → App 1.6 para instalar → `AkaiYoru-android.apk`**.
+1. En GitHub: **Releases → App 1.7 para instalar → `AkaiYoru-android.apk`**.
 2. Pasale el APK al teléfono Android (Drive, WhatsApp como documento, cable o Quick Share).
 3. Abrilo desde **Archivos**. Android pide permiso para "instalar apps desconocidas": aceptalo solo para esa app.
 4. Si Play Protect avisa que no conoce la aplicación, tocá **Más detalles → Instalar de todas formas**. Avisa porque no viene de la tienda.
