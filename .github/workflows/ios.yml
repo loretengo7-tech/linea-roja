@@ -34,6 +34,11 @@ jobs:
       - name: Entorno
         run: |
           sw_vers
+          # La plantilla de Godot necesita el SDK de iOS 26: las Mac con macOS 15 lo traen, pero no viene elegido
+          if ! xcodebuild -version | grep -q "Xcode 26"; then
+            X=$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -1)
+            echo "Uso $X"; sudo xcode-select -s "$X"
+          fi
           xcodebuild -version
           xcodebuild -showsdks | grep -i iphoneos
 
