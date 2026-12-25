@@ -172,8 +172,8 @@ static func _tramo_calle(p: Vector3, z: String, n: int, w: OpenWorld, vuelta: bo
 	return _por_calles(_punto(n), _lugar(n), p, z, w) if vuelta else _por_calles(p, z, _punto(n), _lugar(n), w)
 
 
-## Por las calles de un lugar. Si su plano no esta en memoria alcanza con la linea recta: se corrige sola al acercarse.
+## Por las calles de un lugar: con su plano si esta en memoria, o con el resumen de todas las calles del pais.
 static func _por_calles(a: Vector3, za: String, b: Vector3, zb: String, w: OpenWorld) -> PackedVector3Array:
-	if za != zb:
-		return w._across(a, b, za, zb)
-	return w.graph_of(za).route(a, b) if ShibuyaPlan.wards[za].is_open() else PackedVector3Array([a, b])
+	if not ShibuyaPlan.wards[za].is_open() or not ShibuyaPlan.wards[zb].is_open():
+		return PaisCalles.route(grupo(za), a, b)
+	return w._across(a, b, za, zb) if za != zb else w.graph_of(za).route(a, b)

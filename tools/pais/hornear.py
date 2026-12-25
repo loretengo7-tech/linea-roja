@@ -70,7 +70,7 @@ for ps, pa, pb, ca, cb in G['tramos']:
     for e, i in ((pa, 0), (pb, -1)):
         if e and e[0] not in J.FIJOS: x, z, w, l = G['sal'][e]; fin.append((i, (x, z), l, w))
     for i, q, l, w in fin:      # de la calle real sale derecho y despues dobla
-        ext = [np.array(q) + np.array(l) * u for u in (0, 12, 24, 36)]; r = p[2:] if i == 0 else p[:-2]; p = np.vstack(ext + [r]) if i == 0 else np.vstack([r] + ext[::-1])
+        ext = [np.array(q) + np.array(l) * u for u in (0, 12, 24, 36)]; r = (p[2:] if len(p) > 2 else p[-1:]) if i == 0 else p[:-2] if len(p) > 2 else p[:1]; p = np.vstack(ext + [r]) if i == 0 else np.vstack([r] + ext[::-1])
     p = rutas.suave(rutas.parejo(p, 6), 14); n = len(p); ids = []
     for j, q in enumerate(p):
         c = ca if j == 0 else cb if j == n - 1 else None

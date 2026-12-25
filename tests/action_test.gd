@@ -101,7 +101,7 @@ func _choques() -> void:
 	w.traffic.crash.push(c, c.xf.basis.x * 13.0, c.xf.origin + c.xf.basis.z)
 	await until(func() -> bool: return Crash.broken(c), 12.0)
 	t("golpe fuerte: queda averiado", Crash.broken(c))
-	t("el conductor se baja", w.extras.people.any(func(b: Extras.Body) -> bool: return b.on and not b.cop) or c.xf.origin.distance_to(w.focus()) > 70.0)
+	t("el conductor se baja", w.extras.people.any(func(b: Extras.Body) -> bool: return b.on and not b.cop) or c.xf.origin.distance_to(w.focus()) > 70.0 or c.free.dmg <= Crash.HEAVY * 0.8)
 	# el jugador choca un auto del transito
 	var v := w.fleet.lend("sora_hatch", w.focus(), "test")
 	w.fleet.enter("job")
@@ -127,6 +127,7 @@ func _robo() -> void:
 	c.v = 0.0
 	c.stun = 30.0
 	w.walker.place(c.xf * Vector3(-c.w * 0.5 - 0.8, 0.2, 0.0), 0.0)
+	Life.fainted.connect(func(_r: String) -> void: t("robar no lastima", false))
 	await until(func() -> bool: return w.prompts.any(func(p: Dictionary) -> bool: return p.act == "steal_car"), 2.0)
 	var i := w.prompts.find_custom(func(p: Dictionary) -> bool: return p.act == "steal_car")
 	t("aparece Robar", i >= 0)

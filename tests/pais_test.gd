@@ -32,6 +32,7 @@ func _ready() -> void:
 		"lugares": await _lugares(int(q[1]), int(q[2]))
 		"sitios": await _sitios(int(q[1]), int(q[2]))
 		"hospital": await _hospital()
+		"calles": _calles()
 		"puente": await _manejar(ViaIsle.STOP, _mas_alla("muelle", 80), "por el puente largo", ["", "pais"])
 		"tunel": await _manejar(ViaIsle.STOP, _mas_alla("boca", 80), "por el túnel", ["", "pais"])
 		"ruta": await _manejar(ShibuyaPlan.arrival(q[1]), ShibuyaPlan.arrival(q[2]), "%s a %s" % [q[1], q[2]], [q[1], "pais", q[2]])
@@ -279,3 +280,19 @@ func _hospital() -> void:
 		await _sec(1.0)
 		q = w.walker.global_position
 		t("%s: lo sueltan cerca (%s)" % [id, w.zone], w.zone == id and absf(_piso(q) - q.y) < 0.4)
+
+
+## El GPS entre lugares que no estan en memoria: por las calles, sin cortar camino.
+func _calles() -> void:
+	var ids := ShibuyaPlan.wards.keys().filter(func(k: String) -> bool: return k != "pais")
+	for i in ids.size():
+		var a: Vector3 = ShibuyaPlan.arrival(ids[i])
+		var b: Vector3 = ShibuyaPlan.arrival(ids[(i + 7) % ids.size()])
+		var r := w.find_route(a, b)
+		var cut := 0.0
+		var at := Vector3.ZERO
+		for k in range(1, r.size() - 2):
+			if r[k].distance_to(r[k + 1]) > cut:
+				cut = r[k].distance_to(r[k + 1])
+				at = r[k]
+		t("%s -> %s: %d puntos, salto de %.0f m en %s (%s)" % [ids[i], ids[(i + 7) % ids.size()], r.size(), cut, at, w.zone_of(at)], r.size() > 10 and cut < 40.0)

@@ -490,19 +490,34 @@ func _put(mi: MultiMeshInstance3D, cars: Array, lit: float) -> void:
 func _assign_bodies(p: Vector3) -> void:
 	var near := list.duplicate()
 	near.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.xf.origin.distance_squared_to(p) < y.xf.origin.distance_squared_to(p))
-	for i in BODIES:
-		var b := _bodies[i]
-		if i < near.size() and near[i].xf.origin.distance_to(p) < 60.0:
-			var c: Dictionary = near[i]
-			var s := b.get_child(0) as CollisionShape3D
-			(s.shape as BoxShape3D).size = Vector3(c.w, c.h, c.len)
-			s.position.y = c.h * 0.5 + 0.12
-			b.global_transform = c.xf
-			b.set_meta("car", c)
-			b.constant_linear_velocity = c.free.v if c.has("free") else -c.xf.basis.z * c.v
-		else:
-			b.global_position = Vector3(i * 10, -200, 0)
-			b.remove_meta("car")
+	# Cada auto conserva su cuerpo: pasarlo de uno a otro es un salto, y el motor lo cobra como un golpe a esa velocidad.
+	var want: Array = []
+	for i in mini(BODIES, near.size()):
+		if near[i].xf.origin.distance_to(p) < 60.0:
+			want.append(near[i])
+	var libres: Array[AnimatableBody3D] = []
+	for b in _bodies:
+		var k := -1
+		if b.has_meta("car"):
+			var mio: Dictionary = b.get_meta("car")
+			for i in want.size():
+				if is_same(want[i], mio):
+					k = i
+					break
+		if k < 0:
+			_soltar(b)
+			libres.append(b)
+			continue
+		_mover(b, want[k])
+		want.remove_at(k)
+	for c: Dictionary in want:
+		var b: AnimatableBody3D = libres.pop_back()
+		var s := b.get_child(0) as CollisionShape3D
+		(s.shape as BoxShape3D).size = Vector3(c.w, c.h, c.len)
+		s.position.y = c.h * 0.5 + 0.12
+		b.set_meta("car", c)
+		b.set_meta("desde", Engine.get_physics_frames() + 2)
+		_mover(b, c)
 	for i in _voice.size():
 		var a := _voice[i]
 		if i < near.size() and near[i].xf.origin.distance_to(p) < 45.0 and near[i].v > 1.0:
@@ -515,12 +530,28 @@ func _assign_bodies(p: Vector3) -> void:
 			a.volume_db = -80.0
 
 
+func _mover(b: AnimatableBody3D, c: Dictionary) -> void:
+	if b.global_position.distance_squared_to(c.xf.origin) > 16.0:      # salto (barrio nuevo, vuelta del recorrido)
+		b.collision_layer = 0
+		b.set_meta("desde", Engine.get_physics_frames() + 2)
+	b.global_transform = c.xf
+	b.constant_linear_velocity = c.free.v if c.has("free") else -c.xf.basis.z * c.v
+	if b.collision_layer == 0 and Engine.get_physics_frames() >= int(b.get_meta("desde", 0)):
+		b.collision_layer = 2
+
+
+func _soltar(b: AnimatableBody3D) -> void:
+	b.collision_layer = 0
+	if b.has_meta("car"):
+		b.global_position = Vector3(0, -200, 0)
+		b.remove_meta("car")
+
+
 ## Suelta ya el cuerpo solido de un auto que se saca de la lista.
 func unbody(c: Dictionary) -> void:
-	for i in _bodies.size():
-		if _bodies[i].has_meta("car") and is_same(_bodies[i].get_meta("car"), c):
-			_bodies[i].global_position = Vector3(i * 10, -200, 0)
-			_bodies[i].remove_meta("car")
+	for b in _bodies:
+		if b.has_meta("car") and is_same(b.get_meta("car"), c):
+			_soltar(b)
 
 
 ## El jugador le pego a un auto: sale empujado segun la velocidad que traia. Lo llama el mundo al detectar el impacto.

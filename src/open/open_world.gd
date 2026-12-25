@@ -938,10 +938,10 @@ func find_route(a: Vector3, b: Vector3) -> PackedVector3Array:
 	var on_a := ViaPlan.on(a) or ViaPlan.on_isle(a)
 	var on_b := ViaPlan.on(b) or ViaPlan.on_isle(b)
 	if not on_a and not on_b:
-		if za == zb and za != "pais":
+		if za == zb and za != "pais" and (za == "" or ShibuyaPlan.wards[za].is_open()):
 			return graph_of(za).route(a, b)
 		if za != "pais" and zb != "pais" and za != "" and zb != "" and not ShibuyaPlan.is_far(za) and not ShibuyaPlan.is_far(zb):
-			return _across(a, b, za, zb)
+			return PaisGps._por_calles(a, za, b, zb, self)
 	if zb == "" and (za == "" or on_a):      # de este lado del mar: por el puente
 		var n := ViaPlan.near(a)
 		if on_a and not on_b and ViaPlan.on(a) and not n.is_empty() and n.id == "puente" and n.side < 0.0:      # ya va por la mano que lleva

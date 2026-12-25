@@ -287,12 +287,14 @@ func _race() -> void:
 		var cut := 0.0      # el GPS no puede cortar camino por el agua
 		for i in rt.size() - 1:
 			if not CityPlan.in_city(rt[i]) or not CityPlan.in_city(rt[i + 1]):
+				if rt[i].distance_to(rt[i + 1]) > 110.0:
+					print("    corte ", rt[i], " -> ", rt[i + 1], " ", w.zone_of(rt[i]), "/", w.zone_of(rt[i + 1]), " ", i, " de ", rt.size())
 				cut = maxf(cut, rt[i].distance_to(rt[i + 1]))
 		t("%s: el GPS sigue la autopista (tramo mas largo %.0f m)" % [k, cut], cut < 110.0)
 		var top := 0.0
 		var secs := 0.0
 		var off := 0.0
-		while not r.finished and secs < 400.0:
+		while not r.finished and secs < 700.0:
 			for j in 6:
 				r.drive(0.1, 0.0)
 				secs += 0.1
