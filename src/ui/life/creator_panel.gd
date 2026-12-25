@@ -4,7 +4,7 @@ extends Control
 
 signal closed(ok: bool)
 
-var look: Dictionary = Look.default_look()
+var look: Dictionary = Gente.look("nagi_m")
 var barber := false
 var who := {"name": "", "surname": ""}
 var mode := "vida"
@@ -211,21 +211,23 @@ func _fill() -> void:
 		return
 	match _tab:
 		"Personaje":
-			_title("¿Quién sos?")
+			_title("Protagonista de la historia")
 			var g := _flow()
-			var all := [["", "Crear el mío"]]
+			var now := Gente.cual(look)
+			for k: String in Gente.PROTA:
+				g.add_child(_who("Nagi (ella)" if k == "nagi_f" else "Nagi (él)", now == k, _be.bind(k)))
+			_title("Personajes listos (%d)" % (Gente.LISTA.size() - Gente.PROTA.size() + Look.HEROES.size()))
+			g = _flow()
+			for k: String in Gente.LISTA:
+				if not k in Gente.PROTA:
+					g.add_child(_who(Gente.LISTA[k].name, now == k, _be.bind(k)))
 			for k: String in Look.HEROES:
 				if ResourceLoader.exists("res://assets/heroes/%s.glb" % k):
-					all.append([k, Look.HEROES[k].name])
-			for e: Array in all:
-				var c := Chip.make(e[1], hid == e[0], func() -> void:
-					if hid == e[0]:
-						return
-					_own[hid] = look
-					look = _own.get(e[0], Look.hero_look(e[0]) if e[0] != "" else Look.default_look())
-					_apply(), 0)
-				c.custom_minimum_size = Vector2(170, 84)
-				g.add_child(c)
+					g.add_child(_who(Look.HEROES[k].name, hid == k, _hero.bind(k)))
+			_title("Propio")
+			_flow().add_child(_who("Crear el mío", hid == "" and now == "", _hero.bind("")))
+			if now != "":
+				_note(Gente.LISTA[now].frase)
 			if hid == "":
 				_note("Personaje propio: elegí cuerpo, rostro, pelo y ropa en las otras pestañas.")
 			else:
@@ -259,6 +261,12 @@ func _fill() -> void:
 					look.hair_style = 3 if k == "" else 0
 					look.a_hair = k if k != "" else "corto")
 				_colors("Color de pelo", Look.ANIME_HAIRS + Look.HAIRS.slice(Look.ANIME_HAIRS.size()), "hair")
+				for k: Array in [["mechon", ""], ["mecha", 1]]:      # partidas viejas
+					if not look.has(k[0]):
+						look[k[0]] = k[1]
+				_tints("Segundo color del pelo", "mechon", ["d01424", "f0a8c8", "8fd0f0", "2a50c8", "6a45b8", "2fae8a", "e8b84a", "e8eaf2", "1a1c24"], "Ninguno")
+				if look.mechon != "":
+					_chips("Dónde", [["Un mechón", 1], ["Las puntas", 2], ["Por dentro", 3]], "mecha")
 				return
 			var o := []
 			for i in Look.HAIR_STYLES.size():
@@ -290,6 +298,28 @@ func _fill() -> void:
 				_note(k[2])
 
 
+func _who(n: String, on: bool, f: Callable) -> Control:
+	var c := Chip.make(n, on, f, 0)
+	c.custom_minimum_size = Vector2(150, 64)
+	return c
+
+
+## Toma uno de los personajes listos.
+func _be(id: String) -> void:
+	look = Gente.look(id)
+	_apply()
+
+
+## Toma un personaje con modelo propio, o vuelve al que se estaba armando ("").
+func _hero(id: String) -> void:
+	var hid := Look.hero(look)
+	if hid == id:
+		return
+	_own[hid] = look
+	look = _own.get(id, Look.hero_look(id) if id != "" else Look.default_look())
+	_apply()
+
+
 func _list(a: Array) -> String:
 	return a[0] if a.size() == 1 else ", ".join(a.slice(0, -1)) + " y " + String(a[-1])
 
@@ -319,7 +349,7 @@ func _hero_page(id: String) -> void:
 func _accs() -> void:
 	_title("Accesorios")
 	var g := _flow()
-	for k: Array in [["Gorra", "cap"], ["Gorro", "beanie"], ["Lentes", "glasses"], ["Mochila", "backpack"], ["Reloj", "watch"]]:
+	for k: Array in [["Gorra", "cap"], ["Gorro", "beanie"], ["Lentes", "glasses"], ["Mochila", "backpack"], ["Reloj", "watch"], ["Hilo rojo", "hilo"]]:
 		if Look.hero(look) != "" and k[1] in ["cap", "beanie"]:
 			continue          # el peinado del modelo no deja lugar
 		g.add_child(Chip.make(k[0], k[1] in look.acc, func() -> void:
@@ -378,10 +408,10 @@ func _colors(t: String, list: Array, k: String) -> void:
 		g.add_child(s)
 
 
-func _tints(t: String, k: String, list := ["d9d6cf", "17181b", "8f1d12", "1f3f6e", "2c5a3e", "b08a3a", "6b4a30", "7a7d82"]) -> void:
+func _tints(t: String, k: String, list := ["d9d6cf", "17181b", "8f1d12", "1f3f6e", "2c5a3e", "b08a3a", "6b4a30", "7a7d82"], none := "Original") -> void:
 	_title(t)
 	var g := _flow()
-	g.add_child(Chip.make("Original", String(look[k]) == "", func() -> void:
+	g.add_child(Chip.make(none, String(look[k]) == "", func() -> void:
 		look[k] = ""
 		_apply(), 0))
 	for c: String in list:

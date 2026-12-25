@@ -6,8 +6,9 @@ const FACES_M := ["Male_Adult_01", "Male_Adult_04", "Male_Adult_06", "Male_Adult
 const FACES_F := ["Female_Adult_01", "Female_Adult_07", "Female_Adult_08", "Female_Adult_09", "Female_Adult_13", "Female_Adult_15", "Female_Adult_17", "Business_Female_01", "Female_Party_02", "Sports_Female_02", "Medical_Female_02"]
 ## Tonos en espacio lineal
 const SKINS := [Color(0.72, 0.42, 0.29), Color(0.62, 0.33, 0.21), Color(0.54, 0.27, 0.16), Color(0.43, 0.20, 0.105), Color(0.31, 0.135, 0.065), Color(0.20, 0.083, 0.040), Color(0.12, 0.048, 0.024)]
-const HAIRS := [Color(0.008, 0.007, 0.007), Color(0.030, 0.014, 0.008), Color(0.075, 0.032, 0.014), Color(0.17, 0.080, 0.030), Color(0.48, 0.30, 0.13), Color(0.62, 0.55, 0.42), Color(0.23, 0.045, 0.012), Color(0.28, 0.28, 0.29), Color(0.55, 0.02, 0.20), Color(0.02, 0.28, 0.50), Color(0.20, 0.05, 0.45), Color(0.02, 0.38, 0.20)]
-const EYES := [Color(0.10, 0.045, 0.018), Color(0.23, 0.12, 0.04), Color(0.12, 0.26, 0.48), Color(0.10, 0.28, 0.12), Color(0.26, 0.30, 0.33), Color(0.55, 0.30, 0.03), Color(0.0, 0.62, 0.60), Color(0.60, 0.02, 0.20)]
+const HAIRS := [Color(0.008, 0.007, 0.007), Color(0.030, 0.014, 0.008), Color(0.075, 0.032, 0.014), Color(0.17, 0.080, 0.030), Color(0.48, 0.30, 0.13), Color(0.62, 0.55, 0.42), Color(0.23, 0.045, 0.012), Color(0.28, 0.28, 0.29), Color(0.55, 0.02, 0.20), Color(0.02, 0.28, 0.50), Color(0.20, 0.05, 0.45), Color(0.02, 0.38, 0.20),
+	Color(0.80, 0.34, 0.45), Color(0.28, 0.58, 0.85), Color(0.86, 0.87, 0.93), Color(0.48, 0.36, 0.80), Color(0.18, 0.62, 0.50), Color(0.55, 0.025, 0.025), Color(0.92, 0.47, 0.27)]
+const EYES := [Color(0.10, 0.045, 0.018), Color(0.23, 0.12, 0.04), Color(0.12, 0.26, 0.48), Color(0.10, 0.28, 0.12), Color(0.26, 0.30, 0.33), Color(0.55, 0.30, 0.03), Color(0.0, 0.62, 0.60), Color(0.60, 0.02, 0.20), Color(0.30, 0.12, 0.62), Color(0.55, 0.035, 0.03), Color(0.72, 0.20, 0.36), Color(0.20, 0.55, 0.62), Color(0.72, 0.42, 0.05)]
 const HAIR_STYLES := ["Natural", "Corto", "Rapado", "Calvo", "Con volumen", "Cresta", "Rodete", "Coleta"]
 const FACE_NAMES := ["Rasgos 1", "Rasgos 2", "Rasgos 3", "Rasgos 4", "Rasgos 5", "Rasgos 6", "Rasgos 7", "Rasgos 8", "Rasgos 9", "Rasgos 10", "Rasgos 11"]
 
@@ -23,15 +24,15 @@ const HEROES := {
 
 
 ## Estilo anime: el mismo aspecto guardado se viste con los cuerpos y pelos de assets/anime (tools/build_vroid.py).
-const ANIME_F := ["f_uni", "f_verde", "f_rosa", "f_blanco", "f_buzo", "f_colegio", "f_blusa", "f_yukata"]
-const ANIME_M := ["m_buzo", "m_uni", "m_colegio", "m_cardigan", "m_yukata"]
+const ANIME_F := ["f_uni", "f_verde", "f_rosa", "f_blanco", "f_buzo", "f_colegio", "f_blusa", "f_yukata", "f_capa", "f_urbana", "f_marina", "f_noche", "f_miko"]
+const ANIME_M := ["m_buzo", "m_uni", "m_colegio", "m_cardigan", "m_yukata", "m_abrigo", "m_urbano"]
 const ANIME_BODY_NAMES := {"f_uni": "Uniforme", "f_verde": "Conjunto verde", "f_rosa": "Conjunto rosa", "f_blanco": "Vestido claro", "f_buzo": "Buzo y pantalón", "m_buzo": "Buzo y pantalón", "m_uni": "Uniforme",
-	"f_colegio": "Uniforme con chaleco", "f_blusa": "Blusa y saquito", "f_yukata": "Yukata de flores", "m_colegio": "Uniforme con chaleco", "m_cardigan": "Cárdigan", "m_yukata": "Yukata a rayas"}
-const ANIME_HAIR_NAMES := {"corto": "Corto", "bob": "Carré", "rodetes": "Rodetes", "melena": "Melena", "coleta": "Coleta", "colitas": "Dos colitas", "lacio": "Largo y lacio", "hongo": "Redondo", "alta": "Cola alta", "mechon": "Mechón al costado", "revuelto": "Revuelto", "lado": "Peinado de lado", "capas": "En capas"}
-const ANIME_HAIR := ["corto", "bob", "rodetes", "melena", "coleta", "colitas", "lacio", "hongo", "alta", "mechon", "revuelto", "lado", "capas"]
+	"f_colegio": "Uniforme con chaleco", "f_blusa": "Blusa y saquito", "f_yukata": "Yukata de flores", "m_colegio": "Uniforme con chaleco", "m_cardigan": "Cárdigan", "m_yukata": "Yukata a rayas", "f_capa": "Colegio de verano", "f_urbana": "Cárdigan con cintas", "f_marina": "Campera universitaria", "f_noche": "Vestido de noche", "f_miko": "Santuario", "m_abrigo": "Colegio de verano", "m_urbano": "Campera técnica"}
+const ANIME_HAIR_NAMES := {"corto": "Corto", "bob": "Carré", "rodetes": "Rodetes", "melena": "Melena", "coleta": "Coleta", "colitas": "Dos colitas", "lacio": "Largo y lacio", "hongo": "Redondo", "alta": "Cola alta", "mechon": "Mechón al costado", "revuelto": "Revuelto", "lado": "Peinado de lado", "capas": "En capas", "ondas": "Con ondas", "shino": "Largo con hebilla", "largo_a": "Carré brillante", "largo_b": "Coletas muy largas", "corto_c": "Corto prolijo", "oscuro": "Mechón en el ojo", "maya": "Coletas cortas", "gala": "Flequillo recto"}
+const ANIME_HAIR := ["corto", "bob", "rodetes", "melena", "coleta", "colitas", "lacio", "hongo", "alta", "mechon", "revuelto", "lado", "capas", "ondas", "shino", "largo_a", "largo_b", "corto_c", "oscuro", "maya", "gala"]
 const ANIME_SKINS := [Color(0.95, 0.68, 0.54), Color(0.88, 0.57, 0.42), Color(0.76, 0.45, 0.31), Color(0.60, 0.33, 0.21), Color(0.43, 0.22, 0.13), Color(0.29, 0.14, 0.08), Color(0.19, 0.09, 0.05)]
 const ANIME_HAIRS := [Color(0.018, 0.016, 0.026), Color(0.060, 0.026, 0.016), Color(0.13, 0.055, 0.025), Color(0.30, 0.14, 0.055), Color(0.72, 0.46, 0.17), Color(0.85, 0.76, 0.56), Color(0.46, 0.085, 0.030), Color(0.55, 0.57, 0.64)]
-const ANIME_FALDA := ["f_uni", "f_verde", "f_rosa", "f_blanco", "f_colegio", "f_blusa"]
+const ANIME_FALDA := ["f_uni", "f_verde", "f_rosa", "f_blanco", "f_colegio", "f_blusa", "f_capa", "f_marina", "f_noche", "f_miko"]
 
 
 ## Edad de quien no la eligio (partidas viejas incluidas).
@@ -132,7 +133,7 @@ static func faces(sex: String) -> Array:
 
 static func default_look(sex := "m") -> Dictionary:
 	return {"sex": sex, "face": 4 if sex == "m" else 2, "skin": 1, "hair": 1, "hair_style": 0, "eyes": 0, "beard": 0.0, "brow": 1.0, "height": 1.0, "build": 0.5,
-		"outfit": "Male_Adult_09" if sex == "m" else "Female_Adult_08", "top": "", "bottom": "", "shoes": "", "acc": [], "a_body": "", "a_de": "", "a_hair": "", "age": AGE}
+		"outfit": "Male_Adult_09" if sex == "m" else "Female_Adult_08", "top": "", "bottom": "", "shoes": "", "acc": [], "a_body": "", "a_de": "", "a_hair": "", "mechon": "", "mecha": 1, "age": AGE}
 
 
 static func random_look(rng: RandomNumberGenerator, outfit := "") -> Dictionary:

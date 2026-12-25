@@ -1,0 +1,108 @@
+// Persona de estilo anime (tools/build_vroid.py): un atlas, zonas por vertice y luz de dos tonos. La cara recibe la sombra suave para que no se manche.
+#include "res://shaders/city.gdshaderinc"
+#include "res://shaders/tope.gdshaderinc"
+uniform sampler2D tex : source_color, filter_linear_mipmap;
+uniform vec4 top : source_color = vec4(0.0);
+uniform vec4 bottom : source_color = vec4(0.0);
+uniform vec4 shoes : source_color = vec4(0.0);
+uniform vec4 hair : source_color = vec4(0.0);
+uniform vec4 skin : source_color = vec4(0.0);
+uniform vec4 iris : source_color = vec4(0.0);
+uniform vec3 top_ref = vec3(0.3);
+uniform vec3 bottom_ref = vec3(0.3);
+uniform vec3 shoes_ref = vec3(0.3);
+uniform vec3 hair_ref = vec3(0.3);
+uniform vec3 skin_ref = vec3(0.8, 0.55, 0.42);
+uniform vec3 iris_ref = vec3(0.2);
+uniform bool pelo = false;
+uniform vec4 mechon : source_color = vec4(0.0);      // segundo color del pelo
+uniform int mecha = 1;      // 1 un mechon adelante, 2 las puntas, 3 por dentro
+uniform bool dormido = false;
+uniform float semilla = 0.0;
+uniform vec4 brillo : source_color = vec4(0.0);      // ojos encendidos al usar un poder
+uniform bool sin_cara = false;      // la cara va aparte, con gestos (src/people/rostro.gd)
+#ifdef ROSTRO
+uniform vec2 mirada = vec2(0.0);    // hacia donde van los ojos, en metros
+uniform float rubor = 0.0;
+uniform float llanto = 0.0;         // 0 a 1: primero ojos vidriosos, despues lagrimas que corren
+uniform float vacio = 0.0;          // apaga el brillo de los ojos
+uniform vec3 ojo_en = vec3(0.034, 0.045, 0.09);      // centro del ojo derecho del dibujo, desde la articulacion de la cabeza
+varying vec3 lp;
+#endif
+varying float dos; varying vec3 wp; varying flat float zone; varying float cara; varying vec3 sombra;
+void vertex() {
+#ifdef ROSTRO
+	lp = VERTEX;
+	int zv = int(COLOR.r * 8.0 + 0.5);
+	if (zv == 7 || (zv == 6 && UV.y > 0.875 && UV.x < 0.625)) { VERTEX.xy += mirada; }
+#else
+	if (sin_cara && ((UV.x < 0.5 && UV.y > 0.5) || (UV.y > 0.75 && !(UV.x > 0.875 && UV.y > 0.875)))) { VERTEX = vec3(0.0, 1.0, 0.0); }
+#endif
+	dos = 0.0;
+	if (pelo && mechon.a > 0.0) {      // el origen es la articulacion de la cabeza, la cara mira a +Z
+		dos = mecha == 1 ? smoothstep(0.030, 0.034, VERTEX.x) * smoothstep(0.066, 0.062, VERTEX.x) * step(0.02, VERTEX.z) : mecha == 2 ? smoothstep(0.02, -0.07, VERTEX.y) : step(NORMAL.z, 0.2) * step(VERTEX.y, 0.10) * step(length(VERTEX.xz), 0.095);
+	}
+	zone = pelo ? 4.0 : COLOR.r * 8.0; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+vec3 paint(vec3 c, vec4 t, vec3 r, float k, float f) {
+	float l = dot(c, vec3(0.3, 0.5, 0.2)) / max(dot(r, vec3(0.3, 0.5, 0.2)), 0.02);
+	return mix(c, t.rgb * clamp(mix(1.0, l, f), 0.12, 2.2), t.a * k);
+}
+void fragment() {
+	vec4 t = texture(tex, UV); int z = int(zone + 0.25); vec3 c = t.rgb;
+	bool borde = fract(zone + 0.25) > 0.5;      // tela de borde dibujado: se recorta por la transparencia
+	if (borde) { if (t.a < 0.5) { discard; } t.a = clamp((t.a - 0.52) * 2.1, 0.0, 1.0); }
+	bool ojo = !pelo && UV.y > 0.75 && UV.x > 0.5 && UV.x < 0.75 && !(UV.x > 0.625 && UV.y > 0.875);      // iris, blanco y brillo
+#ifdef ROSTRO
+	if (ojo && z == 6 && t.a * (1.0 - vacio) < 0.45) { discard; }
+#else
+	if (ojo && (dormido || fract(TIME * 0.27 + semilla * 7.0) > 0.965)) { if (z != 0) { discard; } z = 5; t.a = 1.0; c = skin_ref * 0.92; }
+#endif
+	if ((z == 6 || z == 8 || z == 7) && t.a < 0.45) { discard; }
+	cara = !pelo && ((UV.x < 0.5 && UV.y > 0.5) || UV.y > 0.75) ? 1.0 : 0.0;
+	if (z == 1) { c = paint(c, top, top_ref, t.a, 0.85); }
+	else if (z == 2) { c = paint(c, bottom, bottom_ref, t.a, 0.6); }
+	else if (z == 3) { c = paint(c, shoes, shoes_ref, t.a, 0.6); }
+	else if (z == 4) { c = mix(paint(c, hair, hair_ref, t.a, 0.8), paint(c, vec4(mechon.rgb, 1.0), hair_ref, t.a, 0.8), pelo ? dos : 0.0); }
+	else if (z == 5) { c = mix(c, clamp(c / skin_ref, vec3(0.0), vec3(1.25)) * skin.rgb, skin.a * t.a); }
+	else if (z == 7) { c = paint(c, iris, iris_ref, 1.0, 0.9); }
+	else if (z == 8) { c = mix(c * 0.25, hair.rgb * 0.35, hair.a * 0.7); }
+#ifdef ROSTRO
+	float mojado = 0.0;
+	if (z == 5 && lp.z > 0.0) {
+		vec2 q = vec2(abs(lp.x) - ojo_en.x, lp.y - ojo_en.y);
+		vec2 m = (q - vec2(0.012, -0.030)) / vec2(0.021, 0.011);
+		c = mix(c, c * vec3(1.02, 0.60, 0.60), rubor * (1.0 - smoothstep(0.25, 1.1, dot(m, m))) * (0.75 + 0.25 * step(0.5, fract((lp.x * 1.0 + lp.y * 0.6) * 260.0))));
+		float baja = smoothstep(0.35, 1.0, llanto);      // surco: del parpado de abajo hasta la mandibula
+		float s = q.x + 0.002 + sin(q.y * 90.0) * 0.0012;
+		float largo = -0.016 - baja * 0.075;
+		float surco = (1.0 - smoothstep(0.0016, 0.0032, abs(s))) * step(q.y, -0.012) * smoothstep(largo - 0.004, largo + 0.004, q.y);
+		float gota = fract(TIME * 0.42 + step(0.0, lp.x) * 0.37); float gy = mix(-0.014, largo, gota * gota);
+		vec2 g = (vec2(s, q.y - gy)) / vec2(0.0036, 0.0058);
+		mojado = max(surco * 0.55, (1.0 - smoothstep(0.7, 1.0, length(g))) * step(gota, 0.93)) * step(0.02, baja);
+		c = mix(c, mix(c, vec3(0.80, 0.92, 1.0), 0.75), mojado);
+		c = mix(c, c * vec3(1.02, 0.74, 0.74), smoothstep(0.1, 0.6, llanto) * (1.0 - smoothstep(0.35, 1.0, length(q / vec2(0.026, 0.020)))) * 0.7);      // ojos colorados
+	}
+	if (ojo && z != 5) {
+		c *= mix(1.0, 0.62, vacio);
+		float lago = smoothstep(0.0, 0.5, llanto) * (1.0 - smoothstep(-0.012, -0.007, lp.y - ojo_en.y + sin(TIME * 2.6 + lp.x * 300.0) * 0.0008));
+		c = mix(c, vec3(0.86, 0.95, 1.0), lago * 0.8);
+	}
+#endif
+	c = tope(c);
+	ALBEDO = c * mix(1.0, 0.88, wetness); AO = mix(street_ao(wp), 1.0, 0.4); AO_LIGHT_AFFECT = 0.0; ROUGHNESS = 0.9;
+	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
+	float f = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	sombra = z == 5 ? vec3(0.62, 0.40, 0.42) : vec3(0.44, 0.44, 0.60);      // la sombra de la piel tira a rosado y la de la tela a violeta
+	EMISSION = c * 0.05 + (c * 0.40 + 0.04) * smoothstep(0.66, 0.70, f) * mix(0.30, 0.75, night) * (1.0 - cara);
+	if (z == 7) { ALBEDO = mix(ALBEDO, brillo.rgb, brillo.a * 0.5); EMISSION += brillo.rgb * brillo.a * 1.6; }
+	if (z == 4) { EMISSION += (c * 0.7 + 0.05) * smoothstep(0.0, 0.03, NORMAL.y - 0.42) * smoothstep(0.60, 0.57, NORMAL.y) * smoothstep(0.35, 0.6, NORMAL.z) * 0.35; }
+	if (night > 0.02) {
+		vec3 wn = normalize((INV_VIEW_MATRIX * vec4(mix(NORMAL, VIEW, cara * 0.6), 0.0)).xyz);
+		EMISSION += city_light(wp, wn) * c * 0.34;
+	}
+}
+void light() {
+	float nl = dot(NORMAL, LIGHT);
+	float k = LIGHT_IS_DIRECTIONAL ? mix(smoothstep(-0.02, 0.05, nl), smoothstep(-0.55, 0.35, nl), cara) * smoothstep(0.25, 0.70, ATTENUATION) : smoothstep(-0.1, 0.3, nl) * ATTENUATION;
+	DIFFUSE_LIGHT += LIGHT_COLOR * (LIGHT_IS_DIRECTIONAL ? mix(sombra * 0.55, vec3(0.96), k) : vec3(k)) * 0.31831;
+}

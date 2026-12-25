@@ -138,6 +138,7 @@ func apply(l: Dictionary) -> void:
 		remove_child(c)
 		c.queue_free()
 	hold = null
+	rostro = null
 	if Look.hero(l) != "":
 		_apply_hero(l)
 		return
@@ -339,6 +340,7 @@ static func _anime_hair(n: String) -> Dictionary:
 	return _hairs[n]
 
 
+const HOLGURA := {"rodetes": 1.045, "corto_c": 1.025}      # peinados que dejaban ver la coronilla
 func _apply_anime(l: Dictionary) -> void:
 	var a := Look.anime(l)
 	var info := _anime_part(a.body)
@@ -386,6 +388,9 @@ func _apply_anime(l: Dictionary) -> void:
 		hm.set_shader_parameter("pelo", true)
 		hm.set_shader_parameter("tex", load(ANIME_DIR + "pelo_" + a.hair + ".png"))
 		hm.set_shader_parameter("hair", Color(hc.linear_to_srgb(), 1.0))
+		if String(l.get("mechon", "")) != "":
+			hm.set_shader_parameter("mechon", Color(Color(String(l.mechon)), 1.0))
+			hm.set_shader_parameter("mecha", int(l.get("mecha", 1)))
 		var parts := _anime_hair(a.hair)
 		hm.set_shader_parameter("hair_ref", _v(_infos["anime_pelo_" + a.hair].ref))
 		var rest := skeleton.get_bone_global_rest(skeleton.find_bone("Bip01 Head"))
@@ -394,7 +399,7 @@ func _apply_anime(l: Dictionary) -> void:
 			var n := MeshInstance3D.new()
 			n.name = "Hair_LOD%d" % k
 			n.mesh = parts[k]
-			n.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * float(info.k)), rest.origin)
+			n.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * float(info.k) * HOLGURA.get(a.hair, 1.0)), rest.origin)
 			att.add_child(n)
 			_dress(n, hm)
 			if ink and k == 0:
@@ -434,18 +439,23 @@ func _apply_anime(l: Dictionary) -> void:
 
 
 var _face: ShaderMaterial
+var rostro: Rostro              ## cara con gestos; solo la tiene quien se ve de cerca (Rostro.en)
 ## Parpadea solo; dormido los deja cerrados.
 func shut_eyes(on: bool) -> void:
 	if kid_head:
 		kid_head.eyes_closed = on
 	elif _face:
 		_face.set_shader_parameter("dormido", on)
+		if is_instance_valid(rostro):
+			rostro.dormido = on
 
 
 ## Los ojos se encienden con el color del poder (`c.a` cuanto).
 func eyes_lit(c: Color) -> void:
 	if _face:
 		_face.set_shader_parameter("brillo", c)
+		if is_instance_valid(rostro):
+			rostro._mat.set_shader_parameter("brillo", c)
 
 
 ## Linea de contorno, compartida: solo en calidad Alta o Ultra (duplica el dibujo de los que estan cerca).
@@ -510,6 +520,7 @@ func _dress(n: MeshInstance3D, m: Material) -> void:
 ## Accesorio modelado en el espacio de la cabeza/torso (metros); queda pegado al hueso.
 const ANIME_ACC := {"cap": [Vector3(1.46, 1.55, 1.56), Vector3(0, 0.030, -0.030)], "beanie": [Vector3(1.42, 1.42, 1.46), Vector3(0, 0.020, 0.0)], "headphones": [Vector3(1.30, 1.12, 1.2), Vector3(0, 0.0, 0.0)], "visor": [Vector3(1.12, 1.05, 1.08), Vector3(0, 0, -0.006)],
 	"backpack": [Vector3(0.74, 0.88, 0.82), Vector3(0, 0, 0.0)]}
+static var _hilo: StandardMaterial3D
 func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 	if _acc.is_empty():
 		var root := (load("res://assets/models/accessories.glb") as PackedScene).instantiate() if ResourceLoader.exists("res://assets/models/accessories.glb") else null
@@ -518,6 +529,22 @@ func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 			for n: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 				_acc[String(n.name)] = n.mesh
 			root.free()
+	if id == "hilo" and not _acc.has(id):      # el hilo rojo de la muneca, con su monito
+		var st := SurfaceTool.new()
+		var to := TorusMesh.new()
+		to.inner_radius = 0.0225
+		to.outer_radius = 0.0262
+		to.rings = 20
+		to.ring_segments = 5
+		st.append_from(to, 0, Transform3D.IDENTITY)
+		for q: Array in [[Vector3(0, 0, 0.026), 0.5], [Vector3(0, 0, 0.026), -0.5]]:
+			var bo := TorusMesh.new()
+			bo.inner_radius = 0.0030
+			bo.outer_radius = 0.0056
+			bo.rings = 10
+			bo.ring_segments = 4
+			st.append_from(bo, 0, Transform3D(Basis(Vector3.BACK, q[1]).scaled(Vector3(1.6, 1, 1)) * Basis(Vector3.RIGHT, PI / 2), q[0] + Vector3(signf(q[1]) * 0.007, 0, 0.002)))
+		_acc[id] = st.commit()
 	if not _acc.has(id):
 		return
 	var bone := "Bip01 Head"
@@ -527,7 +554,7 @@ func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 			bone = "Bip01 Spine2"
 			var b := skeleton.get_bone_global_rest(skeleton.find_bone(bone)).origin
 			at = Vector3(0, b.y, b.z)
-		"watch":
+		"watch", "hilo":
 			bone = "Bip01 L Forearm"
 			at = skeleton.get_bone_global_rest(skeleton.find_bone("Bip01 L Hand")).origin
 	var att := attach(bone)
@@ -537,7 +564,7 @@ func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 	mi.visibility_range_end = 40.0
 	var rest := skeleton.get_bone_global_rest(skeleton.find_bone(bone))
 	var basis_at := Basis.IDENTITY
-	if id == "watch":
+	if id in ["watch", "hilo"]:
 		var d := (at - skeleton.get_bone_global_rest(skeleton.find_bone("Bip01 L Forearm")).origin).normalized()
 		basis_at = Basis(Quaternion(Vector3.UP, d))
 		at -= d * 0.035
@@ -547,6 +574,15 @@ func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 		at += k[1]
 	mi.transform = rest.affine_inverse() * Transform3D(basis_at, at)
 	att.add_child(mi)
+	if id == "hilo":
+		if _hilo == null:
+			_hilo = StandardMaterial3D.new()
+			_hilo.albedo_color = Color("c8141e")
+			_hilo.emission_enabled = true
+			_hilo.emission = Color(0.30, 0.0, 0.01)
+			_hilo.roughness = 1.0
+		mi.material_override = _hilo
+		return
 	for s in mi.mesh.get_surface_count():
 		mi.set_surface_override_material(s, WorldMaterials.for_slot(mi.mesh.surface_get_material(s), tint))
 
@@ -638,6 +674,8 @@ func play(n: String, speed := 1.0, fade := FADE) -> void:
 	anim.play(n, fade)
 	if _face:
 		_face.set_shader_parameter("dormido", n == "sleep")
+		if is_instance_valid(rostro):
+			rostro.dormido = n == "sleep"
 	if Look.HEROES.get(look.get("hero", ""), {}).has("cape"):
 		_pieces()
 
