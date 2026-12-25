@@ -1,0 +1,280 @@
+# ACTO 5 · La nieve no hace ruido
+== a26 | Ōuchi-juku | La que cuenta cuentos | 語り部 | k:ouchi | 13000 | 5
+~ Fumi cuenta cuentos junto al fuego. Hay uno que siempre deja por la mitad.
+> akari: En el próximo episodio: faroles de gas, nieve… y yo sin miedo. Van a ver.
+[cine titulo]
+rise 9 Cuatrocientos años de casas de paja, una al lado de la otra. La nieve las pone de acuerdo.
+orbit 8 {yo} lleva el cuaderno contra el pecho. Ya no lo guarda en la mochila.
+[escena at=k:ouchi who=fumi con=akari:1.2:1.0] Hablá con Fumi, la que cuenta cuentos
+* hora 15
+* musica akari
+fumi (dulce tale medio): Pasá, que el cuento ya empezó. Había una vez alguien que juntaba luces en una canasta agujereada.
+akari (feliz shy cara): ¡Me encanta! ¿Por qué agujereada?
+yo (duda): ¿Por qué agujereada?
+fumi (picara point): Porque si la canasta no tiene agujeros, la luz no sale. ¡Qué canasta más inútil sería!
+fumi (melancolia think cara): Y caminaba. Y cada luz que juntaba, se le caía otra por atrás. Y no se daba cuenta. O se hacía la que no se daba cuenta.
+* musica no
+yo (dolor cara): …
+akari (duda ojos): {yo}, ¿estás bien? Te pusiste color nieve.
+? ¿Y cómo termina? =cuento => fumi (melancolia): No sé. Mi ayudante contaba el final. Se fue, y se llevó el final con ella.
+? No me gustan los cuentos de canastas. => fumi (dulce): A nadie le gustan los cuentos que le quedan bien.
+[busca que=farol act=Encender_el_farol_de_nieve anim=take at=k:ouchi] Encendé los faroles de nieve del pueblo
+- p:ouchi:70:90 | Un farol de nieve con una vela adentro. La nieve no se derrite. Nadie sabe bien por qué.
+- p:ouchi:150:90 | akari: Este lo hice con forma de pato. ¿Ves el pico? Bueno. Imaginalo.
+- p:ouchi:230:90 | Hay una huella de mano chiquita en la nieve, de hace mucho. Y al lado, la tuya entra justo.
+[escena at=k:ouchi who=fumi con=akari:0.9:0.6] Contale a Fumi un final para el cuento
+* hora 18
+* musica triste
+fumi (sereno sit medio): A ver. Vos tenés cara de saber. ¿Cómo termina?
+* espera 1.4
+yo (melancolia cara): Llega sin ninguna luz en la canasta. Y mira para atrás.
+yo (vidriosos mira_cielo): Y todo el camino está iluminado.
+* espera 1
+fumi (sorpresa cara): …
+fumi (sonrisa_llorosa mano_pecho ojos): Ese es. Ese es el final. Ella lo contaba igual, palabra por palabra.
+* destello
+* luces
+* destello akari
+akari (sonrisa_llorosa cara): Los chicos se dormían antes del final. Siempre. Yo se lo contaba igual, bajito, a los dormidos.
+akari (duda ojos): {yo}. Yo nunca te conté ese cuento.
+yo (sonrisa_llorosa): Lo habré leído.
+akari (duda cabeza_baja): …Sí. Lo habrás leído.
+[foto at=m:ouchi:mark_photo pie=Ōuchi-juku,_todo_el_camino_iluminado act=Foto_del_pueblo_encendido] Foto del pueblo encendido
+* hora 18.4
+akari (dulce mira_cielo grupo): Mirá para atrás, {yo}. Mirá qué lindo.
+
+== a27 | Ginzan | Los faroles de gas | ガス灯 | k:ginzan | 13000 | 5
+~ Gin enciende los faroles del pueblo termal cada noche. Anoche no encontró la fuerza.
+> akari: En el próximo episodio: un camino de madera sobre el agua. Se camina en fila. Vos adelante, así te cuido.
+[cine titulo]
+rise 10 Cuando se terminó la mina de plata, todos dijeron que el pueblo se terminaba también. Entonces alguien prendió un farol.
+push 8 Y otro. Y otro. Y la gente vino a ver.
+[escena at=k:ginzan who=gin con=akari:1.2:1.0] Hablá con Gin, el que enciende los faroles
+* hora 16.8
+* musica akari
+gin (melancolia medio): Treinta y seis faroles. Los prendí todas las noches durante diez años. Anoche me quedé parado con el fósforo en la mano.
+yo (dulce): ¿Por qué?
+gin (duda shrug cara): Alguien tenía miedo de la noche, y yo los prendía por esa persona. Y anoche me pregunté: ¿qué persona?
+akari (vidriosos mano_pecho ojos): Yo. Los prendía por mí.
+gin (melancolia): Es una pavada prender luces por alguien que no existe.
+yo (serio cara): No. No es ninguna pavada.
+[luz from=p:ginzan:40:240 to=p:ginzan:300:240] Una luz sube por el pueblo: seguila
+akari: ¡Mirá cómo corre! ¡Se parece a mí!
+yo: ¿Cuántas llevamos?
+akari: Veintiséis. Esta es la veintisiete. Estás anotando, ¿no?
+yo: Sí. Lo estoy anotando todo.
+akari: Dejame ver el cuaderno.
+yo: …Después. Se moja con la nieve.
+[escena at=p:ginzan:300:240 who=akari con=yo:0:1.4] Se hizo de noche
+* hora 19.5
+* musica triste
+* vista
+akari (sorpresa mira_cielo espalda): {yo}. Es de noche.
+yo (dulce): Sí.
+akari (sorpresa): Es de noche hace un rato largo. Y no conté.
+* mira akari yo
+akari (sonrisa_llorosa ojos): Se me olvidó tener miedo.
+yo (sonrisa_llorosa cara): ¿Ves? No todo lo que uno se olvida es malo.
+* espera 1.2
+akari (duda cara): Qué frase rara.
+yo (verguenza): Me salió así.
+akari (vidriosos estira_mano ojos): Tenés la mano helada. No sé cómo lo sé. Pero la siento helada.
+[juego kind=order set=bar rounds=3 min=0.3 at=k:ginzan act=Preparar_algo_caliente] Prepará algo caliente para Gin
+[escena at=k:ginzan who=gin con=akari:1.2:1.0] Encendé los faroles con Gin
+* hora 20.4
+* musica triste
+yo (dulce medio): La persona por la que los prendía… hoy se quedó mirando la noche. Sin miedo.
+gin (sorpresa cara): …
+gin (sonrisa_llorosa ojos): ¿En serio? ¿Hoy?
+yo (vidriosos asentir cara): Hoy.
+gin (llanto seca_lagrima): Diez años. Y me lo decís así, con esa cara de nieve. Pasame los fósforos.
+* destello
+* luces
+* destello akari
+akari (sonrisa_llorosa saluda_dos cara): ¡Gracias, Gin! ¡Ya puedo sola! ¡Pero prendelos igual, que son lindos!
+[foto at=m:ginzan:mark_photo pie=Ginzan,_se_me_olvidó_tener_miedo act=Foto_de_noche] Foto de noche, sin contar faroles
+* hora 20.5
+akari (feliz manos_atras grupo): De noche salgo mejor. Mirá vos.
+
+== a28 | Oze | Páginas mojadas | 湿原の木道 | k:oze | 13000 | 5
+~ Un camino de tablas cruza el humedal. El viento se lleva el cuaderno, y alguien lo lee.
+> akari: En el próximo episodio… No sé. Me duele la panza. ¿A los que no existen les duele la panza?
+[cine titulo]
+rise 10 Se camina sobre dos tablas. El agua de abajo tarda mil años en hacer un metro de tierra.
+orbit 8 Acá nada tiene apuro. Es el peor lugar para que se te acabe el tiempo.
+[escena at=k:oze who=mizuki con=akari:1.2:1.0] Hablá con Mizuki, la guardiana del humedal
+* hora 9
+* clima fog
+* musica akari
+mizuki (dulce medio): Regla del humedal: no se arranca nada, no se deja nada. Ni siquiera las penas. Después las tengo que juntar yo.
+mizuki (duda think): Aunque hay una que no encontré de quién es. Alguien plantó un cartel que dice «¡Hola, rana!». Lo cuido hace tres años.
+akari (risa tapa_boca cara): Era una rana muy educada.
+* sonido wind
+yo (sorpresa cara): ¡El cuaderno!
+mizuki (sorpresa point): ¡Se lo llevó el viento! ¡Por las tablas, rápido!
+[busca que=papel act=Juntar_la_hoja anim=read at=k:oze] Juntá las hojas del cuaderno
+- p:oze:80:0 | «REN: maquinista. Ojos dorados. ES EL HERMANO. No te olvides.» Lo leés dos veces. No le ponés cara.
+- p:oze:170:0 | «Vainilla con sal. Cuenta faroles. Se ríe con toda la cara. Hoy tenía un moño rojo.»
+- p:oze:260:0 | La última hoja no está. Hay huellas de alguien liviano sobre las tablas mojadas.
+[escena at=p:oze:260:0 who=akari con=yo:0:1.6] Akari tiene la última hoja
+* hora 11
+* musica triste
+akari (vacio read cara): …
+yo (miedo): Akari. Dame eso.
+akari (llanto read ojos): «Ella se llama Akari. Si te despertás y no sabés quién es la chica que está sentada al lado de tu cama, no te asustes».
+* espera 1.6
+akari (llanto read cara): «No le digas que no la conocés. Fijate en el nombre. Decile buen día».
+yo (llanto cabeza_baja): …
+akari (llanto): ¿Cuántas mañanas?
+* espera 1.4
+yo (llanto cara): Las últimas cuatro.
+akari (llanto_cerrado llora ojos): Me dijiste buen día. Las cuatro. Y yo estaba tan contenta.
+? No quería que te pusieras triste. =cuidar => akari (llanto): ¡Era yo la que tenía que estar triste! ¡Me tocaba a mí! ¡No me lo podés sacar!
+? Todas las mañanas me caíste bien. =cuatro => akari (llanto cara): …Idiota. No me digas esas cosas. Estoy enojada.
+akari (duda susurra cara): Son las luces. ¿No? Son las luces. Yo prendo una, y a vos se te apaga una.
+* musica no
+* espera 2
+yo (vidriosos ojos): Falta poco, Akari.
+akari (llanto retrocede): No.
+yo (vidriosos): Faltan nada más que…
+akari (llanto_cerrado negar cara): ¡NO!
+* musica triste
+* corre akari -3 7
+mizuki (melancolia hombro): Se fue corriendo alguien, ¿no? Las tablas sonaron.
+yo (llanto cara): Sí.
+mizuki (vidriosos hold): Dejó esto. Estaba prendido abajo del cartel de la rana. Yo creo que es tuyo. O de ella.
+* destello
+* luces
+[foto at=m:oze:mark_photo pie=Oze,_buen_día act=Foto_en_el_humedal] Esperá a Akari en el mirador
+* hora 17.5
+* clima clear
+akari (vidriosos cabeza_baja grupo): Volví. No por vos. Por la rana.
+
+== a29 | Sapporo | La chica de nieve sin cara | 雪像 | k:sapporo | 14000 | 6
+~ Yukiko esculpió en nieve a alguien que no recuerda. Le falta la cara. Y solo vos podrías describirla.
+> voz: En el próximo episodio: una caja de música que nadie se anima a terminar.
+[cine titulo]
+rise 10 Cada invierno, la ciudad hace gigantes de nieve. En primavera los dejan ir. A propósito.
+push 8 Akari no habló en todo el viaje.
+[escena at=k:sapporo who=akari con=yo:0:1.5] Akari quiere decirte algo
+* hora 10
+* musica akari
+akari (serio cruza_brazos cara): Pensé. Las reglas nuevas son estas. Uno: no juntamos ninguna más. Dos: no se discute.
+yo (dulce): Hay una acá. La siento por el hilo.
+akari (enojo): ¡Dos! ¡Regla dos!
+yo (dulce): ¿Y si vemos la nieve, nada más?
+* espera 0.8
+akari (duda cara): …Ver la nieve se puede.
+[escena at=p:sapporo:150:0 who=snow con=akari:1.2:1.0] Hablá con Yukiko, la escultora
+* hora 11
+snow (sereno work medio): Hacé dos pasos para atrás. ¿Qué ves?
+yo (sorpresa cara): Una chica corriendo.
+snow (melancolia mano_pecho cara): La hago todos los años. El pelo me sale solo. La pollera me sale sola. Y la cara… lisa. Me paso la noche con el cincel en la mano.
+akari (vidriosos cara): Soy yo. {yo}, soy yo.
+snow (duda): Vos la miraste como si la conocieras. ¿Cómo tiene los ojos?
+* mira yo akari
+yo (dulce cara): Dorados.
+snow (feliz work): Dorados. ¿Y la boca?
+* musica no
+* espera 1.2
+snow (sereno medio): Cerrá los ojos. Los que esculpimos decimos que si no la ves con los ojos cerrados, no la ves.
+* animo yo cerrados
+* espera 2
+yo (cerrados cara): …
+* espera 1.4
+yo (llanto ojos): No está.
+akari (llanto tapa_boca cara): …
+yo (llanto_cerrado cara): Cierro los ojos y no está. Los abro y es la cosa más linda del mundo. Los cierro y no está.
+* musica triste
+akari (llanto estira_mano ojos): Entonces no los cierres. No los cierres nunca más. Es una orden.
+[busca que=flor act=Buscar_nieve_limpia anim=take at=k:sapporo] Yukiko necesita nieve que nadie haya pisado
+- p:sapporo:120:90 | Nieve limpia, detrás de un banco. Tan blanca que parece celeste.
+- p:sapporo:210:60 | akari: Yo no la piso, eh. Bah. Sí la piso. Pero no se nota. Ventajas.
+- p:sapporo:300:120 | La última. Hay dos ángeles de nieve viejos, uno al lado del otro.
+[escena at=p:sapporo:150:0 who=snow con=akari:0.8:-0.8] Describile a Yukiko la cara de Akari, mirándola
+* hora 17
+* musica triste
+yo (sereno cara): Tiene una ceja que se levanta antes que la otra. Cuando va a decir una pavada.
+akari (sonrisa_llorosa cara): No es cierto.
+yo (sonrisa_llorosa): Ahí. Se levantó.
+yo (dulce ojos): Se ríe primero con los ojos. La boca llega tarde. Y cuando está por llorar, se ríe igual, para que uno no se dé cuenta.
+akari (llanto ojos): …
+yo (sonrisa_llorosa cara): Así. Exactamente así.
+* espera 1.6
+snow (sonrisa_llorosa ojos): Ahí estás. Hola. Ahí estabas.
+* destello
+* luces
+akari (llanto_cerrado llora cara): Dije que no juntáramos más. Regla dos.
+yo (dulce mano_hombro): Se prendió sola.
+snow (dulce asentir medio): En primavera la voy a dejar ir. Pero ahora ya sé cómo era. Eso no se derrite.
+[foto at=m:sapporo:mark_photo pie=Sapporo,_así,_exactamente_así act=Foto_en_la_nieve] Foto en la nieve
+* hora 17.4
+akari (sonrisa_llorosa grupo): Con los ojos abiertos, {yo}.
+
+== a30 | Otaru | La caja de música | 灯をかくす | k:otaru | 15000 | 7
+~ Issei arregla cajas de música. Hay una a la que le falta una sola nota. Akari no quiere escucharla.
+> narra: No hay adelanto del próximo episodio. No había nadie para grabarlo.
+[cine titulo]
+rise 10 El canal de Otaru tiene sesenta y tres faroles. Alguien los contó, una noche que tenía miedo.
+orbit 9 Falta una luz para que Akari exista. Falta una para que {yo} no sepa quién es.
+[escena at=k:otaru who=erik con=akari:1.2:1.0] Hablá con Issei, el de las cajas de música
+* hora 16
+* musica no
+erik (sereno fix medio): Shh. Escuchá.
+* musica akari
+* espera 2
+akari (sorpresa mano_pecho cara): Es la canción. Es la de Arashiyama. Es la mía.
+erik (melancolia cara): Le falta la última nota. Todas las noches le doy cuerda, llega hasta ahí, y se queda esperando. Es muy triste una caja que espera.
+erik (duda think): Hace tres años alguien me dijo: «No le ponga la última. Así no se termina».
+akari (llanto susurra cara): Eso lo dije yo.
+[sigue who=akari from=p:otaru:40:240 to=p:otaru:300:240] Akari se fue sola por el canal: seguila
+[escena at=p:otaru:300:240 who=akari con=yo:0:1.7] Alcanzá a Akari
+* hora 18.5
+* musica triste
+
+akari (llanto mira_cielo lejos): No te acerques.
+yo (vidriosos medio): Akari. Esa es la última.
+akari (llanto cara): Ya sé qué es. La encontré antes que vos. Por primera vez en mi vida te gané.
+akari (melancolia ojos): Es de acá. Una noche conté sesenta y tres faroles esperando a alguien. Y vino. Vino corriendo por la nieve, sin abrigo, con dos chocolates.
+* espera 1.2
+akari (llanto cara): Eras vos.
+yo (sorpresa cara): …
+akari (sonrisa_llorosa ojos): La persona sin cara. La de las zapatillas mojadas. La de la lista. Siempre eras vos, {yo}. En todos los recuerdos.
+akari (llanto): Y vos no te acordás ni de los chocolates.
+yo (llanto cara): No.
+* espera 1.6
+yo (llanto estira_mano): Prendela igual.
+akari (llanto_cerrado negar): No.
+yo (llanto): Todos te van a ver. Kiku. Nao. Tetsuo. Ren, Akari. Ren te va a poder abrazar.
+akari (llanto cara): ¿Y vos?
+* musica no
+* espera 1.8
+yo (sonrisa_llorosa ojos): Yo te voy a sostener la puerta.
+* musica triste
+akari (llanto_cerrado llora ojos): Prefiero que nadie me vea. Prefiero que nadie me vea nunca… si vos te acordás de mí.
+yo (vidriosos cara): Entonces me vas a tener que contar todo de nuevo.
+akari (llanto): ¿Qué?
+yo (sonrisa_llorosa ojos): Cuando no sepa quién sos. Contame todo de nuevo. La escalera, el cielo naranja, el pulpo. Contámelo como me lo contás siempre.
+akari (llanto cara): ¿Y si no me creés?
+yo (sonrisa_llorosa): Te creí la primera vez.
+* espera 1.6
+? Prometelo. =promesa => akari (llanto cabeza_baja): No puedo. No puedo, {yo}. Sos lo único que tengo.
+? Yo no me arrepiento de nada. =nada => akari (llanto_cerrado cara): Yo sí. De haberte dicho tu nombre en esa escalera.
+akari (llanto retrocede cara): Perdoname.
+* desvanece akari
+* sonido wind
+* espera 1.4
+yo (sorpresa lejos): ¿Akari?
+yo (miedo cara): ¡AKARI!
+* negro 1.4
+narra: Se llevó la última luz apagada en el bolsillo. Y por primera vez, el hilo no tiró.
+[escena at=k:otaru who=erik con=yo:0:1.6] Volvé a lo de Issei
+* hora 21
+* musica no
+erik (duda medio): ¿Y la persona que vino con vos?
+yo (sorpresa cara): ¿Usted la vio?
+erik (melancolia hold cara): No vi a nadie. Pero cuando llegaste había dos juegos de nieve en el felpudo. Ahora hay uno.
+* espera 1
+erik (dulce estira_mano mano): Llevate la caja. Sin la última nota. Cuando la encuentres, tocásela.
+* musica triste
+narra (cara): Esa noche {yo} buscó en el cuaderno adónde iría alguien como ella. La lista decía: «Lugar treinta y uno: mi casa».

@@ -1193,6 +1193,9 @@ func _open_dir(c: Vector3, r: float) -> Vector3:
 		var d := Vector3.BACK.rotated(Vector3.UP, i * TAU / 16.0)
 		var s := minf(_reach(c, d, r), r) + 0.5 * minf(_reach(c, d.rotated(Vector3.UP, 0.4), r), r) + 0.5 * minf(_reach(c, d.rotated(Vector3.UP, -0.4), r), r)
 		s += 2.0 * _reach(c, -d, 40.0) / 40.0 * 4.0      # que del otro lado se vea lejos
+		for m: float in [1.0, 2.2]:      # nunca del lado del agua o de un barranco
+			if _ray(c + d * m + Vector3.UP * 1.2, c + d * m + Vector3.DOWN * 1.2).is_empty():
+				s -= 20.0
 		if s > bs:
 			bs = s
 			best = d

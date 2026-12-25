@@ -697,6 +697,41 @@ func obstacles() -> Array:
 func crowd_scare(p: Vector3, r: float) -> void: crowd.scare(p, r)
 
 
+## Quien cae a un canal o por un hueco del suelo vuelve al ultimo lugar firme en vez de caer sin fin.
+var _firme := Vector3.INF
+var _cae := 0.0
+var _firme_t := 0.0
+func _rescate(dt: float) -> void:
+	var v := fleet.driving
+	if v == null and walker.mode != Walker.Mode.FOOT or craft.piloting or insides.is_flat():
+		_cae = 0.0
+		return
+	var p := focus()
+	var vy: float = v.linear_velocity.y if v else walker.velocity.y
+	if vy > -3.0:
+		_cae = 0.0
+		_firme_t -= dt
+		if _firme_t <= 0.0 and (v != null or walker.is_on_floor()):
+			_firme_t = 0.6
+			_firme = p
+		return
+	_cae += dt
+	if _cae < 0.5 or walker.water > -900.0 or not solid_at(p) or not _firme.is_finite():
+		return
+	_cae = 0.1
+	if get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + Vector3.DOWN * 80.0, 1)):
+		return
+	_cae = 0.0
+	AudioManager.ui("splash", -8.0)
+	if v:
+		v.linear_velocity = Vector3.ZERO
+		fleet.place(v, fleet.street_spot(_firme, 4.8))
+	elif _firme.distance_to(p) < 200.0:
+		walker.velocity = Vector3.ZERO
+		walker.place(_firme + Vector3.UP * 0.2, walker.rotation.y)
+		cam.behind()
+
+
 # ------------------------------------------------------------- bucle
 
 func _process(dt: float) -> void:
@@ -722,6 +757,7 @@ func _process(dt: float) -> void:
 	if walker.mode != Walker.Mode.HIDDEN:
 		_track()
 	walker.water = water_at(walker.global_position)
+	_rescate(dt)
 	_env_t -= dt
 	if _env_t <= 0.0:
 		_env_t = 0.25

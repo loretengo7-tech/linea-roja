@@ -28,7 +28,7 @@ PASOS = {'escena': 'talk', 'busca': 'find', 'luz': 'luz', 'guia': 'guia', 've': 
 MINI = set('scan fuel memory order beat claw pachinko arcade wrench'.split())
 QUE = set('luz hilo papel boleto cinta grulla flor farol caja huella luna'.split())
 LUGARES = {e['id'] for e in json.loads(lee('assets/lugares/indice.json'))} | {'shibuya', 'akihabara', 'tokio'}
-CLIMAS = set('clear partly cloudy rain storm snow fog wind no'.split())
+CLIMAS = set(re.findall(r'^\t"(\w+)": \{"name"', lee('src/world/world_sky.gd'), re.M)) | {'no'}
 AUDIO = {f.rsplit('.', 2)[0] for f in os.listdir(os.path.join(RAIZ, 'assets/audio')) if f.endswith('.import')}
 
 mal = []
@@ -41,7 +41,7 @@ def num(v):
 
 def lugar(k):
     p = k.split(':')
-    if p[0] in 'tykmwp' and (len(p) < 2 or p[1] not in LUGARES) or p[0] not in ['v', 't', 'y', 'k', 'm', 'w', 'p', 's', 'c', 'i']: error('lugar ' + k)
+    if p[0] in 'tykmwp' and (len(p) < 2 or p[1] not in LUGARES) or p[0] not in ['v', 't', 'y', 'k', 'm', 'w', 'p', 's', 'c', 'i', 'b']: error('lugar ' + k)
     if p[0] == 'p' and len(p) != 4: error('lugar p: ' + k)
     return k
 
@@ -78,6 +78,7 @@ def cuerpo(l, paso):
         if p[0] in ('foto',): return {'do': ['foto', ' '.join(p[1:])]}
         if p[0] == 'gesto' and p[2] not in GESTOS or p[0] == 'animo' and p[2] not in ANIMOS or p[0] == 'toma' and p[1] not in PLANOS or p[0] == 'clima' and p[1] not in CLIMAS: error(l)
         if p[0] == 'musica' and len(p) > 1 and p[1] != 'no' and 'hist_' + p[1] not in AUDIO: error('musica ' + p[1])
+        if p[0] == 'roja' and p[1] not in ('si', 'no'): error(l)
         if p[0] == 'sonido' and p[1] not in AUDIO: error('sonido ' + p[1])
         return {'do': [num(x) for x in p]}
     return renglon(l)

@@ -1,0 +1,306 @@
+# ACTO 3 · Mil puertas rojas
+== a16 | Kioto | Mil puertas y un zorro | 千本鳥居 | k:kioto | 11000 | 5
+~ Una sacerdotisa cuenta las puertas rojas cada noche. Siempre le sobra una.
+> akari: En el próximo episodio: un bosque que suena. Y un barquero que rema al revés. No pregunten.
+[cine titulo]
+rise 10 Cada puerta la dejó alguien que pidió algo. Hay diez mil deseos en fila.
+push 8 Si uno camina entre ellos en silencio, a veces alguno le contesta.
+[escena at=k:kioto who=tsuki con=akari:1.2:1.0] Hablá con Tsuki, la miko
+* hora 17
+* musica misterio
+tsuki (sereno bow medio): Bienvenidos. Perdón… veo una sola persona y me salió en plural.
+akari (sorpresa cara): ¡Casi! ¡Casi me vio!
+yo (dulce): ¿Le pasa seguido?
+tsuki (duda think): Desde la noche roja, sí. De noche cuento las puertas. Tienen que ser ochocientas en este tramo. Y cuento ochocientas una.
+tsuki (miedo susurra cara): La que sobra no tiene nombre atrás. Y nunca está en el mismo lugar.
+[luz from=p:kioto:60:60 to=p:kioto:240:60] Seguí la lucecita entre las calles viejas
+akari: En Kioto las luces caminan. En Tokio corrían.
+yo: ¿Y en Yokohama?
+akari: En Yokohama flotaban. ¿Te acordás de Lian?
+yo: La de… los faroles.
+akari: La de la grulla de papel, {yo}. Pero también había faroles. Vale medio punto.
+[pelea at=p:kioto:240:60 n=3] Unas sombras rodean la puerta sin nombre
+[escena at=p:kioto:240:60 who=tsuki con=akari:1.2:1.0] Mostrale a Tsuki la puerta que sobraba
+* hora 19.3
+* musica triste
+tsuki (sorpresa cara): Es esta. Acá está. Tiene algo escrito, pero tan bajito…
+akari (duda read cara): «Que nadie tenga que esperar solo». Es mi letra. ¿Yo pedí esto?
+tsuki (vidriosos mano_pecho ojos): Hace tres años barríamos juntas con alguien. Yo hacía de zorro para que se riera. No sé para quién hacía de zorro.
+akari (llanto): Para mí. Hacía así con las orejas. Era malísima. Era lo mejor del día.
+yo (dulce): Hágalo. Una vez más.
+* gesto tsuki tapa_boca
+* espera 0.8
+tsuki (verguenza shy medio): …Kon, kon.
+akari (risa laugh cara): ¡JAJAJA! ¡Igual de mala!
+* destello
+* luces
+tsuki (sonrisa_llorosa llora cara): No sé por qué lloro si acabo de hacer el ridículo.
+* destello akari
+akari (sonrisa_llorosa mano_pecho ojos): Dieciséis. La mitad justa, {yo}. Desde acá falta menos de lo que hicimos.
+yo (feliz): ¿Y qué vas a hacer cuando estén todas?
+akari (feliz mira_cielo): Pedir un helado. YO. Con mi voz. Y que me contesten «¿de qué gusto?».
+[foto at=m:kioto:shrine pie=Kioto,_la_puerta_ochocientos_uno act=Foto_entre_las_puertas] Foto junto a las puertas rojas
+* hora 18
+akari (picara vsign grupo): Kon, kon.
+
+== a17 | Arashiyama | El bosque que suena | 竹の声 | k:arashiyama | 11000 | 4
+~ El bambú suena distinto cuando pasa alguien querido. El barquero Sōji dejó de cruzar el río por eso.
+> akari: En el próximo episodio: un pueblo de paja, una abuela y una guerra de fideos. Gano yo.
+[cine titulo]
+orbit 9 El gobierno japonés hizo una lista de los cien sonidos que hay que cuidar. El viento de este bosque está ahí.
+rise 8 Nadie explicó cómo se cuida un sonido.
+[escena at=k:arashiyama who=soji con=akari:1.2:1.0] Hablá con Sōji, el barquero
+* hora 10
+* musica akari
+soji (serio cruza_brazos medio): No hay viajes. El río está bien. El que está mal soy yo.
+yo (dulce): ¿Qué pasó?
+soji (melancolia mano_pecho): Remaba con alguien que cantaba en la proa. Ahora voy y en la mitad del río me paro. Espero el estribillo. Y no viene.
+akari (sorpresa susurra cara): Yo cantaba. Cantaba horrible. Me lo decía siempre: «nena, los peces tienen oídos».
+[busca que=papel act=Leer_la_estrofa anim=read at=k:arashiyama] Buscá los papelitos con la canción
+- p:arashiyama:90:90 | «El río no apura a nadie…»
+- p:arashiyama:200:120 | «…ni al que rema ni al que llegó…»
+- p:arashiyama:330:150 | «…si te perdés, seguí la luz…». Falta el último verso.
+[escena at=p:arashiyama:330:150 who=akari con=yo:0:1.6] Akari intenta acordarse del final
+* hora 16.5
+* musica akari
+akari (duda think cara): «Si te perdés, seguí la luz…». Y después venía la parte linda.
+yo (dulce): Tarareala.
+akari (verguenza shy): Te vas a reír.
+yo (picara): Obvio.
+akari (feliz mira_cielo perfil): Mmm, mm-mm, mm…
+* vista
+akari (dulce ojos): «…que alguien la dejó por vos».
+* espera 1
+yo (vidriosos cara): No me reí.
+akari (dulce manos_atras): Ya vi. {yo}… de los ojos te está saliendo un río.
+? Me pasa cuando cantás. =canto => akari (verguenza cara): …Voy a cantar más, entonces. Vas a ver qué cansador.
+? Es el viento. Y el bambú. => akari (picara cara): Mirá vos, alergia al bambú.
+[juego kind=beat at=k:arashiyama min=0.3 rounds=3 act=Marcarle_el_ritmo] Cantale a Sōji marcando el ritmo del remo
+[escena at=k:arashiyama who=soji con=akari:1.2:1.0] Decile a Sōji el último verso
+* hora 17.4
+* musica triste
+yo (dulce): «Si te perdés, seguí la luz, que alguien la dejó por vos».
+soji (sorpresa cara): …
+soji (llanto cabeza_baja ojos): Ese era. Ese era el estribillo.
+* destello
+* luces
+* destello akari
+akari (sonrisa_llorosa mano_pecho ojos): La inventamos entre los dos. Yo puse la luz. Él puso el río.
+soji (sonrisa_llorosa seca_lagrima medio): Suba. No cobro. Hoy cruzo cantando, y que los peces se la banquen.
+[foto at=m:arashiyama:mark_photo pie=Arashiyama,_que_alguien_la_dejó_por_vos act=Foto_en_Arashiyama] Foto en Arashiyama
+akari (feliz dance grupo): Mmm, mm-mm, mm…
+
+== a18 | Miyama | Un lugar en la mesa | 茅葺の家 | k:miyama | 11000 | 4
+~ Ume cocina fideos para quien pase. Hoy hay competencia, y Akari se anotó sola.
+> akari: En el próximo episodio: casas adentro del agua. ¡Con el barco en el garaje! ¡EN EL GARAJE!
+[cine titulo]
+rise 9 Cuarenta casas de paja y un río. A veces no hace falta más.
+orbit 8 Los techos se cambian cada veinte años. Las recetas, nunca.
+[escena at=k:miyama who=ume con=akari:1.2:1.0] Hablá con Ume
+* hora 11
+* musica alegre
+ume (feliz cook medio): ¡Al fin alguien con cara de hambre! Se me fue la ayudante hace tres años y no sé ni quién era. ¿Sabés cortar cebolla?
+akari (feliz cheer cara): ¡YO! ¡Yo sé! ¡Era yo! ¡{yo}, cortá como te digo!
+yo (picara): Me dijeron que sé.
+ume (picara point): ¿Quién te dijo?
+yo (dulce): Alguien que cocinaba con usted.
+[juego kind=order set=chef rounds=4 min=0.3 at=k:miyama act=Cocinar_con_Ume] Cociná con Ume mientras Akari te dicta la receta
+[escena at=k:miyama who=ume con=akari:1.1:0.7] Probá los fideos
+* hora 13
+* musica alegre
+ume (serio eat cara): …
+* espera 1.0
+ume (sorpresa cara): Le pusiste cáscara de yuzu al caldo.
+akari (picara cruza_brazos): Ese es MI truco.
+ume (vidriosos mano_pecho): Eso no está en la receta. Eso me lo enseñó… Alguien me lo discutió una tarde entera. Y tenía razón, la maldita.
+akari (risa laugh cara): ¡Me dijo maldita! ¡Me quiere un montón!
+[busca que=flor act=Cortar_un_yuzu anim=take at=k:miyama] Ume quiere más yuzu: buscalo por el pueblo
+- p:miyama:120:30 | Un yuzu enorme. Huele a invierno y a sol, las dos cosas.
+- p:miyama:220:150 | akari: Acá me caí del árbol. Miento. Me tiré. Quería ver si volaba.
+- p:miyama:300:30 | El último. Hay una canasta con un moño amarillo, como esperando.
+[escena at=k:miyama who=ume con=akari:1.2:1.0] Llevale los yuzu a Ume
+* hora 17
+* musica triste
+ume (dulce sit medio): Mirá, te voy a decir una cosa de vieja. La gente se va. Eso no lo arregla nadie.
+ume (melancolia cara): Pero cuando alguien cocinó con vos, te queda en las manos. Yo no sé su nombre. Mis manos sí.
+* destello
+* luces
+* destello akari
+akari (llanto mano_pecho ojos): Me decía «nena». Me tapaba con una manta cuando me dormía en la cocina.
+akari (melancolia susurra cara): {yo}. Si algún día no te acordás de mí… ¿te voy a quedar en las manos?
+yo (duda cara): ¿Por qué no me iba a acordar?
+* espera 1
+akari (sonrisa_llorosa ojos): Qué sé yo. Preguntas de panza llena.
+? En las manos, en los pies y en todos lados. =manos => akari (risa cara): En los pies no, qué asco.
+? No va a pasar. =prometo => akari (vidriosos cara): No prometas cosas lindas tan rápido.
+[foto at=m:miyama:mark_photo pie=Miyama,_olor_a_yuzu act=Foto_en_el_pueblo] Foto en el pueblo de paja
+akari (feliz manos_atras grupo): Decí «yuzuuu».
+
+== a19 | Ine | Las casas sobre el agua | 舟屋 | k:ine | 11000 | 4
+~ Kai sale a pescar y vuelve con una botella. Adentro hay cartas dirigidas a nadie.
+> akari: En el próximo episodio: siete baños termales, una yukata y… ¿por qué me ponés esa cara?
+[cine titulo]
+rise 9 En Ine la planta baja es del mar. La familia vive arriba.
+orbit 8 Cuando sube la marea, la casa entera se mueve un poquito. Dicen que por eso acá se duerme tan bien.
+[escena at=k:ine who=kai con=akari:1.2:1.0] Hablá con Kai, el pescador
+* hora 7
+* musica akari
+kai (sereno hold medio): Pesqué esto. La número doce. Siempre lo mismo: una botella, una carta y ningún nombre.
+yo (duda read cara): «Hoy también salió el sol. Te lo guardo por si no lo viste».
+akari (sorpresa cara): …Yo no escribí eso.
+kai (melancolia): Alguien le escribe a alguien. Y no sabe a quién. ¿Vos sabés lo que es eso?
+[busca que=papel act=Abrir_la_botella anim=read at=k:ine] Buscá más botellas en la orilla
+- p:ine:80:300 | «Compré dos boletos otra vez. Hacé de cuenta que te esperé en el asiento de siempre.»
+- p:ine:160:270 | «No sé cómo te llamás. Pero hoy pasé por un cruce y me dieron ganas de bailar mal.»
+- p:ine:240:300 | «Te guardo el vagón catorce. R.»
+[escena at=p:ine:240:300 who=akari con=yo:0:1.5] Akari reconoció la letra
+* hora 9
+* musica triste
+akari (llanto read ojos): Es Ren.
+akari (llanto tapa_boca cara): No sabe quién soy y me escribe. Me escribe igual.
+yo (vidriosos mano_hombro): Doce cartas.
+akari (llanto_cerrado llora): Tira cartas al mar para una persona que no existe. ¿Quién hace eso?
+yo (dulce ojos): Un hermano.
+* espera 1.2
+akari (sonrisa_llorosa seca_lagrima cara): Contestemos. Vos escribís, yo te dicto. «Querido tonto…».
+[busca que=papel act=Escribir_la_carta anim=read at=k:ine] Escribí la carta que Akari te dicta
+- p:ine:160:270 | akari: Poné «querido tonto». Con esas palabras. Va a saber.
+[escena at=k:ine who=kai con=akari:1.2:1.0] Dale la carta a Kai para que la lleve mar adentro
+* hora 18
+* musica triste
+akari (dulce read cara): «Querido tonto: bailar mal es de familia. Comé algo. No es trampa, es estrategia».
+kai (dulce asentir medio): La suelto donde da la vuelta la corriente. A Yokohama llega en una semana. O nunca. El mar es así.
+kai (melancolia mano_pecho cara): Había alguien que me ayudaba con las redes. Decía que el mar es el correo más lento del mundo. Pero que siempre entrega.
+* destello
+* luces
+* destello akari
+akari (sonrisa_llorosa mano_pecho ojos): Me mareaba todos los días. Todos. Y todos los días volvía a subir.
+yo (picara): Eso no es valentía. Es no aprender.
+akari (risa laugh cara): ¡Es estrategia!
+[foto at=m:ine:mark_photo pie=Ine,_el_correo_más_lento_del_mundo act=Foto_frente_al_mar] Foto frente a la bahía
+akari (feliz saluda_dos grupo): ¡Ren! ¡Mirá para acá!
+
+== a20 | Kinosaki | Siete aguas | 外湯めぐり | k:kinosaki | 11000 | 4
+~ Noche de faroles y yukatas en el pueblo de las aguas. Akari quiere que todo salga perfecto. Algo no sale.
+> akari: En el próximo episodio: Osaka. Comida, luces y un chiste. Y después… después vemos.
+[cine titulo]
+orbit 9 Se camina en sandalias de madera. A la noche, el pueblo entero suena: clac, clac, clac.
+rise 8 Hay sauces junto al canal. Akari dice que están saludando.
+[escena at=k:kinosaki who=nene con=akari:1.2:1.0] Hablá con Nene, la del puesto de yukatas
+* hora 17.5
+* musica alegre
+nene (feliz clap medio): ¡Pasá, pasá, pasá! ¡Hoy hay faroles en el río! ¿Venís con alguien?
+yo (dulce): Con alguien.
+nene (guino point): Uh. ¿Y dónde está?
+akari (verguenza shy cara): Decile que me estoy arreglando.
+yo (risa): Se está arreglando.
+nene (picara): Entonces haceme un favor. Se me volaron los faroles de papel. Si los juntás, le hago uno con su nombre.
+[busca que=farol act=Levantar_el_farol anim=take at=k:kinosaki] Juntá los faroles de papel
+- p:kinosaki:120:30 | Un farol con un pato dibujado. Medio torcido. El pato también.
+- p:kinosaki:240:60 | akari: Uno, dos, tres… Hoy no los cuento por miedo. Los cuento porque son lindos.
+- p:kinosaki:340:330 | Un farol en blanco. Esperando un nombre.
+[escena at=k:kinosaki who=nene con=akari:1.2:1.0] Decile a Nene el nombre para el farol
+* hora 19.8
+* musica akari
+nene (feliz work medio): Listo. ¿Qué nombre va?
+* espera 1.4
+yo (duda cara): Va…
+* musica no
+* espera 1.8
+yo (miedo ojos): Va…
+akari (duda cara): {yo}, no es gracioso. Dale.
+yo (miedo cara): Empieza con A.
+* espera 1.2
+akari (sorpresa ojos): …
+nene (duda medio): ¿A… Aoi? ¿Ayaka?
+akari (dolor susurra cara): Akari.
+yo (dolor cara): Akari. Se llama Akari. Perdón. No sé qué me pasó.
+nene (dulce work): Akari. Qué lindo. Significa «luz», ¿sabías?
+* destello
+* luces
+* musica triste
+nene (sorpresa mano_pecho cara): Ay. Qué cosa. Tuve una amiga que caminaba para atrás para que las sandalias sonaran al revés. ¡Clac, clac!
+* destello akari
+akari (sonrisa_llorosa cabeza_baja ojos): Caminábamos toda la noche. Hasta que se rompió una sandalia y nos llevamos a caballito.
+akari (vidriosos cara): Es un recuerdo hermoso. ¿Por qué me da miedo agarrarlo?
+[escena at=p:kinosaki:200:30 who=akari con=yo:0:1.4] Buscá a Akari junto al canal
+* hora 21
+* musica triste
+* vista
+akari (melancolia frio espalda): Hacemos un trato. Todas las noches te pregunto mi nombre. Y vos me lo decís.
+yo (dolor perfil): Akari.
+akari (vidriosos): No, ahora no te pregunté.
+yo (vidriosos): Igual. Akari.
+* mira akari yo
+* espera 1
+akari (sonrisa_llorosa ojos): …Otra vez.
+yo (sonrisa_llorosa ojos): Akari.
+[foto at=m:kinosaki:mark_photo pie=Kinosaki,_un_farol_que_dice_Akari act=Foto_con_el_farol] Foto con el farol
+* hora 20.5
+akari (dulce manos_atras grupo): Que se lea bien el nombre. Que se lea bien.
+
+== a21 | Osaka | El chiste más triste del mundo | 笑う街 | k:osaka | 13000 | 6
+~ En Osaka hay que hacer reír o pagar la cena. Jo es cómico, y hace tres años que le falta un remate.
+> akari: En el próximo episodio… Esperá. ¿Te acordás de cómo empezó todo? ¿La escalera? Decime que te acordás.
+[cine titulo]
+rise 10 «Nos vemos en los carteles», dice la gente acá. Son tantos que hay que aclarar cuál.
+orbit 8 En Osaka, si te caés, primero te preguntan si estás bien. Después se ríen. Antes de ayudarte.
+[escena at=k:osaka who=jo con=akari:1.2:1.0] Hablá con Jo, el cómico
+* hora 19
+* musica alegre
+jo (feliz wave medio): ¡Vos! ¡Cara larga! Subí al escenario, me falta la otra mitad del dúo.
+yo (duda): ¿Qué le pasó a la otra mitad?
+jo (risa shrug): ¡Nadie sabe! Yo digo «¿por qué el pulpo cruzó la calle?», me doy vuelta para que me contesten… y no hay nadie. ¡Tres años así! ¡La gente cree que es el chiste!
+akari (picara cara): «Porque tenía ocho motivos». ¡Es ese! ¡Ese es el remate!
+[juego kind=claw at=k:osaka min=0.2 rounds=3 act=Sacar_el_pulpo] Conseguí un pulpo de peluche para el número
+[contrarreloj to=p:osaka:600:200 secs=240] ¡Empieza la función! Llevá el pulpo antes de que se levante el telón
+[escena at=p:osaka:600:200 who=jo con=yo:0.9:0.4,akari:1.7:0.9] Subí al escenario con Jo
+* hora 21
+* musica no
+jo (feliz saluda_dos lejos): ¡Buenas noches, Osaka! ¿Por qué el pulpo cruzó la calle?
+* mira jo yo
+* espera 1.6
+akari (feliz susurra cara): Ahora. Con ganas.
+yo (feliz point): ¡Porque tenía ocho motivos!
+* espera 0.8
+jo (sorpresa cara): …
+jo (risa laugh): ¡JAJAJA! ¡Es malísimo!
+jo (llanto laugh ojos): Es malísimo… Es el peor chiste que escuché en mi vida… ¿Por qué estoy llorando?
+* destello
+* luces
+* musica triste
+* destello akari
+akari (sonrisa_llorosa laugh cara): Hacíamos esto en la calle, por monedas. Un día juntamos para un solo plato. Lo compartimos con nueve gatos.
+akari (sonrisa_llorosa ojos): Es la mejor noche de mi vida, {yo}. Y fue hace tres años. Y también es hoy.
+[escena at=k:osaka who=akari con=yo:0:1.5] Caminá con Akari bajo los carteles
+* hora 23.5
+* musica triste
+akari (feliz mira_cielo espalda): ¡Mirá cuántas luces! ¿Contamos? Uno, dos…
+yo (dulce medio): Tres. Cuatro.
+* mira akari yo
+akari (dulce ojos): Contame de nuevo cómo nos conocimos. Me gusta cómo lo contás.
+* musica no
+* espera 1.2
+yo (duda cara): En Shibuya. En el cruce. Había mucha gente, y vos…
+* espera 0.8
+akari (vacio ojos): …
+yo (duda): ¿Qué?
+akari (vidriosos cara): Fue en una escalera. En Yotsuya. El cielo estaba naranja.
+* espera 1.4
+yo (miedo cara): Yotsuya. Claro. Claro que… Akari, no la veo. No veo la escalera.
+* musica triste
+akari (llanto estira_mano ojos): Está bien. No importa. Yo la veo por los dos.
+yo (miedo mano_pecho cara): ¿Qué me está pasando?
+* abraza akari yo
+akari (llanto_cerrado abraza_a cara): Uno, dos, tres… Contá conmigo. Cuatro…
+yo (llanto_cerrado): …Cinco.
+* roja si
+* sonido wind
+* espera 1.2
+* aparece farolero 0 -5
+farolero (sereno susurra lejos): …Seis.
+* negro 1
+[foto at=m:osaka:mark_photo pie=Osaka,_ocho_motivos act=Foto_bajo_los_carteles] Una foto bajo los carteles, para no olvidarla
+* roja no
+* hora 22
+akari (sonrisa_llorosa vsign grupo): Sonreí. Que después la vas a mirar mucho.

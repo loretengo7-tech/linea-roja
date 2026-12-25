@@ -93,7 +93,8 @@ func finish(c: Dictionary, first: bool) -> void:
 
 ## Lugar del mundo a partir de su clave:
 ## v:local · t:barrio:rubro · y:barrio:puesto · k:barrio (punto de encuentro) · m:barrio:accion de un monumento[:cual] · w:barrio:x:z ·
-## p:barrio:metros:grados (vereda a la que se llega caminando desde el encuentro) · s:sitio famoso[:accion] · c:x:z (ciudad) · i:x:z (isla).
+## p:barrio:metros:grados (vereda a la que se llega caminando desde el encuentro) · s:sitio famoso[:accion] · c:x:z (ciudad) · i:x:z (isla) ·
+## b:metros (banquina del puente de Ciudad Neon, contando desde la ciudad).
 static func place(key: String) -> Vector3:
 	var k := key.split(":")
 	match k[0]:
@@ -131,6 +132,12 @@ static func place(key: String) -> Vector3:
 			var w: Ward = ShibuyaPlan.wards[k[1]]
 			return w.at(float(k[2]), float(k[3]), 0.14)
 		"c": return Vector3(float(k[1]), 0.14, float(k[2]))
+		"b":
+			ViaPlan.ensure()
+			var r: Dictionary = ViaPlan.roads.puente
+			var i := clampi((r.at as PackedFloat32Array).bsearch(float(k[1])), 1, r.pts.size() - 2)
+			var f: Vector3 = ((r.pts[i + 1] - r.pts[i - 1]) * Vector3(1, 0, 1)).normalized()
+			return r.pts[i] + Vector3(-f.z, 0, f.x) * 7.0 + Vector3.UP * 0.05
 		"i": return Vector3(float(k[1]), ViaPlan.IY + 0.02, float(k[2]))
 	push_error("Lugar de la historia desconocido: " + key)
 	return Vector3.ZERO

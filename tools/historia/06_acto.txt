@@ -1,0 +1,302 @@
+# ACTO 6 · La segunda noche roja
+== a31 | Hoshimi-chō | Lugar treinta y uno: mi casa | 私の家 | i:1798:833 | 16000 | 7
+~ Un pueblito en una isla, un marco de puerta con dos alturas marcadas y Ren, que no sabe por qué vino.
+> akari: En el último episodio… Vení. Por favor, vení. Tengo que contarte una cosa.
+[akari no]
+[cine titulo]
+rise 10 En Hoshimi-chō el tren pasa cada tanto. La barrera baja, y todos esperan sin apuro.
+push 9 El hilo sigue ahí. Quieto. {yo} lo mira cada diez minutos.
+[escena at=i:1798:833 who=ren con=yo:0:1.6] Hay alguien conocido junto a la barrera
+* hora 15.5
+* musica akari
+ren (sorpresa medio): ¡{yo}! ¿Qué hacés acá? No, esperá. ¿Qué hago YO acá?
+yo (duda cara): Perdón… ¿nos conocemos?
+* espera 1.2
+ren (sorpresa cara): Soy Ren. Nagoya. El tren. Los dos boletos.
+yo (verguenza read): Ren. Ojos dorados. ES EL HERMANO. …Sos vos.
+ren (duda cara): ¿El hermano de quién?
+* espera 1
+ren (melancolia mira_cielo perfil): Anoche soñé con una puerta. Una puerta de madera, con rayitas de lápiz. Me subí al primer tren y bajé acá. Yo me crié en este pueblo.
+yo (dulce mano_hombro medio): Busquemos esa puerta.
+[busca que=papel act=Mirar_de_cerca anim=inspect at=i:1798:833] Recorré el pueblo con Ren
+- i:1797:857 | La panadería. La dueña dice que guarda un pan de melón todos los jueves. «Para la nena de los ojos», y no sabe cuál.
+- i:1797:885 | Un cartel de la escuela, con un pato mal dibujado en una esquina. Nadie se animó a taparlo.
+- i:1882:858 | El santuario del pueblo. Hay una tablita: «Que mi hermano no trabaje tanto. Que {yo} se anime. A.»
+[escena at=i:1850:857 who=ren con=yo:0:1.6] Ren encontró la puerta
+* hora 17.4
+* musica no
+ren (vacio estira_mano mano): Las rayitas. «Ren, doce años». «Ren, trece». Esta es mi letra.
+ren (duda cara): Y al lado hay otras. Más bajitas. Siempre al lado de las mías. Sin nombre.
+* espera 1.2
+ren (vidriosos ojos): Se ponía en puntas de pie.
+yo (sorpresa cara): ¿Qué dijiste?
+ren (llanto cara): Hacía trampa. Se ponía en puntas de pie. Y yo le decía «¡así no vale!», y ella me decía…
+yo (vidriosos ojos): «No es trampa, es estrategia».
+* musica triste
+ren (llanto llora ojos): Akari.
+* destello
+* luces
+ren (llanto_cerrado cabeza_baja cara): Akari. Se llama Akari. Es mi hermana. Tengo una hermana. ¿Cómo pude… cómo pude olvidarme de mi hermana?
+yo (llanto mano_hombro): No te la olvidaste. Compraste dos boletos todos los días.
+* espera 1.4
+ren (melancolia seca_lagrima cara): La noche roja. Ahora me acuerdo. Nos llamaron por teléfono. Había un accidente en el puente.
+ren (llanto cara): Eras vos, {yo}. En ese auto ibas vos.
+* musica no
+* espera 1.8
+yo (vacio ojos): …
+ren (melancolia): Nos dijeron que no ibas a pasar de esa noche. Akari salió corriendo, así, con una sola zapatilla. Y no la vi nunca más.
+* espera 1
+ren (llanto cara): A la mañana me desperté y puse la mesa para uno. Y vos estabas caminando por la calle, sin un rasguño.
+[escena at=i:1780:912 who=akari con=yo:0:2.0] Hay alguien sentado frente al mar
+* hora 19
+* musica triste
+* vista
+akari (melancolia mira_cielo espalda): Viniste.
+yo (vidriosos perfil): Lugar treinta y uno. Lo tenías anotado.
+akari (sonrisa_llorosa): Yo y mis listas.
+* mira akari yo
+yo (llanto cara): Me lo contó Ren. Lo del puente.
+* espera 1.2
+akari (llanto cara): …Me acordé en Otaru. Con los chocolates vino todo lo demás.
+akari (melancolia ojos): La luna estaba tan grande. Tan roja. Le pedí. No sé a quién. Le dije: «Llevame a mí. Pero que siga caminando».
+akari (sonrisa_llorosa): Y me escuchó. No me morí, {yo}. Nada más… dejé de haber estado.
+yo (llanto): ¿Por qué hiciste eso?
+akari (dulce ojos): Porque era tu nombre. Me borraron todo, todo. Mi casa, mi hermano, mi cara. Y me quedó tu nombre. Con eso me alcanzó tres años.
+* espera 1.6
+yo (llanto_cerrado llora cara): …
+akari (sorpresa mira_cielo cara): {yo}. Mirá el cielo.
+* roja si
+* sonido thunder
+* espera 1.6
+farolero (serio lejos): Es la segunda noche. Siempre hay una segunda.
+farolero (melancolia medio): La luna viene a cobrar lo que quedó a medias. Si al amanecer esa luz sigue apagada, no la va a recordar nadie. Tampoco usted. Tampoco ella misma.
+akari (miedo mano_pecho cara): ¿Y si la prendo?
+farolero (vidriosos cara): Entonces vive. Y quien usted quiere se olvida de usted. Ya lo sabe. Lo siento mucho.
+* espera 1.4
+yo (serio cara): ¿Dónde hay que prenderla?
+farolero (melancolia bow): Donde empezó.
+yo (vidriosos ojos): En el puente.
+akari (llanto negar cara): …
+yo (sonrisa_llorosa estira_mano): Vamos. Te llevo yo. Esta vez manejo despacio.
+
+== a32 | Ciudad Neón | Contame todo de nuevo | もう一度、はじめから | c:-300:414 | 32000 | 12
+~ La segunda noche roja. Un puente, treinta y dos lugares y lo que queda hasta el amanecer.
+[cine titulo]
+rise 10 La luna volvió a ponerse roja. En todo Japón, la gente salió a la vereda sin saber por qué.
+orbit 9 Kiku puso la mesa a las tres de la mañana. Ren corrió al primer tren. Nao levantó la cámara.
+push 9 Nadie sabía qué estaban esperando. Todos estaban esperando lo mismo.
+[escena at=c:-300:414 who=akari con=yo:0:1.6] Akari te espera en la playa
+* roja si
+* musica misterio
+akari (miedo frio cara): Las sombras no me dejan pasar. Me quieren acá. Apagada.
+yo (serio): Quedate atrás mío.
+akari (sonrisa_llorosa cara): ¿Sabés que no te conviene ganar, no?
+yo (sonrisa_llorosa): Nunca me convino nada con vos.
+[pelea at=c:-300:396 n=5] Abrite paso entre las sombras de la noche roja
+[ve to=b:60 r=30] Llevá a Akari hasta la entrada del puente
+yo: No pongas música.
+akari: ¿Por qué?
+yo: Quiero escucharte hablar.
+akari: Nunca nadie me dijo eso. Todos me decían «Akari, un ratito de silencio».
+yo: Perdieron tres años de vos hablando. Yo no.
+[escena at=b:640 who=akari con=yo:0:1.7] Subí al puente con Akari
+* roja si
+* hora 2.5
+* musica final
+* vista
+akari (melancolia mira_cielo espalda): Es acá. ¿Ves la baranda? Está pintada de nuevo. Nadie sabe por qué hubo que pintarla.
+yo (vidriosos perfil): ¿Tenés la luz?
+akari (llanto): Sí.
+* mira akari yo
+akari (llanto cara): Antes. Antes contemos. Lugar por lugar. Vos me decís uno y yo te digo otro. Como los faroles.
+yo (dulce ojos): Dale. Uno. Yotsuya. Tres platos en una mesa.
+akari (sonrisa_llorosa ojos): Dos. Shibuya. Bailamos delante de mil personas. Vos bailás espantoso.
+yo (risa cara): Tres. Akihabara. Un puntaje que nadie pudo ganar.
+akari (sonrisa_llorosa): Cuatro. Tokio. Dos cortos y uno largo.
+yo (dulce): Cinco. Kamakura. No me acuerdo. Pero vi la foto.
+akari (llanto cara): Cinco vale. Seis, Yokohama, una grulla torcida. Siete, el Fuji. «¡Ahora!».
+yo (vidriosos cara): Ocho… Suwa. Un silbato. Nueve, un río. Alguien te dio la mano.
+akari (llanto ojos): Vos me diste la mano. Diez. Presente. Once, la campana. Doce, la zanahoria.
+* destello
+* espera 0.8
+yo (duda cara): Doce… ¿qué zanahoria?
+* espera 1.2
+akari (llanto cara): La que odiábamos con Mio. No importa. Trece. Doscientas una manos.
+yo (vidriosos ojos): Catorce. Una taza con oro. Quince, un asiento tibio.
+akari (sonrisa_llorosa): Dieciséis. Kon, kon.
+* destello
+yo (duda ojos): Diecisiete… Diecisiete es una canción. ¿Cómo era?
+akari (llanto mira_cielo cara): Mmm, mm-mm, mm…
+yo (llanto cara): «…que alguien la dejó por vos».
+akari (llanto_cerrado): Esa. Esa era.
+* espera 1.4
+akari (llanto cara): Dieciocho, yuzu. Diecinueve, las cartas. Veinte, un farol con mi nombre. Veintiuno, el pulpo.
+* destello
+yo (duda cara): ¿Qué pulpo?
+* musica final
+* espera 1.6
+akari (sonrisa_llorosa ojos): ¿Por qué el pulpo cruzó la calle?
+* espera 1.2
+yo (duda ojos): …No sé. ¿Por qué?
+akari (llanto_cerrado llora cara): Porque tenía ocho motivos.
+* espera 0.8
+yo (risa laugh cara): Qué malo. Es malísimo.
+akari (llanto ojos): Sí. Es el peor del mundo.
+* destello
+yo (duda mira_muneca cara): Perdón. ¿Qué estábamos contando?
+* espera 1.8
+akari (llanto ojos): Lugares lindos. Seguí vos. ¿Te queda alguno?
+yo (duda think cara): Nieve. Me queda… nieve. Y una chica corriendo. No le veo la cara, pero sé que se está riendo.
+akari (llanto cara): ¿Cómo sabés?
+yo (dulce ojos): Porque me río yo.
+* espera 1.8
+akari (llanto estira_mano mano): {yo}. Es la hora. Yo no puedo prenderla. Me atraviesa. Tenés que ser vos.
+yo (sereno mira_muneca mano): Es tibia. Como la ropa que estuvo al sol.
+akari (llanto cara): Eso lo dije yo.
+yo (dulce): ¿Sí? Qué lindo lo decís.
+* espera 1.2
+? Decime tu nombre una vez más. =nombre => akari (llanto ojos): Akari. || yo (sonrisa_llorosa ojos): Significa «luz». Qué bien te queda.
+? No llores. Sea lo que sea, salió bien. =bien => akari (llanto cara): ¿Cómo sabés que salió bien? || yo (sonrisa_llorosa ojos): Porque estás vos.
+* abraza akari yo
+akari (llanto_cerrado abraza_a cara): Gracias por caminar tan rápido. Gracias por el helado que me debés. Gracias por la escalera.
+yo (sonrisa_llorosa abraza_b cara): Uno…
+akari (llanto_cerrado): Dos…
+yo (dulce): Tres…
+* espera 1
+akari (llanto_cerrado ojos): …Cuatro.
+* musica no
+* espera 1.8
+* luces
+* sonido magia_luz
+* blanco 2.5
+[escena at=b:640 who=akari con=yo:0:7.5:sereno,ren:-9:1.5:sorpresa:idle:despues] Amanece
+* roja no
+* hora 5.7
+* clima clear
+* separa akari
+* musica no
+* abre 2
+narra (paisaje): Amaneció. En todo Japón, a la misma hora, alguien dijo un nombre en voz alta.
+* espera 1
+akari (sorpresa mira_muneca mano): …Tengo frío.
+akari (sorpresa cara): Tengo frío. ¡Tengo FRÍO!
+* aparece ren -7 1.5
+* musica akari
+ren (llanto lejos): ¡AKARI!
+akari (sorpresa ojos): Ren… ¿me ves?
+* corre ren -0.9 0.4
+* abraza ren akari corre
+ren (llanto_cerrado abraza_a cara): Te veo. Te veo, te veo, te veo.
+akari (llanto_cerrado abraza_b cara): Dos cortos y uno largo, tonto.
+ren (sonrisa_llorosa ojos): Ya llegaste. Ya llegaste.
+* espera 1.6
+* suelta ren
+* separa ren
+* musica no
+akari (sorpresa cara): {yo}. ¿Dónde está {yo}?
+* toma lejos yo 3
+* espera 1.6
+akari (feliz saluda_dos lejos): ¡{yo}! ¡{yo}, me ven! ¡TODOS ME VEN!
+* corre akari 0 6.2
+* mira yo akari
+akari (sonrisa_llorosa cheer medio): ¡Funcionó! ¡Me dio frío! ¡Me abrazó Ren! ¡Vamos por el helado, ya mismo, no me importa que sean las seis de la mañana!
+* espera 1.4
+yo (sereno cara): Eh… hola.
+* musica final
+* espera 1.8
+yo (dulce ojos): Disculpá. ¿Nos conocemos?
+* espera 2.6
+akari (llanto ojos): …
+* espera 1.4
+* animo akari sonrisa_llorosa
+akari (sonrisa_llorosa ojos): No.
+* espera 1.2
+akari (sonrisa_llorosa ojos): Todavía no.
+* espera 1
+akari (sonrisa_llorosa bow cara): Me llamo Akari.
+yo (dulce cara): Qué lindo nombre. ¿Estás bien? Estás llorando.
+akari (sonrisa_llorosa seca_lagrima ojos): Sí. Es que hoy salió el sol. Y lo vi.
+* espera 1.6
+* negro 2.5
+[cine] Un año después
+rise 11 Un año después.
+orbit 9 Kiku sigue poniendo tres platos. Ahora se sientan tres.
+push 9 Y a veces, cuando atardece, {yo} sube una escalera sin saber por qué.
+[escena at=m:yotsuya:mark_photo:1 who=yo con=akari:-4.2:3.4:sereno:idle:despues] Subí hasta la escalera
+* hora 17.6
+* clima clear
+* musica no
+* vista
+narra (espalda): La escalera. El sol justo en el borde de los techos.
+yo (sereno mira_muneca mano): Otra vez este hilo. Está gastadísimo.
+yo (melancolia cara): No me lo puedo sacar. No es que no pueda.
+* espera 1.4
+* aparece akari -3.6 2.6
+* musica akari
+* camina akari 1.1 0.3
+akari (dulce susurra medio): Perdón. ¿Está ocupado?
+yo (dulce cara): No, no. Sentate.
+* espera 1.2
+yo (duda cara): ¿Por qué hablás tan bajito?
+akari (sonrisa_llorosa ojos): Costumbre. Para no molestar a nadie.
+* espera 1.8
+* animo yo vidriosos
+yo (vidriosos ojos): …
+akari (dulce cara): Estás llorando.
+yo (sonrisa_llorosa seca_lagrima cara): ¿Sí? Qué raro. No estoy triste.
+* espera 1
+yo (duda ojos): ¿Tenés hambre? Digo… No sé por qué te pregunté eso.
+akari (llanto tapa_boca cara): …
+akari (sonrisa_llorosa hold medio): Tengo una lista. Treinta y dos lugares. Es de alguien que la escribió para ir con la persona que más quería. Cuando se animara.
+yo (dulce cara): ¿Y fueron?
+akari (sonrisa_llorosa ojos): Yo ya fui. Pero me gustaría ir por primera vez. Con vos.
+* espera 1.6
+? ¿Por dónde empezamos? =empezar => akari (sonrisa_llorosa cara): Por un helado. Me debés uno. || yo (risa cara): ¿Yo? ¿De qué gusto? || akari (llanto ojos): …Vainilla. Con sal.
+? Contame. Contame todo desde el principio. =contame => akari (llanto ojos): …¿Todo? || yo (dulce cara): Tengo tiempo. || akari (sonrisa_llorosa cara): Bueno. Había una escalera. Y el cielo estaba naranja.
+* vista
+* espera 0.8
+akari (dulce mira_cielo espalda): Se está haciendo de noche.
+yo (dulce mira_cielo espalda): ¿Contamos los faroles?
+* mira akari yo
+* espera 1.8
+akari (llanto ojos): …
+yo (duda ojos): No sé de dónde me salió.
+akari (sonrisa_llorosa ojos): Uno.
+yo (sonrisa_llorosa ojos): Dos.
+* negro 2
+narra: Esa noche, {yo} abrió el álbum. En la foto vieja, donde había una mancha de luz, había dos personas riéndose.
+[escena at=p:yotsuya:26:200 who=kiku con=yo:-1.3:1.0,akari:1.3:1.0,farolero:-1.2:5.5:sereno:idle:despues] Kiku tiene la cena lista
+* hora 20
+* musica akari
+kiku (feliz cook medio): ¡Hoy hay de todo! ¡Sentate, nena, sentate! Ahí. Ese es tu lugar. Siempre fue tu lugar.
+akari (feliz cheer cara): ¡Tres platos! ¡Exactos!
+kiku (duda think): No… Puse cuatro.
+* musica no
+yo (duda cara): Somos tres, Kiku.
+kiku (melancolia mano_pecho cara): Ya sé. Pero las manos pusieron cuatro.
+* sonido door
+* espera 1.6
+* aparece farolero -1.2 4.6
+farolero (verguenza bow lejos): Buenas noches, señora. Disculpe la hora. Vi la luz prendida… y tenía olor a arroz.
+* musica triste
+* espera 1.6
+kiku (sorpresa cara): …
+farolero (vidriosos cara): ¿Conoce usted… a alguien por acá?
+* espera 2.2
+kiku (llanto ojos): Llegás tarde.
+farolero (llanto cara): …
+kiku (sonrisa_llorosa estira_mano ojos): Llegás tardísimo, viejo tonto. Se te enfría.
+* camina farolero -0.2 1.0
+* espera 0.8
+farolero (llanto_cerrado llora cara): Kiku.
+kiku (sonrisa_llorosa cara): Comé.
+* toma lejos kiku 4
+* espera 2
+narra (cielo): Hay luces que alguien deja prendidas para que otro encuentre el camino. Casi nunca sabemos quién fue. Por eso conviene dejar una.
+* espera 1.4
+* marca fin
+* negro 2.5
+[foto at=m:yotsuya:mark_photo:1 pie=Lugar_número_uno:_Yotsuya._Otra_vez act=Sacar_la_foto_con_Akari] Sacá otra vez la primera foto
+* hora 17.7
+akari (feliz vsign grupo): ¿Y si no salgo?
+yo (dulce): Salís.

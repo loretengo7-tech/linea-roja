@@ -281,7 +281,7 @@ akari (feliz point grupo): ¡Que salga la gorda! ¡La naranja!
 rise 10 Los techos se arman entre todo el pueblo. Doscientas personas, un solo día. Lo llaman «yui»: el lazo.
 orbit 8 Si a una casa le falta alguien, los demás ponen el doble de manos.
 [escena at=k:shirakawa who=taketo con=akari:1.2:1.0] Hablá con Taketo, el cuidador del fogón
-* clima snow
+* clima cloudy
 * hora 16.5
 * musica akari
 taketo (sereno medio): Doscientos años prendido. Anoche entró un hombre y lo quiso apagar. Le temblaba la mano.
@@ -332,7 +332,7 @@ akari (melancolia cara): Doscientas manos. Y ninguna se acuerda de la doscientos
 yo (dulce mano_hombro): Va.
 akari (sonrisa_llorosa ojos): …Va.
 [foto at=k:shirakawa pie=Shirakawa-gō,_la_mano_doscientos_uno act=Foto_en_la_nieve] Foto en la nieve
-* clima snow
+* clima cloudy
 * hora 17.4
 akari (feliz saluda_dos grupo): ¡No siento el frío y me hago la que sí! ¡Brrr!
 * clima no
@@ -423,7 +423,7 @@ ren (llanto mano_pecho ojos): Yo no tengo hermana… ¿y por qué me duele tanto
 akari (llanto_cerrado abraza_a cara): Acá estoy. Acá estoy. Aunque no te des cuenta.
 * espera 1.6
 ren (sorpresa cara): Qué raro. De golpe… dejó de hacer frío.
-* suelta akari
+* separa akari
 * destello
 * luces
 * destello akari
