@@ -274,6 +274,8 @@ func _look(c: Dictionary, dt: float, obs: Array) -> void:
 		if d.length_squared() > 1000.0 or absf(d.y) > 3.0:
 			continue
 		var al := d.dot(fw)
+		if o.size() > 3 and al < c.len * 0.5 + 2.6:      # ya esta cruzando las vias: que termine de pasar
+			continue
 		if al > 0.0 and absf(d.dot(Vector3(-fw.z, 0, fw.x))) < c.w * 0.5 + o[1]:
 			stop = minf(stop, al - c.len * 0.5 - o[2] - 1.2)
 			if stop < 1.5 and c.v < 0.5:

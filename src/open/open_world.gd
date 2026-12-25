@@ -626,6 +626,8 @@ func obstacles() -> Array:
 	net.obstacles(o)
 	courier.obstacles(o)
 	ride.obstacles(o)
+	for z: Node in get_tree().get_nodes_in_group("pasos_a_nivel"):
+		(z as JapanMarks).blocked(o)
 	return o
 
 

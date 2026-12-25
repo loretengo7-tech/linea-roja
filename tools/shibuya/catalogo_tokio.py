@@ -67,7 +67,7 @@ v('koban', 'koban', 'Kōban de Shiba', '芝交番', 180, -30, 5.2, 6, 'e02020')
 v('juku', 'juku', 'Academia Mita', '三田塾', -420, -110, 8, 11, '2060d0')
 v('karaoke', 'karaoke', 'Karaoke Bahía', 'カラオケ湾', 425, -260, 9, 13, '3a8aff')
 v('petshop', 'mascotas', 'Mascotas Shiba', 'しばペット', 250, 330, 7, 10, 'ffb060')
-v('discos', 'torre', 'Discos Minato', '港音盤', 400, 330, 9, 12, 'ffd800')
+v('mangacafe', 'mangacafe', 'Manga Kissa Minato', 'まんが喫茶みなと', 400, 330, 9, 12, '30c060')
 v('zakka', 'manos', 'Taller Edo', '江戸手しごと', 260, -230, 9, 12, '20a050')
 
 GEN = [('お寺参り', 'AMULETOS'), ('仏具店', 'ARTÍCULOS BUDISTAS'), ('和紙', 'PAPEL JAPONÉS'), ('箸専門店', 'PALILLOS'), ('観光案内', 'INFORMACIÓN TURÍSTICA')]

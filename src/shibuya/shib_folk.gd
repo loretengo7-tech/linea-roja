@@ -42,6 +42,9 @@ var density := 1.0
 var cap := 0                     ## tope para las escenas que la quieren mas chica
 var _rng := RandomNumberGenerator.new()
 var _info: Array = []
+## Cuantos de cada tanda van en yukata: los pueblos termales y Gion, muchos; un centro moderno, alguno suelto.
+const YUKATA := {"kinosaki": 12, "ginzan": 9, "kioto": 5, "kanazawa": 4, "takayama": 4, "furukawa": 4, "kamakura": 3, "shirakawa": 2, "suwa": 2, "onomichi": 2, "fuji": 2, "tokio": 2}
+var _pool: Array[int] = []
 var _near: Array[MultiMeshInstance3D] = []
 var _far: Array[MultiMeshInstance3D] = []
 var _mats: Array[ShaderMaterial] = []
@@ -72,6 +75,17 @@ func setup(g: ShibGraph) -> void:
 		_mats.append(m)
 		_near.append(_multi(p.parts["cerca_%d" % i], m))
 		_far.append(_multi(p.parts["lejos_%d" % i], m))
+	_pool.assign(range(mini(_info.size(), 12)))
+	if _info.size() > 16:      # doce por lugar, para no dibujar de mas; en yukata, segun donde se este
+		var id: String = graph.ward.id if graph.get("ward") != null else ""
+		var all: Array = range(16)
+		seed(hash(id))
+		all.shuffle()
+		randomize()
+		var y: int = YUKATA.get(id, 1)
+		_pool.assign(all.slice(0, 12 - mini(y, 4)))
+		for i in y:
+			_pool.append(16 + (i + absi(hash(id))) % 4)
 	_umat = ShaderMaterial.new()
 	_umat.shader = load("res://shaders/shib_umbrella.gdshader")
 	_umb = _multi(_umbrella(), _umat)
@@ -153,9 +167,9 @@ func prime(p: Vector3, rain := 0.0) -> void:
 
 func _born() -> One:
 	var o := One.new()
-	o.v = _rng.randi() % _info.size()
+	o.v = _pool[_rng.randi() % _pool.size()]
 	o.seed = _rng.randf() * 0.98
-	o.sc = _rng.randf_range(0.93, 1.05) * (0.95 if o.v >= 6 else 1.0)
+	o.sc = _rng.randf_range(0.93, 1.05) * (0.95 if _info[o.v].get("sex", "f" if o.v >= 6 else "m") == "f" else 1.0)
 	var a := _rng.randf() * TAU
 	o.off = Vector2(cos(a), sin(a)) * sqrt(_rng.randf()) * 0.75
 	o.gait = _rng.randf_range(1.05, 1.55)

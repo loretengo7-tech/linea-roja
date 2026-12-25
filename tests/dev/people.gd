@@ -37,6 +37,15 @@ func _ready() -> void:
 				l.face = i
 				l.outfit = Look.faces(l.sex)[i]
 				l.skin = [1, 4, 0, 1, 1, 5, 3, 1, 2, 1, 1][i]
+			"nuevos":
+				var b: String = ["f_colegio", "f_blusa", "f_yukata", "f_yukata", "m_colegio", "m_cardigan", "m_yukata", "f_yukata", "m_yukata", "f_colegio", "f_blusa"][i]
+				l = Look.default_look(b[0])
+				l.a_body = b
+				l.a_de = l.outfit
+				l.hair = [1, 5, 0, 4, 2, 0, 1, 3, 4, 6, 7][i]
+				l.face = i
+				l.eyes = i % 6
+				l.a_hair = ["lacio", "hongo", "alta", "capas", "revuelto", "lado", "corto", "rodetes", "revuelto", "mechon", "alta"][i]
 			"hero":
 				l = Look.hero_look(Look.HEROES.keys()[i % Look.HEROES.size()])
 				if i > 7:

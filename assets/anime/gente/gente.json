@@ -82,5 +82,61 @@
   "sex": "f",
   "hair": "colitas",
   "body": "f_uni"
+ },
+ {
+  "outfit": "",
+  "face": "",
+  "sex": "m",
+  "hair": "revuelto",
+  "body": "m_colegio"
+ },
+ {
+  "outfit": "",
+  "face": "",
+  "sex": "f",
+  "hair": "lacio",
+  "body": "f_colegio"
+ },
+ {
+  "outfit": "",
+  "face": "",
+  "sex": "m",
+  "hair": "lado",
+  "body": "m_cardigan"
+ },
+ {
+  "outfit": "",
+  "face": "",
+  "sex": "f",
+  "hair": "capas",
+  "body": "f_blusa"
+ },
+ {
+  "outfit": "",
+  "face": "",
+  "sex": "m",
+  "hair": "revuelto",
+  "body": "m_yukata"
+ },
+ {
+  "outfit": "",
+  "face": "",
+  "sex": "f",
+  "hair": "alta",
+  "body": "f_yukata"
+ },
+ {
+  "outfit": "",
+  "face": "",
+  "sex": "m",
+  "hair": "corto",
+  "body": "m_yukata"
+ },
+ {
+  "outfit": "",
+  "face": "",
+  "sex": "f",
+  "hair": "rodetes",
+  "body": "f_yukata"
  }
 ]

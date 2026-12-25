@@ -526,7 +526,11 @@ if AUTO is not None:
     cp = d['capas']; ar_ = cp[17].difference(plots.buffer(.3)); alley = alley.difference(unary_union([cp[10], cp[18], cp[19]])); layers = [(asphalt.difference(unary_union([alley, cp[10], cp[18], cp[19]])), 0, 0.0), (alley, 1, 0.0), (cp[10], 10, 0.0), (cp[18], 16, 0.02), (cp[19], 17, 0.02), (ar_, 15, .06)] + layers[3:]; bq_ = d.get('bosque', Polygon()); layers = [y for (g, k, dy) in layers for y in ([(g.difference(bq_), 14, dy), (g.intersection(bq_), 23, dy)] if k == 14 else [(g, 22 if k == 3 and PUEBLO else k, dy)])]
 # Nada sin piso: lo que no es calle, vereda, agua ni edificio (por ejemplo donde se saco una construccion) lleva el suelo de los lotes
 ocup = unary_union([o.f.difference(LADO[i]) if i in LADO else o.f for i, o in enumerate(all_b) if i not in SACA] + [plots, AGUA, BOCA] + ([BAJO, d['puentes']] if AUTO is not None else []) + [q[0] for q in passages.values()])
-hueco = box(*V).difference(unary_union([g for g, k, _ in layers if k not in (7, 8)])).difference(ocup).buffer(-.06).buffer(.06, join_style='mitre'); hq = sorted(suelo.parts(hueco), key=lambda q: -q.area)
+def resta(a, b):
+    """Resta que no se cae con contornos que casi se tocan."""
+    try: return a.difference(b)
+    except shapely.errors.GEOSException: return shapely.difference(shapely.make_valid(a), shapely.make_valid(b), grid_size=.002)
+hueco = resta(resta(box(*V), unary_union([g for g, k, _ in layers if k not in (7, 8)])), ocup).buffer(-.06).buffer(.06, join_style='mitre'); hq = sorted(suelo.parts(hueco), key=lambda q: -q.area)
 print('huecos sin piso', len(hq), 'm2', round(hueco.area), [(round(q.area), round(q.centroid.x), round(-q.centroid.y)) for q in hq[:6]])
 layers.append((hueco, 22 if PUEBLO else 3, .10))
 gt = 0

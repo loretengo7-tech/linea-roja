@@ -90,7 +90,7 @@ func turn(d: int) -> void:
 	_zoom = 1.0
 	_pan = Vector2.ZERO
 	_slide = signf(d) * (-1.0 if rtl() else 1.0)
-	AudioManager.ui("click", -10.0)
+	AudioManager.ui("ui_tap", -10.0)
 	turned.emit(page)
 	_want()
 

@@ -167,7 +167,7 @@ func factors(c: Dictionary) -> Dictionary:
 
 
 func fuel_price(kind: String) -> float:
-	return snappedf(float(Life.data.vehicles._fuel[kind]) * Life.s.index.fuel, 0.01)
+	return Life.whole(float(Life.data.vehicles._fuel[kind]) * Life.s.index.fuel)
 
 
 func refuel(c: Dictionary, liters: float, kind: String) -> float:

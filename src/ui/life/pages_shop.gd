@@ -53,7 +53,7 @@ func shop(a: Dictionary) -> void:
 func _buy(k: String, n: int, sale: float) -> bool:
 	var ok := Life.bag.buy(k, n)
 	if ok and sale < 1.0:
-		Life.s.cash += snappedf(Life.bag.price(k) * n * (1.0 - sale), 0.01)
+		Life.s.cash += Life.whole(Life.bag.price(k) * n * (1.0 - sale))
 	return ok
 
 

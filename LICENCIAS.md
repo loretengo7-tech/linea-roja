@@ -162,3 +162,29 @@ Copiadas de proyectos MIT; cada carpeta lleva su licencia: [godot-skill-quality]
 ## Original de este proyecto
 
 Código, shaders, circuitos, Ciudad Neón, edificios, interiores, muebles, objetos, embarcaciones, helicóptero, gato, conejo, ave, pez, vegetación, carteles con marcas ficticias, iconos y los demás sonidos y músicas (sintetizados con `tools/gen_audio.py` y `tools/gen_audio_world.py`).
+
+## Objetos de la cultura japonesa (`assets/anime/japon/`)
+
+Modelos de Sketchfab reducidos, unidos en una sola textura y con el sombreado del juego (`tools/objetos_japon.py`).
+
+| Objeto | Fuente | Licencia |
+|---|---|---|
+| Bicicleta | "A20_city_bicycle", PVE-visp, https://sketchfab.com/3d-models/a20-city-bicycle-68309018e5dd44bd83a8b1026c6636a0 | CC BY 4.0 |
+| Bonsái | "Bonsai", Vermos, https://sketchfab.com/3d-models/bonsai-8b73fd97545b468288cd9ba03c93d358 | CC BY 4.0 |
+| Buzón | "Japanese mailbox", Lisov1k, https://sketchfab.com/3d-models/japanese-mailbox-aad08d888ae4498da59c47faf149208e | CC BY 4.0 |
+| Cabina telefónica | "phonebooth", ky.ang2, https://sketchfab.com/3d-models/phonebooth-7d44db5c97304c0283ac5f2d6a907a24 | CC BY 4.0 |
+| Carrito de comida | "Japanese food cart", mdiaz16, https://sketchfab.com/3d-models/japanese-food-cart-237ebd5ff4404cf3933b34ef43738994 | CC BY 4.0 |
+| Daruma | "Daruma", Ramujiro, https://sketchfab.com/3d-models/daruma-deb599b14ece4825a46045be9dce3589 | CC BY 4.0 |
+| Máquina de cápsulas | "Gachapon Machine", Stephanie V, https://sketchfab.com/3d-models/gachapon-machine-ba7dd992be614b3185d24177dde6a127 | CC BY 4.0 |
+| Jizō | "お地蔵さん(Ojizo-Sama), Ksitigarbha, 地藏 statue", pierreparfait01, https://sketchfab.com/3d-models/ojizo-sama-ksitigarbha-statue-211690c52cd5473f9860a228f263d3c6 | CC BY 4.0 |
+| Puesto de kakigōri | "Japanese shaved ice stall", Futari Inamine, https://sketchfab.com/3d-models/japanese-shaved-ice-stall-10186da9dcca4029acbc5d10e2953691 | CC BY 4.0 |
+| Zorros de piedra | "Kitsune Fox Shrine Statue", Sahir Virmani, https://sketchfab.com/3d-models/kitsune-fox-shrine-statue-b51e4bb527d749c38bfb6f964b2b9ead | CC BY 4.0 |
+| Carpas koinobori | "Carp Flag Koinobori", Rusty-exe, https://sketchfab.com/3d-models/carp-flag-koinobori-aef97f0bb30b4e7da58986723507ac6d | CC BY 4.0 |
+| Maneki-neko | "Maneki Neko ;3", anna kotenyashina, https://sketchfab.com/3d-models/maneki-neko-3-f9a96d71c9994f57a601a08693624b9a | CC BY 4.0 |
+| Puesto de oden | "Oden Stand - Lowpoly Game Asset", Chellew, https://sketchfab.com/3d-models/oden-stand-lowpoly-game-asset-11d6bacc8fd648c6a324c452ac4c9cf3 | CC BY 4.0 |
+| Barriles de sake | "Kazaridaru Sake Barrels (Lowpoly Remesh)", Dawnstar-Chronicles, https://sketchfab.com/3d-models/kazaridaru-sake-barrels-lowpoly-remesh-ca8a0493a8bb429ca4ede0f297d5cdfe | CC BY 4.0 |
+| Sombrilla roja | "Japanese Umbrella", Poring, https://sketchfab.com/3d-models/japanese-umbrella-c955c7ed20d64469a1ed203e3268cfbf | CC BY 4.0 |
+| Tambor taiko | "Japanese Taiko Drum", meicat, https://sketchfab.com/3d-models/japanese-taiko-drum-0b49e90d12784ca68f893b9990dfbf6a | CC BY 4.0 |
+| Tanuki de cerámica | "Statue Tanuki", Sonkiam, https://sketchfab.com/3d-models/statue-tanuki-dbe0fb672a024f4b8e23764fe4de7a87 | CC BY 4.0 |
+| Máscara de tengu | "Tengu Mask", DaraCazamea, https://sketchfab.com/3d-models/tengu-mask-b40fb0a2596f4981978f3e13e1c4fa83 | CC BY 4.0 |
+| Farol de piedra | "Japanese Stone Lantern", Sahir Virmani, https://sketchfab.com/3d-models/japanese-stone-lantern-e0417d1e05984727a50f9ab1451d162d | CC BY 4.0 |

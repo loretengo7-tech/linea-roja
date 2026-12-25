@@ -30,6 +30,7 @@ var world: OpenWorld
 var mana := 100.0
 var wait := [0.0, 0.0, 0.0]
 var shield := 0.0
+var _shield_of := ""      ## que juego de poderes lo prendio: al cambiar de personaje se apaga
 var slow := 0.0
 var _bubble: MeshInstance3D
 var _dash := 0.0
@@ -56,7 +57,7 @@ func charge(n: float) -> void:
 	var was := ult
 	ult = minf(100.0, ult + n)
 	if ult >= 100.0 and was < 100.0:
-		AudioManager.ui("ok", -6.0)
+		AudioManager.ui("checkpoint", -6.0)
 		world.arsenal.changed.emit()
 
 
@@ -243,6 +244,8 @@ func use(k: int) -> bool:
 	if p[0] == "fly" and w.flying:
 		_stop_fly()
 		return true
+	if shield > 0.0 and _shield_of != kit():
+		_drop_shield()
 	if active(k):      # tocar de nuevo lo apaga
 		stop(k)
 		return true
@@ -274,12 +277,15 @@ func stop(k: int) -> void:
 	match KITS[kit()].p[k][0]:
 		"fly": _stop_fly()
 		"slow": _stop_slow()
-		"shield":
-			shield = 0.0
-			if is_instance_valid(_bubble):
-				_bubble.visible = false
-	AudioManager.ui("ok", -14.0)
+		"shield": _drop_shield()
+	AudioManager.ui("ui_back", -14.0)
 	world.arsenal.changed.emit()
+
+
+func _drop_shield() -> void:
+	shield = 0.0
+	if is_instance_valid(_bubble):
+		_bubble.visible = false
 
 
 ## Apaga todo lo prendido, al guardar los poderes.
@@ -531,6 +537,7 @@ func blink_fx(a: Vector3, b: Vector3, c: Color) -> void:
 
 func _shield() -> void:
 	shield = 6.0
+	_shield_of = kit()
 	if not is_instance_valid(_bubble) or not _bubble.visible:
 		_bubble = world.fx.orb(color(), 0.0)
 	AudioManager.at(self, "magia_luz", world.focus(), 0.0, 0.9)
@@ -624,6 +631,8 @@ func _process(dt: float) -> void:
 	if _slams and w.is_on_floor() and _slam_t <= 0.0:
 		_slams = false
 		_slam(4.5)
+	if shield > 0.0 and _shield_of != kit():
+		_drop_shield()
 	if shield > 0.0:
 		shield -= dt
 		if is_instance_valid(_bubble):

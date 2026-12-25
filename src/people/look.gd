@@ -23,18 +23,23 @@ const HEROES := {
 
 
 ## Estilo anime: el mismo aspecto guardado se viste con los cuerpos y pelos de assets/anime (tools/build_vroid.py).
-const ANIME_F := ["f_uni", "f_verde", "f_rosa", "f_blanco", "f_buzo"]
-const ANIME_M := ["m_buzo", "m_uni"]
-const ANIME_BODY_NAMES := {"f_uni": "Uniforme", "f_verde": "Conjunto verde", "f_rosa": "Conjunto rosa", "f_blanco": "Vestido claro", "f_buzo": "Buzo y pantalón", "m_buzo": "Buzo y pantalón", "m_uni": "Uniforme"}
-const ANIME_HAIR_NAMES := {"corto": "Corto", "bob": "Carré", "rodetes": "Rodetes", "melena": "Melena", "coleta": "Coleta", "colitas": "Dos colitas"}
-const ANIME_HAIR := ["corto", "bob", "rodetes", "melena", "coleta", "colitas"]
+const ANIME_F := ["f_uni", "f_verde", "f_rosa", "f_blanco", "f_buzo", "f_colegio", "f_blusa", "f_yukata"]
+const ANIME_M := ["m_buzo", "m_uni", "m_colegio", "m_cardigan", "m_yukata"]
+const ANIME_BODY_NAMES := {"f_uni": "Uniforme", "f_verde": "Conjunto verde", "f_rosa": "Conjunto rosa", "f_blanco": "Vestido claro", "f_buzo": "Buzo y pantalón", "m_buzo": "Buzo y pantalón", "m_uni": "Uniforme",
+	"f_colegio": "Uniforme con chaleco", "f_blusa": "Blusa y saquito", "f_yukata": "Yukata de flores", "m_colegio": "Uniforme con chaleco", "m_cardigan": "Cárdigan", "m_yukata": "Yukata a rayas"}
+const ANIME_HAIR_NAMES := {"corto": "Corto", "bob": "Carré", "rodetes": "Rodetes", "melena": "Melena", "coleta": "Coleta", "colitas": "Dos colitas", "lacio": "Largo y lacio", "hongo": "Redondo", "alta": "Cola alta", "mechon": "Mechón al costado", "revuelto": "Revuelto", "lado": "Peinado de lado", "capas": "En capas"}
+const ANIME_HAIR := ["corto", "bob", "rodetes", "melena", "coleta", "colitas", "lacio", "hongo", "alta", "mechon", "revuelto", "lado", "capas"]
 const ANIME_SKINS := [Color(0.95, 0.68, 0.54), Color(0.88, 0.57, 0.42), Color(0.76, 0.45, 0.31), Color(0.60, 0.33, 0.21), Color(0.43, 0.22, 0.13), Color(0.29, 0.14, 0.08), Color(0.19, 0.09, 0.05)]
 const ANIME_HAIRS := [Color(0.018, 0.016, 0.026), Color(0.060, 0.026, 0.016), Color(0.13, 0.055, 0.025), Color(0.30, 0.14, 0.055), Color(0.72, 0.46, 0.17), Color(0.85, 0.76, 0.56), Color(0.46, 0.085, 0.030), Color(0.55, 0.57, 0.64)]
-const ANIME_FALDA := ["f_uni", "f_verde", "f_rosa", "f_blanco"]
+const ANIME_FALDA := ["f_uni", "f_verde", "f_rosa", "f_blanco", "f_colegio", "f_blusa"]
 
 
 ## Edad de quien no la eligio (partidas viejas incluidas).
 const AGE := 24
+
+## Colores de yukata y que parte de la gente la lleva (la pone la multitud segun el lugar).
+const YUKATA := ["2b3f86", "7a2f5e", "c84a5e", "2f6f78", "5a3f8a", "20284a", "d8788a", "3a7a4e", "8a2a34", "4a86b8"]
+static var yukatas := 0.06
 
 ## Los menores son un poco mas bajos y de cabeza mas grande; el resto del cuerpo es el mismo, siempre vestido.
 static func tall(l: Dictionary) -> float: return 1.0 if hero(l) != "" or l.has("kid") or years(l) >= 18 else lerpf(0.84, 0.97, (years(l) - 12) / 5.0)
@@ -86,6 +91,8 @@ static func anime(l: Dictionary) -> Dictionary:
 
 static func anime_top(l: Dictionary) -> String:
 	var i := maxi(faces(l.get("sex", "m")).find(l.get("outfit", "")), 0)
+	if anime(l).body in ["f_yukata", "m_yukata"]:
+		return YUKATA[(i + int(l.get("face", 0))) % YUKATA.size()]
 	if anime(l).body in ["f_buzo", "m_buzo", "f_blanco"]:
 		return ["d9dde8", "3f6fb5", "c8505a", "e8b84a", "4a9a86", "8a6cc0", "e58a5a", "2f3a58", "e79ab5", "5b8f4e", "7fc4d8"][i]
 	return ""
@@ -153,4 +160,17 @@ static func random_look(rng: RandomNumberGenerator, outfit := "") -> Dictionary:
 		if rng.randf() < 0.16: l.acc.append("backpack")
 		if rng.randf() < 0.14: l.acc.append("headphones")
 		if rng.randf() < 0.15: l.acc.append("visor")
+	if outfit == "":      # ropa y peinados de anime: en los pueblos termales y en las fiestas se pasea de yukata
+		var b := ""
+		var q := rng.randf()
+		if q < yukatas:
+			b = "m_yukata" if sex == "m" else "f_yukata"
+			l.top = YUKATA[rng.randi() % YUKATA.size()]
+		elif rng.randf() < 0.55:
+			b = ["m_colegio", "m_cardigan", "m_buzo", "m_uni"][rng.randi() % 4] if sex == "m" else ["f_colegio", "f_blusa", "f_verde", "f_rosa", "f_blanco"][rng.randi() % 5]
+		if b != "":
+			l.a_body = b
+			l.a_de = l.outfit
+		if l.hair_style != 3:
+			l.a_hair = ["corto", "revuelto", "lado", "revuelto", "corto", "lado"][rng.randi() % 6] if sex == "m" else ANIME_HAIR[1 + rng.randi() % 9] if rng.randf() < 0.8 else "capas"
 	return l

@@ -89,7 +89,7 @@ func on_day(_d: int) -> void:
 		var sold := minf(dm, float(r.stock))
 		r.stock = maxf(0.0, float(r.stock) - dm)
 		var net := float(info(id).income) * 1.45 * sold * float(r.price) - costs(id)
-		r.till = snappedf(float(r.till) + net, 0.01)
+		r.till = Life.whole(float(r.till) + net)
 		r.last = net
 		r.days = int(r.days) + 1
 		r.rep = clampf(float(r.rep) + (2.0 if sold >= dm * 0.98 and float(r.price) <= 1.15 else -4.0), 0.0, 100.0)

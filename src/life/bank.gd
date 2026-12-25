@@ -10,7 +10,7 @@ func total() -> float: return Life.s.cash + Life.s.bank
 
 
 func log_move(v: float, why: String, account: String) -> void:
-	Life.s.log.push_front({"v": snappedf(v, 0.01), "why": why, "at": Life.s.minutes, "acc": account})
+	Life.s.log.push_front({"v": Life.whole(v), "why": why, "at": Life.s.minutes, "acc": account})
 	if Life.s.log.size() > 120:
 		Life.s.log.resize(120)
 	Life.money_changed.emit(v, why)
@@ -19,7 +19,7 @@ func log_move(v: float, why: String, account: String) -> void:
 
 ## Paga con efectivo o tarjeta. `method`: "" elige lo que alcance.
 func pay(v: float, why: String, method := "") -> bool:
-	v = snappedf(v, 0.01)
+	v = Life.whole(v)
 	if v <= 0.0:
 		return true
 	var acc := method
@@ -45,14 +45,14 @@ func can(v: float) -> bool: return total() + 0.001 >= v
 
 
 func earn(v: float, why: String, account := "bank") -> void:
-	v = snappedf(v, 0.01)
+	v = Life.whole(v)
 	Life.s[account] += v
 	log_move(v, why, account)
 	Life.stat("earned", v)
 
 
 func deposit(v: float) -> bool:
-	v = minf(snappedf(v, 0.01), Life.s.cash)
+	v = minf(Life.whole(v), Life.s.cash)
 	if v <= 0.0:
 		return false
 	Life.s.cash -= v
@@ -64,7 +64,7 @@ func deposit(v: float) -> bool:
 
 
 func withdraw(v: float) -> bool:
-	v = snappedf(v, 0.01)
+	v = Life.whole(v)
 	if v <= 0.0 or Life.s.bank < v:
 		return false
 	Life.s.bank -= v
@@ -105,7 +105,7 @@ func credit_limit() -> float:
 
 
 func quote(v: float, n: int, mortgage := false) -> float:
-	return snappedf(v * (1.0 + (LOAN_RATE * 0.55 if mortgage else LOAN_RATE) * n / 10.0) / n, 0.01)
+	return Life.whole(v * (1.0 + (LOAN_RATE * 0.55 if mortgage else LOAN_RATE) * n / 10.0) / n)
 
 
 func take_loan(v: float, n: int) -> bool:
@@ -147,7 +147,7 @@ func pay_quota(l: Dictionary, all := false) -> bool:
 func bill(kind: String, v: float, ref := "") -> void:
 	if v <= 0.0:
 		return
-	Life.s.bills.append({"id": Life.uid(), "kind": kind, "v": snappedf(v, 0.01), "due": Life.day() + 6, "ref": ref, "late": false})
+	Life.s.bills.append({"id": Life.uid(), "kind": kind, "v": Life.whole(v), "due": Life.day() + 6, "ref": ref, "late": false})
 
 
 func pay_bill(b: Dictionary) -> bool:
@@ -165,7 +165,7 @@ func on_day(d: int) -> void:
 			else:
 				l.late = int(l.late) + 1
 				l.next = d + 1
-				l.quota = snappedf(float(l.quota) * 1.02, 0.01)
+				l.quota = Life.whole(float(l.quota) * 1.02)
 				Life.message("Banco Meridiano", "Tu cuota de %s está vencida: %s. Se suma un recargo del 2 %%." % [Life.money(l.quota), l.kind])
 				if int(l.late) >= 8 and l.prop != "":
 					Life.s.loans.erase(l)
@@ -173,7 +173,7 @@ func on_day(d: int) -> void:
 	for b: Dictionary in Life.s.bills:
 		if d > int(b.due) and not b.late:
 			b.late = true
-			b.v = snappedf(float(b.v) * 1.1, 0.01)
+			b.v = Life.whole(float(b.v) * 1.1)
 			Life.message("Servicios", "Venció: %s (%s con recargo). Podés pagarla desde Banco." % [b.kind, Life.money(b.v)])
 	if d % 7 == 0:
 		Life.estate.issue_bills()

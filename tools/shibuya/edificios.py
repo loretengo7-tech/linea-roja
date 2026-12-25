@@ -122,6 +122,7 @@ Fm = np.array([f[2] + f[3] * f[5] / 2 for f in fronts])
 clear = unary_union([walk, alley, d['tact'], d['lots']]).buffer(0.1); shapely.prepare(clear)
 busyroad = asphalt.difference(alley).buffer(-0.4); shapely.prepare(busyroad)
 slots, used = [], {}
+PASO, CAIDA = (45, 0.9) if os.environ.get('ZONA') == 'shirakawa' else (5.5, 0.5)      # en la aldea las casas estan entre los arrozales, lejos del camino
 
 
 def try_slot(f, s, w, dd):
@@ -134,9 +135,9 @@ def try_slot(f, s, w, dd):
     e2 = c + n * 1.9
     if busyroad.contains(Point(e2)) or foot.contains(Point(e2)): return None
     g = ht(e[:, 0], e[:, 1])
-    if np.ptp(g) > 0.5: return None
+    if np.ptp(g) > CAIDA: return None
     q = pt.query(e2)[0]
-    if q > 5.5: return None
+    if q > PASO: return None
     k = 0.14 if walk.contains(Point(c + n * 0.9)) else 0.04
     y = float(max(g[1:4]) + k)
     wall = o.faces[wi][0]; z = wall[:, 2] - BASE
@@ -165,9 +166,15 @@ def find(x, n, w, dd, reach=70, hh=0.0):
 
 
 order = sorted(catalogo.V, key=lambda v: -v['w'] * v['d'])
+if PASO > 9:      # pocas casas: primero lo que un pueblo necesita
+    q = 'ryokan sento konbini recuerdos soba kissa mangacafe koban sake te wagashi taiyaki barra inmobiliaria manga farmacia flores izakaya sushi gacha manos dagashi'.split(); vistos = set()
+    rango = lambda v: (v['tema'] in vistos, q.index(v['tema']) if v['tema'] in q else 99)
+    L = []
+    for v in sorted(order, key=lambda v: q.index(v['tema']) if v['tema'] in q else 99): L.append((rango(v), len(L), v)); vistos.add(v['tema'])
+    order = [v for _, _, v in sorted(L, key=lambda l: l[:2])]
 for v in order:
     r = find(v['x'], v['n'], v['w'], v['d'])
-    if r is None: r = find(v['x'], v['n'], v['w'] * .8, v['d'] * .8, 160)
+    if r is None: r = find(v['x'], v['n'], v['w'] * .8, v['d'] * .8, 160 if PASO < 9 else 900)
     if r is None: print('SIN FRENTE', v['nombre']); continue
     q = r[1]; used.setdefault(q['b'], []).append(q['R'].buffer(0.25)); q.update(v={k: z for k, z in v.items() if k not in ('x', 'n', 'w', 'd')}, lejos=round(r[0], 1)); slots.append(q)
 print('locales', len(slots), 'corrimiento medio', np.mean([s['lejos'] for s in slots]).round(1), 'peor', sorted([(s['lejos'], s['v']['nombre']) for s in slots])[-6:])

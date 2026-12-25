@@ -9,7 +9,9 @@ SK = {'claro': (.95, .68, .54), 'medio': (.88, .57, .42), 'tostado': (.60, .33, 
 H = {'negro': (.018, .016, .026), 'castano': (.060, .026, .016), 'te': (.13, .055, .025), 'miel': (.30, .14, .055), 'rubio': (.72, .46, .17), 'plata': (.55, .57, .64), 'rosa': (.80, .26, .42), 'azul': (.06, .13, .42)}
 OJ = {'marron': (.14, .063, .025), 'azul': (.17, .36, .67), 'verde': (.14, .39, .17), 'ambar': (.77, .42, .04)}
 P = [('m_buzo', 'corto', 'claro', 'negro', 'marron', 'c9ced8'), ('m_uni', 'corto', 'claro', 'te', 'verde', ''), ('m_buzo', 'corto', 'medio', 'rubio', 'azul', '3f6fb5'), ('m_uni', 'corto', 'medio', 'negro', 'marron', ''), ('m_buzo', 'corto', 'claro', 'plata', 'azul', '30364a'), ('m_buzo', 'corto', 'tostado', 'castano', 'ambar', 'e8b84a'),
-     ('f_uni', 'coleta', 'claro', 'castano', 'marron', ''), ('f_buzo', 'bob', 'claro', 'negro', 'verde', 'e79ab5'), ('f_blanco', 'melena', 'claro', 'azul', 'azul', 'e9ecf4'), ('f_verde', 'rodetes', 'medio', 'te', 'verde', ''), ('f_rosa', 'coleta', 'claro', 'rosa', 'azul', ''), ('f_uni', 'colitas', 'claro', 'negro', 'ambar', '')]
+     ('f_uni', 'coleta', 'claro', 'castano', 'marron', ''), ('f_buzo', 'bob', 'claro', 'negro', 'verde', 'e79ab5'), ('f_blanco', 'melena', 'claro', 'azul', 'azul', 'e9ecf4'), ('f_verde', 'rodetes', 'medio', 'te', 'verde', ''), ('f_rosa', 'coleta', 'claro', 'rosa', 'azul', ''), ('f_uni', 'colitas', 'claro', 'negro', 'ambar', ''),
+     ('m_colegio', 'revuelto', 'claro', 'negro', 'marron', ''), ('f_colegio', 'lacio', 'claro', 'negro', 'marron', ''), ('m_cardigan', 'lado', 'claro', 'rubio', 'azul', ''), ('f_blusa', 'capas', 'claro', 'castano', 'ambar', ''),
+     ('m_yukata', 'revuelto', 'claro', 'negro', 'marron', '2b3f86'), ('f_yukata', 'alta', 'claro', 'castano', 'ambar', 'c84a5e'), ('m_yukata', 'corto', 'medio', 'te', 'verde', '3c5a4a'), ('f_yukata', 'rodetes', 'claro', 'negro', 'azul', '5a3f8a')]
 lin = lambda a: np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4)
 srgb = lambda a: np.where(a <= .0031308, a * 12.92, 1.055 * np.clip(a, 1e-9, None) ** (1 / 2.4) - .055)
 L = np.array([.3, .5, .2])

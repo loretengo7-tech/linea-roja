@@ -71,7 +71,7 @@ func finish(score: float, tips := 0.0) -> Dictionary:
 	var id: String = shift.id
 	var r := rec(id)
 	score = clampf(score, 0.0, 1.0)
-	var pay := snappedf(salary(id) * (0.45 + 0.55 * score) + tips, 0.01)
+	var pay := Life.whole(salary(id) * (0.45 + 0.55 * score) + tips)
 	shift = {}
 	Life.bank.earn(pay, "Sueldo: " + info(id).name)
 	r.shifts = int(r.shifts) + 1

@@ -266,7 +266,7 @@ func _lesson(k: String, n: Dictionary, test: bool) -> void:
 	await world.ui.fade(func() -> void:
 		world.walker.pose("sit_table", seat, it.global_rotation.y + PI)
 		world.cam.behind())
-	AudioManager.ui("ok", -8.0)
+	AudioManager.ui("ui_tap", -8.0)
 	var topic: String = s.topics[_rng.randi() % s.topics.size()]
 	Life.notify("%s %s" % [s.name, s.jp], ("Examen: cinco preguntas." if test else "Tema de hoy: %s." % topic) + (" Llegaste tarde." if late else ""), "warn" if late else "info")
 	await get_tree().create_timer(1.6).timeout

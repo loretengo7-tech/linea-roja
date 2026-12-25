@@ -445,5 +445,9 @@ static func num(v: float) -> String:
 	return t + o
 
 
+## Redondea al yen: no hay monedas mas chicas.
+static func whole(v: float) -> float: return roundf(v * YEN) / YEN
+
+
 ## Yenes a la unidad de las cuentas.
 static func yen(v: float) -> float: return v / YEN

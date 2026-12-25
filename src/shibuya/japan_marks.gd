@@ -1025,15 +1025,17 @@ func _gate_at(p: Vector3, d: Vector3, w: float) -> void:
 	ding.max_distance = 70.0
 	ding.volume_db = -8.0
 	add_child(ding)
+	add_to_group("pasos_a_nivel")
 	_gates.append([p, bars, lights, ding, 0.0])
 
 
-## Hay un tren llegando a este paso: el transito frena.
-func closed(p: Vector3, r := 14.0) -> bool:
+## Los pasos con la barrera baja, como obstaculo para el transito: [lugar, medio ancho, medio largo].
+func blocked(o: Array) -> void:
+	if not is_visible_in_tree():
+		return
 	for g: Array in _gates:
-		if g[4] > 0.3 and (g[0] as Vector3).distance_squared_to(p) < r * r:
-			return true
-	return false
+		if g[4] > 0.3:
+			o.append([g[0], 2.5, 3.6, true])
 
 
 # --------------------------------------------------------------- nieve
