@@ -100,6 +100,14 @@ func _street(h: Human, v: Dictionary) -> void:
 ## Puntos (locales) desde `a` hasta la puerta por donde no hay muebles; el ultimo queda afuera.
 func way(it: Interior, a: Vector2, door: Vector2) -> Array:
 	var m := _map(it)
+	var o := _search(m, a, door)
+	if o.is_empty():      # detras de un mostrador angosto: se vuelve a buscar con los muebles a su medida justa
+		m = m.merged({"busy": m.fino}, true)
+		o = _search(m, a, door)
+	return _straight(m, o) + [door, Vector2(0, -1.2)]
+
+
+func _search(m: Dictionary, a: Vector2, door: Vector2) -> Array:
 	var n: int = m.n
 	var s := _free(m, a)
 	var e := _free(m, door)
@@ -124,7 +132,7 @@ func way(it: Interior, a: Vector2, door: Vector2) -> Array:
 				o.append(_at(m, c))
 				c = prev[c]
 			o.append(_at(m, e))
-	return _straight(m, o) + [door, Vector2(0, -1.2)]
+	return o
 
 
 ## Quita los puntos de mas: en linea recta hasta el ultimo que se ve.
@@ -179,6 +187,7 @@ func _map(it: Interior) -> Dictionary:
 	var m := maxi(1, int(float(it.plan.d) / CELDA))
 	var b := PackedByteArray()
 	b.resize(n * m)
+	var fino := b.duplicate()
 	for f: Dictionary in it.records:
 		var a := Models.furn_box(f.id)
 		var y := float(f.y) + a.position.y
@@ -189,7 +198,8 @@ func _map(it: Interior) -> Dictionary:
 			for x in range(maxi(0, int((r.position.x + w * 0.5) / CELDA)), mini(n, int((r.end.x + w * 0.5) / CELDA) + 1)):
 				if r.has_point(Vector2((x + 0.5) * CELDA - w * 0.5, (z + 0.5) * CELDA)):
 					b[z * n + x] = 1
+					fino[z * n + x] = int(fino[z * n + x] or r.grow(-0.15).has_point(Vector2((x + 0.5) * CELDA - w * 0.5, (z + 0.5) * CELDA)))
 	if _maps.size() > 12:
 		_maps.clear()
-	_maps[it.id] = {"n": n, "m": m, "w": w, "busy": b}
+	_maps[it.id] = {"n": n, "m": m, "w": w, "busy": b, "fino": fino}
 	return _maps[it.id]

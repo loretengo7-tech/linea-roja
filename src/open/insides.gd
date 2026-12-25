@@ -326,7 +326,9 @@ func on_hour() -> void:
 				var gente: Array = people[id].filter(func(h: Variant) -> bool: return is_instance_valid(h))
 				people[id] = []
 				live[id].things = live[id].things.filter(func(t: Dictionary) -> bool: return t.act != "talk")
-				if turnos.watching(v) and gente.size() and not live[id].busy():
+				if turnos.watching(v) and gente.size():
+					if live[id].busy():
+						live[id].settle()
 					turnos.close(v, live[id], gente)
 				else:
 					shut(id)

@@ -47,6 +47,9 @@ func _ready() -> void:
 			t("%s: se arma de dia" % v.name, false)
 			continue
 		var it: Interior = w.insides.live[v.id]
+		for i in 80:
+			if not it.busy(): break
+			await wait(0.1)
 		var gente: Array = w.insides.people[v.id].duplicate()
 		var staff := gente.filter(func(h: Human) -> bool: return h.get_meta("staff"))
 		var folk0 := w.crowd.folk.size()
@@ -56,12 +59,12 @@ func _ready() -> void:
 		for h: Human in gente:
 			var p := w.insides.turnos.way(it, Vector2(h.position.x, h.position.z), Vector2(0, 0.4))
 			for k in range(1, p.size() - 2):
-				cruza += int(not w.insides.turnos._clear(m, p[k - 1], p[k]))
+				cruza += int(not w.insides.turnos._clear(m.merged({"busy": m.fino}, true), p[k - 1], p[k]))
 			if p.size() < 3: cruza += 1
 		t("%s (%s): %d personas, %d empleados, recorridos libres (%d cruces)" % [v.name, v.type, gente.size(), staff.size(), cruza], cruza == 0)
 		hour(float(int(CityPlan.hours(v)[1]) % 24) + 0.02)
 		await wait(1.0)
-		t("  cierra: con llave y la gente sale", it.get_meta("locked", false) or not is_instance_valid(it) or w.insides.turnos.going.size() > 0)
+		t("  cierra: con llave y la gente sale", not is_instance_valid(it) or it.get_meta("locked", false) or w.insides.turnos.going.size() > 0)
 		var casa := 0
 		for i in 240:
 			await wait(0.25)
