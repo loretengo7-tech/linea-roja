@@ -111,7 +111,7 @@ from shapely.geometry import LineString
 CORR, passages = [], {}; EJES = [LineString([q[:2] for q in e['p']]) for e in d['edges']]
 for e in d['edges']:
     c = LineString([q[:2] for q in e['p']]); CORR.append((c.buffer(max(1.5, min(e['w'] / 2 - 1, e.get('lanes', 1) * e.get('lw', 3.0) + .2)), cap_style='flat'), c.buffer(e['w'] / 2), c.buffer(e['w'] / 2 + 2.6)))
-road_in, walk_in = [], []; LADO, SACA = {}, set()      # LADO: la calle le come una franja del costado; se recorta de arriba a abajo, sin dejar un tunel sobre la vereda
+road_in, walk_in, lote_in = [], [], []; LADO, SACA = {}, set()      # LADO: la calle le come una franja del costado; se recorta de arriba a abajo, sin dejar un tunel sobre la vereda
 def altura(o, x, y):
     """Cota del techo del edificio en un punto (None si ahi no hay techo)."""
     m = None
@@ -126,7 +126,7 @@ for bi, o in enumerate(all_b):
     way = unary_union([c[2] for c in hit]).simplify(.3)
     if all(q.intersection(o.f).length < 1 for q in EJES if q.intersects(o.f.envelope)):      # la calle pasa por el costado, no por abajo
         con = any(s['b'] == bi for s in slots) or any(o.f.buffer(2).contains(Point(q['x'], q['n'])) for h in E['homes'] for q in h['pisos'][:1]); q = o.f.intersection(way)
-        if not con and q.area > .45 * o.f.area or not con and o.f.area - q.area < 40: SACA.add(bi); road_in.append(q); print('se saca por pisar la calle', o.i, round(o.f.centroid.x), round(-o.f.centroid.y)); continue
+        if not con and q.area > .45 * o.f.area or not con and o.f.area - q.area < 40: SACA.add(bi); road_in.append(unary_union([c[1] for c in hit]).intersection(q)); walk_in.append(q.difference(road_in[-1])); lote_in.append(o.f.difference(q)); print('se saca por pisar la calle', o.i, round(o.f.centroid.x), round(-o.f.centroid.y)); continue
         if not con: LADO[bi] = way; road_in.append(unary_union([c[1] for c in hit]).intersection(q)); walk_in.append(q.difference(road_in[-1])); print('se recorta el costado', o.i, 'm2', round(q.area)); continue
     full = o.f.union(o.f.buffer(6.5).buffer(-6.5)).buffer(0)      # incluye los puentes entre dos bloques, que no figuran en la planta
     K = way.intersection(full); K = max(suelo.parts(K), key=lambda q: q.area)
@@ -494,6 +494,7 @@ x0, y0 = V[0], V[1]
 if road_in:              # el piso de los pasajes
     known = unary_union([asphalt, walk, foot, d['island']]); r = unary_union(road_in); lots = lots.difference(unary_union(road_in + walk_in))
     asphalt = asphalt.union(r.difference(unary_union([asphalt, walk, d['island']]))); walk = walk.union(unary_union(walk_in).difference(unary_union([asphalt, walk, d['island']])))
+if lote_in: lots = unary_union([lots, unary_union(lote_in).difference(unary_union([asphalt, walk, d['island'], plots]))])      # donde estaba un edificio que se saco
 near_c = Polygon(Z.EMPEDRADO).buffer(8)
 pave = alley.intersection(near_c)
 cut_ = unary_union([BOCA, AGUA])
@@ -523,6 +524,11 @@ ip_ = Point(0, 0).buffer(getattr(Z, 'ISLA_PISO', 0)) if getattr(Z, 'ISLA_PISO', 
 layers = [(asphalt.difference(alley), 0, 0.0), (alley.difference(pave), 1, 0.0), (pave, 10, 0.0), (walk.difference(d['tact']), 2, .14), (d['tact'], 9, .145), (lots, 3, .10), (d['island'].difference(ip_), 4, .20), (d['island'].intersection(ip_), 2, .20), (green, 14, .10), (d['mark'], 7, .012), (d['markY'], 8, .012)]
 if AUTO is not None:
     cp = d['capas']; ar_ = cp[17].difference(plots.buffer(.3)); alley = alley.difference(unary_union([cp[10], cp[18], cp[19]])); layers = [(asphalt.difference(unary_union([alley, cp[10], cp[18], cp[19]])), 0, 0.0), (alley, 1, 0.0), (cp[10], 10, 0.0), (cp[18], 16, 0.02), (cp[19], 17, 0.02), (ar_, 15, .06)] + layers[3:]; bq_ = d.get('bosque', Polygon()); layers = [y for (g, k, dy) in layers for y in ([(g.difference(bq_), 14, dy), (g.intersection(bq_), 23, dy)] if k == 14 else [(g, 22 if k == 3 and PUEBLO else k, dy)])]
+# Nada sin piso: lo que no es calle, vereda, agua ni edificio (por ejemplo donde se saco una construccion) lleva el suelo de los lotes
+ocup = unary_union([o.f.difference(LADO[i]) if i in LADO else o.f for i, o in enumerate(all_b) if i not in SACA] + [plots, AGUA, BOCA] + ([BAJO, d['puentes']] if AUTO is not None else []) + [q[0] for q in passages.values()])
+hueco = box(*V).difference(unary_union([g for g, k, _ in layers if k not in (7, 8)])).difference(ocup).buffer(-.06).buffer(.06, join_style='mitre'); hq = sorted(suelo.parts(hueco), key=lambda q: -q.area)
+print('huecos sin piso', len(hq), 'm2', round(hueco.area), [(round(q.area), round(q.centroid.x), round(-q.centroid.y)) for q in hq[:6]])
+layers.append((hueco, 22 if PUEBLO else 3, .10))
 gt = 0
 ncx, ncy = int((V[2] - V[0]) / CH + .999), int((V[3] - V[1]) / CH + .999)
 RIOS = suelo.parts(AGUA) if AUTO is not None else []; BV = box(*V).boundary; PU = d['puentes'] if AUTO is not None else Polygon(); shapely.prepare(PU)

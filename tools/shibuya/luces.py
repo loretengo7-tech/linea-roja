@@ -31,4 +31,5 @@ for v in J['venues']:
 g = S.mean(-1, keepdims=True); S = np.clip(g + (S - g) * 1.35, 0, 4); S = S.reshape(512, 2, 512, 2, 3).mean((1, 3))
 Image.fromarray(np.round(np.sqrt(S / 4) * 255).astype('u1')).save(f'assets/{Z}/neon.png', optimize=True)
 o = np.dstack((np.sqrt(np.clip(L / 4, 0, 1)), im[..., 3])); Image.fromarray(np.round(o * 255).astype('u1'), 'RGBA').save(f'assets/{Z}/luz.png', optimize=True)
+open(f'assets/{Z}/luz.bin', 'wb').write(Image.open(f'assets/{Z}/luz.png').convert('RGBA').resize((128, 128), Image.BOX).tobytes())      # la que consulta el procesador (CityGlow.small_light)
 print(Z, 'pct', np.percentile(L, [50, 90, 99]).round(2))

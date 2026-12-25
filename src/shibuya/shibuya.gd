@@ -6,6 +6,8 @@ extends Node3D
 var ward: Ward
 var pack: ShibPack
 var _light: Texture2D
+var _light_cpu: Image
+var _keep: Texture2D      ## el cielo visto desde la calle: si se suelta, al volver a la zona hay que leerlo otra vez en plena calle
 var _neon: Texture2D
 var facade: ShaderMaterial
 var facade_far: ShaderMaterial    ## la misma fachada sin interiores ni detalle fino, para lo que esta a mas de una cuadra
@@ -39,6 +41,8 @@ func prepare() -> void:
 	var dir := "res://assets/%s/" % ward.id
 	_neon = load(dir + "neon.png")
 	_light = load(dir + "luz.png")      # se guarda: si nadie la retiene, la placa la suelta y todo queda a oscuras
+	_light_cpu = CityGlow.small_light(ward.id)
+	_keep = load(dir + "cielo.png")
 	pack = load(dir + "mallas.res")
 	_materials()
 	_see = pack.parts.get("vista", {})
@@ -93,7 +97,7 @@ func light() -> void:
 	RenderingServer.global_shader_parameter_set("shib_snow", float(ward.info.get("nieve", 0.0)))
 	RenderingServer.global_shader_parameter_set("shib_neon", _neon)
 	RenderingServer.global_shader_parameter_set("shib_at", Vector2(ward.origin.x - 544.0, ward.origin.z - 512.0))
-	CityGlow.ward_light(_light, Vector2(ward.origin.x - 544.0, ward.origin.z - 512.0))
+	CityGlow.ward_light(_light_cpu, Vector2(ward.origin.x - 544.0, ward.origin.z - 512.0))
 	CityGlow.open_sky(ward.id, Rect2(ward.origin.x - 544.0, ward.origin.z - 512.0, 1024.0, 1024.0))
 
 

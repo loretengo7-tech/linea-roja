@@ -290,7 +290,7 @@ func _process(delta: float) -> void:
 	if _avg > goal * 1.10:
 		_bad += delta
 		_good = 0.0
-		if _bad > 0.6 and scale > profile.min_scale and _hold <= 0.0:
+		if _bad > 0.6 and (scale > profile.min_scale + 0.005 or _before > 0.0) and _hold <= 0.0:      # en el minimo tambien se juzga la ultima bajada
 			_bad = 0.0
 			# Dos bajadas seguidas que no aliviaron nada: frena el procesador. Se devuelve la nitidez y se prueba de nuevo mas tarde
 			if _before > 0.0:
@@ -302,6 +302,9 @@ func _process(delta: float) -> void:
 				_hold = 30.0
 				_set_scale(profile.scale)
 				_cooldown = 1.0
+				return
+			if scale <= profile.min_scale + 0.005:
+				_before = 0.0
 				return
 			_before = _avg
 			_before_scale = scale

@@ -72,6 +72,7 @@ for clave, (id, ficha) in AUTOS.items():
         elif q in ('Chrome', 'chrome', 'Rims', 'hubcaps', 'Mirrors', 'Mirror', 'Exhaust'): col = np.maximum(col, .5)
         elif q in ('Tire', 'Black', 'rubber', 'SecondPaint', 'secondary', 'bottom_black'): col = np.array([.13, .13, .155])
         elif 'Plate' in q: col = np.array([.94, .95, .92])
+        if id == 'fuji_22' and q == 'Rims': col = np.array([.86, .68, .30])
         at[y * 32:y * 32 + 32, x * 32:x * 32 + 32] = [*col, alfa]; uvs[i] = np.array([(x * 32 + 16) / 128, (y * 32 + 16) / 128])
     def parte(sel, tope, rueda=False):
         """-> V, N, UV, T, codigo"""

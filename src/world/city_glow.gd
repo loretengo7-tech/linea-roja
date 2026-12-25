@@ -54,12 +54,14 @@ static func _splat(f: PackedFloat32Array, x0: float, z0: float, x1: float, z1: f
 static var _ward_img: Image
 static var _ward_at := Vector2.ZERO
 ## Mapa de luz del barrio de Tokio que se muestra, achicado: 8 m por punto.
-static func ward_light(t: Texture2D, at_: Vector2) -> void:
+static func ward_light(im: Image, at_: Vector2) -> void:
 	_ward_at = at_
-	_ward_img = t.get_image()
-	if _ward_img.is_compressed():
-		_ward_img.decompress()
-	_ward_img.resize(128, 128, Image.INTERPOLATE_BILINEAR)
+	_ward_img = im
+
+
+## La copia chica del mapa de luz que consulta el procesador (tools/shibuya/luces.py). Pedirsela a la placa la frenaba al entrar a cada zona.
+static func small_light(zone: String) -> Image:
+	return Image.create_from_data(128, 128, false, Image.FORMAT_RGBA8, FileAccess.get_file_as_bytes("res://assets/%s/luz.bin" % zone))
 
 
 static var _open: Texture2D
@@ -97,13 +99,15 @@ static func _isle() -> void:
 		for i in e.size():
 			if e[i].x > 0.002:
 				im.set_pixel(i % 256, i / 256, Color(sqrt(minf(e[i].x / 7.0, 1.0)), sqrt(minf(e[i].y / 7.0, 1.0)), sqrt(minf(e[i].z / 7.0, 1.0)), (ViaPlan.IY + 24.0) / 64.0))
-		_isle_tex = [ImageTexture.create_from_image(im), ImageTexture.create_from_image(fr)]
+		var chico := im.duplicate() as Image
+		chico.resize(128, 128, Image.INTERPOLATE_BILINEAR)
+		_isle_tex = [ImageTexture.create_from_image(im), ImageTexture.create_from_image(fr), chico]
 	RenderingServer.global_shader_parameter_set("shib_light", _isle_tex[0])
 	RenderingServer.global_shader_parameter_set("shib_alt", Vector2(-24, 64))
 	RenderingServer.global_shader_parameter_set("shib_snow", 0.0)
 	RenderingServer.global_shader_parameter_set("shib_neon", _isle_tex[1])
 	RenderingServer.global_shader_parameter_set("shib_at", ISLE_AT)
-	ward_light(_isle_tex[0], ISLE_AT)
+	ward_light(_isle_tex[2], ISLE_AT)
 
 
 static func _pool(e: PackedVector3Array, x: float, z: float, r: float, c: Vector3) -> void:

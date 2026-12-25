@@ -236,6 +236,12 @@ print('cruces', len(N), 'tramos', len(E), 'salidas', sum(k.startswith('e_') for 
 # ------------------------------------------------ edificios
 import techos, hitos
 TIENE = os.path.exists(f'{W}/datos.pkl') and os.path.exists(f'{W}/plateau'); bld, road, bridge, far = pickle.load(open(f'{W}/datos.pkl', 'rb')) if TIENE else ([], [], [], [])
+sub_ = 0
+for b in bld:      # muchas maquetas traen la base de los edificios en la cota cero y no en el terreno (Kioto, Kanazawa, Kamakura...): quedaban enterrados
+    xy_ = b['foot'][0][0]; t_ = float(ht(xy_[:, 0], xy_[:, 1]).min()) + BASE; L_ = b['lod1'] or b['wall'] + b['roof'] + b['under']; z_ = min((r[:, 2].min() for r, _ in L_), default=t_); dz = t_ - z_ if abs(t_ - z_) > 2.5 else 0.
+    if dz: sub_ += 1; [b.__setitem__(k, [(r + [0, 0, dz], [h + [0, 0, dz] for h in hs]) for r, hs in b[k]]) for k in ('lod1', 'wall', 'roof', 'under')]
+    b['foot'] = [(np.column_stack((r[:, :2], np.full(len(r), z_ + dz))), [np.column_stack((h[:, :2], np.full(len(h), z_ + dz))) for h in hs]) for r, hs in b['foot']]
+if bld: print('edificios llevados al nivel del terreno', sub_, 'de', len(bld)); far = [(r, h, float(ht(*r[:, :2].mean(0))) + BASE if abs(float(ht(*r[:, :2].mean(0))) + BASE - z) > 6 else z) for r, h, z in far]
 if not TIENE:
     Q = planos('building'); U = {}
     for c in (3101, 3102, 3103, 3111):      # el mosaico repite y corta lo que cae en el borde de cada baldosa: se junta solo lo que se pisa, no las casas pegadas
