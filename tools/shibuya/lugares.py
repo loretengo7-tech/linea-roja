@@ -20,4 +20,16 @@ L = {
     'kamakura': dict(nombre='Kamakura', jp='鎌倉', lat=35.3070, lon=139.5015, clase='pueblo', casa='casa', especial='mar', palabra=('Shonan', '湘南')),
     'yotsuya': dict(nombre='Yotsuya', jp='四谷', lat=35.6850, lon=139.7235, clase='ciudad', casa='casa', especial='escalera', palabra=('Suga', '須賀')),
     'suwa': dict(nombre='Suwa', jp='諏訪', lat=36.0480, lon=138.1130, clase='pueblo', casa='casa', especial='lago', palabra=('Suwa', '諏訪'), torres=2),
+    # --- naturaleza y pueblitos (2.0)
+    'oze': dict(nombre='Oze', jp='尾瀬', lat=36.9270, lon=139.2235, clase='pueblo', natural=1, casa='casa', especial='humedal', palabra=('Oze', '尾瀬'), torres=0,
+        calles=[(6.4, [(-480, -300), (-300, -318), (-120, -330), (60, -322), (230, -300), (480, -290)]), (6.4, [(60, -322), (52, -372), (60, -420)])],
+        casitas=[(30, 18, 26, 11, 8), (58, 40, 16, 10, 8), (90, -300, 18, 11, 0), (130, -296, 14, 10, 4), (-40, -305, 20, 11, -2), (10, -346, 14, 9, 0), (120, -340, 13, 9, 5), (-90, -350, 13, 9, 0), (-150, -304, 14, 9, -3), (180, -340, 12, 9, 8)]),
+    'miyajima': dict(nombre='Miyajima', jp='宮島', lat=34.2975, lon=132.3215, clase='pueblo', casa='machiya', especial='torii', palabra=('Itsuku', '厳島'), torres=0),
+    'arashiyama': dict(nombre='Arashiyama', jp='嵐山', lat=35.0150, lon=135.6745, clase='pueblo', casa='machiya', especial='bambu', palabra=('Saga', '嵯峨'), torres=0,
+        bambu=[(-400, 175), (-330, 200), (-240, 235), (-190, 285), (-60, 300), (60, 275), (90, 225), (60, 195), (-60, 205), (-150, 205), (-200, 150), (-260, 100), (-360, 95)]),
+    'kamikochi': dict(nombre='Kamikōchi', jp='上高地', lat=36.2500, lon=137.6370, clase='pueblo', natural=1, casa='casa', especial='alpes', palabra=('Azusa', '梓川'), torres=0),
+    'ine': dict(nombre='Ine', jp='伊根', lat=35.6740, lon=135.2880, clase='pueblo', casa='funaya', especial='pesca', palabra=('Ine', '伊根'), torres=0),
+    'magome': dict(nombre='Magome', jp='馬籠', lat=35.5268, lon=137.5665, clase='pueblo', casa='machiya', especial='gohei', palabra=('Kiso', '木曽'), torres=0),
+    'ouchi': dict(nombre='Ōuchi-juku', jp='大内宿', lat=37.3335, lon=139.8610, clase='pueblo', casa='kaya', nieve=.5, especial='negi', palabra=('Aizu', '会津'), torres=0),
+    'miyama': dict(nombre='Miyama', jp='美山', lat=35.3140, lon=135.6230, clase='pueblo', casa='kaya', especial='leche', palabra=('Kita', '北村'), torres=0),
 }

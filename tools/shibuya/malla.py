@@ -23,7 +23,7 @@ bld, road, bridge, far = pickle.load(open(f'{W}/datos.pkl', 'rb'))
 d = pickle.load(open(f'{W}/calle.pkl', 'rb')); E = pickle.load(open(f'{W}/edif.pkl', 'rb'))
 H = d['H']; ht = lambda x, y: suelo.height(H, x, y)
 all_b, slots = E['all_b'], E['slots']
-rng = np.random.default_rng(5); AUTO = getattr(Z, 'AUTO', None); PUEBLO = AUTO is not None and AUTO['clase'] == 'pueblo'; VIEJA = AUTO is not None and AUTO['casa'] in ('machiya', 'ryokan', 'gassho')      # lugares de lugares.py
+rng = np.random.default_rng(5); AUTO = getattr(Z, 'AUTO', None); PUEBLO = AUTO is not None and AUTO['clase'] == 'pueblo'; VIEJA = AUTO is not None and AUTO['casa'] in ('machiya', 'ryokan', 'gassho', 'kaya', 'funaya')      # lugares de lugares.py
 walk, asphalt, alley = d['walk'], d['asphalt'], d['alley']
 open_ = unary_union([walk, asphalt, alley, d['lots'], d['island']]).buffer(.1); shapely.prepare(open_)
 street = unary_union([walk, alley, asphalt]).buffer(.3); shapely.prepare(street)

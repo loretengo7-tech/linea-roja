@@ -2,7 +2,7 @@
 Reemplaza a las etapas 1 a 3 (leer, suelo, vias) y deja tools/shibuya/autos/<id>.json con lo que en los otros barrios se escribe a mano (zona_<id>.py).
 Uso: ZONA=<id> PYTHONPATH=<mapbox_vector_tile> python3 trazar.py <carpeta de traer.py con gsi.pkl> <trabajo>"""
 import collections, json, math, os, pickle, random, sys
-import numpy as np, shapely
+import numpy as np, shapely, shapely.affinity
 from lxml import etree
 from PIL import Image, ImageDraw
 from scipy.interpolate import griddata
@@ -125,6 +125,7 @@ CAL = []      # [linea, ancho total, tipo]
 for l, p in trazos('road', (2701, 2702, 2703, 2711, 2712, 2713)):
     if not l.intersects(big.buffer(30)) or autop.contains(l.interpolate(.5, normalized=True)) and autop.intersection(l).length > .6 * l.length: continue
     r = p.get('rnkWidth', 1); k = p['ftCode']; CAL.append([l, ancho(l, r), 'privada' if k in (2711, 2712, 2713) else 'calle', r])
+for a_, q_ in C.get('calles', []): CAL.append([LineString(q_), a_, 'calle', 2])      # camino de acceso que se agrega a mano (Oze: en la realidad se llega caminando)
 SEND = [[l, 2.2, 'sendero', 0] for l, p in trazos('road', (2721, 2722, 2723))] + [[l, max(2.4, RNK[p.get('rnkWidth', 0)] - .6), 'escalera', 0] for l, p in trazos('road', (2731, 2732))]
 gs_ = unary_union([l.buffer(4) for l, *_ in SEND if _[1] == 'escalera'] or [Polygon()]); cal_ = unary_union([l.buffer(max(a / 2, 2.0)) for l, a, *_ in CAL]); shapely.prepare(cal_)
 for p, t in WAY.values():
@@ -140,7 +141,7 @@ def rueda(l, a, t, r):
     """Por aca circulan autos."""
     if t != 'calle' or l.intersection(peat_osm).length > l.length * .5: return False
     m = l.interpolate(.5, normalized=True)
-    return a >= MIN_V + 1.5 or (C.get('casa') in ('gassho', 'ryokan') and a >= 3.7) or (a >= 4.2 and gran.contains(m)) or (not CIUDAD and (a >= 5.0 or media.contains(m) and a >= 3.4))
+    return a >= MIN_V + 1.5 or (C.get('casa') in ('gassho', 'ryokan', 'kaya') and a >= 3.7) or (a >= 4.2 and gran.contains(m)) or (not CIUDAD and (a >= 5.0 or media.contains(m) and a >= 3.4))
 veh = [(l, max(a, 6.4 if not CIUDAD else 7.4)) for l, a, t, r in CAL if rueda(l, a, t, r)]
 vereda = lambda a: 0. if a < 9 else float(np.clip(.17 * a, 1.6, 4.6))
 calzada = unary_union([l.buffer(a / 2 - vereda(a)) for l, a in veh]).buffer(3.4).buffer(-3.4)      # las dos manos de una avenida quedan en una sola calzada
@@ -271,6 +272,9 @@ if not TIENE:
             if n is None: n = 1 if q.area < 34 or c == 3111 else {3101: rng.choice([2, 2, 2, 2, 1, 2, 3 if q.area > 90 else 2]), 3102: rng.choice([2, 3, 3, 4, 5]), 3103: rng.choice([6, 7, 9])}[c]
             q = q.simplify(.25); xy = np.array(q.exterior.coords); z = float(ht(xy[:, 0], xy[:, 1]).min()) + BASE
             bld.append(dict(foot=[(np.column_stack((xy, np.full(len(xy), z))), [])], h=float(3.0 * n + (.6 if c == 3101 else 1.2)), n=int(n), firme=c in (3102, 3103), use='411' if c in (3101, 3111) else '402', roof=[], wall=[], under=[], lod1=[], id=f'g{len(bld)}'))
+for x_, y_, a_, b_, g_ in C.get('casitas', []):      # refugios y casas que el mapa no trae: [x, y, largo, ancho, giro]
+    q_ = shapely.affinity.rotate(box(x_ - a_ / 2, y_ - b_ / 2, x_ + a_ / 2, y_ + b_ / 2), g_, 'center'); xy_ = np.array(q_.exterior.coords); z_ = float(ht(xy_[:, 0], xy_[:, 1]).min()) + BASE
+    bld.append(dict(foot=[(np.column_stack((xy_, np.full(len(xy_), z_))), [])], h=6.6, n=2, firme=False, use='411', roof=[], wall=[], under=[], lod1=[], id=f'm{len(bld)}'))
 des = hitos.despeja(ID); VIAS = hitos.vias(WAY, V); riel = unary_union([LineString([(a, -b) for a, b in l]).buffer(1.9) for _, l in VIAS] or [Polygon()]); saca = unary_union([des, riel.buffer(-.7)]); n_ = len(bld); bld = [b for b in bld if not (lambda q: not q.is_empty and (q.intersection(saca).area > .12 * q.area or q.intersection(des).area > 4))(pol([b['foot'][0][0][:, :2]]))] if not saca.is_empty else bld; print('despejados por monumentos y vias', n_ - len(bld), 'vias', len(VIAS))
 sitio = unary_union([espacio, calzada]).buffer(1.5); shapely.prepare(sitio)
 TIENDA = [(p, t) for p, t in NOD if 'shop' in t or t.get('amenity') in ('restaurant', 'cafe', 'bar', 'fast_food', 'pub')]; tt = cKDTree([p for p, _ in TIENDA]) if TIENDA else None
@@ -288,13 +292,14 @@ for b in bld:
     if casa in ('machiya', 'ryokan') and rng.random() < .22 and not cerca: casa = 'casa'
     if casa == 'machiya' and rng.random() < (.16 if ID != 'furukawa' else .3): casa = 'kura'
     if casa == 'puerto': casa = 'kura' if f.area > 180 and rng.random() < .7 else 'casa'
-    if casa == 'gassho' and (f.area < 60 or f.area > 420): casa = 'cobertizo' if f.area < 60 else 'casa'
+    if casa in ('gassho', 'kaya') and (f.area < 60 or f.area > 420): casa = 'cobertizo' if f.area < 60 else 'casa'
+    if casa == 'funaya' and (f.area < 45 or f.distance(agua) > 14): casa = 'casa'
     b['wall'], b['roof'], b['under'], b['est'], nf = techos.casa(f, z, b.get('n', max(1, round(h / 3.0))), casa, rng, sitio); b['lod1'] = []; nt += 1
     nf = np.array(nf.exterior.coords); b['foot'] = [(np.column_stack((nf, np.full(len(nf), z))), [])]
     b['h'] = max(float(r[:, 2].max()) for r, _ in b['roof']) - z
 if C.get('tapa'): bld = [b for b in bld if True]
 foot = unary_union([pol([b['foot'][0][0][:, :2]]) for b in bld]).buffer(0)
-print('edificios', len(bld), 'con techo japones', nt, 'mas alto', round(max(b['h'] for b in bld)))
+print('edificios', len(bld), 'con techo japones', nt, 'mas alto', round(max([b['h'] for b in bld] or [0])))
 pickle.dump((bld, [], bridge, far), open(f'{W}/datos.pkl2', 'wb'))
 
 # ------------------------------------------------ suelo
@@ -315,12 +320,13 @@ VEG = {6311: 'arroz', 6312: 'campo', 6313: 'campo', 6314: 'campo', 6321: 'bosque
 sim = [(c, VEG[p['ftCode']]) for g_, c, p in GS.get('symbol', []) if g_ == 'Point' and p.get('ftCode') in VEG]
 Q = 4.0; X4, Y4 = np.meshgrid(np.arange(V[0] + 2, V[2], Q), np.arange(V[1] + 2, V[3], Q)); den = np.zeros(X4.shape, 'U7'); den[:] = ''
 R4 = lambda g_: shapely.contains_xy(g_, X4, Y4) if not g_.is_empty else np.zeros(X4.shape, bool)
-RURAL = CASA in ('gassho', 'ryokan') and ID != 'kinosaki'; lejos = ~R4(foot.buffer(5 if RURAL else 15)); pend = np.hypot(*np.gradient(ht(X4, Y4), Q)); L4 = R4(libre)
+RURAL = CASA in ('gassho', 'ryokan', 'kaya') and ID != 'kinosaki'; lejos = ~R4(foot.buffer(5 if RURAL else 15)); pend = np.hypot(*np.gradient(ht(X4, Y4), Q)); L4 = R4(libre)
 if sim:
     ts = cKDTree([c for c, _ in sim]); ds, js = ts.query(np.column_stack((X4.ravel(), Y4.ravel()))); que = np.array([k for _, k in sim])[js].reshape(X4.shape); den = np.where(lejos & (ds.reshape(X4.shape) < 130), que, den)
 den = np.where(lejos & (den == '') & (not CIUDAD), 'pasto', den); den = np.where((pend > .42) & ~R4(foot.buffer(5)), 'bosque', den)
 for g_, k in ((zonas(landuse=('forest',), natural=('wood', 'scrub')), 'bosque'), (zonas(landuse=('farmland', 'orchard')), 'arroz' if not CIUDAD and not C.get('nieve', 0) > 2 else 'campo'), (zonas(leisure=('park', 'garden', 'pitch'), landuse=('grass', 'recreation_ground', 'religious', 'cemetery', 'flowerbed', 'village_green', 'meadow'), natural=('grassland', 'heath'), amenity=('place_of_worship',)), 'parque')):
     den = np.where(R4(g_.buffer(.5)) & (den != 'bosque' if k == 'parque' else True), k, den)
+if C.get('bambu'): den = np.where(R4(Polygon(C['bambu'])) & ~R4(foot.buffer(3)), 'bambu', den)
 den = np.where(L4, den, '')
 def malla4(m):
     m = binary_closing(m, iterations=1) & (L4 | m); r = []
@@ -347,7 +353,7 @@ def siembra(g_, d, tipo, tope, alto=(.85, 1.35)):
         if dead[i]: continue
         dead[tk.query_ball_point(p[i], d * rng.uniform(.8, 1.3) * (1 if dist[i] < 40 else 1.5))] = True; arb.append((float(p[i][0]), float(p[i][1]), float(rng.uniform(0, 6.28)), float(rng.uniform(*alto)), tipo)); n += 1
         if n >= tope: break
-bambu = malla4(den == 'bambu').intersection(bosque); siembra(bambu, 3.2, 3, 400); siembra(bosque.difference(bambu), 6.4, 1, 1500, (.9, 1.5)); siembra(parque, 11.0, 2, 420, (.75, 1.15))
+bambu = malla4(den == 'bambu').intersection(bosque); siembra(bambu, 3.2 if not C.get('bambu') else 2.5, 3, 400 if not C.get('bambu') else 1500); siembra(bosque.difference(bambu), 6.4, 1, 1500, (.9, 1.5)); siembra(parque, 11.0, 2, 420, (.75, 1.15))
 lib2 = unary_union([lots, parque, vered]).buffer(-.3); shapely.prepare(lib2)
 for p, t in NOD:
     if t.get('natural') == 'tree' and lib2.contains(Point(p)): arb.append((*p, float(rng.uniform(0, 6.28)), float(rng.uniform(.6, .9)), 2))
@@ -381,7 +387,7 @@ for b in alt:
     c = b['foot'][0][0][:, :2].mean(0)
     if all(np.hypot(*(c - t[1:3])) > 80 for t in TOR): TOR.append([NT[len(TOR)].format(C['palabra'][0]), *R1(c)])
     if len(TOR) >= C.get('torres', 7 if CIUDAD else 2): break
-baj = [b['foot'][0][0][:, :2].mean(0) for b in bld if b['h'] < 11 and 40 < pol([b['foot'][0][0][:, :2]]).area < (620 if CASA in ('gassho', 'ryokan') else 330)]; baj = [c for c in baj if abs(c[0]) < 400 and abs(c[1]) < 340]; rng.shuffle(baj); TIP = [('machiya', 10, 15), ('minka', 15, 15), ('angosta', 7, 13), ('machiya', 10, 15), ('minka', 15, 15), ('terreno', 15, 17), ('angosta', 7, 13), ('dojo', 15, 15), ('machiya', 10, 15), ('minka', 15, 15)]; CAS = []
+baj = [b['foot'][0][0][:, :2].mean(0) for b in bld if b['h'] < 11 and 40 < pol([b['foot'][0][0][:, :2]]).area < (620 if CASA in ('gassho', 'ryokan', 'kaya') else 330)]; baj = [c for c in baj if abs(c[0]) < 400 and abs(c[1]) < 340]; rng.shuffle(baj); TIP = [('machiya', 10, 15), ('minka', 15, 15), ('angosta', 7, 13), ('machiya', 10, 15), ('minka', 15, 15), ('terreno', 15, 17), ('angosta', 7, 13), ('dojo', 15, 15), ('machiya', 10, 15), ('minka', 15, 15)]; CAS = []
 for c in baj:
     if len(CAS) >= (5 if CIUDAD else 9): break
     if all(np.hypot(*(c - q[3:5])) > 75 for q in CAS): CAS.append([*TIP[len(CAS)], *R1(c)])

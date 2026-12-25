@@ -3,6 +3,7 @@ Mismo formato que catalogo.py."""
 import collections, json, math, os, random
 import lugares
 AQUI = os.path.dirname(os.path.abspath(__file__)); ID = os.environ['ZONA']; C = lugares.L[ID]; CIUDAD = C['clase'] == 'ciudad'; R = random.Random('locales ' + ID)
+ALDEA = ID in ('oze', 'kamikochi', 'ine', 'magome', 'ouchi', 'miyama')      # pueblitos de verdad: pocos negocios
 GEN = [('お土産', 'RECUERDOS'), ('地酒', 'SAKE LOCAL'), ('観光案内', 'INFORMACIÓN'), ('温泉', 'TERMAS'), ('民宿', 'HOSPEDAJE'), ('名物', 'ESPECIALIDAD')]
 PAL = [('Sakura', '桜'), ('Matsu', '松'), ('Tsuru', '鶴'), ('Kame', '亀'), ('Yama', '山'), ('Hana', '花'), ('Tsuki', '月'), ('Hoshi', '星'), ('Mori', '森'), ('Fuku', '福'), ('Kiku', '菊'), ('Ume', '梅'), ('Take', '竹'), ('Kaze', '風'), ('Yuki', '雪'), ('Sora', '空'), ('Kitsune', '狐'), ('Tanuki', '狸'), ('Usagi', '兎'), ('Koi', '鯉'), ('Asahi', '朝日'), ('Midori', '緑'), ('Aoi', '葵'), ('Kaede', '楓')]
 # tema: (tipo, ancho, fondo, color, nombre, japones). {p} = palabra
@@ -27,13 +28,14 @@ RUB = {'ramen': 'barra chuka cabinas llamas luna', 'chuka': 'chuka nabe', 'soba'
        'pan': 'panaderia', 'maid': 'maid', 'karaoke': 'karaoke', 'juegos': 'garras ritmo retro', 'pachinko': 'pachinko', 'anime': 'manga mandala shonen', 'figuras': 'figuras robots gacha', 'cartas': 'cartas', 'electronica': 'camara', 'pc': 'componentes', 'camara': 'camara', 'celular': 'fruta', 'ropa': 'basico vintage kimono zapatillas', 'joyas': 'joyas lentes', 'konbini': 'konbini', 'farmacia': 'farmacia cosmetica', 'pelo': 'salon', 'huesos': 'gimnasio', 'banco': 'banco', 'hotel': 'ryokan capsula', 'academia': 'juku', 'oficina': 'inmobiliaria', 'libros': 'libros manos',
        'musica': 'instrumentos usados livehouse', 'cine': 'cine', 'gimnasio': 'gimnasio', 'regalos': 'recuerdos zakka manos cienyen', 'flores': 'flores', 'sake': 'sake', 'templo': 'recuerdos'}
 SIEMPRE = 'konbini konbini koban manga mangacafe gacha garras karaoke ryokan sento inmobiliaria farmacia salon banco recuerdos libros flores basico izakaya barra sushi kissa wagashi gimnasio mascotas'.split() + (['konbini', 'capsula', 'donki', 'depachika', 'figuras', 'shonen', 'cartas', 'ritmo', 'maid', 'gatos', 'camara', 'cine', 'livehouse', 'mandala', 'purikura', 'monstruos', 'zapatillas', 'juku', 'yokocho'] if CIUDAD else ['dagashi', 'sake', 'manos', 'taiyaki', 'tete', 'soba'])
+if ALDEA: SIEMPRE = 'konbini koban manga recuerdos sento inmobiliaria farmacia dagashi soba kissa flores libros'.split()[:9 if ID in ('oze', 'kamikochi') else 12]
 ESP = {'takoyaki': 'takoyaki takoyaki takoyaki okonomi okonomi karaage', 'matcha': 'matcha matcha matcha wagashi wagashi kimono kimono tete ryokan', 'miso': 'llamas llamas llamas luna sushi', 'chuka': 'chuka chuka chuka nabe', 'unagi': 'unagi unagi unagi udon', 'tonkotsu': 'cabinas cabinas cabinas taberna taberna', 'okonomi': 'okonomi okonomi okonomi okonomi', 'oro': 'manos manos wagashi tete sushi kimono', 'sake': 'sake sake manos soba', 'soba': 'soba soba manos ryokan ryokan', 'udon': 'udon udon udon recuerdos', 'hida': 'yakiniku yakiniku sake sake manos',
-       'onsen': 'ryokan ryokan ryokan sento sento soba', 'cangrejo': 'sento sento sento sento ryokan ryokan sushi nabe', 'gatos': 'gatos gatos barra barra', 'sushi': 'sushi sushi sushi cinta manos', 'mar': 'curry helados sushi recuerdos', 'escalera': 'kissa kissa manga taiyaki', 'lago': 'unagi soba sento sake'}[C['especial']].split()
+       'onsen': 'ryokan ryokan ryokan sento sento soba', 'cangrejo': 'sento sento sento sento ryokan ryokan sushi nabe', 'gatos': 'gatos gatos barra barra', 'sushi': 'sushi sushi sushi cinta manos', 'mar': 'curry helados sushi recuerdos', 'escalera': 'kissa kissa manga taiyaki', 'lago': 'unagi soba sento sake', 'humedal': 'soba ryokan', 'torii': 'recuerdos recuerdos okonomi okonomi wagashi taiyaki manos sushi ryokan', 'bambu': 'matcha matcha matcha kimono kimono tete wagashi manos recuerdos soba', 'alpes': 'ryokan ryokan curry kissa', 'pesca': 'sushi sushi sake', 'gohei': 'soba manos taiyaki ryokan', 'negi': 'soba soba manos ryokan', 'leche': 'helados kissa manos ryokan'}[C['especial']].split()
 KON = [('Familia 24', 'ファミリア24', '20b080', ['20b080', 'ffffff', '2060d0']), ('Siete Lunas', 'セブンムーン', 'ff7a10', ['ff7a10', '20a050', 'e01020']), ('Leche Azul 24', '青牛乳24', '2f80e0', ['2f80e0', 'ffffff', '2f80e0'])]
 V = []
 try: O = json.load(open(f'{AQUI}/osm/{ID}.json'))['locales']; Z = json.load(open(f'{AQUI}/autos/{ID}.json'))
 except FileNotFoundError: O, Z = [], dict(FOCO=[(0, 0)])
-FO = Z['FOCO']; TOPE = 54 if CIUDAD else 32
+FO = Z['FOCO']; TOPE = 54 if CIUDAD else 17 if ALDEA else 32
 usado, cuenta, nombres = [], collections.Counter(), set()
 
 

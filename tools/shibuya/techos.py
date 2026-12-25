@@ -5,7 +5,7 @@ import numpy as np
 from shapely.geometry import Point, Polygon, box
 from shapely.ops import unary_union
 
-EST = {'casa': 8, 'machiya': 13, 'ryokan': 13, 'kura': 14, 'gassho': 'gassho', 'cobertizo': 8}
+EST = {'casa': 8, 'machiya': 13, 'ryokan': 13, 'kura': 14, 'gassho': 'gassho', 'kaya': 'gassho', 'funaya': 13, 'cobertizo': 8}
 
 
 def caja(f, z, h):
@@ -54,14 +54,14 @@ def losa(o, P, g):
 
 def casa(f, z, n, tipo, rng, calle):
     f = max(f.geoms, key=lambda q: q.area) if f.geom_type != 'Polygon' else f
-    alto, pend, al, ver = {'casa': (2.9 * n + .2, .42, .55, .35), 'machiya': (2.75 * min(n, 2) + .1, .36, .85, .45), 'kura': (2.9 * n + .3, .52, .35, .25), 'ryokan': (3.05 * max(n, 3 if f.area > 90 else 2) + .2, .40, .9, .6), 'gassho': (3.1, 1.62, .9, .7), 'cobertizo': (2.4, .3, .4, .3)}[tipo]
+    alto, pend, al, ver = {'casa': (2.9 * n + .2, .42, .55, .35), 'machiya': (2.75 * min(n, 2) + .1, .36, .85, .45), 'kura': (2.9 * n + .3, .52, .35, .25), 'ryokan': (3.05 * max(n, 3 if f.area > 90 else 2) + .2, .40, .9, .6), 'gassho': (3.1, 1.62, .9, .7), 'kaya': (2.9, 1.0, 1.1, .8), 'funaya': (5.3, .5, .6, .7), 'cobertizo': (2.4, .3, .4, .3)}[tipo]
     alto = float(alto + rng.uniform(-.15, .35)); o = ([], [], []); F = []; cuatro = tipo in ('casa', 'ryokan') and rng.random() < .35; R = partes(f) or [(np.array(f.centroid.coords[0]), np.array([1., 0]), 4., 4.)]; R.sort(key=lambda r: -r[2] * r[3])
     for i, (c, u, L, A) in enumerate(R):
         if A < 1.6 and i: continue
-        if tipo == 'gassho' and i == 0 and L < A * 1.1: u = np.array([-u[1], u[0]]); L, A = A, L
-        v = np.array([-u[1], u[0]]); h = alto if i == 0 else alto - (1.0 if n < 2 or L * A > .55 * R[0][2] * R[0][3] else 2.7); h = max(h, 2.3); q = rect(c, u, L, A); F.append(Polygon(q)); k = min(pend, 9.5 / A) if tipo != 'gassho' else pend; cum = z + h + k * A / 2; hip = cuatro and L > A * 1.15
+        if tipo in ('gassho', 'kaya') and i == 0 and L < A * 1.1: u = np.array([-u[1], u[0]]); L, A = A, L
+        v = np.array([-u[1], u[0]]); h = alto if i == 0 else alto - (1.0 if n < 2 or L * A > .55 * R[0][2] * R[0][3] else 2.7); h = max(h, 2.3); q = rect(c, u, L, A); F.append(Polygon(q)); k = min(pend, 9.5 / A) if tipo not in ('gassho', 'kaya') else pend; cum = z + h + k * A / 2; hip = (cuatro or tipo == 'kaya' and i == 0) and L > A * 1.15
         for a, b in zip(q, np.roll(q, -1, 0)): o[0].append((np.array([(*a, z), (*b, z), (*b, z + h), (*a, z + h)]), []))
-        E = h - al * k; g = .5 if tipo == 'gassho' else .16
+        E = h - al * k; g = .5 if tipo in ('gassho', 'kaya') else .16
         P = lambda x, y, zz: (*(c + u * x + v * y), z + zz); X, Y = L / 2 + (al if hip else ver), A / 2 + al; top = h + k * A / 2
         if hip:
             m = max(L / 2 - A / 2, .2)

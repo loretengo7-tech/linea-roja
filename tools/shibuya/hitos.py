@@ -26,8 +26,16 @@ H = {
     'kamakura': [['santuario', 300, -60, 0, 1, 9, '']],
     'yotsuya': [['santuario', -89, -38, 1, 0, 9, ''], ['torii', -62, -38, 1, 0, 0, ''], ['baranda', -15, -8, 1, 0, 0, 'eje', 'steps'], ['templo_chico', 74, -60, 0, 1, 12, '']],
     'suwa': [['locomotora', -311, 143, 1, 0, 0, ''], ['santuario', -360, -177, 0, 1, 0, ''], ['torii', -350, -168, 1, 0, 0, ''], ['mirador', 408, -212, -.95, -.31, 0, '']],
+    'oze': [['humedal', 0, 0, 0, 1, 0, ''], ['mirador', -120, 92, 0, -1, 0, ''], ['cartel_parque', 64, 288, 0, 1, 0, '']],
+    'miyajima': [['torii_mar', -313, 22, -.62, -.78, 0, ''], ['santuario_mar', -150, 152, -.775, -.632, 60, ''], ['pagoda', -72, 44, 0, 1, 7, ''], ['ciervos', -92, 96, 0, 1, 0, ''], ['torii', -128, -12, -.6, -.8, 0, ''], ['campana', -210, 262, 0, -1, 5, '']],
+    'arashiyama': [['templo', -74, -92, 1, 0, 24, ''], ['puente_madera', 288, 235, 0, 1, 0, 'eje', 'highway'], ['bambu_senda', -150, -240, 0, 1, 0, ''], ['kimonos', 346, -34, 0, 1, 0, ''], ['santuario', -30, -300, 0, 1, 8, ''], ['torii', -30, -284, 0, 1, 0, ''], ['botes_rio', 60, 232, 0, 1, 0, '']],
+    'kamikochi': [['colgante', 88, 108, 0, 1, 0, 'eje', 'highway'], ['cartel_parque', 40, 178, 0, 1, 0, ''], ['monos', 150, 40, 0, 1, 0, ''], ['carpas_camping', 300, -60, 0, 1, 0, '']],
+    'ine': [['botes', -86, -120, 0, 1, 0, ''], ['botes', 120, -96, 0, 1, 0, ''], ['santuario', 262, -76, 0, 1, 8, ''], ['torii', 250, -58, 0, 1, 0, '']],
+    'magome': [['molino', -84, 214, 1, 0, 6, ''], ['mirador', 292, -196, .7, .7, 0, ''], ['santuario', -290, -95, 0, 1, 8, ''], ['torii', -290, -78, 0, 1, 0, '']],
+    'ouchi': [['mirador', 28, -222, -.35, .94, 0, ''], ['torii', -72, 18, 1, 0, 0, ''], ['santuario', -128, -92, 1, 0, 9, ''], ['campana', 60, -190, 0, 1, 5, '']],
+    'miyama': [['molino', 60, 120, 0, 1, 6, ''], ['santuario', 190, -8, 0, 1, 9, ''], ['torii', 190, 12, 0, 1, 0, ''], ['mirador', -70, -150, 0, 1, 0, '']],
 }
-ORILLA = {'osaka': ['bonbori', 7], 'kioto': ['sauce', 12], 'fukuoka': ['bonbori', 14], 'kanazawa': ['sauce_gas', 11], 'ginzan': ['gas', 9], 'kinosaki': ['sauce_gas', 9], 'otaru': ['gas', 12], 'takayama': ['sauce', 14], 'furukawa': ['', 0], 'nagoya': ['', 0]}
+ORILLA = {'arashiyama': ['sauce_gas', 16], 'miyajima': ['toro_mar', 11], 'osaka': ['bonbori', 7], 'kioto': ['sauce', 12], 'fukuoka': ['bonbori', 14], 'kanazawa': ['sauce_gas', 11], 'ginzan': ['gas', 9], 'kinosaki': ['sauce_gas', 9], 'otaru': ['gas', 12], 'takayama': ['sauce', 14], 'furukawa': ['', 0], 'nagoya': ['', 0]}
 KOI = ('furukawa', 'kinosaki', 'takayama')
 R = lambda *q: [round(float(x), 2) for x in q]
 
