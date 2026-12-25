@@ -2,7 +2,6 @@
 import math, glob, os, sys
 import numpy as np
 from PIL import Image
-from scipy.interpolate import RBFInterpolator
 from scipy.ndimage import distance_transform_edt, gaussian_filter, label, map_coordinates
 import japon as J
 
@@ -17,27 +16,25 @@ def mosaico(dirt):
     return A, x0, y0
 
 def real(X, Z):
-    """Punto del juego -> (lat, lon) de verdad, estirando el mapa para que cada lugar caiga en el suyo."""
-    k = list(J.POS); P = np.array([J.POS[q] for q in k], float); C = np.array([J.crudo(J.L[q]['lat'], J.L[q]['lon']) for q in k])
-    f = RBFInterpolator(P / 1000, (C - P) / 1000, kernel='linear', smoothing=.02, degree=0); Q = np.column_stack((X.ravel(), Z.ravel())); D = np.vstack([f(q / 1000) for q in np.array_split(Q, 40)]) * 1000; C_ = Q + D
-    x, n = (C_[:, 0] - 2040) / J.ESC, -(C_[:, 1] + 3300) / J.ESC; c, s = math.cos(J.GIRO), math.sin(J.GIRO); e, no = x * c - n * s, x * s + n * c
-    la = J.TOKIO[0] + no / 110.95; return la.reshape(X.shape), (J.TOKIO[1] + e / (111.32 * np.cos(np.radians((la + J.TOKIO[0]) / 2)))).reshape(X.shape)
+    """Punto del juego -> (lat, lon) de verdad. Lejos de los lugares el mapa es exacto; cerca de uno corrido, el terreno se corre con el."""
+    P = {**J.POS, **J.BARRIOS}; O = {k: J.crudo(J.L[k]['lat'], J.L[k]['lon']) for k in J.POS}; O.update({k: (a, b + 1300) for k, (a, b) in J.BARRIOS.items()}); W = np.full(X.shape, .25); DX = np.zeros(X.shape); DZ = np.zeros(X.shape)
+    for k, (a, b) in P.items(): w = np.exp(-((X - a) ** 2 + (Z - b) ** 2) / 1300. ** 2); W += w; DX += w * (O[k][0] - a); DZ += w * (O[k][1] - b)
+    return J.latlon(X + DX / W, Z + DZ / W)
 
 def base(paso, dirt):
     X, Z = np.meshgrid(np.arange(J.X[0], J.X[1] + 1, paso, float), np.arange(J.Z[0], J.Z[1] + 1, paso, float)); la, lo = real(X, Z); A, x0, y0 = mosaico(dirt)
     px = ((lo + 180) / 360 * 128 - x0) * 256 - .5; py = ((1 - np.arcsinh(np.tan(np.radians(la))) / math.pi) / 2 * 128 - y0) * 256 - .5
     m = np.isfinite(A).astype(float); H = np.where(m > 0, A, 0); t = map_coordinates(gaussian_filter(m, .8), [py, px], order=1, cval=0); h = map_coordinates(gaussian_filter(H, 1.3), [py, px], order=1, cval=0)
+    t[(lo > 145.35) & (la > 43.55)] = 0      # el mapa llega hasta Hokkaido
     rng = np.random.default_rng(7)
     def ruido(e): q = gaussian_filter(rng.normal(size=X.shape), e / paso, mode='wrap'); return q / q.std()
-    t = t + .10 * ruido(90) + .05 * ruido(40)
-    for i, (a, b) in J.POS.items():      # cada lugar pisa tierra firme, con campo alrededor
-        d = np.hypot(np.maximum(abs(X - a) - 480, 0), np.maximum(abs(Z - b) - 420, 0)); t += .75 * np.clip(1 - d / 620, 0, 1)
-    a, b = J.FIJOS['boca']; t += .8 * np.clip(1 - np.hypot(X - a, Z - b) / 420, 0, 1)
-    c = np.array(J.POS['fuji']) + J.CONO; r = np.hypot(X - c[0], Z - c[1]); t += np.clip(1.3 - r / 1300, 0, 1)
+    t = t + .07 * ruido(90) + .04 * ruido(40)
+    L_ = {**J.POS, **J.BARRIOS}; lej = lambda a, b: np.hypot(np.maximum(abs(X - a) - 480, 0), np.maximum(abs(Z - b) - 420, 0))
+    for a, b in L_.values(): t += .75 * np.clip(1 - lej(a, b) / 330, 0, 1)      # cada lugar pisa tierra firme
+    c = np.array(J.POS['fuji']) + J.CONO; r = np.hypot(X - c[0], Z - c[1]); t += np.clip(1.2 - r / 1100, 0, 1)
     bor = np.minimum.reduce([X - J.X[0], J.X[1] - X, Z - J.Z[0], J.Z[1] - Z]); t -= np.clip(1 - bor / 330, 0, 1) * 2
-    ka = J.POS['kamakura']; t -= np.clip((690 - np.hypot((X - ka[0]) * .72, Z - ka[1] - 1070) + 25 * ruido(60)) / 90, 0, 2)      # la bahia de Kamakura mira al mar abierto
-    T = t > .5; l, n = label(T); c_ = np.bincount(l.ravel()); T &= c_[l] > 60000 / paso ** 2; l, n = label(~T); c_ = np.bincount(l.ravel()); T |= c_[l] < 90000 / paso ** 2
+    T = t > .5; l, n = label(T); c_ = np.bincount(l.ravel()); T &= c_[l] > 40000 / paso ** 2; l, n = label(~T); c_ = np.bincount(l.ravel()); T |= c_[l] < 90000 / paso ** 2
     orilla = distance_transform_edt(T) * paso; h = np.clip(h, 0, None) * .085 * (1 + .30 * ruido(170) + .16 * ruido(70)) + 5 + 4 * ruido(120); h = np.maximum(h, 2) * np.clip(orilla / 260, 0, 1) ** .7
-    for i, (a, b) in J.POS.items(): d = np.hypot(np.maximum(abs(X - a) - 480, 0), np.maximum(abs(Z - b) - 420, 0)); h *= np.clip(d / 460, 0, 1) ** 1.2 * .92 + .08
-    fu = 560 * np.clip(1 - r / 1400, 0, 1) ** 1.75; h = np.where(r < 1400, np.maximum(h * np.clip((r - 500) / 900, 0, 1), fu), h)
+    for a, b in L_.values(): d = lej(a, b); h *= np.clip(d / 460, 0, 1) ** 1.2 * .92 + .08
+    fu = 560 * np.clip(1 - r / 1250, 0, 1) ** 1.75; h = np.where(r < 1250, np.maximum(h * np.clip((r - 500) / 900, 0, 1), fu), h)
     return X, Z, T, np.where(T, np.maximum(h, 1.2), -8 * np.clip(distance_transform_edt(~T) * paso / 60, .3, 1))

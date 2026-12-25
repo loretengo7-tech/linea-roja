@@ -1,65 +1,37 @@
-"""El pais entero: donde va cada ciudad y pueblo de lugares.py, y de que coordenada real sale cada punto del mapa del juego.
-Japon girado 50 grados (asi entra encima de la bahia de Ciudad Neon) y achicado unas 100 veces; los lugares se separan lo justo para que haya ruta entre ellos.
-Salida de `lugares()`: id -> (x, z) en metros del mundo, multiplos de 8 (x) y 8 + 4 (z) para que el terreno calce con el borde de cada recorte."""
+"""El pais entero: Japon con su forma y su orientacion reales (norte arriba), a 20 metros de juego por kilometro. Ciudad Neon es una isla en el Pacifico, al sur de Tokio.
+Cada lugar va donde queda de verdad y se corre lo minimo para no pisarse con los vecinos. Coordenadas del mundo: multiplos de 8 (x) y 8 + 4 (z), asi el terreno calza con el borde de cada recorte."""
 import math, os, sys
 import numpy as np
-AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(AQUI, '../shibuya'))
+AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path.append(os.path.join(AQUI, '../shibuya'))
 from lugares import L
-GIRO = math.radians(50); TOKIO = (35.66, 139.72); ESC = 11.0      # metros de juego por kilometro real
-BOCA = (2040.0, -2300.0)      # donde sale el tunel que viene de la isla
-X = (-7168, 11264); Z = (-10240, -2048)
-def km(la, lo): return ((lo - TOKIO[1]) * 111.32 * math.cos(math.radians((la + TOKIO[0]) / 2)), (la - TOKIO[0]) * 110.95)
-def gira(e, n): c, s = math.cos(GIRO), math.sin(GIRO); return e * c + n * s, -e * s + n * c      # reloj
-def crudo(la, lo): e, n = gira(*km(la, lo)); return 2040 + e * ESC * 1.0, -3300 - n * ESC
-FIJOS = {'boca': (2040., -2700.)}
+ESC = 20.0; TOKIO = (35.68, 139.76); ANCLA = (2600., -7000.); MX, MY = 111.32 * math.cos(math.radians(37.0)), 110.95
+def crudo(la, lo): return ANCLA[0] + (lo - TOKIO[1]) * MX * ESC, ANCLA[1] - (la - TOKIO[0]) * MY * ESC
+def latlon(x, z): return TOKIO[0] - (z - ANCLA[1]) / MY / ESC, TOKIO[1] + (x - ANCLA[0]) / MX / ESC
+TRIO = {'akihabara': (0., -2300.), 'shibuya': (0., -1300.), 'tokio': (0., -300.)}      # los tres barrios unidos, respecto de ANCLA
+CONO = np.array([-420., 1330.]); R_CONO = 1050.      # del centro de Fujiyoshida a la cumbre: al sur-suroeste, como en la realidad
+X, Z = (-16384, 14336), (-30720, 4096); NEON = (0., 0.); ISLA = (1850., 670.)
+META = {'yokohama': (2500., -5500.), 'kamakura': (1300., -5350.), 'yotsuya': (1200., -8000.)}      # alrededor de Tokio no entra todo donde va: Yokohama y Kamakura al sur, Yotsuya al oeste
+LADO = np.array([960 + 300., 840 + 300.])
 
 
-def lugares(sep=1750., vueltas=6000):
-    ids = list(L); O = np.array([crudo(L[k]['lat'], L[k]['lon']) for k in ids]); f = ids.index('fuji'); n = len(ids); mejor = None
-    for sem in range(12):      # varias semillas: gana la que mejor respeta hacia donde queda cada lugar de los demas
-        P = O * [1.0, 1.0] + np.random.default_rng(sem).normal(0, 90, O.shape)
+def lugares(vueltas=4000):
+    ids = list(L); O = np.array([META.get(k) or crudo(L[k]['lat'], L[k]['lon']) for k in ids], float); f = ids.index('fuji'); n = len(ids); T = np.array([(ANCLA[0] + a, ANCLA[1] + b) for a, b in TRIO.values()]); mejor = None
+    for sem in range(8):
+        P = O + np.random.default_rng(sem).normal(0, 160, O.shape)
         for v in range(vueltas):
-            k = .05 * (1 - v / vueltas) ** 2; P += (O - P) * k
-            d = P[:, None] - P[None]; m = np.maximum(np.hypot(d[..., 0], d[..., 1]), 1e-3); np.fill_diagonal(m, 1e9); s = sep * min(1, .25 + v / vueltas)
-            w = np.maximum(s - m, 0); P += (d / m[..., None] * w[..., None]).sum(1) * .22
-            e = P - (P[f] + CONO); m = np.hypot(*e.T); m[f] = 1e9; P += e / m[:, None] * np.maximum(1700 - m, 0)[:, None] * .3      # el Fuji necesita su lugar
-            e = P - np.array(FIJOS['boca']); m = np.hypot(*e.T); P += e / m[:, None] * np.maximum(1250 - m, 0)[:, None] * .3
-            P[f, 1] = min(P[f, 1], -5560); P[ids.index('kamakura'), 1] = -3052; P[ids.index('miyajima'), 0] = min(P[ids.index('miyajima'), 0], -5400); P[ids.index('otaru'), 1] = min(P[ids.index('otaru'), 1], -8900)
-            P[:, 0] = np.clip(P[:, 0], X[0] + 1100, X[1] - 1100); P[:, 1] = np.clip(P[:, 1], Z[0] + 1000, Z[1] - 1000)
-        a = O[:, None] - O[None]; b = P[:, None] - P[None]; la, lb = np.hypot(a[..., 0], a[..., 1]) + 1e-6, np.hypot(b[..., 0], b[..., 1]) + 1e-6; q = ((a * b).sum(2) / la / lb)[~np.eye(n, dtype=bool)].mean(); g = lb[~np.eye(n, dtype=bool)].min()
-        if g > sep * .93 and (mejor is None or q > mejor[0]): mejor = (q, P.copy(), g)
-    P = mejor[1]; print('acuerdo de rumbos', round(mejor[0], 3), 'separacion', round(mejor[2]), file=sys.stderr)
-    return {k: (int(round(p[0] / 8) * 8), int(round((p[1] - 4) / 8) * 8 + 4)) for k, p in zip(ids, P)}
-# el reparto elegido queda escrito: las partidas guardadas dependen de estas posiciones, no se vuelven a sortear
-POS = {'osaka': (-3488, -5388),
-    'kioto': (-1792, -4956),
-    'sapporo': (10080, -7244),
-    'yokohama': (3536, -3052),
-    'nagoya': (-1232, -3300),
-    'fukuoka': (-6064, -9244),
-    'hiroshima': (-4384, -8772),
-    'kanazawa': (1832, -8892),
-    'furukawa': (2440, -7252),
-    'shirakawa': (720, -7548),
-    'fuji': (2888, -5564),
-    'takayama': (1160, -5852),
-    'ginzan': (6768, -6212),
-    'kinosaki': (-2688, -8340),
-    'onomichi': (-3944, -7076),
-    'otaru': (9736, -8956),
-    'kamakura': (712, -3052),
-    'yotsuya': (5280, -3052),
-    'suwa': (4344, -4596),
-    'oze': (5016, -6212),
-    'miyajima': (-5632, -7548),
-    'arashiyama': (-2248, -6644),
-    'kamikochi': (4128, -7724),
-    'ine': (-976, -7996),
-    'magome': (-72, -4612),
-    'ouchi': (6096, -4596),
-    'miyama': (-536, -6300)}
-CONO = np.array([-760., 1560.])      # del centro de Fujiyoshida a la cumbre del Fuji, en el juego (al sur-suroeste, como en la realidad)
+            u = v / vueltas; P += np.random.default_rng(v + sem * 9999).normal(0, 14 * (1 - u) ** 2, P.shape) + (O - P) * .06 * max(0, 1 - 1.25 * u) ** 2; s = LADO * min(1.01, .3 + u); A = np.vstack([P, [(ANCLA[0], ANCLA[1] - 1300)]]); d = P[:, None] - A[None]; pen = np.repeat(s[None], n + 1, 0); pen[n, 1] += 2000; pen = pen[None] - abs(d); pen[np.arange(n), np.arange(n)] = -1; mal = (pen > 0).all(2); ax = pen.argmin(2)
+            for e in (0, 1): P[:, e] += np.where(mal & (ax == e), np.where(d[..., e] >= 0, 1, -1) * pen[..., e], 0).sum(1) * .3
+            c = P[f] + CONO; q = np.maximum(abs(P - c) - LADO / 2 + 120, 0); m = np.hypot(*q.T); m[f] = 1e9; w = P - c; g = np.maximum(R_CONO - m, 0)[:, None] * .2; P += w / np.maximum(np.hypot(*w.T), 1)[:, None] * g; P[f] -= (w / np.maximum(np.hypot(*w.T), 1)[:, None] * g).sum(0) * .5
+            q = np.maximum(abs(T - c) - LADO / 2 + 120, 0); m = np.hypot(*q.T); P[f, 0] -= max(R_CONO - m.min(), 0) * .2
+        d = abs(P[:, None] - np.vstack([P, T])[None]); d[np.arange(n), np.arange(n)] = 1e9; peor = (d - LADO).max(2).min(); ok = peor > -30; print(sem, round(peor), file=sys.stderr); q = np.hypot(*(P - O).T).mean()
+        if ok and (mejor is None or q < mejor[0]): mejor = (q, P.copy())
+    print('corrimiento medio', round(mejor[0]), 'm', file=sys.stderr); return {k: (int(round(p[0] / 8) * 8), int(round((p[1] - 4) / 8) * 8 + 4)) for k, p in zip(ids, mejor[1])}
+
+
+POS = {'osaka': (-4960, -4164), 'kioto': (-3920, -5324), 'sapporo': (5752, -23356), 'yokohama': (2952, -5132), 'nagoya': (-2536, -5884), 'fukuoka': (-14080, -2332), 'hiroshima': (-10352, -4644), 'kanazawa': (-3768, -9228), 'furukawa': (-2496, -8796), 'shirakawa': (-3768, -8076), 'fuji': (528, -6556), 'takayama': (-2496, -7636), 'ginzan': (3968, -13404), 'kinosaki': (-6392, -6868), 'onomichi': (-9056, -4156), 'otaru': (4472, -23644), 'kamakura': (1672, -5148), 'yotsuya': (1328, -8004), 'suwa': (56, -7836), 'oze': (1328, -9780), 'miyajima': (-10672, -3476), 'arashiyama': (-5192, -5324), 'kamikochi': (-1224, -8268), 'ine': (-5120, -7644), 'magome': (-1224, -6484), 'ouchi': (2744, -11460), 'miyama': (-4752, -6476)}
+FIJOS = {'boca': (330, -4470)}      # donde el tunel de Ciudad Neon sale a tierra, con el Fuji justo enfrente
+BARRIOS = {k: (ANCLA[0] + a, ANCLA[1] + b) for k, (a, b) in TRIO.items()}
 
 
 if __name__ == '__main__':
-    A = lugares(); d = [(math.dist(A[a], A[b]), a, b) for a in A for b in A if a < b]; print(A); print(sorted(d)[:8], max(abs(v) for q in A.values() for v in q))
+    A = lugares(); print(A); print({k: round(math.dist(A[k], crudo(L[k]['lat'], L[k]['lon'])) / ESC) for k in A})
