@@ -78,6 +78,7 @@ jobs:
           B=$(sed -n 's/^base=//p' project.godot | head -1); mkdir -p build && touch build/.gdignore
           V=$(python3 -c "import json; print(json.load(open('data/version.json'))['v'])")
           if ! gh release view "base-$B" > /dev/null 2>&1; then
+            grep -q "^config/version=\"$V\(\.[0-9]*\)\?\"" project.godot || { echo "::error::data/version.json dice $V y project.godot otra cosa"; exit 1; }
             bash tools/ci/version.sh
             godot --headless --path . --export-pack Android "build/base-$B.pck"
             godot --headless --path . --export-pack Windows "build/base-$B-pc.pck"
