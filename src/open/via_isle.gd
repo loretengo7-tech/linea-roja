@@ -256,7 +256,7 @@ func on_hour() -> void:
 	var h := Life.hour() if Life.active else 21.0
 	for i in VENUES.size():
 		var c := _fronts.get_instance_custom_data(i)
-		c.g = float(CityPlan.is_open(CityPlan.venues["is_%d" % i].type, h))
+		c.g = float(CityPlan.open_now(CityPlan.venues["is_%d" % i], h))
 		_fronts.set_instance_custom_data(i, c)
 
 

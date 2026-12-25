@@ -68,7 +68,7 @@ void fragment() {
 		else { wall = vec3(0.09, 0.092, 0.10); cs = vec2(4.6, 5.6); lo = vec2(0.05, 0.07); hi = vec2(0.95, 0.66); litp = 0.80; }
 		cs.x = dims.x / max(floor(dims.x / cs.x + 0.5), 1.0);
 		vec2 g = pm / cs; vec2 id = floor(g); vec2 f = fract(g);
-		bool shop = st == 6;
+		bool shop = st >= 6;
 		vec2 fw = fwidth(g);
 		vec2 e = smoothstep(lo - fw, lo + fw, f) * smoothstep(hi + fw, hi - fw, f);
 		float win = e.x * e.y;
@@ -160,7 +160,10 @@ void fragment() {
 			emi += (alb * 0.75 + 0.012) * wash * on * (pr == 7 ? 0.25 : 1.0);
 			if (dims.y > 16.0 && pr != 7) { emi += mix(accent, vec3(1.0), 0.12) * smoothstep(0.55 + fwidth(pm.y), 0.35, abs(topd - 0.7)) * 1.9 * on; }
 		}
-		if (shop) {   // Dintel luminoso continuo
+		if (st == 7) {      // cerrado: persiana baja y sin luz
+			float s = fract(pm.y * 8.0); float bump = mix(smoothstep(0.0, 0.35, s) * (1.0 - smoothstep(0.75, 1.0, s)), 0.6, clamp(mpp * 8.0, 0.0, 1.0));
+			alb = mix(alb, mix(vec3(0.36, 0.37, 0.375), accent * 0.4 + 0.1, 0.15) * (0.55 + 0.45 * bump), win); emi *= 0.0;
+		} else if (shop) {   // Dintel luminoso continuo
 			float ln = smoothstep(0.09, 0.05, abs(pm.y - 4.15)); emi += accent * ln * 2.0 * on; alb = mix(alb, accent * 0.4, ln);
 			alb *= mix(1.0, 0.75 + 0.5 * step(0.5, fract(pm.y * 2.5)), step(4.3, pm.y));
 		}

@@ -307,9 +307,10 @@ func set_front(id: String, on: bool) -> void:
 func on_hour() -> void: world_hour(Life.hour())
 func world_hour(h: float) -> void:
 	for v: Dictionary in ward.data.venues:
-		var e: Array = _front["%s_%d" % [map.ward.info.ids[0], int(v.cel)]]
+		var id := "%s_%d" % [map.ward.info.ids[0], int(v.cel)]
+		var e: Array = _front[id]
 		var c := _fronts.get_instance_custom_data(e[0])
-		c.g = float(CityPlan.is_open(ShibuyaPlan.TYPE.get(v.tema, v.tipo), h) or v.tipo == "lobby")
+		c.g = float(CityPlan.open_now(CityPlan.venues[id], h) or v.tipo == "lobby")
 		_fronts.set_instance_custom_data(e[0], c)
 
 

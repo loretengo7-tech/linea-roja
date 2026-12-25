@@ -276,6 +276,9 @@ func _ready() -> void:
 	story.name = "Story"
 	add_child(story)
 	story.setup(self)
+	var faro := Beacon.new()
+	add_child(faro)
+	faro.setup(self)
 	_connect()
 	await _stage(0.90, "historia")
 	if start != at:
@@ -866,7 +869,7 @@ func on_place(was: String, now: String) -> void:
 	if CityPlan.properties.has(was) and not CityPlan.properties.has(now):      # a la calle o al hall del edificio
 		insides.visiting = ""
 		Life.deed.emit("leave_home", {})
-	if insides.live.has(was) and CityPlan.venues.has(was) and not CityPlan.is_open(CityPlan.venues[was].type, Life.hour()):
+	if insides.live.has(was) and CityPlan.venues.has(was) and not CityPlan.open_now(CityPlan.venues[was], Life.hour()):
 		insides.on_hour()
 	Life.s.inside = now if CityPlan.properties.has(now) else ""
 	if now != "" and insides.current() and CityPlan.properties.has(now):
@@ -898,6 +901,8 @@ func _on_hour(_h: int) -> void:
 	via.isle.on_hour()
 	if in_tokyo():
 		shib.on_hour()
+	else:
+		city.on_hour()
 	_event_props()
 
 
@@ -908,6 +913,14 @@ func set_target(n: String, pos: Vector3, kind := "user") -> void:
 	target = {"name": n, "pos": pos, "kind": kind}
 	_route_t = 0.0
 	route = PackedVector3Array()
+
+
+## Altura del piso en un punto para apoyar una marca; lo que todavia no esta en memoria no se lee por esto.
+func piso_de(p: Vector3) -> float:
+	var z := ShibuyaPlan.zone(p)
+	if z == "" or ViaPlan.on(p) or z != "pais" and not ShibuyaPlan.wards[z].is_open():
+		return p.y
+	return maxf(ShibuyaPlan.wards[z].height(p.x, p.z), p.y)
 
 
 func clear_target() -> void:
@@ -925,7 +938,9 @@ func _auto_target() -> void:
 	if h.is_empty():
 		clear_target()
 	else:
-		set_target(h.name, h.out, "mission")
+		var igual: bool = target.get("name", "") == h.name and target.get("kind", "") == "mission"
+		if not igual or target.pos.distance_to(h.out) > 1.0:
+			set_target(h.name, h.out, "mission")
 
 
 func graph_of(w: String) -> StreetGraph: return _own[0] if w == "" else ShibGraph.of(ShibuyaPlan.wards[w])
@@ -982,7 +997,11 @@ func _across(a: Vector3, b: Vector3, za: String, zb: String) -> PackedVector3Arr
 func _reroute(p: Vector3) -> void:
 	var d := Vector2(target.pos.x - p.x, target.pos.z - p.z).length()
 	if d < 7.0:
-		if target.kind == "user":
+		if target.kind == "mission" and not target.get("ya", false):
+			target["ya"] = true
+			Life.notify("Llegaste: " + target.name, Life.missions.tracked().get("text", ""), "good")
+			route = PackedVector3Array()
+		elif target.kind == "user":
 			Life.notify("Llegaste a destino", target.name, "good")
 			clear_target()
 			_auto_target()
@@ -1172,6 +1191,9 @@ func _find() -> void:
 			if Life.events.position(id).distance_to(p) < 9.0:
 				_add_prompt(o, {"text": "Participar: " + LifeEvents.KINDS[id][0], "act": "event", "data": {"id": id}, "pos": p}, 2.0, 3)
 		if insides.at == "":
+			for q: Dictionary in CityPlan.venues.values():
+				if q.type != "lobby" and q.out.distance_squared_to(p) < 9.0 and not CityPlan.open_now(q, Life.hour()):
+					_add_prompt(o, {"text": "%s · cerrado" % q.name, "act": "closed", "data": {"id": q.id}, "pos": q.out}, q.out.distance_to(p), 3)
 			_loose_cars(o, p)
 			var k := crowd.near(p)
 			if k and k.h:

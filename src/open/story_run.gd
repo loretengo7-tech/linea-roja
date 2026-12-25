@@ -275,6 +275,8 @@ func _enter(i: int) -> void:
 	r.id = ch.id
 	r.st = i
 	Life.touch()
+	if world.target.get("kind", "") in ["user", "mission"]:      # paso nuevo, objetivo nuevo
+		world.clear_target()
 	goal = Vector3.ZERO
 	if step.has("at"):
 		goal = LifeStory.place(step.at)

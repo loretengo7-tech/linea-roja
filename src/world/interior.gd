@@ -958,7 +958,7 @@ func animate(p: Vector3, dt: float) -> void:
 		var at: Vector3 = n.get_meta("base") if fixed else (n.get_parent() as Node3D).transform * n.position
 		var reach: float = {"slide": 3.0, "shoji": 1.7, "tilt": 4.6}.get(d[1], 1.6)
 		var near := Vector2(at.x - l.x, at.z - l.z).length() < reach and absf(at.y - l.y - (1.3 if d[1] in ["slide", "shoji"] else 0.0)) < 2.0
-		var want := 1.0 if near and not (locked and d[1] in ["slide", "front", "tilt"]) else 0.0
+		var want := 1.0 if near and not (locked and d[1] in ["slide", "front", "tilt"]) or d[1] == "slide" and has_meta("pasan") else 0.0
 		if is_equal_approx(d[2], want):
 			continue
 		var was: float = d[2]

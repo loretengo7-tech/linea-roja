@@ -429,7 +429,10 @@ func _missions(b: VBoxContainer, _a: Dictionary) -> void:
 	for m: Dictionary in Life.missions.all():
 		var d := Life.missions.done(m.id)
 		if d or m == Life.missions.current() or m in Life.missions.side():
-			ui.row(b, m.name + ("  ✓" if d else ""), m.text, [], null, "" if d else "%d/%d" % [Life.missions.count(m), int(m.count)])
+			var sigue: bool = not d and m.id == Life.missions.tracked().get("id", "")
+			var o := [] if d else [["Siguiendo" if sigue else "Marcar", func() -> void: ui.track(m), not sigue]]
+			ui.row(b, m.name + ("  ✓" if d else ""), m.text + ("" if d else "\n" + Life.missions.how(m, world.focus())), o, null, "" if d else "%d/%d" % [Life.missions.count(m), int(m.count)])
+
 
 
 ## Capitulos y cronicas: por donde va, empezar, seguir o volver a jugar; solo o de a dos.
@@ -669,7 +672,7 @@ func _duo(b: VBoxContainer, a: Dictionary) -> void:
 			for t: String in DuoNet.DATES:
 				var v := CityPlan.nearest_venue(world.focus(), t)
 				if not v.is_empty():
-					var op := CityPlan.is_open(t, Life.hour())
+					var op := CityPlan.open_now(v, Life.hour())
 					ui.row(b, DuoNet.DATES[t], v.name if op else v.name + " · cerrado ahora", [["Invitar", func() -> void:
 						ui.close()
 						q.plan_date(v.id), true, not op]])

@@ -352,6 +352,6 @@ func _goals() -> void:
 		_goal.text = "Destino: " + world.target.name
 		_goal2.text = far
 		return
-	var q := Life.missions.current()
+	var q := Life.missions.tracked()
 	_goal.text = q.text if not q.is_empty() else ""
 	_goal2.text = (("%d/%d   " % [Life.missions.count(q), int(q.count)] if int(q.count) > 1 else "") + ((world.target.name + " · " + far) if not world.target.is_empty() else "")) if not q.is_empty() else ""

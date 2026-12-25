@@ -20,11 +20,15 @@ var _busy := false
 var _npc_nodes: Dictionary = {}      ## personaje -> Human
 var _plans := {}      ## planos ya calculados, a la espera de levantarse
 var _rising := {}     ## local que se esta levantando de a pasos: {v, it}
+var turnos: Turnos
 var _stock := {}      ## locales que se estan preparando: id -> [muebles que faltan, tarea]
 
 
 func setup(w: Node3D) -> void:
 	world = w
+	turnos = Turnos.new()
+	add_child(turnos)
+	turnos.setup(w)
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	Models.furn_ids()      # el indice queda leido antes de que lo pidan otros hilos
 	for id: String in Life.s.props:      # muebles de una version anterior: se ordenan antes de compartirlos
@@ -130,7 +134,7 @@ func update(p: Vector3, dt: float) -> void:
 		var d := p.distance_to(v.out)
 		var has := live.has(v.id)
 		var big: float = maxf(v.w, v.d) * 0.4
-		if not has and not fast and d < SHOP_IN + big:
+		if not has and not fast and d < SHOP_IN + big and (v.type == "lobby" or CityPlan.open_now(v, Life.hour())):      # cerrado: solo la persiana
 			if _rising.is_empty() and _stocked(v, d < 5.0):
 				_shop(v, d > 5.0)
 			return          # uno por vuelta: reparte el costo
@@ -156,7 +160,7 @@ func update(p: Vector3, dt: float) -> void:
 func _locks() -> void:
 	for id: String in live:
 		if CityPlan.venues.has(id):
-			live[id].set_locked(not CityPlan.is_open(CityPlan.venues[id].type, Life.hour()) and at != id)
+			live[id].set_locked((CityPlan.venues[id].type != "lobby" and not CityPlan.open_now(CityPlan.venues[id], Life.hour())) and at != id)
 	for id: String in houses:
 		if houses[id].is_live():
 			houses[id].set_locked(not (Life.estate.has_key(id) or visiting == id) and at != id)
@@ -224,7 +228,7 @@ func _finish(v: Dictionary, it: Interior) -> void:
 	it.furnish(Interior.to_records(it.plan.base))
 	live[v.id] = it
 	world.front_of(v.id).set_front(v.id, false)
-	var open := CityPlan.is_open(v.type, Life.hour())
+	var open := CityPlan.open_now(v, Life.hour())
 	it.set_lights(open or v.type == "lobby")
 	people[v.id] = []
 	built.emit(it)
@@ -232,7 +236,7 @@ func _finish(v: Dictionary, it: Interior) -> void:
 		_populate(v, it)
 
 
-func _populate(v: Dictionary, it: Interior) -> void:
+func _populate(v: Dictionary, it: Interior, llegan := false) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([v.id, Life.day()])
 	var named := _named_at(v.id)
@@ -259,7 +263,10 @@ func _populate(v: Dictionary, it: Interior) -> void:
 		h.rotation_degrees.y = float(e[2]) + 180.0
 		h.play(e[4] if staff_ else e[3])
 		h.anim.seek(rng.randf() * 3.0)
+		h.set_meta("staff", staff_)
 		people[v.id].append(h)
+		if llegan and h.position.y < 0.6:
+			turnos.enter(v, it, h, i * 1.3 if staff_ else 6.0 + i * 3.0)
 		if npc == "" and not staff_:
 			h.set_meta("chat", true)
 		if npc != "" or not staff_:
@@ -307,16 +314,33 @@ func on_hour() -> void:
 	for id: String in live.keys():
 		if CityPlan.venues.has(id):
 			var v: Dictionary = CityPlan.venues[id]
-			var open := CityPlan.is_open(v.type, Life.hour())
-			live[id].set_lights(open or v.type == "lobby" or at == id)
-			if open and people[id].is_empty():
-				_populate(v, live[id])
-			elif not open and not people[id].is_empty() and at != id:
-				for h: Human in people[id]:
-					h.queue_free()
+			var open := CityPlan.open_now(v, Life.hour())
+			if v.type == "lobby":
+				if people[id].is_empty():
+					_populate(v, live[id])
+			elif open:
+				live[id].set_lights(true)
+				if people[id].is_empty():
+					_populate(v, live[id], turnos.watching(v))
+			elif at != id and not turnos.leaving(id):
+				var gente: Array = people[id].filter(func(h: Variant) -> bool: return is_instance_valid(h))
 				people[id] = []
 				live[id].things = live[id].things.filter(func(t: Dictionary) -> bool: return t.act != "talk")
+				if turnos.watching(v) and gente.size() and not live[id].busy():
+					turnos.close(v, live[id], gente)
+				else:
+					shut(id)
+			elif at == id and not live[id].has_meta("avisa"):
+				live[id].set_meta("avisa", true)
+				Life.notify(v.name, "Ya es hora de cerrar: cuando salgas bajan la persiana.")
 	refresh_smart()
+
+
+## Se fue el ultimo: persiana abajo y el interior sale de la memoria. El vecino que justo lo mira ve la persiana.
+func shut(id: String) -> void:
+	if live.has(id) and at != id and not CityPlan.open_now(CityPlan.venues[id], Life.hour()):
+		AudioManager.at(world, "door", CityPlan.venues[id].out, -4.0, 0.6)
+		_drop(id)
 
 
 # ---------------------------------------------------------------- viviendas

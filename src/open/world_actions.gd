@@ -134,6 +134,11 @@ func run(act: String, d: Dictionary, pos := Vector3.ZERO) -> void:
 		"gym": _gym(pos)
 		"realty": ui.open("realty", {"zone": d.zone} if d.has("zone") else {})
 		"property": ui.open("realty", {"id": d.id})
+		"closed":
+			var cv: Dictionary = CityPlan.venues[d.id]
+			var ot := CityPlan.nearest_open(pos, cv.type, Life.hour())
+			var hay: bool = not ot.is_empty() and ot.id != cv.id and CityPlan.open_now(ot, Life.hour())
+			Life.notify(cv.name + " está cerrado", "Hoy ya cerró: " + CityPlan.opens(cv) + "." + (" Abierto ahora: %s, a %d m." % [ot.name, int(ot.out.distance_to(pos))] if hay else ""), "info")
 		"jobs": ui.open("jobs", {})
 		"job_office":
 			ui.open("jobs", {"only": "office"})

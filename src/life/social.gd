@@ -93,6 +93,6 @@ func place(id: String) -> Dictionary:
 	if v == "racing":
 		return {"venue": "gas_0", "out": true} if h >= 17.0 or h < 2.0 else {}
 	var type: String = CityPlan.venues[v].type
-	if CityPlan.is_open(type, h) and (type != "arcade" or h >= 10.0) and h >= 7.0:
+	if CityPlan.open_now(CityPlan.venues[v], h) and (type != "arcade" or h >= 10.0) and h >= 7.0:
 		return {"venue": v, "out": false}
 	return {}

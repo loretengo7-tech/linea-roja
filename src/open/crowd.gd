@@ -25,6 +25,7 @@ class Walk:
 	var i := 0                 ## en Shibuya: punto de la red de veredas al que va, el anterior y la senda que cruza
 	var prev := -1
 	var cr := -1
+	var home := {}             ## empleado que vuelve a su casa: {door, path [[punto, senda]]}; al llegar entra y se termina
 
 var world: Node3D
 var streets: StreetGraph
@@ -60,6 +61,8 @@ func grow() -> bool:
 func lend(to: Crowd) -> void:
 	if to == self:
 		return
+	for k: Walk in folk.filter(func(q: Walk) -> bool: return not q.home.is_empty()):
+		_gone(k)
 	for k in folk:
 		_hide(k)
 		remove_child(k.h)
@@ -67,6 +70,56 @@ func lend(to: Crowd) -> void:
 		to.folk.append(k)
 	folk.clear()
 	_spots.clear()
+
+
+## Un empleado que salio de su local: camina por la vereda hasta su casa. No cuenta para el cupo de peatones.
+func adopt(h: Human, at: Vector3, v: Dictionary) -> void:
+	add_child(h)
+	h.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	var k := Walk.new()
+	k.h = h
+	k.pos = at
+	k.yaw = h.rotation.y
+	k.speed = _rng.randf_range(1.15, 1.45)
+	k.used = true
+	k.home = _way_home(k, v)
+	h.global_position = at
+	folk.append(k)
+
+
+## En la ciudad: por la vereda de la manzana hasta el primer portal; si no hay, sigue de largo hasta perderse de vista.
+func _way_home(k: Walk, v: Dictionary) -> Dictionary:
+	k.block = v.get("block", Vector2i(5, 5))
+	k.dir = 1 if _rng.randf() < 0.5 else -1
+	_back(k)
+	var o := []
+	for q: Dictionary in CityPlan.venues.values():
+		if q.type == "lobby" and not q.has("zone") and q.block == k.block and q.id != v.id:
+			o.append(q.out)
+	return {"door": o[_rng.randi() % o.size()] if not o.is_empty() else Vector3.INF, "path": [], "in": o.size() > 0}
+
+
+func _gone(k: Walk) -> void:
+	_release(k)
+	folk.erase(k)
+	k.h.queue_free()
+
+
+## Cerca de su puerta, entra. Devuelve true si ya no hay que moverlo.
+func _homing(k: Walk, p: Vector3) -> bool:
+	if k.pos.distance_to(p) > FARAWAY or k.pos.distance_to(p) > 40.0 and k.home.door == Vector3.INF:
+		_gone(k)
+		return true
+	if k.home.door == Vector3.INF or k.state not in ["walk", "home"]:
+		return false
+	var d := Vector2(k.home.door.x - k.pos.x, k.home.door.z - k.pos.z).length()
+	if k.state == "home" and d < 0.5:
+		_gone(k)
+		return true
+	if k.state == "walk" and k.home.path.is_empty() and (d < 4.0 or not k.home.get("in", false)):
+		k.state = "home"
+		k.goal = k.home.door
+	return false
 
 
 func wanted() -> int:
@@ -79,7 +132,10 @@ func wanted() -> int:
 	if world.sky.state.get("rain", 0.0) > 0.3:
 		k *= 0.45
 	k *= {"Zona Industrial": 0.4, "Altos del Lago": 0.35, "Sierras del Norte": 0.0, "Aeropuerto": 0.3}.get(CityPlan.district_at(world.focus()), 1.0)
-	return int(folk.size() * k * density)
+	return int(_size() * k * density)
+
+
+func _size() -> int: return folk.reduce(func(n: int, k: Walk) -> int: return n + int(k.home.is_empty()), 0)
 
 
 static func corner(b: Vector2i, k: int) -> Vector3:
@@ -153,6 +209,8 @@ func _hide(k: Walk) -> void:
 
 ## Reparte a todos de una vez, tambien cerca: al empezar o despues de un traslado.
 func prime(p: Vector3) -> void:
+	for k: Walk in folk.filter(func(q: Walk) -> bool: return not q.home.is_empty()):
+		_gone(k)
 	var n := wanted()
 	for k in folk:
 		if k.used:
@@ -170,7 +228,7 @@ func _process(dt: float) -> void:
 		_t = 0.3
 		var n := 0
 		for k in folk:
-			if k.used:
+			if k.used and k.home.is_empty():
 				if k.pos.distance_to(p) > FARAWAY or n >= wanted():
 					if k.pos.distance_to(p) > 40.0 or world.insides.is_flat():
 						_hide(k)
@@ -183,8 +241,8 @@ func _process(dt: float) -> void:
 					break
 	var rain: float = world.sky.state.get("rain", 0.0)
 	var v: Vehicle = world.fleet.driving
-	for k in folk:
-		if k.used:
+	for k: Walk in folk.duplicate():
+		if k.used and (k.home.is_empty() or not _homing(k, p)):
 			_step(k, dt, p, rain, v)
 
 
@@ -208,7 +266,10 @@ func _step(k: Walk, dt: float, p: Vector3, rain: float, v: Vehicle) -> void:
 			k.vel = move_toward(k.vel, 0.0, dt * 9.0)
 			if k.dead:
 				if k.t <= 0.0:
-					_hide(k)
+					if k.home.is_empty():
+						_hide(k)
+					else:
+						_gone(k)
 				return
 			if k.t < 1.45 and k.h.current == "u_knock":
 				k.h.play("u_up", 1.0, 0.15)
@@ -233,7 +294,7 @@ func _step(k: Walk, dt: float, p: Vector3, rain: float, v: Vehicle) -> void:
 				k.goal = _landing(k)
 			elif k.t < -25.0:
 				_turn_corner(k)
-		"walk", "cross", "flee":
+		"walk", "cross", "flee", "home":
 			var to := k.goal - k.pos
 			to.y = 0
 			var sp := k.speed * (2.1 if k.state == "flee" or rain > 0.45 else 1.25 if k.state == "cross" else 1.0)
@@ -246,6 +307,8 @@ func _step(k: Walk, dt: float, p: Vector3, rain: float, v: Vehicle) -> void:
 			if to.length() < 0.35:
 				if k.state == "cross":
 					_crossed(k)
+				elif k.state == "home":
+					pass
 				elif k.state == "flee":
 					k.state = "walk"
 					_resume(k)
@@ -257,7 +320,7 @@ func _step(k: Walk, dt: float, p: Vector3, rain: float, v: Vehicle) -> void:
 			k.pos += (d * sp + push) * dt
 			k.pos.y = lerpf(k.pos.y, _floor(k), 1.0 - exp(-dt * 12.0))
 			k.h.locomote(sp)
-			if k.state == "walk" and _rng.randf() < dt * 0.004:
+			if k.state == "walk" and k.home.is_empty() and _rng.randf() < dt * 0.004:
 				_settle(k)
 	k.h.position = k.pos
 	k.h.rotation.y = k.yaw
@@ -304,7 +367,7 @@ func _back(k: Walk) -> void:
 ## Esquina: dobla o cruza.
 func _at_corner(k: Walk) -> void:
 	var c := (k.side + (1 if k.dir > 0 else 0)) % 4
-	if _rng.randf() < 0.55:
+	if k.home.is_empty() and _rng.randf() < 0.55:
 		var out: Vector2i = [[Vector2i(-1, 0), Vector2i(0, -1)], [Vector2i(1, 0), Vector2i(0, -1)], [Vector2i(1, 0), Vector2i(0, 1)], [Vector2i(-1, 0), Vector2i(0, 1)]][c][_rng.randi() % 2]
 		var nb := k.block + out
 		if CityPlan.blocks.has(nb) and CityPlan.blocks[nb].kind != "airport" and CityPlan.blocks[k.block].kind != "airport" and not (CityPlan.blocks[nb].kind == "park" and CityPlan.blocks[k.block].kind == "park"):

@@ -637,10 +637,9 @@ func stats(_a: Dictionary) -> void:
 		ui.bar(b, "%s  %d" % [Life.data.skills[k], Life.skill(k)], Life.skill_progress(k) * 100.0, UITheme.ACCENT)
 	ui.title(b, "Misiones")
 	var cur := Life.missions.current()
-	if not cur.is_empty():
-		ui.row(b, cur.name, cur.text, [], null, Life.money(cur.reward))
-	for m: Dictionary in Life.missions.side():
-		ui.row(b, m.name, m.text, [], null, "%d/%d" % [Life.missions.count(m), int(m.count)])
+	for m: Dictionary in ([cur] if not cur.is_empty() else []) + Life.missions.side():
+		var sigue: bool = m.id == Life.missions.tracked().get("id", "")
+		ui.row(b, m.name, m.text, [["Siguiendo" if sigue else "Marcar", func() -> void: ui.track(m), not sigue]], null, "%d/%d" % [Life.missions.count(m), int(m.count)])
 	ui.title(b, "Historial")
 	for e: Array in [["earned", "Ganado"], ["spent", "Gastado"], ["shifts", "Turnos trabajados"], ["races", "Carreras"], ["race_wins", "Victorias"], ["crashes", "Choques"], ["trips", "Viajes"]]:
 		var v := float(Life.s.stats.get(e[0], 0.0))

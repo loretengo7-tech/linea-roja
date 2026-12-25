@@ -260,7 +260,7 @@ func _draw_over(o: Control) -> void:
 		for p in world.route if not mini else world.route.slice(0, 90):
 			l.append(to_px(p))
 		o.draw_polyline(l, Color(0, 0, 0, 0.6), 8.0 if mini else 9.0)
-		o.draw_polyline(l, UITheme.ACCENT, 4.5 if mini else 5.5)
+		o.draw_polyline(l, Waypoint.color(world.target.get("kind", "user")), 4.5 if mini else 5.5)
 	_used.clear()
 	var r := 13.5 if mini else clampf(scale_px * 26.0, 14.0, 26.0)
 	# Primero lo propio: si no entran todos, los locales son los que ceden

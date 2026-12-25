@@ -293,6 +293,18 @@ func set_front(id: String, on: bool) -> void:
 		_fronts.set_instance_transform(e[0], e[1] if on else Transform3D(Basis.from_scale(Vector3(0.001, 0.001, 0.001)), e[1].origin - Vector3.UP * 50.0))
 
 
+## De noche los que cierran bajan la persiana (estilo 7 de la fachada).
+func on_hour() -> void:
+	var h := Life.hour() if Life.active else 21.0
+	for id: String in _front_idx:
+		var v: Dictionary = CityPlan.venues[id]
+		var k := (6.0 if v.type == "lobby" or CityPlan.open_now(v, h) else 7.0) / 8.0
+		var c := _fronts.get_instance_custom_data(_front_idx[id][0])
+		if not is_equal_approx(c.g, k):
+			c.g = k
+			_fronts.set_instance_custom_data(_front_idx[id][0], c)
+
+
 ## Recorta la fachada de una torre a la altura de un departamento, para que desde su balcon se vea el interior. -1 la cierra.
 var _towers: Dictionary = {}
 var _cut: GeometryInstance3D

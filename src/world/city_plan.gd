@@ -46,7 +46,7 @@ const VENUES := [
 	["realty", "Inmobiliaria Horizonte", 6, 6, 0], ["realty", "Inmobiliaria Costa", 8, 8, 0], ["jobcenter", "Oficina de Empleo", 5, 2, 2], ["office", "Corporación Nexo", 6, 2, 2], ["barber", "Barbería Filo", 9, 7, 0], ["barber", "Estudio Capilar", 5, 6, 2],
 	["arcade", "Arcade Píxel", 9, 2, 3], ["restoration", "Restauraciones Clásicas", 10, 7, 0], ["clinic", "Clínica del Barrio", 5, 7, 2], ["cityhall", "Municipalidad", 8, 4, 3], ["business", "Local en alquiler", 7, 7, 2], ["security", "Domótica Hogar Seguro", 7, 2, 2],
 ]
-const HOURS := {"bank": [8, 17], "supermarket": [8, 22], "convenience": [0, 24], "clothes": [9, 21], "furniture": [9, 20], "electronics": [9, 21], "pharmacy": [8, 23], "hardware": [8, 19], "petshop": [9, 20], "vet": [8, 20], "fastfood": [0, 24], "restaurant": [11, 24],
+const HOURS := {"bank": [8, 17], "supermarket": [8, 22], "convenience": [0, 24], "clothes": [9, 21], "furniture": [9, 20], "electronics": [9, 21], "pharmacy": [8, 23], "hardware": [8, 19], "petshop": [9, 20], "vet": [8, 20], "fastfood": [9, 23], "restaurant": [11, 23],
 	"cafe": [6, 22], "bar": [18, 28], "club": [20, 30], "hotel": [0, 24], "gym": [6, 23], "realty": [9, 18], "jobcenter": [8, 18], "office": [7, 20], "barber": [9, 20], "arcade": [10, 26], "restoration": [9, 19], "clinic": [0, 24], "cityhall": [8, 17], "business": [0, 24], "security": [9, 19],
 	"hospital": [0, 24], "dealer_new": [9, 20], "dealer_lux": [9, 20], "used_cars": [9, 20], "workshop": [9, 19], "gas": [0, 24], "marina": [7, 21], "airport": [0, 24], "depot": [6, 22], "busdepot": [5, 24], "heliport": [7, 22], "racing": [0, 24], "lobby": [0, 24], "carwash": [0, 24], "parks": [7, 19], "taxi": [0, 24], "school": [8, 22], "garaje": [0, 24]}
 const VENUE_LABEL := {"bank": "Banco", "supermarket": "Supermercado", "convenience": "Kiosco 24 h", "clothes": "Ropa", "furniture": "Mueblería", "electronics": "Electrónica", "pharmacy": "Farmacia", "hardware": "Ferretería", "petshop": "Mascotas", "vet": "Veterinaria", "fastfood": "Comida rápida", "restaurant": "Restaurante",
@@ -464,8 +464,36 @@ static func street_name(p: Vector3) -> String:
 	return address(Vector2i.ZERO, p).rsplit(" ", true, 1)[0]
 
 
-static func is_open(type: String, hour: float) -> bool:
-	var h: Array = HOURS.get(type, ShibuyaPlan.HOURS.get(type, [0, 24]))
+## Horario de un local. Toda la noche atienden los kioscos y, de los demas, solo algunos: siempre los mismos.
+const NOCHE := {"fastfood": 3, "ramen": 5, "pharmacy": 4, "gym": 4, "supermarket": 4, "cafe": 9}      ## uno de cada tantos no cierra nunca
+static func hours(v: Dictionary) -> Array:
+	var t: String = v.type
+	var n := absi(hash(v.id))
+	var z: String = v.get("zone", "")
+	var pueblo: bool = z != "" and ShibuyaPlan.infos.get(z, {}).get("clase", "") == "pueblo"
+	if NOCHE.has(t) and not pueblo and n % int(NOCHE[t]) == 0:
+		return [0, 24]
+	var h: Array = HOURS.get(t, ShibuyaPlan.HOURS.get(t, [0, 24])).duplicate()
+	if h[1] - h[0] >= 24:
+		return h
+	if h[1] <= 24:      # no cierran todos a la vez
+		h[1] = maxi(h[0] + 6, h[1] - n % 2)
+	if pueblo:
+		h[1] = mini(h[1], 23 if t in ["izakaya", "bar", "sento"] else 20)
+	return h
+
+
+static func open_now(v: Dictionary, hour: float) -> bool: return _entre(hours(v), hour)
+
+
+## "Abre a las 9:00".
+static func opens(v: Dictionary) -> String: return "abre a las %d:00" % (int(hours(v)[0]) % 24)
+
+
+static func is_open(type: String, hour: float) -> bool: return _entre(HOURS.get(type, ShibuyaPlan.HOURS.get(type, [0, 24])), hour)
+
+
+static func _entre(h: Array, hour: float) -> bool:
 	return (hour >= h[0] and hour < h[1]) or (h[1] > 24 and hour < h[1] - 24)
 
 
@@ -485,6 +513,20 @@ static func venue_here(p: Vector3, types: Array) -> Dictionary:
 			bd = p.distance_squared_to(v.out)
 			best = v
 	return best
+
+
+## El mas cercano que este abierto ahora; si no hay ninguno a una distancia parecida, el mas cercano aunque haya que esperar.
+static func nearest_open(p: Vector3, type: String, hour: float) -> Dictionary:
+	var near := nearest_venue(p, type)
+	if near.is_empty() or open_now(near, hour):
+		return near
+	var best := {}
+	var bd: float = near.out.distance_to(p) * 1.5 + 900.0
+	for v: Dictionary in venues.values():
+		if v.type == type and p.distance_to(v.out) < bd and open_now(v, hour):
+			bd = p.distance_to(v.out)
+			best = v
+	return best if not best.is_empty() else near
 
 
 static func nearest_venue(p: Vector3, type: String) -> Dictionary:

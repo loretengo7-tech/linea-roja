@@ -298,6 +298,28 @@ func wander(i: int, prev: int, rng: RandomNumberGenerator, pull: float) -> Array
 	return best
 
 
+## Camino a pie entre dos puntos de la vereda: [[punto, senda], ...]; vacio si no hay o queda lejos.
+func walk_way(a: int, b: int) -> Array:
+	var prev := {a: [-1, -1]}
+	var q := [a]
+	var k := 0
+	while k < q.size() and k < 2500 and not prev.has(b):
+		var i: int = q[k]
+		k += 1
+		var w: PackedInt32Array = ways[i]
+		for e in range(0, w.size(), 2):
+			if not prev.has(w[e]):
+				prev[w[e]] = [i, w[e + 1]]
+				q.append(w[e])
+	var o := []
+	if prev.has(b):
+		while b != a:
+			o.append([b, prev[b][1]])
+			b = prev[b][0]
+	o.reverse()
+	return o
+
+
 func cross_node(c: int) -> int: return int(ward.data.cross[c][5])
 
 

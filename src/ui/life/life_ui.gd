@@ -55,6 +55,9 @@ func setup(w: OpenWorld) -> void:
 	add_child(input)
 	input.touch = car
 	input.enabled = false
+	var way := Waypoint.new()
+	root.add_child(way)
+	way.setup(w)
 	hud = LifeHUD.new()
 	hud.ui = self
 	root.add_child(hud)
@@ -178,6 +181,18 @@ func _clear() -> void:
 	_screen = null
 	_scroller = null
 	_money = null
+
+
+## La mision elegida pasa a ser la que se sigue: su lugar queda en el minimapa, el mapa y la calle.
+func track(m: Dictionary) -> void:
+	Life.s.missions["track"] = m.id
+	var h := Life.missions.where(m, world.focus())
+	if world.target.get("kind", "") != "job":
+		world.clear_target()
+		if not h.is_empty():
+			world.set_target(h.name, h.out, "mission")
+	close()
+	Life.notify("Siguiendo: " + m.name, Life.missions.how(m, world.focus()), "info")
 
 
 func close() -> void:
