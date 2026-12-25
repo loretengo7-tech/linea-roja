@@ -135,8 +135,8 @@ func _advance(c: Dictionary) -> void:
 			d.erase("gone")
 			d.erase("l")
 			t.list.append(d)
-	elif world.in_tokyo() and ShibuyaPlan.cur.id == c.l.to:
-		(world.shib.traffic as ShibTraffic).enter(c)
+	elif world.zone == "pais":
+		world.pais.traffic.llega(c, "%s/%s" % [c.l.to, c.l.to])
 
 
 ## Entran a la autopista autos que venian por la ciudad o por el barrio.

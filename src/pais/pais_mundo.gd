@@ -295,6 +295,8 @@ func _armar(c: Vector3i) -> void:
 					continue
 				if Pais.NEON.has_point(Vector2(r.position.x + (i + 0.5) * st, r.position.y + (j + 0.5) * st)):
 					continue
+				if st < 5.0 and Pais.en_tunel(r.position.x + (i + 0.5) * st, (v[a].y + v[a + w + 1].y) * 0.5, r.position.y + (j + 0.5) * st):
+					continue
 				if moja[a] + moja[a + 1] + moja[a + w] + moja[a + w + 1] == 4 and v[a].y < Pais.MAR - 5.0 and st > 15.0:      # fondo hondo: no se ve
 					continue
 				if (i + j) % 2 == 0:

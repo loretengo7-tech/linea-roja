@@ -2,17 +2,16 @@ class_name ShibuyaPlan
 extends RefCounted
 ## Los barrios de Tokio. `cur` es el que esta cargado; las consultas por un punto del mundo van al barrio donde cae ese punto.
 
-const EDGE := [195.0, 1090.0]        ## z donde termina Akihabara y donde empieza Tokio (tools/shibuya/union.py)
-const ZONE_X := 2350.0             ## al este de aca (dentro de los tuneles) empieza Tokio; igual que en shaders/city.gdshaderinc
+const EDGE := [-8745.0, -7850.0]     ## z donde termina Akihabara y donde empieza Tokio (tools/shibuya/union.py)
 ## Cada barrio con su lugar en el mundo. `ids`: prefijos de locales, departamentos y casas; no cambian nunca, estan en las partidas guardadas.
 const WARDS := {
-	"shibuya": {"name": "Shibuya", "jp": "渋谷", "origin": Vector3(3400, 0, 640), "ids": ["sh", "sf", "sc"], "tower": 10000, "map": Rect2(-500, -450, 960, 910), "station": Vector3(52.0, 0, 6.0), "meet": Vector3(33.0, 0, 9.0), "gate": ["e_dg", 14.0], "bend": [Vector2(2560, 930), Vector2(2720, 1140)],
+	"shibuya": {"name": "Shibuya", "jp": "渋谷", "origin": Vector3(2600, 0, -8300), "ids": ["sh", "sf", "sc"], "tower": 10000, "map": Rect2(-500, -450, 960, 910), "station": Vector3(52.0, 0, 6.0), "meet": Vector3(33.0, 0, 9.0),
 		"back": "Udagawa-cho", "alley": "Callejones de Shibuya", "streets": STREET, "sub": "El cruce, 122 locales, templos, trenes y departamentos con vista",
 		"labels": [["Cruce de Shibuya", 0, -8], ["Center-gai", -70, -72], ["Dogenzaka", -180, 60], ["Maruyamacho", -350, 20], ["Udagawa-cho", -200, -230], ["Shoto", -440, -160], ["Miyamasuzaka", 250, -60], ["Sakuragaoka", 60, 330], ["Hikarie", 250, 40], ["Cat Street", 330, -300], ["Miyashita Park", 110, -300], ["Ruta 246", 180, 165]]},
-	"akihabara": {"name": "Akihabara", "jp": "秋葉原", "origin": Vector3(3400, 0, -360), "ids": ["ak", "af", "ac"], "tower": 20000, "map": Rect2(-500, -480, 960, 940), "station": Vector3(104.0, 0, 14.0), "meet": Vector3(86.0, 0, 34.0), "gate": ["e_yw", 16.0], "bend": [Vector2(2390, 260), Vector2(2520, -170)],
+	"akihabara": {"name": "Akihabara", "jp": "秋葉原", "origin": Vector3(2600, 0, -9300), "ids": ["ak", "af", "ac"], "tower": 20000, "map": Rect2(-500, -480, 960, 940), "station": Vector3(104.0, 0, 14.0), "meet": Vector3(86.0, 0, 34.0),
 		"back": "Sotokanda", "alley": "Callejones de Akihabara", "dear": 0.92, "streets": AKIHABARA, "sub": "Electrónica, animé, juegos, cafés meido y dos centros comerciales",
 		"labels": [["Chuo-dori", -4, -200], ["Estación Akihabara", 150, 50], ["Santuario Myōjin", -325, -330], ["Canal Kanda", 150, 228], ["Junk Street", 62, -190], ["Puente Manseibashi", -45, 200], ["Sotokanda", -120, -250], ["Kanda", 120, 330], ["Showa-dori", 370, -130], ["UDX", 100, -170], ["Ochanomizu", -390, 150]]},
-	"tokio": {"name": "Tokio", "jp": "東京", "origin": Vector3(3400, 0, 1640), "ids": ["tk", "tf", "tc"], "tower": 30000, "map": Rect2(-500, -450, 960, 910), "station": Vector3(394.0, 0, 6.0), "meet": Vector3(366.0, 0, 4.0), "gate": ["e_gw", 16.0], "bend": [Vector2(2390, 1080), Vector2(2520, 1500), Vector2(2640, 1810)],
+	"tokio": {"name": "Tokio", "jp": "東京", "origin": Vector3(2600, 0, -7300), "ids": ["tk", "tf", "tc"], "tower": 30000, "map": Rect2(-500, -450, 960, 910), "station": Vector3(394.0, 0, 6.0), "meet": Vector3(366.0, 0, 4.0),
 		"back": "Shiba", "alley": "Callejones de Shiba", "dear": 1.15, "streets": TOKIO, "lots": {"terreno": ["own", ["Terreno en Azabu"], 420000, ["washitsu"]]}, "sub": "La torre roja, el templo con su gran puerta, parques y la calle Daimon",
 		"labels": [["Torre Akai", -267, -150], ["Templo Zōjō", -14, -26], ["Gran puerta roja", 142, 10], ["Calle Daimon", 280, 8], ["Parque Shiba", 20, 180], ["Avenida Hibiya", 190, -120], ["Azabu", -420, -120], ["Akabanebashi", -290, 240], ["Hamamatsucho", 410, 150], ["Kamiyachō", -430, -330], ["Onarimon", 260, -330]]},
 }
@@ -43,8 +42,10 @@ const LOTS := {   ## diseño -> [plantilla, nombres, precio, estilos]
 }
 
 
-## Ciudades y pueblos lejanos (tools/shibuya/lugares.py), de a uno en memoria. Van en una grilla al este de FAR_X.
-const FAR_X := 6800.0
+## Las demas ciudades y pueblos (tools/shibuya/lugares.py), de a uno o dos en memoria. Entre medio esta el campo (src/pais), que es
+## un barrio mas para las consultas: "pais".
+const TRIO := {"akihabara": Rect2(2100, -9776, 928, 1031), "shibuya": Rect2(2100, -8745, 928, 895), "tokio": Rect2(2100, -7850, 960, 1000)}
+static var placas: Dictionary = {}         ## id -> Rect2 que ocupa en el mundo
 static var infos: Dictionary = {}          ## WARDS y los lugares lejanos: id -> datos
 static var wards: Dictionary = {}
 static var cur: Ward
@@ -71,7 +72,9 @@ static func ensure() -> void:
 		e["lugar"] = true
 		infos[e.id] = e
 	for k: String in infos:
+		placas[k] = TRIO.get(k, Rect2(infos[k].origin.x - 480.0, infos[k].origin.z - 420.0, 960.0, 840.0))
 		wards[k] = Ward.new(k, infos[k])
+	wards["pais"] = PaisWard.new()
 	cur = wards.shibuya
 
 
@@ -97,21 +100,26 @@ static func use(id: String) -> Ward:
 	return cur
 
 
-## Barrio donde cae un punto del mundo; "" en la ciudad, la autopista y las afueras.
+## Barrio donde cae un punto del mundo; "" en la isla de Ciudad Neon y "pais" en el campo abierto.
 static func zone(p: Vector3) -> String:
-	if p.x > FAR_X:
-		ensure()
-		var best := ""
-		var bd := INF
-		for k: String in infos:
-			if is_far(k):
-				var d := Vector2(p.x - infos[k].origin.x, p.z - infos[k].origin.z).length_squared()
-				if d < bd:
-					bd = d
-					best = k
-		if best != "":
-			return best
-	return "" if p.x < ZONE_X else "akihabara" if p.z < EDGE[0] else "shibuya" if p.z < EDGE[1] else "tokio"
+	if Pais.en_neon(p.x, p.z):
+		return ""
+	ensure()
+	var q := Vector2(p.x, p.z)
+	for k: String in placas:
+		if (placas[k] as Rect2).has_point(q):
+			return k
+	return "pais"
+
+
+## Metros hasta el borde mas cercano de un lugar, de adentro o de afuera.
+static func filo(p: Vector3) -> float:
+	var best := INF
+	for r: Rect2 in placas.values():
+		var x := maxf(r.position.x - p.x, p.x - r.end.x)
+		var z := maxf(r.position.y - p.z, p.z - r.end.y)
+		best = minf(best, absf(maxf(x, z)) if x < 0.0 or z < 0.0 else Vector2(x, z).length())
+	return best
 
 
 ## Metros hasta el limite con otro barrio, y cual es: [distancia, id]. Los limites son avenidas: se cruzan caminando o manejando.
@@ -140,20 +148,22 @@ static func links(a: String, b: String) -> Array:
 	return out
 
 
-static func here(p: Vector3) -> bool: return p.x > ZONE_X
+static func here(p: Vector3) -> bool: return not Pais.en_neon(p.x, p.z)
 
 
-static func _mine(x: float, z: float) -> bool: return absf(z - cur.origin.z) < (445.0 if not cur.info.has("lugar") else 890.0) and absf(x - cur.origin.x) < (1100.0 if not cur.info.has("lugar") else 890.0)
+static func _mine(x: float, z: float) -> bool: return cur.id != "pais" and (placas[cur.id] as Rect2).has_point(Vector2(x, z))
 
 
 static func of(p: Vector3) -> Ward:
 	ensure()
-	if _mine(p.x, p.z):
-		return cur
-	return wards.get(zone(Vector3(maxf(p.x, ZONE_X + 1.0), 0, p.z)), cur)
+	return cur if _mine(p.x, p.z) else wards.get(zone(p), cur)
 
 
-static func name_of(p: Vector3) -> String: return of(p).info.name if here(p) else "Ciudad Neón"
+static func name_of(p: Vector3) -> String:
+	if not here(p):
+		return "Ciudad Neón"
+	var w := of(p)
+	return (w as PaisWard).region(p) if w is PaisWard else w.info.name
 
 
 static func loc(p: Vector3) -> Vector2: return Vector2(p.x - cur.origin.x, p.z - cur.origin.z)
@@ -178,7 +188,18 @@ static func register(venues: Dictionary, properties: Dictionary) -> void:
 		w.register(venues, properties)
 
 
-## Partidas de antes de unir los mapas: Shibuya estaba en x = 6000.
-const OLD := Vector3(6000, 0, 0)
+## Partidas de antes de que hubiera un solo pais: primero Shibuya estaba en x = 6000, despues los tres barrios en x = 3400 y los
+## lugares lejanos en una grilla. `nueva`: la partida ya usa las posiciones de ahora.
+const VIEJOS := ["osaka", "kioto", "sapporo", "yokohama", "nagoya", "fukuoka", "hiroshima", "kanazawa", "furukawa", "shirakawa", "fuji", "takayama", "ginzan", "kinosaki", "onomichi", "otaru", "kamakura", "yotsuya", "suwa"]
 static func moved(p: Vector3) -> Vector3:
-	return p - OLD + WARDS.shibuya.origin if p.x > 5000.0 and p.x < FAR_X else p
+	ensure()
+	if p.x > 5000.0 and p.x < 6800.0:
+		p = p - Vector3(6000, 0, 0) + Vector3(3400, 0, 640)
+	if p.x > 6800.0:
+		var i := clampi(roundi((p.x - 7600.0) / 1800.0), 0, 4)
+		var j := clampi(roundi((p.z + 2700.0) / 1800.0), 0, 3)
+		var k: String = VIEJOS[mini(j * 5 + i, VIEJOS.size() - 1)]
+		return p - Vector3(7600.0 + 1800.0 * i, 0, -2700.0 + 1800.0 * j) + infos[k].origin if infos.has(k) else arrival("shibuya")
+	if p.x > 2900.0:
+		return p + Vector3(-800, 0, -8940)
+	return p if p.x < 2350.0 else ViaPlan.HUB + Vector3(0, 0.3, -40)      # estaba dentro de un tunel que ya no va por ahi

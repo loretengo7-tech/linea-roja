@@ -26,7 +26,7 @@ static var _made: Dictionary = {}
 ## El grafo de cada barrio se arma una sola vez: lo usan el barrio y el GPS desde cualquier lado.
 static func of(w: Ward) -> ShibGraph:
 	if not _made.has(w.id):
-		_made[w.id] = ShibGraph.new(w)
+		_made[w.id] = PaisGrafo.new(w) if w is PaisWard else ShibGraph.new(w)
 	return _made[w.id]
 
 

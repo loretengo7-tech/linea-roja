@@ -63,7 +63,16 @@ static func raw(x: float, z: float) -> float:
 	# Granja: terraza llana
 	var gr := Vector2(x + 640.0, z + 760.0).length()
 	h = lerpf(20.0, h, smoothstep(50.0, 130.0, gr))
-	return h
+	# Es una isla: las sierras bajan al mar por los cuatro costados (el rectangulo Pais.NEON)
+	var m := isla(x, z)
+	return h if m < 0.80 else lerpf(h * smoothstep(1.0, 0.80, m), -9.0, smoothstep(0.93, 1.12, m))
+
+
+## 0 en el centro de la isla, 1 en la costa.
+static func isla(x: float, z: float) -> float:
+	var u := absf(x) / 1800.0
+	var v := absf(z + 60.0) / 1720.0
+	return pow(u * u * u + v * v * v, 1.0 / 3.0)
 
 
 static func _build_road() -> void:
@@ -130,7 +139,8 @@ static func height(x: float, z: float) -> float:
 	ensure()
 	if z > 413.0:       # Playa y fondo marino
 		var basin := smoothstep(394.0, 404.0, x) * smoothstep(524.0, 512.0, x)     # darsena dragada de la marina
-		return lerpf(0.0, -9.0, maxf(smoothstep(418.0, 560.0, z), 0.8 * basin * smoothstep(420.0, 434.0, z))) + 0.15 * sin(x * 0.07) * smoothstep(420.0, 440.0, z)
+		var orilla := 0.0 if absf(x) < 1100.0 else smoothstep(1100.0, 1500.0, absf(x))
+		return lerpf(-9.0 * orilla, -9.0, maxf(smoothstep(418.0, 560.0, z), 0.8 * basin * smoothstep(420.0, 434.0, z))) + 0.15 * sin(x * 0.07) * smoothstep(420.0, 440.0, z)
 	var h := raw(x, z)
 	if h <= 0.0 and z > -545.0:
 		return 0.0
@@ -146,7 +156,7 @@ static func normal(x: float, z: float) -> Vector3:
 
 
 static func surface(x: float, z: float) -> String:
-	if z > 413.5:
+	if z > 413.5 or isla(x, z) > 0.9:
 		return "sand"
 	if CityPlan.in_city(Vector3(x, 0, z)):
 		return "asphalt"

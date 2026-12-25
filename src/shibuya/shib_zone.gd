@@ -26,6 +26,7 @@ func build(w: Node3D, life := true) -> void:
 
 var ward: Ward
 var done := false
+var unido := false                    ## es parte del pais: alrededor esta el campo, no un horizonte de utileria
 var aside := false                    ## se arma como barrio de al lado
 var _todo: Array[Callable] = []
 var _files: Array = []
@@ -45,11 +46,13 @@ func begin(w: Node3D, life := true) -> void:
 	map = Shibuya.new()
 	map.ward = ward
 	map.aside = aside
+	map.unido = life
 	add_child(map)
 	_files = map.files() + ShibFolk.files()
 	_ask = Engine.get_process_frames() + 2
 	_todo.assign([map.prepare])
 	_todo.append(map.raise.bind(0, 1, _air))
+	unido = life
 	_todo.append_array([func() -> void: graph = ShibGraph.of(ward), ward.warm.bind(_air), func() -> void:
 		street = ShibStreet.new()
 		add_child(street)
@@ -144,7 +147,10 @@ func _limits() -> void:
 		c.shape = s
 		c.position = ward.origin + Vector3((x0 + x1) * 0.5, 40.0, (z0 + z1) * 0.5)
 		b.add_child(c)
-	for k: String in ["n", "s"]:      # se abren donde pasa la avenida que lleva al barrio de al lado
+	for k: String in ["n", "s"]:
+		if unido and (ShibuyaPlan.is_far(ward.id) or ward.id == "akihabara" and k == "n" or ward.id == "tokio" and k == "s"):      # da al campo
+			continue
+		# se abren donde pasa la avenida que lleva al barrio de al lado
 		var z: float = float(r[1]) - 2.0 if k == "n" else float(r[3]) + 2.0
 		var x: float = float(r[0]) - 2.0
 		for a: Array in ward.data.get("abre", []):
@@ -152,33 +158,11 @@ func _limits() -> void:
 				wall.call(x, z, float(a[1]) - 2.0, z, 4.0)
 				x = float(a[2]) + 2.0
 		wall.call(x, z, float(r[2]) + 2.0, z, 4.0)
-	for x: float in [float(r[0]) - 2.0, float(r[2]) + 2.0]:
+	for x: float in [float(r[0]) - 2.0, float(r[2]) + 2.0] if not unido else []:
 		wall.call(x, float(r[1]) - 2.0, x, float(r[3]) + 2.0, 4.0)
 	for m: Array in ward.data.get("muros", []):
 		wall.call(m[0], m[1], m[2], m[3], 0.6)
 	add_child(b)
-	if ViaPlan.ARMS.has(ward.id) and not ward.info.gate.is_empty():      # por aca se entra y se sale: se corre la pared al costado de la boca
-		var g := ViaPlan.gate(ward.id)
-		for c: CollisionShape3D in b.get_children():
-			var s: BoxShape3D = c.shape
-			var on_x: bool = s.size.x < 5.0
-			var hit: bool = absf(c.position.x - g[0].x) < 40.0 if on_x else absf(c.position.z - g[0].z) < 40.0
-			if not hit:
-				continue
-			var half: float = (g[2] as float) + 1.6
-			var mid: float = g[0].z if on_x else g[0].x
-			var lo: float = (c.position.z - s.size.z * 0.5) if on_x else (c.position.x - s.size.x * 0.5)
-			var hi: float = (c.position.z + s.size.z * 0.5) if on_x else (c.position.x + s.size.x * 0.5)
-			if mid - half < lo or mid + half > hi:      # la boca cae en otro tramo de la pared
-				continue
-			for e: Array in [[lo, mid - half], [mid + half, hi]]:
-				var q := CollisionShape3D.new()
-				q.shape = BoxShape3D.new()
-				q.shape.size = Vector3(s.size.x, s.size.y, e[1] - e[0]) if on_x else Vector3(e[1] - e[0], s.size.y, s.size.z)
-				q.position = Vector3(c.position.x, c.position.y, (e[0] + e[1]) * 0.5) if on_x else Vector3((e[0] + e[1]) * 0.5, c.position.y, c.position.z)
-				b.add_child(q)
-			c.queue_free()
-			break
 
 
 func set_active(on: bool) -> void:
@@ -200,6 +184,8 @@ func set_aside() -> void:
 	visible = true
 	process_mode = Node.PROCESS_MODE_INHERIT      # apagado del todo tambien perderia el piso y las paredes
 	for n: Node3D in [traffic, crowd, folk]:
+		if n == traffic and world.zone == "pais":      # desde la ruta se ven los autos del lugar
+			continue
 		if n:
 			n.visible = false
 			n.process_mode = Node.PROCESS_MODE_DISABLED

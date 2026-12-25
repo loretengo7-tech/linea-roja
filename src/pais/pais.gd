@@ -77,6 +77,8 @@ static func _leer() -> void:
 			pte.append(1 if t.ag[i] == "1" else 0)
 		tramos.append({"a": int(t.a), "b": int(t.b), "n": t.n, "i0": i0, "i1": i0 + n - 1})
 	_grafo()
+	_ok = true
+	_tunel = boca("boca")
 	datos.erase("tramos")
 	datos.erase("lugares")
 	for i in pts.size():
@@ -139,6 +141,32 @@ static func borde(p: Dictionary, x: float, z: float) -> float:
 		u = (cz - r.position.y) / 8.0
 	var i := clampi(int(u), 0, h.size() - 2)
 	return lerpf(h[i], h[i + 1], clampf(u - i, 0.0, 1.0))
+
+
+## Bocas de la autopista de Ciudad Neon: [punto, rumbo hacia adentro del pais, medio ancho, tramo, 0 si el tramo nace ahi o 1 si termina].
+static func boca(id: String) -> Array:
+	ensure()
+	for i in nodos.size():
+		if nodos[i][3] != id + "/" + id:
+			continue
+		var best := []
+		for s: Array in _sale[i]:
+			var f: Vector3 = (s[3] * Vector3(1, 0, 1)).normalized()
+			if best.is_empty() or f.z < best[1].z:
+				best = [Vector3(nodos[i][0], nodos[i][1], nodos[i][2]), f, ANCHO, s[0], 0 if tramos[s[0]].a == i else 1]
+		return best
+	return []
+
+
+static var _tunel: Array = []
+## Suelo que hay que sacar para que pase el tunel que sale de la ladera.
+static func en_tunel(x: float, y: float, z: float) -> bool:
+	if absf(x - _tunel[0].x) > 90.0 or absf(z - _tunel[0].z) > 90.0:
+		return false
+	var v: Vector3 = Vector3(x, y, z) - _tunel[0]
+	var u := v.dot(_tunel[1])
+	var s := absf(v.dot(Vector3(-_tunel[1].z, 0, _tunel[1].x)))
+	return u < 0.5 and u > -80.0 and s < 9.0 + maxf(0.0, -u - 20.0) * 0.12 and v.y > u * 0.085 - 2.0 and v.y < u * 0.075 + 8.0
 
 
 # ---------------------------------------------------------------- relieve
@@ -284,7 +312,10 @@ static func nombre(p: Vector3) -> String:
 	return best
 
 
-static func tramo_de(i: int) -> Dictionary:
+static func tramo_de(i: int) -> Dictionary: return tramos[indice_de(i)]
+
+
+static func indice_de(i: int) -> int:
 	var a := 0
 	var b := tramos.size() - 1
 	while a < b:
@@ -293,7 +324,7 @@ static func tramo_de(i: int) -> Dictionary:
 			a = m + 1
 		else:
 			b = m
-	return tramos[a]
+	return a
 
 
 # ---------------------------------------------------------------- que hay hacia cada lado

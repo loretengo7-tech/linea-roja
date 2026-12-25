@@ -109,7 +109,7 @@ func _drop(c: Vector3i) -> void:
 
 
 static func _hidden(o: Vector2) -> bool:
-	return o.y > 700 or (absf(o.x) < 620.0 and o.y > -430.0 and o.y < 340.0) or o.y > 500 and absf(o.x) > 1000
+	return o.y > 700 or (absf(o.x) < 620.0 and o.y > -430.0 and o.y < 340.0) or o.y > 500 and absf(o.x) > 1000 or Terrain.isla(o.x, o.y) > 1.2
 
 
 ## Lejos se juntan 4 x 4 parches en una sola malla: son diez veces menos llamadas de dibujo.
@@ -168,6 +168,8 @@ func _make(c: Vector3i, lod: int) -> void:
 			if CityPlan.in_city(Vector3(x, 0, z), -3.0):
 				y -= 0.6      # Queda oculto bajo la calzada de la ciudad
 			# Orilla del lago
+			if Terrain.isla(x, z) > 0.88 and y < 5.0:
+				col.b = smoothstep(5.0, 1.5, y)
 			if y < 26.4 and Vector2(x + 420.0, z + 900.0).length() < 75.0:
 				col.b = 0.8
 			b.vert(Vector3(i * st, y, j * st), nr, Vector2.ZERO, col)
@@ -261,25 +263,35 @@ func _collect() -> void:
 
 func _water() -> void:
 	var b := MeshBuffer.new()
-	# Fina junto a la playa, para que las olas levanten; gruesa hasta el horizonte
-	var xs: Array = [-3000.0, -1400.0]
+	# Fina junto a la playa, para que las olas levanten; gruesa hasta donde sigue el mar del pais (Pais.NEON)
+	var xs: Array = [-2560.0, -2100.0, -1750.0, -1400.0, -1100.0]
 	for k in 81:
 		xs.append(-800.0 + k * 20.0)
-	xs.append_array([1400.0, 3000.0])
+	xs.append_array([1100.0, 1400.0, 1750.0, 2100.0, 2560.0])
 	var zs: Array = []
 	for k in 32:
 		zs.append(436.0 + k * 2.75)
-	zs.append_array([ 534.0, 548.0, 566.0, 590.0, 630.0, 720.0, 1000.0, 3200.0])
-	for z: float in zs:
-		for x: float in xs:
-			var depth := CityPlan.WATER_Y - Terrain.height(x, z)
-			var near := smoothstep(1000.0, 780.0, absf(x)) * smoothstep(610.0, 540.0, z)
-			b.vert(Vector3(x, CityPlan.WATER_Y, z), Vector3.UP, Vector2.ZERO, Color(clampf(1.0 - depth / 4.0, 0.0, 1.0), clampf(0.3 + depth * 0.5, 0.0, 1.0) * near, 0))
-	var nx := xs.size()
-	for j in zs.size() - 1:
-		for i in nx - 1:
-			var a := j * nx + i
-			b.idx.append_array([a, a + 1, a + nx, a + 1, a + nx + 1, a + nx])
+	zs.append_array([ 534.0, 548.0, 566.0, 590.0, 630.0, 720.0, 1000.0, 1700.0, 2560.0])
+	_mar(b, xs, zs, true)
+	# Los otros tres costados de la isla
+	var norte: Array = []
+	for k in 9:
+		norte.append(-2048.0 + k * 106.0)
+	var ancho: Array = []
+	for k in 33:
+		ancho.append(-2560.0 + k * 160.0)
+	_mar(b, ancho, norte, false)
+	var lados: Array = []
+	for k in 13:
+		lados.append(-1200.0 + k * 136.333)
+	lados[12] = 436.0
+	for s: float in [-1.0, 1.0]:
+		var l0: Array = [2560.0, 2300.0, 2050.0, 1850.0, 1700.0, 1550.0, 1400.0].map(func(q: float) -> float: return q * s)
+		if s < 0.0:
+			_mar(b, l0, lados, false)
+		else:
+			l0.reverse()
+			_mar(b, l0, lados, false)
 	var l := b.v.size()      # Lago
 	b.vert(Vector3(-420, 25.4, -900), Vector3.UP, Vector2.ZERO, Color(0.1, 0, 0))
 	for k in 33:
@@ -290,6 +302,49 @@ func _water() -> void:
 	mi.mesh = Models.mesh_from({load("res://assets/materials/water.tres"): b})
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+
+
+static func _mar(b: MeshBuffer, xs: Array, zs: Array, playa: bool) -> void:
+	var n0 := b.v.size()
+	for z: float in zs:
+		for x: float in xs:
+			var depth := CityPlan.WATER_Y - Terrain.height(x, z)
+			var near := smoothstep(1000.0, 780.0, absf(x)) * smoothstep(610.0, 540.0, z) if playa else 0.0
+			b.vert(Vector3(x, CityPlan.WATER_Y, z), Vector3.UP, Vector2.ZERO, Color(clampf(1.0 - depth / 4.0, 0.0, 1.0), clampf(0.3 + depth * 0.5, 0.0, 1.0) * near, 0))
+	var nx := xs.size()
+	for j in zs.size() - 1:
+		for i in nx - 1:
+			var a := n0 + j * nx + i
+			b.idx.append_array([a, a + 1, a + nx, a + 1, a + nx + 1, a + nx])
+
+
+## La isla entera en una malla liviana, para verla desde el resto del pais.
+static func isla(m: Material) -> Node3D:
+	Terrain.ensure()
+	var nd := Node3D.new()
+	var b := MeshBuffer.new()
+	var st := 64.0
+	var nx := 64
+	var nz := 66
+	for j in nz + 1:
+		for i in nx + 1:
+			var x := -2048.0 + i * st
+			var z := -2048.0 + j * st
+			b.vert(Vector3(x, Terrain.height(x, z), z), Terrain.normal(x, z), Vector2.ZERO, Color(0, 0, 1.0 if z > 413.0 or Terrain.isla(x, z) > 0.9 else 0.0))
+	for j in nz:
+		for i in nx:
+			var a := j * (nx + 1) + i
+			if maxf(maxf(b.v[a].y, b.v[a + 1].y), maxf(b.v[a + nx + 1].y, b.v[a + nx + 2].y)) > CityPlan.WATER_Y - 2.0:
+				b.idx.append_array([a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1])
+	var w := MeshBuffer.new()
+	var r := Pais.NEON
+	w.quad_pts(Vector3(r.position.x, Pais.MAR, r.end.y), Vector3(r.end.x, Pais.MAR, r.end.y), Vector3(r.end.x, Pais.MAR, r.position.y), Vector3(r.position.x, Pais.MAR, r.position.y), Vector2.ONE, Color(0, 0, 0))
+	for e: Array in [[b, m], [w, load("res://assets/materials/water.tres")]]:
+		var n := MeshInstance3D.new()
+		n.mesh = Models.mesh_from({e[1]: e[0]})
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		nd.add_child(n)
+	return nd
 
 
 func _pier() -> void:
@@ -364,6 +419,8 @@ func _plants() -> void:
 		if Terrain.normal(x, z).y < 0.76:
 			continue
 		var y := Terrain.height(x, z)
+		if y < 2.5:
+			continue
 		var id: String = ["pine_a", "pine_b", "pine_a", "broad_a"][rng.randi() % 4] if y > 22 or rng.randf() < 0.3 else ["broad_a", "broad_b", "bush_a"][rng.randi() % 3]
 		var t := Models.tree(id)
 		var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.7, 1.15)), Vector3(x, y - 0.25, z))

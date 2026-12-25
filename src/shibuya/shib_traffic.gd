@@ -115,10 +115,12 @@ func _advance(c: Dictionary) -> void:
 	if c.u < total:
 		return
 	if c.p1.is_empty():
-		if world.get("via") and world.via.traffic.take(c, graph.ward.id):      # sigue viaje por la autopista
+		if graph is PaisGrafo and world.get("via") and world.via.traffic.take(c, String(Pais.nodos[c.at][3]).get_slice("/", 0)):      # sigue viaje por la autopista
 			c["gone"] = true
 			c.xf.origin.y = -500.0
 			return
+		if not graph is PaisGrafo and world.get("pais"):      # sale a la ruta
+			world.pais.traffic.llega(c, graph.ward.id + "/" + String(graph.ward.data.names[c.at]))
 		c.xf.origin = Vector3(0, -500, 0)          # salio del barrio: se retira en la proxima vuelta
 		c.u = total
 		c["gone"] = true
@@ -131,23 +133,23 @@ func _advance(c: Dictionary) -> void:
 	_plan(c)
 
 
-## Auto que entra al barrio por la boca de la autopista.
-func enter(from: Dictionary) -> void:
-	var g := ViaPlan.gate(graph.ward.id)
-	var e: int = graph.ward.streets.find(g[3])
+## Auto que entra al lugar desde la ruta, por la salida de ese nombre.
+func llega_de_afuera(from: Dictionary, salida: String) -> void:
+	var n: int = graph.ward.data.names.find(salida)
+	if n < 0 or not graph.arms.has(n) or list.size() > 34 or process_mode == Node.PROCESS_MODE_DISABLED:
+		return
+	var a: Array = graph.arms[n][0]
+	if not graph.edges[a[0]].main:
+		return
 	var c := _make(Vector2i.ZERO, Vector2i.ZERO, 0.0)
 	for k in ["m", "len", "w", "h", "r", "roll", "who", "col", "dirt", "v", "xf"]:
 		c[k] = from[k]
-	c["e"] = e
-	c["s"] = 1
+	c["e"] = a[0]
+	c["s"] = 1 - int(a[1])
 	c["k"] = 0
-	c["p0"] = graph.path(e, 1, 0)
-	var best := INF
-	for i in 40:
-		var d := ShibGraph.along(c.p0, i * 2.0).origin.distance_squared_to(from.xf.origin)
-		if d < best:
-			best = d
-			c.u = i * 2.0
+	c["p0"] = graph.path(c.e, c.s, 0)
+	c["off"] = ShibGraph.along(c.p0, 0.0).affine_inverse() * (from.xf as Transform3D)
+	c["off_k"] = 1.0
 	_plan(c)
 	list.append(c)
 

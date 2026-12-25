@@ -38,7 +38,7 @@ var kick := 0.0                         ## hundimiento al caer: vuelve solo
 func _init_params() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	near = 0.06
-	far = 3200.0
+	far = 7000.0
 	process_priority = 10
 
 

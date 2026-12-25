@@ -84,7 +84,7 @@ func new_game(n: int, who: Dictionary, mode: String) -> void:
 		"needs": {"hunger": 62.0, "thirst": 66.0, "energy": 84.0, "sleep": 88.0, "health": 100.0, "hygiene": 74.0, "stress": 18.0, "stamina": 100.0, "comfort": 50.0},
 		"inv": {"player": [], "home": []}, "clothes": [], "props": {}, "cars": [], "car": "", "uid": 1,
 		"job": {}, "jobs": {}, "biz": {}, "pets": [], "missions": {"done": [], "count": {}}, "skills": {}, "rep": 0.0, "social": {}, "msgs": [], "events": [], "photos": 0,
-		"used": [], "stats": {}, "needs_on": not free, "home": "room_start",
+		"used": [], "stats": {}, "needs_on": not free, "home": "room_start", "pais": 1,
 	}
 	for k: String in data.skills:
 		s.skills[k] = 0.0
@@ -172,13 +172,12 @@ func _migrate(d: Dictionary) -> Dictionary:
 		d["home"] = d.get("home", "room_start")
 	if v < 3:
 		d.index["cars"] = 1.0
-	if d.get("pos", []).size() == 3 and float(d.pos[0]) > 5000.0:      # Shibuya cambio de lugar al unirse los mapas
-		var p := ShibuyaPlan.moved(Vector3(d.pos[0], d.pos[1], d.pos[2]))
-		d.pos = [p.x, p.y, p.z]
-	for c: Dictionary in d.get("cars", []):
-		if c.get("pos", []).size() == 3 and float(c.pos[0]) > 5000.0:
-			var p := ShibuyaPlan.moved(Vector3(c.pos[0], c.pos[1], c.pos[2]))
-			c.pos = [p.x, p.y, p.z]
+	if not d.has("pais"):      # con un solo pais los lugares cambiaron de posicion
+		for c: Dictionary in [d] + d.get("cars", []):
+			if c.get("pos", []).size() == 3:
+				var p := ShibuyaPlan.moved(Vector3(c.pos[0], c.pos[1], c.pos[2]))
+				c.pos = [p.x, p.y, p.z]
+		d["pais"] = 1
 	for k: String in data.skills:
 		if not d.skills.has(k):
 			d.skills[k] = 0.0

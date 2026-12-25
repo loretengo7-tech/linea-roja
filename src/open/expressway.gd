@@ -54,7 +54,10 @@ func prepare() -> void:
 	_bridge()
 	for id: String in ViaPlan.roads:
 		if id != "puente" and not Warm.stop:
-			_tube(ViaPlan.roads[id])
+			if id.begins_with("muelle"):
+				_deck(ViaPlan.roads[id])
+			else:
+				_tube(ViaPlan.roads[id])
 	if not Warm.stop:
 		_isle()
 
@@ -241,7 +244,7 @@ func _tube(r: Dictionary) -> void:
 	var p: PackedVector3Array = r.pts
 	var n := p.size()
 	var into: bool = r.way == "in"
-	var hue: float = {"shibuya": 0.3, "akihabara": 0.1, "tokio": 0.7}[r.ward]
+	var hue := 0.3
 	var open := ViaPlan.open_from(r.id)
 	for i0 in range(0, n - 1, CHUNK):
 		var b := MeshBuffer.new()
@@ -287,12 +290,12 @@ func _tube(r: Dictionary) -> void:
 				b.vert(q[2], nr, Vector2(cz[k + 1].x, u1), _c(3, cz[k + 1].y / 8.0, hue, h1 * 0.52 / 8.0))
 				b.vert(q[3], nr, Vector2(cz[k].x, u1), _c(3, cz[k].y / 8.0, hue, h1 * 0.52 / 8.0))
 				b.quad(j + 1, j, j + 3, j + 2)
-			if gate < 130.0:      # cascara de afuera: solo donde asoma
+			if gate < 30.0:      # cascara de afuera: solo donde asoma
 				for s: float in [-1.0, 1.0]:
 					_wall(sh, a + ra * (h0 + 0.5) * s, z + rz * (h1 + 0.5) * s, -3.0, 6.1, u0, u1, _c(10), s > 0)
 				sh.quad_pts(a - ra * (h0 + 0.5) + Vector3.UP * 6.1, a + ra * (h0 + 0.5) + Vector3.UP * 6.1, z + rz * (h1 + 0.5) + Vector3.UP * 6.1, z - rz * (h1 + 0.5) + Vector3.UP * 6.1, Vector2(10, u1 - u0), _c(10))
 		_put(b, 420.0, null, false)
-		if not sh.empty():
+		if not sh.empty() and ViaPlan.side(p[i0]):
 			_put(sh, 420.0, null, false, true)
 		_solid(solid.faces())
 	var k := 10.0
@@ -315,7 +318,7 @@ func _portal(r: Dictionary) -> void:
 	var open := ViaPlan.open_from(r.id)
 	var isle := _at(r, open if into else r.len - open)
 	var ward := _at(r, r.len if into else 0.0)
-	var info: Dictionary = ShibuyaPlan.WARDS[r.ward]
+	var name_: Array = ViaPlan.NAMES[r.arm]
 	for e: Array in [[isle, true], [ward, false]]:
 		var f: Vector3 = e[0][1] * (1.0 if into else -1.0) * (-1.0 if e[1] else 1.0)      # mira hacia afuera del tunel
 		var h: float = r.half[0 if e[1] != into else r.half.size() - 1] if not e[1] else ViaPlan.TUBE
@@ -325,11 +328,92 @@ func _portal(r: Dictionary) -> void:
 		for s: float in [-1.0, 1.0]:
 			b.box(Transform3D(bs, o + bs * Vector3(s * (h + 0.55), 2.6, 0)), Vector3(1.1, 5.6, 1.4), _c(10))
 		b.box(Transform3D(bs, o + bs * Vector3(0, 6.35, 0)), Vector3(h * 2.0 + 2.2, 2.2, 1.4), _c(10), true)
-		b.box(Transform3D(bs, o + bs * Vector3(0, 5.32, 0.72)), Vector3(h * 2.0, 0.12, 0.06), _c(5, {"shibuya": 0.94, "akihabara": 0.55, "tokio": 0.04}[r.ward], 0.0), true)
+		b.box(Transform3D(bs, o + bs * Vector3(0, 5.32, 0.72)), Vector3(h * 2.0, 0.12, 0.06), _c(5, 0.94, 0.0), true)
 		_put(b, 500.0, null, true, true)
+		if not e[1] and into:
+			_ladera()
 		var into_isle: bool = e[1]
-		var txt := ("%s\n%s" % [info.jp, info.name]) if into_isle and into else ("海底道路  ·  Ciudad Neón" if not into_isle and not into else "進入禁止  ·  No entrar")
+		var txt := ("%s\n%s" % name_) if into_isle and into else ("海底道路  ·  Ciudad Neón" if not into_isle and not into else "進入禁止  ·  No entrar")
 		_sign(txt, o + bs * Vector3(0, 6.4, 0.74), bs, 0.85 if into_isle and into else 0.6)
+
+
+## Muro de contencion que recorta la ladera alrededor de las dos bocas.
+func _ladera() -> void:
+	var g := ViaPlan.gate("boca")
+	var bs := Basis.looking_at(-(g[1] as Vector3), Vector3.UP)      # z hacia afuera del cerro
+	var b := MeshBuffer.new()
+	var o: Vector3 = g[0] - g[1] * 1.6
+	for s: float in [-1.0, 1.0]:
+		b.box(Transform3D(bs, o + bs * Vector3(s * 11.2, 3.5, 0)), Vector3(9.4, 17.0, 2.4), _c(10))
+	b.box(Transform3D(bs, o + bs * Vector3(0, 9.9, 0)), Vector3(13.2, 5.0, 2.4), _c(10))
+	b.box(Transform3D(bs, o + bs * Vector3(0, 12.4, 0.3)), Vector3(32.4, 0.7, 3.4), _c(10), true)
+	b.box(Transform3D(bs, o + bs * Vector3(0, 3.0, 0.4)), Vector3(0.8, 6.4, 1.4), _c(10))
+	_put(b, 900.0, null, true, true)
+
+
+## Tablero de una mano del puente largo hacia Yokohama: baranda, tira de luz, faroles y columnas hasta el fondo del mar.
+func _deck(r: Dictionary) -> void:
+	var p: PackedVector3Array = r.pts
+	var n := p.size()
+	var up := Vector3.UP
+	for i0 in range(0, n - 1, CHUNK):
+		var deck := MeshBuffer.new()
+		var rail := MeshBuffer.new()
+		var solid := MeshBuffer.new()
+		for i in range(i0, mini(i0 + CHUNK, n - 1)):
+			var a := p[i]
+			var z := p[i + 1]
+			var ra := _right(_dir(p, i))
+			var rz := _right(_dir(p, i + 1))
+			var h0: float = r.half[i]
+			var h1: float = r.half[i + 1]
+			var u0: float = r.at[i]
+			var u1: float = r.at[i + 1]
+			var from: float = u0 if r.way == "in" else r.len - u0
+			_strip(deck, a, z, ra, rz, -h0, h0, u0, u1, _c(0, h0 / 32.0, 1.0, 1.0), -h1, h1)
+			_strip(solid, a, z, ra, rz, -h0, h0, u0, u1, _c(1), -h1, h1)
+			if from < 30.0 or r.len - from < 12.0:
+				continue
+			for s: float in [-1.0, 1.0]:
+				var col := _c(2, (s * h0 + 16.0) / 32.0, 0.0)
+				_wall(rail, a + ra * h0 * s, z + rz * h1 * s, 0.0, 0.95, u0, u1, col, s < 0)
+				_wall(rail, a + ra * (h0 + 0.35) * s, z + rz * (h1 + 0.35) * s, -1.4, 0.95, u0, u1, col, s > 0)
+				var q := [a + ra * h0 * s + up * 0.95, z + rz * h1 * s + up * 0.95, z + rz * (h1 + 0.35) * s + up * 0.95, a + ra * (h0 + 0.35) * s + up * 0.95]
+				if s > 0:
+					q.reverse()
+				rail.quad_pts(q[0], q[1], q[2], q[3], Vector2(u1 - u0, 0.3), col)
+				_wall(rail, a + ra * (h0 + 0.37) * s, z + rz * (h1 + 0.37) * s, -0.85, -0.6, u0, u1, _c(5, 0.55, 1.0), s > 0)
+				_wall(solid, a + ra * h0 * s, z + rz * h1 * s, -0.3, 3.0, u0, u1, col, s < 0)
+			var d0 := a - up * 1.4
+			var d1 := z - up * 1.4
+			rail.quad_pts(d0 - ra * (h0 + 0.35), d0 + ra * (h0 + 0.35), d1 + rz * (h1 + 0.35), d1 - rz * (h1 + 0.35), Vector2(9, u1 - u0), _c(10))
+			if i % 10 == 0 and a.y > 5.0 and not ViaPlan.isle_has(a):
+				var otro: PackedVector3Array = ViaPlan.roads[r.arm + ("_out" if r.way == "in" else "_in")].pts
+				var libre := true
+				for q in otro:
+					if q.y < a.y - 1.0 and Vector2(q.x - a.x, q.z - a.z).length() < 9.0:
+						libre = false
+						break
+				if libre:
+					var g := -9.5 if Pais.en_neon(a.x, a.z) else maxf(Pais.raw(a.x, a.z) - 1.0, -9.5)
+					rail.box(Transform3D(Basis.looking_at(_dir(p, i)), Vector3(a.x, (a.y - 1.4 + g) * 0.5, a.z)), Vector3(2.4, a.y - 1.4 - g, 1.6), _c(10))
+					rail.box(Transform3D(Basis.looking_at(_dir(p, i)), a - up * 1.9), Vector3(8.4, 1.1, 2.0), _c(10))
+			if i % 9 == 4:
+				var side := 1.0 if r.way == "in" else -1.0
+				var bs := Basis.looking_at(_dir(p, i))
+				var at := a + ra * (h0 + 0.18) * side
+				rail.box(Transform3D(bs, at + up * 4.4), Vector3(0.14, 7.0, 0.14), _c(4))
+				rail.box(Transform3D(bs, at + up * 7.9 - ra * side * 0.8), Vector3(1.7, 0.1, 0.2), _c(4))
+				rail.box(Transform3D(bs, at + up * 7.82 - ra * side * 1.2), Vector3(0.8, 0.06, 0.2), _c(5, 0.1, 0.0), true)
+				_lamps.append(a + up * 7.6)
+		_put(deck, 2200.0, null, false)
+		_put(rail, 2600.0, null, false, true)
+		_solid(solid.faces())
+	if r.way == "in":
+		_toll(r)
+		var x := _at(r, 175.0)
+		var bs := Basis.looking_at(x[1], up)
+		_sign("%s\n%s" % ViaPlan.NAMES[r.arm], x[0] + bs * Vector3(0, 6.6, 0.3), bs, 0.8, Vector2(5.4, 2.4))
 
 
 ## Cartel verde de autopista: el japones manda y abajo va el español.
@@ -396,7 +480,7 @@ func _toll(r: Dictionary) -> void:
 	var c := Models.box_shape(body, Vector3(h * 2.0, 4.6, 0.25), Transform3D(Basis.IDENTITY, Vector3(h, 1.2, 0)))
 	add_child(body)
 	body.transform = arm.transform
-	_gates[r.ward] = {"arm": arm, "xf": arm.transform, "shape": c, "k": 0.0, "paid": false, "at": x[0], "f": f}
+	_gates[r.arm] = {"arm": arm, "xf": arm.transform, "shape": c, "k": 0.0, "paid": false, "at": x[0], "f": f}
 
 
 const TOLL := 8.0
@@ -407,13 +491,13 @@ func _tolls(dt: float, p: Vector3) -> void:
 		var v: Vector3 = p - g.at
 		var al := v.dot(g.f)
 		var close := v.length_squared() < 3600.0 and absf(v.y) < 6.0
-		var ready: bool = world.ward_ready(w)
+		var ready: bool = world.ward_ready("pais")
 		var want := close and ready
 		if want and not g.paid and al < 0.0 and al > -40.0 and world.fleet.driving:
 			g.paid = true
-			Life.bank.pay(TOLL, "Peaje a " + ShibuyaPlan.WARDS[w].name)
+			Life.bank.pay(TOLL, "Peaje a " + ViaPlan.NAMES[w][1])
 			AudioManager.ui("beep_high", -8.0)
-			Life.notify("ETC · Peaje cobrado", "%s · %s" % [ShibuyaPlan.WARDS[w].name, Life.money(TOLL)], "good")
+			Life.notify("ETC · Peaje cobrado", "%s · %s" % [ViaPlan.NAMES[w][1], Life.money(TOLL)], "good")
 		elif close and not ready and al > -30.0 and al < 0.0 and not g.get("said", false):
 			g["said"] = true
 			Life.notify("Leyendo el ETC…", "La barrera abre en un momento.")
@@ -468,28 +552,31 @@ func _isle() -> void:
 
 # ---------------------------------------------------------------- la otra orilla
 
-## Perfil de Tokio visto desde la ciudad, el puente y la isla. Cuando se llega, el barrio de verdad ocupa su lugar.
+## Ciudad Neon vista desde el resto del pais: su isla y sus torres en una sola malla. Cuando se vuelve, la ciudad de verdad ocupa su lugar.
+var lejana: Node3D
 func _skyline() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 9
+	lejana = Node3D.new()
+	add_child(lejana)
 	var xf: Array = []
 	var col: Array = []
 	var cus: Array = []
-	for w: String in ShibuyaPlan.WARDS:
-		var o: Vector3 = ShibuyaPlan.WARDS[w].origin
-		for i in 95:
-			var x := o.x + rng.randf_range(-420, 420)
-			var z := o.z + rng.randf_range(-430, 430)
-			var core := exp(-Vector2(x - o.x, z - o.z).length_squared() / 60000.0)
-			var h := rng.randf_range(16, 60) * (0.7 + 2.2 * core * rng.randf())
-			xf.append(Transform3D(Basis.from_scale(Vector3(rng.randf_range(16, 44), h, rng.randf_range(16, 44))), Vector3(x, h * 0.5 + 4.0, z)))
-			var led: int = [CityGlow.Led.PLAIN, CityGlow.Led.PLAIN, CityGlow.Led.CROWN, CityGlow.Led.SCREEN, CityGlow.Led.WAVE][rng.randi() % 5]
-			col.append(CityGlow.pack(CityGlow.PAL[rng.randi() % 8], led, rng.randi() % 8))
-			cus.append(Color(rng.randf(), [0, 1, 4, 5][rng.randi() % 4] / 8.0, rng.randf(), rng.randf()))
-	var n := Models.multi(CityBuilder._unit_cube(), xf, col, cus)
-	n.material_override = world.city.facade_far
-	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_city_side.add_child(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	for bd: Dictionary in CityPlan.buildings:
+		var h: float = bd.h
+		if h < 12.0:
+			continue
+		xf.append(Transform3D(Basis.from_scale(Vector3(bd.w, h, bd.d)), Vector3(bd.c.x, h * 0.5, bd.c.z)))
+		var led: int = [CityGlow.Led.PLAIN, CityGlow.Led.PLAIN, CityGlow.Led.CROWN, CityGlow.Led.SCREEN, CityGlow.Led.WAVE][rng.randi() % 5]
+		col.append(CityGlow.pack(CityGlow.PAL[rng.randi() % 8], led, rng.randi() % 8))
+		cus.append(Color(rng.randf(), [0, 1, 4, 5][rng.randi() % 4] / 8.0, rng.randf(), rng.randf()))
+	if not xf.is_empty():
+		var n := Models.multi(CityBuilder._unit_cube(), xf, col, cus)
+		n.material_override = world.city.facade_far
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		lejana.add_child(n)
+	lejana.add_child(Outskirts.isla(world.outskirts.mat))
+	lejana.visible = false
 	tower = MeshInstance3D.new()
 	tower.mesh = ShibMarks.far_tower()
 	tower.transform = ShibMarks.find(ShibuyaPlan.wards.tokio, "torre")
@@ -497,11 +584,11 @@ func _skyline() -> void:
 	add_child(tower)
 
 
-## Barrio cargado o ciudad: del otro lado de los tubos no se dibuja lo que no se puede ver.
+## Desde el campo o desde otro lugar se ve la silueta; en la isla, la ciudad de verdad.
 func show_city(on: bool) -> void:
 	_city_side.visible = on
-	tower.visible = on or ShibuyaPlan.cur.id != "tokio"      # la torre roja se ve desde todos lados
-	isle.visible = on
+	lejana.visible = not on
+	isle.visible = true
 	for k in _signs:
 		k.visible = on
 
@@ -518,7 +605,8 @@ func lamps(p: Vector3) -> Array:
 
 var _cyc := -1.0
 func update(p: Vector3, dt: float) -> void:
-	if p.x < 540.0 or ShibuyaPlan.is_far(world.zone) or world.in_tokyo() and not ViaPlan.on(p) and p.distance_to(ViaPlan.gate(ShibuyaPlan.cur.id)[0]) > 260.0:      # lejos de la autopista no hay a quien mostrarle autos
+	tower.visible = not world.tiene("tokio")      # la torre roja se ve desde todos lados
+	if p.x < 540.0 and world.zone == "" and p.z > -1700.0 or world.zone not in ["", "pais"] or world.zone == "pais" and not ViaPlan.on(p) and not ViaPlan.ARMS.keys().any(func(w: String) -> bool: return p.distance_to(ViaPlan.gate(w)[0]) < 300.0):      # lejos de la autopista no hay a quien mostrarle autos
 		if traffic.enabled:
 			traffic.stop()
 		return

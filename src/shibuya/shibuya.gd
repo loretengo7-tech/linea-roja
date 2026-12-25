@@ -17,6 +17,7 @@ var replica_mat: ShaderMaterial
 var anim_mat: ShaderMaterial
 var _shade: StandardMaterial3D
 var _wet := false
+var unido := false                ## alrededor esta el pais (src/pais), no hace falta horizonte de utileria
 var _solids: Dictionary = {}      ## parte -> StaticBody3D
 
 
@@ -62,6 +63,8 @@ func raise(i: int, n: int, air: Pausa = null) -> void:
 		var kind := k.get_slice("_", 0)
 		if kind == "solido":
 			_solid(k)
+		if unido and (kind in ["campo", "campoN", "campoS", "monte"] or kind.begins_with("lejos")):      # alrededor esta el pais de verdad
+			continue
 		if kind in ["solido", "sombra", "vista"]:
 			continue
 		var m := MeshInstance3D.new()

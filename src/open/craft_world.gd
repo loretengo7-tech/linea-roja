@@ -26,7 +26,7 @@ var _t := 0.0
 func setup(w: OpenWorld) -> void:
 	world = w
 	camera = Camera3D.new()
-	camera.far = 3200.0
+	camera.far = 7000.0
 	camera.fov = 66.0
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(camera)

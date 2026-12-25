@@ -266,7 +266,7 @@ func _scope(yaw: float) -> void:
 	var c := Camera3D.new()
 	world.add_child(c)
 	c.global_position = world.walker.global_position + Vector3(sin(yaw), 0, cos(yaw)) * 0.9 + Vector3.UP * 1.62
-	c.far = 3200.0
+	c.far = 7000.0
 	var back := world.get_viewport().get_camera_3d()
 	c.attributes = back.attributes if back else null
 	c.make_current()

@@ -49,7 +49,7 @@ func setup(w: OpenWorld) -> void:
 	w.ui.root.add_child(panel)
 	shot = Camera3D.new()
 	shot.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	shot.far = 3200.0
+	shot.far = 7000.0
 	shot.near = 0.08
 	add_child(shot)
 	_key = OmniLight3D.new()      # luz de relleno en la cara de quien habla

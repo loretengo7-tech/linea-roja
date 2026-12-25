@@ -1,6 +1,7 @@
 class_name ViaPlan
 extends RefCounted
-## Autopista que une la ciudad con los barrios de Tokio: rampa, puente sobre la bahia, isla con parador y dos tubos de una mano por barrio.
+## Autopista que une Ciudad Neon con el resto del pais: rampa, puente sobre la bahia, isla con parador y, desde ahi, dos salidas de
+## doble mano: el tunel bajo el mar que sale al pie del Fuji ("boca") y el gran puente abierto a la bahia de Yokohama ("muelle").
 ## Solo datos y cuentas (sin nodos): por donde pasa, a que altura, que hay cerca de un punto y que camino sigue el GPS.
 
 const STEP := 5.0
@@ -12,14 +13,17 @@ const ISLE := Rect2(1696, 536, 460, 268)    ## plataforma de la isla
 const TOWN := Rect2(1716, 804, 196, 118)    ## Hoshimi-cho, pegado al sur de la isla (via_town.gd)
 const IY := 4.0                             ## altura de la isla
 const DEEP := {"in": -17.0, "out": -8.5}    ## los tubos de ida y vuelta se cruzan a distinta profundidad
+const HIGH := {"in": 11.0, "out": 20.0}     ## y los tableros del puente largo, a distinta altura
 const SLOPE := 0.082
 const TUBE := 4.6                           ## medio ancho de cada tubo
 ## Eje del puente: x, z, altura
 const BRIDGE := [[700, 300, 0.16], [724, 300, 0.16], [800, 302, 3.2], [850, 318, 6.0], [895, 352, 9.0], [935, 410, 11.5], [975, 480, 13.5], [1030, 560, 16.0], [1100, 625, 19.0], [1180, 660, 22.0], [1260, 670, 25.0], [1340, 670, 26.0], [1430, 670, 24.5], [1520, 670, 19.0], [1610, 670, 11.5], [1680, 670, 5.6], [1720, 670, 4.0], [1826, 670, 4.0]]
-const ARMS := {"akihabara": Vector2(150, -60), "shibuya": Vector2(150, 0), "tokio": Vector2(150, 60)}
+const ARMS := {"boca": Vector2(150, -60), "muelle": Vector2(150, 0)}
+const BENDS := {"boca": [Vector2(2330, 80), Vector2(2200, -1500), Vector2(900, -3000), Vector2(-60, -3720), Vector2(-110, -4300)], "muelle": [Vector2(2400, 560), Vector2(2440, -800), Vector2(2420, -2600)]}
+const NAMES := {"boca": ["富士", "Fuji"], "muelle": ["横浜", "Yokohama"]}
 const LIMIT := 120.0                        ## km/h en la autopista
 
-static var roads: Dictionary = {}           ## id -> {id, ward, way, pts, half, len, open (metros a cielo abierto desde la isla)}
+static var roads: Dictionary = {}           ## id -> {id, ward, arm, way, pts, half, len, open (metros a cielo abierto desde la isla)}
 static var _grid: Dictionary = {}
 static var _lock := Mutex.new()
 
@@ -39,10 +43,8 @@ static func ensure() -> void:
 			if deck[i].x > 1690.0:      # la curva bajaba 15 cm de mas al llegar y el piso de la isla tapaba la calzada
 				deck[i].y = maxf(deck[i].y, IY)
 		_road("puente", "", "", deck, 9.0)
-		ShibuyaPlan.ensure()
 		for w: String in ARMS:
-			if ShibuyaPlan.wards.has(w):
-				_tubes(w)
+			_tubes(w)
 	_lock.unlock()
 
 
@@ -63,7 +65,7 @@ static func _road(id: String, ward: String, way: String, pts: PackedVector3Array
 	var h := PackedFloat32Array()
 	h.resize(pts.size())
 	h.fill(half)
-	var r := {"id": id, "ward": ward, "way": way, "pts": pts, "half": h, "at": l, "len": l[l.size() - 1]}
+	var r := {"id": id, "ward": "pais" if ward != "" else "", "arm": ward, "way": way, "pts": pts, "half": h, "at": l, "len": l[l.size() - 1]}
 	roads[id] = r
 	for i in pts.size():
 		var k := Vector2i(floori(pts[i].x / 24.0), floori(pts[i].z / 24.0))
@@ -73,22 +75,8 @@ static func _road(id: String, ward: String, way: String, pts: PackedVector3Array
 	return r
 
 
-## Boca del tunel en un barrio: [centro de la calzada, rumbo hacia adentro, medio ancho de la calle].
-static func gate(w: String) -> Array:
-	var wd: Ward = ShibuyaPlan.wards[w]
-	wd.build_streets()
-	var g: Array = wd.info.gate
-	for s: Dictionary in wd.streets:
-		if wd.end_of(s) == g[0]:
-			var p := wd.outward(s)
-			var u := 0.0
-			for i in range(p.size() - 1, 1, -1):
-				u += p[i].distance_to(p[i - 1])
-				if u >= float(g[1]):
-					var f := p[i - 4] - p[i]
-					f.y = 0.0
-					return [p[i], f.normalized(), float(s.w) * 0.5, s]
-	return []
+## Donde la salida `w` llega al pais: [centro de la calzada, rumbo hacia adentro, medio ancho, tramo de ruta, punta del tramo].
+static func gate(w: String) -> Array: return Pais.boca(w)
 
 
 static func _tubes(w: String) -> void:
@@ -97,8 +85,8 @@ static func _tubes(w: String) -> void:
 	var r := Vector3(-a.z, 0, a.x)
 	var f: Vector3 = g[1]
 	var gr := Vector3(-f.z, 0, f.x)
-	var off := maxf(float(g[2]) * 0.5, 2.6)
-	var bend: Array = ShibuyaPlan.wards[w].info.get("bend", [])      # puntos de paso bajo la bahia, para llegar de frente a la boca
+	var off := 2.6
+	var bend: Array = BENDS[w]      # puntos de paso, para llegar de frente a la boca
 	for way: String in ["in", "out"]:
 		var s := 1.0 if way == "in" else -1.0
 		var p: Array = [HUB + a * (RING + 5.0) + r * 5.6 * s, HUB + a * 110.0 + r * 6.4 * s, HUB + a * 330.0 + r * 9.0 * s]
@@ -127,7 +115,7 @@ static func _tubes(w: String) -> void:
 		for i in n:
 			var u := i * STEP
 			var v := (n - 1 - i) * STEP
-			h.append(maxf(DEEP[way], maxf(IY - maxf(0.0, u - 96.0) * SLOPE, y1 - maxf(0.0, v - 4.0) * SLOPE)))
+			h.append(minf(HIGH[way], minf(IY + maxf(0.0, u - 60.0) * 0.05, y1 + maxf(0.0, v - 14.0) * 0.05)) if w == "muelle" else maxf(DEEP[way], maxf(IY - maxf(0.0, u - 96.0) * SLOPE, y1 - maxf(0.0, v - 4.0) * SLOPE)))
 		for k in 14:
 			var o := h.duplicate()
 			for i in range(1, n - 1):
@@ -142,9 +130,13 @@ static func _tubes(w: String) -> void:
 			road.half[i] = minf(TUBE, lerpf(off, 5.4, smoothstep(0.0, 60.0, v)) - 0.3)      # sin pisar el tubo de al lado
 
 
+## Descarta rapido lo que no puede estar en la autopista: la ciudad y sus sierras.
+static func side(p: Vector3) -> bool: return p.x > 690.0 or p.z < -1700.0
+
+
 ## Lo mas cercano de la autopista: {id, i, u (metros desde el comienzo), side (a la derecha +), y, d}. Vacio si no hay nada a menos de ~24 m.
 static func near(p: Vector3) -> Dictionary:
-	if p.x < 690.0 or roads.is_empty():
+	if not side(p) or roads.is_empty():
 		return {}
 	var k := Vector2i(floori(p.x / 24.0), floori(p.z / 24.0))
 	var best := {}
@@ -180,7 +172,7 @@ static func near(p: Vector3) -> Dictionary:
 
 ## Sobre la autopista (rampa, puente o tubos), con los pies a su altura.
 static func on(p: Vector3) -> bool:
-	if p.x < 704.0:
+	if p.x < 704.0 and p.z > -1700.0:
 		return false
 	var n := near(p)
 	return not n.is_empty() and not n.past and n.d < float(n.half) + 1.6 and p.y > n.y - 2.5 and p.y < n.y + 9.0
@@ -193,7 +185,7 @@ static func on_isle(p: Vector3) -> bool: return (ISLE.grow(1.0).has_point(Vector
 
 ## Debajo de un techo: metros recorridos dentro de un tubo, o -1.
 static func covered(p: Vector3) -> bool:
-	if p.x < HUB.x or p.y > 60.0:
+	if p.x < HUB.x and p.z > -1700.0 or p.y > 60.0:
 		return false
 	var n := near(p)
 	return not n.is_empty() and n.id != "puente" and not n.past and n.d < 7.0 and absf(p.y - n.y - 2.0) < 7.5 and open_from(n.id) < _from_isle(n)
@@ -201,12 +193,12 @@ static func covered(p: Vector3) -> bool:
 
 static func _from_isle(n: Dictionary) -> float: return n.u if roads[n.id].way == "in" else roads[n.id].len - n.u
 ## Metros a cielo abierto antes de que empiece el techo.
-static func open_from(_id: String) -> float: return 150.0
+static func open_from(id: String) -> float: return INF if id.begins_with("muelle") else 150.0
 
 
 ## Barrio que tiene que estar cargado en ese punto de un tubo; "" del lado de la ciudad; "?" si no esta en un tubo.
 static func ward_at(p: Vector3) -> String:
-	if p.x < HUB.x:
+	if p.x < HUB.x and p.z > -1700.0:
 		return "?"
 	var n := near(p)
 	if n.is_empty() or n.id == "puente" or n.past or absf(p.y - n.y - 2.0) > 8.0 or n.d > 8.0:
@@ -250,30 +242,25 @@ static func _part(id: String, u0: float, u1: float) -> PackedVector3Array:
 	return o
 
 
-## De un punto cualquiera a la rotonda (o al reves con `back`). `w` = barrio donde esta el punto, "" del lado de la ciudad.
-static func to_hub(p: Vector3, w: String, graph: Callable) -> PackedVector3Array:
+## De un punto de este lado (o de la autopista misma) a la rotonda.
+static func to_hub(p: Vector3, city: Callable) -> PackedVector3Array:
 	var o := PackedVector3Array()
 	var n := near(p)
 	if on(p) and not n.is_empty():
 		var r: Dictionary = roads[n.id]
-		if n.id == "puente" or r.way == "out":
-			o = _part(n.id, n.u, r.len)
-		else:      # va para el otro lado por un tubo de una mano: sale en el barrio y vuelve
-			o = _part(n.id, n.u, r.len)
-			o.append_array(_part(r.ward + "_out", 0.0, INF))
+		o = _part(n.id, n.u, r.len)
+		if r.way == "in":      # va para el otro lado por una mano sola: sale en la punta y vuelve
+			o.append_array(_part(r.arm + "_out", 0.0, INF))
 	elif on_isle(p):
 		o.append(p)
-	elif w == "":
-		o = (graph.call("") as StreetGraph).route(p, CITY)
-		o.append_array(_part("puente", 0.0, INF))
 	else:
-		o = (graph.call(w) as StreetGraph).route(p, roads[w + "_out"].pts[0])
-		o.append_array(_part(w + "_out", 0.0, INF))
+		o = (city.call("") as StreetGraph).route(p, CITY)
+		o.append_array(_part("puente", 0.0, INF))
 	o.append(HUB)
 	return o
 
 
-static func from_hub(p: Vector3, w: String, graph: Callable) -> PackedVector3Array:
+static func from_hub(p: Vector3, city: Callable) -> PackedVector3Array:
 	var o := PackedVector3Array([HUB])
 	if on_isle(p):
 		o.append(p)
@@ -283,11 +270,6 @@ static func from_hub(p: Vector3, w: String, graph: Callable) -> PackedVector3Arr
 		var r: Dictionary = roads[n.id]
 		o.append_array(_part(n.id, r.len, n.u) if n.id == "puente" or r.way == "out" else _part(n.id, 0.0, n.u))
 		return o
-	if w == "":
-		o.append_array(_part("puente", INF, 0.0))
-		o.append_array((graph.call("") as StreetGraph).route(CITY, p))
-	else:
-		o.append_array(_part(w + "_in", 0.0, INF))
-		var q: PackedVector3Array = roads[w + "_in"].pts
-		o.append_array((graph.call(w) as StreetGraph).route(q[q.size() - 1], p))
+	o.append_array(_part("puente", INF, 0.0))
+	o.append_array((city.call("") as StreetGraph).route(CITY, p))
 	return o
