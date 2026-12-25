@@ -49,7 +49,11 @@ if not BOCA.is_empty:
 AGUA = Polygon(Z.AGUA).buffer(0) if Z.AGUA is not None else Polygon()
 if not AGUA.is_empty: AGUA = AGUA.intersection(box(*V)).difference(unary_union([walk, asphalt]).buffer(.6)).difference(unary_union([o.f for o in all_b]).buffer(.4)).buffer(-.8).buffer(.8); AGUA = unary_union([q for q in suelo.parts(AGUA) if q.area > 60])
 BAJO = Polygon()
-if AUTO is not None: AGUA, BAJO = unary_union([q for q in suelo.parts(d['rio']) if q.area > 25]), d['bajo']; bridge = []
+if AUTO is not None:
+    BAJO, bridge = d['bajo'], []; sal_ = [(e['p'][0] if e['a'].startswith('e_') else e['p'][-1], e['w']) for e in d['edges'] if 'e_' in (e['a'][:2], e['b'][:2])]
+    cruza = unary_union([LineString([q[:2] for q in e['p']]).buffer(e['w'] / 2 + .2) for e in d['edges']] + [Point(q[:2]).buffer(w_ / 2 + 5.) for q, w_ in sal_]).intersection(d['rio'])      # ninguna calle pisa el agua: el canal pasa por abajo
+    if cruza.area > .5: asphalt = asphalt.union(cruza); print('alcantarillas m2', round(cruza.area))
+    AGUA = unary_union([q for q in suelo.parts(d['rio'].difference(cruza.buffer(.05))) if q.area > 25])
 def hondo(q): return float(np.clip(q.area / q.length * .32, .75, 2.8))      # cuanto baja el agua: un canal, poco; un rio, mas
 C = {}          # (capa, i, j) -> listas
 

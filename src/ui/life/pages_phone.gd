@@ -514,7 +514,7 @@ func _help(b: VBoxContainer, _a: Dictionary) -> void:
 			Life.needs.add("comfort", 25.0)
 			Life.needs.add("hygiene", 10.0)
 			Life.needs.add("stress", -8.0)), true]], null, "¥5.250")
-	var hs := CityPlan.nearest_venue(world.focus(), "hospital")
+	var hs := CityPlan.refuge(world.focus(), ["hospital", "clinic", "pharmacy"])
 	ui.row(b, "Hospital más cercano", hs.name, [["Ir", func() -> void: go(hs.name, hs.out)]])
 
 

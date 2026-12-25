@@ -7,6 +7,7 @@ import japon as J
 from sitios import PASOS, LAZOS
 AUTOS = os.path.join(J.AQUI, '../shibuya/autos')
 OBLIGAN = [('boca', 'fuji'), ('muelle', 'yokohama'), ('muelle', 'kamakura')]      # lo que une la isla de Ciudad Neon con el pais
+MALAS = {'magome': ['e_9']}      # salidas con una casa encima del empalme
 FUERA = 46      # metros que cada salida sigue derecho antes de doblar
 
 
@@ -14,13 +15,22 @@ def salidas():
     """lugar -> [(nombre de la punta, x, z, ancho, rumbo hacia afuera)]"""
     o = {}
     for k, (a, b) in {**J.POS, **J.BARRIOS}.items():
-        f = f'{J.AQUI}/../../assets/{k}/plano.json'; f = f if k in J.BARRIOS else (f'{os.environ["LUG"]}/{k}/o/plano.json' if 'LUG' in os.environ else f); P = json.load(open(f)); n = P['names']; o[k] = []; vis = set()
+        f = f'{J.AQUI}/../../assets/{k}/plano.json'; f = f if k in J.BARRIOS else (f'{os.environ["LUG"]}/{k}/o/plano.json' if 'LUG' in os.environ else f); P = json.load(open(f)); n = P['names']; o[k] = []; vis = set(); mal = []
         for e in P['edges']:
             for q, i, j in ((e['a'], 0, 8), (e['b'], -1, -9)):
                 if not n[q].startswith('e_') or n[q] in vis: continue
                 vis.add(n[q]); x, z = e['p'][i]; j = j if abs(j) < len(e['p']) else (-1 if i == 0 else 0)
                 if min(480 - abs(x), 420 - abs(z)) > 32 and k not in J.BARRIOS: continue      # una calle sin salida
-                lado = (math.copysign(1, x), 0) if abs(x) / 480 > abs(z) / 420 else (0, math.copysign(1, z)); o[k].append((n[q], a + x, b + z, e['w'], lado, e['main']))
+                d = np.array(e['p'][i], float) - e['p'][j]; d /= max(np.hypot(*d), 1e-6)      # hacia donde sale la calle
+                lx, lz = (math.copysign(1, x), 0), (0, math.copysign(1, z)); esq = max(480 - abs(x), 420 - abs(z)) < 14 and k not in J.BARRIOS      # en una esquina, para el lado que apunta la calle
+                lado = (lx if d[0] * lx[0] > d[1] * lz[1] else lz) if esq else lx if abs(x) / 480 > abs(z) / 420 else lz
+                if min(abs(480 - abs(x)), 900) < 4 and 420 - abs(z) >= 4: lado = lx
+                elif 420 - abs(z) < 4 and 480 - abs(x) >= 4: lado = lz
+                if k not in J.BARRIOS and (d @ lado < .35 or esq or n[q] in MALAS.get(k, ())): mal.append(n[q])      # corre pegada al borde: el empalme queda torcido
+                o[k].append((n[q], a + x, b + z, e['w'], lado, e['main']))
+        bien = [q for q in o[k] if q[0] not in mal]
+        if len(bien) > 1: o[k] = bien
+        elif mal: print('salidas torcidas que hacen falta', k, mal)
     return o
 
 

@@ -1349,9 +1349,10 @@ func _on_fainted(why: String) -> void:
 		heat.clear()
 		_pain = 0.0
 		var cost := Life.needs.hospital()
-		var v: Dictionary = CityPlan.nearest_venue(focus(), "hospital")
-		teleport(v.out + Vector3.UP * 0.2, CityPlan.side_yaw(v.side))
-		Life.notify("Hospital General", "%s Te atendieron%s." % [why, " por " + Life.money(cost) if cost > 0.0 else ""], "warn"), 1.2)
+		var v: Dictionary = CityPlan.refuge(focus(), ["hospital", "clinic", "pharmacy"])
+		var salud: bool = v.type in ["hospital", "clinic"]
+		teleport(v.out + Vector3.UP * 0.2, CityPlan.venue_yaw(v))
+		Life.notify(v.name if salud else "Puesto de salud", "%s Te atendieron%s%s." % [why, "" if salud else " junto a " + String(v.name), " por " + Life.money(cost) if cost > 0.0 else ""], "warn"), 1.2)
 	_busy_faint = false
 
 

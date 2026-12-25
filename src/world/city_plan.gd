@@ -156,6 +156,27 @@ static func side_dir(s: int) -> Vector3:
 	return [Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(-1, 0, 0)][s]
 
 
+## Adonde se despierta quien se desmayo o cayo herido (`types` = lugares de atencion) o de donde sale un detenido, siempre por la zona:
+## el mas cercano de esos tipos; si no hay ninguno a mano, el local mas cercano del mismo pueblo.
+static func refuge(p: Vector3, types: Array) -> Dictionary:
+	ensure()
+	var z := ShibuyaPlan.zone(p)
+	var o := [{}, {}, {}]      # del tipo pedido en el mismo lugar; cualquiera del mismo lugar; del tipo pedido en todo el pais
+	var d := [INF, INF, INF]
+	for v: Dictionary in venues.values():
+		var q: float = p.distance_to(v.out)
+		var va: bool = v.type in types
+		var aca: bool = z != "pais" and v.get("zone", "") == z
+		for i in 3:
+			if q < d[i] and [va and aca, aca and v.type != "lobby", va][i]:
+				d[i] = q
+				o[i] = v
+	return o[0] if not o[0].is_empty() else o[1] if not o[1].is_empty() else o[2]
+
+
+static func venue_yaw(v: Dictionary) -> float: return v.yaw if v.has("yaw") else side_yaw(v.side)
+
+
 static func side_yaw(s: int) -> float:
 	return [0.0, -PI / 2.0, PI, PI / 2.0][s]
 

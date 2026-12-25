@@ -31,6 +31,7 @@ func _ready() -> void:
 		"gps": await _gps()
 		"lugares": await _lugares(int(q[1]), int(q[2]))
 		"sitios": await _sitios(int(q[1]), int(q[2]))
+		"hospital": await _hospital()
 		"puente": await _manejar(ViaIsle.STOP, Pais.boca("muelle")[0] + Vector3(700, 0, 0), "por el puente largo", ["", "pais"])
 		"tunel": await _manejar(ViaIsle.STOP, Pais.boca("boca")[0] + Vector3(700, 0, -60), "por el túnel", ["", "pais"])
 		"ruta": await _manejar(ShibuyaPlan.arrival(q[1]), ShibuyaPlan.arrival(q[2]), "%s a %s" % [q[1], q[2]], [q[1], "pais", q[2]])
@@ -42,6 +43,14 @@ func _piso(p: Vector3, up := 3.0, down := 6.0) -> float:
 	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * up, p + Vector3.DOWN * down, 1)
 	var h := w.get_world_3d().direct_space_state.intersect_ray(q)
 	return h.position.y if not h.is_empty() else -INF
+
+
+## Que hay ahi, para entender una falla.
+func _que(p: Vector3) -> String:
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 2.5, p + Vector3.DOWN * 4.0, 1)
+	var h := w.get_world_3d().direct_space_state.intersect_ray(q)
+	var r := Pais.ruta(p.x, p.z)
+	return " [%s, ruta a %.1f m y=%.1f, terreno %.1f]" % [(h.collider as Node).get_path().get_concatenated_names().right(46) if not h.is_empty() else &"nada", r.x, r.y - p.y, Pais.height(p.x, p.z) - p.y]
 
 
 func _base() -> void:
@@ -132,7 +141,7 @@ func _lugares(a: int, b: int) -> void:
 			for q in linea:
 				var y := _piso(q, 2.5, 4.0)
 				if absf(q.x - p.x) + absf(q.z - p.z) < 40.0 and (not is_finite(y) or absf(y - q.y) > 0.6):
-					malos.append("%s %s y=%.1f, a %.0f m, %s" % [n[3], q.round(), y - q.y, q.distance_to(p), "afuera" if ShibuyaPlan.zone(q) == "pais" else "adentro"] + ("" if is_finite(y) else " ¿piso %.1f, zona %s?" % [_piso(q, 60.0, 80.0) - q.y, w.zone]))
+					malos.append("%s %s y=%.1f, a %.0f m, %s" % [n[3], q.round(), y - q.y, q.distance_to(p), "afuera" if ShibuyaPlan.zone(q) == "pais" else "adentro"] + ("" if is_finite(y) else " ¿piso %.1f, zona %s?" % [_piso(q, 60.0, 80.0) - q.y, w.zone]) + _que(q))
 		t("%s: las salidas tienen piso a los dos lados %s" % [id, malos], malos.is_empty())
 
 
@@ -235,3 +244,31 @@ func _sitios(a: int, b: int) -> void:
 				if not ok:
 					malos.append("%s sin lugar para pararse" % f.text)
 		t("%s: todo se alcanza %s" % [s.id, malos], malos.is_empty())
+
+
+## Desmayarse o ser detenido en cualquier lado lleva al puesto mas cercano, no a Ciudad Neon.
+func _hospital() -> void:
+	var peor := [0.0, ""]
+	for id: String in ShibuyaPlan.infos:
+		var p := ShibuyaPlan.arrival(id)
+		var v := CityPlan.refuge(p, ["hospital", "clinic", "pharmacy"])
+		var c: Vector3 = Heat.station(p)[0]
+		t("%s: %s a %.0f m, comisaría a %.0f m" % [id, v.name, v.out.distance_to(p), c.distance_to(p)], v.out.distance_to(p) < 1300.0 and c.distance_to(p) < 1300.0)
+	for s: Dictionary in Pais.sitios:
+		var p := Vector3(s.o[0], s.o[1], s.o[2])
+		var v := CityPlan.refuge(p, ["hospital", "clinic", "pharmacy"])
+		if v.out.distance_to(p) > peor[0]:
+			peor = [v.out.distance_to(p), s.id]
+	print("    el sitio famoso más alejado de un puesto: %s, %.0f m" % [peor[1], peor[0]])
+	for id: String in ["kioto", "ginzan", "suwa"]:
+		w.teleport(ShibuyaPlan.arrival(id))
+		await _sec(1.0)
+		w._on_fainted("Prueba.")
+		await _sec(4.0)
+		var q := w.walker.global_position
+		t("%s: se despierta ahí mismo (%s), parado en el piso" % [id, w.zone], w.zone == id and absf(_piso(q) - q.y) < 0.4 and not w._busy_faint)
+		w.heat.stars = 1
+		await w.heat.bust()
+		await _sec(1.0)
+		q = w.walker.global_position
+		t("%s: lo sueltan cerca (%s)" % [id, w.zone], w.zone == id and absf(_piso(q) - q.y) < 0.4)

@@ -301,10 +301,14 @@ func _armar(c: Vector3i) -> void:
 				maximo = maxf(maximo, y)
 				if not ag:
 					alguna = true
+		var labio := PackedInt32Array()
 		for j in N:
 			for i in N:
 				var a := j * w + i
 				if fuera[a] + fuera[a + 1] + fuera[a + w] + fuera[a + w + 1] == 4:
+					continue
+				if st < 5.0 and cerca_lugar and Pais.placa(r.position.x + (i + 0.5) * st, r.position.y + (j + 0.5) * st) != null:
+					labio.append_array([a, i, j])      # adentro de un lugar no se mete ni la punta: solo un zocalo en el borde
 					continue
 				if Pais.NEON.has_point(Vector2(r.position.x + (i + 0.5) * st, r.position.y + (j + 0.5) * st)):
 					continue
@@ -317,6 +321,19 @@ func _armar(c: Vector3i) -> void:
 				else:
 					ix.append_array([a, a + 1, a + w + 1, a, a + w + 1, a + w])
 		var macizo := ix.size()
+		for q in range(0, labio.size(), 3):
+			var a := labio[q]
+			for l: Array in [[a, a + 1], [a + w, a + w + 1], [a, a + w], [a + 1, a + w + 1]]:
+				if fuera[l[0]] + fuera[l[1]] == 0:
+					var b := v.size()
+					for x: int in l:
+						v.append(v[x] - Vector3(0, 2.2, 0))
+						n.append(n[x])
+						k.append(k[x])
+						uv.append(uv[x])
+						if pinta:
+							uv2.append(uv2[x])
+					ix.append_array([l[0], l[1], b, l[1], b + 1, b, l[0], b, l[1], l[1], b, b + 1])
 		if macizo > 0:
 			for s in 4:      # faldon contra las grietas entre tamaños distintos
 				for i in N:
@@ -417,11 +434,20 @@ func _ruta(r: Rect2, z: int, e: Dictionary) -> void:
 				var h := Pais.ANCHO
 				var u0 := Pais.largo[k]
 				var u1 := Pais.largo[k + 1]
+				var al := a - ra * h      # las cuatro puntas, con la caida de la calle si empalma con un lugar
+				var ar := a + ra * h
+				var cl := c - rc * h
+				var cr := c + rc * h
+				if Pais.lejos(Pais.placas[Pais.cercano(Pais.pts[k])[0]], Pais.pts[k].x, Pais.pts[k].z) < 32.0:
+					al.y += Pais.peralte(k, 0.0, al.x + o.x, al.z + o.z)
+					ar.y += Pais.peralte(k, 0.0, ar.x + o.x, ar.z + o.z)
+					cl.y += Pais.peralte(k, 1.0, cl.x + o.x, cl.z + o.z)
+					cr.y += Pais.peralte(k, 1.0, cr.x + o.x, cr.z + o.z)
 				for q: MeshBuffer in ([b, s] if z == 0 else [b]):
-					var m := q.vert(a - ra * h, Vector3.UP, Vector2(-h, u0), Color(0, 0, 0))
-					q.vert(a + ra * h, Vector3.UP, Vector2(h, u0), Color(0, 0, 0))
-					q.vert(c - rc * h, Vector3.UP, Vector2(-h, u1), Color(0, 0, 0))
-					q.vert(c + rc * h, Vector3.UP, Vector2(h, u1), Color(0, 0, 0))
+					var m := q.vert(al, Vector3.UP, Vector2(-h, u0), Color(0, 0, 0))
+					q.vert(ar, Vector3.UP, Vector2(h, u0), Color(0, 0, 0))
+					q.vert(cl, Vector3.UP, Vector2(-h, u1), Color(0, 0, 0))
+					q.vert(cr, Vector3.UP, Vector2(h, u1), Color(0, 0, 0))
 					q.idx.append_array([m, m + 2, m + 1, m + 1, m + 2, m + 3])
 				if Pais.pte[k] == 1 or Pais.pte[k + 1] == 1:
 					for l: float in [-1.0, 1.0]:

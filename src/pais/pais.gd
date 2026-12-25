@@ -356,6 +356,16 @@ static func ruta(x: float, z: float) -> Vector4:
 	return o
 
 
+## Cuanto se inclina la calzada en el punto (x, z) a la altura `k` de la ruta: al llegar a un lugar toma la caida de la calle con la que empalma.
+static func peralte(k: int, t: float, x: float, z: float) -> float:
+	var c := pts[k].lerp(pts[k + 1], t)
+	for p: Dictionary in _pc.get(Vector2i(floori(x / 512.0), floori(z / 512.0)), []):
+		var d := lejos(p, x, z)
+		if d < 20.0:
+			return (borde(p, x, z) - borde(p, c.x, c.z)) * (1.0 - smoothstep(0.0, 20.0, d))
+	return 0.0
+
+
 ## Altura del suelo (debajo de la calzada queda unos centimetros mas abajo). `paso`: separacion de los puntos de la malla que la usa.
 static func height(x: float, z: float, paso := 4.0) -> float:
 	var h := raw(x, z)
@@ -367,7 +377,7 @@ static func height(x: float, z: float, paso := 4.0) -> float:
 		var d := lejos(p, x, z)
 		if d < 40.0:
 			ancho = minf(ancho, lerpf(8.5 + paso * 0.5, 26.0, d / 40.0))
-	var bajo := lerpf(r.y - 0.22 - maxf(paso - 4.0, 0.0) * 0.05, h, smoothstep(ANCHO + 0.8 + minf(paso, 9.0) * 0.5, ancho, r.x))
+	var bajo := lerpf(r.y + (peralte(int(r.z), r.w, x, z) if ancho < 26.0 else 0.0) - 0.22 - maxf(paso - 4.0, 0.0) * 0.05, h, smoothstep(ANCHO + 0.8 + minf(paso, 9.0) * 0.5, ancho, r.x))
 	return bajo if pte[int(r.z)] == 0 else minf(h, bajo)      # bajo un puente el suelo queda donde esta, pero nunca lo tapa
 
 
@@ -375,7 +385,7 @@ static func height(x: float, z: float, paso := 4.0) -> float:
 static func suelo(x: float, z: float) -> float:
 	var r := ruta(x, z)
 	if r.x < ANCHO + 0.3:
-		return r.y
+		return r.y + peralte(int(r.z), r.w, x, z)
 	return height(x, z)
 
 

@@ -306,12 +306,13 @@ func _costados(r: Rect2, z: int, subs: Array, solidos: Array, e: Dictionary) -> 
 					if n > 2 and resta > 3 and (cae > 1.9 or Pais.hay_agua(q.x, q.z) or Pais.hay_agua(q.x + der.x * 6.0 * s, q.z + der.z * 6.0 * s)):
 						if Pais.ruta(m.x, m.z).x > Pais.ANCHO + 0.5:
 							var w := (Pais.pts[k + 1] + Pais.rumbo(k + 1).cross(Vector3.UP).normalized() * (Pais.ANCHO + 0.85) * s) - m
-							var x := w.normalized() * -s
-							var zz := x.cross(Vector3.UP).normalized()
-							var bs := Basis(x * (w.length() / 6.0), zz.cross(x).normalized(), zz)
-							var c := m + w * 0.5
-							_mete_t(sub, "baranda", Transform3D(bs, c - o), 150.0)
-							solidos.append([c - o - Vector3.UP * 0.2, atan2(-x.z, x.x), Vector3(w.length(), 1.0, 0.25)])
+							if Pais.ruta(m.x + w.x, m.z + w.z).x > Pais.ANCHO + 0.5 and Pais.ruta(m.x + w.x * 0.5, m.z + w.z * 0.5).x > Pais.ANCHO + 0.5:      # donde se juntan dos rutas no queda una baranda cruzada
+								var x := w.normalized() * -s
+								var zz := x.cross(Vector3.UP).normalized()
+								var bs := Basis(x * (w.length() / 6.0), zz.cross(x).normalized(), zz)
+								var c := m + w * 0.5
+								_mete_t(sub, "baranda", Transform3D(bs, c - o), 150.0)
+								solidos.append([c - o - Vector3.UP * 0.2, atan2(-x.z, x.x), Vector3(w.length(), 1.0, 0.25)])
 					elif n % 4 == 1 and n > 2 and resta > 3 and Pais.bioma(a.x, a.z).b < 0.4:
 						m.y = Pais.height(m.x, m.z)
 						_mete(sub, "delineador", m - o, 0.0, Vector3.ONE, Color(0, 0, 0, 95.0))

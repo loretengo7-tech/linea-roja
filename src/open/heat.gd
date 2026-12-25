@@ -369,17 +369,10 @@ func bust() -> void:
 	_busy = false
 
 
-## Comisaria mas cercana: los koban de los barrios o la del Nucleo.
+## Comisaria mas cercana: los koban de los barrios, ciudades y pueblos, o la del Nucleo.
 static func station(p: Vector3) -> Array:
-	var best: Dictionary = {}
-	var bd := INF
-	for v: Dictionary in CityPlan.venues.values():
-		if v.type == "koban" and v.out.distance_to(p) < bd:
-			bd = v.out.distance_to(p)
-			best = v
-	if best.is_empty() or bd > 900.0:
-		best = CityPlan.nearest_venue(p, "bank")
-	return [best.out + Vector3.UP * 0.2, CityPlan.side_yaw(best.side) if best.has("side") else 0.0]
+	var v := CityPlan.refuge(p, ["koban", "bank"] if ShibuyaPlan.zone(p) == "" else ["koban"])
+	return [v.out + Vector3.UP * 0.2, CityPlan.venue_yaw(v)]
 
 
 ## Ya no lo buscan: los patrulleros se van despacio y desaparecen lejos de la vista.
