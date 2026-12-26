@@ -66,7 +66,7 @@ yo: Sí. Lo estoy anotando todo.
 akari: Dejame ver el cuaderno.
 yo: …Después. Se moja con la nieve.
 [escena at=p:ginzan:300:240 who=akari con=yo:0:1.4] Se hizo de noche
-* hora 19.5
+* hora 20.6
 * musica triste
 * vista
 akari (sorpresa mira_cielo espalda): {yo}. Es de noche.
@@ -81,7 +81,7 @@ yo (verguenza): Me salió así.
 akari (vidriosos estira_mano ojos): Tenés la mano helada. No sé cómo lo sé. Pero la siento helada.
 [juego kind=order set=bar rounds=3 min=0.3 at=k:ginzan act=Preparar_algo_caliente] Prepará algo caliente para Gin
 [escena at=k:ginzan who=gin con=akari:1.2:1.0] Encendé los faroles con Gin
-* hora 20.4
+* hora 21.2
 * musica triste
 yo (dulce medio): La persona por la que los prendía… hoy se quedó mirando la noche. Sin miedo.
 gin (sorpresa cara): …

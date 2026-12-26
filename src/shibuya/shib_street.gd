@@ -79,7 +79,7 @@ func build(air: Pausa = null) -> void:
 					var pine := k == "pino"
 					var mix: Array = LADERA.get(ShibuyaPlan.cur.id, LADERA.todos)
 					var id: String = mix[PaisDetalle._az(i, k.length(), 81) * mix.size()] if pine else "bambu"
-					var xf := Transform3D(Basis(Vector3.UP, q).scaled(Vector3.ONE * float(l[i + 3])), at + Vector3.DOWN * 0.15)
+					var xf := Transform3D(Basis(Vector3.UP, q).scaled(Vector3.ONE * float(l[i + 3])), at + Vector3.DOWN * (0.15 + _cae(at, 0.7 * float(l[i + 3]))))
 					var t: Array = Models.tree(id) if pine else Models.bambu()
 					field.add("arbol_" + id, t[0], xf, 0, Color(0, 0, 0, 0), false)
 					field.add("lejos_" + id, t[1], xf, 4 if pine else 2, Color(0, 0, 0, 0), false)
@@ -197,6 +197,16 @@ func _muneco(at: Vector3, a: float) -> void:
 	_solid(Vector3(0.7, 1.2, 0.7), p)
 
 
+## Cuanto baja el suelo a `r` metros de un punto: lo que hay que hundir algo ancho para que no quede colgado del lado de la bajada.
+static func _cae(at: Vector3, r: float) -> float:
+	var w: Ward = ShibuyaPlan.cur
+	var y := w.height(at.x, at.z)
+	var m := y
+	for q: Vector2 in [Vector2(r, 0), Vector2(-r, 0), Vector2(0, r), Vector2(0, -r)]:
+		m = minf(m, w.height(at.x + q.x, at.z + q.y))
+	return minf(y - m, r)
+
+
 ## Lo que hay en el suelo alrededor de un arbol: helechos, hojas, ramas, piedras. Nunca sobre una calle ni en un piso a otra altura.
 func _piso(at: Vector3, i: int, cuales: Array, cuanto: float) -> void:
 	if PaisDetalle._az(i, 1, 82) > cuanto or not Estilo.anime:
@@ -213,6 +223,13 @@ func _piso(at: Vector3, i: int, cuales: Array, cuanto: float) -> void:
 			return
 	var n := Vector3(h.call(p.x - 1.2, p.z) - h.call(p.x + 1.2, p.z), 2.4, h.call(p.x, p.z - 1.2) - h.call(p.x, p.z + 1.2)).normalized()
 	var id: String = cuales[int(PaisDetalle._az(i, 4, 85) * cuales.size())]
+	if id in ["m_tronco", "m_rocas"]:      # lo grande, solo donde el suelo es parejo: en un quiebre de la ladera una punta queda en el aire
+		var hueco := 0.0
+		for q: Vector2 in [Vector2(1.5, 0), Vector2(-1.5, 0), Vector2(0, 1.5), Vector2(0, -1.5)]:
+			hueco = maxf(hueco, p.y - (n.x * q.x + n.z * q.y) / n.y - float(h.call(p.x + q.x, p.z + q.y)))
+		if hueco > 0.35:
+			return
+		p.y -= hueco
 	field.add(id, Models.mancha(id.substr(2)), Transform3D((Basis(Quaternion(Vector3.UP, n)) * Basis(Vector3.UP, a * 3.0)).scaled(Vector3.ONE * lerpf(0.75, 1.15, PaisDetalle._az(i, 5, 86))), p - Vector3.UP * 0.03), 0, Color(0, 0, 0, 0), false)
 	field.reach_at(id, PaisDetalle.SUELO[GraphicsSettings.level] * (1.5 if id in ["m_tronco", "m_rocas"] else 1.0))
 

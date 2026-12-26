@@ -183,7 +183,9 @@ func _bosque(r: Rect2, z: int, junto: bool, lejos: Dictionary, subs: Array, soli
 				continue
 			var id := _especie(x, zz, y, b.a, suelto, i, j)
 			var s := tam * (0.78 + 0.5 * _al(i, j, 5))
-			var at := Vector3(x - o.x, y - 0.2, zz - o.y)
+			var r0 := Pais.raw(x, zz)
+			var cae := minf(Vector2(Pais.raw(x + 1.0, zz) - r0, Pais.raw(x, zz + 1.0) - r0).length() * 0.7 * s, 0.9)      # en la ladera, el tronco se hunde lo que baja el suelo
+			var at := Vector3(x - o.x, y - 0.2 - cae, zz - o.y)
 			var g := _al(i, j, 6) * TAU
 			var nv := smoothstep(0.35, 0.6, b.a) * 0.9
 			_mete(lejos, "l_" + id, at, g, Vector3.ONE * s, Color(nv, 0, 0, desde if z == 0 else 999.0 if z == 1 else 1.0))

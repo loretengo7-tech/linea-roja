@@ -556,7 +556,9 @@ func hacer(d: Array) -> void:
 					a.cuelga.top_level = true
 					var o := OmniLight3D.new()      # le ilumina la cara y la ropa
 					o.light_color = Color(1.0, 0.66, 0.34)
-					o.light_energy = 1.1 if world.sky.dark() else 0.55
+					o.light_energy = 0.32      # pareja: con el farol al lado de la cara no la quema
+					o.omni_attenuation = 0.4
+					o.light_specular = 0.0
 					o.omni_range = 2.6
 					o.position.y = -0.27
 					a.cuelga.add_child(o)

@@ -133,6 +133,17 @@ func step(s: String) -> void:
 			w.walker.human.visible = false
 			var ha := wd.at(float(p[5]), float(p[6]), float(p[7]))
 			await step("eye %f %f %f %f %f %f %s" % [de.x, de.y - 0.2 + float(p[4]), de.z, ha.x, ha.y, ha.z, p[8] if p.size() > 8 else "65"])
+		"tronco":      # tronco <i>: mira de cerca el pie del i-esimo arbol de ladera mas cercano al jugador
+			var wt: Ward = ShibuyaPlan.wards[w.zone]
+			var at: Vector3 = w.walker.global_position
+			var ps: Array = []
+			for i in range(0, wt.data.props.pino.size(), 4):
+				ps.append(wt.at(wt.data.props.pino[i], wt.data.props.pino[i + 1]))
+			ps.sort_custom(func(m: Vector3, n: Vector3) -> bool: return m.distance_squared_to(at) < n.distance_squared_to(at))
+			var pt: Vector3 = ps[int(p[1])]
+			var ha2: Vector3 = pt + (at - pt).normalized() * minf(7.0, at.distance_to(pt) - 0.5)
+			w.walker.human.visible = false
+			await step("eye %f %f %f %f %f %f 50" % [ha2.x, wt.height(ha2.x, ha2.z) + 1.4, ha2.z, pt.x, pt.y + 0.8, pt.z])
 		"lugar":      # lugar k:kioto [rumbo]: a un punto con nombre de la historia, y espera a que se arme
 			w.teleport(LifeStory.place(p[1]) + Vector3.UP * 0.2, deg_to_rad(float(p[2]) if p.size() > 2 else 0.0))
 			for i in 400:

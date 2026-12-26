@@ -80,7 +80,11 @@ func height(x: float, z: float) -> float:
 	var j := int(gz)
 	var u := gx - i
 	var v := gz - j
-	var h := lerpf(lerpf(_h[j * _nx + i], _h[j * _nx + i + 1], u), lerpf(_h[(j + 1) * _nx + i], _h[(j + 1) * _nx + i + 1], u), v)
+	var a := _h[j * _nx + i]
+	var b := _h[j * _nx + i + 1]
+	var c := _h[(j + 1) * _nx + i]
+	var d := _h[(j + 1) * _nx + i + 1]
+	var h := a + (b - a) * u + (d - b) * v if u >= v else a + (d - c) * u + (c - a) * v      # los mismos triangulos con que esta dibujado el suelo
 	if _step.size() and _rn + j * _g <= _step_n and _step_n < _rn + (j + 1) * _g:      # la celda del muro: escalon, no rampa
 		var past := (origin.z - z > _step_n) == _step_up
 		var mixed := v if _step_up else 1.0 - v
