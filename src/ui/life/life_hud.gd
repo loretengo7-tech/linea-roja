@@ -119,6 +119,10 @@ func setup(w: OpenWorld) -> void:
 	_goal2 = _shadow(UITheme.label("", 19, UITheme.MUTED))
 	for l: Label in [_clock, _money, _goal, _goal2]:
 		c.add_child(l)
+	for l: Label in [_goal, _goal2]:      # tocar el objetivo abre el cuaderno
+		l.mouse_filter = Control.MOUSE_FILTER_STOP
+		l.gui_input.connect(func(e: InputEvent) -> void:
+			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and l.text != "": ui.open("cuaderno"))
 	# Botones de arriba a la derecha
 	_top = HBoxContainer.new()
 	_top.add_theme_constant_override("separation", 6)
@@ -128,8 +132,8 @@ func setup(w: OpenWorld) -> void:
 	_top.offset_left = -m.z
 	_top.offset_top = m.y + 6
 	add_child(_top)
-	for e: Array in [["camera", "Cámara", func() -> void: world.cam.next()], ["moves", "Gestos", func() -> void: ui.open("moves")], ["bag", "Mochila", func() -> void: ui.open("inventory")], ["phone", "Teléfono", func() -> void: ui.open("phone")], ["menu", "Menú", func() -> void: ui.open("menu")]]:
-		_top.add_child(HudIcon.make(e[0], e[1] + ("  " + {"camera": "V", "moves": "J", "bag": "I", "phone": "P", "menu": "Esc"}[e[0]] if Pc.on else ""), e[2], 25.0))
+	for e: Array in [["camera", "Cámara", func() -> void: world.cam.next()], ["moves", "Gestos", func() -> void: ui.open("moves")], ["quest", "Misiones", func() -> void: ui.open("cuaderno")], ["bag", "Mochila", func() -> void: ui.open("inventory")], ["phone", "Teléfono", func() -> void: ui.open("phone")], ["menu", "Menú", func() -> void: ui.open("menu")]]:
+		_top.add_child(HudIcon.make(e[0], e[1] + ("  " + {"camera": "V", "moves": "J", "quest": "K", "bag": "I", "phone": "P", "menu": "Esc"}[e[0]] if Pc.on else ""), e[2], 25.0))
 	# Botones del vehiculo
 	_car = HBoxContainer.new()
 	_car.add_theme_constant_override("separation", 2)

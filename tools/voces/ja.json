@@ -10054,5 +10054,2373 @@
 "a": "dulce",
 "es": "Si alguna vez tira dos veces… soy yo.",
 "ja": "もし、二回、引っぱられたら……。それ、わたしだよ。"
+},
+{
+"k": "eec14060f9",
+"ep": "c01",
+"q": "narra",
+"a": "",
+"es": "Yasuo repartió cartas en Kamakura durante cuarenta años. Entregó todas. Menos una.",
+"ja": "靖男は、四十年間、鎌倉で手紙を配った。すべて届けた。たった一通を、のぞいて。"
+},
+{
+"k": "8071164a4e",
+"ep": "c01",
+"q": "yasuo",
+"a": "verguenza",
+"es": "Joven, ¿usted corre rápido? Es que yo ya no. Y si voy caminando, me arrepiento en el camino.",
+"ja": "お若いの、足は速いかい？ わしはもう、だめでな。それに歩いて行くと、途中で気が変わっちまう。"
+},
+{
+"k": "a1074f589f",
+"ep": "c01",
+"q": "yo",
+"a": "duda",
+"es": "¿Adónde hay que ir?",
+"ja": "どこへ、行けばいいんですか？"
+},
+{
+"k": "e86b7c9f97",
+"ep": "c01",
+"q": "yasuo",
+"a": "melancolia",
+"es": "A la casa de té de Sae. Es una carta. La escribí a los veinticinco.",
+"ja": "さえさんの、茶屋まで。手紙なんだ。二十五のときに、書いた。"
+},
+{
+"k": "86b2f2f683",
+"ep": "c01",
+"q": "akari",
+"a": "sorpresa",
+"es": "¡Cuarenta años en el bolsillo! {yo}, si no la llevás vos, la llevo yo. Aunque la vean volar.",
+"ja": "四十年も、ポケットの中に！？ きみが行かないなら、私が持ってく。手紙が飛んでるって、言われてもいい。"
+},
+{
+"k": "a49dc200b2",
+"ep": "c01",
+"q": "yasuo",
+"a": "triste",
+"es": "Al otro día de escribirla, me enteré de que se casaba. Y un cartero no entrega malas noticias.",
+"ja": "書いた次の日にな、あの人が嫁に行くと聞いた。配達人は、悪い知らせを届けたくないもんだ。"
+},
+{
+"k": "a06b9ff17f",
+"ep": "c01",
+"q": "yasuo",
+"a": "dulce",
+"es": "Hace dos inviernos quedó viuda. Desde entonces paso todos los días por la puerta. Y sigo de largo.",
+"ja": "二年前の冬に、ご主人を亡くされてな。それから毎日、店の前まで行くんだ。で、毎日、通りすぎる。"
+},
+{
+"k": "e814dd8e51",
+"ep": "c01",
+"q": "yasuo",
+"a": "sorpresa",
+"es": "¿Ahora? Bueno. Sí. Ahora. Antes de que me vuelva el miedo.",
+"ja": "今かい？ そうか。うん。今だ。また、こわくなる前に。"
+},
+{
+"k": "9f7bf6da93",
+"ep": "c01",
+"q": "yasuo",
+"a": "verguenza",
+"es": "Le entregué cartas veinte mil veces, joven. Y nunca pude decirle más que «firme acá».",
+"ja": "二万回も手紙を届けたのにな。「ここに判子を」としか、言えなかった。"
+},
+{
+"k": "b71810b708",
+"ep": "c01",
+"q": "sae",
+"a": "duda",
+"es": "¿Una carta? Ya nadie manda cartas. …Esta letra la conozco.",
+"ja": "お手紙？ 今どき、めずらしいこと。……この字、知ってるわ。"
+},
+{
+"k": "55ab4530db",
+"ep": "c01",
+"q": "sae",
+"a": "sorpresa",
+"es": "La fecha. Es de una semana antes de mi boda.",
+"ja": "この日付。私の結婚式の、一週間前。"
+},
+{
+"k": "2738d07ec9",
+"ep": "c01",
+"q": "sae",
+"a": "vidriosos",
+"es": "«Señorita Sae: la espero el domingo en la playa. Si no viene, voy a entender. Si viene, no voy a entender nada, de lo contento».",
+"ja": "「さえさん。日曜日、浜で待っています。来なければ、わかります。もし来てくれたら、うれしくて、何もわからなくなります」"
+},
+{
+"k": "f9128fb73e",
+"ep": "c01",
+"q": "sae",
+"a": "sonrisa_llorosa",
+"es": "Todos los domingos. Todos los domingos lo veía sentado en la playa. Pensé que le gustaba el mar.",
+"ja": "毎週日曜日。毎週日曜日、浜に座っていたの。海が好きな人なんだって、思ってた。"
+},
+{
+"k": "c3ace1db48",
+"ep": "c01",
+"q": "akari",
+"a": "llanto",
+"es": "Cuarenta años de domingos.",
+"ja": "四十年ぶんの、日曜日。"
+},
+{
+"k": "bc78099347",
+"ep": "c01",
+"q": "yo",
+"a": "dulce",
+"es": "Hoy es domingo.",
+"ja": "今日、日曜日ですよ。"
+},
+{
+"k": "e6cdf332e2",
+"ep": "c01",
+"q": "sae",
+"a": "risa",
+"es": "Cuidame la tetera, ¿querés?",
+"ja": "お茶、見ててくださる？"
+},
+{
+"k": "53d7899145",
+"ep": "c01",
+"q": "sae",
+"a": "dulce",
+"es": "Disculpe, señor cartero. Llego un poco tarde.",
+"ja": "ごめんください、郵便屋さん。少し、遅くなりました。"
+},
+{
+"k": "f4cfc45404",
+"ep": "c01",
+"q": "yasuo",
+"a": "vidriosos",
+"es": "No, señorita. Está justo a tiempo. El domingo todavía no terminó.",
+"ja": "いいえ、お嬢さん。ちょうど、いい時間です。日曜日は、まだ終わっていません。"
+},
+{
+"k": "2fc6d4a9dd",
+"ep": "c01",
+"q": "sae",
+"a": "sonrisa_llorosa",
+"es": "¿Dónde hay que firmar?",
+"ja": "判子は、どこに押せばいいの？"
+},
+{
+"k": "6232857cc6",
+"ep": "c01",
+"q": "yasuo",
+"a": "llanto",
+"es": "Acá. Firme acá.",
+"ja": "ここです。ここに、お願いします。"
+},
+{
+"k": "dc505eb7a4",
+"ep": "c01",
+"q": "akari",
+"a": "sonrisa_llorosa",
+"es": "{yo}… si alguna vez tenés algo para decirle a alguien, no esperes a ser cartero.",
+"ja": "ねえ……もし誰かに言いたいことがあるなら。郵便屋さんになるまで、待たないでね。"
+},
+{
+"k": "e7cbc7b6c4",
+"ep": "c01",
+"q": "narra",
+"a": "",
+"es": "Hay cartas que tardan cuarenta años en cruzar tres cuadras. Pero llegan.",
+"ja": "三つ先の角まで、四十年かかる手紙もある。それでも、ちゃんと届く。"
+},
+{
+"k": "b1797e923b",
+"ep": "c02",
+"q": "narra",
+"a": "",
+"es": "En el fondo del salón hay una máquina vieja. Hace seis años que tiene el mismo nombre arriba de todo: TOMO.",
+"ja": "店の奥に、古いゲーム機がある。六年間、いちばん上の名前は変わらない。「トモ」。"
+},
+{
+"k": "4f3dba971d",
+"ep": "c02",
+"q": "kenta",
+"a": "serio",
+"es": "Si venís a decirme que soy un perdedor, hacé la fila.",
+"ja": "負け犬って言いに来たなら、並べよ。"
+},
+{
+"k": "75cd6b2bc9",
+"ep": "c02",
+"q": "yo",
+"a": "duda",
+"es": "Vi la partida. Soltaste la palanca a propósito.",
+"ja": "さっきの、見てたよ。わざとレバーを離したでしょ。"
+},
+{
+"k": "868dba3b2f",
+"ep": "c02",
+"q": "kenta",
+"a": "enojo",
+"es": "Se me resbaló.",
+"ja": "すべったんだよ。"
+},
+{
+"k": "79c10c9f2e",
+"ep": "c02",
+"q": "akari",
+"a": "",
+"es": "Cuatrocientos puntos antes del récord. Las tres veces en el mismo lugar. A nadie se le resbala tan bien.",
+"ja": "記録まで、あと四百点。三回とも、同じところ。あんなに上手にすべる人、いないよ。"
+},
+{
+"k": "d5914c3069",
+"ep": "c02",
+"q": "yo",
+"a": "dulce",
+"es": "¿Quién es Tomo?",
+"ja": "トモって、誰？"
+},
+{
+"k": "4cd9aee9bd",
+"ep": "c02",
+"q": "kenta",
+"a": "melancolia",
+"es": "Mi hermano. Me enseñó a jugar parado en un cajón, porque no llegaba.",
+"ja": "兄貴だよ。台の上に立たせて、教えてくれた。俺、届かなかったから。"
+},
+{
+"k": "e730d157a1",
+"ep": "c02",
+"q": "kenta",
+"a": "vidriosos",
+"es": "Se enfermó. Ese récord lo hizo la tarde antes de internarse. Me dijo: «cuando me ganes, sos el mejor».",
+"ja": "病気になってさ。あの記録、入院する前の日に出したんだ。「俺を抜いたら、お前が一番だ」って。"
+},
+{
+"k": "d494abb25c",
+"ep": "c02",
+"q": "kenta",
+"a": "llanto",
+"es": "La máquina guarda un solo nombre. Si le gano… lo borro. Y es el último lugar del mundo donde todavía está primero.",
+"ja": "残る名前は、ひとつだけ。抜いたら……消えちまう。あいつがまだ一番でいられるのは、世界でここだけなんだ。"
+},
+{
+"k": "363845f23c",
+"ep": "c02",
+"q": "kenta",
+"a": "melancolia",
+"es": "Eso me digo. Pero mañana se llevan la máquina. Y no pude cumplirle.",
+"ja": "俺もそう思ってた。でも明日、この台、撤去されるんだ。約束、守れなかった。"
+},
+{
+"k": "a35184289e",
+"ep": "c02",
+"q": "kenta",
+"a": "llanto",
+"es": "Ya sé. Eso es lo peor. Que ya sé.",
+"ja": "わかってる。それがいちばん、つらいんだ。わかってるってことが。"
+},
+{
+"k": "a6ba9237b7",
+"ep": "c02",
+"q": "yo",
+"a": "serio",
+"es": "Juguemos una última. De a dos. Yo te cuido la vida, vos jugá en serio.",
+"ja": "最後に、もう一回やろう。二人で。援護するから、本気でやって。"
+},
+{
+"k": "35f1df36df",
+"ep": "c02",
+"q": "kenta",
+"a": "sorpresa",
+"es": "Lo pasé. Lo pasé por diez puntos. …¿Qué hice?",
+"ja": "抜いた。十点差で、抜いちまった。……俺、何やってんだ。"
+},
+{
+"k": "779639ef61",
+"ep": "c02",
+"q": "kenta",
+"a": "llanto",
+"es": "Está pidiendo el nombre. Tres letras… cuatro. Tomo, perdoname.",
+"ja": "名前を入れろって。トモ……ごめん。ごめんな。"
+},
+{
+"k": "f6ef3c047c",
+"ep": "c02",
+"q": "akari",
+"a": "dulce",
+"es": "{yo}, decile que mire abajo. Donde nadie mira.",
+"ja": "ねえ、下を見てって、言ってあげて。誰も見ないところ。"
+},
+{
+"k": "a3ca9065cf",
+"ep": "c02",
+"q": "yo",
+"a": "sorpresa",
+"es": "Kenta. Abajo de la pantalla. Hay algo escrito con marcador.",
+"ja": "ケンタ。画面の下。マジックで、何か書いてある。"
+},
+{
+"k": "a1da0de636",
+"ep": "c02",
+"q": "kenta",
+"a": "vidriosos",
+"es": "«Si estás leyendo esto, te agachaste a llorar. Levantate, enano. Poné TU nombre».",
+"ja": "「これを読んでるってことは、しゃがんで泣いてるな。立て、チビ。お前の名前を、入れろ」"
+},
+{
+"k": "722b3fc351",
+"ep": "c02",
+"q": "kenta",
+"a": "llanto_cerrado",
+"es": "…Seis años. Estuvo ahí abajo seis años.",
+"ja": "……六年だぞ。六年間、ずっと、ここにあったのかよ。"
+},
+{
+"k": "e1ca2fb0cd",
+"ep": "c02",
+"q": "yo",
+"a": "sonrisa_llorosa",
+"es": "Dale. Que está esperando.",
+"ja": "ほら。待ってるよ。"
+},
+{
+"k": "a48c0371d8",
+"ep": "c02",
+"q": "kenta",
+"a": "sonrisa_llorosa",
+"es": "K. E. N. …No. Pongo los dos. Entran justo.",
+"ja": "ケ、ン、タ。……いや。二人ぶん、入れる。ちょうど、入る。"
+},
+{
+"k": "9f5ebb7cd7",
+"ep": "c02",
+"q": "narra",
+"a": "",
+"es": "Se llevaron la máquina a la mañana siguiente. En la pantalla decía KENTOMO. Nadie en el barrio volvió a pasar ese puntaje.",
+"ja": "次の朝、台は運ばれていった。画面には「ケントモ」の名前。その記録を抜いた者は、もう誰もいない。"
+},
+{
+"k": "e0958a16ea",
+"ep": "c03",
+"q": "narra",
+"a": "",
+"es": "En Yokohama, a las ocho en punto, el puerto prende todas las luces. Hay quien espera esa hora desde hace meses.",
+"ja": "横浜の港は、夜八時ちょうどに、いっせいに灯りがともる。その時間を、何か月も前から待っている人がいる。"
+},
+{
+"k": "16a7968a5b",
+"ep": "c03",
+"q": "takumi",
+"a": "miedo",
+"es": "No está. No está, no está. ¡Se me cayó el resto de mi vida por un agujero del bolsillo!",
+"ja": "ない。ない、ない、ない！ ポケットの穴から、俺の残りの人生が、落ちちゃった！"
+},
+{
+"k": "2ad9b83319",
+"ep": "c03",
+"q": "yo",
+"a": "sorpresa",
+"es": "¿Qué buscás?",
+"ja": "何を探してるの？"
+},
+{
+"k": "eea8e77665",
+"ep": "c03",
+"q": "takumi",
+"a": "verguenza",
+"es": "Un anillo. A las ocho viene Reina. Le iba a preguntar… ya sabés. LA pregunta.",
+"ja": "指輪。八時に、レイナが来るんだ。それで、その……言おうと思って。あの、ほら。あれを。"
+},
+{
+"k": "65a0d04e0d",
+"ep": "c03",
+"q": "akari",
+"a": "feliz",
+"es": "¡Se va a CASAR! ¡{yo}, buscá! ¡Buscá como si fuera tuyo!",
+"ja": "結婚するんだ！ ねえ、探して！ 自分のだと思って、探して！"
+},
+{
+"k": "01211b39b4",
+"ep": "c03",
+"q": "takumi",
+"a": "duda",
+"es": "Fui del café al puente, del puente a la baranda. Y me puse a practicar arrodillado en tres lugares distintos.",
+"ja": "カフェから橋、橋から手すりまで。それで、ひざまずく練習を、三か所で……。"
+},
+{
+"k": "cdc21b99b7",
+"ep": "c03",
+"q": "narra",
+"a": "",
+"es": "Una tapita de botella. Brilla bastante. Akari dice que «en caso de emergencia, sirve».",
+"ja": "瓶のふた。けっこう光る。あかりいわく、「いざとなったら、これで」。"
+},
+{
+"k": "f63c514e7a",
+"ep": "c03",
+"q": "narra",
+"a": "",
+"es": "Dos rodillas marcadas en el polvo. Acá practicó. Muchísimo.",
+"ja": "ほこりに、ひざの跡がふたつ。ここで練習したらしい。ものすごく、たくさん。"
+},
+{
+"k": "c927945d03",
+"ep": "c03",
+"q": "narra",
+"a": "",
+"es": "Una cajita azul, abierta. Adentro hay un anillo y un papel doblado: «respirar. mirarla. NO decir \"che\"».",
+"ja": "ふたの開いた、青い小箱。中には指輪と、折りたたんだ紙。「深呼吸。目を見る。『あのさ』って言わない」。"
+},
+{
+"k": "acfb218570",
+"ep": "c03",
+"q": "takumi",
+"a": "feliz",
+"es": "¡Me salvaste! Bueno. Respirar. Mirarla. No decir…",
+"ja": "命の恩人だ！ よし。深呼吸。目を見る。言っちゃだめなのは……。"
+},
+{
+"k": "c6932aa634",
+"ep": "c03",
+"q": "reina",
+"a": "dulce",
+"es": "¡Takumi! ¿Con quién hablabas?",
+"ja": "タクミ！ 誰と話してたの？"
+},
+{
+"k": "ba58e27a45",
+"ep": "c03",
+"q": "takumi",
+"a": "sorpresa",
+"es": "¡Che! Digo. Hola. Digo… Reina.",
+"ja": "あのさ！ じゃなくて。やあ。じゃなくて……レイナ。"
+},
+{
+"k": "d9a80b995c",
+"ep": "c03",
+"q": "akari",
+"a": "risa",
+"es": "Lo dijo. Fue lo primero que dijo.",
+"ja": "言った。いちばん最初に、言っちゃった。"
+},
+{
+"k": "c3386b7e80",
+"ep": "c03",
+"q": "reina",
+"a": "dulce",
+"es": "Antes de que digas nada, tengo que preguntarte algo yo. Lo vengo practicando hace un mes, y si no lo digo ahora me muero.",
+"ja": "待って、その前に、私から聞きたいことがあるの。ひと月も練習したの。今言わないと、死んじゃう。"
+},
+{
+"k": "43437a8c95",
+"ep": "c03",
+"q": "takumi",
+"a": "miedo",
+"es": "¿…Qué cosa?",
+"ja": "な……なに？"
+},
+{
+"k": "b26735169e",
+"ep": "c03",
+"q": "reina",
+"a": "vidriosos",
+"es": "¿Te querés casar conmigo?",
+"ja": "私と、結婚してくれませんか？"
+},
+{
+"k": "311c2d4fe6",
+"ep": "c03",
+"q": "takumi",
+"a": "risa",
+"es": "No. ¡No! ¡Sí! Digo que no puede ser. ¡Mirá! ¡Mirá lo que tengo acá!",
+"ja": "だめ。ちがう！ いいよ！ そうじゃなくて、うそだろ。見て！ これ、見てよ！"
+},
+{
+"k": "8e70c4ff8c",
+"ep": "c03",
+"q": "reina",
+"a": "sorpresa",
+"es": "¿Vos también…?",
+"ja": "え……あなたも？"
+},
+{
+"k": "b62ccd7dfa",
+"ep": "c03",
+"q": "takumi",
+"a": "sonrisa_llorosa",
+"es": "Doscientas veces lo practiqué. Y me ganaste.",
+"ja": "二百回、練習したのに。先に、言われちゃった。"
+},
+{
+"k": "014d4832a1",
+"ep": "c03",
+"q": "reina",
+"a": "sonrisa_llorosa",
+"es": "Preguntame igual. Quiero contestarte.",
+"ja": "それでも聞いて。私、ちゃんと答えたいの。"
+},
+{
+"k": "24fb960fb8",
+"ep": "c03",
+"q": "takumi",
+"a": "sonrisa_llorosa",
+"es": "¿Te querés casar conmigo, Reina?",
+"ja": "レイナ。俺と、結婚してください。"
+},
+{
+"k": "02a34316fc",
+"ep": "c03",
+"q": "reina",
+"a": "llanto",
+"es": "Sí. Obvio que sí, tonto.",
+"ja": "はい。決まってるでしょ、ばか。"
+},
+{
+"k": "a76970e5bb",
+"ep": "c03",
+"q": "akari",
+"a": "sonrisa_llorosa",
+"es": "{yo}… ¿Viste? A veces los dos vienen tirando del mismo hilo.",
+"ja": "ね、見た？ ときどき、二人とも、同じ糸を引っぱってるんだね。"
+},
+{
+"k": "4ed65f3c74",
+"ep": "c03",
+"q": "yo",
+"a": "dulce",
+"es": "Y se encuentran en el medio.",
+"ja": "それで、真ん中で会うんだ。"
+},
+{
+"k": "af3f5b08e4",
+"ep": "c04",
+"q": "narra",
+"a": "",
+"es": "Hay números que uno se sabe de memoria aunque del otro lado ya no haya nadie.",
+"ja": "もう、向こうに誰もいなくても、指が覚えている番号がある。"
+},
+{
+"k": "335e888e36",
+"ep": "c04",
+"q": "hinata",
+"a": "triste",
+"es": "Hola, pa. Hoy llovió. Me acordé del paraguas. …Bueno. Chau.",
+"ja": "もしもし、お父さん。今日、雨だったよ。傘のこと、思い出した。……じゃあね。"
+},
+{
+"k": "97e3f36c10",
+"ep": "c04",
+"q": "yo",
+"a": "duda",
+"es": "Perdón. ¿Está todo bien?",
+"ja": "すみません。大丈夫ですか？"
+},
+{
+"k": "8756f4c909",
+"ep": "c04",
+"q": "hinata",
+"a": "verguenza",
+"es": "Sí, sí. Es que no atiende. No va a atender. Falleció en marzo.",
+"ja": "あ、はい。平気です。出ないんです。もう、出ないの。三月に、亡くなったから。"
+},
+{
+"k": "71717611ba",
+"ep": "c04",
+"q": "hinata",
+"a": "melancolia",
+"es": "Pero está el contestador. «Hola, soy papá. No sé usar esto. Dejá un mensaje después del… ¿ya está grabando?»",
+"ja": "でも、留守電があるの。「もしもし、お父さんです。使い方がわからん。ピーっと鳴ったら……これ、もう入ってるのか？」"
+},
+{
+"k": "b8b613c53c",
+"ep": "c04",
+"q": "hinata",
+"a": "sonrisa_llorosa",
+"es": "Dura nueve segundos. Es lo único que me quedó con su voz.",
+"ja": "たったの九秒。お父さんの声、もう、これしか残ってないの。"
+},
+{
+"k": "7d1ad0bf72",
+"ep": "c04",
+"q": "hinata",
+"a": "llanto",
+"es": "Y hoy a la medianoche cortan la línea. Llamé a todos lados. Dicen que es un trámite.",
+"ja": "なのに今夜の十二時で、回線が止まるんです。あちこち電話したけど、手続きですから、って。"
+},
+{
+"k": "545a0e5e87",
+"ep": "c04",
+"q": "akari",
+"a": "vidriosos",
+"es": "La voz es lo primero que se borra, {yo}. No la dejes.",
+"ja": "声が、いちばん最初に消えちゃうんだよ。なくさせないで。"
+},
+{
+"k": "9529a72f56",
+"ep": "c04",
+"q": "yo",
+"a": "serio",
+"es": "¿Dónde está el teléfono de él?",
+"ja": "お父さんの電話は、どこにあるんですか？"
+},
+{
+"k": "808dca7b1e",
+"ep": "c04",
+"q": "hinata",
+"a": "duda",
+"es": "En su taller. Hay una cinta con el mensaje. Pero hace meses que no entro. No puedo.",
+"ja": "工房です。テープが入ってるはず。でも、もう何か月も入ってないの。入れないの。"
+},
+{
+"k": "f1492e97fa",
+"ep": "c04",
+"q": "hinata",
+"a": "vidriosos",
+"es": "…¿De verdad? Ni siquiera sé tu nombre.",
+"ja": "……ほんとに？ 私、あなたの名前も知らないのに。"
+},
+{
+"k": "88db718de6",
+"ep": "c04",
+"q": "hinata",
+"a": "vidriosos",
+"es": "La llave está debajo de la maceta. Siempre la dejaba ahí. Se la iban a robar un día, le decía yo.",
+"ja": "鍵は、植木鉢の下。いつもそこなの。泥棒に入られるよって、言ってたのに。"
+},
+{
+"k": "3ecbda77df",
+"ep": "c04",
+"q": "narra",
+"a": "",
+"es": "Un paraguas de nena, arreglado con alambre. Tiene una etiqueta: «Hinata, 2.º B».",
+"ja": "針金で直した、子どもの傘。名札がついている。「二年二組　ひなた」。"
+},
+{
+"k": "96bf19662a",
+"ep": "c04",
+"q": "narra",
+"a": "",
+"es": "Un cuaderno: «Cosas que le tengo que preguntar a mi hija». La primera es cómo se borra un mensaje.",
+"ja": "一冊のノート。「娘に聞くこと」。最初の行は、「留守電の消し方」。"
+},
+{
+"k": "230c525f0d",
+"ep": "c04",
+"q": "narra",
+"a": "",
+"es": "El contestador. La lucecita titila. Hay dos mensajes: el saludo… y otro sin mandar.",
+"ja": "留守番電話。小さなランプが点滅している。録音は二件。あいさつと……送られなかった、もう一件。"
+},
+{
+"k": "1b58a6a19e",
+"ep": "c04",
+"q": "hinata",
+"a": "sorpresa",
+"es": "¿Dos? No puede ser. Yo escuché uno solo, siempre.",
+"ja": "二件？ そんなはずない。ずっと、一件しか聞いたことない。"
+},
+{
+"k": "346dbb8e4f",
+"ep": "c04",
+"q": "yo",
+"a": "dulce",
+"es": "El otro no lo mandó nunca. Creo que no supo cómo.",
+"ja": "もうひとつは、送れなかったみたいです。きっと、やり方がわからなくて。"
+},
+{
+"k": "13ea438a33",
+"ep": "c04",
+"q": "papa",
+"a": "",
+"es": "«Hola, Hina. Soy papá. Otra vez. Este sale bien, creo.»",
+"ja": "「ヒナか。お父さんだ。もう一回な。今度は、入ってると思う」"
+},
+{
+"k": "8f5a603cca",
+"ep": "c04",
+"q": "papa",
+"a": "",
+"es": "«No te quería molestar en el trabajo. Llamaba nomás para escuchar tu contestador. Me gusta cómo decís \"hola\".»",
+"ja": "「仕事の邪魔はしたくなくてな。お前の留守電の声が、聞きたかっただけだ。お前の『もしもし』が、好きなんだ」"
+},
+{
+"k": "aec75bacd0",
+"ep": "c04",
+"q": "papa",
+"a": "",
+"es": "«Hoy llovió. Seguro te olvidaste el paraguas. Te arreglé el rojo. Bueno. Chau, hija. …¿Cómo se corta esto?»",
+"ja": "「今日は雨だったな。どうせ傘、忘れたろう。赤いの、直しといたぞ。じゃあな。……これ、どうやって切るんだ？」"
+},
+{
+"k": "24a470cbd8",
+"ep": "c04",
+"q": "hinata",
+"a": "llanto_cerrado",
+"es": "Llamaba para escucharme. Igual que yo. Los dos llamábamos para lo mismo.",
+"ja": "私の声、聞きたくて、かけてたんだ。私と同じ。二人とも、同じことしてたんだ。"
+},
+{
+"k": "f198a4645f",
+"ep": "c04",
+"q": "yo",
+"a": "vidriosos",
+"es": "Nueve segundos cada uno.",
+"ja": "九秒ずつ、ですね。"
+},
+{
+"k": "731762ef4d",
+"ep": "c04",
+"q": "akari",
+"a": "llanto",
+"es": "Hacía tres años que yo creía que solo lloran los que se quedan.",
+"ja": "三年間ずっと、泣くのは残された人だけだって、思ってた。"
+},
+{
+"k": "a78cc6972f",
+"ep": "c04",
+"q": "hinata",
+"a": "sonrisa_llorosa",
+"es": "Que corten la línea. Ya me atendió.",
+"ja": "もう、切れてもいい。お父さん、ちゃんと出てくれたから。"
+},
+{
+"k": "a348983b46",
+"ep": "c04",
+"q": "narra",
+"a": "",
+"es": "Esa noche llovió otra vez. Hinata salió a la calle con un paraguas rojo, demasiado chico, y no se mojó nada.",
+"ja": "その夜、また雨が降った。ひなたは、小さすぎる赤い傘をさして歩いた。少しも、濡れなかった。"
+},
+{
+"k": "41960485c1",
+"ep": "c05",
+"q": "narra",
+"a": "",
+"es": "Una noche al año, en los pueblos con río, se sueltan faroles para que los que se fueron encuentren el camino de vuelta.",
+"ja": "年に一度、川のある町では灯籠を流す。旅立った人が、帰り道に迷わないように。"
+},
+{
+"k": "6d797dda67",
+"ep": "c05",
+"q": "chiyo",
+"a": "dulce",
+"es": "Qué lindo queda, ¿no? Es el onceavo. Los otros diez los tengo en casa.",
+"ja": "きれいでしょう？ これで十一個目。あとの十個は、うちにあるの。"
+},
+{
+"k": "b17ac5865a",
+"ep": "c05",
+"q": "yo",
+"a": "duda",
+"es": "¿No los suelta en el río?",
+"ja": "川に、流さないんですか？"
+},
+{
+"k": "0e582b28d8",
+"ep": "c05",
+"q": "chiyo",
+"a": "melancolia",
+"es": "Vengo hasta la orilla. Me agacho. Y me lo llevo de vuelta. Mi hija dice que soy terca.",
+"ja": "岸まで来るの。しゃがんで。それで、持って帰っちゃう。娘には、頑固だって言われるわ。"
+},
+{
+"k": "4588d4a65a",
+"ep": "c05",
+"q": "chiyo",
+"a": "vidriosos",
+"es": "Es que Shōzō no sabía nadar. Mire qué tontería. Me da miedo que se hunda.",
+"ja": "うちの人、泳げなかったのよ。おかしいでしょう。沈んじゃいそうで、こわいの。"
+},
+{
+"k": "2a3595ff6e",
+"ep": "c05",
+"q": "akari",
+"a": "vidriosos",
+"es": "No es ninguna tontería.",
+"ja": "おかしくなんか、ないよ。"
+},
+{
+"k": "1eafc44a56",
+"ep": "c05",
+"q": "yo",
+"a": "dulce",
+"es": "Lo acompaño. Yo miro que no se hunda.",
+"ja": "一緒に行きます。沈まないように、見てますから。"
+},
+{
+"k": "bf7ed564f5",
+"ep": "c05",
+"q": "chiyo",
+"a": "sorpresa",
+"es": "¿Hasta dónde?",
+"ja": "どこまで？"
+},
+{
+"k": "04aa248e95",
+"ep": "c05",
+"q": "yo",
+"a": "serio",
+"es": "Hasta donde llegue.",
+"ja": "行けるところまで、ずっと。"
+},
+{
+"k": "6cd34279d6",
+"ep": "c05",
+"q": "chiyo",
+"a": "melancolia",
+"es": "Cincuenta años juntos. ¿Sabe qué es lo que más extraño? Que roncaba. Ahora la casa está tan callada que no me puedo dormir.",
+"ja": "五十年、一緒だった。いちばん恋しいのは、何だと思う？ いびきなの。家が静かすぎて、眠れないのよ。"
+},
+{
+"k": "27611b85b9",
+"ep": "c05",
+"q": "chiyo",
+"a": "sonrisa_llorosa",
+"es": "Le escribí adentro. No mire. …Bueno, mire.",
+"ja": "中に、手紙を書いたの。見ちゃだめよ。……まあ、いいわ。見て。"
+},
+{
+"k": "7313e3e440",
+"ep": "c05",
+"q": "yo",
+"a": "vidriosos",
+"es": "«Ya podés irte tranquilo. Aprendí a prender el calefón».",
+"ja": "「もう安心して行ってください。お風呂の沸かし方、覚えました」"
+},
+{
+"k": "3706139024",
+"ep": "c05",
+"q": "chiyo",
+"a": "llanto",
+"es": "Se fue preocupado por eso. Por el calefón. Yo le decía que sí, que sí. Y no sabía.",
+"ja": "それだけを、心配して逝ったの。お風呂のこと。わかった、わかったって言ったけど……本当は、できなかったのよ。"
+},
+{
+"k": "b05f99dd8a",
+"ep": "c05",
+"q": "chiyo",
+"a": "sonrisa_llorosa",
+"es": "Va a decir que lo prendo mal. Seguro.",
+"ja": "きっと、沸かし方がなってないって言うわ。絶対。"
+},
+{
+"k": "7422290508",
+"ep": "c05",
+"q": "chiyo",
+"a": "dulce",
+"es": "Once años hace que no hay apuro, querido.",
+"ja": "急がないまま、もう十一年よ。"
+},
+{
+"k": "fd72004ff3",
+"ep": "c05",
+"q": "chiyo",
+"a": "serio",
+"es": "Bueno, viejo. Ahí va. No te hagas el valiente en lo hondo.",
+"ja": "さあ、あなた。行ってらっしゃい。深いところで、無理しちゃだめよ。"
+},
+{
+"k": "8ec2deb8de",
+"ep": "c05",
+"q": "akari",
+"a": "sorpresa",
+"es": "Flota. ¡{yo}, flota! ¡Va derechito!",
+"ja": "浮いてる。ねえ、浮いてるよ！ まっすぐ、進んでる！"
+},
+{
+"k": "779218e99e",
+"ep": "c05",
+"q": "chiyo",
+"a": "llanto_cerrado",
+"es": "Flota…",
+"ja": "浮いてる……"
+},
+{
+"k": "250227cb7c",
+"ep": "c05",
+"q": "chiyo",
+"a": "sonrisa_llorosa",
+"es": "¡Llevá abrigo!",
+"ja": "上着、持って行くのよー！"
+},
+{
+"k": "59e2579bfc",
+"ep": "c05",
+"q": "akari",
+"a": "llanto",
+"es": "{yo}. Si un día me toca ir a mí… vos soltame. Pero mirá hasta el final, ¿sí?",
+"ja": "ねえ。もし、いつか私の番が来たら……手を離してね。でも、最後まで見ててほしいな。"
+},
+{
+"k": "8886818722",
+"ep": "c05",
+"q": "yo",
+"a": "vidriosos",
+"es": "No te voy a soltar. Vamos a casa, que hace frío.",
+"ja": "離さないよ。帰ろう。冷えてきたから。"
+},
+{
+"k": "63adfadb28",
+"ep": "c05",
+"q": "narra",
+"a": "",
+"es": "A la noche siguiente, en la orilla, había diez faroles más. Chiyo volvió caminando sola. Durmió toda la noche.",
+"ja": "次の夜、岸には十個の灯籠が並んだ。千代は、ひとりで歩いて帰った。その夜は、朝までぐっすり眠った。"
+},
+{
+"k": "1cfd001d6e",
+"ep": "c06",
+"q": "narra",
+"a": "",
+"es": "En Sapporo, cuando nieva, la ciudad se llena de esculturas. Duran unos días. Por eso todos las miran tanto.",
+"ja": "雪の季節、札幌は彫刻であふれる。ほんの数日の命。だからみんな、あんなにじっと見つめる。"
+},
+{
+"k": "61d24a5a29",
+"ep": "c06",
+"q": "yuna",
+"a": "enojo",
+"es": "Mirá eso. MIRÁ eso. Kazu hizo un zorro. ¡Yo el año pasado hice un zorro! ¡Me copia!",
+"ja": "見て。あれ、見てよ！ カズのやつ、キツネを作った！ 去年、私がキツネを作ったのに！ 真似だよ！"
+},
+{
+"k": "d003ab7e1b",
+"ep": "c06",
+"q": "yo",
+"a": "duda",
+"es": "El tuyo miraba para la izquierda.",
+"ja": "きみのは、左を向いてたよね。"
+},
+{
+"k": "13845f419c",
+"ep": "c06",
+"q": "yuna",
+"a": "enojo",
+"es": "¿Y?",
+"ja": "だから？"
+},
+{
+"k": "ec1ba812f5",
+"ep": "c06",
+"q": "yo",
+"a": "dulce",
+"es": "Y el de él mira para la derecha. Si los ponés juntos… se miran.",
+"ja": "彼のは、右を向いてる。並べたら……見つめ合うんだ。"
+},
+{
+"k": "8aa61a727a",
+"ep": "c06",
+"q": "akari",
+"a": "picara",
+"es": "Cinco inviernos, {yo}. Vamos a ver los otros. Tengo una sospecha hermosa.",
+"ja": "五回の冬だって。ほかのも見に行こうよ。すっごくすてきな予感がする。"
+},
+{
+"k": "2e65ed2a82",
+"ep": "c06",
+"q": "narra",
+"a": "",
+"es": "Primer año. Ella hizo media luna. Él hizo la otra mitad. El cartel dice «empate».",
+"ja": "一年目。彼女は、半分の月。彼は、もう半分。札には「引き分け」。"
+},
+{
+"k": "b6cdb13adf",
+"ep": "c06",
+"q": "narra",
+"a": "",
+"es": "Tercer año. Ella hizo una puerta cerrada. Él, una llave chiquitita. Nadie del jurado se dio cuenta.",
+"ja": "三年目。彼女は、閉じた扉。彼は、ちいさな鍵。審査員は、誰も気づかなかった。"
+},
+{
+"k": "afaafca306",
+"ep": "c06",
+"q": "narra",
+"a": "",
+"es": "Este año. Él hizo un zorro sentado, con lugar al lado. En la base dice: «se derrite el lunes».",
+"ja": "今年。彼のキツネは座っていて、となりが空いている。台座には、「月曜に、とける」。"
+},
+{
+"k": "766f6c2332",
+"ep": "c06",
+"q": "kazu",
+"a": "serio",
+"es": "Si te manda ella a decirme que la copio, decile que sí.",
+"ja": "真似するなって言いに来たなら、あいつに伝えてくれ。真似してる、って。"
+},
+{
+"k": "21d2556680",
+"ep": "c06",
+"q": "yo",
+"a": "duda",
+"es": "¿Que sí?",
+"ja": "してるの？"
+},
+{
+"k": "4987d3203f",
+"ep": "c06",
+"q": "kazu",
+"a": "verguenza",
+"es": "Hago todos los años la mitad de lo que hizo ella. Soy malísimo hablando. Con el hielo me sale mejor.",
+"ja": "毎年、あいつの作品の、もう半分を作ってる。しゃべるのは、まるでだめでさ。氷のほうが、うまく言える。"
+},
+{
+"k": "60bedb10ad",
+"ep": "c06",
+"q": "kazu",
+"a": "melancolia",
+"es": "Me ofrecieron trabajo en Asahikawa. Me voy el lunes. Pensé: este año, si se da cuenta, me quedo. Y no se dio cuenta.",
+"ja": "旭川に、仕事が決まった。月曜に発つ。今年、気づいてくれたら残ろうと思ってた。でも、気づかなかった。"
+},
+{
+"k": "38851a92ad",
+"ep": "c06",
+"q": "akari",
+"a": "enojo",
+"es": "¡Pero si SOS vos el que habla en zorro!",
+"ja": "キツネ語でしゃべってるの、そっちでしょ！"
+},
+{
+"k": "0b4ded71d0",
+"ep": "c06",
+"q": "kazu",
+"a": "miedo",
+"es": "¿Y si se derrite?",
+"ja": "とけちゃったら、どうするんだ？"
+},
+{
+"k": "8a26d4bd37",
+"ep": "c06",
+"q": "kazu",
+"a": "sorpresa",
+"es": "…¿Qué dijo? ¿Se enojó? Se enojó. Dios mío.",
+"ja": "……なんて言ってた？ 怒ってた？ 怒ってたよな。ああ、もう。"
+},
+{
+"k": "fa974148ec",
+"ep": "c06",
+"q": "yuna",
+"a": "serio",
+"es": "Te faltó una cosa en el zorro.",
+"ja": "このキツネ、ひとつ足りない。"
+},
+{
+"k": "825b11c01d",
+"ep": "c06",
+"q": "kazu",
+"a": "duda",
+"es": "¿Qué cosa?",
+"ja": "何が？"
+},
+{
+"k": "a338d05d70",
+"ep": "c06",
+"q": "yuna",
+"a": "dulce",
+"es": "El otro. Lo traje en el trineo. Pesa una barbaridad, así que más vale que digas que sí.",
+"ja": "もう一匹。そりで運んできた。すっごく重かったんだから、うんって言いなさいよ。"
+},
+{
+"k": "c13f9b2d0d",
+"ep": "c06",
+"q": "kazu",
+"a": "vidriosos",
+"es": "Yuna. Yo hace cinco años que…",
+"ja": "ユナ。俺、五年前から……"
+},
+{
+"k": "3d3023af01",
+"ep": "c06",
+"q": "yuna",
+"a": "sonrisa_llorosa",
+"es": "Ya sé. Soy lenta para leer, pero leo.",
+"ja": "知ってる。読むの遅いけど、ちゃんと読めるの。"
+},
+{
+"k": "6c5c5ea515",
+"ep": "c06",
+"q": "kazu",
+"a": "vidriosos",
+"es": "Se van a derretir el lunes.",
+"ja": "月曜には、とけるよ。"
+},
+{
+"k": "bc8e56cde5",
+"ep": "c06",
+"q": "yuna",
+"a": "sonrisa_llorosa",
+"es": "Que se derritan. Nosotros no.",
+"ja": "とければいいよ。私たちは、とけないから。"
+},
+{
+"k": "7037f0f5e1",
+"ep": "c06",
+"q": "kazu",
+"a": "sonrisa_llorosa",
+"es": "…Hago otro el año que viene. Entero. Con vos.",
+"ja": "……来年も作る。半分じゃなくて。きみと、一緒に。"
+},
+{
+"k": "d1890040a5",
+"ep": "c06",
+"q": "akari",
+"a": "sonrisa_llorosa",
+"es": "Mirá, {yo}. Está nevando para que les dure un poquito más.",
+"ja": "見て。もう少しだけ長持ちするように、雪が降ってくれてる。"
+},
+{
+"k": "612b73698c",
+"ep": "c06",
+"q": "narra",
+"a": "",
+"es": "El lunes salió el sol. Los zorros se fueron derritiendo despacio, y al final eran un solo charco. Nadie supo cuál era cuál.",
+"ja": "月曜日、日が差した。二匹はゆっくりとけて、最後は、ひとつの水たまりになった。どちらがどちらか、もう誰にもわからない。"
+},
+{
+"k": "4a453cad16",
+"ep": "c07",
+"q": "narra",
+"a": "",
+"es": "En los aeropuertos se abraza más fuerte que en cualquier otro lado. Será porque hay un reloj en todas las paredes.",
+"ja": "空港の抱擁は、どこよりも強い。きっと、どの壁にも時計があるからだ。"
+},
+{
+"k": "c778c49c72",
+"ep": "c07",
+"q": "sora",
+"a": "sereno",
+"es": "¿Sabés si esa puerta de vidrio anda? La automática. Hace rato que no se abre.",
+"ja": "あの自動ドア、ちゃんと動いてるよね？ さっきから、ずっと開かないんだ。"
+},
+{
+"k": "8a972b17b7",
+"ep": "c07",
+"q": "yo",
+"a": "duda",
+"es": "Anda. Recién pasé yo.",
+"ja": "動いてるよ。今、通ってきたから。"
+},
+{
+"k": "fc9d41dacc",
+"ep": "c07",
+"q": "sora",
+"a": "verguenza",
+"es": "Ah. Claro. No, por nada. No espero a nadie.",
+"ja": "あ、そっか。いや、別に。誰も待ってないし。"
+},
+{
+"k": "321dabcd04",
+"ep": "c07",
+"q": "akari",
+"a": "picara",
+"es": "Treinta y siete veces miró la puerta. Las conté.",
+"ja": "ドア見たの、三十七回。数えちゃった。"
+},
+{
+"k": "ad330fb027",
+"ep": "c07",
+"q": "sora",
+"a": "melancolia",
+"es": "Me voy dos años. A estudiar. Le dije a Mei que no viniera. Le dije que las despedidas son una pavada.",
+"ja": "二年間、留学するんだ。メイには、来るなって言った。見送りなんて、くだらないって。"
+},
+{
+"k": "6894d82dc2",
+"ep": "c07",
+"q": "sora",
+"a": "triste",
+"es": "Y me hizo caso. Es la primera vez en la vida que me hace caso.",
+"ja": "そしたら、ほんとに来ない。あいつが言うこと聞いたの、生まれて初めてだよ。"
+},
+{
+"k": "84aa4dde4b",
+"ep": "c07",
+"q": "sora",
+"a": "vidriosos",
+"es": "…Más que viajar.",
+"ja": "……旅に出るより、ずっと。"
+},
+{
+"k": "aea9281f3e",
+"ep": "c07",
+"q": "sora",
+"a": "melancolia",
+"es": "Afuera no va a estar. La conozco. No viene a los lugares donde se llora.",
+"ja": "外にもいないよ。わかるんだ。泣く場所には、来ないやつだから。"
+},
+{
+"k": "45cf9f712e",
+"ep": "c07",
+"q": "yo",
+"a": "serio",
+"es": "No te subas todavía. Dame diez minutos.",
+"ja": "まだ乗らないで。十分だけ、待ってて。"
+},
+{
+"k": "fad3d79578",
+"ep": "c07",
+"q": "narra",
+"a": "",
+"es": "Desde la terraza se ven los aviones. En la baranda hay un pañuelo mojado, doblado en cuatro.",
+"ja": "展望デッキから、飛行機が見える。手すりに、濡れたハンカチ。きれいに四つに、たたんである。"
+},
+{
+"k": "935abadbd3",
+"ep": "c07",
+"q": "narra",
+"a": "",
+"es": "El del quiosco dice que una chica de campera amarilla compró dos tés calientes. Hace una hora. Y se quedó con los dos.",
+"ja": "売店の人の話。黄色い上着の女の子が、あたたかいお茶を二本買った。一時間前。二本とも、まだ持っている。"
+},
+{
+"k": "7a1d8dbb5c",
+"ep": "c07",
+"q": "mei",
+"a": "triste",
+"es": "Desde acá se ve cuando despegan. No es lo mismo que ir. Es venir sin venir.",
+"ja": "ここから、飛び立つところが見えるの。見送りとは違う。来たけど、来てないの。"
+},
+{
+"k": "82803708d5",
+"ep": "c07",
+"q": "yo",
+"a": "dulce",
+"es": "Te está guardando el lugar con los ojos. No para de mirar la puerta.",
+"ja": "目で、ずっときみの席を取ってるよ。ドアばっかり見てる。"
+},
+{
+"k": "8cbd09c49e",
+"ep": "c07",
+"q": "mei",
+"a": "vidriosos",
+"es": "Me dijo que no viniera. Si voy, me pongo a llorar, y él pierde el avión. Y yo no quiero ser la que le hizo perder el avión.",
+"ja": "来るなって言われたの。行ったら、泣いちゃう。そしたら、乗り遅れちゃう。私のせいで乗り遅れるのは、いや。"
+},
+{
+"k": "8a91c9a275",
+"ep": "c07",
+"q": "akari",
+"a": "melancolia",
+"es": "Decile que hay algo peor que llorar en una puerta. Que es no haber ido.",
+"ja": "伝えて。ドアの前で泣くより、つらいことがあるよって。行かなかった、ってこと。"
+},
+{
+"k": "839aa1f2cf",
+"ep": "c07",
+"q": "yo",
+"a": "serio",
+"es": "Hay algo peor que llorar en una puerta.",
+"ja": "ドアの前で泣くより、つらいことがあるよ。"
+},
+{
+"k": "1ae2e162f2",
+"ep": "c07",
+"q": "mei",
+"a": "llanto",
+"es": "…No haber ido.",
+"ja": "……行かなかったこと。"
+},
+{
+"k": "064e06c5da",
+"ep": "c07",
+"q": "mei",
+"a": "sorpresa",
+"es": "¿Qué hora es? ¡Los tés! ¡Se enfriaron los tés!",
+"ja": "今、何時！？ お茶！ お茶、冷めちゃった！"
+},
+{
+"k": "3e3fb1f75a",
+"ep": "c07",
+"q": "mei",
+"a": "enojo",
+"es": "¡Las despedidas NO son una pavada!",
+"ja": "見送りは、くだらなくなんかない！"
+},
+{
+"k": "ebee8a71ca",
+"ep": "c07",
+"q": "sora",
+"a": "sorpresa",
+"es": "¡Mei!",
+"ja": "メイ！"
+},
+{
+"k": "045585158a",
+"ep": "c07",
+"q": "mei",
+"a": "llanto",
+"es": "Tomá. Está frío. Lo compré hace una hora. No sabía cómo entrar.",
+"ja": "はい、これ。冷たいよ。一時間前に買ったの。どうやって入ればいいか、わかんなくて。"
+},
+{
+"k": "bdb3460556",
+"ep": "c07",
+"q": "sora",
+"a": "sonrisa_llorosa",
+"es": "Es el mejor té frío de mi vida.",
+"ja": "人生でいちばんおいしい、冷めたお茶だよ。"
+},
+{
+"k": "8987282087",
+"ep": "c07",
+"q": "sora",
+"a": "vidriosos",
+"es": "No te voy a pedir que me esperes.",
+"ja": "待っててくれ、なんて言わない。"
+},
+{
+"k": "97add10208",
+"ep": "c07",
+"q": "mei",
+"a": "sonrisa_llorosa",
+"es": "Ni yo te voy a prometer nada. Andá. Aprendé todo. Y después volvé y contámelo.",
+"ja": "私も、約束なんかしない。行ってきて。ぜんぶ学んで。それから帰ってきて、話して聞かせて。"
+},
+{
+"k": "f038c7a669",
+"ep": "c07",
+"q": "mei",
+"a": "llanto_cerrado",
+"es": "Dos años son setecientos tés.",
+"ja": "二年って、お茶、七百本だよ。"
+},
+{
+"k": "887da01406",
+"ep": "c07",
+"q": "sora",
+"a": "llanto",
+"es": "Setecientos treinta.",
+"ja": "七百三十本。"
+},
+{
+"k": "84171684eb",
+"ep": "c07",
+"q": "akari",
+"a": "llanto",
+"es": "¡Buen viaje! …Ya sé que no me oye.",
+"ja": "いってらっしゃーい！ ……聞こえないの、わかってるけど。"
+},
+{
+"k": "08fde58666",
+"ep": "c07",
+"q": "narra",
+"a": "",
+"es": "El avión salió a horario. Desde la ventanilla se veía la terraza, y en la terraza, una campera amarilla que no dejó de saludar hasta que fue un puntito.",
+"ja": "飛行機は、定刻に飛び立った。窓から展望デッキが見えた。黄色い上着は、点になるまで、ずっと手を振っていた。"
+},
+{
+"k": "63e9c715af",
+"ep": "c08",
+"q": "narra",
+"a": "",
+"es": "Mil personas cruzan Shibuya con cada semáforo. Hoy, por primera vez, a una chica de vestido blanco le piden perdón al rozarla.",
+"ja": "信号が変わるたび、千人が渋谷を渡る。今日、白いワンピースの女の子は、初めて「すみません」と言われた。"
+},
+{
+"k": "6cf17f0512",
+"ep": "c08",
+"q": "akari",
+"a": "feliz",
+"es": "¡{yo}! ¡Me chocaron! ¡Un señor me chocó y me dijo «disculpe»! ¡DISCULPE!",
+"ja": "ねえ！ ぶつかられた！ おじさんがぶつかって、「すみません」って！ すみませんって！"
+},
+{
+"k": "3b098f3069",
+"ep": "c08",
+"q": "yo",
+"a": "risa",
+"es": "Es la primera vez que veo a alguien tan feliz por eso.",
+"ja": "それでそんなに喜ぶ人、初めて見たよ。"
+},
+{
+"k": "efc8a4e503",
+"ep": "c08",
+"q": "akari",
+"a": "dulce",
+"es": "Bueno. Lista nueva. La vieja se terminó. Esta la escribimos entre los dos.",
+"ja": "さて。新しいリスト。前のは終わったから。これは、二人で書くの。"
+},
+{
+"k": "371d52f20d",
+"ep": "c08",
+"q": "akari",
+"a": "picara",
+"es": "Número uno: el helado. Vainilla con sal. Me lo debés desde antes de que te olvidaras de que me lo debías.",
+"ja": "その一、アイス。塩バニラ。きみが忘れたことを忘れる前から、おごってもらう約束だよ。"
+},
+{
+"k": "408e60d36d",
+"ep": "c08",
+"q": "akari",
+"a": "verguenza",
+"es": "El número dos te lo digo a la noche.",
+"ja": "その二は、夜になったら教える。"
+},
+{
+"k": "866dded95d",
+"ep": "c08",
+"q": "akari",
+"a": "feliz",
+"es": "¡Lo anoto! ¡Está anotado! No anda la lapicera, pero está anotado.",
+"ja": "書いとく！ 書いたからね！ このペン、インク出ないけど、書いたからね！"
+},
+{
+"k": "370bcf4f0e",
+"ep": "c08",
+"q": "narra",
+"a": "",
+"es": "Helado de vainilla con sal. El heladero preguntó: «¿Uno o dos?». Akari se quedó callada un rato largo. «Dos», dijo.",
+"ja": "塩バニラのアイス。「おひとつですか、おふたつですか？」。あかりは、長いこと黙っていた。「ふたつ」と言った。"
+},
+{
+"k": "01a1318783",
+"ep": "c08",
+"q": "narra",
+"a": "",
+"es": "Una cabina de fotos. En las cuatro salen los dos. Akari guardó la última sin mostrarla.",
+"ja": "プリクラ。四枚とも、二人が写っている。最後の一枚を、あかりは見せずにしまった。"
+},
+{
+"k": "665412d460",
+"ep": "c08",
+"q": "narra",
+"a": "",
+"es": "Un cine. Lloró en la comedia. «Es que la gente se ríe toda junta», dijo.",
+"ja": "映画館。コメディで泣いた。「だって、みんなで一緒に笑うんだもん」。"
+},
+{
+"k": "b3d08e3d74",
+"ep": "c08",
+"q": "akari",
+"a": "dulce",
+"es": "Antes, a esta hora, me ponía triste. Todos se iban a algún lado. Y yo me quedaba acá, contando faroles.",
+"ja": "前はね、この時間がさみしかった。みんな、どこかへ帰っていくの。私はここで、灯りを数えてた。"
+},
+{
+"k": "78104b9a4b",
+"ep": "c08",
+"q": "yo",
+"a": "dulce",
+"es": "¿Hasta cuánto llegaste?",
+"ja": "いくつまで、数えた？"
+},
+{
+"k": "76d2b7783f",
+"ep": "c08",
+"q": "akari",
+"a": "melancolia",
+"es": "Hasta tu nombre. Siempre me perdía ahí.",
+"ja": "きみの名前まで。いつも、そこでわからなくなるの。"
+},
+{
+"k": "5b6d1a318a",
+"ep": "c08",
+"q": "akari",
+"a": "verguenza",
+"es": "El número dos. Bueno. No te rías.",
+"ja": "その二。ええと。笑わないでね。"
+},
+{
+"k": "0bf7ab58be",
+"ep": "c08",
+"q": "akari",
+"a": "dulce",
+"es": "Dice: «ir de la mano aunque no haya ninguna luna roja».",
+"ja": "「赤い月じゃなくても、手をつないで歩く」"
+},
+{
+"k": "de36728ce5",
+"ep": "c08",
+"q": "akari",
+"a": "dulce",
+"es": "Tenés la mano fría.",
+"ja": "手、冷たいね。"
+},
+{
+"k": "a651a65ccc",
+"ep": "c08",
+"q": "yo",
+"a": "dulce",
+"es": "Vos la tenés tibia.",
+"ja": "そっちは、あったかい。"
+},
+{
+"k": "37a350f81f",
+"ep": "c08",
+"q": "akari",
+"a": "llanto",
+"es": "…Sí. Está tibia. ¿Viste? Está tibia.",
+"ja": "……うん。あったかい。ねえ、わかる？ 私、あったかいの。"
+},
+{
+"k": "5532ab194a",
+"ep": "c08",
+"q": "narra",
+"a": "",
+"es": "En la primera hoja del cuaderno quedaron tres renglones. En el último, con otra letra, alguien agregó: «mañana, otro».",
+"ja": "ノートの最初のページに、三行。いちばん下に、ちがう字で一行。「明日は、その次」。"
+},
+{
+"k": "9b3f619b8c",
+"ep": "c08",
+"q": "akari",
+"a": "feliz",
+"es": "¡Esta vez salimos los dos!",
+"ja": "今度は、二人とも写ってる！"
+},
+{
+"k": "c290e96445",
+"ep": "c01",
+"q": "yo",
+"a": "",
+"es": "Se la llevo ahora mismo.",
+"ja": "今すぐ、届けてきます。"
+},
+{
+"k": "43c4aa89f6",
+"ep": "c01",
+"q": "yo",
+"a": "",
+"es": "¿Y si se la da usted?",
+"ja": "ご自分で渡したら、どうですか？"
+},
+{
+"k": "da9c47ec45",
+"ep": "c02",
+"q": "yo",
+"a": "",
+"es": "No tenés que ganarle nunca.",
+"ja": "抜かなくたって、いいんだよ。"
+},
+{
+"k": "90a05a98d4",
+"ep": "c02",
+"q": "yo",
+"a": "",
+"es": "A lo mejor él quería que lo borraras.",
+"ja": "消してほしかったのかも、しれないよ。"
+},
+{
+"k": "d59600b551",
+"ep": "c04",
+"q": "yo",
+"a": "",
+"es": "Voy con vos.",
+"ja": "一緒に行きます。"
+},
+{
+"k": "25109c0577",
+"ep": "c04",
+"q": "yo",
+"a": "",
+"es": "Lo busco yo. Esperame acá.",
+"ja": "探してきます。ここで待っててください。"
+},
+{
+"k": "033400c1d0",
+"ep": "c05",
+"q": "yo",
+"a": "",
+"es": "Se va a poner contento.",
+"ja": "きっと、喜びますよ。"
+},
+{
+"k": "55a0ad1714",
+"ep": "c05",
+"q": "yo",
+"a": "",
+"es": "Suéltelo cuando quiera. No hay apuro.",
+"ja": "好きなときに、流してください。急がなくていいですから。"
+},
+{
+"k": "768edb9894",
+"ep": "c06",
+"q": "yo",
+"a": "",
+"es": "Decíselo con palabras. Una vez.",
+"ja": "言葉で言ってみなよ。一回だけでも。"
+},
+{
+"k": "9263490eaf",
+"ep": "c06",
+"q": "yo",
+"a": "",
+"es": "Se dio cuenta. Recién.",
+"ja": "気づいたよ。たった今。"
+},
+{
+"k": "07fa3bceb5",
+"ep": "c07",
+"q": "yo",
+"a": "",
+"es": "¿Querías que viniera?",
+"ja": "来てほしかった？"
+},
+{
+"k": "55be9f41bc",
+"ep": "c07",
+"q": "yo",
+"a": "",
+"es": "¿Dónde está ella ahora?",
+"ja": "その子、今どこにいるの？"
+},
+{
+"k": "e87cdc7bbd",
+"ep": "c08",
+"q": "yo",
+"a": "",
+"es": "¿Y el número dos?",
+"ja": "その二は？"
+},
+{
+"k": "b75c2df8e3",
+"ep": "c08",
+"q": "yo",
+"a": "",
+"es": "Hoy invito yo. Todo.",
+"ja": "今日は全部、おごるよ。"
+},
+{
+"k": "fb878c95b5",
+"ep": "c08",
+"q": "yo",
+"a": "dulce",
+"es": "¿Y el número tres?",
+"ja": "じゃあ、その三は？"
+},
+{
+"k": "13ade1678d",
+"ep": "c08",
+"q": "akari",
+"a": "verguenza",
+"es": "El tres dice «decírselo». Está tachado como nueve veces.",
+"ja": "その三は、「ちゃんと言う」。九回くらい、線で消してある。"
+},
+{
+"k": "eed7e329c1",
+"ep": "c08",
+"q": "yo",
+"a": "vidriosos",
+"es": "Lo digo yo, si querés. Me gustás, Akari. Me gustabas antes de acordarme.",
+"ja": "じゃあ、代わりに言うよ。好きだよ、あかり。思い出す前から、ずっと好きだった。"
+},
+{
+"k": "f0b2077a57",
+"ep": "c08",
+"q": "akari",
+"a": "sonrisa_llorosa",
+"es": "Eso no vale. Ese era MI renglón.",
+"ja": "ずるい。それ、私の行だったのに。"
+},
+{
+"k": "566d7ae78b",
+"ep": "c08",
+"q": "akari",
+"a": "sonrisa_llorosa",
+"es": "Vos también me gustás. Desde la escalera. Desde el helado. Desde siempre, tonto.",
+"ja": "私も、好き。階段のときから。アイスのときから。最初からずっとだよ、ばか。"
+},
+{
+"k": "154365d021",
+"ep": "c08",
+"q": "yo",
+"a": "dulce",
+"es": "Eso no hace falta anotarlo.",
+"ja": "それは、書かなくてもいいよ。"
+},
+{
+"k": "a1f5f13abc",
+"ep": "c08",
+"q": "akari",
+"a": "sonrisa_llorosa",
+"es": "Lo anoto igual. Las cosas lindas se anotan.",
+"ja": "書くもん。すてきなことは、書いておくの。"
+},
+{
+"k": "d2993b5b21",
+"ep": "c08",
+"q": "narra",
+"a": "",
+"es": "En Kanazawa dicen: «olvidate el almuerzo, pero no el paraguas». Hay una persona que se lo olvida a propósito.",
+"ja": "金沢では言う。「弁当忘れても、傘忘れるな」。それを、わざと忘れる人がいる。"
+},
+{
+"k": "5ad84cbe0e",
+"ep": "c08",
+"q": "itsuki",
+"a": "sereno",
+"es": "Va a parar en diez minutos. Ojalá sean veinte.",
+"ja": "あと十分で、やみますね。二十分なら、いいのに。"
+},
+{
+"k": "dd9d63f325",
+"ep": "c08",
+"q": "yo",
+"a": "duda",
+"es": "¿Querés que llueva más?",
+"ja": "もっと降ってほしいの？"
+},
+{
+"k": "0ef0b88b08",
+"ep": "c08",
+"q": "itsuki",
+"a": "verguenza",
+"es": "Es que cuando llueve viene ella. Trabaja en la librería de enfrente. Nos paramos acá los dos, miramos la calle y no decimos nada.",
+"ja": "雨の日は、彼女が来るんです。向かいの本屋で働いてて。ここに二人で立って、通りを見て、何も話さない。"
+},
+{
+"k": "a8abee9cb0",
+"ep": "c08",
+"q": "itsuki",
+"a": "dulce",
+"es": "Diecinueve lluvias. Las tengo contadas. No sé ni cómo se llama.",
+"ja": "十九回の雨。数えてるんです。名前も、知らないのに。"
+},
+{
+"k": "f7851377cc",
+"ep": "c08",
+"q": "akari",
+"a": "picara",
+"es": "{yo}. Miralo bien. Tiene un paraguas adentro de la mochila.",
+"ja": "ねえ、よく見て。あの人、かばんの中に傘が入ってる。"
+},
+{
+"k": "9cf6be25f5",
+"ep": "c08",
+"q": "yo",
+"a": "picara",
+"es": "Tenés un paraguas en la mochila.",
+"ja": "かばんに、傘、入ってるよね。"
+},
+{
+"k": "750fc6832f",
+"ep": "c08",
+"q": "itsuki",
+"a": "verguenza",
+"es": "Si lo saco, se termina la excusa.",
+"ja": "出したら、ここにいる理由が、なくなるんです。"
+},
+{
+"k": "2803cb186b",
+"ep": "c08",
+"q": "itsuki",
+"a": "sorpresa",
+"es": "Nunca se me ocurrió que un paraguas podía ser para eso.",
+"ja": "傘って、そのためにあるんだ。考えたことも、なかった。"
+},
+{
+"k": "cf3211a847",
+"ep": "c08",
+"q": "itsuki",
+"a": "melancolia",
+"es": "Ya sé. Pero callado, por lo menos, no me dijo que no.",
+"ja": "わかってます。でも、黙っていれば、断られることもないから。"
+},
+{
+"k": "5a68685535",
+"ep": "c08",
+"q": "narra",
+"a": "",
+"es": "La vidriera de la librería. Un cartel escrito a mano: «Última semana de Shiori. ¡Gracias por todo!».",
+"ja": "本屋のウィンドウ。手書きの貼り紙。「しおり、最後の一週間です。ありがとうございました！」"
+},
+{
+"k": "9622152ce2",
+"ep": "c08",
+"q": "narra",
+"a": "",
+"es": "El paragüero de la entrada. Hay un paraguas azul con una etiqueta: «Shiori». Hoy llueve, y no se lo llevó.",
+"ja": "入口の傘立て。青い傘に、名札。「しおり」。今日は雨なのに、置いたまま。"
+},
+{
+"k": "3bcfe40cf5",
+"ep": "c08",
+"q": "yo",
+"a": "serio",
+"es": "Se llama Shiori. Hoy es su última semana. Y dejó el paraguas en la librería.",
+"ja": "名前は、しおりさん。今週で最後だって。それに、傘を店に置いていったよ。"
+},
+{
+"k": "ebd10f371a",
+"ep": "c08",
+"q": "itsuki",
+"a": "sorpresa",
+"es": "¿Lo dejó? Pero si llueve desde la mañana.",
+"ja": "置いていった？ 朝から、降ってたのに。"
+},
+{
+"k": "ffe516307d",
+"ep": "c08",
+"q": "akari",
+"a": "sonrisa_llorosa",
+"es": "Los dos. Se lo olvidaban los dos.",
+"ja": "二人とも。二人とも、わざと忘れてたんだ。"
+},
+{
+"k": "c6d8fa6931",
+"ep": "c08",
+"q": "shiori",
+"a": "dulce",
+"es": "Va a parar en diez minutos.",
+"ja": "あと十分で、やみますね。"
+},
+{
+"k": "18f7e654e9",
+"ep": "c08",
+"q": "itsuki",
+"a": "vidriosos",
+"es": "…Ojalá sean veinte.",
+"ja": "……二十分なら、いいのに。"
+},
+{
+"k": "ccfa4f6001",
+"ep": "c08",
+"q": "shiori",
+"a": "sorpresa",
+"es": "Tenés voz.",
+"ja": "声、あったんですね。"
+},
+{
+"k": "457042d463",
+"ep": "c08",
+"q": "itsuki",
+"a": "verguenza",
+"es": "Tengo paraguas, también. Lo tuve siempre. Las diecinueve veces.",
+"ja": "傘も、あります。ずっと持ってました。十九回とも。"
+},
+{
+"k": "4c7d666b89",
+"ep": "c08",
+"q": "shiori",
+"a": "sonrisa_llorosa",
+"es": "Veinte. La primera no me viste. Yo a vos sí.",
+"ja": "二十回です。最初の日、あなたは気づかなかった。私は、見てました。"
+},
+{
+"k": "c54ea7a4aa",
+"ep": "c08",
+"q": "itsuki",
+"a": "vidriosos",
+"es": "¿Te puedo acompañar? No sé hasta dónde vas.",
+"ja": "送っても、いいですか？ どこまで行くのか、知らないけど。"
+},
+{
+"k": "e28cea0a4a",
+"ep": "c08",
+"q": "shiori",
+"a": "dulce",
+"es": "Hasta Niigata. Me mudo el sábado.",
+"ja": "新潟まで。土曜日に、引っ越すんです。"
+},
+{
+"k": "abab5d5b70",
+"ep": "c08",
+"q": "itsuki",
+"a": "dulce",
+"es": "Está bien. Camino despacio.",
+"ja": "大丈夫です。ゆっくり、歩きますから。"
+},
+{
+"k": "345e198b81",
+"ep": "c08",
+"q": "shiori",
+"a": "sonrisa_llorosa",
+"es": "Allá llueve muchísimo, ¿sabías?",
+"ja": "あっちは、すっごく降るんですよ。知ってました？"
+},
+{
+"k": "00c6ef95bb",
+"ep": "c08",
+"q": "itsuki",
+"a": "sonrisa_llorosa",
+"es": "Entonces voy a tener que ir seguido.",
+"ja": "じゃあ、しょっちゅう行かないと。"
+},
+{
+"k": "54ed2339d1",
+"ep": "c08",
+"q": "akari",
+"a": "dulce",
+"es": "{yo}. A mí la lluvia me atraviesa. Pero hoy no me importó nada.",
+"ja": "ねえ。雨って、私をすり抜けちゃうの。でも今日は、ぜんぜん気にならなかった。"
+},
+{
+"k": "af90f1a362",
+"ep": "c08",
+"q": "narra",
+"a": "",
+"es": "Caminaron los dos bajo un solo paraguas. Llegaron con un hombro mojado cada uno. El de afuera.",
+"ja": "二人は、ひとつの傘で歩いていった。着いたとき、片方ずつ肩が濡れていた。外側の、肩だけ。"
+},
+{
+"k": "30dd108f76",
+"ep": "c09",
+"q": "narra",
+"a": "",
+"es": "En Ine los barcos duermen abajo de las casas. A las cinco de la mañana, antes que nadie, baja una gata.",
+"ja": "伊根では、船が家の下で眠る。朝の五時、誰よりも早く、一匹の猫が下りてくる。"
+},
+{
+"k": "332abc7d02",
+"ep": "c09",
+"q": "daichi",
+"a": "serio",
+"es": "No es mía. Es de mi viejo. Era.",
+"ja": "俺の猫じゃない。親父のだ。だった。"
+},
+{
+"k": "7462f5786d",
+"ep": "c09",
+"q": "daichi",
+"a": "melancolia",
+"es": "Isao, el pescador. Murió el año pasado. Vine a vender la casa y el barco. Y me encontré con esta, que no se mueve de acá.",
+"ja": "漁師の、勲。去年、死んだ。家と船を売りに来たら、こいつがここを動かないんだ。"
+},
+{
+"k": "a20984230d",
+"ep": "c09",
+"q": "akari",
+"a": "vidriosos",
+"es": "Está esperando que vuelva.",
+"ja": "帰ってくるの、待ってるんだよ。"
+},
+{
+"k": "83682186d5",
+"ep": "c09",
+"q": "yo",
+"a": "dulce",
+"es": "¿Hace un año que baja todos los días?",
+"ja": "一年間、毎日ここに？"
+},
+{
+"k": "b1a8c9a879",
+"ep": "c09",
+"q": "daichi",
+"a": "enojo",
+"es": "Le pongo comida en la casa, y nada. Baja, se sienta, mira el agua. Le dije cien veces que no va a volver.",
+"ja": "家にえさを置いても、だめだ。下りてきて、座って、海を見てる。もう帰らないって、百回は言ったのに。"
+},
+{
+"k": "f99da4b420",
+"ep": "c09",
+"q": "daichi",
+"a": "vidriosos",
+"es": "Yo también le grité, la última vez que hablamos. Que se quedara con sus pescados. Diez años sin llamarlo.",
+"ja": "俺も、最後に話したとき、怒鳴ったんだ。一生、魚といろよって。それから十年、電話もしなかった。"
+},
+{
+"k": "9c08fcbadb",
+"ep": "c09",
+"q": "daichi",
+"a": "melancolia",
+"es": "Una vez por año. Para mi cumpleaños. Yo no atendía.",
+"ja": "年に一度だけ。俺の誕生日に。……出なかったよ。"
+},
+{
+"k": "96a28a75fc",
+"ep": "c09",
+"q": "daichi",
+"a": "duda",
+"es": "¿Cómo que no? ¿A quién más va a esperar?",
+"ja": "違うって？ ほかに誰を待つっていうんだ。"
+},
+{
+"k": "0de416138c",
+"ep": "c09",
+"q": "yo",
+"a": "serio",
+"es": "Dejame ver el barco antes de que lo vendas.",
+"ja": "売る前に、船を見せてください。"
+},
+{
+"k": "7bb2ff7953",
+"ep": "c09",
+"q": "narra",
+"a": "",
+"es": "Dos cañas. Una grande, gastada. Una chiquita, nueva, con el precio puesto. Es de hace veinticinco años.",
+"ja": "釣りざおが二本。大きいのは、使い込まれている。小さいのは新品で、値札がついたまま。二十五年前のものだ。"
+},
+{
+"k": "790d2a5ca3",
+"ep": "c09",
+"q": "narra",
+"a": "",
+"es": "Una vianda de lata con dos divisiones. En las dos hay marcas de uso. En una, marcas de dientes de gato.",
+"ja": "ブリキの弁当箱。仕切りがふたつ。どちらも使った跡がある。片方には、猫の歯形。"
+},
+{
+"k": "5a074fa7d9",
+"ep": "c09",
+"q": "narra",
+"a": "",
+"es": "El cuaderno del barco. En cada hoja: la marea, el viento, y al final, siempre lo mismo: «Daichi no vino. Mañana».",
+"ja": "船の日誌。潮、風。そして、どのページも最後は同じ。「大地、来ず。また明日」。"
+},
+{
+"k": "9a11914dfc",
+"ep": "c09",
+"q": "daichi",
+"a": "sorpresa",
+"es": "«Daichi no vino. Mañana». «Daichi no vino. Mañana». …Son todas las hojas.",
+"ja": "「大地、来ず。また明日」。「大地、来ず。また明日」。……全部だ。全部のページに。"
+},
+{
+"k": "0a44267e0f",
+"ep": "c09",
+"q": "daichi",
+"a": "llanto",
+"es": "Diez años. Bajaba acá todas las mañanas. No esperaba peces. Me esperaba a mí.",
+"ja": "十年だぞ。毎朝、ここに下りて。魚を待ってたんじゃない。俺を、待ってたんだ。"
+},
+{
+"k": "3fa907d28f",
+"ep": "c09",
+"q": "yo",
+"a": "vidriosos",
+"es": "Y ella bajaba con él.",
+"ja": "この子も、一緒に下りてたんだね。"
+},
+{
+"k": "85efd9c6f3",
+"ep": "c09",
+"q": "akari",
+"a": "llanto",
+"es": "Alguien tenía que seguir esperando. Se quedó de guardia.",
+"ja": "誰かが、待ち続けなきゃいけなかった。だから、代わりに番をしてたの。"
+},
+{
+"k": "a0711c5b46",
+"ep": "c09",
+"q": "daichi",
+"a": "llanto_cerrado",
+"es": "Perdoname, viejo. Llegué. Llegué tarde, pero llegué.",
+"ja": "ごめん、親父。来たよ。遅くなったけど、来たよ。"
+},
+{
+"k": "59079b7980",
+"ep": "c09",
+"q": "daichi",
+"a": "sonrisa_llorosa",
+"es": "¿Qué? ¿Ahora sí? ¿Me estabas esperando a mí, tonta?",
+"ja": "なんだよ。今度は来るのか？ お前、俺を待ってたのか？ ばかだな。"
+},
+{
+"k": "457f6fd327",
+"ep": "c09",
+"q": "yo",
+"a": "dulce",
+"es": "Ya puede volver a casa.",
+"ja": "もう、おうちに帰れるね。"
+},
+{
+"k": "628318a720",
+"ep": "c09",
+"q": "daichi",
+"a": "sonrisa_llorosa",
+"es": "No vendo nada. Ni el barco. …Che, ¿alguno sabe pescar?",
+"ja": "何も売らない。船もだ。……なあ、誰か、釣りできるやついるか？"
+},
+{
+"k": "f0bc6cb026",
+"ep": "c09",
+"q": "akari",
+"a": "sonrisa_llorosa",
+"es": "Que le pregunte a ella. Es la que más sabe.",
+"ja": "この子に聞けばいいよ。いちばん詳しいんだから。"
+},
+{
+"k": "76ae098f9e",
+"ep": "c09",
+"q": "narra",
+"a": "",
+"es": "A la mañana siguiente, el barco de Isao salió otra vez. En la hoja de ese día decía: «Daichi vino».",
+"ja": "次の朝、勲の船は、また海へ出た。その日のページには、こう書いてある。「大地、来たる」。"
+},
+{
+"k": "4411740c1b",
+"ep": "c10",
+"q": "narra",
+"a": "",
+"es": "Tatsuo se puso corbata. Ensayó la frase frente al espejo. La dice todas las tardes, hace tres años.",
+"ja": "達夫は、ネクタイを締めた。鏡の前で、あの台詞を練習する。三年間、毎日、夕方になると言う台詞を。"
+},
+{
+"k": "539263ab20",
+"ep": "c10",
+"q": "tatsuo",
+"a": "verguenza",
+"es": "Disculpe, ¿la corbata está derecha? Tengo una cita. Es la primera.",
+"ja": "すみません、ネクタイ、曲がっていませんか？ デートなんです。初めての。"
+},
+{
+"k": "6044c57ab2",
+"ep": "c10",
+"q": "akari",
+"a": "feliz",
+"es": "¡Ay, una primera cita! ¡Qué lindo! ¡Qué elegante!",
+"ja": "きゃあ、初デート！ すてき！ すっごくおしゃれ！"
+},
+{
+"k": "0c87260bc7",
+"ep": "c10",
+"q": "yo",
+"a": "dulce",
+"es": "Está perfecta. ¿Con quién?",
+"ja": "ばっちりです。お相手は？"
+},
+{
+"k": "bac22d1a56",
+"ep": "c10",
+"q": "tatsuo",
+"a": "dulce",
+"es": "Con Fumie. Se sienta allá, en el mirador. Le gustan los barcos y le molestan las palomas. Toma el té sin azúcar.",
+"ja": "文江さんです。あの見晴らし台に、座っている。船が好きで、鳩が苦手でね。お茶は、砂糖なし。"
+},
+{
+"k": "01889b8ec0",
+"ep": "c10",
+"q": "yo",
+"a": "duda",
+"es": "Sabe mucho, para ser la primera cita.",
+"ja": "初めてのデートにしては、よくご存じですね。"
+},
+{
+"k": "2ffd1087cf",
+"ep": "c10",
+"q": "tatsuo",
+"a": "sonrisa_llorosa",
+"es": "Es mi mujer, joven. Cincuenta y un años. Ella no se acuerda.",
+"ja": "妻なんですよ。五十一年になる。彼女は、覚えていないんです。"
+},
+{
+"k": "861f4a1153",
+"ep": "c10",
+"q": "tatsuo",
+"a": "melancolia",
+"es": "Primero se olvidó de las llaves. Después, de la casa. Y una mañana me preguntó, muy educada: «¿Y usted quién es?».",
+"ja": "最初は、鍵を忘れた。それから、家を。そしてある朝、とてもていねいに聞かれました。「どちらさまですか？」と。"
+},
+{
+"k": "c99914ba14",
+"ep": "c10",
+"q": "tatsuo",
+"a": "dulce",
+"es": "Me fui al baño a llorar. Y después pensé: bueno. Una vez la enamoré. La enamoro de nuevo.",
+"ja": "風呂場で、泣きましたよ。それから、思ったんです。まあいい。一度は、惚れてもらえた。もう一度、惚れさせてみせようって。"
+},
+{
+"k": "a317c63c1c",
+"ep": "c10",
+"q": "tatsuo",
+"a": "dulce",
+"es": "Todos. Hay días que me dice que no. Son pocos.",
+"ja": "毎日です。ふられる日もある。めったに、ありませんがね。"
+},
+{
+"k": "ea4a3ba324",
+"ep": "c10",
+"q": "tatsuo",
+"a": "sonrisa_llorosa",
+"es": "Muchísimo. Pero hay gente que se enamora una sola vez. Yo voy mil.",
+"ja": "つらいですよ。とても。でもね、一生に一度しか恋をしない人もいる。私はもう、千回目です。"
+},
+{
+"k": "4fdbf4b204",
+"ep": "c10",
+"q": "tatsuo",
+"a": "sorpresa",
+"es": "¡La flor! Me la olvidé en el puesto. Mire usted. Parece que es contagioso.",
+"ja": "花！ 屋台に、忘れてきた。これはまあ。どうやら、うつるらしい。"
+},
+{
+"k": "bba080e4e0",
+"ep": "c10",
+"q": "tatsuo",
+"a": "dulce",
+"es": "Buenas tardes, señorita. ¿Está ocupado este lugar?",
+"ja": "こんにちは、お嬢さん。こちら、空いていますか？"
+},
+{
+"k": "2d1ba9bb9f",
+"ep": "c10",
+"q": "fumie",
+"a": "sereno",
+"es": "No, no. Siéntese. Estoy mirando los barcos.",
+"ja": "ええ、どうぞ。船を、見ているんです。"
+},
+{
+"k": "7fc16da0b2",
+"ep": "c10",
+"q": "tatsuo",
+"a": "dulce",
+"es": "Me llamo Tatsuo. Esto es para usted. Mucho gusto.",
+"ja": "達夫と申します。これを、あなたに。はじめまして。"
+},
+{
+"k": "2d98de948f",
+"ep": "c10",
+"q": "fumie",
+"a": "sorpresa",
+"es": "¿Para mí? Una cosmos rosa. ¿Cómo supo que era mi preferida?",
+"ja": "私に？ ピンクのコスモス。どうして、いちばん好きな花だって、わかったの？"
+},
+{
+"k": "a7163a9bb5",
+"ep": "c10",
+"q": "tatsuo",
+"a": "sonrisa_llorosa",
+"es": "Tuve suerte.",
+"ja": "運が、よかったんです。"
+},
+{
+"k": "4d951fe04b",
+"ep": "c10",
+"q": "fumie",
+"a": "duda",
+"es": "Usted tiene cara de buena persona. ¿Nos conocemos de algún lado?",
+"ja": "あなた、いい人のお顔をしてるわ。どこかで、お会いしたかしら？"
+},
+{
+"k": "94b4311719",
+"ep": "c10",
+"q": "tatsuo",
+"a": "vidriosos",
+"es": "…Puede ser. Yo soy de acá nomás.",
+"ja": "……そうかもしれません。すぐ、近所の者ですから。"
+},
+{
+"k": "6f679cbf35",
+"ep": "c10",
+"q": "fumie",
+"a": "melancolia",
+"es": "A veces siento que alguien me está esperando. Y no sé quién. Y me da mucha pena, porque debe estar solo.",
+"ja": "ときどき、誰かが私を待っている気がするの。誰なのか、わからない。きっと、ひとりぼっちだと思うと、かわいそうで。"
+},
+{
+"k": "abf6392215",
+"ep": "c10",
+"q": "tatsuo",
+"a": "llanto",
+"es": "No está solo, señorita. Se lo aseguro.",
+"ja": "ひとりぼっちじゃ、ありませんよ。私が、保証します。"
+},
+{
+"k": "941ff4dba3",
+"ep": "c10",
+"q": "fumie",
+"a": "dulce",
+"es": "Está llorando. Venga. No sé por qué, pero no me gusta verlo llorar.",
+"ja": "泣いていらっしゃる。こっちへ、いらして。どうしてかしら、あなたが泣くのは、いやなの。"
+},
+{
+"k": "1bcea91689",
+"ep": "c10",
+"q": "tatsuo",
+"a": "sonrisa_llorosa",
+"es": "Es el viento. Siempre es el viento.",
+"ja": "風のせいです。いつも、風のせいなんです。"
+},
+{
+"k": "943225142e",
+"ep": "c10",
+"q": "fumie",
+"a": "duda",
+"es": "Tatsuo.",
+"ja": "達夫さん。"
+},
+{
+"k": "68bfc8ff32",
+"ep": "c10",
+"q": "tatsuo",
+"a": "sorpresa",
+"es": "…¿Sí?",
+"ja": "……はい？"
+},
+{
+"k": "9fc75f2fce",
+"ep": "c10",
+"q": "fumie",
+"a": "sonrisa_llorosa",
+"es": "Tenés la corbata torcida. Siempre la tenés torcida.",
+"ja": "ネクタイ、曲がってる。あなた、いっつも曲がってるんだから。"
+},
+{
+"k": "515a45eefc",
+"ep": "c10",
+"q": "tatsuo",
+"a": "llanto_cerrado",
+"es": "…Sí, mi amor. Siempre.",
+"ja": "……ああ。そうだね、文江。いつも、そうだ。"
+},
+{
+"k": "e29119457d",
+"ep": "c10",
+"q": "akari",
+"a": "llanto",
+"es": "{yo}. Se acordó. Fue un segundito. Pero se acordó.",
+"ja": "ねえ。思い出したよ。ほんの一瞬だったけど。ちゃんと、思い出した。"
+},
+{
+"k": "52060e8a3c",
+"ep": "c10",
+"q": "yo",
+"a": "vidriosos",
+"es": "Hay cosas que no se guardan en la cabeza.",
+"ja": "頭じゃないところに、しまってあるものも、あるんだよ。"
+},
+{
+"k": "bbabf44a38",
+"ep": "c10",
+"q": "narra",
+"a": "",
+"es": "Al rato, ella le preguntó cómo se llamaba. Y él, muy contento, volvió a empezar.",
+"ja": "しばらくして、彼女は名前をたずねた。彼は、とてもうれしそうに、最初からもう一度、始めた。"
+},
+{
+"k": "bf1efa07dc",
+"ep": "c08",
+"q": "yo",
+"a": "",
+"es": "¿Y si lo sacás para compartirlo?",
+"ja": "それ、二人で入るのに使ったら？"
+},
+{
+"k": "48771f5c55",
+"ep": "c08",
+"q": "yo",
+"a": "",
+"es": "Diecinueve lluvias ya es mucho callar.",
+"ja": "十九回も黙ってたら、もう十分だよ。"
+},
+{
+"k": "24d0fe095b",
+"ep": "c09",
+"q": "yo",
+"a": "",
+"es": "¿Él te llamó a vos?",
+"ja": "お父さんからは、電話はあったんですか？"
+},
+{
+"k": "873a6dd1af",
+"ep": "c09",
+"q": "yo",
+"a": "",
+"es": "Ella no lo espera a él solo.",
+"ja": "この子が待ってるの、お父さんだけじゃないと思う。"
+},
+{
+"k": "ad8c45a6b7",
+"ep": "c10",
+"q": "yo",
+"a": "",
+"es": "¿Todos los días?",
+"ja": "毎日、ですか？"
+},
+{
+"k": "b5a472df26",
+"ep": "c10",
+"q": "yo",
+"a": "",
+"es": "¿No le duele?",
+"ja": "つらく、ないですか？"
 }
 ]

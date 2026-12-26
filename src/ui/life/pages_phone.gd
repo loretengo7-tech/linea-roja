@@ -440,6 +440,9 @@ func _story(b: VBoxContainer, a: Dictionary) -> void:
 	if a.get("album", false):
 		_album(b)
 		return
+	ui.row(b, "Cuaderno de misiones", "Todos los episodios y las crónicas, paso por paso, con guías de cómo se hace y cómo llegar.", [["Abrir", func() -> void:
+		ui.close()
+		ui.open("cuaderno"), true]])
 	if run.on:
 		var who := " · con " + run.mate_name() if run.mate else ""
 		ui.row(b, "Ahora: " + run.ch.name + who, run.text(), [["Ver en el mapa", func() -> void:

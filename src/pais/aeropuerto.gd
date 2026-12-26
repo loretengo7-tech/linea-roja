@@ -41,8 +41,8 @@ static func llegada(s: Dictionary) -> Vector3: return marco(s) * Vector3(4.0, 0.
 static func puntos_aire(s: Dictionary) -> Array:
 	var m := marco(s)
 	return [[m * Vector3(-27, 1.2, -56.2), "Comprar un pasaje de avión", "vuelos", {"a": s.id}, 4.2], [m * Vector3(27, 1.2, -56.2), "Comprar un pasaje de avión", "vuelos", {"a": s.id}, 4.2],
-		[m * Vector3(TERRAZA.x, 5.4, -TERRAZA.y - 11.0), "Mirar por el telescopio", "scope", {"yaw": m.basis.get_euler().y}, 2.0], [m * Vector3(TERRAZA.x - 6.0, 5.4, -TERRAZA.y - 10.5), "Foto con los aviones", "mark_photo", {"n": "los aviones"}, 2.4],
-		[m * Vector3(-63.0, 1.2, -58.4), "Comprar algo en el quiosco", "vend_jp", {"k": 0}, 2.6]]
+		[m * Vector3(TERRAZA.x, 5.4, -TERRAZA.y - 11.0), "Mirar por el telescopio", "scope", {"yaw": m.basis.get_euler().y, "a": s.id}, 2.0], [m * Vector3(TERRAZA.x - 6.0, 5.4, -TERRAZA.y - 10.5), "Foto con los aviones", "mark_photo", {"n": "los aviones", "a": s.id}, 2.4],
+		[m * Vector3(-63.0, 1.2, -58.4), "Comprar algo en el quiosco", "vend_jp", {"k": 0, "a": s.id}, 2.6]]
 
 
 func armar(air: Pausa = null) -> void:

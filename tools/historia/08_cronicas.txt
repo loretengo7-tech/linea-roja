@@ -1,0 +1,522 @@
+# CRONICAS DEL HILO: historias aparte, para cuando uno quiera. Unas dan ternura y otras duelen.
+== c01 | Kamakura | La carta que nunca salió | 出せなかった手紙 | p:kamakura:90:200 | 6000 | 4 | a05
+~ Un cartero jubilado guarda una carta desde hace cuarenta años. El sobre tiene dirección. Lo que no tuvo fue coraje.
+[cine titulo]
+rise 9 Yasuo repartió cartas en Kamakura durante cuarenta años. Entregó todas. Menos una.
+[escena at=p:kamakura:90:200 who=yasuo con=yo:-1.0:1.6,akari:1.2:1.6] Hablá con el cartero jubilado
+* hora 16
+* musica akari
+yasuo (verguenza mano_nuca medio): Joven, ¿usted corre rápido? Es que yo ya no. Y si voy caminando, me arrepiento en el camino.
+yo (duda cara): ¿Adónde hay que ir?
+yasuo (melancolia mano_pecho cara): A la casa de té de Sae. Es una carta. La escribí a los veinticinco.
+akari (sorpresa manos_boca cara): ¡Cuarenta años en el bolsillo! {yo}, si no la llevás vos, la llevo yo. Aunque la vean volar.
+yasuo (triste cabeza_baja): Al otro día de escribirla, me enteré de que se casaba. Y un cartero no entrega malas noticias.
+yasuo (dulce cara): Hace dos inviernos quedó viuda. Desde entonces paso todos los días por la puerta. Y sigo de largo.
+? Se la llevo ahora mismo. => yasuo (sorpresa cara): ¿Ahora? Bueno. Sí. Ahora. Antes de que me vuelva el miedo.
+? ¿Y si se la da usted? => yasuo (verguenza mano_nuca): Le entregué cartas veinte mil veces, joven. Y nunca pude decirle más que «firme acá».
+[contrarreloj to=p:kamakura:300:140 secs=150] Llevá la carta a la casa de té antes de que cierre
+[escena at=p:kamakura:300:140 who=sae con=yo:0:1.7,akari:1.5:1.4] Dale la carta a Sae
+* hora 17.2
+sae (duda read medio): ¿Una carta? Ya nadie manda cartas. …Esta letra la conozco.
+* musica no
+* espera 1.2
+sae (sorpresa cara): La fecha. Es de una semana antes de mi boda.
+sae (vidriosos ojos): «Señorita Sae: la espero el domingo en la playa. Si no viene, voy a entender. Si viene, no voy a entender nada, de lo contento».
+* espera 1
+sae (sonrisa_llorosa mano_pecho cara): Todos los domingos. Todos los domingos lo veía sentado en la playa. Pensé que le gustaba el mar.
+akari (llanto tapa_boca ojos): Cuarenta años de domingos.
+yo (dulce cara): Hoy es domingo.
+sae (risa seca_lagrima): Cuidame la tetera, ¿querés?
+[escena at=p:kamakura:90:200 who=yasuo con=sae:0.4:4.2:vidriosos,yo:-2.6:3.2,akari:-1.6:3.4] Volvé a ver qué pasa
+* hora 17.7
+* musica triste
+* camina sae 0.3 1.3
+sae (dulce medio): Disculpe, señor cartero. Llego un poco tarde.
+yasuo (sorpresa cara): …
+yasuo (vidriosos ojos): No, señorita. Está justo a tiempo. El domingo todavía no terminó.
+sae (sonrisa_llorosa estira_mano): ¿Dónde hay que firmar?
+* espera 1
+yasuo (llanto ojos): Acá. Firme acá.
+* camina yasuo 0.2 0.7
+* luces
+akari (sonrisa_llorosa aprieta_manos perfil): {yo}… si alguna vez tenés algo para decirle a alguien, no esperes a ser cartero.
+* vista
+* espera 1.6
+narra (paisaje): Hay cartas que tardan cuarenta años en cruzar tres cuadras. Pero llegan.
+
+== c02 | Akihabara | El récord de Tomo | 兄のハイスコア | p:akihabara:120:200 | 6000 | 4 | a03
+~ Kenta es el mejor jugador del barrio. Hay una sola máquina en la que siempre pierde, y nadie entiende por qué.
+[cine titulo]
+push 9 En el fondo del salón hay una máquina vieja. Hace seis años que tiene el mismo nombre arriba de todo: TOMO.
+[escena at=p:akihabara:120:200 who=kenta con=yo:-1.0:1.6,akari:1.2:1.6] Hablá con Kenta
+* hora 19
+* musica misterio
+kenta (serio cruza_brazos medio): Si venís a decirme que soy un perdedor, hacé la fila.
+yo (duda cara): Vi la partida. Soltaste la palanca a propósito.
+kenta (enojo cara): Se me resbaló.
+akari (susurra perfil): Cuatrocientos puntos antes del récord. Las tres veces en el mismo lugar. A nadie se le resbala tan bien.
+yo (dulce cara): ¿Quién es Tomo?
+* musica no
+* espera 1.2
+kenta (melancolia cabeza_baja cara): Mi hermano. Me enseñó a jugar parado en un cajón, porque no llegaba.
+kenta (vidriosos ojos): Se enfermó. Ese récord lo hizo la tarde antes de internarse. Me dijo: «cuando me ganes, sos el mejor».
+kenta (llanto cara): La máquina guarda un solo nombre. Si le gano… lo borro. Y es el último lugar del mundo donde todavía está primero.
+akari (vidriosos mano_pecho ojos): …
+? No tenés que ganarle nunca. => kenta (melancolia cara): Eso me digo. Pero mañana se llevan la máquina. Y no pude cumplirle.
+? A lo mejor él quería que lo borraras. => kenta (llanto cara): Ya sé. Eso es lo peor. Que ya sé.
+yo (serio cara): Juguemos una última. De a dos. Yo te cuido la vida, vos jugá en serio.
+[juego kind=arcade at=p:akihabara:150:20 min=0.3 act=Jugar_la_última_con_Kenta] Jugá la última partida
+[escena at=p:akihabara:150:20 who=kenta con=yo:-1.0:1.5,akari:1.2:1.5] Mirá el puntaje
+* hora 21
+* musica triste
+kenta (sorpresa cara): Lo pasé. Lo pasé por diez puntos. …¿Qué hice?
+kenta (llanto aprieta_ropa ojos): Está pidiendo el nombre. Tres letras… cuatro. Tomo, perdoname.
+akari (dulce susurra cara): {yo}, decile que mire abajo. Donde nadie mira.
+yo (sorpresa point medio): Kenta. Abajo de la pantalla. Hay algo escrito con marcador.
+* espera 1.2
+kenta (vidriosos cabeza_baja cara): «Si estás leyendo esto, te agachaste a llorar. Levantate, enano. Poné TU nombre».
+* espera 1.4
+kenta (llanto_cerrado llora cara): …Seis años. Estuvo ahí abajo seis años.
+yo (sonrisa_llorosa mano_hombro): Dale. Que está esperando.
+kenta (sonrisa_llorosa seca_lagrima cara): K. E. N. …No. Pongo los dos. Entran justo.
+* sonido checkpoint
+* luces
+narra (paisaje): Se llevaron la máquina a la mañana siguiente. En la pantalla decía KENTOMO. Nadie en el barrio volvió a pasar ese puntaje.
+
+== c03 | Yokohama | Un anillo en el muelle | 観覧車の指輪 | p:yokohama:90:180 | 7000 | 4 | a06
+~ Takumi ensayó la pregunta doscientas veces. Tenía todo listo: la noche, las luces y el anillo. Hasta hace diez minutos.
+[cine titulo]
+orbit 9 En Yokohama, a las ocho en punto, el puerto prende todas las luces. Hay quien espera esa hora desde hace meses.
+[escena at=p:yokohama:90:180 who=takumi con=yo:-1.0:1.7,akari:1.2:1.7] Hay alguien buscando algo en el piso
+* hora 18.8
+* musica alegre
+takumi (miedo manos_boca medio): No está. No está, no está. ¡Se me cayó el resto de mi vida por un agujero del bolsillo!
+yo (sorpresa cara): ¿Qué buscás?
+takumi (verguenza mano_nuca cara): Un anillo. A las ocho viene Reina. Le iba a preguntar… ya sabés. LA pregunta.
+akari (feliz aprieta_manos cara): ¡Se va a CASAR! ¡{yo}, buscá! ¡Buscá como si fuera tuyo!
+takumi (duda think): Fui del café al puente, del puente a la baranda. Y me puse a practicar arrodillado en tres lugares distintos.
+[busca que=caja act=Buscar_el_anillo anim=inspect at=p:yokohama:90:180] Buscá el anillo en los tres lugares
+- p:yokohama:130:150 | Una tapita de botella. Brilla bastante. Akari dice que «en caso de emergencia, sirve».
+- p:yokohama:180:200 | Dos rodillas marcadas en el polvo. Acá practicó. Muchísimo.
+- p:yokohama:210:170 | Una cajita azul, abierta. Adentro hay un anillo y un papel doblado: «respirar. mirarla. NO decir "che"».
+[escena at=p:yokohama:90:180 who=takumi con=reina:0.5:5.0:dulce,yo:-2.4:2.6,akari:-1.4:3.0] Llevale el anillo antes de las ocho
+* hora 19.9
+takumi (feliz cheer medio): ¡Me salvaste! Bueno. Respirar. Mirarla. No decir…
+* camina reina 0.4 1.5
+reina (dulce medio): ¡Takumi! ¿Con quién hablabas?
+takumi (sorpresa cara): ¡Che! Digo. Hola. Digo… Reina.
+akari (risa tapa_boca cara): Lo dijo. Fue lo primero que dijo.
+* musica akari
+reina (dulce aprieta_manos cara): Antes de que digas nada, tengo que preguntarte algo yo. Lo vengo practicando hace un mes, y si no lo digo ahora me muero.
+takumi (miedo cara): ¿…Qué cosa?
+* luces
+* espera 0.8
+reina (vidriosos estira_mano ojos): ¿Te querés casar conmigo?
+* musica no
+* espera 1.8
+takumi (sorpresa cara): …
+takumi (risa mano_nuca): No. ¡No! ¡Sí! Digo que no puede ser. ¡Mirá! ¡Mirá lo que tengo acá!
+reina (sorpresa manos_boca cara): ¿Vos también…?
+takumi (sonrisa_llorosa offer medio): Doscientas veces lo practiqué. Y me ganaste.
+* musica alegre
+reina (sonrisa_llorosa ojos): Preguntame igual. Quiero contestarte.
+* espera 0.6
+takumi (sonrisa_llorosa ojos): ¿Te querés casar conmigo, Reina?
+reina (llanto ojos): Sí. Obvio que sí, tonto.
+* abraza reina takumi
+* destello
+akari (sonrisa_llorosa clap perfil): {yo}… ¿Viste? A veces los dos vienen tirando del mismo hilo.
+yo (dulce mira_cielo cara): Y se encuentran en el medio.
+* vista
+* espera 1.4
+
+== c04 | Nagoya | El mensaje de papá | 父の留守電 | p:nagoya:90:200 | 7000 | 5 | a15
+~ Todas las tardes, Hinata llama a un teléfono que nadie atiende. Hoy a medianoche van a dar de baja la línea.
+[cine titulo]
+rise 9 Hay números que uno se sabe de memoria aunque del otro lado ya no haya nadie.
+[escena at=p:nagoya:90:200 who=hinata con=yo:-1.0:1.6,akari:1.2:1.6] Hay alguien llorando con un teléfono en la mano
+* hora 18.4
+* musica misterio
+hinata (triste phone medio): Hola, pa. Hoy llovió. Me acordé del paraguas. …Bueno. Chau.
+yo (duda cara): Perdón. ¿Está todo bien?
+hinata (verguenza seca_lagrima cara): Sí, sí. Es que no atiende. No va a atender. Falleció en marzo.
+* espera 1
+hinata (melancolia mano_pecho ojos): Pero está el contestador. «Hola, soy papá. No sé usar esto. Dejá un mensaje después del… ¿ya está grabando?»
+hinata (sonrisa_llorosa cara): Dura nueve segundos. Es lo único que me quedó con su voz.
+hinata (llanto aprieta_ropa cara): Y hoy a la medianoche cortan la línea. Llamé a todos lados. Dicen que es un trámite.
+akari (vidriosos cara): La voz es lo primero que se borra, {yo}. No la dejes.
+yo (serio cara): ¿Dónde está el teléfono de él?
+hinata (duda think): En su taller. Hay una cinta con el mensaje. Pero hace meses que no entro. No puedo.
+? Voy con vos. => hinata (vidriosos cara): …¿De verdad? Ni siquiera sé tu nombre.
+? Lo busco yo. Esperame acá. => hinata (vidriosos cara): La llave está debajo de la maceta. Siempre la dejaba ahí. Se la iban a robar un día, le decía yo.
+[busca que=cinta act=Buscar_en_el_taller anim=inspect at=p:nagoya:90:200] Buscá la cinta del contestador
+- p:nagoya:150:200 | Un paraguas de nena, arreglado con alambre. Tiene una etiqueta: «Hinata, 2.º B».
+- p:nagoya:190:230 | Un cuaderno: «Cosas que le tengo que preguntar a mi hija». La primera es cómo se borra un mensaje.
+- p:nagoya:230:210 | El contestador. La lucecita titila. Hay dos mensajes: el saludo… y otro sin mandar.
+[escena at=p:nagoya:90:200 who=hinata con=yo:-0.9:1.5,akari:1.2:1.6] Volvé con la cinta
+* hora 20.6
+hinata (sorpresa cara): ¿Dos? No puede ser. Yo escuché uno solo, siempre.
+yo (dulce offer medio): El otro no lo mandó nunca. Creo que no supo cómo.
+* musica no
+* sonido beep_low
+* espera 1.4
+papa: «Hola, Hina. Soy papá. Otra vez. Este sale bien, creo.»
+papa: «No te quería molestar en el trabajo. Llamaba nomás para escuchar tu contestador. Me gusta cómo decís "hola".»
+* musica triste
+* espera 1
+hinata (llanto manos_boca ojos): …
+papa: «Hoy llovió. Seguro te olvidaste el paraguas. Te arreglé el rojo. Bueno. Chau, hija. …¿Cómo se corta esto?»
+* espera 1.6
+hinata (llanto_cerrado llora cara): Llamaba para escucharme. Igual que yo. Los dos llamábamos para lo mismo.
+yo (vidriosos mano_hombro): Nueve segundos cada uno.
+akari (llanto seca_lagrima ojos): Hacía tres años que yo creía que solo lloran los que se quedan.
+hinata (sonrisa_llorosa mano_pecho cara): Que corten la línea. Ya me atendió.
+* vista
+* luces
+narra (cielo): Esa noche llovió otra vez. Hinata salió a la calle con un paraguas rojo, demasiado chico, y no se mojó nada.
+
+== c05 | Kinosaki | El último farol | 灯籠流しの夜 | p:kinosaki:90:200 | 6000 | 5 | a20
+~ Es la noche de los faroles en el río. Chiyo hizo uno para su marido, como todos los años, y como todos los años no lo suelta.
+[cine titulo]
+orbit 9 Una noche al año, en los pueblos con río, se sueltan faroles para que los que se fueron encuentren el camino de vuelta.
+[escena at=p:kinosaki:90:200 who=chiyo con=yo:-1.0:1.6,akari:1.2:1.6] Hablá con la señora del farol
+* hora 19.3
+* musica akari
+chiyo (dulce farol medio): Qué lindo queda, ¿no? Es el onceavo. Los otros diez los tengo en casa.
+yo (duda cara): ¿No los suelta en el río?
+chiyo (melancolia farol cara): Vengo hasta la orilla. Me agacho. Y me lo llevo de vuelta. Mi hija dice que soy terca.
+chiyo (vidriosos cara): Es que Shōzō no sabía nadar. Mire qué tontería. Me da miedo que se hunda.
+akari (vidriosos mano_pecho ojos): No es ninguna tontería.
+yo (dulce cara): Lo acompaño. Yo miro que no se hunda.
+chiyo (sorpresa cara): ¿Hasta dónde?
+yo (serio cara): Hasta donde llegue.
+[guia from=p:kinosaki:90:200 to=p:kinosaki:210:200] Alumbrale el camino a Chiyo hasta el río
+[escena at=p:kinosaki:210:200 who=chiyo con=yo:-1.0:1.5,akari:1.2:1.5] Quedate con Chiyo junto al agua
+* hora 20.4
+* musica triste
+chiyo (melancolia mira_cielo perfil): Cincuenta años juntos. ¿Sabe qué es lo que más extraño? Que roncaba. Ahora la casa está tan callada que no me puedo dormir.
+chiyo (sonrisa_llorosa cara): Le escribí adentro. No mire. …Bueno, mire.
+yo (vidriosos read cara): «Ya podés irte tranquilo. Aprendí a prender el calefón».
+* espera 1.2
+chiyo (llanto ojos): Se fue preocupado por eso. Por el calefón. Yo le decía que sí, que sí. Y no sabía.
+? Se va a poner contento. => chiyo (sonrisa_llorosa seca_lagrima cara): Va a decir que lo prendo mal. Seguro.
+? Suéltelo cuando quiera. No hay apuro. => chiyo (dulce cara): Once años hace que no hay apuro, querido.
+* espera 0.8
+chiyo (serio cara): Bueno, viejo. Ahí va. No te hagas el valiente en lo hondo.
+* luces
+* destello
+* espera 1.6
+akari (sorpresa point lejos): Flota. ¡{yo}, flota! ¡Va derechito!
+chiyo (llanto_cerrado llora cara): Flota…
+chiyo (sonrisa_llorosa saluda_dos espalda): ¡Llevá abrigo!
+* vista
+* espera 1.8
+akari (llanto perfil): {yo}. Si un día me toca ir a mí… vos soltame. Pero mirá hasta el final, ¿sí?
+yo (vidriosos negar cara): No te voy a soltar. Vamos a casa, que hace frío.
+narra (cielo): A la noche siguiente, en la orilla, había diez faroles más. Chiyo volvió caminando sola. Durmió toda la noche.
+
+== c06 | Sapporo | Lo que dice el hielo | 氷のラブレター | p:sapporo:90:200 | 7000 | 4 | a29
+~ Dos escultores de hielo compiten desde hace cinco inviernos y no se hablan. Alguien tiene que traducirles lo que se dicen.
+[cine titulo]
+rise 9 En Sapporo, cuando nieva, la ciudad se llena de esculturas. Duran unos días. Por eso todos las miran tanto.
+[escena at=p:sapporo:90:200 who=yuna con=yo:-1.0:1.6,akari:1.2:1.6] Hablá con la escultora
+* hora 15.5
+* musica alegre
+yuna (enojo punos medio): Mirá eso. MIRÁ eso. Kazu hizo un zorro. ¡Yo el año pasado hice un zorro! ¡Me copia!
+yo (duda cara): El tuyo miraba para la izquierda.
+yuna (enojo cara): ¿Y?
+yo (dulce cara): Y el de él mira para la derecha. Si los ponés juntos… se miran.
+* espera 1.2
+yuna (sorpresa cara): …
+akari (picara mano_cintura cara): Cinco inviernos, {yo}. Vamos a ver los otros. Tengo una sospecha hermosa.
+[busca que=huella act=Mirar_la_escultura anim=inspect at=p:sapporo:90:200] Mirá las esculturas de los otros inviernos
+- p:sapporo:140:170 | Primer año. Ella hizo media luna. Él hizo la otra mitad. El cartel dice «empate».
+- p:sapporo:190:200 | Tercer año. Ella hizo una puerta cerrada. Él, una llave chiquitita. Nadie del jurado se dio cuenta.
+- p:sapporo:230:230 | Este año. Él hizo un zorro sentado, con lugar al lado. En la base dice: «se derrite el lunes».
+[escena at=p:sapporo:230:230 who=kazu con=yo:-1.0:1.6,akari:1.2:1.8] Hablá con Kazu
+* hora 17
+kazu (serio cruza_brazos medio): Si te manda ella a decirme que la copio, decile que sí.
+yo (duda cara): ¿Que sí?
+kazu (verguenza mano_nuca cara): Hago todos los años la mitad de lo que hizo ella. Soy malísimo hablando. Con el hielo me sale mejor.
+kazu (melancolia mira_cielo cara): Me ofrecieron trabajo en Asahikawa. Me voy el lunes. Pensé: este año, si se da cuenta, me quedo. Y no se dio cuenta.
+akari (enojo aprieta_manos cara): ¡Pero si SOS vos el que habla en zorro!
+? Decíselo con palabras. Una vez. => kazu (miedo cara): ¿Y si se derrite?
+? Se dio cuenta. Recién. => kazu (sorpresa cara): …¿Qué dijo? ¿Se enojó? Se enojó. Dios mío.
+[escena at=p:sapporo:230:230 who=kazu con=yuna:0.6:5.0:sereno,yo:-2.6:2.4,akari:-1.6:3.0] Esperá con Kazu junto al zorro
+* hora 18.6
+* musica akari
+* camina yuna 0.5 1.7
+yuna (serio medio): Te faltó una cosa en el zorro.
+kazu (duda cara): ¿Qué cosa?
+yuna (dulce cara): El otro. Lo traje en el trineo. Pesa una barbaridad, así que más vale que digas que sí.
+* luces
+* espera 1.2
+kazu (vidriosos ojos): Yuna. Yo hace cinco años que…
+yuna (sonrisa_llorosa ojos): Ya sé. Soy lenta para leer, pero leo.
+* musica no
+* espera 1.2
+kazu (vidriosos cara): Se van a derretir el lunes.
+yuna (sonrisa_llorosa estira_mano cara): Que se derritan. Nosotros no.
+* musica akari
+* camina kazu 0.4 0.9
+kazu (sonrisa_llorosa cara): …Hago otro el año que viene. Entero. Con vos.
+akari (sonrisa_llorosa frio perfil): Mirá, {yo}. Está nevando para que les dure un poquito más.
+* vista
+* espera 1.6
+narra (paisaje): El lunes salió el sol. Los zorros se fueron derritiendo despacio, y al final eran un solo charco. Nadie supo cuál era cuál.
+
+== c07 | Aeropuerto de Haneda | Puerta 2 | 二番ゲート | s:haneda | 7000 | 4 | a04
+~ El vuelo de Sora sale en una hora. Mira la entrada cada diez segundos. Dice que no espera a nadie.
+[cine titulo]
+orbit 9 En los aeropuertos se abraza más fuerte que en cualquier otro lado. Será porque hay un reloj en todas las paredes.
+[escena at=s:haneda who=sora con=yo:-1.0:1.6,akari:1.2:1.6] Hablá con el chico de la valija
+* hora 17
+* musica akari
+sora (sereno wait medio): ¿Sabés si esa puerta de vidrio anda? La automática. Hace rato que no se abre.
+yo (duda cara): Anda. Recién pasé yo.
+sora (verguenza mano_nuca cara): Ah. Claro. No, por nada. No espero a nadie.
+akari (picara susurra cara): Treinta y siete veces miró la puerta. Las conté.
+sora (melancolia cara): Me voy dos años. A estudiar. Le dije a Mei que no viniera. Le dije que las despedidas son una pavada.
+sora (triste cabeza_baja cara): Y me hizo caso. Es la primera vez en la vida que me hace caso.
+? ¿Querías que viniera? => sora (vidriosos cara): …Más que viajar.
+? ¿Dónde está ella ahora? => sora (melancolia cara): Afuera no va a estar. La conozco. No viene a los lugares donde se llora.
+yo (serio cara): No te subas todavía. Dame diez minutos.
+[busca que=boleto act=Buscar_a_Mei anim=inspect at=s:haneda] Buscá a Mei en el aeropuerto
+- s:haneda:scope | Desde la terraza se ven los aviones. En la baranda hay un pañuelo mojado, doblado en cuatro.
+- s:haneda:vend_jp | El del quiosco dice que una chica de campera amarilla compró dos tés calientes. Hace una hora. Y se quedó con los dos.
+[escena at=s:haneda:mark_photo who=mei con=yo:-1.1:1.5,akari:1.2:1.6] Hablá con Mei en la terraza
+* hora 17.6
+mei (triste hold medio): Desde acá se ve cuando despegan. No es lo mismo que ir. Es venir sin venir.
+yo (dulce cara): Te está guardando el lugar con los ojos. No para de mirar la puerta.
+mei (vidriosos cara): Me dijo que no viniera. Si voy, me pongo a llorar, y él pierde el avión. Y yo no quiero ser la que le hizo perder el avión.
+akari (melancolia mano_pecho ojos): Decile que hay algo peor que llorar en una puerta. Que es no haber ido.
+yo (serio cara): Hay algo peor que llorar en una puerta.
+* espera 1
+mei (llanto cara): …No haber ido.
+mei (sorpresa cara): ¿Qué hora es? ¡Los tés! ¡Se enfriaron los tés!
+[escena at=s:haneda who=sora con=mei:0.5:6.0:vidriosos,yo:-2.6:2.4,akari:-1.6:3.0] Volvé corriendo con Sora
+* hora 17.9
+* corre mei 0.4 1.4
+mei (enojo medio): ¡Las despedidas NO son una pavada!
+sora (sorpresa cara): ¡Mei!
+* musica triste
+* espera 0.8
+mei (llanto offer cara): Tomá. Está frío. Lo compré hace una hora. No sabía cómo entrar.
+sora (sonrisa_llorosa ojos): Es el mejor té frío de mi vida.
+* espera 0.8
+sora (vidriosos cara): No te voy a pedir que me esperes.
+mei (sonrisa_llorosa ojos): Ni yo te voy a prometer nada. Andá. Aprendé todo. Y después volvé y contámelo.
+* abraza mei sora
+* espera 2
+mei (llanto_cerrado): Dos años son setecientos tés.
+sora (llanto): Setecientos treinta.
+* espera 1
+* suelta mei
+* separa mei
+* sonido bell
+akari (llanto saluda_dos perfil): ¡Buen viaje! …Ya sé que no me oye.
+* vista
+narra (cielo): El avión salió a horario. Desde la ventanilla se veía la terraza, y en la terraza, una campera amarilla que no dejó de saludar hasta que fue un puntito.
+
+== c08 | Kanazawa | Un paraguas para dos | 相合傘 | p:kanazawa:90:200 | 6000 | 4 | a14
+~ Cada vez que llueve, dos desconocidos esperan bajo el mismo alero. Hoy llueve por última vez antes de que ella se mude.
+[cine titulo]
+rise 9 En Kanazawa dicen: «olvidate el almuerzo, pero no el paraguas». Hay una persona que se lo olvida a propósito.
+[escena at=p:kanazawa:90:200 who=itsuki con=yo:-1.0:1.6,akari:1.2:1.6] Refugiate bajo el alero
+* hora 17
+* clima rain
+* musica akari
+itsuki (sereno mira_cielo medio): Va a parar en diez minutos. Ojalá sean veinte.
+yo (duda cara): ¿Querés que llueva más?
+itsuki (verguenza mano_nuca cara): Es que cuando llueve viene ella. Trabaja en la librería de enfrente. Nos paramos acá los dos, miramos la calle y no decimos nada.
+itsuki (dulce cara): Diecinueve lluvias. Las tengo contadas. No sé ni cómo se llama.
+akari (picara susurra cara): {yo}. Miralo bien. Tiene un paraguas adentro de la mochila.
+yo (picara point cara): Tenés un paraguas en la mochila.
+itsuki (sorpresa cara): …
+itsuki (verguenza cabeza_baja cara): Si lo saco, se termina la excusa.
+? ¿Y si lo sacás para compartirlo? => itsuki (sorpresa cara): Nunca se me ocurrió que un paraguas podía ser para eso.
+? Diecinueve lluvias ya es mucho callar. => itsuki (melancolia cara): Ya sé. Pero callado, por lo menos, no me dijo que no.
+[busca que=papel act=Preguntar_por_ella anim=inspect at=p:kanazawa:90:200] Averiguá algo sobre la chica de la librería
+- p:kanazawa:140:180 | La vidriera de la librería. Un cartel escrito a mano: «Última semana de Shiori. ¡Gracias por todo!».
+- p:kanazawa:190:210 | El paragüero de la entrada. Hay un paraguas azul con una etiqueta: «Shiori». Hoy llueve, y no se lo llevó.
+[escena at=p:kanazawa:90:200 who=itsuki con=shiori:1.0:4.6:melancolia,yo:-2.4:2.2,akari:-1.4:2.8] Contale a Itsuki lo que encontraste
+* hora 17.6
+* clima rain
+yo (serio cara): Se llama Shiori. Hoy es su última semana. Y dejó el paraguas en la librería.
+itsuki (sorpresa cara): ¿Lo dejó? Pero si llueve desde la mañana.
+akari (sonrisa_llorosa tapa_boca cara): Los dos. Se lo olvidaban los dos.
+* musica triste
+* camina shiori 0.8 1.6
+shiori (dulce mira_cielo medio): Va a parar en diez minutos.
+itsuki (vidriosos cara): …Ojalá sean veinte.
+* espera 1.2
+shiori (sorpresa cara): Tenés voz.
+itsuki (verguenza cara): Tengo paraguas, también. Lo tuve siempre. Las diecinueve veces.
+shiori (sonrisa_llorosa ojos): Veinte. La primera no me viste. Yo a vos sí.
+* espera 1
+itsuki (vidriosos estira_mano cara): ¿Te puedo acompañar? No sé hasta dónde vas.
+shiori (dulce cara): Hasta Niigata. Me mudo el sábado.
+itsuki (dulce ojos): Está bien. Camino despacio.
+* camina itsuki 0.5 1.1
+* luces
+shiori (sonrisa_llorosa mano_pecho cara): Allá llueve muchísimo, ¿sabías?
+itsuki (sonrisa_llorosa cara): Entonces voy a tener que ir seguido.
+akari (dulce perfil): {yo}. A mí la lluvia me atraviesa. Pero hoy no me importó nada.
+* vista
+* espera 1.6
+narra (paisaje): Caminaron los dos bajo un solo paraguas. Llegaron con un hombro mojado cada uno. El de afuera.
+
+== c09 | Ine | Mugi espera el barco | 船を待つ猫 | p:ine:60:200 | 6000 | 5 | a19
+~ Una gata baja al muelle todas las mañanas a esperar un barco. Hace un año que el barco está amarrado.
+[cine titulo]
+orbit 9 En Ine los barcos duermen abajo de las casas. A las cinco de la mañana, antes que nadie, baja una gata.
+[escena at=p:ine:60:200 who=daichi con=mugi:0.9:1.0,yo:-1.0:1.8,akari:1.8:2.0] Hablá con el hombre del muelle
+* hora 7
+* musica akari
+daichi (serio cruza_brazos medio): No es mía. Es de mi viejo. Era.
+daichi (melancolia cara): Isao, el pescador. Murió el año pasado. Vine a vender la casa y el barco. Y me encontré con esta, que no se mueve de acá.
+mugi: Miau.
+akari (vidriosos cara): Está esperando que vuelva.
+yo (dulce cara): ¿Hace un año que baja todos los días?
+daichi (enojo cara): Le pongo comida en la casa, y nada. Baja, se sienta, mira el agua. Le dije cien veces que no va a volver.
+* espera 1
+daichi (vidriosos cabeza_baja cara): Yo también le grité, la última vez que hablamos. Que se quedara con sus pescados. Diez años sin llamarlo.
+? ¿Él te llamó a vos? => daichi (melancolia cara): Una vez por año. Para mi cumpleaños. Yo no atendía.
+? Ella no lo espera a él solo. => daichi (duda cara): ¿Cómo que no? ¿A quién más va a esperar?
+yo (serio cara): Dejame ver el barco antes de que lo vendas.
+[busca que=caja act=Revisar_las_cosas_de_Isao anim=inspect at=p:ine:60:200] Revisá lo que dejó el pescador
+- p:ine:100:200 | Dos cañas. Una grande, gastada. Una chiquita, nueva, con el precio puesto. Es de hace veinticinco años.
+- p:ine:140:200 | Una vianda de lata con dos divisiones. En las dos hay marcas de uso. En una, marcas de dientes de gato.
+- p:ine:180:200 | El cuaderno del barco. En cada hoja: la marea, el viento, y al final, siempre lo mismo: «Daichi no vino. Mañana».
+[escena at=p:ine:60:200 who=daichi con=mugi:0.9:1.0,yo:-1.0:1.8,akari:1.8:2.0] Mostrale el cuaderno a Daichi
+* hora 9
+* musica triste
+daichi (sorpresa read medio): «Daichi no vino. Mañana». «Daichi no vino. Mañana». …Son todas las hojas.
+daichi (llanto cara): Diez años. Bajaba acá todas las mañanas. No esperaba peces. Me esperaba a mí.
+* espera 1.2
+yo (vidriosos ojos): Y ella bajaba con él.
+akari (llanto mano_pecho cara): Alguien tenía que seguir esperando. Se quedó de guardia.
+* musica no
+* espera 1.2
+daichi (llanto_cerrado llora cara): Perdoname, viejo. Llegué. Llegué tarde, pero llegué.
+mugi: Miau.
+* camina mugi 0.3 0.7
+* espera 1.2
+* musica akari
+daichi (sonrisa_llorosa cara): ¿Qué? ¿Ahora sí? ¿Me estabas esperando a mí, tonta?
+yo (dulce cara): Ya puede volver a casa.
+daichi (sonrisa_llorosa seca_lagrima cara): No vendo nada. Ni el barco. …Che, ¿alguno sabe pescar?
+akari (sonrisa_llorosa cara): Que le pregunte a ella. Es la que más sabe.
+* vista
+* espera 1.4
+narra (cielo): A la mañana siguiente, el barco de Isao salió otra vez. En la hoja de ese día decía: «Daichi vino».
+
+== c10 | Onomichi | Mucho gusto, otra vez | はじめまして、もう一度 | p:onomichi:90:200 | 8000 | 6 | a22
+~ Todas las tardes, un señor de setenta y seis años se peina, compra una flor y se presenta a la misma mujer.
+[cine titulo]
+push 9 Tatsuo se puso corbata. Ensayó la frase frente al espejo. La dice todas las tardes, hace tres años.
+[escena at=p:onomichi:90:200 who=tatsuo con=yo:-1.0:1.6,akari:1.2:1.6] Hablá con el señor de la flor
+* hora 16
+* musica akari
+tatsuo (verguenza mano_nuca medio): Disculpe, ¿la corbata está derecha? Tengo una cita. Es la primera.
+akari (feliz aprieta_manos cara): ¡Ay, una primera cita! ¡Qué lindo! ¡Qué elegante!
+yo (dulce cara): Está perfecta. ¿Con quién?
+tatsuo (dulce mira_cielo cara): Con Fumie. Se sienta allá, en el mirador. Le gustan los barcos y le molestan las palomas. Toma el té sin azúcar.
+yo (duda cara): Sabe mucho, para ser la primera cita.
+* musica no
+* espera 1.2
+tatsuo (sonrisa_llorosa ojos): Es mi mujer, joven. Cincuenta y un años. Ella no se acuerda.
+akari (vidriosos cara): …
+tatsuo (melancolia cara): Primero se olvidó de las llaves. Después, de la casa. Y una mañana me preguntó, muy educada: «¿Y usted quién es?».
+tatsuo (dulce cara): Me fui al baño a llorar. Y después pensé: bueno. Una vez la enamoré. La enamoro de nuevo.
+? ¿Todos los días? => tatsuo (dulce cara): Todos. Hay días que me dice que no. Son pocos.
+? ¿No le duele? => tatsuo (sonrisa_llorosa cara): Muchísimo. Pero hay gente que se enamora una sola vez. Yo voy mil.
+tatsuo (sorpresa cara): ¡La flor! Me la olvidé en el puesto. Mire usted. Parece que es contagioso.
+[contrarreloj to=p:onomichi:260:200 secs=130] Traé la flor antes de que baje el sol
+[escena at=p:onomichi:90:200 who=tatsuo con=fumie:0.3:1.6:sereno,yo:-2.4:2.8,akari:-1.4:3.2] Volvé con la flor y mirá desde lejos
+* hora 17.4
+* musica triste
+tatsuo (dulce bow medio): Buenas tardes, señorita. ¿Está ocupado este lugar?
+fumie (sereno cara): No, no. Siéntese. Estoy mirando los barcos.
+tatsuo (dulce offer medio): Me llamo Tatsuo. Esto es para usted. Mucho gusto.
+fumie (sorpresa cara): ¿Para mí? Una cosmos rosa. ¿Cómo supo que era mi preferida?
+tatsuo (sonrisa_llorosa ojos): Tuve suerte.
+* espera 1
+fumie (duda think cara): Usted tiene cara de buena persona. ¿Nos conocemos de algún lado?
+tatsuo (vidriosos ojos): …Puede ser. Yo soy de acá nomás.
+fumie (melancolia mano_pecho cara): A veces siento que alguien me está esperando. Y no sé quién. Y me da mucha pena, porque debe estar solo.
+* musica no
+* espera 1.6
+tatsuo (llanto ojos): No está solo, señorita. Se lo aseguro.
+akari (llanto_cerrado llora cara): …
+yo (vidriosos mira_cielo cara): …
+* musica triste
+* luces
+fumie (dulce estira_mano cara): Está llorando. Venga. No sé por qué, pero no me gusta verlo llorar.
+* camina fumie 0.15 0.9
+tatsuo (sonrisa_llorosa cara): Es el viento. Siempre es el viento.
+* espera 1.2
+fumie (duda ojos): Tatsuo.
+tatsuo (sorpresa cara): …¿Sí?
+fumie (sonrisa_llorosa ojos): Tenés la corbata torcida. Siempre la tenés torcida.
+* espera 2
+tatsuo (llanto_cerrado llora cara): …Sí, mi amor. Siempre.
+* vista
+akari (llanto ojos): {yo}. Se acordó. Fue un segundito. Pero se acordó.
+yo (vidriosos cara): Hay cosas que no se guardan en la cabeza.
+* espera 1.4
+narra (cielo): Al rato, ella le preguntó cómo se llamaba. Y él, muy contento, volvió a empezar.
+
+== c11 | Shibuya | La lista nueva | ふたりの新しいリスト | k:shibuya | 9000 | 6 | a32
+~ Akari se debe un helado, un cine y un paseo. Trajo un cuaderno en blanco y una lapicera que no anda.
+[akari no]
+[cine titulo]
+push 9 Mil personas cruzan Shibuya con cada semáforo. Hoy, por primera vez, a una chica de vestido blanco le piden perdón al rozarla.
+[escena at=k:shibuya who=akari con=yo:0:1.8] Akari te está esperando en el cruce
+* hora 16.6
+* musica alegre
+akari (feliz saluda_dos medio): ¡{yo}! ¡Me chocaron! ¡Un señor me chocó y me dijo «disculpe»! ¡DISCULPE!
+yo (risa cara): Es la primera vez que veo a alguien tan feliz por eso.
+akari (dulce manos_atras cara): Bueno. Lista nueva. La vieja se terminó. Esta la escribimos entre los dos.
+akari (picara se_inclina cara): Número uno: el helado. Vainilla con sal. Me lo debés desde antes de que te olvidaras de que me lo debías.
+? ¿Y el número dos? => akari (verguenza aprieta_manos cara): El número dos te lo digo a la noche.
+? Hoy invito yo. Todo. => akari (feliz cheer cara): ¡Lo anoto! ¡Está anotado! No anda la lapicera, pero está anotado.
+[busca que=flor act=Pasear_con_Akari anim=take at=k:shibuya] Paseá con Akari por Shibuya
+- p:shibuya:90:160 | Helado de vainilla con sal. El heladero preguntó: «¿Uno o dos?». Akari se quedó callada un rato largo. «Dos», dijo.
+- p:shibuya:160:200 | Una cabina de fotos. En las cuatro salen los dos. Akari guardó la última sin mostrarla.
+- p:shibuya:230:220 | Un cine. Lloró en la comedia. «Es que la gente se ríe toda junta», dijo.
+[escena at=p:shibuya:300:200 who=akari con=yo:0:1.7] Sentate un rato con Akari
+* hora 19.4
+* musica akari
+* vista
+akari (dulce mira_cielo espalda): Antes, a esta hora, me ponía triste. Todos se iban a algún lado. Y yo me quedaba acá, contando faroles.
+yo (dulce cara): ¿Hasta cuánto llegaste?
+akari (melancolia cara): Hasta tu nombre. Siempre me perdía ahí.
+* mira akari yo
+* espera 1.4
+akari (verguenza aprieta_ropa cara): El número dos. Bueno. No te rías.
+akari (dulce mano_pecho ojos): Dice: «ir de la mano aunque no haya ninguna luna roja».
+* espera 1.2
+{adulto} yo (dulce ojos): ¿Y el número tres?
+{adulto} akari (verguenza mano_mejilla cara): El tres dice «decírselo». Está tachado como nueve veces.
+{adulto} yo (vidriosos cara): Lo digo yo, si querés. Me gustás, Akari. Me gustabas antes de acordarme.
+{adulto} * musica no
+{adulto} * espera 1.6
+{adulto} akari (llanto ojos): …
+{adulto} akari (sonrisa_llorosa tapa_boca cara): Eso no vale. Ese era MI renglón.
+{adulto} * musica akari
+{adulto} akari (sonrisa_llorosa ojos): Vos también me gustás. Desde la escalera. Desde el helado. Desde siempre, tonto.
+{!adulto} yo (dulce ojos): Eso no hace falta anotarlo.
+{!adulto} akari (sonrisa_llorosa ojos): Lo anoto igual. Las cosas lindas se anotan.
+* camina akari 0 0.75
+* luces
+* espera 0.6
+akari (dulce hold cara): Tenés la mano fría.
+yo (dulce ojos): Vos la tenés tibia.
+akari (llanto ojos): …Sí. Está tibia. ¿Viste? Está tibia.
+* espera 1.8
+* toma lejos akari 4
+narra (cielo): En la primera hoja del cuaderno quedaron tres renglones. En el último, con otra letra, alguien agregó: «mañana, otro».
+[foto at=p:shibuya:300:200 pie=Lista_nueva,_día_uno act=Sacarse_una_foto_con_Akari] Sacá la primera foto de la lista nueva
+* hora 19.6
+akari (feliz vsign grupo): ¡Esta vez salimos los dos!

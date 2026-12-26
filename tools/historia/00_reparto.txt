@@ -35,3 +35,22 @@
 @ mizuki | Mizuki | f | f_buzo coleta h13 e2 | top=4a6a5a age=25 pitch=1.05
 @ snow | Yukiko | f | f_blanco lacio h14 e2 | top=d6e2f2 age=28 pitch=1.0
 @ erik | Issei | m | m_cardigan lado h7 e2 | top=2a3a4a age=70 pitch=0.84
+# cronicas del hilo (08_cronicas.txt)
+@ yasuo | Yasuo | m | m_abrigo corto h7 e1 | bottom=2a3040 age=65 pitch=0.84
+@ sae | Sae | f | f_yukata rodetes h7 e3 | top=6a7a5a age=64 height=.95 pitch=0.9
+@ kenta | Kenta | m | m_buzo revuelto h0 e2 | top=2a2a34 age=24 pitch=1.0
+@ takumi | Takumi | m | m_cardigan ondas h1 e1 | top=39506a age=28 pitch=0.98
+@ reina | Reina | f | f_noche melena h0 e6 | top=7a2f4a age=27 pitch=1.02
+@ hinata | Hinata | f | f_blusa coleta h2 e1 | age=30 pitch=1.0
+@ chiyo | Chiyo | f | f_yukata bob h7 e0 | top=39476a age=74 height=.93 pitch=0.84
+@ yuna | Yuna | f | f_buzo capas h5 e4 | top=b8433f age=27 pitch=1.03
+@ kazu | Kazu | m | m_abrigo mechon h3 e2 | bottom=2b2f3c age=29 pitch=0.96
+@ sora | Sora | m | m_urbano corto h1 e4 | top=4a6a8a age=23 pitch=1.0
+@ mei | Mei | f | f_urbana bob h3 e2 | top=d9a441 age=23 pitch=1.06
+@ papa | Papá de Hinata | m | m_cardigan corto h7 e1 | age=62 pitch=0.84
+@ shiori | Shiori | f | f_blusa melena h4 e2 | top=8fa8c8 age=25 pitch=1.03
+@ itsuki | Itsuki | m | m_cardigan ondas h0 e1 | top=e8e2d4 age=26 pitch=0.98
+@ daichi | Daichi | m | m_urbano corto h0 e1 | top=3f4a42 age=34 pitch=0.92
+@ mugi | Mugi | f | gato | age=20 pitch=1.0
+@ tatsuo | Tatsuo | m | m_cardigan lado h7 e1 | top=5a4636 age=76 pitch=0.82
+@ fumie | Fumie | f | f_yukata bob h7 e2 | top=a86a78 age=75 height=.93 pitch=0.9

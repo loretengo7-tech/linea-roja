@@ -347,6 +347,7 @@ func _enter(i: int) -> void:
 		"ve":
 			_after(2.5, _charla.bind(step.get("lines", [])))
 	_target()
+	PagesGuia.tarjeta(world.ui, step.t)
 	Life.story.changed.emit()
 
 

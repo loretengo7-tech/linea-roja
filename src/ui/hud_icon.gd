@@ -53,6 +53,13 @@ func _draw() -> void:
 			_box(Rect2(-7, -12.5, 14, 25), w)
 			draw_line(Vector2(-2.4, 9), Vector2(2.4, 9), w, 2.0, true)
 			draw_line(Vector2(-1.6, -9.6), Vector2(1.6, -9.6), w, 1.6, true)
+		"quest":      # el cuaderno de misiones, con su hilo
+			_box(Rect2(-9.5, -11.5, 19, 23), w)
+			draw_line(Vector2(-4.6, -11), Vector2(-4.6, 11), Color(1, 1, 1, 0.6), 1.6, true)
+			draw_polyline([Vector2(-0.6, -5), Vector2(6, -5)], w, 2.0, true)
+			draw_polyline([Vector2(-0.6, 0), Vector2(6, 0)], w, 2.0, true)
+			draw_polyline([Vector2(3, 6), Vector2(3, 11.5), Vector2(6, 15), Vector2(9, 12)], HiloMenu.ROJO, 2.2, true)
+			draw_circle(Vector2(3, 6), 2.4, HiloMenu.ROJO)
 		"menu":
 			for y in [-7, 0, 7]:
 				draw_line(Vector2(-10, y), Vector2(10, y), w, 2.6, true)

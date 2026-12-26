@@ -201,7 +201,7 @@ func _quien_habla(l: Variant) -> String:
 	if l is Array:
 		return l[0]
 	if l.has("l"):
-		return l.l[0]
+		return _quien_habla(l.l)
 	return ""
 
 
@@ -223,11 +223,12 @@ func sitio(v: Vector2) -> Vector3:
 		for w: String in gente:
 			if gente[w].n.visible:
 				cerca = minf(cerca, Vector2(gente[w].n.global_position.x - p.x, gente[w].n.global_position.z - p.z).length())
-		var va := r / l * 2.0 + minf(cerca, minf(0.7, l)) * 3.0 - absf(q) * 0.5
+		var sube := absf(run._floor(p).y - run._floor(_o).y)      # nada de quedar parado arriba de un cantero o una baranda
+		var va := r / l * 2.0 + minf(cerca, minf(0.7, l)) * 3.0 - absf(q) * 0.5 - (6.0 * minf(sube, 1.0) if sube > 0.32 else 0.0)
 		if va > nota:
 			nota = va
 			mejor = p
-		if q == 0.0 and r > l * 0.8:
+		if q == 0.0 and r > l * 0.8 and sube < 0.32:
 			break      # entra donde dice el guion
 	return run._floor(mejor)
 

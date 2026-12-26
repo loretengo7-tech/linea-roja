@@ -11,6 +11,7 @@
       ? respuesta =marca => quien (animo): replica || quien: otra     opcion
       {marca} quien: texto      {!marca} quien: texto                 solo si se eligio (o no)
       - lugar | texto                                                 algo para encontrar
+      {adulto} quien: texto                                       solo si quien juega tiene 18 o mas
   %% zona   y renglones                                               comentarios de Akari en ese lugar (d:zona = despues del final)
 """
 import glob, json, os, re, sys
@@ -186,7 +187,7 @@ def main():
             else:
                 paso['lines'].append(cuerpo(l, paso)); textos += not l.startswith('*')
     marcas = set(re.findall(r"'marca', '(\w+)'", str(libro))) | {o[2] for e in libro['chapters'] + libro['side'] for s in e['steps'] for x in s.get('lines', []) if isinstance(x, dict) for o in x.get('op', [])}
-    for q in set(re.findall(r"'si': '(\w+)'", str(libro))) - marcas: mal.append(f'nadie pone la marca «{q}»')
+    for q in set(re.findall(r"'si': '(\w+)'", str(libro))) - marcas - {'adulto'}: mal.append(f'nadie pone la marca «{q}»')
     for e in libro['chapters'] + libro['side']:
         if not e['steps'] or not e['text']: mal.append(e['id'] + ' vacio')
         for s in e['steps']:

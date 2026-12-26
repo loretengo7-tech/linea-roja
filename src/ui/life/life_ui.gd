@@ -68,7 +68,7 @@ func setup(w: OpenWorld) -> void:
 	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_veil)
-	for m: LifePages in [PagesShop.new(), PagesHome.new(), PagesCity.new(), PagesPhone.new(), PagesFun.new(), PagesFamily.new(), PagesTele.new(), PagesManga.new(), PagesRed.new(), PagesPC.new()]:
+	for m: LifePages in [PagesShop.new(), PagesHome.new(), PagesCity.new(), PagesPhone.new(), PagesFun.new(), PagesFamily.new(), PagesTele.new(), PagesManga.new(), PagesRed.new(), PagesPC.new(), PagesGuia.new()]:
 		m.ui = self
 		m.world = w
 		_mods.append(m)
@@ -585,6 +585,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		KEY_Y: world.use_prompt(2)
 		KEY_J: _toggle("moves")
 		KEY_M: _toggle("map")
+		KEY_K: _toggle("cuaderno")
 		KEY_P: _toggle("phone")
 		KEY_I, KEY_TAB: _toggle("inventory")
 		KEY_V: world.cam.next()

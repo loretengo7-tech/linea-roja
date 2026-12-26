@@ -42,7 +42,7 @@ def todas():
         m = re.match(r"^(\w+): ?(.+)$", t, re.S)
         if m and (m[1] in cast or m[1] in ("yo", "narra")): pon(ep, m[1], m[2])
         else: pon(ep, "narra", t)
-    for c in s["chapters"]:
+    for c in s["chapters"] + s["side"]:
         for st in c["steps"]:
             for sh in st.get("shots", []): pon(c["id"], "narra", sh[2])
             lineas(c["id"], st.get("lines", []))
@@ -58,10 +58,10 @@ def todas():
             for o in (l.get("op", []) if isinstance(l, dict) else []):
                 if not o[0].startswith("("): pon(ep, "yo", o[0])
                 elige(ep, o[1])
-    for c in s["chapters"]:
+    for c in s["chapters"] + s["side"]:
         for st in c["steps"]: elige(c["id"], st.get("lines", []))
         lineas(c["id"], c.get("next", []))
-    for c in s["chapters"]:      # las que dependen de lo que se eligio antes
+    for c in s["chapters"] + s["side"]:      # las que dependen de lo que se eligio antes
         for st in c["steps"]: lineas(c["id"], [l["l"] for l in st.get("lines", []) if isinstance(l, dict) and "l" in l])
     for t, a in APERTURA: pon("ap", "akari", t, a)
     return out

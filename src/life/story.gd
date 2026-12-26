@@ -21,7 +21,7 @@ func chapters() -> Array: return book().chapters
 func side() -> Array: return book().side
 func cast(who: String) -> Dictionary: return book().cast.get(who, {})
 func done(id: String) -> bool: return id in rec().done
-func marca(m: String) -> bool: return m in rec().marcas
+func marca(m: String) -> bool: return Look.years(Life.s.look) >= 18 if m == "adulto" else m in rec().marcas
 
 
 func marcar(m: String) -> void:
@@ -124,7 +124,7 @@ static func place(key: String) -> Vector3:
 		"p": return _vereda(k[1], float(k[2]), float(k[3]))
 		"s":
 			for q: Array in PaisSitios.puntos():
-				if q[3].get("s", "") == k[1] and (k.size() < 3 or q[2] == k[2]):
+				if (q[3].get("s", "") == k[1] or q[3].get("a", "") == k[1]) and (k.size() < 3 or q[2] == k[2]):
 					return q[0] - Vector3.UP * 1.15
 			if k.size() > 2:
 				return place("s:" + k[1])
