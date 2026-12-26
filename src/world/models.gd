@@ -445,17 +445,19 @@ static func _hoja(f: String) -> void:
 const PIE := {"sugi": 0.70, "sugi_b": 0.70, "cipres": 0.70, "haya": 0.45, "zelkova": 0.45, "arbolito": 0.22, "kaki": 0.22}
 ## Arboles del estilo realista (tools/arboles_real.py): hojas y cortezas de fotos. `id` de cerca, `id_l` de lejos; null si esa especie no esta.
 static var _reales: Dictionary = {}
+static var _reales_lock := Mutex.new()
 static func _real(id: String) -> Mesh:
+	_reales_lock.lock()      # tambien los piden los hilos que arman terreno
 	if _reales.is_empty():
 		var s := ShaderMaterial.new()
 		s.shader = load("res://shaders/arbol_real.gdshader")
 		s.set_shader_parameter("tex", load("res://assets/real/arboles.webp"))
-		var m := _first("res://assets/real/arboles.glb")
-		for q in m.get_surface_count():
-			var k := ArrayMesh.new()
-			k.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m.surface_get_arrays(q))
-			k.surface_set_material(0, s)
-			_reales[m.surface_get_material(q).resource_name] = k
+		var r := (load("res://assets/real/arboles.scn") as PackedScene).instantiate()      # tools/estilo/arboles_scn.gd
+		for n: MeshInstance3D in r.get_children():
+			n.mesh.surface_set_material(0, s)
+			_reales[String(n.name)] = n.mesh
+		r.free()
+	_reales_lock.unlock()
 	return _reales.get(id)
 
 

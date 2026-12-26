@@ -99,6 +99,14 @@ static func finish(tree: SceneTree) -> void:
 		await tree.process_frame
 
 
+## Espera a un hilo que arma mallas. Si el hilo le pide algo a los servidores lo atiende este: esperarlo sin atenderlos traba el juego.
+static func esperar(t: int) -> void:
+	while not WorkerThreadPool.is_task_completed(t):
+		RenderingServer.free_rid(RenderingServer.mesh_create())
+		OS.delay_usec(300)
+	WorkerThreadPool.wait_for_task_completion(t)
+
+
 ## Al cerrar el juego. El hilo le pide colisiones y mallas a los servidores, que atiende este: hay que atenderlos mientras se espera.
 static func clear() -> void:
 	stop = true

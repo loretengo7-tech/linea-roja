@@ -774,7 +774,7 @@ func settle() -> void:
 	_solidify()
 	while busy():
 		if _task >= 0:
-			WorkerThreadPool.wait_for_task_completion(_task)
+			Warm.esperar(_task)
 			_task = -1
 			_plan_queue()
 		while not _queue.is_empty():
@@ -785,7 +785,7 @@ func settle() -> void:
 func _flush() -> void:
 	_solidify()
 	if _task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_task)
+		Warm.esperar(_task)
 		_task = -1
 		if _data.has("out"):
 			shell.attach_outside(_data.out)
@@ -797,7 +797,7 @@ func _flush() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and _task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_task)
+		Warm.esperar(_task)
 		_task = -1
 
 

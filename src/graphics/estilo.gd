@@ -31,11 +31,15 @@ func _init() -> void:
 		RenderingServer.global_shader_parameter_set("mundo_real", float(not mundo))
 	else:      # app instalada antes de la 2.1.3: su project.godot no la trae
 		RenderingServer.global_shader_parameter_add("mundo_real", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, float(not mundo))
-	if anime:
-		for n: String in LISTA if mundo else GENTE:
-			var s: Shader = load(DIR + n + ".gdshader")
+	# Se cargan todos aca, en cualquier estilo: si uno se carga por primera vez en un hilo que arma muebles mientras el principal lo espera, el juego se traba.
+	for n: String in LISTA:
+		var pintado := anime and (mundo or n in GENTE)
+		var s: Shader = load((DIR if pintado else "res://shaders/") + n + ".gdshader")
+		if pintado:
 			s.take_over_path("res://shaders/" + n + ".gdshader")
-			_vivos.append(s)
+		_vivos.append(s)
+	for n: String in ["arbol_real", "arbol_lejos", "bosque", "pueblo", "pueblo_tex"]:
+		_vivos.append(load("res://shaders/" + n + ".gdshader"))
 
 
 ## La apertura, el final y el menu se pintaron con la luz del estilo anime: la conservan mientras estan en pantalla (+1 al entrar, -1 al salir).

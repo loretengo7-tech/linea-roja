@@ -1,6 +1,6 @@
 # Estado real del proyecto
 
-## 2.1.3 (26/12)
+## 2.1.4 (26/12) — la 2.1.3 se trababa al arrancar en la casa (sombreadores cargados por primera vez en un hilo); usar `Warm.esperar`
 
 Estilo de fábrica: «Mundo real» (elegido por quien juega el 26/12): `Estilo.mundo = false`, `Estilo.arboles = true`, gente animé. En Ajustes siguen Animé
 y Realista. Árboles de `tools/arboles_real.py`; los de lejos son láminas (`tools/estilo/lejos.gd -- real`). En Saiko bajó de 6-9 millones de triángulos

@@ -48,7 +48,7 @@ func setup(w: Node3D) -> void:
 func _exit_tree() -> void:
 	for id: String in _stock:
 		if _stock[id][1] >= 0:
-			WorkerThreadPool.wait_for_task_completion(_stock[id][1])
+			Warm.esperar(_stock[id][1])
 
 
 func free_drive() -> void: _clear_lots()
@@ -198,7 +198,7 @@ func _stocked(v: Dictionary, now: bool) -> bool:
 	if e[1] >= 0:
 		if not now and not WorkerThreadPool.is_task_completed(e[1]):
 			return false
-		WorkerThreadPool.wait_for_task_completion(e[1])
+		Warm.esperar(e[1])
 		e[1] = -1
 		e[0] = e[2].ids.filter(func(q: String) -> bool: return not Models.furn_ready(q)) if not v.has("zone") else []      # en Tokio van todos en una malla
 	for i in (e[0].size() if now else mini(4, e[0].size())):
