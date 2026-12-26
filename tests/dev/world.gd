@@ -108,6 +108,12 @@ func step(s: String) -> void:
 			w.walker.human.visible = false
 			var al := float(p[3]) if p.size() > 3 else 2.2
 			await step("eye %f %f %f %f %f %f 70" % [pa.x, pa.y + al, pa.z, pb.x, pb.y + 1.0, pb.z])
+		"bote":      # bote <lugar> <n> [distancia]: frente a un bote de cisne del lago
+			for n: Node in w.find_children("Paseo", "Node3D", true, false):
+				if (n as Paseo)._ward.id == p[1]:
+					var b: Vector3 = (n as Paseo)._p[int(p[2])][0]
+					var lejos := float(p[3]) if p.size() > 3 else 8.0
+					await step("eye %f %f %f %f %f %f 50" % [b.x + lejos * 0.8, b.y + 1.0 + lejos * 0.25, b.z + lejos * 0.6, b.x, b.y + 1.0, b.z])
 		"ojo":      # ojo <lugar> x z alto  hacia_x hacia_z alto [campo], en metros del lugar y sobre el piso; lleva al jugador ahi
 			ShibuyaPlan.ensure()
 			var wd: Ward = ShibuyaPlan.wards[p[1]]

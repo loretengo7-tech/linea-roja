@@ -319,7 +319,7 @@ sora (llanto): Setecientos treinta.
 * suelta mei
 * separa mei
 * sonido bell
-akari (sonrisa_llorosa saluda_dos medio): ¡Buen viaje! …Ya sé que no me oye.
+akari (sonrisa_llorosa wave cara): ¡Buen viaje! …Ya sé que no me oye.
 * vista
 narra (cielo): El avión salió a horario. Desde la ventanilla se veía la terraza, y en la terraza, una campera amarilla que no dejó de saludar hasta que fue un puntito.
 

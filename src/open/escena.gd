@@ -228,7 +228,7 @@ func sitio(v: Vector2) -> Vector3:
 		if va > nota:
 			nota = va
 			mejor = p
-		if q == 0.0 and r > l * 0.8 and sube < 0.32:
+		if q == 0.0 and r > l * 0.8 and sube < 0.32 and cerca > minf(0.6, l * 0.9):
 			break      # entra donde dice el guion
 	return run._floor(mejor)
 
@@ -422,6 +422,8 @@ func decir(e: Array) -> void:
 			else:
 				a.gesto = ""
 				a.h.play("talk2" if _turno % 3 == 2 and a.h.knows("talk2") else "talk", 1.0, 0.45)
+	if w == "akari" and w != _principal() and a and a.h and a.mira == "" and a.meta == Vector3.INF and not a.gesto in FIJOS and gente.has("yo") and gente.has(_principal()):      # medio cuerpo hacia quien juega
+		_girar(a, (gente["yo"].n.global_position + gente[_principal()].n.global_position) * 0.5)
 	run._voice(w, e[1])
 	_turno += 1
 	var c := _t(e, 4)
@@ -835,8 +837,19 @@ func _donde_mira(a: Actor) -> Variant:
 		"cielo": return a.n.global_position + a.n.global_basis.z * -6.0 + Vector3.UP * 7.0
 		"suelo": return a.n.global_position + a.n.global_basis.z * -1.2
 		"afuera", "nadie": return null
-	var b: Actor = gente.get(a.mira) if a.mira != "" else gente.get(habla) if habla != a.who else gente.get(_principal() if a.who != _principal() else "yo")
-	return cabeza(b.who) if b and b != a and b.n.visible else null
+	var q := _con_quien(a.who)
+	return cabeza(q) if q != "" else null
+
+
+## A quien le habla o a quien escucha. A Akari solo la ve quien juega: lo que ella dice se lo dice a esa persona.
+func _con_quien(w: String) -> String:
+	var a: Actor = gente.get(w)
+	if a == null:
+		return ""
+	var q := a.mira
+	if q == "":
+		q = habla if habla != w else ("yo" if w == _principal() or w == "akari" and gente.has("yo") else _principal())
+	return q if q != w and gente.has(q) and gente[q].n.visible else ""
 
 
 const CARA := Vector3(0, 0.055, 0.0)      ## de la articulacion de la cabeza al medio de la cara
@@ -886,6 +899,8 @@ func _plano(que: String, w: String, secs := 7.0) -> void:
 		for q: String in gente:
 			if q != w and gente[q].gesto in ["abraza_a", "abraza_b"]:
 				otro = q
+	if otro == "":
+		otro = _con_quien(w)
 	if otro != "":
 		pass
 	elif habla != "" and habla != w and gente.has(habla):
