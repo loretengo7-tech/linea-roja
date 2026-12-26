@@ -6,7 +6,7 @@ extends Node3D
 
 const FIJOS := ["manos_atras", "cruza_brazos", "llora", "llora_rodillas", "abraza_a", "abraza_b", "frio", "cabeza_baja", "mira_cielo", "estira_mano", "mano_hombro", "mira_muneca", "farol", "susurra", "mano_pecho", "sit", "floor", "warm", "pray", "hold", "swing", "sleep"]      ## quedan hasta el gesto siguiente
 const QUIETO := ["abraza_a", "abraza_b", "mira_cielo", "sit", "floor", "warm", "swing", "sleep", "llora_rodillas"]      ## no gira el cuerpo con esto
-const MOMENTO := ["llora", "cabeza_baja", "mira_cielo", "mira_muneca", "susurra", "estira_mano"]      ## duran ese renglon: en el proximo renglon propio se sueltan
+const MOMENTO := ["llora", "cabeza_baja", "mira_cielo", "mira_muneca", "susurra", "estira_mano", "mano_hombro"]      ## duran ese renglon: en el proximo renglon propio se sueltan
 const INTENSO := ["llanto", "llanto_cerrado", "sonrisa_llorosa", "vidriosos", "miedo", "dolor", "vacio", "ausente", "verguenza", "sorpresa"]
 ## Lo que hacen las manos cuando el guion no pide nada especial. Vacio = habla con el movimiento comun.
 const MANOS := {
