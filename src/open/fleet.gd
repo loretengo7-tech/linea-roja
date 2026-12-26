@@ -165,7 +165,7 @@ func _shibuya_spot(p: Vector3, length: float) -> Transform3D:
 		for s: Dictionary in ShibuyaPlan.of(p).lanes():
 			var q: PackedVector3Array = s.pts
 			var w := float(s.w)
-			if w < 3.4 or q[q.size() / 2].distance_to(p) > lejos:
+			if w < 3.4 or not _cerca(q, p, lejos):
 				continue
 			var pena := 0.0 if w >= 7.5 else 45.0 if w >= 5.4 else 80.0      # en los pueblos las calles son angostas: sirven, pero solo si no hay una ancha a mano
 			var m := mini(8, q.size() / 4) if pena == 0.0 else mini(3, q.size() / 4)
@@ -184,6 +184,14 @@ func _shibuya_spot(p: Vector3, length: float) -> Transform3D:
 		if score < INF:
 			break
 	return best
+
+
+## Si alguna parte de la calle pasa cerca (las hay de mas de un kilometro: el punto medio no alcanza).
+static func _cerca(q: PackedVector3Array, p: Vector3, lejos: float) -> bool:
+	for i in range(0, q.size(), 16):
+		if q[i].distance_to(p) < lejos:
+			return true
+	return q[-1].distance_to(p) < lejos
 
 
 func _clear(at: Vector3, length: float) -> bool:

@@ -14,14 +14,16 @@ func _ready() -> void:
 		await get_tree().create_timer(1.0).timeout
 		var c: Dictionary = Life.s.cars[0]
 		w.fleet.place_near(str(int(c.uid)), w.walker.global_position)
-		await get_tree().create_timer(0.5).timeout
+		for i in 600:      # el auto aparece cuando el mundo termina de cargar alrededor
+			await get_tree().physics_frame
+			if w.fleet.cars.has(str(int(c.uid))): break
 		w.fleet.enter(str(int(c.uid)))
 		for i in 240:
 			await get_tree().physics_frame
 			if w.fleet.driving: break
 		var v: Vehicle = w.fleet.driving
 		if v == null:
-			print("FALLA ", z, ": no se pudo subir"); mal += 1
+			print("FALLA ", z, ": no se pudo subir; auto en ", c.pos, " persona en ", w.walker.global_position, " visibles ", w.fleet.cars.keys()); mal += 1
 			continue
 		for caso: String in ["quieto", "volcado", "aire", "seguidas"]:
 			if caso == "volcado": v.global_transform = Transform3D(Basis(v.global_basis.z, PI) * v.global_basis, v.global_position + Vector3.UP * 1.2)
