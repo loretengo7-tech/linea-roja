@@ -12,6 +12,7 @@ akari (dulce manos_atras cara): Buen día. ¿Cómo me llamo?
 yo (dulce): Akari.
 akari (feliz cheer): ¡Correcto! Diez puntos. ¿Y dónde nos conocimos?
 * espera 0.8
+* lleva yo cuaderno
 yo (dulce read): En una escalera, en Yotsuya. El cielo estaba naranja.
 akari (duda cara): ¿Te acordaste… o lo leíste del cuaderno?
 yo (verguenza cara): …Lo leí.
@@ -20,14 +21,16 @@ akari (sonrisa_llorosa ojos): Bueno. Leer también vale.
 - p:onomichi:80:120 | «…y él llegó tarde a la estación, y el tren ya no estaba.» La última línea está tachada.
 - p:onomichi:170:120 | «…ella cerró la puerta sin hacer ruido.» Tachada también.
 - p:onomichi:260:120 | akari: Todas son últimas páginas. Alguien anda por ahí robándose los finales.
-[escena at=p:onomichi:260:120 who=aki con=akari:1.2:1.0] Hablá con Aki, el librero
+[escena at=p:onomichi:260:120 who=aki con=akari:1.2:1.0 puesta=libros] Hablá con Aki, el librero
 * hora 12
 aki (verguenza shy medio): No los robo. Los libro. Del final. Es un chiste de librero.
 aki (melancolia cara): Hay finales que no hacen falta. Yo los corto y la gente se va contenta. ¿Está mal?
 ? A veces el final es lo que más importa. =final => aki (duda think): Eso me decía alguien. Se sentaba en ese escalón y lloraba con todos.
 ? Yo también cortaría algunos. =corta => aki (melancolia): ¿Ves? Y sin embargo hay uno que no puedo.
+* lleva aki libro
 aki (sereno hold cara): Este está en blanco. Entero. Lo escribió ella, me dijo «cuando lo termine te cuento». Nunca volvió. No me acuerdo quién es ella.
 * musica triste
+* da aki yo libro
 akari (sorpresa read cara): No está en blanco.
 akari (llanto read ojos): Es la lista. Treinta y dos lugares. «Para ir con la persona que más quiero, cuando se anime».
 yo (duda): ¿Quién era?
@@ -55,9 +58,10 @@ akari (dulce mira_cielo grupo): Qué lindo que hubo algo para terminar.
 [cine titulo]
 rise 10 Acá una mañana se apagó todo. Y a los tres días, un tranvía volvió a andar.
 push 9 La gente se subió sin pagar. El tranvía no iba a ningún lado en especial. Iba.
-[escena at=k:hiroshima who=sumi con=akari:-1.2:1.0] Sentate un momento con la señora Sumi
+[escena at=k:hiroshima who=sumi con=akari:-1.2:1.0 puesta=sumi] Sentate un momento con la señora Sumi
 * hora 9.5
 * musica triste
+* lleva sumi grulla
 sumi (dulce hold medio): Buen día. ¿Tenés un ratito? A mi edad uno pregunta eso primero.
 yo (dulce): Todo el que quiera.
 sumi (sereno cara): Yo era muy chica. No te voy a contar ese día. Te voy a contar el siguiente.
@@ -68,9 +72,10 @@ sumi (sereno mano_pecho ojos): Las personas creen que recordar es estar triste. 
 - p:hiroshima:100:0 | Una grulla celeste. Adentro dice: «para el que viene».
 - p:hiroshima:200:30 | akari: Esta es diminuta. Hay que tener mucha paciencia para hacer algo tan chiquito.
 - p:hiroshima:300:60 | Una grulla roja. Está plegada distinto, un poco torcida. Como la de Yokohama.
-[escena at=k:hiroshima who=sumi con=akari:1.0:0.6] Llevale las grullas a la señora Sumi
+[escena at=k:hiroshima who=sumi con=akari:1.0:0.6 puesta=sumi] Llevale las grullas a la señora Sumi
 * hora 16
 * musica triste
+* da yo sumi grullas
 sumi (dulce hold medio): Novecientas noventa y nueve. La última no la hago yo. Se la doy a alguien.
 sumi (duda cara): Tenía una chica que venía los jueves. Las hacía torcidas. Yo le decía que estaban perfectas. Hace tres años que los jueves pongo dos sillas.
 akari (llanto estira_mano): Los jueves. Los jueves, sí.
@@ -100,12 +105,13 @@ akari (sereno manos_atras grupo): Hoy no digo nada. Sacala así.
 [cine titulo]
 rise 9 Dos veces por día, el mar se va y se puede caminar hasta la puerta. Dos veces por día, vuelve.
 orbit 8 Los ciervos son mensajeros. Se comen los mensajes, eso sí.
-[escena at=k:miyajima who=hana con=akari:1.2:1.0] Hablá con Hana, la que revela fotos
+[escena at=k:miyajima who=hana con=akari:1.2:1.0 puesta=fotos] Hablá con Hana, la que revela fotos
 * hora 14
 * musica akari
 hana (feliz photo medio): ¿Fotos? Las reparo todas: mojadas, rotas, quemadas. Excepto una, que nunca pude. Un ciervo mirando a nadie.
 akari (risa): Me miraba a mí. Le di mi almuerzo. Y mi sombrero. Y parte de mi bufanda.
 yo (dulce): Yo también tengo unas para ver. Son del viaje.
+* mira_cosa hana foto_borrada
 hana (duda read): A ver… Qué raro. Yotsuya, Shibuya, Akihabara… Están movidas. Pero solo de un lado.
 [busca que=papel act=Mirar_la_foto anim=read at=k:miyajima] Hana colgó tus fotos a secar: miralas de a una
 - p:miyajima:60:0 | Yotsuya. Estás en la escalera. Al lado tuyo hay una mancha de luz. ¿Quién sacó esta foto?
@@ -116,6 +122,7 @@ hana (duda read): A ver… Qué raro. Yotsuya, Shibuya, Akihabara… Están movi
 * musica triste
 yo (miedo cara): Akari. ¿Yo fui a Kamakura?
 akari (vacio ojos): …
+* mira_cosa yo foto_borrada
 yo (miedo): Hay una foto. Estoy yo, está el mar. No me acuerdo de nada. Ni del olor.
 akari (dolor cara): Fuimos. Genji perdonó al mar. Corriste con los zapatos en la mano. Me dijiste que las olas también se olvidan de dónde estaban, y vuelven.
 yo (vidriosos ojos): Qué lindo. ¿Eso lo dije yo?
@@ -157,10 +164,11 @@ goto (serio medio): ¿Un hombre con un farol? Pasa cada noche. No molesta. Salud
 goto (duda think cara): Yo antes trabajaba en Ciudad Neón. En el puente. Hace tres años, la noche roja… hubo un choque terrible.
 yo (sorpresa cara): ¿Hubo heridos?
 goto (duda): Eso es lo que no me deja dormir. Había un auto destruido. Una zapatilla. Y nadie. Nadie adentro, nadie afuera. Escribí el informe tres veces.
+* lleva goto hoja
 goto (melancolia read cara): «Víctimas: ninguna». Y me largué a llorar encima del papel.
 akari (miedo frio cara): {yo}… Me duele la muñeca. El hilo está quemando.
 [sigue who=farolero from=p:fukuoka:60:270 to=p:fukuoka:360:270] El Farolero va hacia el río: seguilo sin que te vea
-[escena at=p:fukuoka:360:270 who=farolero con=yo:0:1.8] Hablá con el Farolero. A solas
+[escena at=p:fukuoka:360:270 who=farolero con=yo:0:1.8 puesta=bancos] Hablá con el Farolero. A solas
 * hora 21.5
 * musica triste
 * lleva farolero farol
@@ -184,6 +192,7 @@ farolero (sonrisa_llorosa mano_hombro): Llegué tarde siempre. Usted camina ráp
 farolero (vidriosos cara): La mía está viva, ¿sabe? En algún pueblo. Pone la mesa, hace arroz. No sé su nombre. Lo tuve en la boca treinta años y no lo sé.
 ? ¿Se arrepiente? =arrepiente => farolero (sonrisa_llorosa ojos): Todos los días. Y todos los días, a la hora del arroz, me alegro de que ella esté comiendo.
 ? Kiku. Se llama Kiku. =kiku => farolero (sorpresa cara): …Dígalo otra vez. No, no lo diga. Se me va a ir igual. Pero gracias. Por un segundo, gracias.
+* lleva farolero luz
 farolero (sereno hold): Esta es la luz de Fukuoka. Me la guardé. Puede tirarla al río y olvidarnos de todo. Y ella se queda como está, con usted.
 * espera 1.4
 yo (llanto estira_mano ojos): Dos cortos y uno largo. «Ya llegué». Tiene un hermano que le escribe cartas.
@@ -191,7 +200,7 @@ yo (sonrisa_llorosa cara): Que la vea yo no alcanza. Una sola persona no alcanza
 farolero (llanto bow cara): No. Nunca alcanza. Eso es lo que la hace una persona.
 * destello
 * luces
-[escena at=k:fukuoka who=akari espera con=yo:0:1.4] Akari te está esperando en el puesto
+[escena at=k:fukuoka who=akari espera con=yo:0:1.4 puesta=puesto_noche] Akari te está esperando en el puesto
 * hora 23
 * musica triste
 akari (feliz saluda_dos medio): ¡Tardaste! Te guardé el asiento. Bueno, te lo guardé acostándome en los dos.

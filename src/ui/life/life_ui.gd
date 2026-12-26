@@ -475,11 +475,21 @@ func _drop_dialog() -> void:
 	_dialog = null
 
 
-func fade(mid: Callable, hold := 0.3) -> void:
+## `a`: adonde se va, si es un traslado largo; se arma con la pantalla tapada antes de llegar.
+func fade(mid: Callable, hold := 0.3, a := Vector3.INF, cartel := "") -> void:
 	_veil.mouse_filter = Control.MOUSE_FILTER_STOP
 	var t := create_tween()
 	t.tween_property(_veil, "color:a", 1.0, 0.28)
 	await t.finished
+	if a.is_finite():
+		var l := UITheme.label(cartel, 26, Color(1, 1, 1, 0.0))
+		l.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		l.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_veil.add_child(l)
+		l.create_tween().tween_property(l, "modulate:a", 1.0, 0.4).from(0.0)
+		l.add_theme_color_override("font_color", Color(1, 1, 1, 0.8))
+		await world.prepara(a)
+		l.queue_free()
 	mid.call()
 	await get_tree().create_timer(hold).timeout
 	var u := create_tween()

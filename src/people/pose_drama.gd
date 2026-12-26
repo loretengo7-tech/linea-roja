@@ -12,6 +12,7 @@ const P := {
 	"abre_manos": ["idle", 5.2, 20, true], "mano_nuca": ["idle", 3.8, 16, true], "aprieta_manos": ["idle", 4.0, 14, true], "aprieta_ropa": ["idle", 4.0, 14, true],
 	"mano_cintura": ["idle", 4.6, 16, true], "se_inclina": ["idle", 4.2, 16, true], "manos_boca": ["idle", 3.6, 14, true], "abraza_sola": ["idle", 4.4, 14, true],
 	"punos": ["idle", 3.6, 14, true], "mano_mejilla": ["idle", 4.2, 14, true], "mira_manos": ["idle", 4.6, 14, true],
+	"sostiene": ["idle", 4.4, 14, true], "muestra": ["idle", 3.6, 14, true], "tiene": ["idle", 4.6, 14, true],
 }
 
 
@@ -39,6 +40,14 @@ static func _pose(k: PoseBaker, n: String, u: float) -> void:
 			for q: Array in [["L", 1.0, 0.0], ["R", -1.0, PI * 0.8]]:
 				var o := 0.5 + 0.5 * sin(a + q[2])
 				_arm(k, q[0], c + Vector3(q[1] * (0.17 + 0.07 * o), 0.10 + 0.07 * o, 0.22 + 0.04 * o), Vector3(q[1], -0.7, -0.6), Vector3(q[1] * (0.05 + 0.40 * o), 0.10 + 0.15 * o, 1))
+		"sostiene":      # algo entre las dos manos, delante de la panza
+			for q: Array in [["L", 1.0], ["R", -1.0]]:
+				_arm(k, q[0], k.at("Spine2") + Vector3(q[1] * 0.105, -0.21 + 0.004 * s, 0.27), Vector3(q[1], -0.7, -0.5), Vector3(-q[1] * 0.25, 0.25, 0.9))
+		"tiene":      # algo chico en la derecha, a la altura de la cintura
+			_arm(k, "R", k.at("Spine2") + Vector3(-0.14, -0.23 + 0.004 * s, 0.25), Vector3(-1, -0.7, -0.5), Vector3(0.15, 0.45, 0.9))
+		"muestra":      # levanta con la derecha una hoja o una foto para mirarla
+			k.turn("Neck", Vector3(0.26, -0.08, 0))
+			_arm(k, "R", k.at("Spine2") + Vector3(-0.08, -0.17 + 0.005 * s, 0.33), Vector3(-1, -0.9, -0.2), Vector3(0.10, 0.72, 0.62))
 		"mano_nuca":
 			k.turn("Neck", Vector3(0.12, -0.10, -0.08 - 0.02 * s))
 			_arm(k, "R", k.at("Head") + Vector3(-0.10, -0.01 + 0.008 * sin(a * 2.0), -0.075), Vector3(-1, 0.25, 0.25), Vector3(0.45, 0.30, -0.35))

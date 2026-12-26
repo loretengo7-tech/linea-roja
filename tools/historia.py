@@ -24,7 +24,10 @@ GESTOS |= set('idle idle2 wait yawn sit sit_relax talk talk2 listen wave phone c
 PLANOS = set('cara ojos hombro medio perfil dos mano grupo lejos alto abajo espalda paisaje cielo'.split())
 ACCION = {'camina': (3, 4), 'corre': (3, 4), 'va': (2, 3), 'abraza': (2, 3), 'suelta': (1, 1), 'separa': (1, 1), 'mira': (2, 2), 'vista': (0, 0), 'gesto': (2, 2), 'animo': (2, 2),
           'lleva': (2, 2), 'vase': (1, 2), 'aparece': (1, 3), 'desvanece': (1, 1), 'destello': (0, 1), 'negro': (0, 1), 'blanco': (0, 1), 'abre': (0, 1), 'hora': (1, 1), 'clima': (1, 1),
-          'roja': (1, 1), 'musica': (0, 1), 'sonido': (1, 2), 'espera': (1, 1), 'toma': (1, 3), 'luces': (0, 1), 'flota': (0, 0), 'zorros': (0, 1), 'titulo': (0, 0), 'foto': (0, 99), 'marca': (1, 1)}
+          'da': (3, 3), 'junta': (2, 2), 'mira_cosa': (1, 2), 'guarda': (1, 1), 'sienta': (3, 5), 'para': (1, 1), 'roja': (1, 1), 'musica': (0, 1), 'sonido': (1, 2), 'espera': (1, 1), 'toma': (1, 3), 'luces': (0, 1), 'flota': (0, 0), 'zorros': (0, 1), 'titulo': (0, 0), 'foto': (0, 99), 'marca': (1, 1)}
+UTIL = lee('src/open/utileria.gd')
+COSAS = set(re.findall(r'"(\w+)": \["', UTIL.split('const PUESTAS')[0])) | set(re.findall(r'"(\w+)": "', UTIL.split('const SUELTAS')[1].split('}')[0])) | {'farol', 'luz', 'papel', 'plato'}
+PUESTAS = set(re.findall(r'^\t"(\w+)": \{"cosas"', UTIL, re.M))
 PASOS = {'escena': 'talk', 'busca': 'find', 'luz': 'luz', 'guia': 'guia', 've': 've', 'sigue': 'tail', 'contrarreloj': 'dash', 'carrera': 'race', 'pelea': 'fight', 'juego': 'game', 'foto': 'foto', 'haz': 'deed', 'usa': 'use', 'telefono': 'phone', 'cine': 'cine', 'cielo': 'sky'}
 MINI = set('scan fuel memory order beat claw pachinko arcade wrench'.split())
 QUE = set('luz hilo papel boleto cinta grulla flor farol caja huella luna zorro'.split())
@@ -78,6 +81,8 @@ def cuerpo(l, paso):
         if not a <= len(p) - 1 <= b: error('datos de ' + l)
         if p[0] in ('foto',): return {'do': ['foto', ' '.join(p[1:])]}
         if p[0] == 'gesto' and p[2] not in GESTOS or p[0] == 'animo' and p[2] not in ANIMOS or p[0] == 'toma' and p[1] not in PLANOS or p[0] == 'clima' and p[1] not in CLIMAS: error(l)
+        if p[0] in ('lleva', 'junta', 'da', 'mira_cosa') and len(p) > (3 if p[0] == 'da' else 2) and p[-1] not in COSAS: error('no existe la cosa ' + p[-1])
+        if p[0] in ('da', 'lleva', 'junta', 'guarda', 'sienta', 'mira_cosa') and any(q not in reparto and q not in ('yo', 'yo2') for q in p[1:3 if p[0] == 'da' else 2]): error('personaje ' + l)
         if p[0] == 'musica' and len(p) > 1 and p[1] != 'no' and 'hist_' + p[1] not in AUDIO: error('musica ' + p[1])
         if p[0] == 'roja' and p[1] not in ('si', 'no'): error(l)
         if p[0] == 'sonido' and p[1] not in AUDIO: error('sonido ' + p[1])
@@ -150,6 +155,7 @@ def main():
                         if q[0] not in reparto and q[0] not in ('yo', 'yo2'): error('personaje ' + q[0])
                         if len(q) > 3 and q[3] and q[3] not in ANIMOS: error('animo ' + q[3])
                         if len(q) > 4 and q[4] and q[4] not in GESTOS: error('gesto ' + q[4])
+                if 'puesta' in paso and paso['puesta'] not in PUESTAS: error('puesta ' + paso['puesta'])
                 if 'pose' in paso and paso['pose'] not in GESTOS: error('pose ' + paso['pose'])
                 if 'who' in paso and paso['who'] not in reparto and paso['who'] != 'yo': error('personaje ' + str(paso['who']))
                 for k in ('act', 'name', 'pie', 'do'):

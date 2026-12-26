@@ -8,6 +8,7 @@ rise 9 Yasuo repartió cartas en Kamakura durante cuarenta años. Entregó todas
 * musica akari
 yasuo (verguenza mano_nuca medio): Joven, ¿usted corre rápido? Es que yo ya no. Y si voy caminando, me arrepiento en el camino.
 yo (duda cara): ¿Adónde hay que ir?
+* mira_cosa yasuo carta_vieja
 yasuo (melancolia mano_pecho cara): A la casa de té de Sae. Es una carta. La escribí a los veinticinco.
 akari (sorpresa manos_boca cara): ¡Cuarenta años en el bolsillo! {yo}, si no la llevás vos, la llevo yo. Aunque la vean volar.
 yasuo (triste cabeza_baja): Al otro día de escribirla, me enteré de que se casaba. Y un cartero no entrega malas noticias.
@@ -15,8 +16,9 @@ yasuo (dulce cara): Hace dos inviernos quedó viuda. Desde entonces paso todos l
 ? Se la llevo ahora mismo. => yasuo (sorpresa cara): ¿Ahora? Bueno. Sí. Ahora. Antes de que me vuelva el miedo.
 ? ¿Y si se la da usted? => yasuo (verguenza mano_nuca): Le entregué cartas veinte mil veces, joven. Y nunca pude decirle más que «firme acá».
 [contrarreloj to=p:kamakura:300:140 secs=150] Llevá la carta a la casa de té antes de que cierre
-[escena at=p:kamakura:300:140 who=sae con=yo:0:1.7,akari:1.5:1.4] Dale la carta a Sae
+[escena at=p:kamakura:300:140 who=sae con=yo:0:1.7,akari:1.5:1.4 puesta=casa_te] Dale la carta a Sae
 * hora 17.2
+* da yo sae carta_vieja
 sae (duda read medio): ¿Una carta? Ya nadie manda cartas. …Esta letra la conozco.
 * musica no
 * espera 1.2
@@ -66,7 +68,7 @@ akari (vidriosos mano_pecho ojos): …
 ? A lo mejor él quería que lo borraras. => kenta (llanto cara): Ya sé. Eso es lo peor. Que ya sé.
 yo (serio cara): Juguemos una última. De a dos. Yo te cuido la vida, vos jugá en serio.
 [juego kind=arcade at=p:akihabara:150:20 min=0.3 act=Jugar_la_última_con_Kenta] Jugá la última partida
-[escena at=p:akihabara:150:20 who=kenta con=yo:-1.0:1.5,akari:1.2:1.5] Mirá el puntaje
+[escena at=p:akihabara:150:20 who=kenta con=yo:-1.0:1.5,akari:1.2:1.5 puesta=arcade] Mirá el puntaje
 * hora 21
 * musica triste
 kenta (sorpresa cara): Lo pasé. Lo pasé por diez puntos. …¿Qué hice?
@@ -111,6 +113,7 @@ reina (dulce aprieta_manos cara): Antes de que digas nada, tengo que preguntarte
 takumi (miedo cara): ¿…Qué cosa?
 * luces
 * espera 0.8
+* mira_cosa takumi anillo
 reina (vidriosos estira_mano ojos): ¿Te querés casar conmigo?
 * musica no
 * espera 1.8
@@ -137,6 +140,7 @@ rise 9 Hay números que uno se sabe de memoria aunque del otro lado ya no haya n
 [escena at=p:nagoya:90:200 who=hinata con=yo:-1.0:1.6,akari:1.2:1.6] Hay alguien llorando con un teléfono en la mano
 * hora 18.4
 * musica misterio
+* lleva hinata celular
 hinata (triste phone medio): Hola, pa. Hoy llovió. Me acordé del paraguas. …Bueno. Chau.
 yo (duda cara): Perdón. ¿Está todo bien?
 hinata (verguenza seca_lagrima cara): Sí, sí. Es que no atiende. No va a atender. Falleció en marzo.
@@ -165,6 +169,7 @@ papa: «No te quería molestar en el trabajo. Llamaba nomás para escuchar tu co
 * musica triste
 * espera 1
 hinata (llanto manos_boca ojos): …
+* lleva hinata casetera
 papa: «Hoy llovió. Seguro te olvidaste el paraguas. Te arreglé el rojo. Bueno. Chau, hija. …¿Cómo se corta esto?»
 * espera 1.6
 hinata (llanto_cerrado llora cara): Llamaba para escucharme. Igual que yo. Los dos llamábamos para lo mismo.
@@ -274,7 +279,7 @@ narra (paisaje): El lunes salió el sol. Los zorros se fueron derritiendo despac
 ~ El vuelo de Sora sale en una hora. Mira la entrada cada diez segundos. Dice que no espera a nadie.
 [cine titulo]
 orbit 9 En los aeropuertos se abraza más fuerte que en cualquier otro lado. Será porque hay un reloj en todas las paredes.
-[escena at=s:haneda who=sora con=yo:-1.0:1.6,akari:1.2:1.6] Hablá con el chico de la valija
+[escena at=s:haneda who=sora con=yo:-1.0:1.6,akari:1.2:1.6 puesta=valija] Hablá con el chico de la valija
 * hora 17
 * musica akari
 sora (sereno wait medio): ¿Sabés si esa puerta de vidrio anda? La automática. Hace rato que no se abre.
@@ -291,6 +296,7 @@ yo (serio cara): No te subas todavía. Dame diez minutos.
 - s:haneda:vend_jp | El del quiosco dice que una chica de campera amarilla compró dos tés calientes. Hace una hora. Y se quedó con los dos.
 [escena at=s:haneda:mark_photo who=mei con=yo:-1.1:1.5,akari:1.2:1.6] Hablá con Mei en la terraza
 * hora 17.6
+* lleva mei te
 mei (triste hold medio): Desde acá se ve cuando despegan. No es lo mismo que ir. Es venir sin venir.
 yo (dulce cara): Te está guardando el lugar con los ojos. No para de mirar la puerta.
 mei (vidriosos cara): Me dijo que no viniera. Si voy, me pongo a llorar, y él pierde el avión. Y yo no quiero ser la que le hizo perder el avión.
@@ -299,7 +305,7 @@ yo (serio cara): Hay algo peor que llorar en una puerta.
 * espera 1
 mei (llanto cara): …No haber ido.
 mei (sorpresa cara): ¿Qué hora es? ¡Los tés! ¡Se enfriaron los tés!
-[escena at=s:haneda who=sora con=mei:0.5:6.0:vidriosos,yo:-2.6:2.4,akari:-1.6:3.0] Volvé corriendo con Sora
+[escena at=s:haneda who=sora con=mei:0.5:6.0:vidriosos,yo:-2.6:2.4,akari:-1.6:3.0 puesta=valija] Volvé corriendo con Sora
 * hora 17.9
 * corre mei 0.4 1.4
 mei (enojo medio): ¡Las despedidas NO son una pavada!
@@ -356,6 +362,7 @@ shiori (dulce mira_cielo medio): Va a parar en diez minutos.
 itsuki (vidriosos cara): …Ojalá sean veinte.
 * espera 1.2
 shiori (sorpresa cara): Tenés voz.
+* lleva itsuki paraguas
 itsuki (verguenza cara): Tengo paraguas, también. Lo tuve siempre. Las diecinueve veces.
 shiori (sonrisa_llorosa ojos): Veinte. La primera no me viste. Yo a vos sí.
 * espera 1
@@ -375,7 +382,7 @@ narra (paisaje): Caminaron los dos bajo un solo paraguas. Llegaron con un hombro
 ~ Una gata baja al muelle todas las mañanas a esperar un barco. Hace un año que el barco está amarrado.
 [cine titulo]
 orbit 9 En Ine los barcos duermen abajo de las casas. A las cinco de la mañana, antes que nadie, baja una gata.
-[escena at=w:ine:1.6:-127.2:15 who=daichi con=mugi:0.9:1.0,yo:-1.0:1.8,akari:1.8:2.0] Hablá con el hombre del muelle
+[escena at=w:ine:1.6:-127.2:15 who=daichi con=mugi:0.9:1.0,yo:-1.0:1.8,akari:1.8:2.0 puesta=muelle] Hablá con el hombre del muelle
 * hora 7
 * musica akari
 daichi (serio cruza_brazos medio): No es mía. Es de mi viejo. Era.
@@ -393,9 +400,10 @@ yo (serio cara): Dejame ver el barco antes de que lo vendas.
 - p:ine:100:200 | Dos cañas. Una grande, gastada. Una chiquita, nueva, con el precio puesto. Es de hace veinticinco años.
 - p:ine:140:200 | Una vianda de lata con dos divisiones. En las dos hay marcas de uso. En una, marcas de dientes de gato.
 - p:ine:180:200 | El cuaderno del barco. En cada hoja: la marea, el viento, y al final, siempre lo mismo: «Daichi no vino. Mañana».
-[escena at=w:ine:1.6:-127.2:15 who=daichi con=mugi:0.9:1.0,yo:-1.0:1.8,akari:1.8:2.0] Mostrale el cuaderno a Daichi
+[escena at=w:ine:1.6:-127.2:15 who=daichi con=mugi:0.9:1.0,yo:-1.0:1.8,akari:1.8:2.0 puesta=muelle] Mostrale el cuaderno a Daichi
 * hora 9
 * musica triste
+* da yo daichi cuaderno_abierto
 daichi (sorpresa read medio): «Daichi no vino. Mañana». «Daichi no vino. Mañana». …Son todas las hojas.
 daichi (llanto cara): Diez años. Bajaba acá todas las mañanas. No esperaba peces. Me esperaba a mí.
 * espera 1.2
@@ -438,7 +446,7 @@ tatsuo (dulce cara): Me fui al baño a llorar. Y después pensé: bueno. Una vez
 ? ¿No le duele? => tatsuo (sonrisa_llorosa cara): Muchísimo. Pero hay gente que se enamora una sola vez. Yo voy mil.
 tatsuo (sorpresa cara): ¡La flor! Me la olvidé en el puesto. Mire usted. Parece que es contagioso.
 [contrarreloj to=w:onomichi:262.4:162.9 secs=130] Traé la flor antes de que baje el sol
-[escena at=w:onomichi:234:256.8:-117 who=tatsuo con=fumie:0.3:1.6:sereno,yo:-2.4:2.8,akari:-1.4:3.2] Volvé con la flor y mirá desde lejos
+[escena at=w:onomichi:234:256.8:-117 who=tatsuo con=fumie:0.3:1.6:sereno,yo:-2.4:2.8,akari:-1.4:3.2 puesta=banco_fumie] Volvé con la flor y mirá desde lejos
 * hora 17.4
 * musica triste
 tatsuo (dulce bow medio): Buenas tardes, señorita. ¿Está ocupado este lugar?
@@ -490,7 +498,7 @@ akari (picara se_inclina cara): Número uno: el helado. Vainilla con sal. Me lo 
 - p:shibuya:90:160 | Helado de vainilla con sal. El heladero preguntó: «¿Uno o dos?». Akari se quedó callada un rato largo. «Dos», dijo.
 - p:shibuya:160:200 | Una cabina de fotos. En las cuatro salen los dos. Akari guardó la última sin mostrarla.
 - p:shibuya:230:220 | Un cine. Lloró en la comedia. «Es que la gente se ríe toda junta», dijo.
-[escena at=p:shibuya:300:200 who=akari con=yo:0:1.7] Sentate un rato con Akari
+[escena at=p:shibuya:300:200 who=akari con=yo:0:1.7 puesta=banco] Sentate un rato con Akari
 * hora 19.4
 * musica akari
 * vista
@@ -513,7 +521,7 @@ akari (dulce mano_pecho ojos): Dice: «ir de la mano aunque no haya ninguna luna
 {adulto} akari (sonrisa_llorosa ojos): Vos también me gustás. Desde la escalera. Desde el helado. Desde siempre, tonto.
 {!adulto} yo (dulce ojos): Eso no hace falta anotarlo.
 {!adulto} akari (sonrisa_llorosa ojos): Lo anoto igual. Las cosas lindas se anotan.
-* camina akari 0 0.75
+* gesto akari estira_mano
 * luces
 * espera 0.6
 akari (dulce hold cara): Tenés la mano fría.

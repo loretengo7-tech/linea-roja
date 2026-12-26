@@ -5,7 +5,7 @@
 [cine titulo]
 rise 10 Cada puerta la dejó alguien que pidió algo. Hay diez mil deseos en fila.
 push 8 Si uno camina entre ellos en silencio, a veces alguno le contesta.
-[escena at=k:kioto who=tsuki con=akari:1.2:1.0] Hablá con Tsuki, la miko
+[escena at=k:kioto who=tsuki con=akari:1.2:1.0 puesta=torii] Hablá con Tsuki, la miko
 * hora 17
 * musica misterio
 tsuki (sereno bow medio): Bienvenidos. Perdón… veo una sola persona y me salió en plural.
@@ -96,7 +96,7 @@ akari (feliz dance grupo): Mmm, mm-mm, mm…
 [cine titulo]
 rise 9 Cuarenta casas de paja y un río. A veces no hace falta más.
 orbit 8 Los techos se cambian cada veinte años. Las recetas, nunca.
-[escena at=k:miyama who=ume con=akari:1.2:1.0] Hablá con Ume
+[escena at=k:miyama who=ume con=akari:1.2:1.0 puesta=mesa_ume] Hablá con Ume
 * hora 11
 * musica alegre
 ume (feliz cook medio): ¡Al fin alguien con cara de hambre! Se me fue la ayudante hace tres años y no sé ni quién era. ¿Sabés cortar cebolla?
@@ -105,7 +105,7 @@ yo (picara): Me dijeron que sé.
 ume (picara point): ¿Quién te dijo?
 yo (dulce): Alguien que cocinaba con usted.
 [juego kind=order set=chef rounds=4 min=0.3 at=k:miyama act=Cocinar_con_Ume] Cociná con Ume mientras Akari te dicta la receta
-[escena at=k:miyama who=ume con=akari:1.1:0.7] Probá los fideos
+[escena at=k:miyama who=ume con=akari:1.1:0.7 puesta=fideos] Probá los fideos
 * hora 13
 * musica alegre
 ume (serio eat cara): …
@@ -118,7 +118,7 @@ akari (risa laugh cara): ¡Me dijo maldita! ¡Me quiere un montón!
 - p:miyama:120:30 | Un yuzu enorme. Huele a invierno y a sol, las dos cosas.
 - p:miyama:220:150 | akari: Acá me caí del árbol. Miento. Me tiré. Quería ver si volaba.
 - p:miyama:300:30 | El último. Hay una canasta con un moño amarillo, como esperando.
-[escena at=k:miyama who=ume con=akari:1.2:1.0] Llevale los yuzu a Ume
+[escena at=k:miyama who=ume con=akari:1.2:1.0 puesta=mesa_ume] Llevale los yuzu a Ume
 * hora 17
 * musica triste
 ume (dulce sit medio): Mirá, te voy a decir una cosa de vieja. La gente se va. Eso no lo arregla nadie.
@@ -142,9 +142,10 @@ akari (feliz manos_atras grupo): Decí «yuzuuu».
 [cine titulo]
 rise 9 En Ine la planta baja es del mar. La familia vive arriba.
 orbit 8 Cuando sube la marea, la casa entera se mueve un poquito. Dicen que por eso acá se duerme tan bien.
-[escena at=k:ine who=kai con=akari:1.2:1.0] Hablá con Kai, el pescador
+[escena at=k:ine who=kai con=akari:1.2:1.0 puesta=muelle] Hablá con Kai, el pescador
 * hora 7
 * musica akari
+* lleva kai botella
 kai (sereno hold medio): Pesqué esto. La número doce. Siempre lo mismo: una botella, una carta y ningún nombre.
 yo (duda read cara): «Hoy también salió el sol. Te lo guardo por si no lo viste».
 akari (sorpresa cara): …Yo no escribí eso.
@@ -165,7 +166,7 @@ yo (dulce ojos): Un hermano.
 akari (sonrisa_llorosa seca_lagrima cara): Contestemos. Vos escribís, yo te dicto. «Querido tonto…».
 [busca que=papel act=Escribir_la_carta anim=read at=k:ine] Escribí la carta que Akari te dicta
 - p:ine:160:270 | akari: Poné «querido tonto». Con esas palabras. Va a saber.
-[escena at=k:ine who=kai con=akari:1.2:1.0] Dale la carta a Kai para que la lleve mar adentro
+[escena at=k:ine who=kai con=akari:1.2:1.0 puesta=muelle] Dale la carta a Kai para que la lleve mar adentro
 * hora 18
 * musica triste
 akari (dulce read cara): «Querido tonto: bailar mal es de familia. Comé algo. No es trampa, es estrategia».
@@ -186,7 +187,7 @@ akari (feliz saluda_dos grupo): ¡Ren! ¡Mirá para acá!
 [cine titulo]
 orbit 9 Se camina en sandalias de madera. A la noche, el pueblo entero suena: clac, clac, clac.
 rise 8 Hay sauces junto al canal. Akari dice que están saludando.
-[escena at=k:kinosaki who=nene con=akari:1.2:1.0] Hablá con Nene, la del puesto de yukatas
+[escena at=k:kinosaki who=nene con=akari:1.2:1.0 puesta=yukatas] Hablá con Nene, la del puesto de yukatas
 * hora 17.5
 * musica alegre
 nene (feliz clap medio): ¡Pasá, pasá, pasá! ¡Hoy hay faroles en el río! ¿Venís con alguien?
@@ -199,7 +200,7 @@ nene (picara): Entonces haceme un favor. Se me volaron los faroles de papel. Si 
 - p:kinosaki:120:30 | Un farol con un pato dibujado. Medio torcido. El pato también.
 - p:kinosaki:240:60 | akari: Uno, dos, tres… Hoy no los cuento por miedo. Los cuento porque son lindos.
 - p:kinosaki:340:330 | Un farol en blanco. Esperando un nombre.
-[escena at=k:kinosaki who=nene con=akari:1.2:1.0] Decile a Nene el nombre para el farol
+[escena at=k:kinosaki who=nene con=akari:1.2:1.0 puesta=yukatas] Decile a Nene el nombre para el farol
 * hora 19.8
 * musica akari
 nene (feliz work medio): Listo. ¿Qué nombre va?
@@ -254,7 +255,7 @@ jo (risa shrug): ¡Nadie sabe! Yo digo «¿por qué el pulpo cruzó la calle?»,
 akari (picara cara): «Porque tenía ocho motivos». ¡Es ese! ¡Ese es el remate!
 [juego kind=claw at=k:osaka min=0.2 rounds=3 act=Sacar_el_pulpo] Conseguí un pulpo de peluche para el número
 [contrarreloj to=p:osaka:600:200 secs=240] ¡Empieza la función! Llevá el pulpo antes de que se levante el telón
-[escena at=p:osaka:600:200 who=jo con=yo:0.9:0.4,akari:1.7:0.9] Subí al escenario con Jo
+[escena at=p:osaka:600:200 who=jo con=yo:0.9:0.4,akari:1.7:0.9 puesta=escenario] Subí al escenario con Jo
 * hora 21
 * musica no
 jo (feliz saluda_dos lejos): ¡Buenas noches, Osaka! ¿Por qué el pulpo cruzó la calle?

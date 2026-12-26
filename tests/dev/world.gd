@@ -107,6 +107,14 @@ func step(s: String) -> void:
 			for i in 200: await get_tree().process_frame
 			w.walker.human.visible = false
 			await step("eye %f %f %f %f %f %f 70" % [en.x + fr.x * 7.0, en.y + 2.0, en.z + fr.z * 7.0, en.x, en.y + 1.2, en.z])
+		"ren":      # ren <episodio>: viaja con Ren hasta donde empieza, y cuenta la memoria
+			var mm := func() -> String: return "ram %.0f placa %.0f MB zona '%s'" % [OS.get_static_memory_usage() / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, w.zone]
+			print("REN antes ", mm.call())
+			for c: Dictionary in Life.story.chapters():
+				if c.id == p[1]:
+					var tr := Time.get_ticks_msec()
+					await w.story.con_ren(c)
+					print("REN llega ", Time.get_ticks_msec() - tr, " ms ", mm.call(), " pausa ", get_tree().paused, " en ", w.walker.global_position, " a ", LifeStory.place(c.at).distance_to(w.walker.global_position), " m")
 		"frente":      # frente <tipo> <zona> <n> [distancia]: en la vereda, mirando la fachada del n-esimo local de ese tipo
 			var l := CityPlan.venues.values().filter(func(v: Dictionary) -> bool: return v.type == p[1] and v.get("zone", "") == p[2])
 			var v: Dictionary = l[int(p[3])]
@@ -156,6 +164,64 @@ func step(s: String) -> void:
 			w.walker.human.visible = false
 			var ha := wd.at(float(p[5]), float(p[6]), float(p[7]))
 			await step("eye %f %f %f %f %f %f %s" % [de.x, de.y - 0.2 + float(p[4]), de.z, ha.x, ha.y, ha.z, p[8] if p.size() > 8 else "65"])
+		"arrastra":      # arrastra x0 y0 x1 y1 [veces]: un dedo de verdad por la pantalla, de a 12 pasos
+			for v in int(p[5]) if p.size() > 5 else 1:
+				var a0 := Vector2(float(p[1]), float(p[2]))
+				var a1 := Vector2(float(p[3]), float(p[4]))
+				var et := InputEventScreenTouch.new()
+				et.position = a0
+				et.pressed = true
+				get_viewport().push_input(et)
+				for i in 12:
+					var ed := InputEventScreenDrag.new()
+					ed.position = a0.lerp(a1, (i + 1) / 12.0)
+					ed.relative = (a1 - a0) / 12.0
+					get_viewport().push_input(ed)
+					await get_tree().process_frame
+				et = InputEventScreenTouch.new()
+				et.position = a1
+				get_viewport().push_input(et)
+				await get_tree().process_frame
+		"plano":      # plano <lugar> x z radio [claro]: busca rincones parejos y despejados para armar una escena
+			ShibuyaPlan.ensure()
+			var wp: Ward = ShibuyaPlan.wards[p[1]]
+			var ce := wp.at(float(p[2]), float(p[3]), 0.2)
+			w.teleport(ce, 0.0)
+			for i in 150: await get_tree().process_frame
+			var esp: PhysicsDirectSpaceState3D = w.get_world_3d().direct_space_state
+			var cl := float(p[5]) if p.size() > 5 else 2.6
+			var lista := []
+			var rr := float(p[4])
+			var xx := -rr
+			while xx <= rr:
+				var zz := -rr
+				while zz <= rr:
+					var c0 := ce + Vector3(xx, 0, zz)
+					var h0 := esp.intersect_ray(PhysicsRayQueryParameters3D.create(c0 + Vector3.UP * 40.0, c0 + Vector3.DOWN * 40.0, 1))
+					if h0 and absf(h0.position.y - wp.height(c0.x, c0.z)) < 0.5:
+						var y0: float = h0.position.y
+						var peor := 0.0
+						for i in 24:
+							var c1 := c0 + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 12.0) * (cl if i < 12 else cl * 0.5)
+							var h1 := esp.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(c1.x, y0 + 3.2, c1.z), Vector3(c1.x, y0 - 2.0, c1.z), 1))
+							peor = maxf(peor, absf(h1.position.y - y0) if h1 else 9.0)
+							if peor > 0.16:
+								break
+						if peor <= 0.16:
+							var st := wp.nearest_street(Vector3(c0.x, y0, c0.z))
+							var sph := PhysicsShapeQueryParameters3D.new()
+							sph.shape = SphereShape3D.new()
+							(sph.shape as SphereShape3D).radius = cl * 0.8
+							sph.transform.origin = Vector3(c0.x, y0 + cl * 0.8 + 0.35, c0.z)
+							sph.collision_mask = 1
+							if esp.intersect_shape(sph, 1).is_empty():
+								lista.append([peor, "w:%s:%.1f:%.1f" % [p[1], c0.x - wp.origin.x, c0.z - wp.origin.z], ShibuyaPlan.surface(Vector3(c0.x, y0, c0.z)), st])
+					zz += 1.5
+				xx += 1.5
+			print("#plano ", lista.size())
+			lista.sort_custom(func(m: Array, n: Array) -> bool: return m[0] < n[0])
+			for q: Array in lista.slice(0, 60):
+				print("#plano ", q)
 		"tronco":      # tronco <i>: mira de cerca el pie del i-esimo arbol de ladera mas cercano al jugador
 			var wt: Ward = ShibuyaPlan.wards[w.zone]
 			var at: Vector3 = w.walker.global_position

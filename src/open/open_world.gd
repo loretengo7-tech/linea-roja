@@ -578,6 +578,7 @@ var _own: Array = []
 func _enter_zone(z: String) -> void:
 	if z == zone:
 		return
+	_suelta(z)
 	insides.empty()
 	var was := shib
 	var de := zone
@@ -627,6 +628,44 @@ func _enter_zone(z: String) -> void:
 		ShibActs.fixtures_of(self, z) if ShibuyaPlan.is_far(z) else null
 	_lamp_at.clear()
 	_tapas()
+
+
+## Entre dos lugares que no se tocan, primero se suelta el que se deja: los dos juntos en memoria hacian que el telefono cerrara el juego.
+func _suelta(z: String) -> void:
+	if zone in ["", "pais"] or z in ["", "pais"] or side and side.ward.id == z or not (ShibuyaPlan.is_far(z) or ShibuyaPlan.is_far(zone)):
+		return
+	_enter_zone("pais")
+	if side:
+		side.free()
+		side = null
+	_tapas()
+	ShibuyaPlan.tidy([z])
+	if ShibuyaPlan.is_far(z):
+		ShibZone.forget()
+
+
+## Con la pantalla tapada, antes de un traslado largo: suelta lo de aca y arma lo de alla repartido en cuadros, sin congelar el juego.
+func prepara(p: Vector3) -> void:
+	var z := zone_of(p)
+	if z == zone or z in ["", "pais"] or side and side.ward.id == z and side.done:
+		return
+	var estaba := get_tree().paused
+	get_tree().paused = true
+	if insides.is_flat():
+		insides.leave_flat()
+	insides.at = ""
+	_suelta(z)
+	for i in 4:      # lo soltado se va de la placa recien en los cuadros siguientes
+		await get_tree().process_frame
+	if side and side.ward.id != z:
+		side.free()
+		side = null
+	if side == null:
+		side = _empieza(z)
+	var t0 := Time.get_ticks_msec()
+	while not side.work(30.0) and Time.get_ticks_msec() - t0 < 45000:
+		await get_tree().process_frame
+	get_tree().paused = estaba
 
 
 ## Arma lo que rodea a un punto antes de mostrarlo.

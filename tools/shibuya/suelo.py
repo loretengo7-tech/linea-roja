@@ -130,7 +130,7 @@ def drape(H, m, g, kind, dy, cx0, cy0):
         m.add(np.column_stack((p, height(H, p[:, 0], p[:, 1]) + dy)), kind)
     for piece in shapely.intersection(g, T[~full]):
         for q in parts(piece):
-            if q.area < 0.004: continue
+            if q.area < 0.0002: continue
             rings = [np.array(q.exterior.coords)[:-1]] + [np.array(h.coords)[:-1] for h in q.interiors]
             v = np.vstack(rings)
             idx = mapbox_earcut.triangulate_float64(v, np.cumsum([len(r) for r in rings]).astype(np.uint32))

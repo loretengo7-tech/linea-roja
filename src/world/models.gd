@@ -36,7 +36,7 @@ static func _first(path: String) -> Mesh:
 
 ## Muebles propios, modelos de dominio publico (tools/import_libs.py) tanda japonesa (tools/models/furniture_japan.py) mercaderia de tiendas (tools/productos.py)
 ## y muebles de estilo anime (tools/muebles_anime.py), que reemplazan a los propios del mismo nombre. Los productos de tienda salen de tools/compras.py
-const FURN := ["res://assets/models/furniture.bin", "res://assets/models/furniture_libs.bin", "res://assets/models/furniture_japan.bin", "res://assets/models/furniture_tiendas.bin", "res://assets/models/furniture_anime.bin", "res://assets/models/furniture_compras.bin"]
+const FURN := ["res://assets/models/furniture.bin", "res://assets/models/furniture_libs.bin", "res://assets/models/furniture_japan.bin", "res://assets/models/furniture_tiendas.bin", "res://assets/models/furniture_anime.bin", "res://assets/models/furniture_compras.bin", "res://assets/models/furniture_historia.bin"]
 static var _furn_at: Dictionary = {}      ## id -> [desde, comprimido, crudo, [[rol, vertices, indices]], aabb, archivo]
 static var _furn_mesh: Dictionary = {}
 static var lite := false      ## calidad baja o media: en las gondolas solo se dibuja la primera fila (lo fija GraphicsSettings)

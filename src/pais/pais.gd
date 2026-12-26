@@ -21,6 +21,12 @@ static var datos: Dictionary = {}                 ## pais.json, sin los puntos
 static var pts: PackedVector3Array                ## puntos de todas las rutas
 static var sig: PackedByteArray                   ## 1 = el punto se une con el siguiente
 static var pte: PackedByteArray                   ## 1 = va sobre un puente
+static var med: PackedFloat32Array                ## medio ancho de la calzada en cada punto (al salir de un lugar, el de su calle)
+static var ver: PackedFloat32Array                ## ancho de la vereda, que se va afinando hasta la ruta
+static var ciu: PackedFloat32Array                ## 1 = pintada como la calle de la que sale, 0 = ruta
+static var via: PackedFloat32Array                ## ancho que tenia esa calle en el lugar: de ahi salen sus carriles
+static var pin: PackedFloat32Array                ## 0 = sin rayas (en los cruces)
+static var cruces: Dictionary = {}                ## nodo donde se juntan tres o mas -> puntos de sus brazos
 static var largo: PackedFloat32Array              ## metros desde el comienzo de su tramo
 static var tramos: Array = []                     ## {a, b, n, i0, i1}
 static var nodos: Array = []                      ## [x, y, z, "lugar/salida"]
@@ -93,7 +99,13 @@ static func _leer() -> void:
 			largo.append(u)
 			sig.append(1 if i < n - 1 else 0)
 			pte.append(1 if t.ag[i] == "1" else 0)
+			med.append(t.h[i] if t.has("h") else ANCHO)
+			ver.append(t.v[i] if t.has("v") else 0.0)
+			ciu.append(t.c[i] if t.has("c") else 0.0)
+			pin.append(1.0)
+			via.append(0.0 if not t.has("c") or t.c[i] <= 0.0 else 2.0 * float(t.h[0] if t.c[0] > 0.9 and (i < n / 2 or t.c[-1] < 0.9) else t.h[-1]))
 		tramos.append({"a": int(t.a), "b": int(t.b), "n": t.n, "i0": i0, "i1": i0 + n - 1})
+	_cruces()
 	_leer_sitios()
 	_leer_arroyos()
 	_grafo()
@@ -106,12 +118,32 @@ static func _leer() -> void:
 			continue
 		var a := pts[i].min(pts[i + 1])
 		var b := pts[i].max(pts[i + 1])
-		for j in range(floori((a.z - 26.0) / 32.0), floori((b.z + 26.0) / 32.0) + 1):
-			for k in range(floori((a.x - 26.0) / 32.0), floori((b.x + 26.0) / 32.0) + 1):
+		var m := 26.0 + maxf(med[i], med[i + 1]) + maxf(ver[i], ver[i + 1]) - ANCHO
+		for j in range(floori((a.z - m) / 32.0), floori((b.z + m) / 32.0) + 1):
+			for k in range(floori((a.x - m) / 32.0), floori((b.x + m) / 32.0) + 1):
 				var c := Vector2i(k, j)
 				if not _rc.has(c):
 					_rc[c] = PackedInt32Array()
 				_rc[c].append(i)
+
+
+## Donde se juntan tres rutas o mas no hay rayas y las esquinas van recortadas.
+static func _cruces() -> void:
+	var l := {}
+	for t: Dictionary in tramos:
+		for q: Array in [[t.a, t.i0, 1], [t.b, t.i1, -1]]:
+			if not l.has(q[0]):
+				l[q[0]] = []
+			l[q[0]].append([int(q[1]), int(q[2]), t])
+	for n: int in l:
+		if l[n].size() < 3:
+			continue
+		cruces[n] = l[n]
+		for q: Array in l[n]:
+			var i: int = q[0]
+			while i >= q[2].i0 and i <= q[2].i1 and pts[i].distance_to(pts[q[0]]) < 11.0:
+				pin[i] = 0.0
+				i += q[1]
 
 
 # ---------------------------------------------------------------- arroyos y pantanos
@@ -522,7 +554,8 @@ static func ruta(x: float, z: float) -> Vector4:
 		var a := pts[i]
 		var ab := Vector2(pts[i + 1].x - a.x, pts[i + 1].z - a.z)
 		var t := clampf((p - Vector2(a.x, a.z)).dot(ab) / maxf(ab.length_squared(), 0.01), 0.0, 1.0)
-		var d := p.distance_to(Vector2(a.x, a.z) + ab * t)
+		var d := maxf(p.distance_to(Vector2(a.x, a.z) + ab * t) - lerpf(med[i] + ver[i], med[i + 1] + ver[i + 1], t) + ANCHO, 0.0)      # como si todas midieran lo mismo
+		d = maxf(d - 2.6 * (1.0 - lerpf(pin[i], pin[i + 1], t)), 0.0)      # la esquina recortada de los cruces
 		if d < o.x:
 			o = Vector4(d, lerpf(a.y, pts[i + 1].y, t), i, t)
 	return o
@@ -560,7 +593,9 @@ static func height(x: float, z: float, paso := 4.0) -> float:
 static func suelo(x: float, z: float) -> float:
 	var r := ruta(x, z)
 	if r.x < ANCHO + 0.3:
-		return r.y + peralte(int(r.z), r.w, x, z)
+		var i := int(r.z)
+		var v := lerpf(ver[i], ver[i + 1], r.w)
+		return r.y + peralte(i, r.w, x, z) + (0.14 if v > 0.3 and r.x > ANCHO - v else 0.0)
 	return height(x, z)
 
 
@@ -577,7 +612,7 @@ static func agua_en(x: float, z: float) -> float:
 static func superficie(p: Vector3) -> String:
 	var r := ruta(p.x, p.z)
 	if r.x < ANCHO + 0.2:
-		return "asphalt"
+		return "sidewalk" if ver[int(r.z)] > 0.3 and r.x > ANCHO - ver[int(r.z)] else "asphalt"
 	if r.x > 9.0 and arroyo(p.x, p.z).x < arroyo(p.x, p.z).z * 0.5 + 3.0:
 		return "gravel"
 	return "sand" if height(p.x, p.z) < nivel(p.x, p.z) + 1.4 and hay_agua(p.x + 24.0, p.z) else "dirt" if r.x < ANCHO + 2.0 else "grass"

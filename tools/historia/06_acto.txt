@@ -13,7 +13,9 @@ ren (sorpresa medio): ¡{yo}! ¿Qué hacés acá? No, esperá. ¿Qué hago YO ac
 yo (duda cara): Perdón… ¿nos conocemos?
 * espera 1.2
 ren (sorpresa cara): Soy Ren. Nagoya. El tren. Los dos boletos.
+* lleva yo cuaderno
 yo (verguenza read): Ren. Ojos dorados. ES EL HERMANO. …Sos vos.
+* guarda yo
 ren (duda cara): ¿El hermano de quién?
 * espera 1
 ren (melancolia mira_cielo cara): Anoche soñé con una puerta. Una puerta de madera, con rayitas de lápiz. Me subí al primer tren y bajé acá. Yo me crié en este pueblo.
@@ -22,7 +24,7 @@ yo (dulce mano_hombro medio): Busquemos esa puerta.
 - i:1797:857 | La panadería. La dueña dice que guarda un pan de melón todos los jueves. «Para la nena de los ojos», y no sabe cuál.
 - i:1797:885 | Un cartel de la escuela, con un pato mal dibujado en una esquina. Nadie se animó a taparlo.
 - i:1882:858 | El santuario del pueblo. Hay una tablita: «Que mi hermano no trabaje tanto. Que {yo} se anime. A.»
-[escena at=i:1850:857 who=ren con=yo:0:1.6] Ren encontró la puerta
+[escena at=i:1850:857 who=ren con=yo:0:1.6 puesta=puerta_ren] Ren encontró la puerta
 * hora 17.4
 * musica no
 ren (vacio estira_mano mano): Las rayitas. «Ren, doce años». «Ren, trece». Esta es mi letra.
@@ -47,7 +49,7 @@ yo (vacio ojos): …
 ren (melancolia): Nos dijeron que no ibas a pasar de esa noche. Akari salió corriendo, así, con una sola zapatilla. Y no la vi nunca más.
 * espera 1
 ren (llanto cara): A la mañana me desperté y puse la mesa para uno. Y vos estabas caminando por la calle, sin un rasguño.
-[escena at=i:1780:912 who=akari con=yo:0:2.0] Hay alguien sentado frente al mar
+[escena at=i:1780:912 who=akari con=yo:0:2.0 puesta=mar_sola] Hay alguien sentado frente al mar
 * hora 19
 * musica triste
 * vista
@@ -251,6 +253,7 @@ yo (sonrisa_llorosa seca_lagrima cara): ¿Sí? Qué raro. No estoy triste.
 * espera 1
 yo (duda ojos): ¿Tenés hambre? Digo… No sé por qué te pregunté eso.
 akari (llanto tapa_boca cara): …
+* lleva akari lista
 akari (sonrisa_llorosa hold medio): Tengo una lista. Treinta y dos lugares. Es de alguien que la escribió para ir con la persona que más quería. Cuando se animara.
 yo (dulce cara): ¿Y fueron?
 akari (sonrisa_llorosa ojos): Yo ya fui. Pero me gustaría ir por primera vez. Con vos.
@@ -271,7 +274,7 @@ yo (sonrisa_llorosa ojos): Dos.
 * negro 2
 narra: Esa noche, {yo} abrió el álbum. En la foto vieja, donde había una mancha de luz, había dos personas riéndose.
 [akari si]
-[escena at=p:yotsuya:26:200 who=kiku con=yo:-1.3:1.0,akari:1.3:1.0,farolero:-1.2:5.5:sereno:idle:despues] Kiku tiene la cena lista
+[escena at=p:yotsuya:26:200 who=kiku con=yo:-1.3:1.0,akari:1.3:1.0,farolero:-1.2:5.5:sereno:idle:despues puesta=cena_final] Kiku tiene la cena lista
 * hora 20.4
 * musica akari
 kiku (feliz cook medio): ¡Hoy hay de todo! ¡Sentate, nena, sentate! Ahí. Ese es tu lugar. Siempre fue tu lugar.
@@ -293,6 +296,7 @@ kiku (llanto ojos): Llegás tarde.
 farolero (llanto cara): …
 kiku (sonrisa_llorosa estira_mano ojos): Llegás tardísimo, viejo tonto. Se te enfría.
 * camina farolero -0.2 1.0
+* sienta farolero 1.42 0.85 -90 0.45
 * espera 0.8
 farolero (llanto_cerrado llora cara): Kiku.
 kiku (sonrisa_llorosa cara): Comé.

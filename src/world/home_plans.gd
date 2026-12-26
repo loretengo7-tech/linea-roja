@@ -33,7 +33,7 @@ const P := {
 	# ------------------------------------------------ Shibuya: departamentos
 	"tatami": {"name": "Departamento tatami", "flat": true, "style": "washitsu", "h": 2.8, "levels": [["JJJJJJJJJ", "LLLLLDDDD", "LLLLLDDDD", "LLLLLDDDD", "LLLLLDDDD", "KKKKHHBBB", "KKKKHHBBB", "KKKKHHBBB", "KKKKHHWWW"]],
 		"rooms": {"L": {"k": "tatami"}, "D": {"k": "bed", "floor": "tatami"}, "J": {"k": "hall", "floor": "oak"}, "H": {"k": "hall", "floor": "stoneware"}, "B": {"k": "bath", "onsen": true}},
-		"open": [[0, 0, 0, 0, 9, "glass"], [0, 0, 0, 1, 5, "none"], [0, 0, 6, 1, 2, "shoji"], [0, 0, 1, 5, 2, "shoji"], [0, 0, 4, 5, 1, "gap"], [0, 0, 5, 5, 1, "door"], [0, 1, 4, 7, 1, "gap"], [0, 1, 6, 6, 1, "door"], [0, 1, 6, 8, 1, "door"], [0, 0, 4, 9, 1, "front"]]},
+		"open": [[0, 0, 0, 0, 9, "glass"], [0, 0, 0, 1, 5, "none"], [0, 0, 6, 1, 2, "shoji"], [0, 0, 1, 5, 2, "shoji"], [0, 0, 4, 5, 1, "door"], [0, 0, 5, 5, 1, "door"], [0, 1, 4, 7, 1, "gap"], [0, 1, 6, 6, 1, "door"], [0, 1, 6, 8, 1, "door"], [0, 0, 4, 9, 1, "front"]]},
 	"otaku": {"name": "Cuarto otaku", "flat": true, "style": "otaku", "h": 2.8, "levels": [["UUUUUUUU", "UUUUUUUU", "UUUUUUUU", "UUUUUUUU", "UUUUUUUU", "KKKHHBBB", "KKKHHBBB", "KKKHHBBB"]], "rooms": {"U": {"k": "otaku"}},
 		"open": [[0, 0, 1, 0, 6, "glass"], [0, 0, 1, 5, 1, "gap"], [0, 0, 3, 5, 1, "gap"], [0, 1, 3, 6, 1, "gap"], [0, 1, 5, 6, 1, "door"], [0, 0, 3, 8, 1, "front"]]},
 	"galeria": {"name": "Galería sobre el cruce", "flat": true, "style": "washitsu", "h": 2.8, "levels": [["LLLLLLLLDDDD", "LLLLLLLLDDDD", "LLLLLLLLDDDD", "LLLLLLLLDDDD", "LLLLLLLLQQQC", "NNNNHHHHQQQC", "NNNNHHHHHHHH", "KKKKHBBBSSSS", "KKKKHBBBSSSS"]], "rooms": {"S": {"k": "tatami"}, "Q": {"k": "bath", "onsen": true}},

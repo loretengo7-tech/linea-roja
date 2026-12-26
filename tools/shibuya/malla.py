@@ -537,6 +537,32 @@ def resta(a, b):
 hueco = resta(resta(box(*V), unary_union([g for g, k, _ in layers if k not in (7, 8)])), ocup).buffer(-.06).buffer(.06, join_style='mitre'); hq = sorted(suelo.parts(hueco), key=lambda q: -q.area)
 print('huecos sin piso', len(hq), 'm2', round(hueco.area), [(round(q.area), round(q.centroid.x), round(-q.centroid.y)) for q in hq[:6]])
 layers.append((hueco, 22 if PUEBLO else 3, .10))
+# Rendijas entre dos pisos que no llegan a tocarse: abajo va una tira del mismo suelo, asi nunca se ve el cielo por el medio
+TODO = unary_union([g.buffer(0) for g, k, _ in layers if k not in (7, 8)]); shapely.prepare(TODO); shapely.prepare(ocup)
+rendija = resta(resta(box(*V), TODO), ocup.buffer(-.25)); rendija = unary_union([q.buffer(.07, join_style='mitre') for q in suelo.parts(rendija) if q.area > .0006]).intersection(box(*V)) if not rendija.is_empty else rendija
+print('rendijas', len(suelo.parts(rendija)), 'm2', round(rendija.area, 1)); layers.append((rendija, 22 if PUEBLO else 3, -.05))
+ALT_ = sorted({dy for g, k, dy in layers if k not in (7, 8)}); BAJO_ = {h: unary_union([g.buffer(0) for g, k, dy in layers if k not in (7, 8) and -.04 < dy < h - .015] or [Polygon()]) for h in ALT_}
+for g_ in BAJO_.values(): shapely.prepare(g_)
+def cantos(m, g, dy, cell):
+    """Cara vertical donde este piso termina y al lado hay uno mas bajo, o nada. Se parte igual que el relieve: el canto sigue al piso en la pendiente."""
+    for q in suelo.parts(g.intersection(cell)):
+        if q.area < .002: continue
+        for rg in [q.exterior, *q.interiors]:
+            s = np.array(rg.coords); a1, b1 = s[:-1], s[1:]; e = b1 - a1; ln = np.linalg.norm(e, axis=1); ok = ln > .004; a1, b1, e, ln = a1[ok], b1[ok], e[ok], ln[ok]
+            if not len(a1): continue
+            nr = np.column_stack((e[:, 1], -e[:, 0])) / ln[:, None] * (1 if rg.is_ccw else -1) * (1 if rg is q.exterior else -1)
+            for A, B, N1, L_ in zip(a1, b1, nr, ln):
+                fa, fb = (A - V[:2]) / suelo.G, (B - V[:2]) / suelo.G; t = [0., 1.]
+                for u, w in ((fa[0], fb[0]), (fa[1], fb[1]), (fa[0] - fa[1], fb[0] - fb[1])):
+                    if abs(w - u) > 1e-9: t += [(i - u) / (w - u) for i in range(math.floor(min(u, w)) + 1, math.ceil(max(u, w)))]
+                t += list(np.arange(1, int(L_ / 4) + 1) / (int(L_ / 4) + 1)); t = np.unique(np.round([x for x in t if 0 <= x <= 1], 6)); P_ = A + (B - A) * t[:, None]; M_ = (P_[:-1] + P_[1:]) / 2 + N1 * .05
+                abajo = shapely.contains_xy(BAJO_[dy], M_[:, 0], M_[:, 1]); nada = ~abajo & ~shapely.contains_xy(TODO, M_[:, 0], M_[:, 1]) & ~shapely.contains_xy(ocup, M_[:, 0], M_[:, 1])
+                if not (abajo | nada).any(): continue
+                z = ht(P_[:, 0], P_[:, 1])
+                for i in np.nonzero(abajo | nada)[0]:
+                    d_ = .06 if abajo[i] else .5; q4 = np.array([(*P_[i], z[i] - d_), (*P_[i + 1], z[i + 1] - d_), (*P_[i + 1], z[i + 1] + dy), (*P_[i], z[i] + dy)])
+                    if ((q4[1] - q4[0])[:2] @ np.array([-N1[1], N1[0]])) < 0: q4 = q4[[1, 0, 3, 2]]
+                    m.v.append(q4[[0, 1, 2, 0, 2, 3]]); m.c.append(np.full(6, 6)); m.n.append(np.tile([*N1, 0], (6, 1)))
 gt = 0
 ncx, ncy = int((V[2] - V[0]) / CH + .999), int((V[3] - V[1]) / CH + .999)
 RIOS = suelo.parts(AGUA) if AUTO is not None else []; BV = box(*V).boundary; PU = d['puentes'] if AUTO is not None else Polygon(); shapely.prepare(PU)
@@ -548,20 +574,10 @@ for cx in range(ncx):
         for g, k, dy in layers:
             q = g.intersection(cell)
             for part in suelo.parts(q):
-                if part.area > .02: suelo.drape(H, m, part, k, dy, a, b)
+                if part.area > .001: suelo.drape(H, m, part, k, dy, a, b)
         # cordones y faldones
-        for g, dy in ((walk, .14), (d['island'], .20), (lots, .10)) + (((green, .10), (ar_, .06)) if AUTO is not None else ()):
-            for q in suelo.parts(g.intersection(cell)):
-                for rg in [q.exterior, *q.interiors]:
-                    s = np.array(rg.segmentize(4.0).coords); a1, b1 = s[:-1], s[1:]
-                    e = b1 - a1; ln = np.linalg.norm(e, axis=1); ok = ln > .03; a1, b1, e, ln = a1[ok], b1[ok], e[ok], ln[ok]
-                    nr = np.column_stack((e[:, 1], -e[:, 0])) / ln[:, None] * (1 if rg.is_ccw else -1) * (1 if rg is q.exterior else -1)
-                    mid = (a1 + b1) / 2 + nr * .12; ok = shapely.contains_xy(asphalt, mid[:, 0], mid[:, 1])
-                    for A1, B1, N1 in zip(a1[ok], b1[ok], nr[ok]):
-                        za, zb = ht(*A1), ht(*B1)
-                        q4 = np.array([(*A1, za - .06), (*B1, zb - .06), (*B1, zb + dy), (*A1, za + dy)])
-                        if ((q4[1] - q4[0])[:2] @ np.array([-N1[1], N1[0]])) < 0: q4 = q4[[1, 0, 3, 2]]
-                        m.v.append(q4[[0, 1, 2, 0, 2, 3]]); m.c.append(np.full(6, 6)); m.n.append(np.tile([*N1, 0], (6, 1)))
+        for g, k, dy in layers:
+            if k not in (7, 8, 9) and dy > -.04: cantos(m, g, dy, cell)
         if AUTO is not None:      # rios y canales siguen la pendiente del terreno
             for q in RIOS:
                 dp = hondo(q)

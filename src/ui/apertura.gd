@@ -9,25 +9,26 @@ signal termino
 ## [voz, texto, cuando entra]
 const VOZ := [
 	["719207386e", "…¿Todo?", 0.9],
-	["6d4aa0167b", "Bueno. Había una escalera. Y el cielo estaba naranja.", 3.7],
-	["41491b9ed9", "Y había un hilo rojo. Nadie más lo veía.", 11.3],
-	["6a2ad5736b", "Cruzaba las montañas, los pueblos con nieve, las ciudades que nunca duermen…", 18.6],
-	["a9b2e20cc9", "Y siempre terminaba en la misma mano.", 27.0],
-	["153c57dfeb", "Hasta que una noche la luna se puso roja.", 32.0],
-	["3b1364b09b", "A la mañana, nadie se acordaba de mí.", 39.6],
-	["f2c82e8fde", "Nadie. Solo el hilo.", 47.2],
-	["13fde9a5e4", "Si alguna vez tira dos veces… soy yo.", 54.0],
+	["6d4aa0167b", "Bueno. Había una escalera. Y el cielo estaba naranja.", 4.6],
+	["41491b9ed9", "Y había un hilo rojo. Nadie más lo veía.", 16.0],
+	["6a2ad5736b", "Cruzaba las montañas, los pueblos con nieve, las ciudades que nunca duermen…", 26.0],
+	["a9b2e20cc9", "Y siempre terminaba en la misma mano.", 53.4],
+	["153c57dfeb", "Hasta que una noche la luna se puso roja.", 58.8],
+	["3b1364b09b", "A la mañana, nadie se acordaba de mí.", 72.4],
+	["f2c82e8fde", "Nadie. Solo el hilo.", 86.0],
+	["13fde9a5e4", "Si alguna vez tira dos veces… soy yo.", 99.6],
 ]
 ## [desde, escenario, plano]
 const PLANOS := [
-	[0.0, "", ""], [3.3, "escalera", "abajo"], [10.9, "escalera", "muneca"], [14.4, "escalera", "sube"],
-	[18.2, "torii", "vuela"], [21.0, "nieve", "vuela"], [23.7, "neon", "vuela"],
-	[26.7, "muelle", "mano"], [31.5, "muelle", "luna"], [39.2, "muelle", "cara"], [43.6, "muelle", "se_va"], [46.9, "muelle", "hilo"],
-	[52.0, "", ""], [53.4, "alba", "muneca"], [59.7, "alba", "cara"], [62.6, "", "titulo"], [67.8, "", "fin"],
+	[0.0, "", ""], [3.3, "escalera", "lejos"], [9.8, "escalera", "abajo"], [15.6, "escalera", "muneca"], [19.9, "escalera", "sube"],
+	[25.0, "torii", "vuela"], [30.0, "nieve", "vuela"], [34.8, "nieve", "ventana"], [38.6, "neon", "vuela"], [43.4, "neon", "alto"],
+	[47.0, "muelle", "lejos"], [52.8, "muelle", "mano"], [58.0, "muelle", "luna"], [66.6, "muelle", "cielo"], [71.6, "muelle", "cara"], [76.6, "muelle", "se_va"], [80.2, "muelle", "vacio"], [85.4, "muelle", "hilo"],
+	[91.6, "", ""], [92.6, "alba", "lejos"], [99.0, "alba", "muneca"], [105.2, "alba", "cara"], [109.2, "alba", "cielo"], [TITULO, "", "titulo"], [TITULO + 5.8, "", "fin"],
 ]
-const TIRON := [60.0, 60.9]              ## los dos tirones
-const NEGRO := [[0.0, 3.3, 1.2], [51.0, 53.4, 0.9], [62.6, 99.0, 0.0]]      ## [desde, hasta, cuanto tarda en abrir]
-const BLANCO := [[18.2, 0.35], [26.7, 0.45]]                                ## destellos de corte
+const TITULO := 114.4
+const TIRON := [105.5, 106.4]            ## los dos tirones
+const NEGRO := [[0.0, 3.3, 1.2], [90.6, 92.6, 1.3], [TITULO, 999.0, 0.0]]      ## [desde, hasta, cuanto tarda en abrir]
+const BLANCO := [[25.0, 0.35], [47.0, 0.45]]                                ## destellos de corte
 
 static var repetir := false              ## se pidio desde el menu: al terminar vuelve ahi
 var is_ready_to_show := false
@@ -775,6 +776,29 @@ static func _su(x: float, a := 0.0, b := 1.0) -> float: return smoothstep(a, b, 
 ## Empieza un plano: gestos, caras y luces. Despues `_encuadre` mueve la camara en cada cuadro.
 func _empieza(n: String, que: String) -> void:
 	match n + "/" + que:
+		"escalera/lejos", "alba/lejos":
+			_yo.play("idle", 1.0, 0.0)
+			_yo.rotation.y = 0.0
+			_cara(_yo, "sereno", 1.0, 0.01)
+			_ojos(_yo, null)
+			_hilos[n].c = null
+		"muelle/lejos":
+			_muelle.roja(0.0)
+			_muelle.apagar(0.0)
+			_aka.visible = true
+			_aka.rotation.y = 0.0
+			_aka.play("idle", 1.0, 0.0)
+			_ojos(_aka, null)
+			_viento(_aka, Vector3(-3.4, 0.2, 1.1), 1.4)
+			_hilos.muelle.c = null
+		"muelle/cielo":
+			_muelle.roja(1.0)
+		"muelle/vacio":
+			_muelle.roja(1.0)
+			_aka.visible = false
+			_brillo.visible = false
+		"alba/cielo":
+			_ojos(_yo, _yo.global_position + Vector3(-1.1, 4.2, -9.0))
 		"escalera/abajo":
 			_yo.play("idle", 1.0, 0.0)
 			_yo.rotation.y = 0.0
@@ -828,6 +852,42 @@ func _empieza(n: String, que: String) -> void:
 func _encuadre(n: String, que: String, x: float, d: float) -> void:
 	var u := clampf(x / d, 0.0, 1.0)
 	match n + "/" + que:
+		"escalera/lejos":      # la calle entera, con el sol en el borde de los techos
+			if x < 0.12:
+				_tender(n)
+			var p := _yo.position
+			_mira(p + Vector3(1.5 - 0.9 * u, 0.9 + 0.5 * _su(u), 8.6 - 2.4 * _su(u)), p + Vector3(-0.1, 2.5 + 0.3 * u, -6.0), 44.0)
+			_corre(n, 0.0)
+		"alba/lejos":
+			if x < 0.12:
+				_tender(n)
+			var p := _yo.position
+			_mira(p + Vector3(-1.4 + 0.6 * u, 3.4 - 1.5 * _su(u), 7.4 - 1.2 * u), p + Vector3(0.1, 1.9, -6.0), 46.0)
+			_corre(n, 1.0, 0.02)
+		"alba/cielo":      # el hilo se va por arriba de los techos, y la camara con el
+			_tender(n)
+			var p := _yo.position
+			var k := _su(u, 0.0, 0.95)
+			_mira(p + Vector3(0.55 - 0.3 * k, 1.75 + 1.9 * k, 2.1 - 1.4 * k), p + Vector3(-0.5 - 0.5 * k, 2.0 + 7.5 * k, -9.0), 46.0 - 4.0 * k)
+			_corre(n, 1.0, 0.03)
+		"nieve/ventana":      # a ras de la nieve, junto a las ventanas prendidas
+			_mira(Vector3(2.6 - 1.2 * u, 1.15 + 0.35 * u, 9.0 - 5.0 * u), Vector3(-3.6, 2.3 + 0.8 * u, -9.0), 38.0, 0.02 * u)
+			_corre("nieve", 0.72 + 0.2 * u, 0.10)
+		"neon/alto":      # desde el piso, los carteles y el hilo contra el cielo
+			_mira(Vector3(0.5 - 0.4 * u, 1.0 + 0.7 * u, -8.0 - 5.0 * u), Vector3(0.0, 11.0 + 5.0 * u, -26.0 - 5.0 * u), 64.0, -0.10 + 0.20 * u)
+			_corre("neon", 0.62 + 0.38 * u, 0.12)
+		"muelle/lejos":      # la punta del muelle, sola, con la luna todavia blanca
+			if x < 0.12:
+				_tender("muelle")
+			_mira(Vector3(MenuStage.EJE - 0.115 * (3.6 - 1.2 * _su(u)), 1.75 - 0.35 * _su(u), 3.6 - 1.2 * _su(u)), Vector3(MenuStage.EJE + 0.115 * 8.0, 1.95, -9.05), 46.0 - 3.0 * u)
+			_corre("muelle", 0.70, 0.05)
+		"muelle/cielo":      # la luna llena la pantalla
+			_mira(Vector3(MenuStage.EJE + 0.115 * 2.0, 1.3, -3.0), Vector3(MenuStage.EJE + 0.115 * 8.0, 2.55 - 0.05 * u, -9.05), 20.0 - 5.0 * _su(u))
+			_corre("muelle", 0.0)
+		"muelle/vacio":      # el mismo lugar, sin nadie
+			_muelle.apagar(1.1)
+			_mira(Vector3(MenuStage.EJE - 0.115 * (2.2 + 1.3 * u), 1.45 + 0.35 * u, 2.2 + 1.3 * u), Vector3(MenuStage.EJE + 0.115 * 8.0, 1.90, -9.05), 44.0)
+			_corre("muelle", 0.0)
 		"escalera/abajo":
 			var p := _yo.position
 			_mira(p + Vector3(-1.15 + u * 0.35, 0.55 + u * 0.55, 4.2 - u * 0.9), p + Vector3(-0.55, 2.25 + u * 0.55, -4.0), 46.0 - u * 3.0)
@@ -1041,7 +1101,7 @@ func _a(s: float) -> void:
 	var n := 0.0
 	for q: Array in NEGRO:
 		if t >= q[0] - 0.6 and t < q[1]:
-			n = maxf(n, _su(t, q[0] - 0.6, q[0]) if q[0] < 60.0 else float(t >= q[0]))
+			n = maxf(n, _su(t, q[0] - 0.6, q[0]) if q[2] > 0.0 else float(t >= q[0]))
 		elif t >= q[1] and q[2] > 0.0:
 			n = maxf(n, 1.0 - _su(t, q[1], q[1] + q[2]))
 	_tela.color.a = n
@@ -1049,10 +1109,10 @@ func _a(s: float) -> void:
 	for q: Array in BLANCO:
 		b = maxf(b, maxf(0.0, 1.0 - absf(t - q[0]) / q[1]))
 	_claro.color.a = b * 0.9
-	_titulo.modulate.a = _su(t, 63.0, 64.0) * (1.0 - _su(t, 67.0, 67.7))
+	_titulo.modulate.a = _su(t, TITULO + 0.4, TITULO + 1.4) * (1.0 - _su(t, TITULO + 4.9, TITULO + 5.7))
 	if _titulo.modulate.a > 0.0:
 		_titulo.queue_redraw()
-	_saltar.modulate.a = 0.55 * _su(t, 2.0, 3.0) * (1.0 - _su(t, 62.0, 62.6))
+	_saltar.modulate.a = 0.55 * _su(t, 2.0, 3.0) * (1.0 - _su(t, TITULO - 0.6, TITULO))
 	while _voz < VOZ.size() and t >= float(VOZ[_voz][2]):
 		if t < float(VOZ[_voz][2]) + 0.5:
 			AudioManager.voz(VOZ[_voz][0])

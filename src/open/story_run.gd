@@ -25,6 +25,7 @@ var _spots: Array = []            ## {pos, line, node}
 var _cast: Dictionary = {}        ## quien -> {node, car, pos, dir}
 var esc: Escena
 var comp: Compania
+var puesta: Node3D                ## muebles y cosas del lugar de la escena
 var con_akari := false            ## Akari va con quien juega en este tramo
 var _orbe: Node3D                 ## lo que se persigue o guia (luz o gato)
 var _orbe_v := 0.0
@@ -208,7 +209,7 @@ func con_ren(c: Dictionary, luego := Callable()) -> void:
 		if world.fleet.driving:
 			world.leave_car(true)
 		world.teleport(_floor(LifeStory.place(c.at)) + Vector3(0, 0.15, 0) + _abierto(c.at) * 2.5, 0.0)
-		Life.advance(60.0), 0.8)
+		Life.advance(60.0), 0.8, LifeStory.place(c.at), "En el último tren, con Ren…")
 	Life.notify("Ren te llevó en el último tren", c.zone, "good")
 	if luego.is_valid():
 		luego.call()
@@ -597,6 +598,63 @@ func _spawn(who: String, at: String, model := "", side := 0.0) -> void:
 	_cast[who] = e
 
 
+## Arma los muebles y las cosas de la escena en su lugar.
+func montar(o: Vector3, f: Vector3) -> void:
+	if is_instance_valid(puesta):
+		puesta.queue_free()
+	puesta = Utileria.montar(step.puesta, o, f, piso)
+	puesta.set_meta("f", f)
+	puesta.set_meta("que", step.puesta + step.at)
+	world.add_child(puesta)
+	for n: Node in puesta.get_children():
+		if n.name.begins_with("x_nieve"):
+			_estatua(n, n.name == "x_nieve")
+
+
+## La chica de nieve de Yukiko: Akari corriendo, quieta y blanca. `lisa`: todavia sin cara.
+func _estatua(donde: Node3D, lisa: bool) -> void:
+	var h: Human = crear("akari")
+	h.reparent(donde, false)
+	h.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.12, 0))
+	h.play("run")
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.93, 0.96, 1.0) if lisa else Color(0.93, 0.96, 1.0, 0.80)
+	m.roughness = 0.95
+	if not lisa:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	for n: MeshInstance3D in h.find_children("*", "MeshInstance3D", true, false):
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if lisa:
+			n.material_override = m
+		else:
+			n.material_overlay = m
+	var b := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = 0.42
+	c.bottom_radius = 0.62
+	c.height = 0.24
+	c.material = StandardMaterial3D.new()
+	(c.material as StandardMaterial3D).albedo_color = Color(0.93, 0.96, 1.0)
+	b.mesh = c
+	b.position.y = 0.04
+	donde.add_child(b)
+	await get_tree().create_timer(0.45).timeout      # se la congela a mitad del paso
+	if is_instance_valid(h):
+		h.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+## El suelo sin contar los muebles de la escena.
+func piso(p: Vector3) -> Vector3:
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.6, p + Vector3.DOWN * 3.0, 1)
+	if is_instance_valid(puesta):
+		var fuera: Array[RID] = []
+		for s: StaticBody3D in puesta.find_children("*", "StaticBody3D", true, false):
+			fuera.append(s.get_rid())
+		q.exclude = fuera
+	var h := world.get_world_3d().direct_space_state.intersect_ray(q)
+	return h.position if h else p
+
+
 func _floor(p: Vector3) -> Vector3:
 	var h := world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.6, p + Vector3.DOWN * 3.0, 1))
 	return h.position if h else p
@@ -655,7 +713,7 @@ func _process(dt: float) -> void:
 	_t2 -= dt
 	for w: String in _cast:      # miran a quien se acerca
 		var e: Dictionary = _cast[w]
-		if is_instance_valid(e.node) and _busy != "tail" and not esc.on:
+		if is_instance_valid(e.node) and _busy != "tail" and not esc.on and not e.has("sentado"):
 			var d := (p - (e.node as Node3D).global_position) * Vector3(1, 0, 1)
 			var f: Vector3 = d.normalized() if d.length() < 9.0 and d.length() > 0.3 else e.dir
 			e.node.rotation.y = lerp_angle(e.node.rotation.y, atan2(-f.x, -f.z), 1.0 - exp(-dt * 4.0))
@@ -668,6 +726,15 @@ func _hay_quien() -> bool: return step.get("who", "yo") != "yo" and not (con_aka
 
 ## Arma lo que hay en el lugar cuando ya esta cargado y cerca.
 func _stage(p: Vector3) -> void:
+	if is_instance_valid(puesta) and puesta.get_meta("que") != step.get("puesta", "") + step.get("at", "") and puesta.global_position.distance_to(p) > 45.0:
+		puesta.queue_free()
+		puesta = null
+	if step.has("puesta") and not esc.on and goal.distance_to(p) < SEE and _loaded(goal) and (not is_instance_valid(puesta) or puesta.get_meta("que") != step.puesta + step.at):
+		var o := _floor(goal)
+		var f := LifeStory.facing(step.at)
+		if f == Vector3.ZERO and Utileria.PUESTAS[step.puesta].has("vista"):
+			f = _long_dir(o, 6.0)
+		montar(o, ((f if f != Vector3.ZERO else _open_dir(o, 7.0)) * Vector3(1, 0, 1)).normalized())
 	if goal != Vector3.ZERO and _hay_quien() and step.t in ["talk", "game"] and goal.distance_to(p) < SEE and _loaded(goal):
 		var solo: String = step.at
 		_spawn(step.who, solo, step.get("car", ""))
@@ -676,6 +743,18 @@ func _stage(p: Vector3) -> void:
 			if not l[0] in ["yo", "yo2", "akari", step.who] and not _cast.has(l[0]) and not (l.size() > 5 and l[5] == "despues"):
 				_spawn(l[0], solo, "", 1.3 * (k if k % 2 == 1 else -k))
 				k += 1
+		for w: String in _cast:      # ya esperan sentados
+			var s := Utileria.asiento(step.get("puesta", ""), w)
+			if not s.is_empty() and is_instance_valid(puesta) and _cast[w].node is Human and not _cast[w].has("sentado"):
+				var n: Human = _cast[w].node
+				var f: Vector3 = puesta.get_meta("f")
+				var q := puesta.global_position + Vector3(-f.z, 0, f.x) * float(s[0]) + f * float(s[1])
+				q.y = piso(q).y + (float(s[3]) - Doing.SEAT_Y * n.skeleton.global_basis.get_scale().y if float(s[3]) > 0.0 else 0.0)
+				n.global_position = q
+				_cast[w].dir = f.rotated(Vector3.UP, -deg_to_rad(float(s[2])))
+				n.rotation.y = atan2(-_cast[w].dir.x, -_cast[w].dir.z)
+				_cast[w].sentado = true
+				n.play(s[4])
 	if step.t in ["luz", "guia"] and _busy == "" and _from.distance_to(p) < 60.0 and _loaded(_from) and _loaded(LifeStory.place(step.to)):
 		_orbe_sale()
 	if step.t == "fight" and _busy == "" and goal.distance_to(p) < 90.0:

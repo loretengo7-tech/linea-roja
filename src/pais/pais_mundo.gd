@@ -559,24 +559,46 @@ func _ruta(r: Rect2, z: int, e: Dictionary) -> void:
 				var c := Pais.pts[k + 1] - o + Vector3.UP * (0.02 if z == 0 else 0.10)
 				var ra := Pais.rumbo(k).cross(Vector3.UP).normalized()
 				var rc := Pais.rumbo(k + 1).cross(Vector3.UP).normalized()
-				var h := Pais.ANCHO
+				var h := Pais.med[k]
+				var h1 := Pais.med[k + 1]
 				var u0 := Pais.largo[k]
 				var u1 := Pais.largo[k + 1]
 				var al := a - ra * h      # las cuatro puntas, con la caida de la calle si empalma con un lugar
 				var ar := a + ra * h
-				var cl := c - rc * h
-				var cr := c + rc * h
-				if Pais.lejos(Pais.placas[Pais.cercano(Pais.pts[k])[0]], Pais.pts[k].x, Pais.pts[k].z) < 32.0:
+				var cl := c - rc * h1
+				var cr := c + rc * h1
+				var cae := Pais.lejos(Pais.placas[Pais.cercano(Pais.pts[k])[0]], Pais.pts[k].x, Pais.pts[k].z) < 32.0
+				if cae:
 					al.y += Pais.peralte(k, 0.0, al.x + o.x, al.z + o.z)
 					ar.y += Pais.peralte(k, 0.0, ar.x + o.x, ar.z + o.z)
 					cl.y += Pais.peralte(k, 1.0, cl.x + o.x, cl.z + o.z)
 					cr.y += Pais.peralte(k, 1.0, cr.x + o.x, cr.z + o.z)
+				var via := maxf(Pais.via[k], Pais.via[k + 1])
+				var t0 := Color(0, Pais.pin[k], 0, Pais.ciu[k])
+				var t1 := Color(0, Pais.pin[k + 1], 0, Pais.ciu[k + 1])
 				for q: MeshBuffer in ([b, s] if z == 0 else [b]):
-					var m := q.vert(al, Vector3.UP, Vector2(-h, u0), Color(0, 0, 0))
-					q.vert(ar, Vector3.UP, Vector2(h, u0), Color(0, 0, 0))
-					q.vert(cl, Vector3.UP, Vector2(-h, u1), Color(0, 0, 0))
-					q.vert(cr, Vector3.UP, Vector2(h, u1), Color(0, 0, 0))
+					var m := q.vert(al, Vector3.UP, Vector2(-h, u0), t0, Vector2(h, via))
+					q.vert(ar, Vector3.UP, Vector2(h, u0), t0, Vector2(h, via))
+					q.vert(cl, Vector3.UP, Vector2(-h1, u1), t1, Vector2(h1, via))
+					q.vert(cr, Vector3.UP, Vector2(h1, u1), t1, Vector2(h1, via))
 					q.idx.append_array([m, m + 2, m + 1, m + 1, m + 2, m + 3])
+				if Pais.ver[k] > 0.02 or Pais.ver[k + 1] > 0.02:      # la vereda de la ciudad sigue y se va afinando
+					for l: float in [-1.0, 1.0]:
+						var i0 := al if l < 0.0 else ar
+						var i1 := cl if l < 0.0 else cr
+						var up0 := Vector3.UP * minf(0.14, Pais.ver[k] * 0.4)
+						var up1 := Vector3.UP * minf(0.14, Pais.ver[k + 1] * 0.4)
+						var f0 := i0 + ra * Pais.ver[k] * l
+						var f1 := i1 + rc * Pais.ver[k + 1] * l
+						if cae:      # el borde de afuera tambien sigue la caida del lugar
+							f0.y += Pais.peralte(k, 0.0, f0.x + o.x, f0.z + o.z) - Pais.peralte(k, 0.0, i0.x + o.x, i0.z + o.z)
+							f1.y += Pais.peralte(k, 1.0, f1.x + o.x, f1.z + o.z) - Pais.peralte(k, 1.0, i1.x + o.x, i1.z + o.z)
+						for f: Array in [[i0, i1, i1 + up1, i0 + up0], [i0 + up0, i1 + up1, f1 + up1, f0 + up0], [f0 + up0, f1 + up1, f1 + Vector3.DOWN * 0.7, f0 + Vector3.DOWN * 0.7]]:
+							if l < 0.0:
+								f = [f[1], f[0], f[3], f[2]]
+							b.quad_pts(f[0], f[1], f[2], f[3], Vector2(u1 - u0, 1.0), Color(0, 0, 1, 1))
+							if z == 0:
+								s.quad_pts(f[0], f[1], f[2], f[3])
 				if Pais.pte[k] == 1 or Pais.pte[k + 1] == 1:
 					for l: float in [-1.0, 1.0]:
 						var p0 := a + ra * h * l
@@ -598,10 +620,57 @@ func _ruta(r: Rect2, z: int, e: Dictionary) -> void:
 						if t > 1.8:
 							for l: float in [-1.0, 1.0]:
 								b.box(Transform3D(Basis.looking_at(Pais.rumbo(k) * Vector3(1, 0, 1)), Vector3(a.x, y + t * 0.5, a.z) + ra * 2.7 * l), Vector3(1.1, t, 1.1), Color(1, 0, 0))
+	for n: int in Pais.cruces:
+		var q := Vector3(Pais.nodos[n][0], Pais.nodos[n][1], Pais.nodos[n][2])
+		if r.has_point(Vector2(q.x, q.z)):
+			_cruce(q, Pais.cruces[n], o - Vector3.UP * (0.015 if z == 0 else 0.095), b, s if z == 0 else null)
 	if not b.empty():
 		e["ruta"] = b.arrays()
 	if not s.empty():
 		e["ruta_solida"] = s.faces()
+
+
+## Esquinas de un cruce: entre brazo y brazo, asfalto recortado en curva en lugar de un pico de pasto.
+func _cruce(c: Vector3, brazos: Array, o: Vector3, b: MeshBuffer, s: MeshBuffer) -> void:
+	var l := []
+	for q: Array in brazos:
+		var i: int = q[0]
+		var t: Dictionary = q[2]
+		var a := i
+		while a + q[1] >= t.i0 and a + q[1] <= t.i1 and Pais.pts[a].distance_to(c) < 13.0:
+			a += q[1]
+		var d := Pais.pts[a] - Pais.pts[i]
+		if Vector2(d.x, d.z).length() > 4.0:
+			l.append({"d": Vector2(d.x, d.z).normalized(), "p": Pais.pts[a], "h": Pais.med[a], "g": Vector2(d.x, d.z).angle()})
+	l.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.g < y.g)
+	var c2 := Vector2(c.x, c.z)
+	for i in l.size():
+		var u: Dictionary = l[i]
+		var v: Dictionary = l[(i + 1) % l.size()]
+		var ang := fposmod(v.g - u.g, TAU)
+		if l.size() < 2 or ang > 2.9 or ang < 0.05:
+			continue
+		var nu: Vector2 = Vector2(-u.d.y, u.d.x) * u.h      # borde de cada brazo que mira al otro
+		var nv: Vector2 = Vector2(v.d.y, -v.d.x) * v.h
+		var x: Variant = Geometry2D.line_intersects_line(c2 + nu, u.d, c2 + nv, v.d)
+		if x == null or c2.distance_to(x) > 40.0:
+			continue
+		var r := clampf(9.0 * tan((PI - ang) * 0.5), 3.0, 14.0)
+		var ini: Vector2 = x + u.d * r
+		var fin: Vector2 = x + v.d * r
+		var yu := func(p: Vector2, w: Dictionary) -> float: return lerpf(c.y, w.p.y, clampf((p - c2).dot(w.d) / maxf(Vector2(w.p.x - c.x, w.p.z - c.z).length(), 1.0), 0.0, 1.6))
+		var ya: float = yu.call(ini, u)
+		var yb: float = yu.call(fin, v)
+		var pico := c2.lerp(x, 0.8)      # se mete un poco debajo de las calzadas
+		var y0 := lerpf(c.y, (ya + yb) * 0.5, 0.4)
+		for q: MeshBuffer in ([b, s] if s else [b]):
+			var m := q.vert(Vector3(pico.x, y0, pico.y) - o, Vector3.UP, Vector2(0, 0), Color(0, 0, 0, 0), Vector2(Pais.ANCHO, 0))
+			for k in 7:
+				var f := k / 6.0
+				var p: Vector2 = ini.lerp(x, f).lerp((x as Vector2).lerp(fin, f), f)
+				q.vert(Vector3(p.x, lerpf(ya, yb, f), p.y) - o, Vector3.UP, Vector2(0, 0), Color(0, 0, 0, 0), Vector2(Pais.ANCHO, 0))
+				if k > 0:
+					q.idx.append_array([m, m + k, m + k + 1])
 
 
 func _malla(arr: Array, m: Material, sombra := false) -> MeshInstance3D:

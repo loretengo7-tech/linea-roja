@@ -65,9 +65,11 @@ void fragment() {
 		alb = (seed.w < 0.3 ? vec3(0.13, 0.19, 0.16) : (seed.w < 0.65 ? vec3(0.20) : vec3(0.27, 0.26, 0.245))) * con * 1.25 * (0.65 + 0.6 * n) * (0.8 + 0.3 * g.r); rough = mix(0.9, 0.3, wetness * step(g.g, 0.5));
 	} else if (st == 12) {                                   // tejado
 		float r = fract(pm.y * 2.6); float c = fract(pm.x * 3.4 + 0.5 * step(1.0, mod(pm.y * 2.6, 2.0)));
-		alb = (seed.w < 0.5 ? vec3(0.10, 0.11, 0.13) : (seed.w < 0.75 ? vec3(0.16, 0.10, 0.08) : vec3(0.09, 0.13, 0.12))) * (0.55 + 0.6 * r) * (0.8 + 0.3 * smoothstep(0.0, 0.2, c)) * (0.7 + 0.5 * texture(noise_tex, wpos.xz * 0.05).r); rough = 0.55;
+		float tj = fract(seed.x * 9.7 + seed.z * 4.3); float chapa = step(0.78, fract(seed.z * 7.9 + seed.x * 2.3)) * step(0.2, wn.y);      // una de cada cinco es de chapa con junta parada
+		if (chapa > 0.5) { r = 1.0; c = mix(smoothstep(0.0, 0.06, abs(fract(pm.x * 2.2) - 0.5)), 0.9, clamp(fwidth(pm.x) * 6.0, 0.0, 1.0)); }
+		alb = (tj < 0.30 ? vec3(0.10, 0.11, 0.13) : (tj < 0.46 ? vec3(0.17, 0.17, 0.175) : (tj < 0.62 ? vec3(0.16, 0.10, 0.08) : (tj < 0.76 ? vec3(0.09, 0.13, 0.12) : (tj < 0.88 ? vec3(0.13, 0.095, 0.07) : vec3(0.20, 0.215, 0.23)))))) * (0.55 + 0.6 * r) * (0.8 + 0.3 * smoothstep(0.0, 0.2, c)) * (0.7 + 0.5 * texture(noise_tex, wpos.xz * 0.05).r); rough = 0.55;
 #if defined(ANIME) && !defined(FAR)
-		alb = pintar(seed.w < 0.5 ? vec3(0.10, 0.14, 0.24) : (seed.w < 0.75 ? vec3(0.34, 0.13, 0.08) : vec3(0.08, 0.20, 0.18)), texture(pint_pared, pm * 0.42).a, 1.1);
+		alb = pintar(tj < 0.30 ? vec3(0.10, 0.14, 0.24) : (tj < 0.46 ? vec3(0.17, 0.18, 0.22) : (tj < 0.62 ? vec3(0.34, 0.13, 0.08) : (tj < 0.76 ? vec3(0.08, 0.20, 0.18) : (tj < 0.88 ? vec3(0.21, 0.13, 0.09) : vec3(0.27, 0.32, 0.38))))), chapa > 0.5 ? 0.5 : texture(pint_pared, pm * 0.42).a, 1.1) * (0.72 + 0.28 * c);
 #endif
 		if (wn.y < -0.2) { alb = vec3(0.30, 0.185, 0.105) * (0.62 + 0.5 * smoothstep(0.10, 0.16, abs(fract((pm.x + pm.y) * 1.3) - 0.5))); rough = 0.85; }      // por debajo del alero: tablas y tirantes
 	} else if (st == 10) {                                   // equipos de azotea
@@ -103,16 +105,28 @@ void fragment() {
 #endif
 #endif
 	} else {
-		float k = seed.w; vec3 wall; vec2 cs = vec2(2.6, 3.6); vec2 lo = vec2(0.14, 0.26); vec2 hi = vec2(0.86, 0.82); float litp = 0.42; float cur = 0.0; float tile = 0.0;
+		float k = seed.w; vec3 wall; vec2 cs = vec2(2.6, 3.6); vec2 lo = vec2(0.14, 0.26); vec2 hi = vec2(0.86, 0.82); float litp = 0.42; float cur = 0.0; float tile = 0.0; int casa = -1; int mat_c = 0; float nada = 0.0; float puerta = 0.0; float balcon = 0.0; float corre = 0.0;
 		if (st == 0) { wall = k < 0.5 ? vec3(0.06, 0.07, 0.085) : (k < 0.8 ? vec3(0.22, 0.24, 0.26) : vec3(0.42, 0.43, 0.43)); cs = vec2(1.5, 3.9); lo = vec2(0.04, 0.16); hi = vec2(0.96, 0.94); litp = 0.46; cur = 1.0; }
 		else if (st == 1) { wall = tile_wall(k, seed.z); cs = vec2(3.0, 3.7); lo = vec2(0.0, 0.30); hi = vec2(1.0, 0.82); litp = 0.50; cur = 0.5; tile = 1.0; }
 		else if (st == 2) { wall = tile_wall(fract(k * 3.7), seed.z); cs = vec2(max(dims.x, 1.0), 3.3); lo = vec2(0.09, 0.22); hi = vec2(0.91, 0.84); litp = 0.70; tile = 1.0; if (dims.x > 7.5) { cs.x = 3.4; lo.x = 0.06; hi.x = 0.94; } }
 		else if (st == 3) { wall = tile_wall(k * 0.72, seed.z); cs = vec2(3.3, 2.95); lo = vec2(0.12, 0.10); hi = vec2(0.88, 0.80); litp = 0.46; tile = 1.0; }
 		else if (st == 4) { wall = k < 0.35 ? vec3(0.55, 0.56, 0.57) : (k < 0.7 ? vec3(0.42, 0.44, 0.47) : vec3(0.27, 0.28, 0.31)); cs = vec2(3.2, 3.6); lo = vec2(0.24, 0.32); hi = vec2(0.76, 0.76); litp = 0.42; }
 		else if (st == 5) { wall = k < 0.5 ? vec3(0.62, 0.61, 0.59) : vec3(0.36, 0.33, 0.31); cs = vec2(5.4, 5.2); lo = vec2(0.10, 0.18); hi = vec2(0.90, 0.80); litp = 0.60; tile = 1.0; }
-		else if (st == 8) { wall = k < 0.35 ? vec3(0.62, 0.58, 0.50) : (k < 0.6 ? vec3(0.24, 0.16, 0.11) : (k < 0.8 ? vec3(0.50, 0.52, 0.52) : vec3(0.17, 0.18, 0.20))); cs = vec2(3.0, 2.9); lo = vec2(0.26, 0.34); hi = vec2(0.74, 0.76); litp = 0.48; }
+		else if (st == 8) {      // casa: seis tipos de frente, con el color, el material y las ventanas de cada una
+			float cb = fract(seed.x * 7.1 + seed.z * 17.9); float cd = fract(seed.z * 31.3 + seed.x * 3.7); casa = int(fract(seed.x * 13.7 + seed.z * 5.3) * 6.0); float alta = step(2.9, pm.y);
+			vec3 claro = cb < 0.24 ? vec3(0.66, 0.65, 0.62) : (cb < 0.42 ? vec3(0.63, 0.57, 0.46) : (cb < 0.56 ? vec3(0.56, 0.60, 0.62) : (cb < 0.70 ? vec3(0.62, 0.52, 0.45) : (cb < 0.84 ? vec3(0.54, 0.57, 0.48) : vec3(0.60, 0.60, 0.52)))));
+			vec3 fuerte = cd < 0.18 ? vec3(0.15, 0.16, 0.19) : (cd < 0.36 ? vec3(0.27, 0.165, 0.10) : (cd < 0.50 ? vec3(0.17, 0.24, 0.34) : (cd < 0.63 ? vec3(0.42, 0.225, 0.15) : (cd < 0.76 ? vec3(0.27, 0.34, 0.27) : (cd < 0.88 ? vec3(0.36, 0.37, 0.39) : vec3(0.47, 0.385, 0.24))))));
+			if (casa == 0) { float fr = step(abs(pm.x / dims.x - (cb < 0.5 ? 0.22 : 0.78)), 0.22) * step(3.5, dims.x); wall = mix(claro, fuerte, fr); mat_c = cd < 0.5 && fr > 0.5 ? 2 : 0; }
+			else if (casa == 1) { wall = claro; }
+			else if (casa == 2) { wall = mix(cd < 0.5 ? vec3(0.24, 0.15, 0.095) : vec3(0.12, 0.10, 0.095), claro, alta); mat_c = alta < 0.5 ? 2 : 0; }
+			else if (casa == 3) { wall = fuerte * 1.15; mat_c = 1; }
+			else if (casa == 4) { wall = mix(cd < 0.5 ? vec3(0.40, 0.23, 0.17) : vec3(0.42, 0.38, 0.33), claro, alta); tile = 1.0 - alta; }
+			else { wall = mix(claro * 0.86, mix(fuerte, vec3(0.42, 0.45, 0.46), 0.45), alta); mat_c = alta > 0.5 ? 3 : 1; }
+			cs = vec2(2.5 + 1.1 * cd, 2.9); lo = vec2(0.26, 0.34); hi = vec2(0.74, 0.76); litp = 0.48;
+		}
 		else if (st == 9) { wall = k < 0.5 ? vec3(0.50, 0.42, 0.35) : vec3(0.56, 0.55, 0.53); cs = vec2(2.4, 3.1); lo = vec2(0.20, 0.30); hi = vec2(0.80, 0.80); litp = 0.55; tile = 1.0; }
 		else { wall = k < 0.5 ? vec3(0.44, 0.43, 0.41) : vec3(0.34, 0.35, 0.36); cs = vec2(4.6, 3.6); lo = vec2(0.42, 0.44); hi = vec2(0.58, 0.72); litp = 0.35; }
+		if (st == 2 && dims.x > 7.5 || st == 3 || st == 4 || st == 9) { float va = fract(seed.x * 5.9 + seed.z * 11.3); cs.x *= 0.82 + 0.46 * va; if (st == 4) { float vb = fract(seed.z * 19.1 + seed.x * 2.9); lo = vb < 0.3 ? vec2(0.08, 0.34) : (vb < 0.55 ? vec2(0.34, 0.20) : lo); hi = vb < 0.3 ? vec2(0.92, 0.74) : (vb < 0.55 ? vec2(0.66, 0.84) : hi); } }
 		float top = shopw ? 4.35 : 0.0;
 		bool shop = shopw && low < top; bool real = hayfo && !shop;
 		if (real) { cs = vec2(3.0, 3.5); lo = vec2(0.0); hi = vec2(1.0); tile = 0.0; if (st == 3) { cur = 0.0; } }
@@ -120,6 +134,17 @@ void fragment() {
 		if (shop) { cs = vec2(3.4, 4.35); lo = vec2(0.035, 0.05); hi = vec2(0.965, 0.66); }
 		cs.x = dims.x / max(floor(dims.x / cs.x + 0.5), 1.0);
 		vec2 g = q / cs; vec2 id = floor(g); vec2 f = fract(g); vec2 fw = fwidth(g);
+		if (casa >= 0 && !shop) {      // cada paño de la casa lleva lo suyo: puerta, ventanal con balcon, corrediza, ventanita o nada
+			float ch = h3(vec3(id * 1.7 + 3.0, seed.x * 63.0 + floor(dims.x * 3.0))); float pared = h3(vec3(id.y, seed.z * 71.0, floor(dims.x * 2.0)));
+			balcon = step(0.5, id.y) * step(id.y, 2.5) * step(casa == 3 || casa == 2 ? 0.72 : 0.42, pared) * step(4.2, dims.x) * step(pm.y - f.y * cs.y + 3.0, dims.y); vec2 wz = vec2(1.65, 1.10); float y0 = 0.90; corre = 1.0;
+			if (balcon > 0.5) { wz = vec2(1.95, 2.00); y0 = 0.08; }
+			else if (ch < 0.17) { nada = 1.0; }
+			else if (ch < 0.34) { if (id.y < 0.5) { puerta = 1.0; nada = 1.0; } else { wz = vec2(0.62, 0.55); y0 = 1.45; corre = 0.0; } }
+			else if (ch < 0.48) { wz = vec2(0.42, 1.70); y0 = 0.55; corre = 0.0; }
+			else if (ch < 0.60) { wz = vec2(1.15, 1.15); y0 = 0.90; }
+			else if (ch > 0.86 && id.y < 0.5) { wz = vec2(1.85, 1.95); y0 = 0.12; }
+			wz.x = min(wz.x, cs.x - 0.35); lo = vec2(0.5 - wz.x / cs.x * 0.5, y0 / cs.y); hi = lo + wz / cs;
+		}
 		vec2 e = smoothstep(lo - fw, lo + fw, f) * smoothstep(hi + fw, hi - fw, f);
 		if (hi.x > 0.995) { e.x = 1.0; }
 		float win = e.x * e.y; float h = h3(vec3(id, seed.x * 91.0)); float h2 = h3(vec3(id.yx + 7.0, seed.z * 53.0));
@@ -130,7 +155,7 @@ void fragment() {
 			else if (st == 7) { blank = step(0.42, h3(vec3(id.x, seed.x * 31.0, 2.0))); }
 			else if (st == 2 && dims.x < 7.5) { blank = 0.0; }
 			else { blank = step(0.90, h3(vec3(floor(id.x / 2.0), seed.x * 31.0, 2.0))) * step(float(st), 4.5); }
-			blank = max(blank, step(dims.y - 1.1, pm.y));
+			blank = max(max(blank, nada), step(dims.y - 1.1, pm.y));
 			if (dims.x < 1.3) { blank = 1.0; }
 			win *= 1.0 - blank;
 			if (real) { blank = 0.0; float wa = clamp(0.95 * max(fwidth(pm.x), fwidth(pm.y)), 0.28, 0.5); win = smoothstep(0.5 - wa, 0.5 + wa, fo.a); }
@@ -170,7 +195,10 @@ void fragment() {
 		wall *= st == 0 ? 0.98 : 0.92; if (tile > 0.5) { rough = 0.5; }
 #else
 		if (tile > 0.5) { vec2 tq = q / vec2(0.30, 0.10); tq.x += 0.5 * step(1.0, mod(tq.y, 2.0)); vec2 tf = fract(tq); vec2 tw = fwidth(tq); float jn = max(1.0 - smoothstep(0.0, 0.10 + tw.x, min(tf.x, 1.0 - tf.x)), 1.0 - smoothstep(0.0, 0.14 + tw.y, min(tf.y, 1.0 - tf.y))); float fade = 1.0 - clamp(max(tw.x, tw.y) * 1.6, 0.0, 1.0); wall *= 1.0 - 0.24 * jn * fade; wall *= 1.0 + 0.07 * (h3(vec3(floor(tq), 2.0)) - 0.5) * fade; rough = 0.5; }
-		if (st == 8 && k >= 0.35) { wall *= 0.75 + 0.35 * smoothstep(0.0, 0.18, fract(q.y * 5.0)); }
+		if (mat_c > 0) {      // tablas acostadas, tablas paradas o chapa acanalada; de lejos se funden
+			float u = mat_c == 1 ? q.y * 5.0 : (mat_c == 2 ? q.x * 5.5 : q.x * 9.0); float junta = mat_c == 3 ? 0.5 + 0.5 * sin(u * 6.283) : smoothstep(0.0, 0.16, fract(u)); wall *= mix(0.72 + 0.36 * junta, 1.0, clamp(fwidth(u) * 1.5, 0.0, 1.0));
+			if (mat_c == 2) { wall *= 0.88 + 0.24 * h3(vec3(floor(u), seed.x * 9.0, 1.0)); }
+		}
 		#ifndef ANIME
 		wall *= mix(1.0, 0.60, smoothstep(0.50, 0.82, texture(noise_tex, vec2(pm.x * 0.06, pm.y * 0.018) + seed.x).b) * (st == 0 ? 0.1 : 0.45));
 #endif
@@ -190,6 +218,26 @@ void fragment() {
 			vec2 cl = vec2(fract(f.x * 5.0), f.y); float hang = step(0.80, h3(vec3(id, 5.0))) * step(0.36, f.y) * step(f.y, 0.66) * step(0.2, cl.x) * step(cl.x, 0.8) * step(0.2, f.x) * step(f.x, 0.8);
 			vec3 cc = vec3(h3(vec3(floor(f.x * 5.0), id)), h3(vec3(floor(f.x * 5.0), id.yx)), h3(vec3(id, floor(f.x * 5.0)))); wall = mix(wall, 0.25 + 0.5 * cc, hang * (1.0 - night) * (1.0 - far)); win *= 1.0 - hang * (1.0 - night) * (1.0 - far);
 #endif
+		}
+		if (casa >= 0 && !shop && st == 8) {
+			vec2 m = f * cs; float cx = abs(m.x - cs.x * 0.5); float dt8 = 1.0 - smoothstep(0.03, 0.12, max(fwidth(pm.x), fwidth(pm.y))); vec2 lm = lo * cs; vec2 hm = hi * cs; float ab = 1.0 - blank;
+			float hoja = ln(m.x, cs.x * 0.5, 0.030) * corre * step(lm.y, m.y) * step(m.y, hm.y) * ab * dt8; win *= 1.0 - hoja; wall = mix(wall, vec3(0.30) * con, hoja);      // parante de la corrediza
+			float tob = step(hm.x + 0.05, m.x) * step(m.x, min(hm.x + 0.58, cs.x - 0.06)) * step(lm.y - 0.04, m.y) * step(m.y, hm.y + 0.04) * ab * corre * (1.0 - balcon) * step(0.4, seed.z);      // cajon del postigo
+			wall = mix(wall, mix(wall, vec3(0.42, 0.41, 0.39) * con * 1.6, 0.75) * (0.80 + 0.28 * step(0.3, fract(m.y * 7.0)) * dt8), tob);
+			if (puerta > 0.5) {
+				vec3 pc = casa == 0 ? vec3(0.09, 0.09, 0.10) : (casa == 3 ? vec3(0.44, 0.40, 0.33) : (seed.z < 0.5 ? vec3(0.26, 0.145, 0.075) : vec3(0.13, 0.19, 0.22))); float ho = step(cx, 0.48) * step(m.y, 2.15); float ma = step(cx, 0.60) * step(m.y, 2.28) * (1.0 - ho);
+				float vi = step(abs(m.x - cs.x * 0.5 + 0.20), 0.07) * step(abs(m.y - 1.25), 0.65); pc = mix(pc * (0.85 + 0.2 * step(0.1, fract(m.x * 6.0))), vec3(0.75, 0.60, 0.36) * mix(0.35, 1.0, night), vi); wall = mix(wall, vec3(0.50) * con, ma); wall = mix(wall, pc * 0.6, ho); wall = mix(wall, vec3(0.55, 0.50, 0.35), step(abs(m.x - cs.x * 0.5 - 0.34), 0.025) * step(abs(m.y - 1.05), 0.16));
+				wall = mix(wall, vec3(0.13, 0.12, 0.13), step(cx, 0.85) * step(abs(m.y - 2.42), 0.07)); wall *= 1.0 - 0.45 * step(cx, 0.80) * smoothstep(1.75, 2.34, m.y) * step(m.y, 2.35); emi += vec3(1.0, 0.72, 0.42) * 0.9 * night * smoothstep(0.55, 0.0, length(vec2(m.x - cs.x * 0.5 - 0.72, (m.y - 1.9) * 0.8)));
+			}
+			if (balcon > 0.5) {
+				float maciza = step(0.45, fract(seed.x * 23.0)); float ba = step(m.y, 1.02); float rejas = clamp((step(0.80, fract(pm.x * 8.0)) + step(0.95, m.y) + step(m.y, 0.10)) * dt8 + 0.35 * (1.0 - dt8), 0.0, 1.0); float rk8 = ba * mix(rejas, 1.0, maciza);
+				vec3 rc8 = maciza > 0.5 ? (casa == 0 ? vec3(0.17) : wall * 1.18) : vec3(0.13, 0.115, 0.11); wall = mix(wall, rc8, rk8); win *= 1.0 - rk8; wall = mix(wall, wall * 1.5 + 0.03, ba * step(0.96, m.y) * maciza); wall *= mix(1.0, 0.62, smoothstep(1.35, 1.02, m.y) * (1.0 - ba));
+				float ro = step(0.5, h3(vec3(id, 8.0))) * step(1.05, m.y) * step(m.y, 1.75) * (1.0 - night) * dt8; vec2 cl8 = vec2(fract(m.x * 1.9), m.y); ro *= step(0.18, cl8.x) * step(cl8.x, 0.82); vec3 tc8 = 0.28 + 0.5 * vec3(h3(vec3(floor(m.x * 1.9), id)), h3(vec3(id, floor(m.x * 1.9))), h3(vec3(floor(m.x * 1.9), id.yx))); wall = mix(wall, tc8, ro * 0.9); win *= 1.0 - ro;
+			}
+			float bajada = ln(pm.x, dims.x - 0.22, 0.045) * step(3.0, dims.x) * dt8; wall = mix(wall, vec3(0.24, 0.23, 0.22) * con * 1.4, bajada); win *= 1.0 - bajada;
+			float aq8 = step(0.70, h3(vec3(id, 21.0))) * nada * (1.0 - puerta) * step(abs(m.x - cs.x * 0.5), 0.40) * step(abs(m.y - 0.42), 0.30) * step(id.y, 0.5) * dt8; wall = mix(wall, mix(vec3(0.33), vec3(0.08), smoothstep(0.24, 0.21, length(vec2(m.x - cs.x * 0.5 + 0.08, m.y - 0.42)))), aq8);
+			wall = mix(wall, vec3(0.30, 0.295, 0.285) * con * 1.3, step(low, 0.42) * step(float(casa), 1.5 + 4.0 * step(0.5, seed.x)) * (1.0 - puerta * step(cx, 0.5)));      // zocalo
+			wall *= mix(1.0, 0.66, smoothstep(0.55, 0.0, dims.y - pm.y - 0.25) * step(1.0, dims.y));      // sombra del alero
 		}
 		vec3 glass = mix(vec3(0.014, 0.02, 0.026), vec3(0.035, 0.055, 0.065), seed.w);
 #ifdef ANIME

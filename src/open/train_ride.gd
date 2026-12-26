@@ -137,7 +137,7 @@ func _end_express() -> void:
 		Life.advance(95.0)
 		world.sky.snap(Life.hour(), Life.weather())
 		ride.to_name = name_of(z)
-		ride._arrived(), 0.6)
+		ride._arrived(), 0.6, _land(ticket.to), "Llegando a %s…" % name_of(ticket.to))
 	_busy = false
 
 
@@ -396,7 +396,7 @@ func skip() -> void:
 			Life.advance(Transit.TRAIN_MIN if z == "" else 9.0)
 		world.sky.snap(Life.hour(), Life.weather())
 		ride.to_name = name_of(z)
-		ride._arrived(), 0.6)
+		ride._arrived(), 0.6, _land(ticket.to), "Llegando a %s…" % name_of(ticket.to))
 	_busy = false
 
 

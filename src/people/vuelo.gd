@@ -5,7 +5,7 @@ extends SkeletonModifier3D
 ## Todos los demas tienen la brisa suave; esto, que cuesta por cuadro, va en quien se ve de cerca (el jugador y las escenas).
 
 const POLLERA := ["f_blanco", "f_blusa", "f_colegio", "f_marina", "f_miko", "f_noche", "f_rosa", "f_uni", "f_verde", "f_urbana"]
-const SENTADO := ["sit", "driv", "ride", "slee", "swim", "trea", "crou", "llora_r", "u_cr", "down", "kneel", "squa", "cycl", "bath", "lie"]
+const SENTADO := ["sit", "driv", "ride", "slee", "swim", "trea", "crou", "llora_r", "u_cr", "down", "kneel", "squa", "cycl", "bath", "lie", "floor"]
 const N := 8
 const RADIO := [0.104, 0.076, 0.050]          ## de la pierna en la cadera, la rodilla y el tobillo, con el espesor de la tela
 const M := 3

@@ -14,7 +14,7 @@ func _ready() -> void:
 	s.quieta = true
 	for q: String in a[1].split(","):
 		var meta := float(q)
-		var x := maxf(0.0, meta - 1.6)      # un rato antes, para que gestos y pelo lleguen como en vivo
+		var x := maxf(0.0, meta - (float(a[2]) if a.size() > 2 else 1.6))      # un rato antes, para que gestos y pelo lleguen como en vivo
 		for p: Array in Apertura.PLANOS:
 			if float(p[0]) <= meta and float(p[0]) > x: x = p[0]
 		while x < meta:

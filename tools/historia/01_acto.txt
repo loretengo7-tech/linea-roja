@@ -7,7 +7,7 @@
 rise 9 Una noche, la luna se puso roja sobre todo Japón. Duró hasta el amanecer.
 orbit 9 Al otro día, todos sintieron que se olvidaban de alguien. Nadie supo de quién.
 push 8 Pasaron los años. Vos seguís despertándote con la mano cerrada, como si agarraras otra.
-[escena at=p:yotsuya:26:200 who=kiku con=kiku:0:0:dulce] Saludá a Kiku, la vecina que cocina para todo el barrio
+[escena at=p:yotsuya:26:200 who=kiku con=kiku:0:0:dulce puesta=cena_kiku] Saludá a Kiku, la vecina que cocina para todo el barrio
 * hora 16.6
 * musica akari
 kiku (feliz saluda_dos grupo): ¡{yo}! Vení, vení. Hice de más. Siempre hago de más.
@@ -23,6 +23,7 @@ yo (duda mira_muneca mano): No me lo puedo sacar. No es que no pueda… es que n
 kiku (sorpresa point): Mirá, Yoru. Ese gato no se acerca a nadie, y a vos te mira como si le debieras algo.
 yoru (medio): Miau.
 * vase yoru
+* sonido cat
 yo (sorpresa): Se lleva algo en la boca. ¿Eso es… mi foto?
 [guia from=p:yotsuya:30:180 to=p:yotsuya:130:230] Seguí a Yoru, el gato negro
 yo: La foto de la mesa de luz. Estoy yo, y al lado hay una mancha con forma de persona.
@@ -58,7 +59,9 @@ akari: ¡Se cansa! ¡Yo también! ¿Me puedo cansar? ¡Qué novedad!
 [escena at=p:yotsuya:260:330 who=akari espera] Dale la luz a Akari
 * hora 19.4
 * luces
-akari (sorpresa estira_mano mano): Está tibia. Como cuando sacás la ropa del sol.
+* lleva yo luz
+* da yo akari luz
+akari (sorpresa mano): Está tibia. Como cuando sacás la ropa del sol.
 * musica triste
 * destello akari
 akari (vidriosos mano_pecho ojos): Ah.
@@ -66,6 +69,7 @@ yo (duda): ¿Qué viste?
 akari (melancolia): Una mesa chiquita. Vapor. Alguien que me decía «comé, que se enfría». Yo me reía con la boca llena.
 akari (sonrisa_llorosa cara): Alguien me esperaba para comer, {yo}. Yo le importaba a alguien.
 yo (dulce mano_hombro): Entonces hay más. Más luces.
+* guarda akari
 akari (duda): Las siento. Lejos. Muchas. Están por todo el país… y cada una la guarda una persona.
 akari (miedo frio): Y se está haciendo de noche.
 yo (sereno): ¿Qué pasa de noche?
@@ -74,7 +78,7 @@ yo (dulce mira_cielo): Uno.
 akari (sorpresa ojos): …
 akari (sonrisa_llorosa mira_cielo espalda): Dos.
 [akari si]
-[escena at=p:yotsuya:26:200 who=kiku con=kiku:0:0:dulce,akari:1.2:0.6:dulce] Volvé a lo de Kiku, que se enfría la cena
+[escena at=p:yotsuya:26:200 who=kiku con=kiku:0:0:dulce,akari:1.2:0.6:dulce puesta=cena_kiku] Volvé a lo de Kiku, que se enfría la cena
 * hora 20.2
 * musica akari
 kiku (feliz): Llegaste justo. Sentate ahí. No, ahí no.
@@ -85,8 +89,10 @@ kiku (dulce): Qué raro. Hoy el tercer plato no me da pena.
 akari (sonrisa_llorosa llora ojos): Tiene el mismo olor. Es esta mesa. Era *esta* mesa.
 yo (dulce): Kiku, ¿puedo contarle algo raro?
 kiku (picara): A mi edad, nena o nene, lo raro es lo único que vale la pena.
-kiku (sereno estira_mano mano): Llevate esto. Un cuaderno. Para que anotes lo que no quieras olvidar.
+kiku (sereno mano): Llevate esto. Un cuaderno. Para que anotes lo que no quieras olvidar.
+* da kiku yo cuaderno
 akari (feliz saluda_dos): ¡Yo escribo! ¡Yo hago la lista! Lugar número uno: Yotsuya. ¡Tachado!
+* guarda yo
 [foto at=m:yotsuya:mark_photo:1 pie=Yotsuya,_la_escalera act=Sacarle_una_foto_a_Akari] Sacale una foto a Akari en la escalera
 * hora 18
 akari (duda grupo): ¿Y si no salgo?
@@ -120,6 +126,7 @@ maru (sereno cruza_brazos medio): Llevás media hora hablando con el aire. Me en
 yo (verguenza): Algo así.
 maru (duda think cara): Te digo algo que no le digo a nadie. Yo bailo todas las tardes en ese rincón, y dejo un lugar libre a la derecha.
 yo (sorpresa): ¿Para quién?
+* lleva maru celular
 maru (melancolia mano_pecho): Ni idea. Pero si lo ocupo, me sale todo mal.
 akari (vidriosos manos_atras): {yo}. La canción que suena en su teléfono. Yo la sé.
 maru (sorpresa): Che… ¿sentiste eso? Como si alguien contara. «Cinco, seis, siete, ocho».
@@ -130,8 +137,10 @@ yo (dulce): Bailá. Te acompaña alguien.
 maru (llanto cara): No sé por qué estoy llorando. Me salió perfecto y estoy llorando.
 * destello
 * luces
-maru (vidriosos estira_mano): Tomá. Hace años que tengo esta cosa en el pecho. Creo que es tuya.
+* da maru yo luz
+maru (vidriosos): Tomá. Hace años que tengo esta cosa en el pecho. Creo que es tuya.
 * destello akari
+* guarda yo
 akari (sonrisa_llorosa ojos): Ensayábamos en la vidriera de una tienda cerrada. Ella me decía «la derecha es tuya, no me la pises».
 akari (melancolia cabeza_baja): Y después un día vino sola. Y dejó el lugar igual.
 * musica misterio
@@ -175,7 +184,7 @@ akari (sereno manos_atras): Era roja. Nada. Me gusta que uno de los dos se acuer
 - p:akihabara:60:10 | «ARCADE TETSUO. Abierto hasta que se corte la luz.» La flecha señala para allá.
 - p:akihabara:110:40 | akari: Este tiene un dibujo mío. O sea… un dibujo malo. Reconozco mi estilo.
 - p:akihabara:150:20 | «¡Superá a AKR y jugás gratis para siempre!» La fecha tiene tres años.
-[escena at=p:akihabara:150:20 who=denji con=akari:1.2:1.1] Hablá con el dueño del arcade
+[escena at=p:akihabara:150:20 who=denji con=akari:1.2:1.1 puesta=arcade] Hablá con el dueño del arcade
 denji (sueno idle medio): Cerrado. Abierto. Depende. ¿Venís por el récord?
 yo (sereno): ¿Quién es AKR?
 denji (duda shrug): Nadie sabe. Un día estaba ahí. Desenchufé la máquina, cambié la placa, la llevé a arreglar… y vuelve.
@@ -187,9 +196,10 @@ denji (serio cruza_brazos): Si me ganás a mí, te dejo tocar la máquina. Regla
 - p:akihabara:90:200 | Cables, cables y un pato de goma. Akari pide el pato. No se puede.
 - p:akihabara:130:260 | Una placa con una etiqueta escrita a mano: «No tirar. Es de ella».
 - p:akihabara:120:120 | akari: Esta letra es de Tetsuo. Él sabía. Y después no supo más.
-[escena at=p:akihabara:150:20 who=denji con=akari:1.2:1.1] Llevale la placa a Tetsuo
+[escena at=p:akihabara:150:20 who=denji con=akari:1.2:1.1 puesta=arcade] Llevale la placa a Tetsuo
 * hora 19.5
 * musica triste
+* da yo denji placa
 denji (sorpresa cara): Es mi letra. «Es de ella». ¿De quién? ¿Yo tenía… a alguien que venía a jugar?
 akari (melancolia manos_atras): Todas las tardes. Me fiabas las fichas. Me decías «pagame cuando seas campeona mundial».
 yo (melancolia): Le fiabas las fichas. Te iba a pagar cuando fuera campeona mundial.
@@ -197,6 +207,7 @@ denji (vidriosos llora cara): Mocosa. Me debe cuarenta y tres mil yenes.
 * luces
 * destello
 akari (sonrisa_llorosa estira_mano ojos): Le quiero dar un abrazo. ¿Se lo podés dar vos?
+* guarda denji
 ? (Abrazarlo de parte de ella) =abrazo => * abraza yo denji || denji (llanto): No sé quién sos. Pero gracias por venir a jugar.
 ? (Darle la mano) => yo (dulce): Dice que ya casi es campeona. || denji (sonrisa_llorosa): Que venga cuando quiera. Acá no se apaga nada.
 * separa yo
@@ -234,6 +245,7 @@ akari: No, no. Curiosidad.
 * hora 20.5
 * musica triste
 ren (sereno idle medio): ¿El de las veinte cuarenta? Atrasado. Todo atrasado. Perdón.
+* mira_cosa ren dos_boletos
 yo (duda): Tenés dos boletos en la mano.
 ren (sorpresa cara): Ah. Sí. Es… una costumbre idiota. Saco dos. Uno lo tiro al llegar.
 akari (vacio ojos): …
@@ -254,7 +266,8 @@ ren (duda): ¿Tres?
 [escena at=p:tokio:120:200 who=ren con=akari:1.3:1.0] Mostrale los boletos a Ren
 * hora 23.6
 * musica triste
-yo (dulce estira_mano): Estaban por toda la estación. Este tiene un dibujo.
+* da yo ren boleto_pato
+yo (dulce): Estaban por toda la estación. Este tiene un dibujo.
 ren (vidriosos ojos): Un pato. Siempre dibujaba patos. ¿Quién… quién dibujaba patos?
 * destello
 * luces
@@ -267,6 +280,7 @@ ren (sorpresa ojos): Akari.
 * espera 1.2
 ren (llanto cabeza_baja): No. Nada. Lindo nombre. ¿Por qué se me cierra la garganta con un nombre?
 akari (sonrisa_llorosa estira_mano): Decile que algún día piso todas de una.
+* guarda ren
 yo (sonrisa_llorosa): Dice que algún día las pisa todas de una.
 ren (sonrisa_llorosa seca_lagrima cara): No entiendo nada. Pero si tienen que ir a algún lado, los llevo. Tengo un boleto de más.
 [foto at=m:tokio:bell pie=Tokio,_el_último_tren act=Foto_con_la_ciudad] Una foto antes de que amanezca
@@ -290,22 +304,25 @@ akari (duda): Mirá, un puesto de helados abierto. En pleno invierno. Con el se�
 akari: ¿Yoru me ve a mí o ve un pescado?
 yo: Te ve. Te espera a vos, no a mí.
 akari: Hola, gato. Gracias por ver.
-[escena at=p:kamakura:150:150 who=genji con=akari:1.2:1.0] Despertá a Genji, el heladero
+[escena at=p:kamakura:150:150 who=genji con=akari:1.2:1.0 puesta=helados] Despertá a Genji, el heladero
 genji (sueno medio): ¿Eh? ¿Cliente? No, no. No vendo. Tengo nomás.
 yo (duda): ¿Un puesto de helados que no vende?
+* mira_cosa genji helado
 genji (melancolia mano_pecho cara): Uno de vainilla con sal. Lo hago todas las mañanas y a la noche lo tiro. Mi mujer dice que me fui.
 genji (duda): Hay alguien que venía a buscarlo. O yo lo soñé. A esta altura es lo mismo.
 akari (sorpresa): Vainilla con sal. Suena horrible. Lo quiero.
+* guarda genji
 genji (picara): Me falta la sal buena, la de las rocas. ¿Me hacés el favor? Las piernas ya no me bajan a la playa.
 [busca que=caja act=Juntar_sal anim=take at=p:kamakura:150:150] Juntá la sal que dejó el mar
 - p:kamakura:190:170 | akari: Yo cuido las cosas. ¿De quién? No sé. Pero las cuido.
 - p:kamakura:220:140 | Un frasquito de vidrio, casi lleno de arena. La sal está abajo.
 - p:kamakura:240:190 | yo: Desde acá se ve todo el mar. Akari se quedó callada. Eso es nuevo.
 [juego kind=order set=cafe rounds=3 min=0.35 at=p:kamakura:150:150 act=Preparar_el_helado] Ayudá a Genji a preparar el helado
-[escena at=p:kamakura:240:190 who=akari con=yo:0.9:0.2] Sentate con Akari a mirar el mar
+[escena at=p:kamakura:240:190 who=akari con=yo:0.9:0.2 puesta=mar] Sentate con Akari a mirar el mar
 * hora 17.8
 * musica triste
 * vista
+* lleva yo helado
 narra (paisaje): El helado se derrite en tu mano. Akari lo mira como quien mira una vidriera.
 akari (melancolia mira_cielo espalda): ¿Sabés qué es lo raro de que nadie te vea?
 yo (duda perfil): ¿Que no podés pedir un helado?
@@ -375,7 +392,8 @@ akari (serio): ¡Atrás tuyo! ¡Yo te aviso, vos pegá!
 [escena at=k:yokohama who=lian con=akari:1.2:1.0] Volvé con Lian
 * hora 22
 * musica triste
-lian (sorpresa estira_mano mano): Encontré esto en el farol del final. Está apagada, pero no está fría.
+* da lian yo luz
+lian (sorpresa mano): Encontré esto en el farol del final. Está apagada, pero no está fría.
 akari (melancolia estira_mano ojos): Una luz apagada. ¿Se puede… volver a prender?
 yo (serio mano_hombro): Contá conmigo.
 akari (vidriosos cara): Uno.

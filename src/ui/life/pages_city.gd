@@ -305,7 +305,7 @@ func trip(p: Vector3, minutes: float, name_: String, snd: String) -> void:
 		world.teleport(p)
 		Life.advance(minutes)
 		world.sky.snap(Life.hour(), Life.weather())
-		Life.deed.emit("transit", {}), 0.8)
+		Life.deed.emit("transit", {}), 0.8, p, "Viajando a %s…" % name_)
 	Life.notify("Llegaste a " + name_, Life.time_text())
 
 

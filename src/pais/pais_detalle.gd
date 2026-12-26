@@ -504,10 +504,10 @@ func _costados(r: Rect2, z: int, subs: Array, solidos: Array, e: Dictionary) -> 
 				for s: float in [1.0, -1.0]:
 					var q := a + der * 10.5 * s
 					var cae := a.y - Pais.height(q.x, q.z)
-					var m := a + dir * 3.0 * 0.0 + der * (Pais.ANCHO + 0.85) * s
+					var m := a + der * (Pais.med[k] + Pais.ver[k] + 0.85) * s
 					if n > 2 and resta > 3 and (cae > 1.9 or Pais.hay_agua(q.x, q.z) or Pais.hay_agua(q.x + der.x * 6.0 * s, q.z + der.z * 6.0 * s)):
 						if Pais.ruta(m.x, m.z).x > Pais.ANCHO + 0.5:
-							var w := (Pais.pts[k + 1] + Pais.rumbo(k + 1).cross(Vector3.UP).normalized() * (Pais.ANCHO + 0.85) * s) - m
+							var w := (Pais.pts[k + 1] + Pais.rumbo(k + 1).cross(Vector3.UP).normalized() * (Pais.med[k + 1] + Pais.ver[k + 1] + 0.85) * s) - m
 							if Pais.ruta(m.x + w.x, m.z + w.z).x > Pais.ANCHO + 0.5 and Pais.ruta(m.x + w.x * 0.5, m.z + w.z * 0.5).x > Pais.ANCHO + 0.5:      # donde se juntan dos rutas no queda una baranda cruzada
 								var x := w.normalized() * -s
 								var zz := x.cross(Vector3.UP).normalized()
@@ -519,7 +519,7 @@ func _costados(r: Rect2, z: int, subs: Array, solidos: Array, e: Dictionary) -> 
 						m.y = Pais.height(m.x, m.z)
 						_mete(sub, "delineador", m - o, 0.0, Vector3.ONE, Color(0, 0, 0, 95.0))
 					if absf(doble) > 0.30 and signf(doble) == -s and k % 2 == 0:      # flechas del lado de afuera de la curva, para quien viene por su mano
-						var f := a + der * (Pais.ANCHO + 1.5) * s
+						var f := a + der * (Pais.med[k] + Pais.ver[k] + 1.5) * s
 						if Pais.ruta(f.x, f.z).x > Pais.ANCHO + 1.0:
 							f.y = Pais.height(f.x, f.z)
 							_mete(sub, "flecha", f - o, atan2(-dir.x, -dir.z) if s < 0.0 else atan2(dir.x, dir.z), Vector3.ONE, Color(0, 0, 0, 130.0))

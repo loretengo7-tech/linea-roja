@@ -46,6 +46,7 @@ class Actor:
 	var cuelga: Node3D            ## farol en la mano: cuelga derecho aunque levante el brazo
 	var colgo := Vector3.INF
 	var vaiven := Vector3.ZERO
+	var asiento: Array = []       ## donde esta sentado: [lugar, rumbo, pose]
 
 var run: StoryRun
 var world: OpenWorld
@@ -117,7 +118,7 @@ func empezar(st: Dictionary) -> void:
 
 ## Hornea los gestos de la escena con la pantalla en negro, para que ninguno trabe al aparecer.
 func _preparar() -> void:
-	var g := {}
+	var g := {"estira_mano": true, "sostiene": true, "muestra": true, "tiene": true} if lineas.any(func(l: Variant) -> bool: return l is Dictionary and l.has("do") and l.do[0] in ["da", "lleva", "mira_cosa", "junta"]) else {}
 	for e: Variant in lineas:
 		var l: Variant = e.l if e is Dictionary and e.has("l") else e
 		if l is Array:
@@ -152,10 +153,14 @@ func _armar() -> void:
 	_o = run._floor(at)
 	_f = LifeStory.facing(step.at)
 	if _f == Vector3.ZERO:
-		_f = run._open_dir(_o, 7.0)
+		_f = run._long_dir(_o, 6.0) if Utileria.PUESTAS.get(step.get("puesta", ""), {}).has("vista") else run._open_dir(_o, 7.0)
 	_f = (_f * Vector3(1, 0, 1)).normalized()
+	if is_instance_valid(run.puesta) and run.puesta.has_meta("f"):      # ya estaba armada mientras se esperaba
+		_f = run.puesta.get_meta("f")
 	_s = Vector3(-_f.z, 0, _f.x)
 	_vista = -_f if step.at.begins_with("w:") and step.at.count(":") > 3 else run._long_dir(_o, 6.0)      # con rumbo propio, atras queda lo que hay que ver
+	if step.has("puesta") and not is_instance_valid(run.puesta):
+		run.montar(_o, _f)
 	if world.fleet.driving:
 		world.leave_car(true)
 	world.traffic.clear_near(_o, 9.0)
@@ -186,8 +191,14 @@ func _armar() -> void:
 			pos[w] = [Vector2(-1.15, 0.15), Vector2(1.25, -0.1), Vector2(-1.9, 1.0), Vector2(2.0, 0.7)][mini(n, 3)]
 			n += 1
 		poner(w, sitio(pos[w]))
+	for w: String in gente:      # cada uno en su lugar de la mesa, del banco o de la orilla
+		var s := Utileria.asiento(step.get("puesta", ""), w)
+		if not s.is_empty():
+			_sentar(gente[w], s)
 	for w: String in gente:
 		var a: Actor = gente[w]
+		if not a.asiento.is_empty():
+			continue
 		var hacia := (_o + _f * 0.9 if w != p else _o + _f * 1.75) - a.n.global_position
 		if gente.size() == 1:
 			hacia = _f
@@ -306,6 +317,10 @@ func terminar() -> void:
 			continue
 		if a.h:
 			a.h.drop_mesh()
+			if a.h.prop_id != "":
+				a.h.prop("")
+			if not a.asiento.is_empty():
+				a.h.play("idle", 1.0, 0.0)
 			Abrazo.soltar(a.h)
 			if a.cara and is_instance_valid(a.cara):
 				a.cara.poner("sereno")
@@ -417,8 +432,7 @@ func decir(e: Array) -> void:
 			tapa = true
 		if b != a and b.h and not b.gesto in FIJOS and b.meta == Vector3.INF:
 			if b.gesto == "" or not b.animo in INTENSO:      # con el corazon en la mano no se baja la guardia de golpe
-				b.gesto = ""
-				b.h.play("idle", 1.0, 0.55)
+				_reposo(b, 0.55)
 	if a:
 		a.desde = 0.0
 		a.frase = 0
@@ -431,8 +445,11 @@ func decir(e: Array) -> void:
 			if g != "":
 				gesto(a, g, 0.5)
 			else:
-				a.gesto = ""
-				a.h.play("talk2" if _turno % 3 == 2 and a.h.knows("talk2") else "talk", 1.0, 0.45)
+				if a.h.prop_id != "" or not a.asiento.is_empty():
+					_reposo(a)
+				else:
+					a.gesto = ""
+					a.h.play("talk2" if _turno % 3 == 2 and a.h.knows("talk2") else "talk", 1.0, 0.45)
 	if w == "akari" and w != _principal() and a and a.h and a.mira == "" and a.meta == Vector3.INF and not a.gesto in FIJOS and gente.has("yo") and gente.has(_principal()):      # medio cuerpo hacia quien juega
 		_girar(a, (gente["yo"].n.global_position + gente[_principal()].n.global_position) * 0.5)
 	if a and a.h and a.paisaje and a.meta == Vector3.INF and not a.gesto in QUIETO and _t(e, 4) in ["", "cara", "ojos", "medio", "hombro", "dos"]:      # miraba el paisaje: para hablar se da vuelta
@@ -453,7 +470,7 @@ func decir(e: Array) -> void:
 
 ## Gesto para un renglon sin gesto propio. Va en orden y no al azar: de a dos se ve lo mismo en los dos telefonos.
 func _manos(a: Actor, m: String) -> String:
-	if a.h.hold or a.h.prop_id != "":      # tiene algo en la mano
+	if a.h.hold or _dos(a):      # tiene algo en las manos
 		return ""
 	var l: Array = MANOS.get(m if m != "" else a.animo, MANOS[""])
 	for n in l.size():
@@ -491,7 +508,33 @@ func saltar() -> void:
 
 func hacer(d: Array) -> void:
 	var a: Actor = gente.get(d[1]) if d.size() > 1 else null
+	if a and not a.asiento.is_empty() and d[0] in ["camina", "corre", "va", "abraza", "separa", "vase", "para"] or d[0] == "abraza" and gente.has(d[2]) and not gente[d[2]].asiento.is_empty():
+		if a: _parar(a)
+		if d[0] == "abraza": _parar(gente[d[2]])
+		await _pausa(0.45)
 	match String(d[0]):
+		"para": pass
+		"sienta":      # sienta quien costado adelante [giro] [alto] : en el piso, la orilla o un escalon
+			if a and a.h:
+				_sentar(a, [d[2], d[3], d[4] if d.size() > 4 else 0, d[5] if d.size() > 5 else 0.0, "floor" if d.size() < 6 else "sit"])
+		"da": await _da(d[1], d[2], d[3])
+		"junta":      # levanta algo del piso o de la mesa
+			if a and a.h:
+				gesto(a, "take", 0.25)
+				await _pausa(0.55)
+				_toma(a, d[2])
+		"mira_cosa":      # se lo acerca para mirarlo
+			if a and a.h:
+				if d.size() > 2:
+					_toma(a, d[2])
+				gesto(a, "sostiene" if _dos(a) else "muestra")
+		"guarda":
+			if a and a.h:
+				a.h.drop_mesh()
+				a.h.prop("")
+				a.cuelga = null
+				if a.gesto in ["sostiene", "muestra", "farol"]:
+					_reposo(a)
 		"camina", "corre":
 			if a:
 				a.meta = sitio(Vector2(d[2], d[3]))
@@ -529,6 +572,7 @@ func hacer(d: Array) -> void:
 				a.gesto = ""
 				if a.h:
 					a.h.drop_mesh()
+					a.h.prop("")
 					a.h.play("idle", 1.0, 0.4)
 		"separa":
 			if a:
@@ -556,7 +600,10 @@ func hacer(d: Array) -> void:
 		"gesto": if a: gesto(a, d[2])
 		"animo": if a: animo(a, d[2])
 		"lleva":
-			if a and a.h:
+			if a and a.h and Utileria.hay(d[2]):
+				_toma(a, d[2])
+				_reposo(a)
+			elif a and a.h:
 				a.h.hold_mesh(StoryProps.mesh(d[2]), StoryProps.agarre(d[2]))
 				a.cuelga = null
 				if d[2] == "farol" and a.h.hold:
@@ -636,6 +683,102 @@ func hacer(d: Array) -> void:
 		_: push_error("Accion de escena desconocida: " + str(d))
 
 
+## Lo que hace quien no tiene un gesto: parado, sentado o con algo entre las manos.
+func _reposo(a: Actor, fade := 0.45) -> void:
+	a.gesto = ""
+	if a.h:
+		var g := "sostiene" if _dos(a) else "tiene" if a.h.prop_id.begins_with("hs:") else "idle"
+		a.h.play(g if a.asiento.is_empty() else Sentado.gesto(a.h, a.asiento[2], g) if g != "idle" else a.asiento[2], 1.0, fade)
+
+
+func _dos(a: Actor) -> bool: return a.h != null and a.h.prop_id.begins_with("hs:") and Utileria.COSAS[a.h.prop_id.substr(3)][1] == "dos"
+
+
+func _toma(a: Actor, que: String) -> void:
+	a.h.drop_mesh()
+	a.cuelga = null
+	a.h.prop(Utileria.clave(que))
+	if not Utileria.hay(que):      # una luz, un papel
+		a.h.hold_mesh(StoryProps.mesh(que), StoryProps.agarre(que))
+
+
+## De una mano a la otra: quien da la estira, quien recibe la agarra y la mira.
+func _da(de: String, para: String, que: String) -> void:
+	var a: Actor = gente.get(de)
+	var b: Actor = gente.get(para)
+	if b == null or b.h == null or a == null or a.h == null:
+		return
+	var v := (b.n.global_position - a.n.global_position) * Vector3(1, 0, 1)
+	if v.length() > 1.05:      # se acerca quien este de pie
+		var va := a if a.asiento.is_empty() else b
+		var a_quien := b if va == a else a
+		if va.asiento.is_empty():
+			var u := (va.n.global_position - a_quien.n.global_position) * Vector3(1, 0, 1)
+			va.meta = run._floor(a_quien.n.global_position + u.normalized() * 0.92)
+			va.vel = PASO
+			va.gesto = ""
+			await _llega(va)
+	_girar(a, b.n.global_position)
+	_girar(b, a.n.global_position)
+	a.mira = para
+	b.mira = de
+	if a.h.prop_id != Utileria.clave(que) or not Utileria.hay(que):
+		_toma(a, que)
+	gesto(a, "estira_mano", 0.35)
+	run.panel.clear()
+	_plano("mano", de, 3.0)
+	await _pausa(0.65)
+	gesto(b, "estira_mano", 0.35)
+	await _pausa(0.55)
+	if not on:
+		return
+	a.h.drop_mesh()
+	a.h.prop("")
+	_toma(b, que)
+	AudioManager.ui("ui_tap", -14.0)
+	_reposo(a)
+	await _pausa(0.25)
+	gesto(b, "sostiene" if _dos(b) else "muestra", 0.5)
+	_plano("mano", para, 4.0)
+	await _pausa(1.1)
+	a.mira = ""
+	b.mira = ""
+
+
+## Se sienta donde dice la puesta: [costado, adelante, giro, alto del asiento, pose]. Alto 0 = en el piso.
+func _sentar(a: Actor, s: Array) -> void:
+	if a.h == null:
+		return
+	var p := run._floor(_o + _s * float(s[0]) + _f * float(s[1]))
+	if float(s[3]) > 0.0:
+		p = _o + _s * float(s[0]) + _f * float(s[1])
+		p.y = run.piso(p).y + float(s[3]) - Doing.SEAT_Y * a.h.skeleton.global_basis.get_scale().y
+	a.n.global_position = p
+	a.meta = Vector3.INF
+	var d := _f.rotated(Vector3.UP, -deg_to_rad(float(s[2])))
+	a.rumbo = atan2(-d.x, -d.z)
+	a.n.rotation.y = a.rumbo
+	a.asiento = [p, a.rumbo, s[4]]
+	a.alto = 1.2 if s[4] != "floor" else 0.8
+	a.gesto = ""
+	_reposo(a, 0.3)
+
+
+## Se levanta y queda adelante del asiento.
+func _parar(a: Actor) -> void:
+	if a.asiento.is_empty():
+		return
+	var d := Vector3(-sin(a.rumbo), 0, -cos(a.rumbo))
+	var p := a.n.global_position
+	a.asiento = []
+	a.alto = 1.6
+	_reposo(a)
+	var q := p + d * 0.30
+	if run.piso(q).y < run._floor(q).y - 0.2:      # hay una mesa: sale por el costado
+		q = p - d * 0.42
+	a.n.global_position = run._floor(q)
+
+
 func _pausa(s: float) -> void: await get_tree().create_timer(s).timeout
 
 
@@ -697,6 +840,8 @@ func _al_lado(a: Actor) -> Actor:
 
 
 func _girar(a: Actor, p: Vector3) -> void:
+	if not a.asiento.is_empty():
+		return
 	var d := p - a.n.global_position
 	if Vector2(d.x, d.z).length() > 0.05:
 		a.rumbo = atan2(-d.x, -d.z)
@@ -705,10 +850,14 @@ func _girar(a: Actor, p: Vector3) -> void:
 func gesto(a: Actor, g: String, fade := 0.45) -> void:
 	if g in ["abraza_a", "abraza_b"] and a.gesto in ["abraza_a", "abraza_b"]:
 		return      # ya estan abrazados
+	if a.h and _dos(a) and not g in ["sostiene", "read", "estira_mano", "asentir", "negar", "bow"]:      # con las dos manos ocupadas habla la cara
+		g = "sostiene"
+	if not a.asiento.is_empty() and g in ["idle", "talk", "talk2", "listen", "sit", "floor", ""]:
+		g = a.asiento[2]
 	a.gesto = g
 	a.desde = 0.0
 	if a.h:
-		a.h.play(g, 1.0, fade)
+		a.h.play(g if a.asiento.is_empty() else Sentado.gesto(a.h, a.asiento[2], g), 1.0, fade)
 	elif a.n.has_method("gesto"):
 		a.n.gesto(g)
 
@@ -890,9 +1039,12 @@ func _otra_frase(a: Actor, dice: String) -> void:
 	if g != "" and a.h.knows(g):
 		gesto(a, g, 0.6)
 	elif a.gesto != "" and a.animo not in INTENSO:
-		a.gesto = ""
 		a.desde = 0.0
-		a.h.play("talk", 1.0, 0.6)
+		if a.h.prop_id != "" or not a.asiento.is_empty():
+			_reposo(a, 0.6)
+		else:
+			a.gesto = ""
+			a.h.play("talk", 1.0, 0.6)
 
 
 func _donde_mira(a: Actor) -> Variant:

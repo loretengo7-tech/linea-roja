@@ -19,14 +19,14 @@ var _pair: MeshInstance3D
 
 
 ## "item:<malla>" sirve para cualquier objeto del inventario.
-static func has(n: String) -> bool: return KIND.has(n) or n.begins_with("baby:") or n.begins_with("item:") and Models.has_item(n.substr(5))
+static func has(n: String) -> bool: return KIND.has(n) or n.begins_with("baby:") or n.begins_with("hs:") and Utileria.COSAS.has(n.substr(3)) or n.begins_with("item:") and Models.has_item(n.substr(5))
 
 
 static func on(h: Human, n: String) -> HandProp:
 	var p := HandProp.new()
 	p.id = n
 	p.human = h
-	p.kind = "arms" if n.begins_with("baby") else KIND.get(n, "") if KIND.has(n) else _agarre(n)
+	p.kind = "arms" if n.begins_with("baby") else Utileria.agarre(n.substr(3)) if n.begins_with("hs:") else KIND.get(n, "") if KIND.has(n) else _agarre(n)
 	p.mesh = mesh_of(n)
 	p.layers = 2
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -108,7 +108,7 @@ func _process(_dt: float) -> void:
 				"two":
 					var m: Vector3 = (l[0] + r[0]) * 0.5
 					var y := _upright(ax)
-					if id in ["box", "bag", "pizza", "plate", "tray", "basket", "gift", "bowl", "book", "toy"] or id.begins_with("item:"):      # siempre derechos
+					if id in ["box", "bag", "pizza", "plate", "tray", "basket", "gift", "bowl", "book", "toy"] or id.begins_with("item:") or id.begins_with("hs:"):      # siempre derechos
 						ax = Vector3(ax.x, 0, ax.z).normalized()
 						y = Vector3.UP
 					transform = Transform3D(Basis(ax, y, ax.cross(y)), m)
@@ -192,6 +192,8 @@ static func _parts(n: String) -> Array:
 
 
 static func mesh_of(n: String) -> Mesh:
+	if n.begins_with("hs:"):
+		return Utileria.malla(n.substr(3))
 	n = "baby" if n.begins_with("baby") else n
 	if not _made.has(n):
 		_made[n] = _de_item(n.substr(5)) if n.begins_with("item:") else build(_parts(n))

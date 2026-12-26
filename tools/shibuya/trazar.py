@@ -146,22 +146,23 @@ def rueda(l, a, t, r):
 veh = [(l, max(a, 6.4 if not CIUDAD else 7.4)) for l, a, t, r in CAL if rueda(l, a, t, r)]
 vereda = lambda a: 0. if a < 9 else float(np.clip(.17 * a, 1.6, 4.6))
 calzada = unary_union([l.buffer(a / 2 - vereda(a)) for l, a in veh]).buffer(3.4).buffer(-3.4)      # las dos manos de una avenida quedan en una sola calzada
-calzada = unary_union([Polygon(q.exterior, [h for h in q.interiors if Polygon(h).area > 420]) for q in parts(calzada)]).intersection(big.buffer(20))
+calzada = unary_union([Polygon(q.exterior, [h for h in q.interiors if Polygon(h).area > 420]) for q in parts(calzada)]); larga = calzada.intersection(big.buffer(60)); calzada = calzada.intersection(big.buffer(20))
 espacio = unary_union([l.buffer(a / 2 + (1.2 if CIUDAD and a >= 9 else 0)) for l, a in veh] + [calzada.buffer(.2)])
 print('calles', len(CAL), 'con autos', len(veh), 'calzada m2', int(calzada.area))
 
 # ------------------------------------------------ grafo del transito: esqueleto de la calzada
-S = 1.0; gx, gy = int(V[2] - V[0]) + 40, int(V[3] - V[1]) + 40; O = np.array([V[0] - 20., V[1] - 20.])
+S = 1.0; gx, gy = int(V[2] - V[0]) + 120, int(V[3] - V[1]) + 120; O = np.array([V[0] - 60., V[1] - 60.])
 def raster(g):
     im = Image.new('1', (gx, gy)); d = ImageDraw.Draw(im)
-    for q in parts(g):
+    for q in sorted(parts(g), key=lambda q: -Polygon(q.exterior).area):      # de afuera hacia adentro: el hueco de una no borra la que esta en el medio
         d.polygon([tuple(p - O) for p in np.array(q.exterior.coords)[:, :2]], fill=1)
-    for q in parts(g):
         for h in q.interiors: d.polygon([tuple(p - O) for p in np.array(h.coords)[:, :2]], fill=0)
     return np.array(im.convert('L')) > 0
 from skimage.morphology import skeletonize
 import networkx as nx_
-MR = raster(calzada); MR[:2] = MR[-2:] = 0; MR[:, :2] = MR[:, -2:] = 0; sk = skeletonize(MR); yy, xx = np.nonzero(sk); idx = {(a, b): i for i, (a, b) in enumerate(zip(yy, xx))}; g = nx_.Graph()
+MR = raster(larga); MR[:2] = MR[-2:] = 0; MR[:, :2] = MR[:, -2:] = 0; sk = skeletonize(MR)
+# El eje se corta justo en el borde: si se saca de una calzada cortada ahi, la punta se dobla hacia la esquina.
+sk[:61] = sk[-61:] = 0; sk[:, :61] = sk[:, -61:] = 0; sk = label(sk, np.ones((3, 3)))[0]; sk = np.isin(sk, [i for i, n in enumerate(np.bincount(sk.ravel())) if i and n > 12]); yy, xx = np.nonzero(sk); idx = {(a, b): i for i, (a, b) in enumerate(zip(yy, xx))}; g = nx_.Graph()
 for (a, b), i in idx.items():
     for da, db in ((0, 1), (1, -1), (1, 0), (1, 1)):
         j = idx.get((a + da, b + db))
@@ -192,7 +193,7 @@ for vuelta in range(6):
         for q in (a, b):
             if M.degree(q) == 1 and borde(cen[q]) > 3 and ln < (26 if borde(cen[q]) > 25 else 60) and M.has_edge(a, b, k): M.remove_edge(a, b, k)
     for a, b, k, d in sorted(M.edges(keys=True, data=True), key=lambda e: largo(e[3]['p'])):      # cruces pegados: uno solo
-        if M.has_edge(a, b, k) and a != b and largo(d['p']) < 17:
+        if M.has_edge(a, b, k) and a != b and largo(d['p']) < 17 and not any(M.degree(q) == 1 and borde(cen[q]) < 4 for q in (a, b)):
             cen[a] = (cen[a] + cen[b]) / 2; M.remove_edge(a, b, k)
             for x, y, k2, d2 in list(M.edges(b, keys=True, data=True)): M.remove_edge(x, y, k2); M.add_edge(a, y if x == b else x, p=d2['p'])
             M.remove_node(b)
@@ -209,9 +210,10 @@ for vuelta in range(6):
             if borde(cen[n]) < 3: continue
             M.remove_node(n); M.add_edge(o1, o2, p=np.vstack([p1, p2]))
 for a, b, k, d in list(M.edges(keys=True, data=True)):      # colitas contra el borde
-    if math.hypot(*(np.array(cen[a]) - cen[b])) < 27 and 1 in (M.degree(a), M.degree(b)): M.remove_edge(a, b, k)
+    if math.hypot(*(np.array(cen[a]) - cen[b])) < 12 and 1 in (M.degree(a), M.degree(b)): M.remove_edge(a, b, k)
 M.remove_nodes_from([n for n in list(M) if M.degree(n) == 0])
-if len(M): M = M.subgraph(max(nx_.connected_components(M), key=lambda c: sum(largo(d['p']) for *_, d in M.subgraph(c).edges(data=True)))).copy()
+if len(M):      # queda la red mas larga, y las que salen al campo: afuera las une el camino que rodea el lugar
+    tot = lambda c: sum(largo(d['p']) for *_, d in M.subgraph(c).edges(data=True)); CC = sorted(nx_.connected_components(M), key=tot, reverse=True); M = M.subgraph(set(CC[0]).union(*[c for c in CC[1:] if tot(c) > 140 and any(M.degree(q) == 1 and borde(cen[q]) < 4 for q in c)])).copy()
 N, E, WID, NOM = {}, [], {}, {}
 nombre = {}
 for i, n in enumerate(M): fuera = M.degree(n) == 1 and borde(cen[n]) < 4; nombre[n] = f"{'e_' if fuera else 'n'}{i}"; c = np.clip(cen[n], (V[0] + 1, V[1] + 1), (V[2] - 1, V[3] - 1)); N[nombre[n]] = [round(float(q), 1) for q in c]

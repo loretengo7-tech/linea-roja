@@ -21,7 +21,7 @@ akari (sereno cara): …El de Shibuya. No importa. Seguro lo dije muy bajito.
 - p:fuji:70:40 | La montaña y un hueco a la izquierda. Atrás dice: «falta algo».
 - p:fuji:150:20 | La misma foto en otoño. El mismo hueco. «Sigue faltando».
 - p:fuji:230:350 | akari: En esta el hueco tiene justo mi altura. Medilo. Es mi altura.
-[escena at=w:fuji:-140:-17.1 who=nao con=akari:1.3:1.0] Hablá con la fotógrafa
+[escena at=w:fuji:-140:-17.1 who=nao con=akari:1.3:1.0 puesta=camara] Hablá con la fotógrafa
 * hora 17
 * clima clear
 nao (serio photo medio): No te muevas. No, vos no. El de al lado. Ah. No hay nadie al lado.
@@ -29,6 +29,7 @@ yo (duda): ¿Por qué deja siempre ese espacio?
 nao (duda shrug): Porque sin el espacio la foto está mal. Me echaron de dos revistas por eso.
 nao (melancolia mano_pecho cara): Una vez alguien me enseñó a esperar la luz. Me decía «todavía no, todavía no… ¡ahora!».
 akari (vidriosos cara): {yo}, decile «ahora» cuando yo te diga.
+* mira_cosa nao camara
 yo (dulce): Prepare la cámara. Yo le aviso.
 * vista
 * espera 0.6
@@ -87,7 +88,8 @@ akari (llanto mano_pecho ojos): Un nene me subía a la cabina. Yo no llegaba a l
 akari (melancolia cabeza_baja cara): Tenía mis ojos, {yo}. El nene tenía mis mismos ojos.
 ? (Pensar en Ren, el de los dos boletos) =sospecha => yo (duda cara): Dorados. Yo vi unos ojos así hace poco. ¿Dónde los vi? || akari (melancolia): …En Tokio. En el andén. || yo (duda): Claro. En Tokio. ¿Por qué me costó tanto?
 ? Vamos a encontrarlo. => akari (sonrisa_llorosa): Dos cortos y uno largo. Así me va a reconocer.
-haru (dulce estira_mano): Tomá. Estaba adentro de la caldera, prendida. Nada se queda prendido cincuenta años.
+* da haru yo luz
+haru (dulce): Tomá. Estaba adentro de la caldera, prendida. Nada se queda prendido cincuenta años.
 [foto at=k:suwa pie=Suwa,_«ya_llegué» act=Foto_en_la_plaza] Foto junto al lago
 akari (feliz grupo): Sacala cuando diga «ya llegué».
 
@@ -110,7 +112,7 @@ akari (llanto): Dejo huellas. {yo}. ¡DEJO HUELLAS!
 - p:kamikochi:60:100 | Dos pares: unas chicas y otras más grandes. Las grandes esperan en cada piedra.
 - p:kamikochi:130:120 | akari: Acá me resbalé. Mirá, hay una mano. Alguien me agarró.
 - p:kamikochi:200:120 | Las huellas llegan al agua. Del otro lado siguen solamente las grandes.
-[escena at=p:kamikochi:200:120 who=akari con=yo:0.9:0.3] Sentate con Akari junto al agua
+[escena at=p:kamikochi:200:120 who=akari con=yo:0.9:0.3 puesta=mar] Sentate con Akari junto al agua
 * hora 11
 * musica triste
 * vista
@@ -125,6 +127,7 @@ akari (dolor cara): Maru. Se llama Maru.
 yo (verguenza): Eso. Maru. Dormí mal.
 * espera 0.6
 akari (melancolia cabeza_baja ojos): …Sí. Debe ser eso.
+* da sayo yo luz
 sayo (sereno medio): Perdón que interrumpa. Encontré esto en el remanso. El agua no se lo quiso llevar.
 * luces
 * destello akari
@@ -141,7 +144,7 @@ akari (feliz saluda_dos grupo): ¡Que se vean los pies! ¡Son la prueba!
 [cine titulo]
 orbit 9 El camino viejo entre Kioto y Tokio pasa por adentro del pueblo. Es de piedra y sube.
 rise 8 Los viajeros paraban acá porque ya no daban más. Akari dice que es un buen motivo.
-[escena at=k:magome who=tomoe con=akari:1.2:1.0] Hablá con la señora Tomoe
+[escena at=k:magome who=tomoe con=akari:1.2:1.0 puesta=aula] Hablá con la señora Tomoe
 * hora 8.5
 * musica akari
 tomoe (serio read medio): Aoki. Endō. Fujita… Llega tarde. Siéntese.
@@ -167,6 +170,7 @@ akari: Tres veces. Pero me gusta contestarte.
 * hora 11
 * musica triste
 tomoe (dulce read cara): «Redacción: Qué quiero ser cuando sea grande». Letra espantosa. Un diez.
+* da yo tomoe cuaderno_abierto
 tomoe (sonrisa_llorosa read ojos): «Quiero ser la persona que le guarda el lugar a los demás. Para que cuando lleguen no estén solos».
 akari (llanto_cerrado llora cara): Yo escribí eso.
 yo (sonrisa_llorosa mano_hombro): Y lo cumpliste.
@@ -188,7 +192,7 @@ akari (feliz cheer grupo): ¡Presente!
 [cine titulo]
 rise 9 Once carros de madera y oro. Tardaron cuatro generaciones en hacerlos.
 orbit 8 El número doce no figura en ningún papel. Pero está ahí.
-[escena at=k:takayama who=shinta con=akari:1.2:1.0] Hablá con Shinta, el carpintero
+[escena at=k:takayama who=shinta con=akari:1.2:1.0 puesta=carro] Hablá con Shinta, el carpintero
 * hora 14
 * musica alegre
 shinta (serio cruza_brazos medio): El doce no suena. Le cambié la campana cuatro veces. La cuelgo, tiro… y nada.
@@ -202,6 +206,7 @@ shinta (serio): La campana original se la llevó un viejo, para los puentes. Dij
 * hora 18.6
 * musica misterio
 * lleva farolero farol
+* mira_cosa farolero campana
 farolero (sereno cara): Pesa más de lo que parece. Todo lo que uno quiso pesa así.
 yo (enojo): Devuélvala.
 farolero (melancolia ojos): ¿Cómo se llama la mujer que le dio el primer plato de comida?
@@ -211,6 +216,7 @@ farolero (dulce asentir): Bien. Todavía la tiene. No la suelte.
 * animo farolero vidriosos
 farolero (vidriosos susurra ojos): Kiku… Qué lindo nombre.
 akari (duda cara): ¿Por qué puso esa cara?
+* da farolero yo campana
 farolero (sereno bow): Tome la campana. Hoy no tengo corazón. Pero cuente, joven. Cada noche, cuente lo que todavía tiene.
 * negro 0.4
 * desvanece farolero
@@ -218,7 +224,7 @@ farolero (sereno bow): Tome la campana. Hoy no tengo corazón. Pero cuente, jove
 akari (miedo frio cara): ¿De qué hablaba? {yo}, ¿de qué hablaba?
 yo (duda cara): No sé.
 akari (dolor cabeza_baja): …Yo tampoco.
-[escena at=k:takayama who=shinta con=akari:1.2:1.0] Llevale la campana a Shinta
+[escena at=k:takayama who=shinta con=akari:1.2:1.0 puesta=carro] Llevale la campana a Shinta
 * hora 20
 * musica triste
 shinta (sereno medio): Una vez más. Si no suena hoy, lo guardo para siempre.
@@ -240,12 +246,13 @@ akari (feliz dance grupo): ¡El doce! ¡El doce! ¡El doce!
 [cine titulo]
 orbit 9 En los canales de Furukawa viven mil carpas. En invierno las mudan, para que no pasen frío.
 push 8 A Akari le parece lo más amable que escuchó en su vida.
-[escena at=k:furukawa who=mio con=akari:1.2:1.0] Hablá con Mio, la aprendiza
+[escena at=k:furukawa who=mio con=akari:1.2:1.0 puesta=taller_mio] Hablá con Mio, la aprendiza
 * hora 10
 * musica alegre
 mio (enojo cruza_brazos medio): ¡Mal! ¡Otra vez mal! Doscientas catorce piezas y todas mal.
 yo (dulce): ¿Qué es?
 mio (duda): Un encastre. Dos maderas que se agarran sin clavos ni cola. Una es la mía. La otra la talló alguien que no me acuerdo.
+* mira_cosa mio pieza
 mio (melancolia mano_pecho cara): Encaja perfecto con una mano que no es la mía. ¿Cómo le hago la mitad a alguien que no conozco?
 akari (sorpresa mira_muneca mano): Mirame las manos. Tengo un callo. Acá. De agarrar una gubia.
 [busca que=papel act=Leer_la_nota anim=read at=k:furukawa] Buscá las notas que dejó la otra aprendiza
@@ -253,7 +260,7 @@ akari (sorpresa mira_muneca mano): Mirame las manos. Tengo un callo. Acá. De ag
 - p:furukawa:150:300 | «Mio: si te sale mal, comé algo. Casi siempre es hambre.»
 - p:furukawa:220:240 | «Mio: la número 215 va a salir.» Está fechada hace tres años.
 [juego kind=order set=chef rounds=3 min=0.3 at=k:furukawa act=Cocinar_para_Mio] «Casi siempre es hambre»: preparale algo a Mio
-[escena at=k:furukawa who=mio con=akari:0.9:0.2] Acompañá a Mio con la pieza 215
+[escena at=k:furukawa who=mio con=akari:0.9:0.2 puesta=taller_mio] Acompañá a Mio con la pieza 215
 * hora 16.5
 * musica triste
 mio (sereno medio): No la empujo. La invito.
@@ -271,6 +278,7 @@ akari (sonrisa_llorosa mano_pecho ojos): Compartíamos el almuerzo. Ella odiaba 
 yo (risa laugh): Le comiste la zanahoria tres años sin decir nada.
 akari (risa tapa_boca cara): ¡Era mi amiga!
 * musica akari
+* lleva yo cuaderno
 akari (dulce manos_atras): {yo}, ¿me hacés un favor? Escribí en el cuaderno el nombre de todos. Ahora. Mientras te acordás.
 yo (duda): ¿Mientras me acuerdo?
 akari (dulce ojos): …Mientras tengas ganas, digo.
@@ -283,7 +291,7 @@ akari (feliz point grupo): ¡Que salga la gorda! ¡La naranja!
 [cine titulo]
 rise 10 Los techos se arman entre todo el pueblo. Doscientas personas, un solo día. Lo llaman «yui»: el lazo.
 orbit 8 Si a una casa le falta alguien, los demás ponen el doble de manos.
-[escena at=k:shirakawa who=taketo con=akari:1.2:1.0] Hablá con Taketo, el cuidador del fogón
+[escena at=k:shirakawa who=taketo con=akari:1.2:1.0 puesta=fogon] Hablá con Taketo, el cuidador del fogón
 * clima cloudy
 * hora 16.5
 * musica akari
@@ -322,7 +330,7 @@ yo: En una escalera. Vos dijiste mi nombre.
 akari: ¿Y de qué color estaba el cielo?
 yo: …
 akari: Naranja. Estaba naranja, {yo}.
-[escena at=k:shirakawa who=taketo con=akari:1.0:0.6] Calentate junto al fogón de Taketo
+[escena at=k:shirakawa who=taketo con=akari:1.0:0.6 puesta=fogon] Calentate junto al fogón de Taketo
 * hora 20
 * musica triste
 taketo (dulce medio): El fogón chisporrotea cuando entra alguien querido. Hace tres años que no lo hacía.
@@ -346,10 +354,13 @@ akari (feliz saluda_dos grupo): ¡No siento el frío y me hago la que sí! ¡Brr
 [cine titulo]
 rise 9 El noventa y nueve por ciento del oro en hojas de Japón sale de esta ciudad.
 push 8 Es tan finito que si respirás cerca, se va.
-[escena at=k:kanazawa who=yae con=akari:1.2:1.0] Hablá con Yae, la que arregla lo roto
+[escena at=k:kanazawa who=yae con=akari:1.2:1.0 puesta=taller_yae] Hablá con Yae, la que arregla lo roto
 * hora 13
 * musica akari
+* mira_cosa yae taza_oro
 yae (dulce work medio): No se esconde la rotura. Se la pinta de oro. Así la taza cuenta por dónde estuvo.
+* guarda yae
+* mira_cosa yae taza
 akari (sorpresa point cara): Esa. La celeste. Esa taza la rompí yo.
 yo (duda): ¿Y esa de allá?
 yae (melancolia mano_pecho cara): Esa no la puedo terminar. Le falta un pedazo, y no quiero ponerle uno de otra taza. Sería mentir.
@@ -375,7 +386,7 @@ akari (dolor cabeza_baja ojos): Nada. Perdón. Nunca me había enojado con nadie
 ? Perdoname vos. Los voy a anotar a todos. =anotar => akari (sonrisa_llorosa): Nao. La fotógrafa se llama Nao. Anotalo primero.
 ? ¿Hay algo que no me estás diciendo? =pregunta => akari (vidriosos cara): …Sí. Pero todavía no estoy segura. Y si te lo digo, se hace verdad.
 [juego kind=scan at=k:kanazawa min=0.3 rounds=4 act=Pegar_la_taza] Ayudá a Yae a unir la taza con oro
-[escena at=k:kanazawa who=yae con=akari:1.2:1.0] Mirá la taza terminada
+[escena at=k:kanazawa who=yae con=akari:1.2:1.0 puesta=taller_yae] Mirá la taza terminada
 * hora 18
 * musica triste
 yae (sonrisa_llorosa cara): Mirá qué linda quedó. Más que antes. Lo roto brilla.
