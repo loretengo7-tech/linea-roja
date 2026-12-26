@@ -279,6 +279,8 @@ El sonido del arroyo (`assets/audio/arroyo.ogg`) está hecho por síntesis con `
 | [Japanese Toro](https://sketchfab.com/3d-models/afe883adeab045348b7dc9a038975feb) | andereberna | CC BY 4.0 |
 | Zorros de hielo de la crónica de Sapporo | "Kitsune fox statue (low poly)", Mikito11, https://sketchfab.com/3d-models/kitsune-fox-statue-low-poly-464749fcbfd24e7abbc22cdc64c1cd6b | CC BY 4.0 |
 | Botes de cisne de los lagos (alivianado) | "Swanboat", yuma727, https://sketchfab.com/3d-models/swanboat-a80e756ed56e4df8a24800c349f1d878 | CC BY 4.0 |
+| Veleros de la costa (alivianado) | "Sailboat / Yacht - Low Poly", wallstreetgoat, https://sketchfab.com/3d-models/sailboat-yacht-low-poly-d9671adb010447aa93d75a8015b62ff0 | CC BY 4.0 |
+| Gaviotas (sin huesos, dos mitades) | "Low-Poly Seagull (with Animation & Rigged)", simonaskLDE, https://sketchfab.com/3d-models/low-poly-seagull-with-animation-rigged-985024328902444c8270c0f09acc897e | CC BY 4.0 |
 | Globos aerostáticos (alivianado y con otros colores) | "Hot Air Baloon", hercules2209, https://sketchfab.com/3d-models/hot-air-baloon-a4e998f37f4947f4b217e630a351ee9d | CC BY 4.0 |
 
 Todos reducidos y repintados con `tools/objetos_japon.py`. El sonido del avión (`avion.ogg`) está hecho por síntesis.

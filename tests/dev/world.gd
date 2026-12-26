@@ -114,6 +114,15 @@ func step(s: String) -> void:
 					var b: Vector3 = (n as Paseo)._p[int(p[2])][0]
 					var lejos := float(p[3]) if p.size() > 3 else 8.0
 					await step("eye %f %f %f %f %f %f 50" % [b.x + lejos * 0.8, b.y + 1.0 + lejos * 0.25, b.z + lejos * 0.6, b.x, b.y + 1.0, b.z])
+		"mar":      # mar <lugar> velero|gaviota <n> [distancia]: lo sigue de cerca
+			for n: Node in w.find_children("Paseo", "Node3D", true, false):
+				var ps := n as Paseo
+				if ps._ward.id == p[1]:
+					print("#mar %s cisnes %d veleros %d gaviotas %d" % [p[1], ps._p.size(), ps._v.size(), ps._a.size()])
+					var mm: MultiMesh = ps._veleros if p[2] == "velero" else ps._alas[0]
+					var b := mm.get_instance_transform(int(p[3])).origin
+					var l := float(p[4]) if p.size() > 4 else 6.0
+					await step("eye %f %f %f %f %f %f 50" % [b.x + l * 0.8, b.y + l * 0.2, b.z + l * 0.6, b.x, b.y + (4.0 if p[2] == "velero" else 0.0), b.z])
 		"ojo":      # ojo <lugar> x z alto  hacia_x hacia_z alto [campo], en metros del lugar y sobre el piso; lleva al jugador ahi
 			ShibuyaPlan.ensure()
 			var wd: Ward = ShibuyaPlan.wards[p[1]]

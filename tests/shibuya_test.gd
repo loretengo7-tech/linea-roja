@@ -149,7 +149,7 @@ func _viaje() -> void:
 	w.ui.open("travel", {})
 	press("Tren ·*")
 	await _skip("")
-	t("vuelve a la ciudad", not w.in_tokyo() and w.city.visible and not w.shib.visible)
+	t("vuelve a la ciudad", not w.in_tokyo() and w.city != null and w.city.visible and (w.shib == null or not w.shib.visible))
 	var y := w.walker.global_position.y
 	await wait(0.6)
 	t("en la ciudad hay piso", absf(w.walker.global_position.y - y) < 0.4)

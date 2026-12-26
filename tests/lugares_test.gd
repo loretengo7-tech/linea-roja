@@ -107,7 +107,7 @@ func _lugar(z: String) -> void:
 		var q: Vector3 = used[what]
 		w.teleport(q + Vector3(0, 0.4, 0), 0.0)
 		await wait(0.8)
-		t("%s: se llega a «%s»" % [z, what], w.walker.global_position.distance_to(q) < 3.2)
+		t("%s: se llega a «%s» (%.1f m, a %s del centro)" % [z, what, w.walker.global_position.distance_to(q), (q - ShibuyaPlan.wards[z].origin).snappedf(0.1)], w.walker.global_position.distance_to(q) < 3.2)
 
 
 ## Por la autopista nacional: se llega manejando a cada lugar, sobre la calzada y con el auto derecho, y se vuelve.

@@ -1,9 +1,11 @@
 class_name Paseo
 extends Node3D
-## Botes de cisne que andan despacio por el lago y globos aerostaticos que pasan por arriba de dia.
+## Botes de cisne que andan despacio por el lago, globos aerostaticos que pasan por arriba de dia, y veleros y gaviotas en la costa.
 
 const CISNES := {"suwa": 11, "fukuoka": 9}
 const GLOBOS := {"suwa": 5, "fuji": 4}
+const VELEROS := {"kamakura": 5, "miyajima": 4, "ine": 3, "onomichi": 3, "suwa": 3, "yokohama": 2, "fukuoka": 1}
+const GAVIOTAS := {"kamakura": 16, "miyajima": 12, "ine": 14, "onomichi": 12, "yokohama": 12, "fukuoka": 8, "otaru": 12, "hiroshima": 6}
 const ORDEN := [[0, 1, 2], [2, 1, 0], [0, 2, 1], [1, 0, 2], [2, 0, 1]]      ## los mismos gajos con otros colores
 
 static var _datos := {}
@@ -12,11 +14,15 @@ var _ward: Ward
 var _cisnes: MultiMesh
 var _p: Array = []            ## [centro sobre el agua, radio, vuelta, fase]
 var _g: Array = []            ## [nodo, lugar, fase]
+var _veleros: MultiMesh
+var _v: Array = []            ## como los cisnes
+var _alas: Array = []         ## dos mallas: el ala derecha y la izquierda, cada una con su mitad del cuerpo
+var _a: Array = []            ## [centro, radio, vuelta, fase]
 var _t := 0.0
 
 
 static func crear(w: Ward) -> Paseo:
-	if not CISNES.has(w.id) and not GLOBOS.has(w.id):
+	if not CISNES.has(w.id) and not GLOBOS.has(w.id) and not VELEROS.has(w.id) and not GAVIOTAS.has(w.id):
 		return null
 	var n := Paseo.new()
 	n.name = "Paseo"
@@ -98,33 +104,54 @@ func _botes(r: RandomNumberGenerator) -> void:
 			area += u.cross(v) * 0.5
 		if absf(area) > 10000.0:
 			agua.append([q, clampf(absf(area) / maxf(per, 1.0) * 0.32, 0.75, 2.8)])
-	var falta := int(CISNES.get(_ward.id, 0))
-	if agua.is_empty() or falta == 0:
+	if agua.is_empty():
 		return
-	for i in 900:
-		if _p.size() >= falta:
+	_p = _lugares(r, agua, int(CISNES.get(_ward.id, 0)), Vector2(2.5, 6.0), 3.5, Vector2(9.0, 34.0), 0.42)
+	_cisnes = _monton("cisne", _p.size())
+	_v = _lugares(r, agua, int(VELEROS.get(_ward.id, 0)), Vector2(12.0, 26.0), 9.0, Vector2(28.0, 170.0), 1.1)
+	_veleros = _monton("velero", _v.size())
+	_a = _lugares(r, agua, int(GAVIOTAS.get(_ward.id, 0)), Vector2(7.0, 19.0), -5.0, Vector2(4.0, 60.0), 6.5)
+	for q: Array in _a:
+		q[0].y += r.randf_range(7.0, 19.0)
+	_alas = [_monton("gaviota_d", _a.size()), _monton("gaviota_i", _a.size())]
+
+
+## Circulos que entran en el agua: [centro, radio, vuelta, fase]. `aire` es lo que tiene que sobrar alrededor.
+func _lugares(r: RandomNumberGenerator, agua: Array, falta: int, radios: Vector2, aire: float, lejos: Vector2, paso: float) -> Array:
+	var o: Array = []
+	for i in 1200 if falta else 0:
+		if o.size() >= falta:
 			break
 		var e: Array = agua[r.randi() % agua.size()]
 		var q: PackedVector2Array = e[0]
 		var k := r.randi() % q.size()
 		var c := q[k].lerp(q[(k + 1) % q.size()], r.randf())
-		c += Vector2.from_angle(r.randf() * TAU) * r.randf_range(9.0, 34.0)
-		var radio := r.randf_range(2.5, 6.0)
-		if absf(c.x) > 465.0 or absf(c.y) > 405.0 or not _cabe(q, c, radio + 3.5):
+		c += Vector2.from_angle(r.randf() * TAU) * r.randf_range(lejos.x, lejos.y)
+		var radio := r.randf_range(radios.x, radios.y)
+		if absf(c.x) > 465.0 or absf(c.y) > 405.0 or not _cabe(q, c, radio + aire):
 			continue
 		var w := Vector3(_ward.origin.x + c.x, 0, _ward.origin.z + c.y)
 		w.y = _ward.height(w.x, w.z) - float(e[1]) - 0.16
-		if _p.any(func(o: Array) -> bool: return (o[0] as Vector3).distance_to(w) < radio + float(o[1]) + 5.0):
+		if aire > 0.0 and (_p + _v + o).any(func(z: Array) -> bool: return (z[0] as Vector3).distance_to(w) < radio + float(z[1]) + aire + 1.5):
 			continue
-		_p.append([w, radio, (0.42 / radio) * (1.0 if r.randf() < 0.5 else -1.0), r.randf() * TAU])
-	_cisnes = MultiMesh.new()
-	_cisnes.transform_format = MultiMesh.TRANSFORM_3D
-	_cisnes.mesh = malla("cisne")
-	_cisnes.instance_count = _p.size()
+		o.append([w, radio, (paso / radio) * (1.0 if r.randf() < 0.5 else -1.0), r.randf() * TAU])
+	return o
+
+
+func _monton(id: String, k: int) -> MultiMesh:
+	if k == 0:
+		return null
+	var m := MultiMesh.new()
+	m.transform_format = MultiMesh.TRANSFORM_3D
+	m.mesh = malla(id)
+	m.instance_count = k
 	var n := MultiMeshInstance3D.new()
-	n.multimesh = _cisnes
+	n.multimesh = m
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if id == "cisne" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.custom_aabb = AABB(_ward.origin + Vector3(-480, -40, -420), Vector3(960, 200, 840))
+	n.set_meta("id", id)
 	add_child(n)
+	return m
 
 
 ## El circulo entero queda dentro del agua.
@@ -152,3 +179,22 @@ func _process(dt: float) -> void:
 		var x := Transform3D(Basis(Vector3.UP, -a + (0.0 if s > 0.0 else PI)) * Basis(Vector3.BACK, sin(_t * 1.1 + i) * 0.025), (q[0] as Vector3) + Vector3(cos(a), 0, sin(a)) * float(q[1]))
 		x.origin.y += sin(_t * 1.4 + i * 1.7) * 0.03
 		_cisnes.set_instance_transform(i, x)
+	for i in _v.size():
+		var q: Array = _v[i]
+		var a: float = q[3] + _t * float(q[2])
+		var x := Transform3D(Basis(Vector3.UP, -a + (PI if float(q[2]) > 0.0 else 0.0)) * Basis(Vector3.BACK, 0.07 + sin(_t * 0.6 + i) * 0.03), (q[0] as Vector3) + Vector3(cos(a), 0, sin(a)) * float(q[1]))
+		x.origin.y += sin(_t * 0.9 + i * 2.3) * 0.05 - 0.45
+		_veleros.set_instance_transform(i, x)
+	for i in _a.size():      # aletean un rato y planean otro
+		var q: Array = _a[i]
+		var v := signf(q[2])
+		var f: float = q[3]
+		var a := f + _t * float(q[2])
+		var fuerza := smoothstep(-0.25, 0.35, sin(_t * 0.55 + f * 3.0)) if dia else 0.0
+		var ala := lerpf(0.10, sin(_t * 9.5 + f * 5.0) * 0.55 + 0.12, fuerza)
+		var b := Basis(Vector3.UP, -a + (PI if v > 0.0 else 0.0)) * Basis(Vector3.BACK, -0.32 * v)
+		var o := (q[0] as Vector3) + Vector3(cos(a), 0, sin(a)) * float(q[1]) * (1.0 + 0.2 * sin(_t * 0.17 + f)) + Vector3.UP * sin(_t * 0.31 + f * 2.0) * 2.2
+		if not dia:
+			o.y -= 500.0
+		(_alas[0] as MultiMesh).set_instance_transform(i, Transform3D(b * Basis(Vector3.BACK, ala), o))
+		(_alas[1] as MultiMesh).set_instance_transform(i, Transform3D(b * Basis(Vector3.BACK, -ala), o))
