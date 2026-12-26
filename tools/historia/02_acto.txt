@@ -5,7 +5,7 @@
 [cine titulo]
 rise 10 Dicen que si la montaña se deja ver el primer día, es que te estaba esperando.
 orbit 8 Hoy no hay una sola nube.
-[escena at=k:fuji who=akari espera] Akari está mirando la montaña
+[escena at=w:fuji:-148.1:-16.9 who=akari espera] Akari está mirando la montaña
 * hora 15.5
 * clima clear
 * musica akari
@@ -21,7 +21,7 @@ akari (sereno cara): …El de Shibuya. No importa. Seguro lo dije muy bajito.
 - p:fuji:70:40 | La montaña y un hueco a la izquierda. Atrás dice: «falta algo».
 - p:fuji:150:20 | La misma foto en otoño. El mismo hueco. «Sigue faltando».
 - p:fuji:230:350 | akari: En esta el hueco tiene justo mi altura. Medilo. Es mi altura.
-[escena at=p:fuji:230:350 who=nao con=akari:1.3:1.0] Hablá con la fotógrafa
+[escena at=w:fuji:-140:-17.1 who=nao con=akari:1.3:1.0] Hablá con la fotógrafa
 * hora 17
 * clima clear
 nao (serio photo medio): No te muevas. No, vos no. El de al lado. Ah. No hay nadie al lado.

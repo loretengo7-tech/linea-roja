@@ -247,10 +247,11 @@ static func lejano(id: String) -> Mesh:
 			var b := MeshBuffer.new()
 			var l: float = med[k]
 			var u := Vector2(i % 4, i / 4) * Vector2(0.25, alto)
-			var a := b.vert(Vector3(-l * 0.5, 0, 0), Vector3.BACK, u + Vector2(0.002, alto - 0.001))
-			b.vert(Vector3(l * 0.5, 0, 0), Vector3.BACK, u + Vector2(0.248, alto - 0.001))
-			b.vert(Vector3(l * 0.5, l, 0), Vector3.BACK, u + Vector2(0.248, 0.002))
-			b.vert(Vector3(-l * 0.5, l, 0), Vector3.BACK, u + Vector2(0.002, 0.002))
+			var pie: float = PIE.get(k, 0.0)
+			var a := b.vert(Vector3(-l * 0.5, -pie, 0), Vector3.BACK, u + Vector2(0.002, alto - 0.001))
+			b.vert(Vector3(l * 0.5, -pie, 0), Vector3.BACK, u + Vector2(0.248, alto - 0.001))
+			b.vert(Vector3(l * 0.5, l - pie, 0), Vector3.BACK, u + Vector2(0.248, 0.002))
+			b.vert(Vector3(-l * 0.5, l - pie, 0), Vector3.BACK, u + Vector2(0.002, 0.002))
 			b.quad(a, a + 1, a + 2, a + 3)
 			_lejos[k] = mesh_from({m: b})
 			(_lejos[k] as ArrayMesh).custom_aabb = AABB(Vector3(-l, 0, -l) * 0.5, Vector3(l, l, l))
@@ -427,6 +428,8 @@ static func _hoja(f: String) -> void:
 		_japon[m.surface_get_material(q).resource_name] = k
 
 
+## Estos troncos vienen con las raices en punta: van hundidos hasta donde el tronco es ancho, si no parecen flotar.
+const PIE := {"sugi": 0.70, "sugi_b": 0.70, "cipres": 0.70, "haya": 0.45, "zelkova": 0.45, "arbolito": 0.22, "kaki": 0.22}
 ## El bosque (tools/bosque.py): arboles, plantas, hongos, troncos, piedras y plantas de agua, todos con el mismo material.
 static var _bosque: Dictionary = {}
 static func bosque(id: String) -> Mesh:
@@ -437,9 +440,16 @@ static func bosque(id: String) -> Mesh:
 		var m := _first("res://assets/anime/bosque/bosque.glb")
 		for q in m.get_surface_count():
 			var k := ArrayMesh.new()
-			k.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m.surface_get_arrays(q))
+			var nom: String = m.surface_get_material(q).resource_name
+			var f := m.surface_get_arrays(q)
+			if PIE.has(nom):
+				var v: PackedVector3Array = f[Mesh.ARRAY_VERTEX]
+				for i in v.size():
+					v[i].y -= PIE[nom]
+				f[Mesh.ARRAY_VERTEX] = v
+			k.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, f)
 			k.surface_set_material(0, s)
-			_bosque[m.surface_get_material(q).resource_name] = k
+			_bosque[nom] = k
 	return _bosque[id]
 
 
