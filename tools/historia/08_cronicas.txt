@@ -39,7 +39,7 @@ sae (sonrisa_llorosa estira_mano): ¿Dónde hay que firmar?
 yasuo (llanto ojos): Acá. Firme acá.
 * camina yasuo 0.2 0.7
 * luces
-akari (sonrisa_llorosa aprieta_manos perfil): {yo}… si alguna vez tenés algo para decirle a alguien, no esperes a ser cartero.
+akari (sonrisa_llorosa aprieta_manos cara): {yo}… si alguna vez tenés algo para decirle a alguien, no esperes a ser cartero.
 * vista
 * espera 1.6
 narra (paisaje): Hay cartas que tardan cuarenta años en cruzar tres cuadras. Pero llegan.
