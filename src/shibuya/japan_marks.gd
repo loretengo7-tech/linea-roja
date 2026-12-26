@@ -28,6 +28,9 @@ func setup(w: Ward, air: Pausa = null) -> void:
 		_one(h)
 	_shore()
 	_koi()
+	var pas := Paseo.crear(ward)
+	if pas:
+		add_child(pas)
 	for v: Array in w.info.get("vias", []):
 		if air and air.corto(): await air.sigue
 		_way(v)

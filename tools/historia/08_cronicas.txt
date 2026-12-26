@@ -280,7 +280,7 @@ orbit 9 En los aeropuertos se abraza más fuerte que en cualquier otro lado. Ser
 sora (sereno wait medio): ¿Sabés si esa puerta de vidrio anda? La automática. Hace rato que no se abre.
 yo (duda cara): Anda. Recién pasé yo.
 sora (verguenza mano_nuca cara): Ah. Claro. No, por nada. No espero a nadie.
-akari (picara susurra cara): Treinta y siete veces miró la puerta. Las conté.
+akari (picara cara): Treinta y siete veces miró la puerta. Las conté.
 sora (melancolia cara): Me voy dos años. A estudiar. Le dije a Mei que no viniera. Le dije que las despedidas son una pavada.
 sora (triste cabeza_baja cara): Y me hizo caso. Es la primera vez en la vida que me hace caso.
 ? ¿Querías que viniera? => sora (vidriosos cara): …Más que viajar.
@@ -294,7 +294,7 @@ yo (serio cara): No te subas todavía. Dame diez minutos.
 mei (triste hold medio): Desde acá se ve cuando despegan. No es lo mismo que ir. Es venir sin venir.
 yo (dulce cara): Te está guardando el lugar con los ojos. No para de mirar la puerta.
 mei (vidriosos cara): Me dijo que no viniera. Si voy, me pongo a llorar, y él pierde el avión. Y yo no quiero ser la que le hizo perder el avión.
-akari (melancolia mano_pecho ojos): Decile que hay algo peor que llorar en una puerta. Que es no haber ido.
+akari (melancolia mano_pecho cara): Decile que hay algo peor que llorar en una puerta. Que es no haber ido.
 yo (serio cara): Hay algo peor que llorar en una puerta.
 * espera 1
 mei (llanto cara): …No haber ido.
@@ -319,7 +319,7 @@ sora (llanto): Setecientos treinta.
 * suelta mei
 * separa mei
 * sonido bell
-akari (llanto saluda_dos perfil): ¡Buen viaje! …Ya sé que no me oye.
+akari (sonrisa_llorosa saluda_dos medio): ¡Buen viaje! …Ya sé que no me oye.
 * vista
 narra (cielo): El avión salió a horario. Desde la ventanilla se veía la terraza, y en la terraza, una campera amarilla que no dejó de saludar hasta que fue un puntito.
 

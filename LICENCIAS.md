@@ -278,6 +278,8 @@ El sonido del arroyo (`assets/audio/arroyo.ogg`) está hecho por síntesis con `
 | [Japanese Garden Bench](https://sketchfab.com/3d-models/df71b965d0ba4a9596375133ac785e21) | chertpaderi | CC BY 4.0 |
 | [Japanese Toro](https://sketchfab.com/3d-models/afe883adeab045348b7dc9a038975feb) | andereberna | CC BY 4.0 |
 | Zorros de hielo de la crónica de Sapporo | "Kitsune fox statue (low poly)", Mikito11, https://sketchfab.com/3d-models/kitsune-fox-statue-low-poly-464749fcbfd24e7abbc22cdc64c1cd6b | CC BY 4.0 |
+| Botes de cisne de los lagos (alivianado) | "Swanboat", yuma727, https://sketchfab.com/3d-models/swanboat-a80e756ed56e4df8a24800c349f1d878 | CC BY 4.0 |
+| Globos aerostáticos (alivianado y con otros colores) | "Hot Air Baloon", hercules2209, https://sketchfab.com/3d-models/hot-air-baloon-a4e998f37f4947f4b217e630a351ee9d | CC BY 4.0 |
 
 Todos reducidos y repintados con `tools/objetos_japon.py`. El sonido del avión (`avion.ogg`) está hecho por síntesis.
 

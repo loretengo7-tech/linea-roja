@@ -157,6 +157,9 @@ func _poblar(c: Camera3D) -> void:
 				h.queue_free()
 			_gente.clear()
 		return
+	if Engine.get_process_frames() % 5 == 0:      # donde se actua una escena no queda nadie parado en el medio
+		for h: Human in _gente:
+			h.visible = h.global_position.distance_to(ShibFolk.corte) > 7.0
 	if _gente.size() < LUGARES.size() - (3 - GraphicsSettings.level) * 2 and Engine.get_process_frames() % 6 == 0:
 		var e: Array = LUGARES[_gente.size()]
 		var r := RandomNumberGenerator.new()
