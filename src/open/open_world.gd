@@ -822,6 +822,28 @@ func _campo(p: Vector3) -> void:
 		pais.viva(ShibuyaPlan.filo(p) < PaisZona.CERCA)
 
 
+## El rumor del arroyo mas cercano, desde donde corre.
+var _rumor: AudioStreamPlayer3D
+func _arroyo(p: Vector3, afuera: bool) -> void:
+	var a := Pais.arroyo(p.x, p.z) if afuera else Vector4(INF, 0, 0, -1)
+	if a.w < 0.0:
+		if _rumor and _rumor.playing:
+			_rumor.stop()
+		return
+	if _rumor == null:
+		_rumor = AudioStreamPlayer3D.new()
+		_rumor.stream = AudioManager.sound("arroyo", true)
+		_rumor.bus = "Ambient"
+		_rumor.unit_size = 5.0
+		_rumor.max_distance = 34.0
+		add_child(_rumor)
+	var i := int(a.w) * 4
+	_rumor.global_position = Vector3(Pais.ar[i], a.y, Pais.ar[i + 1]).lerp(Vector3(p.x, a.y, p.z), 0.0 if a.x > 12.0 else 1.0 - a.x / 12.0)
+	_rumor.volume_db = -9.0 + minf(a.z, 8.0) * 0.6
+	if not _rumor.playing:
+		_rumor.play(randf() * 8.0)
+
+
 func _environment(p: Vector3) -> void:
 	sky.hour = Life.hour()
 	sky.days = Life.s.minutes / 1440.0
@@ -846,6 +868,7 @@ func _environment(p: Vector3) -> void:
 		AudioManager.play_ambient(a, -9.0 if a != "city" else -12.0)
 	if in_tokyo():
 		shib.murmur(p, insides.at == "")
+	_arroyo(p, zone == "pais" and insides.at == "")
 	var low: bool = CityPlan.blocks.get(CityPlan.block_at(p), {}).get("kind", "") in ["park", "school", "houses", "villas", "plaza"]
 	sky.spot = p
 	if not in_tokyo():

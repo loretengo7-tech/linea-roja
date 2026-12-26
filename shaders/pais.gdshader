@@ -51,7 +51,14 @@ void fragment() {
 	c = mix(c, ur, smoothstep(0.30, 0.70, COLOR.b + (m2.r - 0.5) * 0.35) * 0.85);
 	c = mix(c, vec3(0.30, 0.23, 0.21) * (0.75 + 0.5 * m2.g), smoothstep(235.0, 330.0, wp.y + m2.r * 40.0) * (1.0 - COLOR.r));      // ceniza del volcan
 	c = mix(c, r, smoothstep(0.24, 0.40, sl + (m2.r - 0.5) * 0.10));
-	float duna = smoothstep(1.0, 1.7, UV.x); float ar = min(UV.x, 1.0);
+	if (UV.x < 0.0) {      // orilla de arroyo: canto rodado y musgo en vez de arena
+		vec2 q = p * mix(2.9, 5.2, step(0.55, m2.b)) + m2.rg; vec2 g0 = floor(q); vec2 f0 = q - g0; float d1 = 9.0; float id = 0.0;
+		for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = vec2(float(x), float(y)); float h = al(g0 + o); vec2 d = o + vec2(h, fract(h * 17.3)) * 0.7 + 0.15 - f0; float l = dot(d, d); if (l < d1) { d1 = l; id = h; } }
+		float cerca = 1.0 - smoothstep(14.0, 40.0, far); float pi = mix(0.6, smoothstep(0.42, 0.10, d1), cerca);
+		vec3 can = mix(vec3(0.10, 0.12, 0.09), mix(vec3(0.27, 0.29, 0.31), vec3(0.52, 0.50, 0.46), mix(0.4, id, cerca)), pi); can = mix(can, vec3(0.16, 0.27, 0.08), smoothstep(0.52, 0.66, m2.g) * 0.55);
+		c = mix(c, can, smoothstep(0.30, 0.62, -UV.x + (m2.r - 0.5) * 0.9 + (m.g - 0.5) * 0.5));
+	}
+	float duna = smoothstep(1.0, 1.7, UV.x); float ar = clamp(UV.x, 0.0, 1.0);
 	c = mix(c, s * mix(1.0, 0.52 + 0.13 * smoothstep(0.35, 0.65, m2.g), duna), max(ar * smoothstep(0.30, 0.14, sl), duna)); c *= mix(1.0, 0.72, ar * smoothstep(0.4, -0.6, wp.y));
 	if (UV2.x + UV2.y > 0.02) {      // campos de flores: celeste parejo y lavanda en hileras
 		c = mix(c, mix(vec3(0.08, 0.25, 0.62), vec3(0.24, 0.48, 0.86), smoothstep(0.35, 0.65, m2.r)), smoothstep(0.30, 0.60, UV2.x + (m2.g - 0.5) * 0.2));

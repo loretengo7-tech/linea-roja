@@ -4,9 +4,15 @@ extends RefCounted
 ## de los lugares. `sembrar` y `maqueta` corren en un hilo y dejan listos los datos de cada MultiMesh; `poner` los cuelga del casillero.
 
 const ARBOL := 9.143                 ## separacion de los arboles
-const CERCA := [46.0, 62.0, 78.0, 96.0]           ## hasta donde se ven los arboles de cerca
+const CERCA := [42.0, 54.0, 66.0, 92.0]           ## hasta donde se ven los arboles de cerca
 const CASA := [62.0, 78.0, 92.0, 115.0]           ## y las casas con detalle
-const TIPOS := {"nieve": ["pine_a", "pine_b", "pine_a"], "monte": ["pine_a", "broad_b", "pine_b", "broad_a"], "bosque": ["broad_a", "broad_b", "pine_a", "broad_a"], "rojo": ["momiji", "broad_b", "momiji"], "rosa": ["sakura", "broad_a", "sakura"], "dorado": ["ginkgo", "broad_b", "broad_a"]}
+## Cada zona de bosque (manchas de unos 190 m) tiene sus arboles: pocos por zona, muchos en total.
+const TIPOS := {"nieve": ["abeto", "pino_joven", "abedul_b", "abeto", "sugi"], "monte": ["sugi", "sugi_b", "cipres", "pine_b", "broad_b"], "cedros": ["sugi", "sugi_b", "sugi", "sugi_b", "cipres"], "abedules": ["abedul", "abedul_b", "abedul", "abeto", "abedul_b"],
+	"alto": ["pino_rojo", "karamatsu", "abeto", "pino_joven", "abedul_b"], "bosque": ["haya", "zelkova", "broad_a", "cipres", "arbolito"], "bosque_b": ["broad_a", "broad_b", "haya", "arbolito", "kaki"], "bosque_c": ["zelkova", "cipres", "broad_b", "sugi", "arbolito"],
+	"rojo": ["momiji", "momiji", "roble_o", "broad_b"], "rosa": ["sakura", "broad_a", "sakura", "arbolito"], "dorado": ["ginkgo", "abedul_o", "roble_o", "karamatsu"]}
+const NUEVOS := ["sugi", "sugi_b", "cipres", "haya", "zelkova", "arbolito", "kaki", "karamatsu", "pino_rojo", "pino_joven", "abeto", "abedul", "abedul_b", "abedul_o", "roble_o", "seco"]
+const SUELO := [24.0, 32.0, 40.0, 52.0]           ## hasta donde se ve lo del piso del bosque
+const RALO := [0.45, 0.72, 1.0, 1.0]              ## y cuanto hay
 ## Casas: las propias (c_) y las de Sketchfab (k_, creditos en LICENCIAS.md). El orden es el tono de la version de lejos.
 const CASAS := ["c_0", "c_1", "c_2", "c_3", "c_4", "c_5", "c_6", "c_7", "c_8", "k_barrio1", "k_barrio2", "k_barrio3", "k_esquina", "k_miyama", "k_solar", "k_tienda", "k_pescador", "k_deptos", "k_templo", "k_dojo"]
 const TONOS := [["f1efe8", "3b4252"], ["d8cdbf", "4a4f58"], ["dccbb8", "2f4a72"], ["f1efe8", "3a3d44"], ["a8927e", "7a4334"], ["cfc5b8", "45505e"], ["cdb892", "8d774d"], ["cdb892", "9c8658"], ["e4e1da", "3a3f4a"], ["e9e9ea", "3c4344"], ["d5d7da", "39403f"],
@@ -30,6 +36,14 @@ func preparar() -> void:
 		var t := Models.tree(id)
 		mallas[id] = t[0]
 		mallas["l_" + id] = Models.lejano(id)
+	for id: String in NUEVOS:
+		mallas[id] = Models.bosque(id)
+		mallas["l_" + id] = Models.lejano(id)
+	for id: String in Models.MANCHAS:
+		mallas["m_" + id] = Models.mancha(id)
+	for id: String in ["rana", "caido_b", "seco_b", "seco_c", "roca_b", "roca_d", "loto_hoja"]:
+		mallas[id] = Models.bosque(id)
+	mallas["m_tablas"] = _tablas()
 	for id: String in CASAS:
 		mallas[id] = Models.pueblo(id)
 		_caja_de[id] = mallas[id].get_aabb()
@@ -86,6 +100,13 @@ static func _al(x: int, z: int, s := 0) -> float:      ## azar fijo por lugar
 	return float((h ^ (h >> 16)) & 0xFFFF) / 65536.0
 
 
+static func _az(x: int, z: int, s: int) -> float:      ## lo mismo, mejor mezclado: para sacar varios azares del mismo punto
+	var h := (x * 73856093 + z * 19349663 + s * 83492791) & 0xFFFFFFFF
+	h = ((h ^ (h >> 16)) * 0x45d9f3b) & 0xFFFFFFFF
+	h = ((h ^ (h >> 16)) * 0x45d9f3b) & 0xFFFFFFFF
+	return float((h ^ (h >> 16)) & 0xFFFF) / 65536.0
+
+
 static func _mete(l: Dictionary, id: String, at: Vector3, giro: float, s: Vector3, cu: Color) -> void:
 	if not l.has(id):
 		l[id] = PackedFloat32Array()
@@ -94,11 +115,11 @@ static func _mete(l: Dictionary, id: String, at: Vector3, giro: float, s: Vector
 	l[id].append_array([c * s.x, 0.0, n * s.z, at.x, 0.0, s.y, 0.0, at.y, -n * s.x, 0.0, c * s.z, at.z, cu.r, cu.g, cu.b, cu.a])
 
 
-static func _mete_t(l: Dictionary, id: String, t: Transform3D, alcance: float) -> void:
+static func _mete_t(l: Dictionary, id: String, t: Transform3D, alcance: float, nieve := 0.0) -> void:
 	if not l.has(id):
 		l[id] = PackedFloat32Array()
 	var b := t.basis
-	l[id].append_array([b.x.x, b.y.x, b.z.x, t.origin.x, b.x.y, b.y.y, b.z.y, t.origin.y, b.x.z, b.y.z, b.z.z, t.origin.z, 0.0, 0.0, 0.0, alcance])
+	l[id].append_array([b.x.x, b.y.x, b.z.x, t.origin.x, b.x.y, b.y.y, b.z.y, t.origin.y, b.x.z, b.y.z, b.z.z, t.origin.z, nieve, 0.0, 0.0, alcance])
 
 
 ## z: 0 casillero de 128 m (todo el detalle), 1 de 256, 2 de 512 y 3 de 1024 (menos arboles y mas grandes).
@@ -114,6 +135,13 @@ func sembrar(r: Rect2, z: int, e: Dictionary) -> void:
 	_casas(r, z, vecinos.size() > 0, lejos, subs, solidos)
 	if z < 2:
 		_costados(r, z, subs, solidos, e)
+	if z == 0:
+		var piso: Array = []
+		for i in 16:
+			piso.append({})
+		_sotobosque(r, vecinos.size() > 0, piso, solidos)
+		_riberas(r, piso, solidos)
+		e["piso"] = piso
 	e["lejos"] = lejos
 	if z < 2:
 		e["cerca"] = subs
@@ -123,7 +151,11 @@ func sembrar(r: Rect2, z: int, e: Dictionary) -> void:
 
 func _especie(x: float, zz: float, y: float, nieve: float, suelto: bool, i: int, j: int) -> String:
 	var zona := _al(floori(x / 190.0), floori(zz / 190.0), 3)
-	var l: Array = TIPOS["nieve" if nieve > 0.35 else "monte" if y > 105.0 else "rojo" if zona < 0.13 else "rosa" if zona < 0.25 or suelto and zona < 0.6 else "dorado" if zona < 0.31 else "bosque"]
+	var otra := _al(floori(x / 190.0), floori(zz / 190.0), 41)
+	if not suelto and _al(i, j, 42) < 0.012:
+		return "seco"
+	var l: Array = TIPOS["nieve" if nieve > 0.35 else "alto" if y > 230.0 else ("cedros" if otra < 0.42 else "abedules" if otra > 0.80 else "monte") if y > 90.0 \
+		else "rojo" if zona < 0.13 else "rosa" if zona < 0.25 or suelto and zona < 0.6 else "dorado" if zona < 0.31 else "cedros" if zona > 0.86 else "bosque" if otra < 0.36 else "bosque_b" if otra < 0.68 else "bosque_c"]
 	return l[int(_al(i, j, 4) * l.size())]
 
 
@@ -142,7 +174,7 @@ func _bosque(r: Rect2, z: int, junto: bool, lejos: Dictionary, subs: Array, soli
 			var suelto := b.r < 0.3 and b.g < 0.4 and q < 0.045
 			if not suelto and q > b.r * 1.25 - 0.22:
 				continue
-			if x < o.x or zz < o.y or x >= r.end.x or zz >= r.end.y or Pais.en_neon(x, zz) or Pais.hay_agua(x, zz) or junto and Pais.placa(x, zz, 7.0) != null or Pais.ruta(x, zz).x < 8.6 or not Pais.libre(x, zz) or Pais.en_duna(x, zz):
+			if x < o.x or zz < o.y or x >= r.end.x or zz >= r.end.y or Pais.en_neon(x, zz) or Pais.hay_agua(x, zz) or junto and Pais.placa(x, zz, 7.0) != null or Pais.ruta(x, zz).x < 8.6 or not Pais.libre(x, zz) or Pais.en_duna(x, zz) or not Pais.seco(x, zz, 2.6):
 				continue
 			var y := Pais.height(x, zz)
 			if y > 395.0 or Pais.orilla(x, zz) and y < Pais.nivel(x, zz) + 1.3:
@@ -153,10 +185,178 @@ func _bosque(r: Rect2, z: int, junto: bool, lejos: Dictionary, subs: Array, soli
 			var s := tam * (0.78 + 0.5 * _al(i, j, 5))
 			var at := Vector3(x - o.x, y - 0.2, zz - o.y)
 			var g := _al(i, j, 6) * TAU
-			_mete(lejos, "l_" + id, at, g, Vector3.ONE * s, Color(0, 0, 0, desde if z == 0 else 999.0 if z == 1 else 1.0))
+			var nv := smoothstep(0.35, 0.6, b.a) * 0.9
+			_mete(lejos, "l_" + id, at, g, Vector3.ONE * s, Color(nv, 0, 0, desde if z == 0 else 999.0 if z == 1 else 1.0))
 			if z == 0:
-				_mete(subs[int(at.x / 64.0) + 2 * int(at.z / 64.0)], id, at, g, Vector3.ONE * s, Color(0, 0, 0, corte * 1.03))
+				_mete(subs[int(at.x / 64.0) + 2 * int(at.z / 64.0)], id, at, g, Vector3.ONE * s, Color(nv, 0, 0, corte * 1.03))
 				solidos.append([at, 0.0, Vector3(0.45, 3.0, 0.45) * s])
+
+
+## Pone algo en el suelo de a manchones, acostado sobre la pendiente. `alto`: metros sobre el piso.
+func _tira(piso: Array, o: Vector2, id: String, x: float, zz: float, giro: float, tam: float, alcance: float, y := INF) -> void:
+	var at := Vector3(x - o.x, y, zz - o.y)
+	var b := Basis(Vector3.UP, giro)
+	if y == INF:
+		at.y = Pais.height(x, zz)
+		var n := Vector3(Pais.height(x - 1.2, zz) - Pais.height(x + 1.2, zz), 2.4, Pais.height(x, zz - 1.2) - Pais.height(x, zz + 1.2)).normalized()
+		b = Basis(Quaternion(Vector3.UP, n)) * b
+		at.y -= 0.03
+	_mete_t(piso[clampi(int(at.x / 32.0), 0, 3) + 4 * clampi(int(at.z / 32.0), 0, 3)], id, Transform3D(b.scaled(Vector3.ONE * tam), at), alcance, smoothstep(0.35, 0.6, Pais.bioma(x, zz).a) * 0.9)
+
+
+## El piso del bosque: helechos, hojas, ramas, hongos, piedras, tocones y algun tronco caido.
+func _sotobosque(r: Rect2, junto: bool, piso: Array, solidos: Array) -> void:
+	var o := r.position
+	var paso := 5.4
+	var lvl: int = GraphicsSettings.level
+	var lejos: float = SUELO[lvl]
+	for j in range(ceili((o.y - Pais.z0) / paso), ceili((r.end.y - Pais.z0) / paso)):
+		for i in range(ceili((o.x - Pais.x0) / paso), ceili((r.end.x - Pais.x0) / paso)):
+			var x := Pais.x0 + (i + (_az(i, j, 51) - 0.5) * 0.8) * paso
+			var zz := Pais.z0 + (j + (_az(i, j, 52) - 0.5) * 0.8) * paso
+			if x < o.x or zz < o.y or x >= r.end.x or zz >= r.end.y:
+				continue
+			var b := Pais.bioma(x, zz)
+			var q := _az(i, j, 53)
+			var bosque := b.r > 0.34
+			if b.b > 0.45 or q > (b.r * 1.15 if bosque else 0.10 if b.g < 0.4 else 0.0) * float(RALO[lvl]) * (0.4 if b.a > 0.35 else 1.0):
+				continue
+			if Pais.en_neon(x, zz) or Pais.hay_agua(x, zz) or Pais.ruta(x, zz).x < 7.6 or junto and Pais.placa(x, zz, 4.0) != null or not Pais.libre(x, zz) or Pais.en_duna(x, zz) or not Pais.seco(x, zz, 2.4):
+				continue
+			var y := Pais.raw(x, zz)
+			if y > 390.0 or Pais.orilla(x, zz) and y < Pais.nivel(x, zz) + 1.6 or y > 150.0 and Vector2(x, zz).distance_squared_to(_fuji) < 2560000.0:
+				continue
+			var k := _az(i, j, 54)
+			var g := _az(i, j, 55) * TAU
+			var t := 0.8 + 0.5 * _az(i, j, 56)
+			var zona := _al(floori(x / 190.0), floori(zz / 190.0), 3)
+			var id: String
+			if b.a > 0.35:      # en la nieve asoman piedras, troncos y tocones
+				id = "tronco" if k < 0.22 else "derribado" if k < 0.40 else "rocas" if k < 0.72 else "ribera"
+			elif not bosque:
+				id = "claro" if k < 0.75 else "matorral"
+			elif k < 0.035:
+				id = "tronco"
+			elif k < 0.055:
+				id = "derribado"
+			elif k < 0.085:
+				id = "rocas"
+			elif zona < 0.31 and y < 90.0 and k < 0.70:
+				id = "hojarasca"
+			else:
+				id = ["sombra", "sombra", "hojarasca", "piedras", "matorral", "tocon", "claro", "sombra"][int(_az(i, j, 57) * 8.0)]
+			var grande := id in ["tronco", "derribado", "rocas"]
+			_tira(piso, o, "m_" + id, x, zz, g, t, lejos * (1.5 if grande else 1.0))
+			if grande:
+				solidos.append([Vector3(x - o.x, Pais.height(x, zz) - 0.2, zz - o.y), g, {"tronco": Vector3(3.0, 1.2, 1.1), "derribado": Vector3(7.0, 0.9, 0.7), "rocas": Vector3(1.4, 1.7, 1.3)}[id] * t])
+
+
+## Pasarela en zigzag (yatsuhashi) que cruza el pantano: cada cuatro tramos las tablas se corren al costado.
+func _yatsuhashi(r: Rect2, q: Array, piso: Array, solidos: Array) -> void:
+	var c := Vector2(q[0], q[1])
+	var g := float(q[4]) * 0.7
+	var d := Vector2.from_angle(g)
+	var l := Vector2(-d.y, d.x)
+	for lado: float in [1.0, -1.0]:
+		for k in range(0 if lado > 0.0 else 1, 44):
+			var p := c + d * lado * k * 2.4 + l * (1.35 if posmod(int(lado) * k, 8) < 4 else 0.0)
+			var h := Pais.height(p.x, p.y)
+			if Pais.pantano(p.x, p.y).x > 0.0 and h > float(q[3]) + 0.12 or Pais.ruta(p.x, p.y).x < 9.0:
+				break
+			if r.has_point(p):
+				var y := maxf(float(q[3]) + 0.34, h + 0.10)
+				_tira(piso, r.position, "m_tablas", p.x, p.y, -g, 1.0, 150.0, y)
+				solidos.append([Vector3(p.x - r.position.x, y - 0.2, p.y - r.position.y), -g, Vector3(2.42, 0.2, 1.5)])
+
+
+static func _tablas() -> Mesh:
+	var b := MeshBuffer.new()
+	for i in 6:
+		b.box(Transform3D(Basis(Vector3.UP, sin(i * 5.0) * 0.02), Vector3(-1.0 + i * 0.4, -0.05, sin(i * 3.1) * 0.04)), Vector3(0.36, 0.10, 1.5), ShibMarks.col(["8f7556", "9d8262", "84694c"][i % 3], 4))
+	for s: float in [-1.0, 1.0]:
+		b.box(Transform3D(Basis.IDENTITY, Vector3(0, -0.17, 0.5 * s)), Vector3(2.4, 0.14, 0.14), ShibMarks.col("6b533b", 4))
+		b.box(Transform3D(Basis.IDENTITY, Vector3(1.1, -0.75, 0.62 * s)), Vector3(0.16, 1.5, 0.16), ShibMarks.col("5d4833", 4))
+	return Models.mesh_from({ShibMarks.material(): b})
+
+
+## Lo que crece a la orilla de los arroyos y en los pantanos: cantos, juncos, espadañas, nenufares, ranas y arboles secos.
+func _riberas(r: Rect2, piso: Array, solidos: Array) -> void:
+	var o := r.position
+	var lvl: int = GraphicsSettings.level
+	var lejos: float = SUELO[lvl] * 1.25
+	var hechas := {}
+	for j in range(floori(o.y / 32.0) - 1, floori(r.end.y / 32.0) + 1):
+		for i in range(floori(o.x / 32.0) - 1, floori(r.end.x / 32.0) + 1):
+			for k: int in Pais._ac.get(Vector2i(i, j), PackedInt32Array()):
+				if hechas.has(k):
+					continue
+				hechas[k] = true
+				var a := k * 4
+				var l := PaisMundo._lado_ar(k)
+				var caida := (Pais.ar[a + 2] - Pais.ar[a + 6]) / 7.0
+				var m := Pais.ar[a + 3] * 0.5
+				for n in 4:
+					if _az(k, n, 61) > float(RALO[lvl]) * 0.9:
+						continue
+					var t := _az(k, n, 62)
+					var s := -1.0 if n % 2 == 0 else 1.0
+					var c := Vector2(lerpf(Pais.ar[a], Pais.ar[a + 4], t), lerpf(Pais.ar[a + 1], Pais.ar[a + 5], t))
+					var q := _az(k, n, 63)
+					var d := m + (0.3 + 1.3 * _az(k, n, 64))
+					var id := "m_ribera"
+					if n == 3 and q < 0.5:      # piedras grandes adentro del agua
+						d = m * 0.55 * _az(k, n, 64)
+						id = "roca_b" if q < 0.12 else "roca_d"
+					elif Pais.bioma(c.x, c.y).a > 0.35:
+						id = "m_ribera"
+					elif caida < 0.02 and q < 0.45:
+						id = "m_juncal"
+						d = m + 0.4
+					elif q > 0.75:
+						id = ["m_sombra", "m_matorral", "m_claro", "m_piedras"][int(_az(k, n, 65) * 4.0)]
+						d = m + 3.4
+					var p := c + l * s * d
+					if not r.has_point(p) or Pais.ruta(p.x, p.y).x < 9.5 or not Pais.libre(p.x, p.y):
+						continue
+					_tira(piso, o, id, p.x, p.y, _az(k, n, 66) * TAU, 0.75 + 0.5 * _az(k, n, 67), lejos)
+				if _az(k, 9, 68) < 0.035 and m < 3.2:      # un arbol caido que cruza el arroyo
+					var p := Vector2(Pais.ar[a], Pais.ar[a + 1])
+					if r.has_point(p) and Pais.ruta(p.x, p.y).x > 14.0 and Pais.libre(p.x, p.y):
+						var g := atan2(-l.y, l.x) + (_az(k, 9, 69) - 0.5) * 0.7
+						_tira(piso, o, "caido_b", p.x, p.y, g, 1.35 + m * 0.18, lejos * 1.5, Pais.ar[a + 2] + 0.10)
+						solidos.append([Vector3(p.x - o.x, Pais.ar[a + 2] + 0.25, p.y - o.y), g, Vector3(7.0, 0.5, 0.55)])
+			var u: int = Pais._pa.get(Vector2i(i, j), -1)
+			if u >= 0 and not hechas.has(-1 - u):
+				hechas[-1 - u] = true
+				var q: Array = Pais.pantanos[u]
+				if q[2] > 55.0:
+					_yatsuhashi(r, q, piso, solidos)
+				var n := int(float(q[2]) * float(q[2]) * (0.13 if q[2] < 40.0 else 0.075) * float(RALO[lvl]))
+				for h in n:
+					var g := _az(u, h, 71) * TAU
+					var p := Vector2(q[0], q[1]) + Vector2.from_angle(g) * float(q[2]) * 1.08 * sqrt(_az(u, h, 72))
+					if not r.has_point(p):
+						continue
+					var agua := Pais.mojado(p.x, p.y)
+					var e := Pais.pantano(p.x, p.y).x
+					if e > 5.0 or Pais.ruta(p.x, p.y).x < 9.0:
+						continue
+					var f := _az(u, h, 73)
+					var t := 0.8 + 0.5 * _az(u, h, 74)
+					if agua > 0.24:
+						if f < 0.62:
+							_tira(piso, o, "m_nenufares", p.x, p.y, g * 3.0, t, lejos, float(q[3]) + 0.02)
+						elif f < 0.80:
+							_tira(piso, o, "m_juncal", p.x, p.y, g * 3.0, t, lejos)
+						elif f < 0.86:
+							var id: String = "seco_b" if f < 0.83 else "seco_c"
+							_tira(piso, o, id, p.x, p.y, g * 3.0, 0.7 * t, lejos * 2.0, Pais.height(p.x, p.y))
+							solidos.append([Vector3(p.x - o.x, float(q[3]) - 0.8, p.y - o.y), 0.0, Vector3(0.4, 3.0, 0.4)])
+						elif f < 0.89:
+							_tira(piso, o, "loto_hoja", p.x, p.y, 0.0, 0.8, lejos * 0.6, float(q[3]) + 0.02)
+							_tira(piso, o, "rana", p.x, p.y, g * 5.0, 1.3, lejos * 0.6, float(q[3]) + 0.03)
+					elif e < 3.0:
+						_tira(piso, o, "m_juncal" if f < 0.60 else "m_ribera" if f < 0.72 else "m_matorral" if f < 0.84 else "m_claro", p.x, p.y, g * 3.0, t, lejos)
 
 
 ## Pone una casa: de cerca el modelo, de lejos su caja con el mismo tono.
@@ -183,7 +383,7 @@ func _casas(r: Rect2, z: int, junto: bool, lejos: Dictionary, subs: Array, solid
 			var b := Pais.bioma(x, zz)
 			if b.b < 0.16 or _al(i, j, 9) > b.b * 1.15 or z < 3 and (posmod(i, 5) == 0 or posmod(j, 7) == 0) and b.b > 0.5:
 				continue
-			if x < o.x or zz < o.y or x >= r.end.x or zz >= r.end.y or Pais.en_neon(x, zz) or junto and Pais.placa(x, zz, 11.0) != null or Pais.hay_agua(x, zz) or Pais.hay_agua(x + 9.0, zz + 9.0) or Pais.hay_agua(x - 9.0, zz - 9.0):
+			if x < o.x or zz < o.y or x >= r.end.x or zz >= r.end.y or Pais.en_neon(x, zz) or junto and Pais.placa(x, zz, 11.0) != null or Pais.hay_agua(x, zz) or Pais.hay_agua(x + 9.0, zz + 9.0) or Pais.hay_agua(x - 9.0, zz - 9.0) or not Pais.seco(x, zz, 14.0):
 				continue
 			var ru := Pais.ruta(x, zz)
 			if ru.x < 13.5:
@@ -236,7 +436,7 @@ func _casas(r: Rect2, z: int, junto: bool, lejos: Dictionary, subs: Array, solid
 				var k := _al(i, j, 21)
 				var x := (i + 0.2 + 0.6 * _al(i, j, 22)) * 32.0
 				var zz := (j + 0.2 + 0.6 * _al(i, j, 23)) * 32.0
-				if k > 0.30 or not r.has_point(Vector2(x, zz)) or Pais.bioma(x, zz).g < 0.6 or Pais.ruta(x, zz).x < 14.0 or Pais.hay_agua(x, zz) or Pais.en_neon(x, zz) or junto and Pais.placa(x, zz, 9.0) != null:
+				if k > 0.30 or not r.has_point(Vector2(x, zz)) or Pais.bioma(x, zz).g < 0.6 or Pais.ruta(x, zz).x < 14.0 or Pais.hay_agua(x, zz) or Pais.en_neon(x, zz) or junto and Pais.placa(x, zz, 9.0) != null or not Pais.seco(x, zz, 9.0):
 					continue
 				var id: String = "kakashi" if k < 0.14 else "secado" if k < 0.24 else "invernadero"
 				var at := Vector3(x - o.x, Pais.height(x, zz) - (0.05 if id != "invernadero" else 0.25), zz - o.y)
@@ -417,7 +617,7 @@ func _mm(id: String, d: PackedFloat32Array, nd: Node3D, alcance := 0.0) -> void:
 	var n := MultiMeshInstance3D.new()
 	n.multimesh = mm
 	n.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (alcance > 0.0 or id == "casa" or id == "caja") and id not in ["delineador", "flecha"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (alcance > 0.0 or id == "casa" or id == "caja") and id not in ["delineador", "flecha"] and not (id.begins_with("m_") and GraphicsSettings.level < 3) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if alcance > 0.0:
 		n.visibility_range_end = alcance
 	nd.add_child(n)
@@ -429,6 +629,9 @@ func poner(e: Dictionary, nd: Node3D) -> void:
 	for s: Dictionary in e.get("cerca", []):
 		for id: String in s:
 			_mm(id, s[id], nd, s[id][15] + 92.0)      # el alcance va en el cuarto dato de cada una
+	for s: Dictionary in e.get("piso", []):
+		for id: String in s:
+			_mm(id, s[id], nd, s[id][15] + 26.0)
 	if e.has("cables"):
 		var am := ArrayMesh.new()
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, e.cables)

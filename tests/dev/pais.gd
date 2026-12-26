@@ -6,6 +6,7 @@ func _ready() -> void:
 		_contar(a[1].split_floats(","))
 		return
 	Estilo.anime = true
+	GraphicsSettings.level = 2
 	var sky := WorldSky.new()
 	add_child(sky)
 	sky.set_process(false)

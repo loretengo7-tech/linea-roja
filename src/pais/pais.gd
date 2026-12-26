@@ -29,6 +29,12 @@ static var _rc: Dictionary = {}                   ## segmentos de ruta por baldo
 static var sitios: Array = []                    ## lugares famosos sueltos (tools/pais/sitios.py)
 static var _sc: Dictionary = {}                   ## lo que ocupan, por baldosas de 32 m: Vector3(x, z, radio)
 static var _flores: Array = []                    ## [x, z, radio, tipo]
+static var ar: PackedFloat32Array                 ## arroyos y rios (tools/pais/arroyos.py): x, z, nivel del agua, ancho, un punto cada 7 m
+static var ar_sig: PackedByteArray                ## 1 = el punto sigue en el siguiente
+static var pantanos: Array = []                   ## [x, z, radio, nivel, semilla]
+static var _ac: Dictionary = {}                   ## arroyos por baldosas de 32 m
+static var _pa: Dictionary = {}                   ## pantanos por baldosas de 32 m
+static var _ondas: FastNoiseLite
 static var _ok := false
 static var _lock := Mutex.new()
 
@@ -80,6 +86,7 @@ static func _leer() -> void:
 			pte.append(1 if t.ag[i] == "1" else 0)
 		tramos.append({"a": int(t.a), "b": int(t.b), "n": t.n, "i0": i0, "i1": i0 + n - 1})
 	_leer_sitios()
+	_leer_arroyos()
 	_grafo()
 	_ok = true
 	_tunel = boca("boca")
@@ -96,6 +103,112 @@ static func _leer() -> void:
 				if not _rc.has(c):
 					_rc[c] = PackedInt32Array()
 				_rc[c].append(i)
+
+
+# ---------------------------------------------------------------- arroyos y pantanos
+
+static func _leer_arroyos() -> void:
+	if not FileAccess.file_exists(DIR + "arroyos.bin"):
+		return
+	var b := FileAccess.get_file_as_bytes(DIR + "arroyos.bin")
+	var n := b.decode_u32(0)
+	var c: Dictionary = JSON.parse_string(b.slice(4, 4 + n).get_string_from_utf8())
+	ar = b.slice(4 + n).to_float32_array()
+	ar_sig.resize(ar.size() / 4)
+	ar_sig.fill(1)
+	for a: Array in c.arroyos:
+		ar_sig[int(a[0]) + int(a[1]) - 1] = 0
+	for i: float in c.puentes:      # donde un rio corta la ruta, la ruta va sobre un puente
+		pte[int(i)] = 1
+	pantanos = c.pantanos
+	_ondas = FastNoiseLite.new()
+	_ondas.frequency = 0.055
+	_ondas.fractal_octaves = 2
+	for i in ar_sig.size():
+		if ar_sig[i] == 1:
+			var m := 22.0 + ar[i * 4 + 3] * 0.5
+			for j in range(floori((minf(ar[i * 4 + 1], ar[i * 4 + 5]) - m) / 32.0), floori((maxf(ar[i * 4 + 1], ar[i * 4 + 5]) + m) / 32.0) + 1):
+				for k in range(floori((minf(ar[i * 4], ar[i * 4 + 4]) - m) / 32.0), floori((maxf(ar[i * 4], ar[i * 4 + 4]) + m) / 32.0) + 1):
+					if not _ac.has(Vector2i(k, j)):
+						_ac[Vector2i(k, j)] = PackedInt32Array()
+					_ac[Vector2i(k, j)].append(i)
+	for i in pantanos.size():
+		var q: Array = pantanos[i]
+		var m: float = q[2] + 24.0
+		for j in range(floori((q[1] - m) / 32.0), floori((q[1] + m) / 32.0) + 1):
+			for k in range(floori((q[0] - m) / 32.0), floori((q[0] + m) / 32.0) + 1):
+				_pa[Vector2i(k, j)] = i
+
+
+## Arroyo mas cercano: x = metros hasta el medio (INF si no hay a menos de ~22 m), y = nivel del agua, z = ancho, w = punto.
+static func arroyo(x: float, z: float) -> Vector4:
+	var o := Vector4(INF, 0, 0, -1)
+	var l: Variant = _ac.get(Vector2i(floori(x / 32.0), floori(z / 32.0)))
+	if l == null:
+		return o
+	var mejor := INF
+	for i: int in l:
+		var a := i * 4
+		var dx := ar[a + 4] - ar[a]
+		var dz := ar[a + 5] - ar[a + 1]
+		var t := clampf(((x - ar[a]) * dx + (z - ar[a + 1]) * dz) / maxf(dx * dx + dz * dz, 0.01), 0.0, 1.0)
+		var d := Vector2(x - ar[a] - dx * t, z - ar[a + 1] - dz * t).length()
+		var w := lerpf(ar[a + 3], ar[a + 7], t)
+		if d - w * 0.5 < mejor:
+			mejor = d - w * 0.5
+			o = Vector4(d, lerpf(ar[a + 2], ar[a + 6], t), w, i)
+	return o
+
+
+## Pantano o laguna: x = metros hasta la orilla (negativo adentro, INF si no hay), y = nivel del agua, z = cual.
+static func pantano(x: float, z: float) -> Vector3:
+	var i: int = _pa.get(Vector2i(floori(x / 32.0), floori(z / 32.0)), -1)
+	if i < 0:
+		return Vector3(INF, 0, -1)
+	var q: Array = pantanos[i]
+	var v := Vector2(x - q[0], z - q[1])
+	var a := v.angle()
+	var s: float = q[4]
+	return Vector3(v.length() - float(q[2]) * (0.80 + 0.12 * sin(a * 2.0 + s) + 0.08 * sin(a * 5.0 + s * 2.3)), q[3], i)
+
+
+## Metros de agua dulce sobre el suelo en ese punto (0 en seco): para chapotear, no para nadar.
+static func mojado(x: float, z: float) -> float:
+	var a := arroyo(x, z)
+	var o := 0.0
+	if a.x < a.z * 0.5 + 2.5 and ruta(x, z).x > 9.0:
+		o = a.y - height(x, z)
+	var p := pantano(x, z)
+	if p.x < 3.0:
+		o = maxf(o, p.y - height(x, z))
+	return maxf(o, 0.0)
+
+
+## Falso adentro o en la orilla de un arroyo o un pantano.
+static func seco(x: float, z: float, m := 3.0) -> bool:
+	var a := arroyo(x, z)
+	return a.x > a.z * 0.5 + m and pantano(x, z).x > m
+
+
+## Suelo `h` con el cauce y las lagunas ya cavados. `r`: metros hasta la ruta, que nunca se toca.
+static func _cavar(x: float, z: float, h: float, r: float) -> float:
+	var p := pantano(x, z)
+	if p.x < 20.0:
+		var n := _ondas.get_noise_2d(x, z)
+		var isla := smoothstep(0.08, 0.46, n)
+		var fondo := p.y + lerpf(-0.55 + n * 0.25, 0.22, isla)
+		var barranca := lerpf(maxf(h, p.y + 0.35), h, smoothstep(6.0, 20.0, p.x))
+		h = lerpf(h, lerpf(fondo, barranca, smoothstep(-9.0, 5.0, p.x)), smoothstep(7.0, 13.0, r))
+	var a := arroyo(x, z)
+	if a.x < a.z * 0.5 + 14.0:
+		var k := smoothstep(8.0, 12.5, r) * smoothstep(MAR + 0.1, MAR + 1.0, h) * (smoothstep(-6.0, 5.0, p.x) if p.x < 5.0 else 1.0)      # ni en la playa ni adentro de una laguna
+		if k > 0.0:
+			var m := a.z * 0.5
+			var d := a.x + 0.45 * sin(x * 0.71 + z * 0.43) + 0.35 * sin(z * 0.93 - x * 0.37)
+			var fondo := a.y + lerpf(-0.45 if a.z < 6.0 else -0.8, 0.38, smoothstep(m * 0.4, m + 1.6, d))
+			var barranca := lerpf(maxf(h, a.y + 0.38), h, smoothstep(m + 7.0, m + 14.0, d))
+			h = lerpf(h, lerpf(fondo, barranca, smoothstep(m + 1.2, m + 8.0, d)), k)
+	return h
 
 
 # ---------------------------------------------------------------- lugares
@@ -370,15 +483,18 @@ static func peralte(k: int, t: float, x: float, z: float) -> float:
 static func height(x: float, z: float, paso := 4.0) -> float:
 	var h := raw(x, z)
 	var r := ruta(x, z)
-	if r.x >= 26.0:
-		return h
-	var ancho := 26.0
-	for p: Dictionary in _pc.get(Vector2i(floori(x / 512.0), floori(z / 512.0)), []):      # junto a un lugar manda el borde del lugar
-		var d := lejos(p, x, z)
-		if d < 40.0:
-			ancho = minf(ancho, lerpf(8.5 + paso * 0.5, 26.0, d / 40.0))
-	var bajo := lerpf(r.y + (peralte(int(r.z), r.w, x, z) if ancho < 26.0 else 0.0) - 0.22 - maxf(paso - 4.0, 0.0) * 0.05, h, smoothstep(ANCHO + 0.8 + minf(paso, 9.0) * 0.5, ancho, r.x))
-	return bajo if pte[int(r.z)] == 0 else minf(h, bajo)      # bajo un puente el suelo queda donde esta, pero nunca lo tapa
+	if r.x < 26.0:
+		var ancho := 26.0
+		for p: Dictionary in _pc.get(Vector2i(floori(x / 512.0), floori(z / 512.0)), []):      # junto a un lugar manda el borde del lugar
+			var d := lejos(p, x, z)
+			if d < 40.0:
+				ancho = minf(ancho, lerpf(8.5 + paso * 0.5, 26.0, d / 40.0))
+		var bajo := lerpf(r.y + (peralte(int(r.z), r.w, x, z) if ancho < 26.0 else 0.0) - 0.22 - maxf(paso - 4.0, 0.0) * 0.05, h, smoothstep(ANCHO + 0.8 + minf(paso, 9.0) * 0.5, ancho, r.x))
+		h = bajo if pte[int(r.z)] == 0 else minf(h, bajo)      # bajo un puente el suelo queda donde esta, pero nunca lo tapa
+	var c := Vector2i(floori(x / 32.0), floori(z / 32.0))
+	if _ac.has(c) or _pa.has(c):
+		h = _cavar(x, z, h, r.x if r.x < 26.0 and pte[int(r.z)] == 0 else 99.0)
+	return h
 
 
 ## Por donde se pisa: la calzada (tambien la de los puentes) o el suelo.
@@ -390,13 +506,21 @@ static func suelo(x: float, z: float) -> float:
 
 
 static func agua_en(x: float, z: float) -> float:
-	return nivel(x, z) if hay_agua(x, z) else -1000.0
+	if hay_agua(x, z):
+		return nivel(x, z)
+	var a := arroyo(x, z)
+	if a.x < a.z * 0.5 + 2.5:
+		return a.y
+	var p := pantano(x, z)
+	return p.y if p.x < 3.0 else -1000.0
 
 
 static func superficie(p: Vector3) -> String:
 	var r := ruta(p.x, p.z)
 	if r.x < ANCHO + 0.2:
 		return "asphalt"
+	if r.x > 9.0 and arroyo(p.x, p.z).x < arroyo(p.x, p.z).z * 0.5 + 3.0:
+		return "gravel"
 	return "sand" if height(p.x, p.z) < nivel(p.x, p.z) + 1.4 and hay_agua(p.x + 24.0, p.z) else "dirt" if r.x < ANCHO + 2.0 else "grass"
 
 

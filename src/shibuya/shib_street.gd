@@ -6,8 +6,15 @@ const TREES := {"akihabara": ["ginkgo", "broad_b", "ginkgo"], "tokio": ["sakura"
 	"yokohama": ["ginkgo", "broad_a"], "nagoya": ["broad_a", "ginkgo", "broad_b"], "fukuoka": ["broad_a", "sakura"], "hiroshima": ["sakura", "broad_b", "broad_a"], "kanazawa": ["momiji", "pine_a", "sakura"]}
 const SOLIDOS := {"bloques": Vector3(2.4, 1.5, 0.2), "reja": Vector3(2.4, 1.8, 0.2), "macetas": Vector3(2.0, 0.6, 0.5), "aire": Vector3(1.5, 0.8, 0.45)}
 ## Los arboles sueltos de cada lugar: cerezos en los pueblos del Fuji, arces rojos en la montaña, pinos en la nieve
-const PARKS := {"kioto": ["momiji", "sakura", "momiji", "broad_b", "pine_a", "momiji"], "takayama": ["momiji", "broad_a", "sakura", "momiji", "pine_a"], "furukawa": ["momiji", "broad_b", "sakura", "broad_a", "momiji"],
-	"suwa": ["broad_a", "momiji", "sakura", "pine_b", "broad_b"], "kanazawa": ["pine_a", "momiji", "sakura", "pine_a", "broad_b"], "shirakawa": ["pine_a", "momiji", "broad_a", "pine_b"], "fuji": ["sakura", "sakura", "broad_b", "sakura", "momiji", "pine_a"]}
+const PARKS := {"kioto": ["momiji", "sakura", "haya", "momiji", "zelkova", "pine_a", "momiji"], "takayama": ["momiji", "zelkova", "sakura", "momiji", "cipres", "kaki"], "furukawa": ["momiji", "haya", "sakura", "broad_a", "kaki", "momiji"],
+	"suwa": ["zelkova", "momiji", "sakura", "karamatsu", "haya"], "kanazawa": ["pine_a", "momiji", "sakura", "zelkova", "pine_a"], "shirakawa": ["abeto", "momiji", "haya", "sugi", "abedul_b"], "fuji": ["sakura", "sakura", "haya", "pino_rojo", "momiji", "pine_a"],
+	"kamikochi": ["abedul", "karamatsu", "abeto", "abedul_b", "pino_rojo"], "oze": ["abedul", "abedul_b", "karamatsu", "abeto"], "magome": ["sugi", "zelkova", "momiji", "cipres", "kaki", "haya"], "miyama": ["sugi", "haya", "kaki", "momiji", "zelkova"],
+	"ouchi": ["haya", "kaki", "sugi", "momiji", "abedul_o"], "ine": ["broad_a", "haya", "pine_b", "arbolito"], "miyajima": ["momiji", "zelkova", "pine_a", "momiji", "haya"], "arashiyama": ["momiji", "sakura", "zelkova", "haya", "momiji"],
+	"ginzan": ["abeto", "abedul_b", "sugi", "momiji"], "kinosaki": ["sakura", "zelkova", "momiji", "haya"], "sapporo": ["abeto", "abedul", "haya", "karamatsu"], "otaru": ["abedul", "abeto", "haya"], "kamakura": ["sakura", "zelkova", "broad_a", "haya"], "onomichi": ["sakura", "broad_a", "zelkova", "arbolito"]}
+## Los arboles de la ladera de cada lugar
+const LADERA := {"todos": ["pine_b", "pine_a", "sugi", "cipres", "pine_a"], "magome": ["cipres", "sugi", "sugi_b", "cipres", "pine_b"], "miyama": ["sugi", "sugi_b", "sugi", "cipres", "haya"], "ouchi": ["sugi", "haya", "sugi_b", "pine_b"], "kamikochi": ["abeto", "karamatsu", "abedul", "sugi", "pino_joven"],
+	"oze": ["abeto", "abedul", "karamatsu", "abeto"], "ginzan": ["abeto", "sugi", "abedul_b", "pino_joven"], "shirakawa": ["sugi", "sugi_b", "abeto", "cipres"], "arashiyama": ["pine_a", "pine_b", "zelkova", "cipres"], "fuji": ["pino_rojo", "pine_a", "pine_b", "karamatsu"],
+	"miyajima": ["pine_a", "haya", "pine_b", "zelkova"], "takayama": ["sugi", "cipres", "pine_b", "karamatsu"], "kinosaki": ["sugi", "haya", "pine_b", "cipres"], "ine": ["pine_b", "haya", "sugi", "pine_a"]}
 const PARK := ["broad_a", "sakura", "broad_b", "sakura", "pine_a", "broad_a", "sakura"]
 var stalls: Array = []                 ## puestos de comida: [lugar, rumbo, tipo]
 var machines: Array = []               ## expendedoras: [lugar, rumbo, tipo]
@@ -24,7 +31,7 @@ func build(air: Pausa = null) -> void:
 	var p: Dictionary = ShibuyaPlan.data.props
 	var snow := float(ShibuyaPlan.cur.info.get("nieve", 0.0)) > 0.1
 	var trees: Array = ["pine_a", "broad_b"] if snow else TREES.get(ShibuyaPlan.cur.id, ["broad_b", "broad_a"])
-	var park: Array = ["pine_a", "broad_a", "pine_b", "pine_a"] if snow else PARKS.get(ShibuyaPlan.cur.id, PARK)
+	var park: Array = ["abeto", "abedul_b", "sugi", "pino_joven"] if snow else PARKS.get(ShibuyaPlan.cur.id, PARK)
 	for k: String in p:
 		var l: Array = p[k]
 		for i in range(0, l.size(), 4):
@@ -62,14 +69,17 @@ func build(air: Pausa = null) -> void:
 					_tree(id, at, sc, q)
 					field.add("lejos_" + id, Models.tree(id)[1], Transform3D(Basis(Vector3.UP, q).scaled(Vector3.ONE * sc), at), 2, Color(0, 0, 0, 0), false)
 					field.start_at("lejos_" + id, 86.0)
+					_piso(at, i, ["m_claro", "m_hojarasca", "m_claro", "m_matorral", "m_piedras"], 0.45)
 				"pino", "bambu":      # bosque de la ladera: de lejos son dos planos, para que se vea entero sin pesar
 					var pine := k == "pino"
-					var id: String = ("pine_b" if (i / 4) % 5 < 2 else "pine_a") if pine else "bambu"
+					var mix: Array = LADERA.get(ShibuyaPlan.cur.id, LADERA.todos)
+					var id: String = mix[PaisDetalle._az(i, k.length(), 81) * mix.size()] if pine else "bambu"
 					var xf := Transform3D(Basis(Vector3.UP, q).scaled(Vector3.ONE * float(l[i + 3])), at + Vector3.DOWN * 0.15)
 					var t: Array = Models.tree(id) if pine else Models.bambu()
 					field.add("arbol_" + id, t[0], xf, 0, Color(0, 0, 0, 0), false)
 					field.add("lejos_" + id, t[1], xf, 4 if pine else 2, Color(0, 0, 0, 0), false)
 					field.start_at("lejos_" + id, 86.0 if not pine else 84.0)
+					_piso(at, i, ["m_sombra", "m_sombra", "m_piedras", "m_tocon", "m_hojarasca", "m_matorral", "m_tronco", "m_rocas"] if pine else ["m_hojarasca", "m_sombra", "m_piedras"], 0.75 if pine else 0.35)
 				"hydrant", "planter", "sign_post":
 					_put({"sign_post": "sign_parking" if (i / 4) % 2 else "sign_speed"}.get(k, k), at, yaw, 0)
 					if k == "planter":
@@ -114,6 +124,26 @@ func build(air: Pausa = null) -> void:
 			_solid(Vector3(b.size.x * 0.9, b.size.y, b.size.z * 0.9), at, yaw)
 		else:
 			_solid(Vector3(1.7, 0.45, 0.8), at + Vector3(sin(yaw), 0, cos(yaw)) * 0.75, yaw)
+
+## Lo que hay en el suelo alrededor de un arbol: helechos, hojas, ramas, piedras. Nunca sobre una calle ni en un piso a otra altura.
+func _piso(at: Vector3, i: int, cuales: Array, cuanto: float) -> void:
+	if PaisDetalle._az(i, 1, 82) > cuanto or not Estilo.anime:
+		return
+	var a := PaisDetalle._az(i, 2, 83) * TAU
+	var p := at + Vector3(cos(a), 0, sin(a)) * lerpf(1.6, 2.8, PaisDetalle._az(i, 3, 84))
+	var w: Ward = ShibuyaPlan.cur
+	var h := func(x: float, z: float) -> float: return w.height(x, z)
+	p.y = h.call(p.x, p.z)
+	if absf(p.y - at.y) > 1.6 or ShibMarks.blocks(w, p):
+		return
+	for q: Vector2 in [Vector2(2.4, 0), Vector2(-2.4, 0), Vector2(0, 2.4), Vector2(0, -2.4), Vector2.ZERO]:
+		if w.surface(p + Vector3(q.x, 0, q.y)) == "asphalt":
+			return
+	var n := Vector3(h.call(p.x - 1.2, p.z) - h.call(p.x + 1.2, p.z), 2.4, h.call(p.x, p.z - 1.2) - h.call(p.x, p.z + 1.2)).normalized()
+	var id: String = cuales[int(PaisDetalle._az(i, 4, 85) * cuales.size())]
+	field.add(id, Models.mancha(id.substr(2)), Transform3D((Basis(Quaternion(Vector3.UP, n)) * Basis(Vector3.UP, a * 3.0)).scaled(Vector3.ONE * lerpf(0.75, 1.15, PaisDetalle._az(i, 5, 86))), p - Vector3.UP * 0.03), 0, Color(0, 0, 0, 0), false)
+	field.reach_at(id, PaisDetalle.SUELO[GraphicsSettings.level] * (1.5 if id in ["m_tronco", "m_rocas"] else 1.0))
+
 
 ## Una expendedora o un puesto roto no se puede usar.
 func _unplug(out: Array) -> Array:

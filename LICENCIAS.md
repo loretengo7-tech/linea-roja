@@ -242,6 +242,27 @@ Modelos de Sketchfab reducidos y con el sombreado del juego.
 | Castillo de techo verde | "Japan Castle", Koycho, https://sketchfab.com/3d-models/d43b481c970647ba945073423ee30e46 | CC BY 4.0 |
 | Castillo | "Japanese Castle PSX", Peter_Seifert, https://sketchfab.com/3d-models/09d2bdd2904948739acf534180087a97 | CC BY 4.0 |
 
+## El bosque: árboles, piso, arroyos y pantanos (`assets/anime/bosque/`)
+
+Modelos de Sketchfab con licencia libre, armados con `tools/bosque.py` (modificados: malla reducida, piezas separadas, una sola hoja de textura, colores ajustados).
+
+| Modelo | Autor | Licencia |
+|---|---|---|
+| [Fern - Low Poly Medieval, CC0](https://sketchfab.com/3d-models/fern-low-poly-medieval-cc0-c8bb3e6c38464f4c9ec3ba5fdf0fef0e) | Avramania | CC0 |
+| [Free Pack - Wood Logs](https://sketchfab.com/3d-models/free-pack-wood-logs-0d4e1fca88e9470f81041901c5f16683) | PolyOne Studio | CC BY 4.0 |
+| [lotos](https://sketchfab.com/3d-models/lotos-2d77b15cd44948d4b0502013f6f5ee8e) | gotrot754 | CC BY 4.0 |
+| [Stylized forest - Scene "May holiday"](https://sketchfab.com/3d-models/stylized-forest-scene-may-holiday-c4baeda6e099461ab507b48245609eae) | Bársh | CC BY 4.0 |
+| [Low Poly Stylized Mossy Rocks](https://sketchfab.com/3d-models/low-poly-stylized-mossy-rocks-1eb4af49d43c4d52959da5617315eead) | Discover | CC BY 4.0 |
+| [Forest Pack](https://sketchfab.com/3d-models/forest-pack-b7aac0c977bb4761aa02ef4d1785d6af) | P3POLYGON | CC BY 4.0 |
+| [Swamp - Low Poly Props and low poly characters](https://sketchfab.com/3d-models/swamp-low-poly-props-and-low-poly-characters-b93eb160c5f049c5aeac1ac3e0c15b43) | micaelsampaio | CC BY 4.0 |
+| [Free Pack - Stylized Grass](https://sketchfab.com/3d-models/free-pack-stylized-grass-94d59aa1c7414a4c9fa2ea1646ab1758) | PolyOne Studio | CC BY 4.0 |
+| [Handpainted Tree Pack](https://sketchfab.com/3d-models/handpainted-tree-pack-d246b8b4439d44c6adc854ebc5ffc5ba) | rudolfs | CC BY 4.0 |
+| [Low Poly Stylized Plants Pack Free](https://sketchfab.com/3d-models/low-poly-stylized-plants-pack-free-c276a92902c64aa7bd25cc22e411b733) | Red_Ilya | CC BY 4.0 |
+| [Fallen Log / Mossy Tree Log - Low Poly](https://sketchfab.com/3d-models/fallen-log-mossy-tree-log-low-poly-f8a3e230ad4a4b4fa98e5bd16e45e723) | wallstreetgoat | CC BY 4.0 |
+| [Nature Vegetation Pack](https://sketchfab.com/3d-models/nature-vegetation-pack-c257b444645542da867fce0cf221e52d) | AnderArts | CC BY 4.0 |
+
+El sonido del arroyo (`assets/audio/arroyo.ogg`) está hecho por síntesis con `tools/pais/sonido_arroyo.py`.
+
 ## La historia: «Las luces de Akari»
 
 | Recurso | Fuente | Licencia |

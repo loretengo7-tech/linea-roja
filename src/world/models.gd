@@ -188,6 +188,8 @@ static func craft(id: String) -> Mesh: return mesh("craft", id)
 
 ## Arbol cercano (malla) y lejano (dos planos cruzados).
 static func tree(id: String) -> Array:
+	if LEJOS_B.has(id):
+		return [bosque(id), lejano(id)]
 	if _trees.is_empty():
 		var root := (load("res://assets/models/props.glb") as PackedScene).instantiate()
 		var sizes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/trees.json"))
@@ -228,21 +230,25 @@ static func tree(id: String) -> Array:
 
 ## Arbol muy lejano: un cuadro que mira a la camara con el arbol ya pintado (tools/estilo/lejos.gd). Lado de cada celda, en metros.
 const LEJOS := {"broad_a": 12.1, "broad_b": 10.53, "sakura": 10.53, "ginkgo": 12.1, "momiji": 10.53, "bush_a": 4.16, "pine_a": 16.07, "pine_b": 21.42}
+const LEJOS_B := {"sugi": 19.76, "sugi_b": 26.0, "cipres": 14.56, "haya": 15.08, "zelkova": 12.0, "arbolito": 5.82, "kaki": 6.45, "karamatsu": 13.52, "pino_rojo": 13.52, "pino_joven": 7.28, "abeto": 9.36, "abedul": 11.44, "abedul_b": 8.32, "abedul_o": 10.4, "roble_o": 8.84, "seco": 7.28}
 static var _lejos: Dictionary = {}
 static func lejano(id: String) -> Mesh:
-	if not Estilo.anime:
+	if not Estilo.anime and not LEJOS_B.has(id):
 		return tree(id)[1]
-	if _lejos.is_empty():
+	if not _lejos.has(id):
+		var otra := LEJOS_B.has(id)      # las especies de tools/bosque.py tienen su propia hoja
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/arbol_lejos.gdshader")
-		m.set_shader_parameter("tex", load("res://assets/anime/plantas/lejos.png"))
+		m.set_shader_parameter("tex", load("res://assets/anime/%s/lejos.png" % ("bosque" if otra else "plantas")))
 		var i := 0
-		for k: String in LEJOS:
+		var med: Dictionary = LEJOS_B if otra else LEJOS
+		var alto := 0.25 if otra else 0.5
+		for k: String in med:
 			var b := MeshBuffer.new()
-			var l: float = LEJOS[k]
-			var u := Vector2(i % 4, i / 4) * Vector2(0.25, 0.5)
-			var a := b.vert(Vector3(-l * 0.5, 0, 0), Vector3.BACK, u + Vector2(0.002, 0.499))
-			b.vert(Vector3(l * 0.5, 0, 0), Vector3.BACK, u + Vector2(0.248, 0.499))
+			var l: float = med[k]
+			var u := Vector2(i % 4, i / 4) * Vector2(0.25, alto)
+			var a := b.vert(Vector3(-l * 0.5, 0, 0), Vector3.BACK, u + Vector2(0.002, alto - 0.001))
+			b.vert(Vector3(l * 0.5, 0, 0), Vector3.BACK, u + Vector2(0.248, alto - 0.001))
 			b.vert(Vector3(l * 0.5, l, 0), Vector3.BACK, u + Vector2(0.248, 0.002))
 			b.vert(Vector3(-l * 0.5, l, 0), Vector3.BACK, u + Vector2(0.002, 0.002))
 			b.quad(a, a + 1, a + 2, a + 3)
@@ -395,6 +401,52 @@ static func _hoja(f: String) -> void:
 		k.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m.surface_get_arrays(q))
 		k.surface_set_material(0, s)
 		_japon[m.surface_get_material(q).resource_name] = k
+
+
+## El bosque (tools/bosque.py): arboles, plantas, hongos, troncos, piedras y plantas de agua, todos con el mismo material.
+static var _bosque: Dictionary = {}
+static func bosque(id: String) -> Mesh:
+	if _bosque.is_empty():
+		var s := ShaderMaterial.new()
+		s.shader = load("res://shaders/bosque.gdshader")
+		s.set_shader_parameter("tex", load("res://assets/anime/bosque/bosque.webp"))
+		var m := _first("res://assets/anime/bosque/bosque.glb")
+		for q in m.get_surface_count():
+			var k := ArrayMesh.new()
+			k.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m.surface_get_arrays(q))
+			k.surface_set_material(0, s)
+			_bosque[m.surface_get_material(q).resource_name] = k
+	return _bosque[id]
+
+
+## Manchones de sotobosque: varias piezas del bosque ya juntas en una sola malla, para sembrar mucho con pocas llamadas de dibujo.
+## Cada pieza: [cual, x, z, giro, tamaño].
+const MANCHAS := {
+	"sombra": [["helecho", -0.9, 0.3, 0.4, 0.95], ["helecho", 1.0, -0.8, 2.1, 0.75], ["hojas", 0.2, 0.2, 0.0, 1.1], ["rama", 0.4, 1.3, 0.7, 0.6], ["hongo", -0.2, -1.2, 1.0, 1.1], ["canto", 1.5, 0.7, 0.3, 0.8]],
+	"claro": [["pasto_b", -1.0, -0.6, 0.0, 1.0], ["pasto_c", 0.8, 0.9, 1.4, 1.1], ["pasto", 1.2, -0.9, 2.6, 1.2], ["florcita", -0.4, 1.1, 0.3, 1.1], ["planta_b", -1.4, 0.9, 2.0, 0.8], ["yuyo", 0.2, -0.2, 0.5, 1.2], ["mata", 1.9, 0.2, 0.0, 0.6]],
+	"hojarasca": [["hojas", -0.8, 0.0, 0.3, 1.2], ["hojas", 1.1, 0.6, 2.2, 1.0], ["pasto_seco", 0.3, -1.1, 0.8, 0.9], ["pasto_seco", -1.5, 1.0, 2.4, 0.8], ["rama", 0.8, 1.4, 0.9, 0.55], ["hongo", -0.4, -0.7, 0.0, 1.2], ["hongo", -0.1, -0.9, 1.0, 0.8], ["planta_e", 1.6, -0.6, 1.2, 1.0]],
+	"piedras": [["roca_c", -0.7, 0.2, 0.5, 1.0], ["canto_b", 0.6, -0.5, 1.7, 1.0], ["canto", 0.2, 0.9, 2.9, 0.9], ["planta_c", 0.9, 0.6, 0.3, 0.9], ["pasto", -1.4, -0.7, 1.1, 1.0], ["helecho", -1.5, 0.9, 0.2, 0.7], ["planta_d", 0.0, -1.4, 0.8, 1.0]],
+	"matorral": [["mata", -0.8, 0.4, 0.0, 0.9], ["mata", 1.0, -0.5, 1.6, 0.65], ["planta_a", 0.4, 1.1, 0.8, 1.0], ["planta_a", -0.9, -1.2, 2.5, 0.8], ["pasto_b", 1.6, 1.0, 0.4, 0.9]],
+	"tocon": [["tocon_c", 0.0, 0.0, 0.0, 0.8], ["hongos", 0.55, 0.35, 0.4, 0.7], ["pasto_c", -0.8, 0.6, 1.0, 0.8], ["hojas", 0.5, -0.8, 1.9, 0.9], ["planta_d", 0.9, -0.5, 0.2, 1.0], ["planta_b", -0.9, -0.7, 2.2, 0.7]],
+	"tronco": [["tronco_musgo", 0.0, 0.0, 0.0, 1.0], ["helecho", 1.3, 1.1, 0.6, 0.8], ["hongos", -0.6, 0.95, 0.0, 0.9], ["planta_c", -1.8, -0.7, 1.3, 1.0], ["hojas", 0.8, -1.3, 0.0, 0.9]],
+	"derribado": [["caido", 0.0, 0.0, 0.0, 1.0], ["helecho", -2.0, 0.9, 1.0, 0.8], ["mata", 2.4, 1.0, 0.5, 0.6], ["pasto_c", 0.6, -0.9, 0.0, 0.9], ["hongos", -0.8, 0.5, 2.0, 0.7]],
+	"rocas": [["roca_b", 0.0, 0.0, 0.0, 1.0], ["roca_d", 1.4, 0.7, 1.1, 0.8], ["roca", -1.1, 0.9, 0.4, 0.8], ["helecho", 0.6, 1.5, 0.2, 0.8], ["planta_b", -1.3, -0.8, 1.9, 0.8], ["pasto", 1.9, -0.6, 0.7, 1.0]],
+	"ribera": [["roca", -0.6, 0.3, 0.8, 0.8], ["canto_c", 0.7, -0.4, 0.2, 0.8], ["canto_b", 1.5, 0.5, 2.0, 0.9], ["canto", -1.5, -0.5, 1.0, 1.0], ["pasto_b", 0.2, 1.0, 0.0, 1.1], ["planta_c", -1.2, 1.1, 0.5, 0.9]],
+	"juncal": [["espadana", 0.0, 0.0, 0.0, 1.0], ["junco", 0.9, 0.5, 1.0, 1.0], ["pasto_b", -0.7, 0.5, 0.0, 1.5], ["pasto", 0.4, -0.8, 1.7, 1.6]],
+	"nenufares": [["loto_hoja", 0.0, 0.0, 0.0, 1.5], ["loto_hoja", 1.6, 0.6, 2.0, 1.2], ["loto_hoja", -1.2, 1.1, 4.0, 1.1], ["loto", 0.55, 0.95, 0.0, 1.25], ["loto_hoja", 0.5, -1.5, 1.1, 1.1]],
+}
+static var _manchas: Dictionary = {}
+static func mancha(id: String) -> Mesh:
+	if not _manchas.has(id):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for q: Array in MANCHAS[id]:
+			var y := 0.03 if q[0] == "hojas" else 0.0
+			st.append_from(bosque(q[0]), 0, Transform3D(Basis(Vector3.UP, q[3]).scaled(Vector3.ONE * float(q[4])), Vector3(q[1], y, q[2])))
+		var m := st.commit()
+		m.surface_set_material(0, bosque("sugi").surface_get_material(0))
+		_manchas[id] = m
+	return _manchas[id]
 
 
 static func japon_ids() -> Array:

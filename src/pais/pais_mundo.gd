@@ -11,6 +11,7 @@ const LEJOS := 6200.0
 var mat: ShaderMaterial
 var mat_ruta: ShaderMaterial
 var agua: Material
+var agua_dulce: ShaderMaterial    ## arroyos, rios y pantanos
 var detalle: PaisDetalle
 var sitios: PaisSitios           ## los lugares famosos
 var _nodos: Dictionary = {}      ## Vector3i(x, z, tamaño) -> {node, solid, listo}
@@ -42,6 +43,9 @@ func build() -> void:
 	for k: Array in [["asphalt_tex", "asphalt_albedo"], ["noise_tex", "noise"]]:
 		mat_ruta.set_shader_parameter(k[0], load("res://assets/textures/%s.png" % k[1]))
 	agua = load("res://assets/materials/water.tres")
+	agua_dulce = ShaderMaterial.new()
+	agua_dulce.shader = load("res://shaders/arroyo.gdshader")
+	agua_dulce.set_shader_parameter("noise_tex", load("res://assets/textures/noise.png"))
 	detalle = PaisDetalle.new()
 	detalle.preparar()
 	sitios = PaisSitios.new()
@@ -245,7 +249,13 @@ func _armar(c: Vector3i) -> void:
 		var alguna := false      # hay tierra
 		for j in N + 3:
 			for i in N + 3:
-				hs[j * (N + 3) + i] = Pais.height(r.position.x + (i - 1) * st, r.position.y + (j - 1) * st, st)
+				var x := r.position.x + (i - 1) * st
+				var z := r.position.y + (j - 1) * st
+				hs[j * (N + 3) + i] = Pais.height(x, z, st)
+				if c.z < 3:      # el cauce: de cerca lleva su propia malla, mas fina, y esta se hunde para dejarle lugar
+					var a := Pais.arroyo(x, z)
+					if a.x < a.z * 0.5 + (4.0 if c.z == 0 else st * 0.6) and Pais.ruta(x, z).x > (12.0 if c.z == 0 else 8.0) and Pais.raw(x, z) > Pais.MAR + 0.9:
+						hs[j * (N + 3) + i] = minf(hs[j * (N + 3) + i], a.y - (1.5 if c.z == 0 else 0.6))
 		var v := PackedVector3Array()
 		var n := PackedVector3Array()
 		var k := PackedColorArray()
@@ -366,6 +376,8 @@ func _armar(c: Vector3i) -> void:
 			for i in macizo:
 				f[i] = v[ix[i]]
 			e["solido"] = f
+		if c.z < 3:
+			_dulce(r, c.z, e)
 		if hay_moja:
 			e["agua"] = _agua(r, st, w, moja, hs, fuera)
 		if c.z <= 3:
@@ -412,6 +424,100 @@ func _agua(r: Rect2, st: float, w: int, moja: PackedByteArray, hs: PackedFloat32
 	arr[Mesh.ARRAY_COLOR] = k
 	arr[Mesh.ARRAY_INDEX] = ix
 	return arr
+
+
+## Arroyos y pantanos del casillero: el cauce con sus orillas (solo de cerca) y el agua. COLOR.r = espuma, COLOR.b = agua quieta.
+const PERFIL := [0.0, 0.45, 0.9, 1.0, 1.0, 1.0, 1.0]              ## puntos del cauce, en medios anchos
+const FUERA := [0.0, 0.0, 0.0, 0.9, 2.2, 5.0, 10.6]               ## y metros mas alla
+func _dulce(r: Rect2, z: int, e: Dictionary) -> void:
+	var b := MeshBuffer.new()
+	var s := MeshBuffer.new()
+	var hechas := {}
+	for j in range(floori(r.position.y / 32.0) - 1, floori(r.end.y / 32.0) + 1):
+		for i in range(floori(r.position.x / 32.0) - 1, floori(r.end.x / 32.0) + 1):
+			for k: int in Pais._ac.get(Vector2i(i, j), PackedInt32Array()):
+				if hechas.has(k) or not r.has_point(Vector2(Pais.ar[k * 4], Pais.ar[k * 4 + 1])):
+					continue
+				hechas[k] = true
+				_cauce(r, z, k, b, s)
+			var q: int = Pais._pa.get(Vector2i(i, j), -1)
+			if q >= 0 and not hechas.has(-1 - q) and r.has_point(Vector2(Pais.pantanos[q][0], Pais.pantanos[q][1])):
+				hechas[-1 - q] = true
+				var p: Array = Pais.pantanos[q]
+				var c := b.vert(Vector3(p[0] - r.position.x, p[3], p[1] - r.position.y), Vector3.UP, Vector2.ZERO, Color(0, 0, 1))
+				for a in 41:
+					var d := Vector2.from_angle(a / 40.0 * TAU)
+					var l := float(p[2])
+					l = l - Pais.pantano(p[0] + d.x * l, p[1] + d.y * l).x + 2.4
+					b.vert(Vector3(p[0] + d.x * l - r.position.x, p[3], p[1] + d.y * l - r.position.y), Vector3.UP, d * l, Color(0, 0, 1))
+					if a > 0:
+						b.idx.append_array([c, c + a, c + a + 1])
+	if not b.empty():
+		e["dulce"] = b.arrays()
+	if not s.empty():
+		s.n.fill(Vector3.ZERO)
+		for i in range(0, s.idx.size(), 3):
+			var n := (s.v[s.idx[i + 2]] - s.v[s.idx[i]]).cross(s.v[s.idx[i + 1]] - s.v[s.idx[i]])
+			for q in 3:
+				s.n[s.idx[i + q]] += n
+		for i in s.n.size():
+			s.n[i] = s.n[i].normalized()
+		e["cauce"] = s.arrays()
+		e["cauce_solido"] = s.faces()
+
+
+static func _lado_ar(k: int) -> Vector2:
+	var a := maxi(k - 1, 0) if k > 0 and Pais.ar_sig[k - 1] == 1 else k
+	var b := k + 1 if Pais.ar_sig[k] == 1 else k
+	var d := Vector2(Pais.ar[b * 4] - Pais.ar[a * 4], Pais.ar[b * 4 + 1] - Pais.ar[a * 4 + 1]).normalized()
+	return Vector2(-d.y, d.x)
+
+
+func _cauce(r: Rect2, z: int, k: int, b: MeshBuffer, s: MeshBuffer) -> void:
+	var la := _lado_ar(k)
+	var lb := _lado_ar(k + 1)
+	var a := k * 4
+	var pasos := 2 if z == 0 else 1
+	var caida := (Pais.ar[a + 2] - Pais.ar[a + 6]) / 7.0
+	var previo := -1
+	var suelo0 := -1
+	for q in pasos + 1:
+		var t := q / float(pasos)
+		var c := Vector2(lerpf(Pais.ar[a], Pais.ar[a + 4], t), lerpf(Pais.ar[a + 1], Pais.ar[a + 5], t))
+		var y := lerpf(Pais.ar[a + 2], Pais.ar[a + 6], t)
+		var m := lerpf(Pais.ar[a + 3], Pais.ar[a + 7], t) * 0.5
+		var l := la.lerp(lb, t).normalized()
+		if Pais.raw(c.x, c.y) < Pais.MAR + 0.5 or Pais.pantano(c.x, c.y).x < -4.0:      # ya es la playa, o la laguna
+			previo = -1
+			suelo0 = -1
+			continue
+		if Pais.ruta(c.x, c.y).x < 8.0 and Pais.pte[int(Pais.ruta(c.x, c.y).z)] == 0:      # pasa por abajo de la ruta
+			previo = -1
+			suelo0 = -1
+			continue
+		var fin := m + (2.3 if z == 0 else 0.6)
+		var alto := y + (0.0 if z == 0 else 0.12)
+		var u := (k + t) * 7.0
+		var espuma := clampf(caida * 7.0, 0.0, 1.0)
+		var i0 := b.vert(Vector3(c.x - l.x * fin - r.position.x, alto, c.y - l.y * fin - r.position.y), Vector3.UP, Vector2(-fin, u), Color(espuma, 1.0, 0))
+		b.vert(Vector3(c.x - r.position.x, alto, c.y - r.position.y), Vector3.UP, Vector2(0, u), Color(espuma, 0.0, 0))
+		b.vert(Vector3(c.x + l.x * fin - r.position.x, alto, c.y + l.y * fin - r.position.y), Vector3.UP, Vector2(fin, u), Color(espuma, 1.0, 0))
+		if previo >= 0:
+			b.idx.append_array([previo, previo + 1, i0, previo + 1, i0 + 1, i0, previo + 1, previo + 2, i0 + 1, previo + 2, i0 + 2, i0 + 1])
+		previo = i0
+		if z > 0:
+			continue
+		var j0 := s.v.size()
+		for n in range(-6, 7):
+			var o: float = (float(PERFIL[absi(n)]) * m + float(FUERA[absi(n)])) * signf(n)
+			var x := c.x + l.x * o
+			var w := c.y + l.y * o
+			var h := Pais.height(x, w)
+			s.vert(Vector3(x - r.position.x, h - (0.35 if absi(n) == 6 else 0.0), w - r.position.y), Vector3.UP, Vector2(-smoothstep(1.3, 0.35, h - y) * [1.0, 1.0, 1.0, 1.0, 0.85, 0.22, 0.0][absi(n)], 0.0), Pais.bioma(x, w))
+		if suelo0 >= 0:
+			for n in 12:
+				s.idx.append_array([suelo0 + n, j0 + n, suelo0 + n + 1, suelo0 + n + 1, j0 + n, j0 + n + 1])
+		suelo0 = j0
 
 
 ## La calzada que pasa por el casillero, con sus puentes. COLOR.r: 0 asfalto, 1 hormigon.
@@ -497,13 +603,17 @@ func _poner(e: Dictionary) -> void:
 		nd.add_child(_malla(e.suelo, mat, c.z == 0))
 	if not e.get("agua", []).is_empty():
 		nd.add_child(_malla(e.agua, agua))
+	if e.has("dulce"):
+		nd.add_child(_malla(e.dulce, agua_dulce))
+	if e.has("cauce"):
+		nd.add_child(_malla(e.cauce, mat))
 	if e.has("ruta"):
 		nd.add_child(_malla(e.ruta, mat_ruta))
 	if e.has("solido") or e.has("ruta_solida"):
 		var b := StaticBody3D.new()
 		b.collision_layer = 1
 		b.collision_mask = 0
-		for k: String in ["solido", "ruta_solida"]:
+		for k: String in ["solido", "ruta_solida", "cauce_solido"]:
 			if e.has(k):
 				var s := ConcavePolygonShape3D.new()
 				s.backface_collision = true

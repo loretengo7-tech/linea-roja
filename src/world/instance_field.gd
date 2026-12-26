@@ -118,6 +118,11 @@ func give(id: String, e: Array) -> void:
 
 
 ## Distancia minima a la que se ve un modelo (la version plana de un arbol empieza donde termina la malla).
+func reach_at(id: String, meters: float) -> void:      ## alcance propio, para lo muy chico
+	if _items.has(id):
+		_items[id].reach = meters
+
+
 func start_at(id: String, meters: float) -> void:
 	if _items.has(id):
 		_items[id].from = meters

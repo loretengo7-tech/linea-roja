@@ -1,0 +1,33 @@
+shader_type spatial;
+render_mode cull_disabled, specular_disabled;
+#define HOJA
+#include "res://shaders/toon.gdshaderinc"
+#include "res://shaders/city.gdshaderinc"
+#include "res://shaders/grow.gdshaderinc"
+// Todo lo que crece en el bosque (tools/bosque.py): una sola hoja de textura. COLOR.rgb tiñe; COLOR.a = cuanto lo mueve el viento.
+uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_disable;
+varying vec3 street; varying vec3 wn; varying float var; varying vec3 op; varying float nieve_;
+void vertex() {
+	vec3 o = MODEL_MATRIX[3].xyz; op = VERTEX; nieve_ = INSTANCE_CUSTOM.w > 2.0 ? INSTANCE_CUSTOM.x : 0.0; var = fract(sin(dot(o.xz, vec2(12.99, 78.23))) * 4375.85);
+	float k = COLOR.a * (0.035 + 0.006 * min(VERTEX.y, 6.0));
+	VERTEX.xz += vec2(sin(TIME * 1.5 + o.x * 0.3 + VERTEX.y * 0.6), cos(TIME * 1.2 + o.z * 0.3 + VERTEX.x * 0.8)) * k;
+	VERTEX *= grow(INSTANCE_CUSTOM.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX);
+	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); street = vec3(0.0);
+	if (night * city_k > 0.02) { vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; street = min(city_light(w, wn) * 0.75 + city_light(w, vec3(0.0, 1.0, 0.0)) * 0.35, vec3(2.0)); }
+}
+void fragment() {
+	vec4 t = texture(tex, UV); if (t.a < mix(0.45, 0.25, smoothstep(0.6, 3.0, length(fwidth(UV * 2048.0))))) { discard; }
+	vec3 n = normalize(wn); vec3 c = t.rgb * pow(COLOR.rgb, vec3(2.2));
+	c *= 0.90 + 0.20 * var; c = mix(c, c * vec3(0.92, 1.0, 1.10), var * 0.5);
+	float luz = dot(n, vec3(0.28, 0.88, 0.24)); float copa = smoothstep(1.6, 3.0, op.y) * step(0.02, COLOR.a);
+	vec3 q = op * vec3(1.9, 2.3, 1.9) + var * 9.0; float bola = sin(q.x + sin(q.z * 1.3)) * sin(q.y + q.z * 0.6) * 0.5;      // ramilletes: unos salen a la luz y otros quedan adentro
+	float v = luz * 0.52 + bola * 0.46 + (dot(t.rgb, vec3(0.3, 0.55, 0.15)) - 0.28) * 2.4;
+	vec3 som = c * vec3(0.30, 0.50, 0.72); vec3 cla = c * vec3(1.35, 1.22, 0.86);
+	vec3 pin = mix(som, c * 0.82, smoothstep(-0.34, -0.10, v)); pin = mix(pin, cla, smoothstep(0.24, 0.52, v));
+	c = mix(c * mix(0.80, 1.12, smoothstep(-0.35, 0.65, luz)), pin, copa);      // copa pintada en tres tonos, sombra fria abajo
+	c = tope(c);
+	float ni = max(shib_snow, nieve_);
+	if (ni > 0.01) { c = mix(c, vec3(0.80, 0.87, 0.98), ni * smoothstep(0.35, 0.85, n.y + (t.g - 0.4) * 0.3)); }
+	ALBEDO = c * mix(1.0, 0.8, wetness); EMISSION = street * c * 0.8 + c * vec3(0.10, 0.09, 0.20) * night;
+	ROUGHNESS = 1.0; SPECULAR = 0.0; NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+}
