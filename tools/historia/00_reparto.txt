@@ -19,16 +19,16 @@
 @ taketo | Taketo | m | m_yukata corto h7 e1 | top=5a4a36 age=66 pitch=0.8
 @ yae | Yae | f | f_yukata coleta h7 e0 | top=7a5a6a age=69 height=.95 pitch=0.88
 @ kaoru | Kaoru | f | f_capa largo_a h6 e8 | age=30 pitch=0.97
-@ jo | Jo | m | m_buzo mechon h9 e6 | top=1d2f4a age=25 pitch=1.0
+@ jo | Jo | m | m_buzo ondas h9 e6 | top=1d2f4a age=25 pitch=1.0
 @ tsuki | Tsuki | f | f_miko lacio h0 e8 | bottom=a81f2c age=23 pitch=1.04
 @ soji | Sōji | m | m_yukata ondas h0 e5 | top=2c3a5a age=41 pitch=0.9
 @ ume | Ume | f | f_yukata bob h7 e1 | top=8a4a3a age=77 height=.92 pitch=0.84
 @ kai | Kai | m | m_urbano ondas h2 e11 | top=1f4a5a age=28 pitch=0.95
 @ nene | Nene | f | f_yukata colitas h12 e10 | top=c05a7a age=21 pitch=1.14
 @ goto | Gotō | m | m_uni corto h0 e1 | a_tex=m_poli age=45 pitch=0.86
-@ hana | Hana | f | f_blusa ondas h5 e2 | age=26 pitch=1.02
+@ hana | Hana | f | f_blusa bob h5 e2 | age=26 pitch=1.02
 @ sumi | Sumi | f | f_yukata bob h7 e0 | top=5f6a72 age=88 height=.93 pitch=0.82
-@ aki | Aki | m | m_cardigan melena h1 e3 | top=7a3a2a age=36 pitch=0.93
+@ aki | Aki | m | m_cardigan corto h2 e3 | top=7a3a2a age=36 pitch=0.93
 @ rio | Rio | f | f_urbana capas h18 e5 | age=23 pitch=1.06
 @ fumi | Fumi | f | f_yukata melena h7 e1 | top=4a5a4a age=72 height=.94 pitch=0.86
 @ gin | Gin | m | m_yukata ondas h2 e4 | top=5a2f2a age=38 pitch=0.9

@@ -55,7 +55,7 @@ akari (dulce mira_cielo grupo): Qué lindo que hubo algo para terminar.
 [cine titulo]
 rise 10 Acá una mañana se apagó todo. Y a los tres días, un tranvía volvió a andar.
 push 9 La gente se subió sin pagar. El tranvía no iba a ningún lado en especial. Iba.
-[escena at=k:hiroshima who=sumi con=akari:1.2:1.0] Sentate un momento con la señora Sumi
+[escena at=k:hiroshima who=sumi con=akari:-1.2:1.0] Sentate un momento con la señora Sumi
 * hora 9.5
 * musica triste
 sumi (dulce hold medio): Buen día. ¿Tenés un ratito? A mi edad uno pregunta eso primero.
