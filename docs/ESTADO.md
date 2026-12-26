@@ -1,6 +1,8 @@
 # Estado real del proyecto
 
-## 2.1.1 (26/12)
+## 2.1.1 y 2.1.2 (26/12)
+
+La 2.1.2 es la 2.1.1 con los carteles de 13 pueblos otra vez en la textura liviana: al rehacer los lugares `tools/shibuya/importar.py` los había puesto en la pesada (291 MB más de descarga). Ahora respeta la que ya tienen.
 
 Calles y suelo: se rehicieron los 30 lugares y el país. Cada calle que sale de una ciudad sigue en la ruta con su ancho, sus líneas y su
 vereda, y el suelo ya no se abre donde la calle y la vereda están a distinta altura. En Shirakawa la calle del medio de la aldea es peatonal.
