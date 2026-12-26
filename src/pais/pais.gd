@@ -63,7 +63,16 @@ static func _leer() -> void:
 		var r := Rect2(l.rect[0], l.rect[1], l.rect[2] - l.rect[0], l.rect[3] - l.rect[1])
 		var p := {"id": k, "r": r, "ciudad": l.ciudad > 0}
 		for s: String in l.lados:
-			p[s] = PackedFloat32Array(l.lados[s][0])
+			var hs := PackedFloat32Array(l.lados[s][0])
+			var ag := PackedFloat32Array()      # nivel del agua del lugar en ese punto del borde (INF = tierra)
+			ag.resize(hs.size())
+			ag.fill(INF)
+			for i in hs.size():
+				if l.lados[s][1][i] != null:
+					ag[i] = l.lados[s][1][i]
+					hs[i] = minf(hs[i], ag[i] - 1.4)      # el lago o el mar sigue afuera: el suelo no sube a la altura de la calle
+			p[s] = hs
+			p["agua_" + s] = ag
 		placas[k] = p
 		var g := r.grow(60.0)
 		for j in range(floori(g.position.y / 512.0), floori(g.end.y / 512.0) + 1):
@@ -439,7 +448,13 @@ static func nivel(x: float, z: float) -> float:
 	u -= i
 	v -= j
 	var k := (j * w + i) * 2
-	return lerpf(lerpf(niv.decode_s16(k), niv.decode_s16(k + 2), u), lerpf(niv.decode_s16(k + w * 2), niv.decode_s16(k + w * 2 + 2), u), v) / 50.0
+	var y := lerpf(lerpf(niv.decode_s16(k), niv.decode_s16(k + 2), u), lerpf(niv.decode_s16(k + w * 2), niv.decode_s16(k + w * 2 + 2), u), v) / 50.0
+	for p: Dictionary in _pc.get(Vector2i(floori(x / 512.0), floori(z / 512.0)), []):      # pegado a un lugar con agua, el mismo nivel que adentro
+		var b := agua_borde(p, x, z)
+		if b < INF:
+			var d := lejos(p, x, z)
+			return b - 0.05 if d == 0.0 else lerpf(b, y, smoothstep(16.0, 40.0, d))
+	return y
 
 
 ## Bosque, cultivo, edificado y nieve (0 a 1).
@@ -468,7 +483,29 @@ static func raw(x: float, z: float) -> float:
 		var d := lejos(p, x, z)
 		if d < 48.0 and d > 0.0 or d == 0.0 and not (p.r as Rect2).grow(-0.05).has_point(Vector2(x, z)):
 			h = lerpf(borde(p, x, z), h, smoothstep(0.0, 48.0, d))
+		elif d == 0.0:
+			var w := agua_borde(p, x, z)
+			if w < INF:
+				h = minf(h, w - 1.4)
 	return h
+
+
+## Nivel del agua de un lugar en su borde, si (x, z) esta a menos de 40 m de una parte con agua. INF si no.
+static func agua_borde(p: Dictionary, x: float, z: float) -> float:
+	var r: Rect2 = p.r
+	var ds := [absf(z - r.position.y), absf(z - r.end.y), absf(x - r.position.x), absf(x - r.end.x)]
+	var o := INF
+	var cerca := 40.0
+	for k in 4:
+		if ds[k] < cerca:
+			var h: PackedFloat32Array = p[["agua_n", "agua_s", "agua_o", "agua_e"][k]]
+			var u := (x - r.position.x if k < 2 else z - r.position.y) / 8.0
+			if u > -5.0 and u < h.size() + 4.0:
+				var w := h[clampi(roundi(u), 0, h.size() - 1)]
+				if w < INF:
+					o = w
+					cerca = ds[k]
+	return o
 
 
 ## Ruta mas cercana: x = metros hasta el eje (INF si no hay a menos de ~26 m), y = altura de la calzada, z = segmento, w = avance (0 a 1).
