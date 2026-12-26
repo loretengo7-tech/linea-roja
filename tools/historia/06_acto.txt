@@ -274,7 +274,7 @@ yo (sonrisa_llorosa ojos): Dos.
 * negro 2
 narra: Esa noche, {yo} abrió el álbum. En la foto vieja, donde había una mancha de luz, había dos personas riéndose.
 [akari si]
-[escena at=p:yotsuya:26:200 who=kiku con=yo:-1.3:1.0,akari:1.3:1.0,farolero:-1.2:5.5:sereno:idle:despues puesta=cena_final] Kiku tiene la cena lista
+[escena at=w:yotsuya:-220:-246:90 who=kiku con=yo:-1.3:1.0,akari:1.3:1.0,farolero:-1.2:5.5:sereno:idle:despues puesta=cena_final] Kiku tiene la cena lista
 * hora 20.4
 * musica akari
 kiku (feliz cook medio): ¡Hoy hay de todo! ¡Sentate, nena, sentate! Ahí. Ese es tu lugar. Siempre fue tu lugar.

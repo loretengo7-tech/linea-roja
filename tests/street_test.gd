@@ -133,13 +133,13 @@ func _movimiento() -> void:
 	var y0 := q.global_position.y
 	q.want_jump = true
 	var s: Array = await _watch(1.5)
-	t("salto parado: impulso, caida y aterrizaje %s" % [s], s.find("u_jump") >= 0 and s.find("u_air") > s.find("u_jump") and s.find("u_land") > s.find("u_air") and s[-1] == "idle" and absf(q.global_position.y - y0) < 0.1)
+	t("salto parado: impulso, caida y aterrizaje %s" % [s], s.find("jump_up") >= 0 and s.find("land") > s.find("jump_up") and s[-1] == "idle" and absf(q.global_position.y - y0) < 0.1)
 	q.move = Vector2(0, 1)
 	s = await _watch(1.2)
 	t("corre %s" % [s], s[-1] == "u_jog")
 	q.want_jump = true
 	s = await _watch(1.1)
-	t("salta corriendo y sigue %s" % [s], "u_njump" in s and "land_run" in s and s[-1] == "u_jog")
+	t("salta corriendo y sigue %s" % [s], ("jump_run" in s or "jump_run_r" in s) and not "land" in s and s[-1] == "u_jog")
 	q.move = Vector2.ZERO
 	s = await _watch(0.9)
 	t("frena derrapando %s" % [s], "skid" in s and s[-1] == "idle" and q.speed < 0.05)
@@ -172,7 +172,7 @@ func _movimiento() -> void:
 	var ups := 0
 	for i in 110:
 		await get_tree().physics_frame
-		if q._air > 0.4 and q.velocity.y < -3.9 and ups == 0:
+		if q._air > 0.4 and q.velocity.y < -4.4 and ups == 0:
 			ups = 1
 			q.want_jump = true
 		elif ups == 1 and q.velocity.y > 3.0:

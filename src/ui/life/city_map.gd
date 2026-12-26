@@ -113,40 +113,51 @@ class Base extends Node2D:
 		draw_polyline(_line(ViaPlan.roads.puente.pts), Color("6b727d"), 18.0)
 
 	## Las rutas del pais con el ancho de verdad y el mismo gris que las calles de cada ciudad: en el mapa tambien siguen una en la otra.
+	## Todo en una sola malla que se arma una vez: dibujadas de a una eran miles de llamadas por cuadro.
 	func _rutas(vereda: bool) -> void:
-		var c := Color("545a65") if vereda else Color("737a87")
-		for t: Dictionary in Pais.tramos:
-			var l := PackedVector2Array()
-			var i: int = t.i0
-			var p := Vector2(Pais.pts[i].x, Pais.pts[i].z)
-			var r := _medio(i, vereda)
-			while i < int(t.i1):
-				var j := mini(i + 2, t.i1)
-				var q := Vector2(Pais.pts[j].x, Pais.pts[j].z)
-				var s := _medio(j, vereda)
-				if absf(r - s) < 0.05:
-					if r > 0.0:
-						if l.is_empty():
-							draw_circle(p, r, c)
-							l.append(p)
-						l.append(q)
-				else:      # donde cambia el ancho, un trapecio: sin escalones
-					if l.size() > 1:
-						draw_polyline(l, c, r * 2.0)
-					l.clear()
-					var n := (q - p).orthogonal().normalized()
-					if p.distance_to(q) > 0.01:
-						draw_colored_polygon(PackedVector2Array([p + n * maxf(r, 0.1), q + n * maxf(s, 0.1), q - n * maxf(s, 0.1), p - n * maxf(r, 0.1)]), c)
-						draw_circle(q, s, c)
-				i = j
-				p = q
-				r = s
-			if l.size() > 1:
-				draw_polyline(l, c, r * 2.0)
-				draw_circle(l[-1], r, c)
+		var k := "rutas%d" % int(vereda)
+		if not _art.has(k):
+			_art[k] = malla(vereda)
+		if (_art[k] as ArrayMesh).get_surface_count() > 0:
+			draw_mesh(_art[k], null, Transform2D(), Color("545a65") if vereda else Color("737a87"))
 
-	func _medio(i: int, vereda: bool) -> float:
-		return Pais.med[i] if not vereda else Pais.med[i] + Pais.ver[i] if Pais.ver[i] > 0.05 else 0.0
+	static func malla(vereda: bool, fija := 0.0) -> ArrayMesh:      ## fija: todas con ese medio ancho
+		var v := PackedVector2Array()
+		var ix := PackedInt32Array()
+		for t: Dictionary in Pais.tramos:
+			var pp := PackedVector2Array()
+			var rr := PackedFloat32Array()
+			var i: int = t.i0
+			while true:
+				pp.append(Vector2(Pais.pts[i].x, Pais.pts[i].z))
+				rr.append(fija if fija > 0.0 else Pais.med[i] if not vereda else Pais.med[i] + Pais.ver[i] if Pais.ver[i] > 0.05 else 0.0)
+				if i >= int(t.i1):
+					break
+				i = mini(i + (6 if fija > 0.0 else 2), t.i1)
+			var n := pp.size()
+			for j in n:
+				var d := (pp[mini(j + 1, n - 1)] - pp[maxi(j - 1, 0)]).orthogonal().normalized() * rr[j]
+				v.append(pp[j] + d)
+				v.append(pp[j] - d)
+				if j > 0 and (rr[j] > 0.0 or rr[j - 1] > 0.0):
+					var o := v.size()
+					ix.append_array([o - 4, o - 3, o - 2, o - 3, o - 1, o - 2])
+			for j: int in [0, n - 1]:      # las puntas, redondas: asi los cruces quedan llenos
+				if rr[j] <= 0.0:
+					continue
+				var c := v.size()
+				v.append(pp[j])
+				for q in 14:
+					v.append(pp[j] + Vector2.from_angle(q * TAU / 14.0) * rr[j])
+					ix.append_array([c, c + 1 + q, c + 1 + (q + 1) % 14])
+		var m := ArrayMesh.new()
+		if ix.size() > 0:
+			var a := []
+			a.resize(Mesh.ARRAY_MAX)
+			a[Mesh.ARRAY_VERTEX] = v
+			a[Mesh.ARRAY_INDEX] = ix
+			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		return m
 
 	func _line(p: PackedVector3Array) -> PackedVector2Array:
 		var o := PackedVector2Array()
@@ -159,12 +170,9 @@ class Base extends Node2D:
 ## Con Japon entero en la pantalla las rutas medirian menos de un pixel: ahi se dibujan mas gordas.
 class Lejos extends Node2D:
 	func _draw() -> void:
-		for t: Dictionary in Pais.tramos:
-			var l := PackedVector2Array()
-			for i in range(t.i0, int(t.i1), 6):
-				l.append(Vector2(Pais.pts[i].x, Pais.pts[i].z))
-			l.append(Vector2(Pais.pts[t.i1].x, Pais.pts[t.i1].z))
-			draw_polyline(l, Color("8f97a6"), 26.0)
+		if not Base._art.has("lejos"):
+			Base._art["lejos"] = Base.malla(false, 13.0)
+		draw_mesh(Base._art["lejos"], null, Transform2D(), Color("8f97a6"))
 
 
 class Over extends Control:

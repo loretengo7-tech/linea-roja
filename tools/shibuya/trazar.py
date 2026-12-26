@@ -213,7 +213,10 @@ for a, b, k, d in list(M.edges(keys=True, data=True)):      # colitas contra el 
     if math.hypot(*(np.array(cen[a]) - cen[b])) < 12 and 1 in (M.degree(a), M.degree(b)): M.remove_edge(a, b, k)
 M.remove_nodes_from([n for n in list(M) if M.degree(n) == 0])
 if len(M):      # queda la red mas larga, y las que salen al campo: afuera las une el camino que rodea el lugar
-    tot = lambda c: sum(largo(d['p']) for *_, d in M.subgraph(c).edges(data=True)); CC = sorted(nx_.connected_components(M), key=tot, reverse=True); M = M.subgraph(set(CC[0]).union(*[c for c in CC[1:] if tot(c) > 140 and any(M.degree(q) == 1 and borde(cen[q]) < 4 for q in c)])).copy()
+    tot = lambda c: sum(largo(d['p']) for *_, d in M.subgraph(c).edges(data=True)); CC = sorted(nx_.connected_components(M), key=tot, reverse=True)
+    peatonal = {'shirakawa': [(-149.5, -418.5)]}.get(os.environ.get('ZONA', ''), [])      # la calle del medio de la aldea queda para caminar: ahi dan los locales
+    CC = [c for c in CC if not any(math.hypot(cen[q][0] - x, cen[q][1] - y) < 12 for q in c for x, y in peatonal)]
+    M = M.subgraph(set(CC[0]).union(*[c for c in CC[1:] if tot(c) > 140 and any(M.degree(q) == 1 and borde(cen[q]) < 4 for q in c)])).copy()
 N, E, WID, NOM = {}, [], {}, {}
 nombre = {}
 for i, n in enumerate(M): fuera = M.degree(n) == 1 and borde(cen[n]) < 4; nombre[n] = f"{'e_' if fuera else 'n'}{i}"; c = np.clip(cen[n], (V[0] + 1, V[1] + 1), (V[2] - 1, V[3] - 1)); N[nombre[n]] = [round(float(q), 1) for q in c]

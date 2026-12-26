@@ -244,19 +244,24 @@ func _physics_process(dt: float) -> void:
 		if _air > 0.12:
 			_land(m.length())
 		_air = 0.0
+		_salto = false
 		velocity.y = -0.4
 	else:
 		if is_on_wall() and velocity.y < -1.0 and absf(get_real_velocity().y) < 0.05:      # calzado en un filo: no esta cayendo
 			velocity.y = -0.4
 			_fall = 0.0
 		_air += dt
-		velocity.y -= 12.5 * dt
+		# El salto sube con impulso y cae con peso; pasada la altura de salida es una caida comun
+		velocity.y -= dt * (12.5 if not _salto or global_position.y < _salto_y - 0.25 else SUBE if velocity.y > 0.0 else BAJA)
 		_fall = maxf(_fall, -velocity.y)
 	if can and _buf > 0.0 and not locked and _act_t <= 0.0 and not crouched and not loaded and not (_mv_t > 0.1 and _mv in ["roll", "land_hard"]):
 		_buf = 0.0
-		velocity.y = 4.6 * lerpf(0.9, 1.0, vig)
+		var k := lerpf(0.9, 1.0, minf(vig, 1.0))
+		velocity.y = IMPULSO * k
 		_air = 0.2
-		_do("jump_run" if flat.length() > 2.4 else "jump_up", 0.44)
+		_salto = true
+		_salto_y = global_position.y
+		_do(("jump_run" if human.lead() else "jump_run_r") if flat.length() > 2.4 else "jump_up", VUELO * k + 0.03)
 		dusty.emit(0.5)
 		Life.needs.add("stamina", -5.0)
 	want_jump = false
@@ -287,11 +292,11 @@ func _physics_process(dt: float) -> void:
 	_tilt(dt, flat)
 	if _mv_t > 0.12 and pushing and _mv in ["skid", "skid_fast", "land"]:      # si arranca de nuevo, no espera
 		_mv_t = 0.0
-	if _act_t > 0.0 or (_mv_t > 0.0 and not (_air > 0.0 and velocity.y < -1.2)):
+	if _act_t > 0.0 or (_mv_t > 0.0 and (_mv.begins_with("jump") or not (_air > 0.0 and velocity.y < -1.2))):
 		pass
 	elif _air >= 0.18:
 		if velocity.y < -1.2:
-			human.play("u_air", 1.0, 0.25)
+			human.play("fall", 1.0, 0.25)
 	else:
 		if stance != "" and speed < 0.12 and not crouched and not loaded:
 			human.play(stance)
@@ -402,19 +407,32 @@ func _ease(want: Vector3) -> Vector3:
 
 
 ## Movimiento -> [animacion libre, velocidad, desde que segundo].
-const MOVES := {"jump_up": ["u_jump", 1.5, 0.28], "jump_run": ["u_njump", 1.2, 0.16], "land": ["u_land", 1.5, 0.06], "land_hard": ["u_land", 0.95, 0.0], "roll": ["u_roll", 1.9, 0.10], "roll_f": ["u_land", 1.6, 0.0], "jump_run_f": ["u_jump", 1.4, 0.30]}
+const MOVES := {"land_hard": ["u_land", 0.95, 0.0], "roll": ["u_roll", 1.9, 0.10], "roll_f": ["u_land", 1.6, 0.0]}
+const IMPULSO := 5.2      ## m/s al despegar
+const SUBE := 16.0        ## gravedad del salto al subir y al bajar
+const BAJA := 19.0
+const VUELO := 0.62       ## lo que dura en terreno parejo: lo mismo que la animacion
+var _salto := false
+var _salto_y := 0.0
 var _foot := 0
 var _back := false
 ## Movimiento de una sola vez: mientras dura, manda sobre el ciclo de caminar.
 func _do(n: String, t: float) -> void:
 	if _act_t > 0.0:
 		return
+	var antes := _mv
 	_mv = n
 	_mv_t = t
 	if n in ["skid", "skid_fast", "pivot", "roll", "land_hard"]:
 		dusty.emit(1.0)
 	elif n in ["land", "land_run"]:
 		dusty.emit(0.6)
+	if n == "land_run":      # cae sobre la pierna de adelante y sigue corriendo desde ese mismo paso
+		human.current = ""
+		human.locomote(Vector2(velocity.x, velocity.z).length(), crouched, loaded)
+		human.pisa(antes != "jump_run_r")
+		_lean.x += 0.09
+		return
 	var m: Array = MOVES.get(n + ("_f" if human.look.get("sex", "m") == "f" else ""), MOVES.get(n, [n, 1.0, 0.0]))
 	human.current = ""
 	human.play(m[0], m[1], 0.09)
@@ -455,7 +473,7 @@ func _land(push: float) -> void:
 			else:
 				_do("land_hard", 0.86)
 		elif push > 0.1 and v > 1.2:
-			_do("land_run", 0.22)
+			_do("land_run", 0.0)
 		else:
 			_do("land", 0.40)
 	AudioManager.at(self, "land", global_position, -10.0 + minf(_fall, 8.0))

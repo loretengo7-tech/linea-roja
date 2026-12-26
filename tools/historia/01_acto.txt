@@ -7,7 +7,7 @@
 rise 9 Una noche, la luna se puso roja sobre todo Japón. Duró hasta el amanecer.
 orbit 9 Al otro día, todos sintieron que se olvidaban de alguien. Nadie supo de quién.
 push 8 Pasaron los años. Vos seguís despertándote con la mano cerrada, como si agarraras otra.
-[escena at=p:yotsuya:26:200 who=kiku con=kiku:0:0:dulce puesta=cena_kiku] Saludá a Kiku, la vecina que cocina para todo el barrio
+[escena at=w:yotsuya:-220:-246:90 who=kiku con=kiku:0:0:dulce puesta=cena_kiku] Saludá a Kiku, la vecina que cocina para todo el barrio
 * hora 16.6
 * musica akari
 kiku (feliz saluda_dos grupo): ¡{yo}! Vení, vení. Hice de más. Siempre hago de más.
@@ -25,7 +25,7 @@ yoru (medio): Miau.
 * vase yoru
 * sonido cat
 yo (sorpresa): Se lleva algo en la boca. ¿Eso es… mi foto?
-[guia from=p:yotsuya:30:180 to=p:yotsuya:130:230] Seguí a Yoru, el gato negro
+[guia from=w:yotsuya:-221:-234:0 to=p:yotsuya:130:230] Seguí a Yoru, el gato negro
 yo: La foto de la mesa de luz. Estoy yo, y al lado hay una mancha con forma de persona.
 yo: La tengo desde siempre. Nunca la pude tirar.
 yo: ¿Me estás esperando? Los gatos no esperan.
@@ -78,7 +78,7 @@ yo (dulce mira_cielo): Uno.
 akari (sorpresa ojos): …
 akari (sonrisa_llorosa mira_cielo espalda): Dos.
 [akari si]
-[escena at=p:yotsuya:26:200 who=kiku con=kiku:0:0:dulce,akari:1.2:0.6:dulce puesta=cena_kiku] Volvé a lo de Kiku, que se enfría la cena
+[escena at=w:yotsuya:-220:-246:90 who=kiku con=kiku:0:0:dulce,akari:1.2:0.6:dulce puesta=cena_kiku] Volvé a lo de Kiku, que se enfría la cena
 * hora 20.2
 * musica akari
 kiku (feliz): Llegaste justo. Sentate ahí. No, ahí no.

@@ -31,6 +31,7 @@ func _ready() -> void:
 		l.visible = e < 0.17
 		await get_tree().process_frame
 		await RenderingServer.frame_post_draw
+		print("DIBUJOS ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 		get_viewport().get_texture().get_image().save_png("%s_%d.png" % [a[0], n])
 		n += 1
 	get_tree().quit()

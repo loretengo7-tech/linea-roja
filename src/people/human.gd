@@ -715,6 +715,18 @@ func play(n: String, speed := 1.0, fade := FADE) -> void:
 		_pieces()
 
 
+## Que pierna va adelante ahora: true = la izquierda.
+func lead() -> bool:
+	var f := func(b: String) -> float: return -to_local(skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("Bip01 " + b)).origin).z
+	return f.call("L Foot") > f.call("R Foot")
+
+
+## Lleva el ciclo de la marcha al momento en que apoya esa pierna.
+func pisa(izquierda: bool) -> void:
+	if current in ["u_walk", "u_walk_f", "u_jog", "u_sprint"]:
+		anim.seek(anim.get_animation(current).length * (0.94 if izquierda else 0.44), true)
+
+
 ## Cuanto se abre hacia el costado la mano que va tomada: con la del otro da la distancia justa para que se toquen.
 func hand_out() -> float:
 	var x := absf(to_local(skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("Bip01 %s Hand" % ("R" if hand == "R" else "L"))).origin).x)
