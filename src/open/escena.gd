@@ -996,13 +996,13 @@ func _plano(que: String, w: String, secs := 7.0) -> void:
 						pone.append([m + (l * q).rotated(Vector3.UP, g) * r - Vector3.UP * 0.06, m - Vector3.UP * 0.12])
 				avance = 0.05
 			"mano":
-				fov = 26.0
 				var p := _mano(w)
 				if p == Vector3.INF:
 					p = a - Vector3.UP * 0.4
-				fov = 30.0
+				p = p.lerp(a, 0.36)      # la mano y la cara juntas: cortada a la altura de la nariz queda feo
+				fov = 37.0
 				for q: float in [-0.6, 0.6, 0.95, -0.95, 0.0]:
-					pone.append([p + frente.rotated(Vector3.UP, q) * 0.95 + Vector3.UP * 0.20, p])
+					pone.append([p + frente.rotated(Vector3.UP, q) * 1.2 + Vector3.UP * 0.12, p])
 			"grupo", "lejos", "alto":
 				var c := _centro() + Vector3.UP * 1.15
 				var r := 0.0
@@ -1085,7 +1085,7 @@ func _mueve_cam(dt: float) -> void:
 	if _cam.mano != Vector3.INF:      # la mano recien se esta levantando: la camara sube con ella
 		var p := _mano(_cam.w)
 		if p != Vector3.INF:
-			var paso: Vector3 = (p - _cam.mano) * (1.0 - exp(-dt * 7.0))
+			var paso: Vector3 = (p.lerp(cabeza(_cam.w), 0.36) - _cam.mano) * (1.0 - exp(-dt * 7.0))
 			for k: String in ["a", "b", "m", "mano"]:
 				_cam[k] += paso
 	var m: Vector3 = _cam.m

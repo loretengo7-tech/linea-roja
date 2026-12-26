@@ -68,7 +68,7 @@ func cars(p: Vector3, r: float) -> Array:
 		var v: Vehicle = world.fleet.cars[id]
 		if is_instance_valid(v) and v != world.fleet.driving and not v.has_meta("burnt") and v.global_position.distance_to(p) < r:
 			o.append(["own", v, v.global_position])
-	for e: Array in world.sectors.parked:
+	for e: Array in world.calles().parked:
 		if absf(e[1].origin.x - p.x) < r and e[1].origin.distance_to(p) < r:
 			o.append(["parked", e, e[1].origin])
 	return o
@@ -224,10 +224,10 @@ func dent(kind: String, ref: Variant, dmg: float, push: Vector3, at: Vector3) ->
 				_light(v, 0.0 if dmg > 90.0 else FUSE)
 			return
 		"parked":      # deja de ser un adorno: pasa a ser un auto suelto, sin conductor
-			var i: int = world.sectors.parked.find_custom(func(e: Array) -> bool: return is_same(e, ref))
+			var i: int = world.calles().parked.find_custom(func(e: Array) -> bool: return is_same(e, ref))
 			if i < 0:
 				return
-			world.sectors.take_parked(i)
+			world.calles().take_parked(i)
 			ref = world.traffic.loose(ref[0], ref[1], ref[2])
 	var c: Dictionary = ref
 	var hp := float(c.get("hp", 100.0)) - dmg

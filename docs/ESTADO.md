@@ -5,7 +5,8 @@
 Nuevo: cinemática de apertura, aeropuertos con vuelos que se ven desde el asiento, el pasillo y la ventanilla, 11 crónicas con voz
 japonesa, festival de verano, libreta y fichas que guían las misiones, rutas del país y Ciudad Neón con el dibujo animé, calles de
 borde empalmadas con la ruta, nieve que cae en los lugares fríos, botes de cisne en los lagos de Suwa y Fukuoka y globos de día en Suwa
-y Fuji. Las costas ya no tienen la franja de arena recta entre el lugar y el mar, y en las escenas la cámara busca la cara de quien habla.
+y Fuji, veleros y gaviotas en las costas, y estacionamientos por hora (con autos que se pueden robar) y placitas en los terrenos vacíos de
+Osaka, Yokohama, Nagoya, Fukuoka, Hiroshima y Sapporo. Las costas ya no tienen la franja de arena recta entre el lugar y el mar, y en las escenas la cámara busca la cara de quien habla.
 
 Fachadas: Osaka, Sapporo, Fukuoka, Nagoya, Hiroshima y Yokohama llevan frentes armados por **tipos** sacados de fotos libres (edificio
 de bares, lonas de cartelera, karaoke, izakaya, arcada del barrio chino). No son copias edificio por edificio como las de Shibuya,

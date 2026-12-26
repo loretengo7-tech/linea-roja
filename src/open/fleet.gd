@@ -190,7 +190,7 @@ func _clear(at: Vector3, length: float) -> bool:
 	for c: Dictionary in Life.s.cars:
 		if c.pos.size() == 3 and c.garage == "" and position_of(c).distance_to(at) < length + 1.2:
 			return false
-	for x: Array in world.sectors.parked:
+	for x: Array in world.calles().parked:
 		if (x[1] as Transform3D).origin.distance_to(at) < length + 0.6:
 			return false
 	for v: Vehicle in cars.values():

@@ -469,6 +469,7 @@ func heading() -> float:
 
 func in_tokyo() -> bool: return zone != ""                       ## fuera de la isla: un lugar o el campo
 func in_town() -> bool: return zone != "" and zone != "pais"     ## en una ciudad o un pueblo del pais
+func calles() -> CitySectors: return shib.street if in_town() and shib and shib.street else sectors      ## donde estan los autos estacionados
 func town() -> Node3D: return shib if in_tokyo() else city      ## quien maneja frentes, fachadas y torres donde se esta
 func front_of(id: String) -> Node3D: return via.isle if via.isle.has(id) else town()
 
@@ -1300,8 +1301,9 @@ func _loose_cars(o: Array, p: Vector3) -> void:
 			var out := Vector2(maxf(absf(q.x) - c.w * 0.5, 0), maxf(absf(q.z) - c.len * 0.5, 0)).length()
 			if out < 2.4 and absf(q.y) < 2.0:
 				_add_prompt(o, {"text": "Robar " + VehicleRegistry.config(c.m).display_name, "act": "steal_car", "data": {"car": c, "list": l}, "pos": c.xf.origin}, out + 0.8, 3)
-	for i in sectors.parked.size():
-		var e: Array = sectors.parked[i]
+	var cs := calles()
+	for i in cs.parked.size():
+		var e: Array = cs.parked[i]
 		if e[1].origin.distance_squared_to(p) < 16.0:
 			_add_prompt(o, {"text": "Robar " + VehicleRegistry.config(e[0]).display_name, "act": "steal_car", "data": {"parked": i, "at": e[1].origin}, "pos": e[1].origin}, e[1].origin.distance_to(p) - 1.0, 3)
 

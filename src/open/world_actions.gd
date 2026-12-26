@@ -511,14 +511,14 @@ func _steal(d: Dictionary) -> void:
 		var paint: Color
 		var dirt := 0.2
 		if parked:
-			var i: int = w.sectors.parked.find_custom(func(e: Array) -> bool: return e[1].origin.distance_squared_to(d.at) < 0.04)
+			var i: int = w.calles().parked.find_custom(func(e: Array) -> bool: return e[1].origin.distance_squared_to(d.at) < 0.04)
 			if i < 0:
 				return
-			var e: Array = w.sectors.parked[i]
+			var e: Array = w.calles().parked[i]
 			m = e[0]
 			xf = e[1]
 			paint = e[2]
-			w.sectors.take_parked(i)
+			w.calles().take_parked(i)
 			AudioManager.at(w, "lock", at, -2.0)
 		else:
 			var c: Dictionary = d.car

@@ -108,6 +108,26 @@ func _lugar(z: String) -> void:
 		w.teleport(q + Vector3(0, 0.4, 0), 0.0)
 		await wait(0.8)
 		t("%s: se llega a «%s» (%.1f m, a %s del centro)" % [z, what, w.walker.global_position.distance_to(q), (q - ShibuyaPlan.wards[z].origin).snappedf(0.1)], w.walker.global_position.distance_to(q) < float(used[what][1]))
+	var pk: Array = w.calles().parked
+	if not ShibuyaPlan.wards[z].data.get("autos", []).is_empty():      # autos de los estacionamientos: se ven, no se pisan y se roban
+		var np := pk.size()
+		var juntos := 0
+		for i in np:
+			for j in range(i + 1, np):
+				juntos += int(pk[i][1].origin.distance_to(pk[j][1].origin) < 2.4)
+		t("%s: %d autos estacionados, ninguno encimado (%d)" % [z, np, juntos], np > 40 and juntos == 0)
+		var e: Array = pk[0]
+		w.teleport(e[1] * Vector3(1.7, 0.3, 0.0), 0.0)
+		await wait(1.0)
+		var i := w.prompts.find_custom(func(q: Dictionary) -> bool: return q.act == "steal_car")
+		t("%s: ofrece robar el auto estacionado" % z, i >= 0)
+		if i >= 0:
+			w.use_prompt(i)
+			await wait(5.0)
+			t("%s: queda manejando el estacionado" % z, w.fleet.driving != null and w.calles().parked.size() == np - 1)
+			if w.fleet.driving:
+				w.fleet.leave(true)
+				await wait(0.5)
 
 
 ## Por la autopista nacional: se llega manejando a cada lugar, sobre la calzada y con el auto derecho, y se vuelve.

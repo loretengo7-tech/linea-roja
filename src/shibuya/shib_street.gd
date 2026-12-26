@@ -95,6 +95,22 @@ func build(air: Pausa = null) -> void:
 		var yaw := atan2(cos(v[2]), sin(v[2]))
 		_box("jp_expendedora%d" % int(v[3]), at, yaw)
 		machines.append([at, yaw, int(v[3])])
+	await _estaciona(ShibuyaPlan.data.get("autos", []), air)
+	for v: Array in ShibuyaPlan.data.get("plaza", []):      # placitas en los terrenos que quedaron vacios
+		if air and air.corto(): await air.sigue
+		var at := _spot([v[1], v[2]])
+		if v[0] == "tree":
+			var id: String = trees[hash(at.snappedf(0.1)) % trees.size()]
+			_tree(id, at, float(v[4]), float(v[3]))
+			field.add("lejos_" + id, Models.tree(id)[1], Transform3D(Basis(Vector3.UP, float(v[3])).scaled(Vector3.ONE * float(v[4])), at), 2, Color(0, 0, 0, 0), false)
+			field.start_at("lejos_" + id, 86.0)
+			continue
+		var yaw := atan2(cos(v[3]), sin(v[3]))
+		if v[0] == "bikes":
+			field.add("jp_bici", Models.japon("bici"), Transform3D(Basis(Vector3.UP, yaw), at), 0, Color(0, 0, 0, 0), false)
+		else:
+			_put(v[0], at, yaw, 0)
+		_solid({"planter": Vector3(1.2, 0.6, 1.2), "bench": Vector3(1.7, 0.45, 0.6)}.get(v[0], Vector3(1.6, 0.9, 1.6)), at, yaw)
 	for v: Array in ShibuyaPlan.data.yatai:
 		if air and air.corto(): await air.sigue
 		var at := _spot(v)
@@ -129,6 +145,44 @@ func build(air: Pausa = null) -> void:
 			_solid(Vector3(b.size.x * 0.9, b.size.y, b.size.z * 0.9), at, yaw)
 		else:
 			_solid(Vector3(1.7, 0.45, 0.8), at + Vector3(sin(yaw), 0, cos(yaw)) * 0.75, yaw)
+
+
+## Estacionamientos por hora: lineas blancas, cartel y autos que se pueden robar. [x, z, rumbo, lugares, semilla]
+func _estaciona(l: Array, air: Pausa) -> void:
+	if l.is_empty():
+		return
+	var raya := BoxMesh.new()
+	raya.size = Vector3(0.12, 0.02, 5.0)
+	var blanco := StandardMaterial3D.new()
+	blanco.albedo_color = Color(0.92, 0.93, 0.95)
+	blanco.roughness = 0.9
+	raya.material = blanco
+	var ids: Array = ["nimbo_hatch", "aurora_sedan", "brisa_hatch", "kodiak_suv"].map(func(i: String) -> String: return TrafficKit.comun(i))
+	var rng := RandomNumberGenerator.new()
+	for v: Array in l:
+		if air and air.corto(): await air.sigue
+		rng.seed = int(v[4])
+		var f := Vector3(cos(v[2]), 0, sin(v[2]))
+		var r := Vector3(-f.z, 0, f.x)
+		var yaw := atan2(f.x, f.z)
+		var o := Vector3(v[0], 0, v[1])
+		var n := int(v[3])
+		for i in n + 1:
+			var q := _spot2(o + r * (i - n * 0.5) * 2.6)
+			field.add("linea_est", raya, Transform3D(Basis(Vector3.UP, yaw), q + Vector3.UP * 0.02), 1, Color(0, 0, 0, 0), false)
+			if i == n or rng.randf() > 0.62:
+				continue
+			var id: String = ids[rng.randi() % ids.size()]
+			var at := _spot2(o + r * (i - n * 0.5 + 0.5) * 2.6)
+			var xf := Transform3D(Basis(Vector3.UP, yaw + (PI if rng.randf() < 0.7 else 0.0)), at)
+			var t := TrafficKit.info(id)
+			parked.append([id, xf, TrafficKit.paint(rng.randi())])
+			field.add("p_" + id, TrafficKit.mesh(id), xf, 1, parked[-1][2])
+			_solid(Vector3(t.W, float(t.H) * 0.9, t.L), at, xf.basis.get_euler().y)
+		_put("sign_parking", _spot2(o + r * (n * 0.5 + 0.35) * 2.6 + f * 2.6), yaw, 0)
+
+
+static func _spot2(p: Vector3) -> Vector3: return _spot([p.x, p.z])
 
 
 ## Muneco de nieve al lado de un arbol de plaza, en los lugares nevados.
