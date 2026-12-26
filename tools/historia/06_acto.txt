@@ -235,6 +235,7 @@ yo (melancolia cara): No me lo puedo sacar. No es que no pueda.
 * espera 1.4
 * aparece akari -3.6 2.6
 * musica akari
+* camina akari 0.6 1.9 llega
 * camina akari 1.1 0.3
 * espera 1.8
 akari (dulce susurra medio): Perdón. ¿Está ocupado?
