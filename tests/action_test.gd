@@ -52,7 +52,7 @@ func near_car(maxv := 99.0) -> Dictionary:
 	var bd := INF
 	for c: Dictionary in w.traffic.list:
 		var d: float = c.xf.origin.distance_to(w.focus())
-		if d < bd and c.len < 6.0 and c.m != "raya_moto" and c.v < maxv and not c.has("gone"):
+		if d < bd and c.len < 6.0 and c.m != "raya_moto" and c.v < maxv and not c.has("gone") and not Crash.broken(c):
 			bd = d
 			best = c
 	return best
