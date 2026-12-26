@@ -54,13 +54,15 @@ static var _list: Dictionary = {}
 
 ## Node2D y no Control: un Control se descarta por su rectangulo propio y al girar el mapa mas de 90 grados desaparecia.
 class Base extends Node2D:
+	const MAR := Color("14323f")          ## los mismos tonos que tools/pais/mapa.py
+	const BAJO := Color("235468")
 	static var _art: Dictionary = {}      ## barrio -> su mapa. Se guarda: si nadie la retiene, la textura se suelta y el mapa queda en blanco
 	func _draw() -> void:
-		draw_rect(Rect2(-60000, -60000, 120000, 120000), Color("0d2836"))
+		draw_rect(Rect2(-60000, -60000, 120000, 120000), MAR)
 		if not _art.has("pais"):
 			_art["pais"] = load("res://assets/pais/mapa.png")
 		draw_texture_rect(_art["pais"], Rect2(Pais.x0, Pais.z0, (Pais.nx - 1) * Pais.PASO, (Pais.nz - 1) * Pais.PASO), false)
-		draw_rect(Pais.NEON, Color("0d2836"))
+		draw_rect(Pais.NEON, MAR)
 		var isla := PackedVector2Array()                                               # la isla de Ciudad Neon, con sus sierras
 		for i in 72:
 			var a := i * TAU / 72.0
@@ -69,24 +71,26 @@ class Base extends Node2D:
 			for k in 12:      # la costa: donde Terrain.isla vale 0.96
 				q = d * q.length() * (0.96 / Terrain.isla(q.x, q.y - 60.0))
 			isla.append(Vector2(q.x, minf(q.y - 60.0, CityPlan.COAST_Z)))
-		draw_colored_polygon(isla, Color("1d2a24"))
+		for i in 9:      # el agua se aclara cerca de la costa, como en el resto del pais
+			draw_colored_polygon(Geometry2D.offset_polygon(isla, 240.0 - i * 28.0, Geometry2D.JOIN_ROUND)[0], Color(BAJO, 0.10))
+		draw_colored_polygon(isla, Color("394f40"))
 		_rutas(true)      # primero las veredas, despues las calzadas, para que en los cruces no se corten
 		_rutas(false)
-		draw_rect(Rect2(-CityPlan.NX * 50.0, CityPlan.Z0 - 0.0, CityPlan.NX * 100.0, CityPlan.COAST_Z - CityPlan.Z0 + 14), Color("20242b"))
+		draw_rect(Rect2(-CityPlan.NX * 50.0, CityPlan.Z0 - 0.0, CityPlan.NX * 100.0, CityPlan.COAST_Z - CityPlan.Z0 + 14), Color("3f454e"))
 		for b: Vector2i in CityPlan.blocks:
 			var c := CityPlan.center(b)
 			var k: String = CityPlan.blocks[b].kind
-			var col := Color("343a44") if k == "towers" else Color("23402c") if k == "park" else Color("3b3a33") if k in ["houses", "villas"] else Color("3a3f46")
+			var col := Color("474d57") if k == "towers" else Color("3a5a45") if k == "park" else Color("4b5049") if k in ["houses", "villas"] else Color("4a5059")
 			draw_rect(Rect2(c.x - 40, c.z - 40, 80, 80), col)
 		for bd: Dictionary in CityPlan.buildings:
-			draw_rect(Rect2(bd.c.x - bd.w * 0.5, bd.c.z - bd.d * 0.5, bd.w, bd.d), Color("4a5160").lightened(clampf(float(bd.h) / 700.0, 0.0, 0.25)))
+			draw_rect(Rect2(bd.c.x - bd.w * 0.5, bd.c.z - bd.d * 0.5, bd.w, bd.d), Color("5c6372").lightened(clampf(float(bd.h) / 700.0, 0.0, 0.25)))
 		var r := PackedVector2Array()
 		for i in range(0, Terrain.road.size(), 4):
 			r.append(Vector2(Terrain.road[i].x, Terrain.road[i].z))
 		if r.size() > 1:
 			draw_polyline(r, Color("5b616b"), 9.0)
 		draw_rect(Rect2(55, 415, 9, 140), Color("6a5a44"))
-		draw_circle(Vector2(-420, -900), 72.0, Color("0d2836"))
+		draw_circle(Vector2(-420, -900), 72.0, BAJO)
 		# Cada barrio visto de arriba (tools/shibuya/mapa.py) y la autopista que los une
 		ViaPlan.ensure()
 		for id: String in ViaPlan.roads:

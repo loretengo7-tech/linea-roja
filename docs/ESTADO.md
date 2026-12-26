@@ -1,5 +1,11 @@
 # Estado real del proyecto
 
+## Pausa del 26/12 (límite semanal)
+- **Mapa sin contorno** (en `version-2`, SIN publicar): `tools/pais/mapa.py` funde ciudades, campo y mar; revisado con capturas del mapa grande, faltan el minimapa, Ciudad Neón de cerca y correr las pruebas. Después: publicar.
+- **Fachadas nítidas** (rama `fachadas-nitidas`, SIN probar): en el estilo realista la foto aérea se pegaba en la pared y salía borrosa; ahora da sólo el color y las ventanas se dibujan. Idea de https://github.com/jeantimex/tokyo (MIT, Yong Su; si se publica, sumarlo a LICENCIAS.md). Ver con `tests/dev/shib.tscn`.
+- De ese repositorio también sirven: vereda y calzada separadas con OpenStreetMap, líneas de calle medidas desde el cordón, luces de cuartos más suaves de noche y fotos reales de techos. Lo decorativo nuestro se queda.
+- Cierre en Android: falta el dato del teléfono (Ajustes → Mundo → «Último cierre inesperado»).
+
 ## 2.1.5 (26/12) — cierres en Android
 - **Pedido**: "En Android a mi novia le saca del juego en la última versión" (2.1.3 o 2.1.4; falta el modelo del teléfono y en qué momento). **La causa no está confirmada**: no hay registro del teléfono.
 - Android arranca con el mundo pintado salvo que se elija otro en Ajustes (`mundo_elegido`); árboles reales livianos (`Models.arbol_liviano`).
