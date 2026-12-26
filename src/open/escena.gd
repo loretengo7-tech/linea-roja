@@ -149,7 +149,7 @@ func _armar() -> void:
 		_f = run._open_dir(_o, 7.0)
 	_f = (_f * Vector3(1, 0, 1)).normalized()
 	_s = Vector3(-_f.z, 0, _f.x)
-	_vista = run._long_dir(_o, 6.0)
+	_vista = -_f if step.at.begins_with("w:") and step.at.count(":") > 3 else run._long_dir(_o, 6.0)      # con rumbo propio, atras queda lo que hay que ver
 	if world.fleet.driving:
 		world.leave_car(true)
 	world.traffic.clear_near(_o, 9.0)
@@ -283,6 +283,9 @@ func terminar() -> void:
 	_despejar(false)
 	_escampa(false)
 	luces(false)
+	if is_instance_valid(_flota):      # siguen un rato rio abajo
+		get_tree().create_timer(40.0).timeout.connect(_flota.queue_free)
+		_flota = null
 	var fin: Vector3 = gente.yo.n.global_position if gente.has("yo") and gente.yo.n.visible else Vector3.INF
 	var yaw: float = gente.yo.n.rotation.y if gente.has("yo") else 0.0
 	_pegar.clear()
@@ -578,6 +581,10 @@ func hacer(d: Array) -> void:
 			_plano(d[1], d[2] if d.size() > 2 else _principal(), float(d[3]) if d.size() > 3 else 3.0)
 			await _pausa(float(d[3]) if d.size() > 3 else 3.0)
 		"luces": luces(d.size() < 2 or d[1] == "si")
+		"flota":      # faroles de papel en el agua
+			if not is_instance_valid(_flota):
+				_flota = FarolesAgua.crear(ShibuyaPlan.wards[step.at.split(":")[1]], _o, _vista)
+				world.add_child(_flota)
 		"titulo": run.titulo()
 		"foto": await foto(String(d[1]) if d.size() > 1 else "")
 		"marca": Life.story.marcar(d[1])
@@ -662,6 +669,9 @@ func destello(p: Vector3) -> void:
 
 
 ## Lucecitas que flotan alrededor.
+var _flota: FarolesAgua
+
+
 func luces(si: bool) -> void:
 	if si and not is_instance_valid(_luces):
 		_luces = StoryProps.motas()
@@ -911,13 +921,13 @@ func _plano(que: String, w: String, secs := 7.0) -> void:
 	else:
 		match que:
 			"ojos":
-				fov = 24.0
+				fov = 28.0      # la boca queda por encima del subtitulo
 				for q: float in [lado * 0.22, -lado * 0.22, 0.0]:
-					pone.append([a + d.rotated(Vector3.UP, q) * 0.72 - Vector3.UP * (0.04 + baja * 0.72), a - Vector3.UP * 0.012])
+					pone.append([a + d.rotated(Vector3.UP, q) * 0.74 - Vector3.UP * (0.04 + baja * 0.72), a - Vector3.UP * 0.05])
 			"cara":
-				fov = 33.0 if pegados else 29.0
+				fov = 33.0 if pegados else 30.0
 				for q: float in ([-0.8, -1.0, -0.65, -1.3, 1.3, 1.6] if pegados else [lado * 0.36, -lado * 0.36, lado * 0.7, -lado * 0.7, 0.1]):
-					pone.append([a + d.rotated(Vector3.UP, q) * (1.4 if pegados else 1.05) - Vector3.UP * (-0.20 if pegados else 0.05 + baja * 1.05), a + (d * 0.10 + Vector3.UP * 0.05 if pegados else Vector3.ZERO) - l * 0.05 * signf(q) - Vector3.UP * 0.02])
+					pone.append([a + d.rotated(Vector3.UP, q) * (1.4 if pegados else 1.05) - Vector3.UP * (-0.20 if pegados else 0.05 + baja * 1.05), a + (d * 0.10 + Vector3.UP * 0.05 if pegados else Vector3.ZERO) - l * 0.05 * signf(q) - Vector3.UP * 0.045])
 			"medio":
 				fov = 35.0
 				for q: float in [lado * 0.6, -lado * 0.6, lado * 1.0, -lado * 1.0]:

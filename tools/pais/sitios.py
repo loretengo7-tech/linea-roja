@@ -114,8 +114,8 @@ def armar(k, s, D):
     elif k == 'gotokuji': c([(0, 2), (0, 74)], 4.); h('puerta_chica', 0, 26, r=11); h('templo_chico', 0, 88, r=15); h('gatos', 24, 62, (-1, 0), 9); h('pagoda_chica', -28, 60, (1, 0), 9); h('campana', -24, 34, (1, 0), 7)
     elif k == 'matsuri':
         c([(0, 2), (0, 122)], 9.); c([(-13, 134), (-9, 146), (0, 150), (9, 146), (13, 134), (9, 122), (0, 118), (-9, 122), (-13, 134)], 7.); c([(0, 152), (0, 172)], 4.4)
-        h('torii', 0, 22); h('zorros', 0, 28); h('farolitos', 0, 0, l=[(0, 32), (0, 116)]); h('yagura', 0, 134, (0, -1), 22); h('santuario', 0, 186, r=13); h('fuegos', 0, 330)
-        for i in range(12): h('puesto_feria', (-8.2, 8.2)[i % 2], 40 + i // 2 * 12.5, ((1, 0), (-1, 0))[i % 2], 0, [(i, 0)])
+        h('torii', 0, 22); h('zorros', 0, 28); h('farolitos', 0, 0, l=[(0, 32), (0, 116)]); h('yagura', 0, 134, (0, -1), 22); h('santuario', 0, 186, r=13); h('fuegos', 0, 290)
+        for i in range(24): h('puesto_feria', (-7.2, 7.2)[i % 2], 42.3 + i // 4 * 12.5 + 4.2 * (i // 2 % 2), ((1, 0), (-1, 0))[i % 2], 0, [((i // 2 + 6 * (i % 2)) % 12, 0)])      # de a dos entre poste y poste
         for i, (u, v) in enumerate([(-24, 126), (24, 126), (-24, 144), (24, 144)]): h('banco_jp', u, v, (1 if u < 0 else -1, 0))
         h('carro_ramen', -25, 112, (1, 0)); h('carro_ramen', 25, 112, (-1, 0)); h('toro_musgo', -5, 158); h('toro_musgo', 5, 158); h('cerezos', 0, 134, l=[(40, 0)])
     return H, C

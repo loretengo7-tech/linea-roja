@@ -92,7 +92,7 @@ func finish(c: Dictionary, first: bool) -> void:
 # ---------------------------------------------------------------- lugares
 
 ## Lugar del mundo a partir de su clave:
-## v:local · t:barrio:rubro · y:barrio:puesto · k:barrio (punto de encuentro) · m:barrio:accion de un monumento[:cual] · w:barrio:x:z ·
+## v:local · t:barrio:rubro · y:barrio:puesto · k:barrio (punto de encuentro) · m:barrio:accion de un monumento[:cual] · w:barrio:x:z[:grados hacia donde mira] ·
 ## p:barrio:metros:grados (vereda a la que se llega caminando desde el encuentro) · s:sitio famoso[:accion] · c:x:z (ciudad) · i:x:z (isla) ·
 ## b:metros (banquina del puente de Ciudad Neon, contando desde la ciudad).
 static func place(key: String) -> Vector3:
@@ -151,6 +151,9 @@ static func _face(v: Dictionary) -> Vector3: return Vector3(-sin(v.yaw), 0, -cos
 static func facing(key: String) -> Vector3:
 	var k := key.split(":")
 	var v: Dictionary = {}
+	if k[0] == "w" and k.size() > 4:
+		var g := deg_to_rad(float(k[4]))
+		return Vector3(cos(g), 0, sin(g))
 	if k[0] == "v":
 		v = CityPlan.venues[k[1]]
 	elif k[0] == "t":

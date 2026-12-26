@@ -71,7 +71,10 @@ func build(air: Pausa = null) -> void:
 					_tree(id, at, sc, q)
 					field.add("lejos_" + id, Models.tree(id)[1], Transform3D(Basis(Vector3.UP, q).scaled(Vector3.ONE * sc), at), 2, Color(0, 0, 0, 0), false)
 					field.start_at("lejos_" + id, 86.0)
-					_piso(at, i, ["m_claro", "m_hojarasca", "m_claro", "m_matorral", "m_piedras"], 0.45)
+					if snow and (i / 4) % 7 == 3:
+						_muneco(at, q)
+					else:
+						_piso(at, i, ["m_claro", "m_hojarasca", "m_claro", "m_matorral", "m_piedras"], 0.45)
 				"pino", "bambu":      # bosque de la ladera: de lejos son dos planos, para que se vea entero sin pesar
 					var pine := k == "pino"
 					var mix: Array = LADERA.get(ShibuyaPlan.cur.id, LADERA.todos)
@@ -126,6 +129,19 @@ func build(air: Pausa = null) -> void:
 			_solid(Vector3(b.size.x * 0.9, b.size.y, b.size.z * 0.9), at, yaw)
 		else:
 			_solid(Vector3(1.7, 0.45, 0.8), at + Vector3(sin(yaw), 0, cos(yaw)) * 0.75, yaw)
+
+
+## Muneco de nieve al lado de un arbol de plaza, en los lugares nevados.
+func _muneco(at: Vector3, a: float) -> void:
+	var w: Ward = ShibuyaPlan.cur
+	var p := at + Vector3(cos(a), 0, sin(a)) * 2.1
+	p.y = w.height(p.x, p.z)
+	if absf(p.y - at.y) > 0.6 or ShibMarks.blocks(w, p):
+		return
+	var m := Models.japon("muneco")
+	field.add("jp_muneco", m, Transform3D(Basis(Vector3.UP, PI * 0.5 - a), p), 0, Color(0, 0, 0, 0), true)
+	_solid(Vector3(0.7, 1.2, 0.7), p)
+
 
 ## Lo que hay en el suelo alrededor de un arbol: helechos, hojas, ramas, piedras. Nunca sobre una calle ni en un piso a otra altura.
 func _piso(at: Vector3, i: int, cuales: Array, cuanto: float) -> void:

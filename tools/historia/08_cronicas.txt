@@ -175,11 +175,11 @@ hinata (sonrisa_llorosa mano_pecho cara): Que corten la línea. Ya me atendió.
 * luces
 narra (cielo): Esa noche llovió otra vez. Hinata salió a la calle con un paraguas rojo, demasiado chico, y no se mojó nada.
 
-== c05 | Kinosaki | El último farol | 灯籠流しの夜 | p:kinosaki:90:200 | 6000 | 5 | a20
+== c05 | Kinosaki | El último farol | 灯籠流しの夜 | p:kinosaki:210:200 | 6000 | 5 | a20
 ~ Es la noche de los faroles en el río. Chiyo hizo uno para su marido, como todos los años, y como todos los años no lo suelta.
 [cine titulo]
 orbit 9 Una noche al año, en los pueblos con río, se sueltan faroles para que los que se fueron encuentren el camino de vuelta.
-[escena at=p:kinosaki:90:200 who=chiyo con=yo:-1.0:1.6,akari:1.2:1.6] Hablá con la señora del farol
+[escena at=p:kinosaki:210:200 who=chiyo con=yo:-1.0:1.6,akari:1.2:1.6] Hablá con la señora del farol
 * hora 19.3
 * musica akari
 chiyo (dulce farol medio): Qué lindo queda, ¿no? Es el onceavo. Los otros diez los tengo en casa.
@@ -190,8 +190,8 @@ akari (vidriosos mano_pecho ojos): No es ninguna tontería.
 yo (dulce cara): Lo acompaño. Yo miro que no se hunda.
 chiyo (sorpresa cara): ¿Hasta dónde?
 yo (serio cara): Hasta donde llegue.
-[guia from=p:kinosaki:90:200 to=p:kinosaki:210:200] Alumbrale el camino a Chiyo hasta el río
-[escena at=p:kinosaki:210:200 who=chiyo con=yo:-1.0:1.5,akari:1.2:1.5] Quedate con Chiyo junto al agua
+[guia from=p:kinosaki:210:200 to=w:kinosaki:328:241.2:201] Alumbrale el camino a Chiyo hasta el río
+[escena at=w:kinosaki:328:241.2:201 who=chiyo con=yo:-1.0:1.5,akari:1.2:1.5] Quedate con Chiyo junto al agua
 * hora 20.4
 * musica triste
 chiyo (melancolia mira_cielo perfil): Cincuenta años juntos. ¿Sabe qué es lo que más extraño? Que roncaba. Ahora la casa está tan callada que no me puedo dormir.
@@ -203,6 +203,7 @@ chiyo (llanto ojos): Se fue preocupado por eso. Por el calefón. Yo le decía qu
 ? Suéltelo cuando quiera. No hay apuro. => chiyo (dulce cara): Once años hace que no hay apuro, querido.
 * espera 0.8
 chiyo (serio cara): Bueno, viejo. Ahí va. No te hagas el valiente en lo hondo.
+* flota
 * luces
 * destello
 * espera 1.6
@@ -433,7 +434,7 @@ tatsuo (dulce cara): Me fui al baño a llorar. Y después pensé: bueno. Una vez
 ? ¿No le duele? => tatsuo (sonrisa_llorosa cara): Muchísimo. Pero hay gente que se enamora una sola vez. Yo voy mil.
 tatsuo (sorpresa cara): ¡La flor! Me la olvidé en el puesto. Mire usted. Parece que es contagioso.
 [contrarreloj to=p:onomichi:260:200 secs=130] Traé la flor antes de que baje el sol
-[escena at=p:onomichi:90:200 who=tatsuo con=fumie:0.3:1.6:sereno,yo:-2.4:2.8,akari:-1.4:3.2] Volvé con la flor y mirá desde lejos
+[escena at=m:onomichi:mark_photo who=tatsuo con=fumie:0.3:1.6:sereno,yo:-2.4:2.8,akari:-1.4:3.2] Volvé con la flor y mirá desde lejos
 * hora 17.4
 * musica triste
 tatsuo (dulce bow medio): Buenas tardes, señorita. ¿Está ocupado este lugar?

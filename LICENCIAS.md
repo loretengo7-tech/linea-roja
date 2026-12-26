@@ -264,6 +264,22 @@ Modelos de Sketchfab con licencia libre, armados con `tools/bosque.py` (modifica
 
 El sonido del arroyo (`assets/audio/arroyo.ogg`) está hecho por síntesis con `tools/pais/sonido_arroyo.py`.
 
+## Aeropuertos, aviones y festival de verano
+
+| Recurso | Fuente | Licencia |
+|---|---|---|
+| [Boeing787](https://sketchfab.com/3d-models/boeing787-b6984cf34f894d3d9ca3b696dca1c77a) | manilov.ap, reducido y con librea inventada (`tools/avion.py`) | CC BY 4.0 |
+| [Airplane Cabin Pieces.](https://sketchfab.com/3d-models/airplane-cabin-pieces-4293edb2f4aa4cb3bac49c6afb8c0b86) | drspalumbo, rearmado (`tools/avion.py`) | CC BY 4.0 |
+| [Japanese Noodle Stand](https://sketchfab.com/3d-models/ee65b0c6b4184bd1942bab77ed681d2a) | matthewnixon | CC BY 4.0 |
+| [Japanese Candy Apple Stand](https://sketchfab.com/3d-models/54395f888ff54b58856a37efe1b84ed0) | matthewnixon | CC BY 4.0 |
+| [Ramen-Yatai](https://sketchfab.com/3d-models/26b5306f70df4848a7b740f8f3287613) | mathiastossens | CC BY 4.0 |
+| [Inari Fox Mask](https://sketchfab.com/3d-models/7f6ff38174ac4c0b9f297926a301ff9c) | Doverlock | CC BY 4.0 |
+| [Cute 3D Snowman Character](https://sketchfab.com/3d-models/72e2932d22a348a2b952e63b47826033) | MahreenMahro | CC BY 4.0 |
+| [Japanese Garden Bench](https://sketchfab.com/3d-models/df71b965d0ba4a9596375133ac785e21) | chertpaderi | CC BY 4.0 |
+| [Japanese Toro](https://sketchfab.com/3d-models/afe883adeab045348b7dc9a038975feb) | andereberna | CC BY 4.0 |
+
+Todos reducidos y repintados con `tools/objetos_japon.py`. El sonido del avión (`avion.ogg`) está hecho por síntesis.
+
 ## La historia: «Las luces de Akari»
 
 | Recurso | Fuente | Licencia |

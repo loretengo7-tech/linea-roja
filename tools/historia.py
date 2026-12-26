@@ -24,7 +24,7 @@ GESTOS |= set('idle idle2 wait yawn sit sit_relax talk talk2 listen wave phone c
 PLANOS = set('cara ojos hombro medio perfil dos mano grupo lejos alto abajo espalda paisaje cielo'.split())
 ACCION = {'camina': (3, 4), 'corre': (3, 4), 'va': (2, 3), 'abraza': (2, 3), 'suelta': (1, 1), 'separa': (1, 1), 'mira': (2, 2), 'vista': (0, 0), 'gesto': (2, 2), 'animo': (2, 2),
           'lleva': (2, 2), 'vase': (1, 2), 'aparece': (1, 3), 'desvanece': (1, 1), 'destello': (0, 1), 'negro': (0, 1), 'blanco': (0, 1), 'abre': (0, 1), 'hora': (1, 1), 'clima': (1, 1),
-          'roja': (1, 1), 'musica': (0, 1), 'sonido': (1, 2), 'espera': (1, 1), 'toma': (1, 3), 'luces': (0, 1), 'titulo': (0, 0), 'foto': (0, 99), 'marca': (1, 1)}
+          'roja': (1, 1), 'musica': (0, 1), 'sonido': (1, 2), 'espera': (1, 1), 'toma': (1, 3), 'luces': (0, 1), 'flota': (0, 0), 'titulo': (0, 0), 'foto': (0, 99), 'marca': (1, 1)}
 PASOS = {'escena': 'talk', 'busca': 'find', 'luz': 'luz', 'guia': 'guia', 've': 've', 'sigue': 'tail', 'contrarreloj': 'dash', 'carrera': 'race', 'pelea': 'fight', 'juego': 'game', 'foto': 'foto', 'haz': 'deed', 'usa': 'use', 'telefono': 'phone', 'cine': 'cine', 'cielo': 'sky'}
 MINI = set('scan fuel memory order beat claw pachinko arcade wrench'.split())
 QUE = set('luz hilo papel boleto cinta grulla flor farol caja huella luna'.split())

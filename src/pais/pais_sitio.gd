@@ -841,6 +841,7 @@ var _centro_ronda := Transform3D.IDENTITY
 
 
 func _puesto_feria() -> void:
+	_puestos.append([_here, null, _puestos.size()])
 	var q: Array = PUESTOS[int(_dato(0, 0.0))]
 	var n := int(_dato(0, 0.0))
 	_modelo("puesto_a" if n % 2 == 0 else "puesto_b", _here, 240.0, Vector3(3.1, 2.6, 2.1))
@@ -943,9 +944,44 @@ func _fuegos() -> void:
 	_fuegos_ = Fireworks.new()
 	add_child(_fuegos_)
 	_fuegos_.global_position = _here.origin
+	_fuegos_.scale = Vector3.ONE * 2.4      # grandes, como en los festivales de verano
 
 
 static func hay_fuegos() -> bool: return Life.hour() >= 20.0 and Life.hour() < 21.5
+
+
+## Quien atiende cada puesto: aparece cuando alguien anda cerca. Con menos calidad, menos puesteros a la vez.
+var _puestos: Array = []
+func _atienden() -> void:
+	var c := get_viewport().get_camera_3d()
+	if c == null or Engine.get_process_frames() % 9 != 0:
+		return
+	var hay := 0
+	for q: Array in _puestos:
+		if q[1] != null and c.global_position.distance_to(q[0].origin) > 52.0:
+			q[1].queue_free()
+			q[1] = null
+		hay += int(q[1] != null)
+	if hay >= [3, 6, 10, 14][GraphicsSettings.level] or Life.hour() < 9.0:
+		return
+	var cual: Array = []
+	var d := 40.0
+	for q: Array in _puestos:
+		var l := c.global_position.distance_to(q[0].origin)
+		if q[1] == null and l < d:
+			d = l
+			cual = q
+	if cual.is_empty():
+		return
+	var l := Look.random_look(_az(70 + int(cual[2])))
+	l.a_body = "f_yukata" if l.sex == "f" else "m_yukata"
+	l.a_de = l.outfit
+	l.top = Look.YUKATA[(int(cual[2]) * 3) % Look.YUKATA.size()]
+	var h := Human.create(l, true)
+	add_child(h)
+	h.global_transform = (cual[0] as Transform3D) * Transform3D(Basis(Vector3.UP, PI), Vector3(0.35 if int(cual[2]) % 2 else -0.4, 0.05, -0.55))
+	h.play(["idle", "wave", "idle2", "cook", "talk"][int(cual[2]) % 5], 0.9)
+	cual[1] = h
 
 
 ## Diez vecinos en yukata bailan bon odori de noche, solo cuando se los puede ver.
@@ -977,6 +1013,7 @@ func _bailan(dt: float) -> void:
 func _process(dt: float) -> void:
 	super(dt)
 	if _centro_ronda != Transform3D.IDENTITY: _bailan(dt)
+	if not _puestos.is_empty(): _atienden()
 	if _fuegos_ and hay_fuegos(): _fuegos_.light()
 	if _mar_nubes:
 		var h := Life.hour()
