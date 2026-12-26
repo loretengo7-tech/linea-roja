@@ -199,6 +199,7 @@ denji (vidriosos llora cara): Mocosa. Me debe cuarenta y tres mil yenes.
 akari (sonrisa_llorosa estira_mano ojos): Le quiero dar un abrazo. ¿Se lo podés dar vos?
 ? (Abrazarlo de parte de ella) =abrazo => * abraza yo denji || denji (llanto): No sé quién sos. Pero gracias por venir a jugar.
 ? (Darle la mano) => yo (dulce): Dice que ya casi es campeona. || denji (sonrisa_llorosa): Que venga cuando quiera. Acá no se apaga nada.
+* separa yo
 * destello akari
 akari (sonrisa_llorosa medio): Tres. Ya tengo tres. Y sigo sin saber mi apellido.
 * musica misterio

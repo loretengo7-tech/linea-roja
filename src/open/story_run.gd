@@ -142,7 +142,7 @@ func speaker(who: String) -> String:
 
 
 ## El guion nombra a quien juega con {yo}.
-static func dicho(t: String) -> String: return t.replace("{yo}", String(Life.s.name))
+static func dicho(t: String) -> String: return t.replace("*", "").replace("{yo}", String(Life.s.name))      # los asteriscos del guion son para la voz
 
 
 static func look_of(who: String) -> Dictionary:

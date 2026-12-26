@@ -18,6 +18,7 @@ const MANOS := {
 	"miedo": ["abraza_sola", "aprieta_manos"], "dolor": ["mano_pecho", "abraza_sola"], "vacio": ["mira_manos", "cabeza_baja"], "sereno": ["", "abre_manos", "manos_atras"], "": ["", "abre_manos", ""],
 }
 const JOVEN := ["se_inclina", "mano_nuca", "mano_mejilla", "manos_boca"]      ## no van con la gente mayor
+const BRAZOS := ["cheer", "victory", "saluda", "saluda_dos", "wave", "abre_manos", "point", "salute"]
 const TOCA := ["abraza_a", "abraza_b", "mano_hombro", "hold", "llora_rodillas", "farol", "photo"]      ## la mano esta apoyada en algo: el cuerpo se mueve apenas
 const APOYA := ["mano_pecho", "tapa_boca", "manos_boca", "mano_mejilla", "mano_nuca", "cruza_brazos", "manos_atras", "se_inclina", "abraza_sola", "frio", "susurra", "seca_lagrima", "llora", "pray", "think", "cabeza_baja", "aprieta_manos", "mano_cintura", "sit", "floor", "warm"]      ## las manos se quedan quietas; hablan la cabeza y el torso
 const PASO := 1.45
@@ -409,8 +410,11 @@ func decir(e: Array) -> void:
 	var w: String = e[0]
 	var a: Actor = gente.get(w)
 	habla = w if a else habla
+	var tapa := false      # alguien con los brazos en alto taparia al que habla en una toma por encima del hombro
 	for q: String in gente:      # los demas escuchan
 		var b: Actor = gente[q]
+		if b != a and b.gesto in BRAZOS:
+			tapa = true
 		if b != a and b.h and not b.gesto in FIJOS and b.meta == Vector3.INF:
 			if b.gesto == "" or not b.animo in INTENSO:      # con el corazon en la mano no se baja la guardia de golpe
 				b.gesto = ""
@@ -438,6 +442,8 @@ func decir(e: Array) -> void:
 	var c := _t(e, 4)
 	if c == "" and a:
 		c = "cara" if _t(e, 2) in INTENSO else ["hombro", "medio", "hombro", "perfil", "cara"][_turno % 5]
+	if tapa and c in ["hombro", "medio"]:
+		c = "cara"
 	if c != "":
 		_plano(c, w if a else _principal())
 	run.panel.say("" if w == "narra" else run.speaker(w), StoryRun.dicho(e[1]), w == "narra")
