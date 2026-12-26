@@ -429,7 +429,13 @@ static func grilla(x: float, z: float) -> float:
 static func hay_agua(x: float, z: float) -> bool:
 	var i := roundi((x - x0) / PASO)
 	var j := roundi((z - z0) / PASO)
-	return i < 0 or j < 0 or i >= nx or j >= nz or alto.decode_u16((j * nx + i) * 2) & 1 == 1
+	if i < 0 or j < 0 or i >= nx or j >= nz or alto.decode_u16((j * nx + i) * 2) & 1 == 1:
+		return true
+	for p: Dictionary in _pc.get(Vector2i(floori(x / 512.0), floori(z / 512.0)), []):      # pegado al agua de un lugar: la grilla de 16 m no llega
+		var d := lejos(p, x, z)
+		if d > 0.0 and d < 12.0 and agua_borde(p, x, z) < INF:
+			return true
+	return false
 
 
 ## Hay agua a menos de unos 20 m.
