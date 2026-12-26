@@ -43,20 +43,22 @@ func _put(b: MeshBuffer, to: Node3D) -> void:
 	to.add_child(m)
 
 
-## El Fuji, a la izquierda del tren: cono de laderas curvas, con nieve arriba.
+## El Fuji, a la izquierda del tren: la montaña de verdad, con las alturas oficiales (assets/pais/fuji.bin: alto, nieve y roca en 64 x 64).
 func _fuji(b: MeshBuffer) -> void:
-	var at := Vector3(-1150, -4, -250)
-	var h := 330.0
-	var k := 28
-	var perfil := [[760.0, 0.0], [520.0, 0.10], [360.0, 0.25], [235.0, 0.45], [140.0, 0.68], [78.0, 0.88], [46.0, 1.0]]
-	for i in perfil.size() - 1:
-		for j in k:
-			var a0 := j * TAU / k
-			var a1 := (j + 1) * TAU / k
-			var borde := 0.60 + 0.07 * sin(j * 2.4)
-			var q := func(e: Array, a: float) -> Vector3: return at + Vector3(cos(a) * e[0], float(e[1]) * h, sin(a) * e[0])
-			var col := _c("f2f6ff") if float(perfil[i][1]) + 0.10 > borde else _c("6d83b0") if i > 1 else _c("55799a")
-			b.quad_pts(q.call(perfil[i], a0), q.call(perfil[i], a1), q.call(perfil[i + 1], a1), q.call(perfil[i + 1], a0), Vector2.ONE, col)
+	const K := 64
+	var d := FileAccess.get_file_as_bytes("res://assets/pais/fuji.bin")
+	if d.size() < K * K * 3:
+		return
+	var p := func(i: int, j: int) -> Vector3: return Vector3(-1500.0 + i * 1500.0 / (K - 1), -4.0 + d[(j * K + i) * 3] / 255.0 * 330.0, -1000.0 + j * 1500.0 / (K - 1))
+	for j in K - 1:
+		for i in K - 1:
+			var k := (j * K + i) * 3
+			if maxi(maxi(d[k], d[k + 3]), maxi(d[k + K * 3], d[k + K * 3 + 3])) < 2:
+				continue
+			var n := (d[k + 1] + d[k + 4] + d[k + K * 3 + 1] + d[k + K * 3 + 4]) / 1020.0
+			var r := (d[k + 2] + d[k + 5] + d[k + K * 3 + 2] + d[k + K * 3 + 5]) / 1020.0
+			var c := _c("55799a").lerp(_c("7a7288"), smoothstep(0.3, 0.7, r)).lerp(_c("f2f6ff"), smoothstep(0.3, 0.6, n))
+			b.quad_pts(p.call(i, j + 1), p.call(i + 1, j + 1), p.call(i + 1, j), p.call(i, j), Vector2.ONE, c)
 
 
 func _ridge(b: MeshBuffer, r: RandomNumberGenerator, s: float, x: float, h: float, c: Color) -> void:

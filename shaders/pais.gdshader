@@ -17,13 +17,21 @@ uniform sampler2D sand_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform vec3 season : source_color = vec3(1.0);
 uniform float snow = 0.0;
+uniform sampler2D fuji_tex : filter_linear_mipmap_anisotropic, repeat_disable;      // laderas (RG), nieve (B) y roca pelada (A) del Fuji de verdad: alturas del GSI (tools/pais/fuji.py)
+uniform vec3 fuji = vec3(0.0);      // centro x, z y medio lado; 0 = no hay
 varying vec3 wp; varying vec3 wn;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = NORMAL; }
 float al(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
 void fragment() {
 	vec2 p = wp.xz; float far = -VERTEX.z;
 	vec3 m = texture(noise_tex, p * 0.0041).rgb; vec3 m2 = mix(texture(noise_tex, p * 0.031).rgb, texture(noise_tex, p.yx * 0.00173).rgb, smoothstep(120.0, 420.0, far));
-	float sl = 1.0 - normalize(wn).y;
+	vec3 no = normalize(wn); vec4 fj = vec4(0.0); float fk = 0.0;
+	vec2 fu = fuji.z > 0.0 ? (p - fuji.xy) / (2.0 * fuji.z) + 0.5 : vec2(-1.0); vec2 fdx = dFdx(p) / max(2.0 * fuji.z, 1.0); vec2 fdy = dFdy(p) / max(2.0 * fuji.z, 1.0);
+	if (fu.x > 0.0 && fu.y > 0.0 && fu.x < 1.0 && fu.y < 1.0) {      // las canaletas y crestas de la ladera, aunque la malla de lejos sea gruesa
+		fj = textureGrad(fuji_tex, fu, fdx, fdy); vec2 q = abs(fu - 0.5) * 2.0; fk = smoothstep(1.0, 0.86, max(q.x, q.y)) * smoothstep(60.0, 150.0, wp.y); vec2 nx = fj.rg * 2.0 - 1.0;
+		no = normalize(mix(no, vec3(nx.x, sqrt(max(1.0 - dot(nx, nx), 0.04)), nx.y), fk * smoothstep(90.0, 500.0, far) * 0.85)); fj *= fk;
+	}
+	float sl = 1.0 - no.y;
 #ifdef ANIME
 	float pt = mix(texture(pint_piso, p * 0.11).b, 0.5, smoothstep(60.0, 260.0, far));
 	vec3 g = pintar(mix(vec3(0.17, 0.38, 0.07), vec3(0.34, 0.52, 0.10), smoothstep(0.38, 0.62, m.r)), pt, 1.0) * season;
@@ -49,8 +57,9 @@ void fragment() {
 		c = mix(c, a * season, smoothstep(0.42, 0.56, COLOR.g + (m2.g - 0.5) * 0.10));
 	}
 	c = mix(c, ur, smoothstep(0.30, 0.70, COLOR.b + (m2.r - 0.5) * 0.35) * 0.85);
-	c = mix(c, vec3(0.30, 0.23, 0.21) * (0.75 + 0.5 * m2.g), smoothstep(235.0, 330.0, wp.y + m2.r * 40.0) * (1.0 - COLOR.r));      // ceniza del volcan
-	c = mix(c, r, smoothstep(0.24, 0.40, sl + (m2.r - 0.5) * 0.10));
+	float vol = smoothstep(0.25, 0.75, fj.a + (m2.r - 0.5) * 0.30);
+	c = mix(c, mix(vec3(0.155, 0.115, 0.115), vec3(0.285, 0.185, 0.160), smoothstep(0.35, 0.65, m.g)) * (0.70 + 0.60 * m2.g), vol);      // ceniza y lava del volcan
+	c = mix(c, r, smoothstep(0.24, 0.40, sl + (m2.r - 0.5) * 0.10) * (1.0 - vol));
 	if (UV.x < 0.0) {      // orilla de arroyo: canto rodado y musgo en vez de arena
 		vec2 q = p * mix(2.9, 5.2, step(0.55, m2.b)) + m2.rg; vec2 g0 = floor(q); vec2 f0 = q - g0; float d1 = 9.0; float id = 0.0;
 		for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = vec2(float(x), float(y)); float h = al(g0 + o); vec2 d = o + vec2(h, fract(h * 17.3)) * 0.7 + 0.15 - f0; float l = dot(d, d); if (l < d1) { d1 = l; id = h; } }
@@ -67,6 +76,8 @@ void fragment() {
 	}
 	c = mix(c, vec3(0.36, 0.33, 0.29) * (0.7 + 0.6 * m2.g), UV.y);
 	float nv = max(COLOR.a, snow * 0.9); c = mix(c, vec3(0.40, 0.47, 0.61), smoothstep(0.30, 0.55, nv + (m2.g - 0.5) * 0.35) * smoothstep(0.50, 0.26, sl) * (1.0 - UV.y * 0.7));
+	if (fk > 0.0) c = mix(c, mix(vec3(0.56, 0.64, 0.80), vec3(0.86, 0.90, 0.97), smoothstep(0.35, 0.65, m2.g)), smoothstep(0.34, 0.60, fj.b + (m2.g - 0.5) * mix(0.34, 0.10, smoothstep(200.0, 900.0, far))));      // nieve en vetas
+	if (fk > 0.0) NORMAL = normalize((VIEW_MATRIX * vec4(no, 0.0)).xyz);
 	c *= mix(1.0, 0.62, wetness); ALBEDO = c; ROUGHNESS = mix(0.95, 0.5, wetness * 0.7); SPECULAR = 0.2;
 	EMISSION = c * vec3(0.05, 0.06, 0.12) * night + COLOR.b * vec3(0.10, 0.07, 0.04) * night;
 }

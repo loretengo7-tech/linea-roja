@@ -36,6 +36,8 @@ func build() -> void:
 	Pais.ensure()
 	mat = ShaderMaterial.new()
 	mat.shader = load("res://shaders/pais.gdshader")
+	mat.set_shader_parameter("fuji_tex", load("res://assets/pais/fuji.png"))
+	mat.set_shader_parameter("fuji", Vector3(Pais.datos.fuji[0], Pais.datos.fuji[1], 1300.0))
 	mat_ruta = ShaderMaterial.new()
 	mat_ruta.shader = load("res://shaders/pais_ruta.gdshader")
 	for k: Array in [["grass_tex", "meadow_albedo"], ["forest_tex", "forest_albedo"], ["rock_tex", "rock_albedo"], ["sand_tex", "sand_albedo"], ["noise_tex", "noise"]]:

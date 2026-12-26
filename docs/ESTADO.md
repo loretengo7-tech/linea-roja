@@ -1,5 +1,28 @@
 # Estado real del proyecto
 
+## 2.1.3 (26/12)
+
+Lugares nuevos sueltos por el país, a partir de fotos que pasó quien juega: Saiko (aldea de paja con el Fuji), Matsumoto, Hirosaki, el cruce del
+Enoden en Kamakura, la escalera de Ōyama, Kumanoimasu, la cascada de Nachi y el puente rojo de Sado. `pais_test sitios:0:99`: 93 bien, 0 mal.
+Falta el canal de Kamakura con el mar al fondo.
+
+Monte Fuji: sale de las alturas oficiales de Japón (GSI, `tools/pais/fuji.py`), en escala reducida.
+
+Los 30 lugares: plantas, macetas, bicis, medidores, máquinas y espejos en las veredas (`tools/shibuya/barrio.py`), carteles sin pared
+(`miradas.py`), huecos entre pisos (`malla.py`) y farolas, postes y cables que atravesaban puentes, aleros y autopistas (`techos.py`). Fachadas dibujadas a la resolución de la pantalla.
+Quedan candidatos a cartel sin edificio detrás, sobre todo en Shibuya y Akihabara (muchos son carteles finos de canto): sin revisar uno por uno.
+
+Bugs: reiniciar el auto varias veces ya no lo hace volar (`tests/dev/dado.tscn`, Yotsuya y Shibuya), rematar a quien está en el piso y policía con el
+arma en la mano (`action_test bajas`: 24 bien), caminadora al derecho, gente del aeropuerto que cruzaba columnas.
+
+Mapa: escuelas, academias, comisarías y hospitales tienen prioridad sobre los cafés; santuarios, templos, miradores, puentes y parques con ícono;
+cada sitio del país con el suyo; filtros «Escuelas», «Para visitar» y «Comisarías». Hay escuela en 5 lugares y academia en 9: el resto todavía no tiene.
+
+Estilo realista (en prueba, no es el que viene puesto): el modo «realista» de Ajustes tenía las fachadas rotas por un error de compilación, ya corregido.
+Estrena luz, y árboles con hojas de fotos (`tools/arboles_real.py`, `shaders/arbol_real.gdshader`). `ESTILO=mixto` (mundo realista, gente animé) y `ESTILO=medio`
+(animé con árboles reales) solo existen en las capturas de desarrollo. Los árboles lejanos realistas pesan demasiado para un celular: hay que hornearlos
+como los del estilo animé antes de ofrecerlo. FPS sin medir.
+
 ## 2.1.1 y 2.1.2 (26/12)
 
 La 2.1.2 es la 2.1.1 con los carteles de 13 pueblos otra vez en la textura liviana: al rehacer los lugares `tools/shibuya/importar.py` los había puesto en la pesada (291 MB más de descarga). Ahora respeta la que ya tienen.

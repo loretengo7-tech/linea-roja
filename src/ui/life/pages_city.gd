@@ -460,7 +460,7 @@ func _legend(m: Vector4) -> void:
 	g.add_theme_constant_override("h_separation", 26)
 	g.add_theme_constant_override("v_separation", 2)
 	s.add_child(g)
-	for e: Array in CityMap.OWN.values() + CityMap.POI.values():
+	for e: Array in CityMap.OWN.values() + [CityMap.VER] + CityMap.POI.values():
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 8)
 		g.add_child(h)
@@ -503,7 +503,7 @@ func map(a: Dictionary) -> void:
 	top.add_child(s)
 	var h := HBoxContainer.new()
 	s.add_child(h)
-	var filters := [["", "Todo"], ["restaurant", "Restaurantes"], ["ramen", "Ramen"], ["sushi", "Sushi"], ["izakaya", "Izakayas"], ["cafe", "Cafés"], ["dulces", "Dulces"], ["supermarket", "Súper"], ["convenience", "Konbini"], ["anime", "Animé"], ["arcade", "Arcades"], ["karaoke", "Karaoke"], ["cine", "Cines"], ["clothes", "Ropa"], ["zakka", "Variedades"], ["discos", "Discos"], ["libros", "Libros"], ["electronics", "Electrónica"], ["mall", "Centros comerciales"], ["furniture", "Muebles"], ["petshop", "Mascotas"], ["gas", "Nafta"], ["workshop", "Talleres"], ["used_cars", "Usados"], ["dealer_new", "Autos 0 km"], ["bank", "Bancos"], ["hotel", "Hoteles"], ["sento", "Baños"], ["hospital", "Hospital"], ["jobcenter", "Empleo"], ["realty", "Inmobiliaria"], ["forsale", "Casas"], ["race", "Carreras"], ["bus", "Colectivos y trenes"]]
+	var filters := [["", "Todo"], ["school", "Escuelas"], ["visita", "Para visitar"], ["koban", "Comisarías"], ["restaurant", "Restaurantes"], ["ramen", "Ramen"], ["sushi", "Sushi"], ["izakaya", "Izakayas"], ["cafe", "Cafés"], ["dulces", "Dulces"], ["supermarket", "Súper"], ["convenience", "Konbini"], ["anime", "Animé"], ["arcade", "Arcades"], ["karaoke", "Karaoke"], ["cine", "Cines"], ["clothes", "Ropa"], ["zakka", "Variedades"], ["discos", "Discos"], ["libros", "Libros"], ["electronics", "Electrónica"], ["mall", "Centros comerciales"], ["furniture", "Muebles"], ["petshop", "Mascotas"], ["gas", "Nafta"], ["workshop", "Talleres"], ["used_cars", "Usados"], ["dealer_new", "Autos 0 km"], ["bank", "Bancos"], ["hotel", "Hoteles"], ["sento", "Baños"], ["hospital", "Hospital"], ["jobcenter", "Empleo"], ["realty", "Inmobiliaria"], ["forsale", "Casas"], ["race", "Carreras"], ["bus", "Colectivos y trenes"]]
 	for e: Array in filters:
 		var q := Chip.make(e[1], c.filter == e[0], func() -> void:
 			ui.args["zoom"] = c.scale_px
@@ -511,7 +511,7 @@ func map(a: Dictionary) -> void:
 			set_arg("filter", e[0]), 0)
 		q.mouse_filter = Control.MOUSE_FILTER_PASS
 		if e[0] != "":
-			q.icon = CityMap.icon(CityMap.POI[e[0]][0] if CityMap.POI.has(e[0]) else CityMap.OWN["stop" if e[0] == "bus" else e[0]][0])
+			q.icon = CityMap.icon(CityMap.POI[e[0]][0] if CityMap.POI.has(e[0]) else ("torii" if e[0] == "visita" else CityMap.OWN["stop" if e[0] == "bus" else e[0]][0]))
 			q.add_theme_constant_override("icon_max_width", 28)
 		h.add_child(q)
 	for e: Array in [["−", func() -> void: c.zoom(0.75)], ["+", func() -> void: c.zoom(1.33)], ["Yo", func() -> void: c.center = Vector2(world.focus().x, world.focus().z)], ["Referencias", Callable()], ["Cerrar", ui.close]]:

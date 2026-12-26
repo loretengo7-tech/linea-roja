@@ -31,3 +31,11 @@ El orden y la cantidad de locales (`venues`, `homes`, `houses`) no puede cambiar
 Las seis ciudades grandes (Osaka, Sapporo, Yokohama, Nagoya, Fukuoka e Hiroshima) usan `replica_tipos.py`: tipos de fachada sacados de fotos a nivel de calle (el frente de lonas del canal de Dotonbori, el edificio de bares con una placa por piso de Susukino, el barrio chino de Yokohama...) repartidos sobre las paredes que dan a las calles comerciales. Cada `replicas_<ciudad>.py` trae los rubros, comidas y nombres de su lugar. No es una copia edificio por edificio como la de Tokio.
 
 **Carteles que se mueven** (piezas `anim`, `shib_anim.gdshader`): bucles de animé, letras que corren y pantallas grandes que cambian cada siete segundos. En las réplicas se eligen con `GIF`, `f.letras` y `f.pantalla`; en el resto los sortea `mueve()` de `malla.py` (la mitad de los afiches, casi un tercio de los rótulos sin local y una de cada cinco columnas). Las pantallas intercalan los GIF propios del jugador (`src/shibuya/street_screens.gd`).
+
+## Vida de barrio, huecos y objetos que chocan
+- `barrio.py <w> <mallas de entrada> <mallas de salida> <plano.json> <story.json>`: pinta los pasajes (líneas de borde, 止まれ, tapas, franja rosa, canaleta) y reparte canteros,
+  azaleas, setos, cercos, espejos de esquina, transformadores y carteleras. Se apoya en `assets/anime/roji/{barrio,verde}.glb` (hechos con `tools/barrio_piezas.py`).
+- `miradas.py <carpeta>`: tira miradas desde la altura de los ojos contra la malla y cuenta las que se cuelan por un hueco del piso.
+- `techos.py <carpeta> <plano.json> [mirar]`: anota en `tapados` los faroles, postes, árboles y cables que atravesarían una autopista elevada, un puente o un alero.
+- `../pais/fuji.py`: monte Fuji con las alturas oficiales del GSI (地理院タイル).
+Orden: `barrio.py` → `hornear.gd` → `vaciar` → `luces.py` → `nevar` → `techos.py`.

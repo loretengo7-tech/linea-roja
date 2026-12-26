@@ -80,7 +80,7 @@ func _ready() -> void:
 	env.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES if Estilo.mundo else Environment.TONE_MAPPER_AGX
 	env.tonemap_white = 7.0
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
@@ -302,7 +302,7 @@ func refresh() -> void:
 	InstanceField.sun = sun.basis.z if sun.shadow_enabled else Vector3.ZERO
 	sun.light_cull_mask = 0xFFFFF if beam or not indoor else 0x0007F if sun_inside else 0x0007D
 	sun.shadow_opacity = (1.0 - grey * 0.45) * (0.7 if moon else 1.0)
-	sun.shadow_blur = 0.0 if Estilo.anime else 1.0 + grey * 2.0      # animé: borde limpio, sin el granulado del filtro
+	sun.shadow_blur = 0.0 if Estilo.mundo else 1.0 + grey * 2.0      # animé: borde limpio, sin el granulado del filtro
 	var lum := lerpf(1.0, 0.07, night)
 	var over := (Color(0.60, 0.65, 0.71) * lum).lerp(Color(0.17, 0.10, 0.17) * lerpf(0.22, 1.0, veil), night * 0.85)      # nubes bajas teñidas por la ciudad
 	_mat.set_shader_parameter("zenith", (c.call("zenith") as Color).lerp(over * 0.75, grey))
@@ -364,8 +364,12 @@ func refresh() -> void:
 		var dusk := 1.0 - absf(gn - 0.45) / 0.45 if gn < 0.9 else 0.0
 		dusk = clampf(dusk, 0.0, 1.0)
 		env.adjustment_color_correction = ColorGrade.texture((1.0 - dusk) * float(gn < 0.45), dusk, (1.0 - dusk) * float(gn >= 0.45))
-	if Estilo.anime:
+	if Estilo.mundo:
 		_a_lo_anime(grey, out, day, not moon, over)
+	else:      # realista: la luz de una foto, con las sombras hondas y los blancos sin quemar
+		var de_dia := (1.0 - night) * (1.0 - indoor_light)
+		env.ambient_light_energy *= lerpf(1.0, 0.58, de_dia)
+		sun.light_energy *= lerpf(1.0, 0.92, de_dia)
 	if omen > 0.001:
 		_redden(omen * lerpf(0.55, 1.0, night), c.call("zenith"), c.call("horizon"))
 	RenderingServer.global_shader_parameter_set("wetness", wetness)
@@ -413,7 +417,7 @@ var _giro := 0.0
 
 
 func _al_cambiar_estilo() -> void:
-	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR if Estilo.anime else Environment.TONE_MAPPER_ACES
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR if Estilo.mundo else Environment.TONE_MAPPER_AGX
 	env.adjustment_contrast = 1.02
 	env.adjustment_saturation = 1.06
 	_grade = -1.0

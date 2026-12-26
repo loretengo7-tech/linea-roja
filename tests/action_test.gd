@@ -58,6 +58,40 @@ func near_car(maxv := 99.0) -> Dictionary:
 	return best
 
 
+func _remate(a: Variant) -> void:
+	# en el piso se lo remata: el golpe siguiente baja sobre el que esta tirado y le pega
+	crowd_near(3)
+	var c: Variant = null
+	for q in w.crowd.folk:
+		if q != a and q.used and not q.dead and q.state != "down":
+			c = q
+			break
+	c.pos = w.focus() + Vector3(1.6, 0, 0)
+	w.combat.strike("walk", c, Vector3(1, 0, 0), 6.0, "", 4.0)
+	await wait(1.2)
+	var vida: float = c.hurt
+	var ar: Arsenal = w.arsenal
+	ar.draw(true)
+	for i in 6:
+		if c.dead: break
+		var pecho: Vector3 = w.combat.chest(["walk", c, c.pos])
+		w.walker.global_position = Vector3(pecho.x, w.walker.global_position.y, pecho.z) + Vector3(1.0, 0, 0.2)
+		w.walker.facing = atan2(1.0, 0.2)
+		ar.press(0)
+		await wait(1.3)
+	t("al que esta en el piso se lo remata (golpes %.0f -> %.0f)" % [vida, c.hurt], c.dead or c.hurt > vida)
+	# con tres estrellas el policia tiene la pistola en la mano antes de tirar
+	var d := w.extras._take(true)
+	w.extras.put(d, w.focus() + Vector3(8, 0, 0), 0.0, "stand")
+	w.heat.stars = 3
+	w.heat._cop(d, 0.05, w.focus(), false, 8.0)
+	t("el policia que dispara tiene la pistola en la mano", Upper.of(d.h).id == "pistola")
+	w.heat.stars = 1
+	w.heat._cop(d, 0.05, w.focus(), false, 8.0)
+	t("con una estrella la guarda", Upper.of(d.h).id == "")
+	w.heat.clear()
+
+
 func _choques() -> void:
 	for z: String in ["ciudad", "shibuya"]:
 		if z == "shibuya":
@@ -328,6 +362,7 @@ func _bajas() -> void:
 	t("un policia aguanta cuatro tiros", not b.dead)
 	w.combat.strike("body", b, Vector3(2, 0, 0), 5.0, "wound", 18.0)
 	t("y al quinto cae", b.dead and w.extras.cops().is_empty())
+	await _remate(a)
 	w.extras.put(b, w.focus() + Vector3(4, 0, 0), 0.0, "stand")
 	t("el siguiente llega entero", b.hurt == 0.0 and not b.dead)
 	w.combat.magic = true

@@ -189,6 +189,8 @@ static func craft(id: String) -> Mesh: return mesh("craft", id)
 
 ## Arbol cercano (malla) y lejano (dos planos cruzados).
 static func tree(id: String) -> Array:
+	if Estilo.arboles and _real(id) != null:
+		return [_real(id), _real(id + "_l")]
 	if LEJOS_B.has(id):
 		return [bosque(id), lejano(id)]
 	if _trees.is_empty():
@@ -220,7 +222,7 @@ static func tree(id: String) -> Array:
 			im.surface_set_material(0, load(ip) if ResourceLoader.exists(ip) else m.surface_get_material(m.get_surface_count() - 1))
 			_trees[k] = [m, im]
 		root.free()
-		if Estilo.anime:
+		if Estilo.mundo:
 			_arboles_anime()
 			return _trees[id]
 		_bloom("sakura", "broad_b", Color(1.0, 0.70, 0.80, 0.94))
@@ -234,7 +236,9 @@ const LEJOS := {"broad_a": 12.1, "broad_b": 10.53, "sakura": 10.53, "ginkgo": 12
 const LEJOS_B := {"sugi": 19.76, "sugi_b": 26.0, "cipres": 14.56, "haya": 15.08, "zelkova": 12.0, "arbolito": 5.82, "kaki": 6.45, "karamatsu": 13.52, "pino_rojo": 13.52, "pino_joven": 7.28, "abeto": 9.36, "abedul": 11.44, "abedul_b": 8.32, "abedul_o": 10.4, "roble_o": 8.84, "seco": 7.28}
 static var _lejos: Dictionary = {}
 static func lejano(id: String) -> Mesh:
-	if not Estilo.anime and not LEJOS_B.has(id):
+	if Estilo.arboles and _real(id) != null:
+		return _real(id + "_l")
+	if not Estilo.mundo and not LEJOS_B.has(id):
 		return tree(id)[1]
 	if not _lejos.has(id):
 		var otra := LEJOS_B.has(id)      # las especies de tools/bosque.py tienen su propia hoja
@@ -431,13 +435,32 @@ static func _hoja(f: String) -> void:
 
 ## Estos troncos vienen con las raices en punta: van hundidos hasta donde el tronco es ancho, si no parecen flotar.
 const PIE := {"sugi": 0.70, "sugi_b": 0.70, "cipres": 0.70, "haya": 0.45, "zelkova": 0.45, "arbolito": 0.22, "kaki": 0.22}
+## Arboles del estilo realista (tools/arboles_real.py): hojas y cortezas de fotos. `id` de cerca, `id_l` de lejos; null si esa especie no esta.
+static var _reales: Dictionary = {}
+static func _real(id: String) -> Mesh:
+	if _reales.is_empty():
+		var s := ShaderMaterial.new()
+		s.shader = load("res://shaders/arbol_real.gdshader")
+		s.set_shader_parameter("tex", load("res://assets/real/arboles.webp"))
+		var m := _first("res://assets/real/arboles.glb")
+		for q in m.get_surface_count():
+			var k := ArrayMesh.new()
+			k.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m.surface_get_arrays(q))
+			k.surface_set_material(0, s)
+			_reales[m.surface_get_material(q).resource_name] = k
+	return _reales.get(id)
+
+
 ## El bosque (tools/bosque.py): arboles, plantas, hongos, troncos, piedras y plantas de agua, todos con el mismo material.
 static var _bosque: Dictionary = {}
 static func bosque(id: String) -> Mesh:
+	if Estilo.arboles and _real(id) != null:
+		return _real(id)
 	if _bosque.is_empty():
 		var s := ShaderMaterial.new()
 		s.shader = load("res://shaders/bosque.gdshader")
 		s.set_shader_parameter("tex", load("res://assets/anime/bosque/bosque.webp"))
+		s.set_shader_parameter("real", 0.0 if Estilo.mundo else 1.0)
 		var m := _first("res://assets/anime/bosque/bosque.glb")
 		for q in m.get_surface_count():
 			var k := ArrayMesh.new()
@@ -479,7 +502,7 @@ static func mancha(id: String) -> Mesh:
 			var y := 0.03 if q[0] == "hojas" else 0.0
 			st.append_from(bosque(q[0]), 0, Transform3D(Basis(Vector3.UP, q[3]).scaled(Vector3.ONE * float(q[4])), Vector3(q[1], y, q[2])))
 		var m := st.commit()
-		m.surface_set_material(0, bosque("sugi").surface_get_material(0))
+		m.surface_set_material(0, bosque("rama").surface_get_material(0))
 		_manchas[id] = m
 	return _manchas[id]
 
@@ -495,11 +518,15 @@ static func roji(id: String) -> Mesh:
 	if _roji.is_empty():
 		var s := ShaderMaterial.new()
 		s.shader = load("res://shaders/pueblo.gdshader")
-		var r := (load("res://assets/anime/roji/roji.glb") as PackedScene).instantiate()
-		for n: MeshInstance3D in r.find_children("*", "MeshInstance3D", true, false):
-			n.mesh.surface_set_material(0, s)
-			_roji[String(n.name)] = n.mesh
-		r.free()
+		var h := ShaderMaterial.new()      # cercos, enredaderas y canteros: hojas pintadas en verde.webp
+		h.shader = load("res://shaders/bosque.gdshader")
+		h.set_shader_parameter("tex", load("res://assets/anime/roji/verde.webp"))
+		for g: String in ["roji", "barrio", "verde"]:
+			var r := (load("res://assets/anime/roji/%s.glb" % g) as PackedScene).instantiate()
+			for n: MeshInstance3D in r.find_children("*", "MeshInstance3D", true, false):
+				n.mesh.surface_set_material(0, h if g == "verde" else s)
+				_roji[String(n.name)] = n.mesh
+			r.free()
 	return _roji[id]
 
 

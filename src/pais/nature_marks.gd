@@ -45,6 +45,13 @@ const PUNTOS := {
 	"carro_ramen": [[Vector3(0, 1.2, 1.9), "Comer ramen en el carrito", "feria", {"k": "carrito"}, 2.2]],
 	"banco_jp": [[Vector3(0, 0.6, 0.35), "Sentarse a mirar los fuegos", "bench", {}, 1.6]],
 	"puesto_feria": [],
+	"cruce": [[Vector3(-5.2, 1.0, 3.0), "Foto cuando pasa el tren", "mark_photo", {"n": "el paso a nivel del Enoden"}, 2.6]],
+	"casa_paja": [],
+	"castillito": [[Vector3(0, 1.0, 12.0), "Foto con el castillo entre cerezos", "mark_photo", {"n": "el castillo de Hirosaki"}, 4.0]],
+	"castillo_negro": [[Vector3(0, 1.0, 17.0), "Foto con el castillo cuervo", "mark_photo", {"n": "el castillo de Matsumoto"}, 5.0]],
+	"kimono_rojo": [[Vector3(0.6, 1.0, 1.4), "Pedirle una foto con el Fuji", "mark_photo", {"n": "Saiko y el monte Fuji"}, 2.4]],
+	"tinas": [[Vector3(0, 1.0, -16.0), "Foto con los botes redondos", "mark_photo", {"n": "los botes barril de Sado"}, 4.0]],
+	"torii_piedra": [[Vector3(0, 1.0, 2.0), "Foto en el torii de piedra", "mark_photo", {"n": "el torii de piedra"}, 2.8]],
 	"estacion_mar": [[Vector3(0, 2.0, 0.4), "Foto en la estación del mar", "mark_photo", {"n": "la estación frente al mar"}, 2.2], [Vector3(-1.4, 1.4, -0.4), "Sentarse a mirar el mar", "bench", {}, 1.6]],
 }
 
@@ -205,7 +212,7 @@ func _senda(h: Array, paso: float) -> PackedVector2Array:
 ## Un camino que se puede caminar de verdad: losas en lo llano, escalones donde sube, tablas o puente.
 ## Devuelve los puntos con su altura (los usan los torii y la gente).
 func camino(l: PackedVector2Array, w: float, tipo: String, otros := []) -> PackedVector3Array:
-	var p := _parejo(l, 1.0, 0 if tipo == "puente" else 2)
+	var p := _parejo(l, 1.0, 0 if tipo in ["puente", "arco"] else 2)
 	var n := p.size()
 	var y := PackedFloat32Array()
 	y.resize(n)
@@ -223,21 +230,25 @@ func camino(l: PackedVector2Array, w: float, tipo: String, otros := []) -> Packe
 			for q in s:
 				if Vector2(q.x - ward.origin.x - p[e].x, q.z - ward.origin.z - p[e].y).length_squared() < 4.0:
 					y[e] = q.y
-	if tipo == "puente":
+	if tipo in ["puente", "arco"]:
 		var a := y[0]
 		var b := y[n - 1]
 		for i in n:
-			y[i] = lerpf(a, b, float(i) / (n - 1)) + sin(PI * i / (n - 1)) * 0.9
+			y[i] = lerpf(a, b, float(i) / (n - 1)) + sin(PI * i / (n - 1)) * (0.9 if tipo == "puente" else 3.3)
 	else:
 		for v in 5:
 			var q := y.duplicate()
 			for i in range(1, n - 1):
 				y[i] = maxf((q[i - 1] + 2.0 * q[i] + q[i + 1]) * 0.25, q[i] - 0.06)
 	var o := ward.origin
-	var tono := {"piedra": ["8f9298", 1], "tablas": ["8f7556", 4], "blanco": ["e4decf", 1], "puente": ["7a5236", 4]}[tipo] as Array
+	var tono := {"piedra": ["8f9298", 1], "tablas": ["8f7556", 4], "blanco": ["e4decf", 1], "puente": ["7a5236", 4], "arco": ["b8341f", 4], "asfalto": ["4a4c53", 1], "tierra": ["b59a72", 1], "musgo": ["7c8468", 5]}[tipo] as Array
 	var c := col(tono[0], tono[1])
 	var c2 := col(tono[0], tono[1]).darkened(0.07)
+	var c3 := (col("5f7440", 1) if tipo == "musgo" else col(tono[0], tono[1]).darkened(0.24))      # contrahuella: se lee cada escalon
 	c2.a = c.a
+	var liso := tipo in ["blanco", "asfalto", "tierra"]
+	var arco := tipo == "arco"
+	if arco: tipo = "puente"
 	var caras := PackedVector3Array()
 	var pts := PackedVector3Array()
 	var desde := 0
@@ -254,7 +265,7 @@ func camino(l: PackedVector2Array, w: float, tipo: String, otros := []) -> Packe
 		var ra := Vector3(lado[i].x, 0, lado[i].y) * w * 0.5
 		var rb := Vector3(lado[i + 1].x, 0, lado[i + 1].y) * w * 0.5
 		var dy := b.y - a.y
-		if absf(dy) > 0.13 and tipo != "puente" and tipo != "blanco":
+		if absf(dy) > 0.13 and tipo != "puente" and not liso:
 			var k := maxi(1, ceili(absf(dy) / 0.17))
 			for j in k:
 				var u0 := float(j) / k
@@ -269,7 +280,7 @@ func camino(l: PackedVector2Array, w: float, tipo: String, otros := []) -> Packe
 				_b.quad_pts(q0 - r0, q0 + r0, q1 + r1, q1 - r1, Vector2.ONE, c if (i + j) % 2 else c2)
 				var f := q0 if dy > 0.0 else q1      # la contrahuella
 				var g := r0 if dy > 0.0 else -r1
-				_b.quad_pts(f - g + Vector3.DOWN * 0.5, f + g + Vector3.DOWN * 0.5, f + g, f - g, Vector2.ONE, c2)
+				_b.quad_pts(f - g + Vector3.DOWN * 0.5, f + g + Vector3.DOWN * 0.5, f + g, f - g, Vector2.ONE, c3)
 				for s: float in [-1.0, 1.0]:
 					var e0 := q0 + r0 * s
 					var e1 := q1 + r1 * s
@@ -287,8 +298,8 @@ func camino(l: PackedVector2Array, w: float, tipo: String, otros := []) -> Packe
 			if tipo == "puente":
 				_b.quad_pts(b - rb + Vector3.DOWN * 0.3, b + rb + Vector3.DOWN * 0.3, a + ra + Vector3.DOWN * 0.3, a - ra + Vector3.DOWN * 0.3, Vector2.ONE, c2)
 		else:
-			_b.quad_pts(a - ra, a + ra, b + rb, b - rb, Vector2.ONE, c if i % 2 or tipo == "blanco" else c2)
-		if absf(dy) <= 0.13 or tipo == "puente" or tipo == "blanco":
+			_b.quad_pts(a - ra, a + ra, b + rb, b - rb, Vector2.ONE, c if i % 2 or liso else c2)
+		if absf(dy) <= 0.13 or tipo == "puente" or liso:
 			var h := Vector3.DOWN * (0.45 if tipo != "puente" else 0.3)
 			_b.quad_pts(a - ra + h, a - ra, b - rb, b - rb + h, Vector2.ONE, c2)
 			_b.quad_pts(b + rb + h, b + rb, a + ra, a + ra + h, Vector2.ONE, c2)
@@ -310,6 +321,10 @@ func camino(l: PackedVector2Array, w: float, tipo: String, otros := []) -> Packe
 		caras.append_array([A - ra, A + ra, B + rb, A - ra, B + rb, B - rb])
 		if i - desde >= 40 or i == n - 2:
 			_place(_here, 460.0)
+			if tipo != "puente" and get_child_count() > 0:      # al ras del piso: su sombra sobre si mismo solo hace rayitas
+				for q in get_children().slice(-2):
+					if q is MeshInstance3D:
+						(q as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			desde = i + 1
 	_solido(caras)
 	return pts

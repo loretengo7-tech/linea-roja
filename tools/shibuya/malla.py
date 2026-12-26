@@ -94,7 +94,7 @@ glow, signs = [], []        # luz al mapa: (x, n, color, fuerza, radio)
 stat = dict(tri=0)
 lisas = []; CON_LOCAL = set()
 for _, x, y, *_p in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'osm', ID + '.json')))['locales']: CON_LOCAL.update(int(q) for q in tree.query(Point(x, y).buffer(5), 'intersects'))
-walls_street = []
+walls_street = []; PARED = {}      # PARED: la forma de verdad de cada fachada (a lo largo, alto). Muchas son una L: anchas abajo y angostas arriba
 
 
 def style_of(o):
@@ -197,14 +197,15 @@ for bi, o in enumerate(all_b):
         f2 = lambda Q: np.column_stack((Q[:, :2] @ t, Q[:, 2]))
         pg = Polygon(f2(P3), [f2(h) for h in holes])
         if not pg.is_valid: pg = pg.buffer(0)
+        entera = pg
         for s in cut:
             top = s['y'] + (3.62 if s['w'] < 5 else 4.32)
             pg = pg.difference(box(s['u'] - s['w'] / 2, s['y'] - 3, s['u'] + s['w'] / 2, top))
-        for a0, a1 in open_: pg = pg.difference(box(a0, -99, a1, passages[bi][1]))
+        for a0, a1 in open_: pg = pg.difference(box(a0, -99, a1, passages[bi][1])); entera = entera.difference(box(a0, -99, a1, passages[bi][1]))
         if bi in LADO:
             x = LineString(m2).intersection(LADO[bi].buffer(.05))
             for q in getattr(x, 'geoms', [x]):
-                if q.length > .05: v = np.array(q.coords) @ t; pg = pg.difference(box(v.min(), -99, v.max(), 999))
+                if q.length > .05: v = np.array(q.coords) @ t; pg = pg.difference(box(v.min(), -99, v.max(), 999)); entera = entera.difference(box(v.min(), -99, v.max(), 999))
         org = P3[0]; hz = org[:2] @ t; k0 = org[:2] - t * hz
         for q in suelo.parts(pg):
             if q.area < .01: continue
@@ -217,6 +218,7 @@ for bi, o in enumerate(all_b):
             fo = None
             if fm: v = Q[:, :2] @ np.array(fm[6:8]); fo = np.column_stack((fm[0] + (v - fm[2]) * fm[4], fm[1] + (fm[3] - Q[:, 2]) * fm[5])) / FACH['at']
             face('edif', c0, Q, ix, n, np.column_stack((a[:, 0] - u0, a[:, 1] - ref)), (L, H_), (*acc, goff), (seed, (st_w + 16 * flag) / 32, seed2, hue), fo); stat['tri'] += len(ix)
+        PARED[(bi, wi)] = (entera.buffer(.15), nn, t, float(cen @ nn))
         if flag or cut: walls_street.append((bi, wi, cen, t, nn, L, g, float(P3[:, 2].max()), st, u0, near, cut))
         if flag:
             k = max(1, int(L / 3))
@@ -281,8 +283,27 @@ def mueve(Q, n, w, h, cell, e):
     return False
 
 
+SUELTOS = {'movidos': 0, 'sin pared': 0}; PUESTOS = []      # PUESTOS: todo lo colgado, para la cuenta del final
+def cabe(k, p, z, w, h):
+    """True si detras del cartel hay pared en todo su ancho y su alto."""
+    g_, _, t_, _ = PARED[k]; u = float(p @ t_); return g_.covers(box(u - w / 2, z - h / 2, u + w / 2, z + h / 2))
+
+
+def acomoda(k, p, z, w, h):
+    """Corre el cartel a lo largo de la fachada hasta donde haya pared detras. None si a esa altura no entra."""
+    if cabe(k, p, z, w, h): return p
+    g_, _, t_, _ = PARED[k]
+    if g_.is_empty: SUELTOS['sin pared'] += 1; return None
+    a, _, b, _ = g_.bounds; u = float(p @ t_)
+    for v in sorted(np.arange(a + w / 2, b - w / 2 + .01, .3), key=lambda v: abs(v - u)):
+        q = p + t_ * (v - u)
+        if cabe(k, q, z, w, h): SUELTOS['movidos'] += 1; return q
+    SUELTOS['sin pared'] += 1; return None
+
+
 def sign(c, p, t, n, z, w, h, cell, e=1.0):
     """Placa mirando a n, centrada en p (este, norte) y z."""
+    PUESTOS.append((p, t, n, z, w, h))
     a = [p - t * w / 2, p + t * w / 2]; Q = np.array([(*a[0], z - h / 2), (*a[1], z - h / 2), (*a[1], z + h / 2), (*a[0], z + h / 2)])
     if mueve(Q, n, w, h, cell, e): return
     if isinstance(cell, str): REP.cara(Q, (*n, 0.), cell, e=e * .9); return      # cartel de una cadena: esta en el atlas de las replicas
@@ -296,12 +317,12 @@ def side(c, a, b, n, z0, z1):
 
 def flag_sign(c, p, t, n, z, w, h, cell):
     """Cartel perpendicular a la fachada: dos caras y canto."""
-    q = p + n * (w / 2 + .22); th = .11
+    q = p + n * (w / 2 + .22); th = .11; PUESTOS.append((p, t, n, z, .2, h))
     if not isinstance(cell, str) and AR.random() < .22:      # columna de letras que sube
         i = int(AR.integers(24, 32)); l = h / (32 * w); b = vel(AR.uniform(.35, .8), w) / 255
         for s in (1, -1): m, tt = q + t * s * th, n * -s; a_ = [m - tt * w / 2, m + tt * w / 2]; face('anim', m, np.array([(*a_[0], z - h / 2), (*a_[1], z - h / 2), (*a_[1], z + h / 2), (*a_[0], z + h / 2)]), np.array([[0, 1, 2], [0, 2, 3]]), np.array([*(t * s), 0.]), [(l, 1), (l, 0), (0, 0), (0, 1)], None, (i / 255, 1 / 255, b, 1.), None)
     else:
-      for s in (1, -1): sign(c, q + t * s * th, n * -s, t * s, z, w, h, cell)
+      for s in (1, -1): sign(c, q + t * s * th, n * -s, t * s, z, w, h, cell); PUESTOS.pop()
     e = q + n * w / 2; side(c, e - t * th, e + t * th, np.array([*n, 0.]), z - h / 2, z + h / 2)
     a, b = q - n * w / 2, q + n * w / 2
     for s, zz in ((1, z + h / 2), (-1, z - h / 2)):
@@ -327,7 +348,7 @@ con_tabla = {q['b'] for q in FACH['tablas'] if q['calle']}
 suyos = {}
 for (bi, k), (_, i) in mejor.items(): suyos.setdefault(i, []).append(LOCALES[bi][k])
 for iw, (bi, wi, cen, t, n, L, g, top, st, u0, near, cut) in enumerate(walls_street):
-    o = all_b[bi]; c = o.c; hay = suyos.get(iw, []); sabe = bi in LOCALES; todos = LOCALES.get(bi, [])
+    o = all_b[bi]; c = o.c; kw = (bi, wi); hay = suyos.get(iw, []); sabe = bi in LOCALES; todos = LOCALES.get(bi, [])
     if o.use == '412' and sr.random() < .7 and not cut and not sabe: continue
     dens = 1.0 if near < 170 else (.75 if near < 300 else .4)
     if PUEBLO or VIEJA: dens *= .45
@@ -350,8 +371,12 @@ for iw, (bi, wi, cen, t, n, L, g, top, st, u0, near, cut) in enumerate(walls_str
         if foot.contains(Point(p + n * 1.2)): continue
         cual = pila or [(str(sr.choice(rubros.RELLENO)), None) for _ in range(int(sr.integers(2, 6)))]
         lugar = top - g - 5.6; k = float(np.clip(lugar / (len(cual) * 3.1), 1.0, float(sr.choice([1.0, 1.35, 1.7])) if near < 300 else 1.0)); w, h = .60 * k, 3.0 * k; y = g + 5.4
+        if not cabe(kw, p, y + h / 2, .3, h): p = acomoda(kw, p, y + h / 2, .3, h)
+        if p is None: continue
         for c0 in range(min(int(lugar / (h + .1)), len(cual), 9)):
-            i = casilla('vi', cual[c0][0]); mk = cual[c0][1]; flag_sign(c, p, t, n, y + h / 2, w, h, cell_v(i) if mk is None else REP.marca(mk, True)); nmar += mk is not None; nsig += 1; real += bool(pila); y += h + .1
+            i = casilla('vi', cual[c0][0]); mk = cual[c0][1]
+            if not cabe(kw, p, y + h / 2, .3, h): SUELTOS['sin pared'] += 1; break      # la pared termina: la pila tambien
+            flag_sign(c, p, t, n, y + h / 2, w, h, cell_v(i) if mk is None else REP.marca(mk, True)); nmar += mk is not None; nsig += 1; real += bool(pila); y += h + .1
             if c0 < 3: glow.append((*(p + n * 1.6), np.array(VCOL['v'][i]), .35 * k, 6.0))
     # carteles apaisados: cada piso anuncia lo suyo
     if L > 4 and top - g > 8 and (alto or (near < 300 and top - g > 11 and st != 3)):
@@ -359,17 +384,22 @@ for iw, (bi, wi, cen, t, n, L, g, top, st, u0, near, cut) in enumerate(walls_str
             rb, mk = alto.get(fl, (None, None))
             if rb is None and sr.random() > ((.38 if sabe else .5) if centro else (.10 if sabe else .30)) * dens: continue
             w = min(L * .8, float(sr.uniform(3, 6.5))); i = casilla('gi', rb or str(sr.choice(rubros.RELLENO))); u = sr.uniform(-.5, .5) * (L - w - .3)
-            sign(c, cen + n * .2 + t * u, t, n, g + 5.35 + 3.4 * (fl - .12), w, w * (80 / 512 if mk is None else 56 / 288), cell_h(NH + i) if mk is None else REP.marca(mk, False), .95); nsig += 1; real += rb is not None
+            z_, h_ = g + 5.35 + 3.4 * (fl - .12), w * (80 / 512 if mk is None else 56 / 288); q_ = acomoda(kw, cen + n * .2 + t * u, z_, w, h_)
+            if q_ is None: continue
+            sign(c, q_, t, n, z_, w, h_, cell_h(NH + i) if mk is None else REP.marca(mk, False), .95); nsig += 1; real += rb is not None
     # marquesinas: los locales de planta baja, repartidos en el orden en que estan en la calle
     if not cut and L > 3.4:
         k = min(len(bajo), max(1, int(L / 4.0))) if bajo else ((max(1, int(L / 6)) if centro else 1) if sr.random() < (.95 if centro else dens * .9) else 0)
         fila = sorted(bajo, key=lambda q: float((np.array(q[1:3]) - cen) @ t))[:k]
         for m in range(k):
             w = min(L / k - .4, 5.4); i = casilla('gi', fila[m][0] if fila else str(sr.choice(rubros.RELLENO + ['konbini', 'ramen', 'cafe', 'comida', 'dulces']))); pc = cen + n * .16 + t * ((m + .5) / k - .5) * L
+            if not cabe(kw, pc, g + 4.72, w, w * 80 / 512): SUELTOS['sin pared'] += 1; continue
             mk = fila[m][4] if fila else None; sign(c, pc, t, n, g + 4.72, w, w * 80 / 512, cell_h(NH + i) if mk is None else REP.marca(mk, False)); nmar += mk is not None; nsig += 1; real += bool(fila); glow.append((*(pc + n * 1.7), np.array(VCOL['g'][i]), .6, 3.5))
     # afiche grande en paredes altas
     if bi not in con_tabla and not PUEBLO and not VIEJA and near < 340 and L > 7 and top - g > 17 and sr.random() < .6:
-        w = min(L * .68, 11); sign(c, cen + n * .25 + t * sr.uniform(-.12, .12) * L, t, n, g + 9.5 + w * .47 + sr.uniform(0, max(0, top - g - 13 - w)), w, w * 480 / 512, cell_p(int(sr.integers(NP))), .8); nsig += 1; glow.append((*(cen + n * 3), np.array([.8, .8, 1.]), .8, 9))
+        w = min(L * .68, 11); q_ = cen + n * .25 + t * sr.uniform(-.12, .12) * L; z_ = g + 9.5 + w * .47 + sr.uniform(0, max(0, top - g - 13 - w)); ce_ = cell_p(int(sr.integers(NP))); q2 = acomoda(kw, q_, z_, w, w * 480 / 512)
+        if q2 is None: z_ = g + 9.5 + w * .47; q2 = acomoda(kw, q_, z_, w, w * 480 / 512)      # arriba no entra: a su altura mas baja
+        if q2 is not None: sign(c, q2, t, n, z_, w, w * 480 / 512, ce_, .8); nsig += 1; glow.append((*(cen + n * 3), np.array([.8, .8, 1.]), .8, 9))
     # avenida de los carteles: fachadas forradas de afiches y tablas de colores de punta a punta (Z.FORRO: hasta que distancia del eje)
     if near < Z.FORRO and L > 7 and top - g > 14 and not (st in (0, 5) and o.h > 70):
         nc = max(1, int(L / 7.4)); nr = min(5, int((top - g - 7) / 6.6)); sw = min(6.7, L / nc - .5); lit = 0
@@ -377,6 +407,7 @@ for iw, (bi, wi, cen, t, n, L, g, top, st, u0, near, cut) in enumerate(walls_str
             for r in range(nr):
                 if sr.random() > .80 - .10 * r: continue
                 pc = cen + n * .27 + t * ((q + .5) / nc - .5) * L; yy = g + 6.1 + 6.6 * r + 3.0
+                if not cabe(kw, pc, yy, sw * .92, 5.8): SUELTOS['sin pared'] += 1; continue
                 if sr.random() < .58: sign(c, pc, t, n, yy, sw * .92, min(sw * .92 * 480 / 512, 6.1), cell_p(int(sr.integers(NP))), .95); nsig += 1
                 else:
                     hh = sw * 80 / 512
@@ -390,16 +421,19 @@ for bi, wi, cen, t, n, L, g, top, st, u0, near, cut in sorted(walls_street, key=
     if near > 330 or L < 6.5 or cut or PUEBLO or VIEJA: continue
     if bi not in az and 10 < alto < 48 and top > o.top - 5 and ar.random() < (.62 if ID != 'tokio' else .25):
         ancho = min(L * .86, float(ar.uniform(7, 13))); pan = ar.random() < .45; h = min(ancho * 480 / 512 * .6, 6.2) if pan else ancho * 80 / 512 * 1.35; p = cen - n * .7; z = top + 1.3 + h / 2; e = t * ancho / 2
+        p = acomoda((bi, wi), p, top - .6, ancho * .96, .8)      # el bastidor se apoya donde la pared llega hasta arriba
+        if p is None: continue
         if not o.f.buffer(.1).contains(LineString([p - e, p + e])): continue
         if pan: u, v, du, dv = cell_p(int(ar.integers(NP))); cel = (u, v + dv * .06, du, dv * min(1, h / ancho * 512 / 480))
         else: cel = cell_h(NH + int(ar.choice(VCOL['gi'][str(ar.choice(hay))]))); mks = [l[4] for l in LOCALES.get(bi, []) if l[4] is not None]; cel = REP.marca(int(ar.choice(mks)), False) if mks else cel
-        sign(c, p, t, n, z, ancho, h, cel, 1.05); side(c, p + e, p - e, np.array([*-n, 0.]), z - h / 2, z + h / 2); az.add(bi); naz += 1
+        sign(c, p, t, n, z, ancho, h, cel, 1.05); PUESTOS.pop(); side(c, p + e, p - e, np.array([*-n, 0.]), z - h / 2, z + h / 2); az.add(bi); naz += 1
         for q in np.linspace(-.46, .46, max(3, int(ancho / 2.6))): x = p + t * q * ancho; tubo(c, x - t * .06 - n * .05, x + t * .06 - n * .05, top - .05, z - h / 2 + .05, n); tubo(c, x - n * .1, x - n * 1.5, top + .9, top + 1.0, t)
         for zz in (top + .55, z + h / 2 + .10): tubo(c, p - e - n * .05, p + e - n * .05, zz, zz + .1, n)
         if near < 200: glow.append((*(p + n * 6), np.array([.8, .8, 1.]), .35, 9))
     if alto > 19 and L > 9 and near < 260 and ar.random() < (.5 if ID != 'tokio' else .2):
         h = min(alto - 9, float(ar.uniform(9, 15))); w = h * 96 / 480; s = 1 if ar.random() < .5 else -1; p = cen + t * s * (L / 2 - w / 2 - 1.3) + n * .34; z = top - 1.6 - h / 2
-        if foot.contains(Point(p + n * .8)): continue
+        p = acomoda((bi, wi), p, z, w, h)
+        if p is None or foot.contains(Point(p + n * .8)): continue
         sign(c, p, t, n, z, w, h, cell_v(int(ar.choice(VCOL['vi'][str(ar.choice(hay))]))), 1.0); ntel += 1
         for q in (-1, 1): x = p + t * q * w / 2; side(c, x - n * .3, x, np.array([*(t * q), 0.]), z - h / 2, z + h / 2)
 glow += REP.glow
@@ -411,6 +445,8 @@ ntab = 0
 for q in FACH['tablas']:
     n = np.array(q['n']); t = np.array(q['t']); w, h = min(q['w'], 16), min(q['h'], 16); p = t * q['u'] + n * (q['o'] + .28); g = float(ht(*(p + n)))
     if q['z'] - h / 2 < g + 5.2 or foot.contains(Point(p + n * .6)): continue
+    w_ = [k_ for (b_, _), k_ in PARED.items() if b_ == q['b'] and k_[1] @ n > .97 and abs(k_[3] - q['o']) < 1.2]; u_ = float(p @ t); r_ = box(u_ - w / 2, q['z'] - h / 2, u_ + w / 2, q['z'] + h / 2)
+    if w_ and unary_union([k_[0] for k_ in w_]).intersection(r_).area < .8 * r_.area: SUELTOS['sin pared'] += 1; continue
     k = w / h; hay = [l[0] for l in LOCALES.get(q['b'], [])]; rb = str(sr.choice(hay or rubros.RELLENO))
     mks = [l[4] for l in LOCALES.get(q['b'], []) if l[4] is not None]; mk = int(sr.choice(mks)) if mks else None
     if mk is not None and k > 2.2: cel = REP.marca(mk, False); h = min(h, w * 56 / 288 * 1.5); nmar += 1
@@ -422,7 +458,15 @@ for q in FACH['tablas']:
         cel = (u + du * (1 - min(a, 1)) / 2, v + dv * (1 - min(1 / a, 1)) * .75, du * min(a, 1), dv * min(1 / a, 1))
     sign(all_b[q['b']].c, p, t, n, q['z'], w, h, cel, .9); ntab += 1
     if q['z'] < g + 22: glow.append((*(p + n * 3), np.array(q['c']) * .6 + .3, .8, 7.5))
-print('carteles en su lugar real', ntab)
+print('carteles en su lugar real', ntab, '| acomodados', SUELTOS)
+# la cuenta: detras de cada cartel tiene que haber edificio hasta esa altura (se mide con los techos, no con las paredes de arriba)
+mal = []
+for p, t, n, z, w, h in PUESTOS:
+    f_ = 0
+    for a_, b_ in ((-.42, -.4), (.42, -.4), (-.42, .4), (.42, .4), (0, 0)):
+        x = p - n * 1.1 + t * a_ * w; zz = z + b_ * h; hh = [altura(all_b[j], *x) for j in tree.query(Point(x), 'intersects')]; f_ += not any(v is None or v > zz - .4 for v in hh)
+    if f_ >= 2: mal.append((round(float(p[0])), round(float(p[1])), round(z), round(w, 1), round(h, 1), f_))
+print('carteles', len(PUESTOS), 'sin edificio detras', len(mal), mal[:12])
 pickle.dump(lisas, open(f'{W}/lisas.pkl', 'wb'))      # paredes sin local: ahi puestos.py arma los pasillos
 hexc = lambda s: np.array([int(s[i:i + 2], 16) / 255 for i in (0, 2, 4)]) ** 2.2
 for si, s in enumerate(slots):
@@ -529,7 +573,22 @@ layers = [(asphalt.difference(alley), 0, 0.0), (alley.difference(pave), 1, 0.0),
 if AUTO is not None:
     cp = d['capas']; ar_ = cp[17].difference(plots.buffer(.3)); alley = alley.difference(unary_union([cp[10], cp[18], cp[19]])); layers = [(asphalt.difference(unary_union([alley, cp[10], cp[18], cp[19]])), 0, 0.0), (alley, 1, 0.0), (cp[10], 10, 0.0), (cp[18], 16, 0.02), (cp[19], 17, 0.02), (ar_, 15, .06)] + layers[3:]; bq_ = d.get('bosque', Polygon()); layers = [y for (g, k, dy) in layers for y in ([(g.difference(bq_), 14, dy), (g.intersection(bq_), 23, dy)] if k == 14 else [(g, 22 if k == 3 and PUEBLO else k, dy)])]
 # Nada sin piso: lo que no es calle, vereda, agua ni edificio (por ejemplo donde se saco una construccion) lleva el suelo de los lotes
-ocup = unary_union([o.f.difference(LADO[i]) if i in LADO else o.f for i, o in enumerate(all_b) if i not in SACA] + [plots, AGUA, BOCA] + ([BAJO, d['puentes']] if AUTO is not None else []) + [q[0] for q in passages.values()])
+def abierto(i):
+    """Metros de borde sin pared en la planta baja: techos sobre columnas, plantas bajas libres."""
+    o = all_b[i]; tot = 0.
+    for q in suelo.parts(o.f):
+        s_ = np.array(q.exterior.coords); sg = 1 if q.exterior.is_ccw else -1
+        for a, b in zip(s_[:-1], s_[1:]):
+            ln = np.hypot(*(b - a)); m = (a + b) / 2
+            if ln < .4 or not (V[0] < m[0] < V[2] and V[1] < m[1] < V[3]): continue
+            n = np.array([(b - a)[1], -(b - a)[0]]) / ln * sg
+            if any(j != i for j in tree.query(Point(m + n * .4), 'intersects')): continue
+            if not any(k[1] @ n > .7 and abs(m @ k[1] - k[3]) < 1. and k[0].covers(Point(m @ k[2], o.g0 + 1.5)) for j in {i, *tree.query(Point(m), 'intersects').tolist()} for k in POR_.get(j, ())): tot += ln
+    return tot
+POR_ = {}
+for (b_, _), k_ in PARED.items(): POR_.setdefault(b_, []).append(k_)
+LIBRE = {i for i in range(len(all_b)) if i not in SACA and i not in LADO and i not in passages and abierto(i) > 1.5}; print('con la planta baja abierta: llevan piso', len(LIBRE))
+ocup = unary_union([o.f.difference(LADO[i]) if i in LADO else o.f for i, o in enumerate(all_b) if i not in SACA and i not in LIBRE] + [plots, AGUA, BOCA] + ([BAJO, d['puentes']] if AUTO is not None else []) + [q[0] for q in passages.values()])
 def resta(a, b):
     """Resta que no se cae con contornos que casi se tocan."""
     try: return a.difference(b)
@@ -547,22 +606,27 @@ def cantos(m, g, dy, cell):
     """Cara vertical donde este piso termina y al lado hay uno mas bajo, o nada. Se parte igual que el relieve: el canto sigue al piso en la pendiente."""
     for q in suelo.parts(g.intersection(cell)):
         if q.area < .002: continue
-        for rg in [q.exterior, *q.interiors]:
-            s = np.array(rg.coords); a1, b1 = s[:-1], s[1:]; e = b1 - a1; ln = np.linalg.norm(e, axis=1); ok = ln > .004; a1, b1, e, ln = a1[ok], b1[ok], e[ok], ln[ok]
+        for ex_, rg in enumerate([q.exterior, *q.interiors]):      # ex_ == 0: el borde de afuera (shapely arma un objeto nuevo cada vez: 'is' nunca da verdadero)
+            s = np.array(rg.simplify(.012).coords); a1, b1 = s[:-1], s[1:]; e = b1 - a1; ln = np.linalg.norm(e, axis=1); ok = ln > .004; a1, b1, e, ln = a1[ok], b1[ok], e[ok], ln[ok]
             if not len(a1): continue
-            nr = np.column_stack((e[:, 1], -e[:, 0])) / ln[:, None] * (1 if rg.is_ccw else -1) * (1 if rg is q.exterior else -1)
+            nr = np.column_stack((e[:, 1], -e[:, 0])) / ln[:, None] * (1 if rg.is_ccw else -1) * (-1 if ex_ else 1)
             for A, B, N1, L_ in zip(a1, b1, nr, ln):
                 fa, fb = (A - V[:2]) / suelo.G, (B - V[:2]) / suelo.G; t = [0., 1.]
                 for u, w in ((fa[0], fb[0]), (fa[1], fb[1]), (fa[0] - fa[1], fb[0] - fb[1])):
                     if abs(w - u) > 1e-9: t += [(i - u) / (w - u) for i in range(math.floor(min(u, w)) + 1, math.ceil(max(u, w)))]
                 t += list(np.arange(1, int(L_ / 4) + 1) / (int(L_ / 4) + 1)); t = np.unique(np.round([x for x in t if 0 <= x <= 1], 6)); P_ = A + (B - A) * t[:, None]; M_ = (P_[:-1] + P_[1:]) / 2 + N1 * .05
                 abajo = shapely.contains_xy(BAJO_[dy], M_[:, 0], M_[:, 1]); nada = ~abajo & ~shapely.contains_xy(TODO, M_[:, 0], M_[:, 1]) & ~shapely.contains_xy(ocup, M_[:, 0], M_[:, 1])
-                if not (abajo | nada).any(): continue
-                z = ht(P_[:, 0], P_[:, 1])
-                for i in np.nonzero(abajo | nada)[0]:
-                    d_ = .06 if abajo[i] else .5; q4 = np.array([(*P_[i], z[i] - d_), (*P_[i + 1], z[i + 1] - d_), (*P_[i + 1], z[i + 1] + dy), (*P_[i], z[i] + dy)])
-                    if ((q4[1] - q4[0])[:2] @ np.array([-N1[1], N1[0]])) < 0: q4 = q4[[1, 0, 3, 2]]
-                    m.v.append(q4[[0, 1, 2, 0, 2, 3]]); m.c.append(np.full(6, 6)); m.n.append(np.tile([*N1, 0], (6, 1)))
+                va = np.where(abajo, 1, np.where(nada, 2, 0))
+                if not va.any(): continue
+                z = ht(P_[:, 0], P_[:, 1]); i = 0
+                while i < len(va):      # tramos iguales y casi derechos van en una sola cara
+                    j = i + 1
+                    while j < len(va) and va[j] == va[i] and np.abs(np.interp(t[i:j + 2], [t[i], t[j + 1]], [z[i], z[j + 1]]) - z[i:j + 2]).max() < .012: j += 1
+                    if va[i]:
+                        d_ = .07 if va[i] == 1 else .5; q4 = np.array([(*P_[i], z[i] - d_), (*P_[j], z[j] - d_), (*P_[j], z[j] + dy), (*P_[i], z[i] + dy)])
+                        if ((q4[1] - q4[0])[:2] @ np.array([-N1[1], N1[0]])) < 0: q4 = q4[[1, 0, 3, 2]]
+                        m.v.append(q4[[0, 1, 2, 0, 2, 3]]); m.c.append(np.full(6, 6)); m.n.append(np.tile([*N1, 0], (6, 1)))
+                    i = j
 gt = 0
 ncx, ncy = int((V[2] - V[0]) / CH + .999), int((V[3] - V[1]) / CH + .999)
 RIOS = suelo.parts(AGUA) if AUTO is not None else []; BV = box(*V).boundary; PU = d['puentes'] if AUTO is not None else Polygon(); shapely.prepare(PU)
@@ -591,7 +655,7 @@ for cx in range(ncx):
                         ex = np.array(part.exterior.coords)[:-1]; hh = [np.array(h.coords)[:-1] for h in part.interiors]; a2 = np.vstack([ex] + hh); d2 = shapely.distance(q.boundary, shapely.points(a2)); z2 = np.array([float(ht(*p_)) for p_ in a2]) + .03 - (dp + .28) * np.clip(d2 / 1.1, 0, 1) ** .8
                         w3 = np.column_stack((a2, z2))[tri(ex, hh)]; nn = np.cross(w3[:, 1] - w3[:, 0], w3[:, 2] - w3[:, 0]); fl = nn[:, 2] < 0; w3[fl] = w3[fl][:, ::-1]; nn[fl] *= -1; nn = nn / np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9); nn = nn * .4 + [0, 0, .6]; nn /= np.linalg.norm(nn, axis=1, keepdims=True)
                         m.v.append(w3.reshape(-1, 3)); m.c.append(np.full(len(w3) * 3, 4)); m.n.append(np.repeat(nn, 3, axis=0))
-                for rg in [q.exterior, *q.interiors]:
+                for ex_, rg in enumerate([q.exterior, *q.interiors]):      # ex_ == 0: el borde de afuera (shapely arma un objeto nuevo cada vez: 'is' nunca da verdadero)
                     s = np.array(rg.segmentize(6.0).coords)
                     for A1, B1 in zip(s[:-1], s[1:]):
                         if AUTO.get('natural'):
@@ -600,7 +664,7 @@ for cx in range(ncx):
                             continue
                         mi = (A1 + B1) / 2; ln = np.linalg.norm(B1 - A1)
                         if ln < .05 or not cell.contains(Point(mi)) or BV.distance(Point(mi)) < .3: continue
-                        N1 = np.array([B1[1] - A1[1], A1[0] - B1[0]]) / ln * (-1 if rg.is_ccw else 1) * (1 if rg is q.exterior else -1); pu = PU.contains(Point(mi - N1 * .5)); ha, hb = float(ht(*A1)), float(ht(*B1)); al = (.95 if pu else .30) if PUEBLO or VIEJA else 1.05
+                        N1 = np.array([B1[1] - A1[1], A1[0] - B1[0]]) / ln * (-1 if rg.is_ccw else 1) * (-1 if ex_ else 1); pu = PU.contains(Point(mi - N1 * .5)); ha, hb = float(ht(*A1)), float(ht(*B1)); al = (.95 if pu else .30) if PUEBLO or VIEJA else 1.05
                         for off, n1, za, zb in ((0.0, N1, ha - (.75 if pu else dp + .5), hb - (.75 if pu else dp + .5)), (-.28, -N1, ha - .3, hb - .3)):
                             a3, b3 = A1 + N1 * off, B1 + N1 * off; q4 = np.array([(*a3, za), (*b3, zb), (*b3, hb + al), (*a3, ha + al)])
                             if ((q4[1] - q4[0])[:2] @ np.array([-n1[1], n1[0]])) < 0: q4 = q4[[1, 0, 3, 2]]
@@ -612,12 +676,12 @@ for cx in range(ncx):
             ex = np.array(q.exterior.coords)[:-1]; hh = [np.array(h.coords)[:-1] for h in q.interiors]; ix = tri(ex, hh); a2 = np.vstack([ex] + hh)
             w3 = np.column_stack((a2, np.full(len(a2), Z.AGUA_Y)))[ix]; fl = np.cross(w3[:, 1] - w3[:, 0], w3[:, 2] - w3[:, 0])[:, 2] < 0; w3[fl] = w3[fl][:, ::-1]
             m.v.append(w3.reshape(-1, 3)); m.c.append(np.full(w3.shape[0] * 3, 12)); m.n.append(np.tile([0, 0, 1.], (w3.shape[0] * 3, 1)))
-            for rg in [q.exterior, *q.interiors]:
+            for ex_, rg in enumerate([q.exterior, *q.interiors]):      # ex_ == 0: el borde de afuera (shapely arma un objeto nuevo cada vez: 'is' nunca da verdadero)
                 s = np.array(rg.segmentize(6.0).coords)
                 for A1, B1 in zip(s[:-1], s[1:]):
                     ln = np.linalg.norm(B1 - A1)
                     if ln < .05 or (cell.boundary.distance(Point((A1 + B1) / 2)) < .02): continue
-                    N1 = np.array([B1[1] - A1[1], A1[0] - B1[0]]) / ln * (-1 if rg.is_ccw else 1) * (1 if rg is q.exterior else -1)      # hacia el agua
+                    N1 = np.array([B1[1] - A1[1], A1[0] - B1[0]]) / ln * (-1 if rg.is_ccw else 1) * (-1 if ex_ else 1)      # hacia el agua
                     ta, tb = float(ht(*A1)) + 1.05, float(ht(*B1)) + 1.05
                     for off, n1, k1, z0 in ((0.0, N1, 13, Z.AGUA_Y - .4), (-.28, -N1, 13, None)):
                         a3, b3 = A1 + N1 * off, B1 + N1 * off; za, zb = (z0, z0) if z0 is not None else (ta - 1.3, tb - 1.3)
@@ -665,7 +729,8 @@ for (cx, cy), (v, k, n) in GC.items():
     pos = np.column_stack((p[:, 0], p[:, 2], -p[:, 1])).astype('<f4'); nr = n[a]; nor = np.column_stack((nr[:, 0], nr[:, 2], -nr[:, 1])).astype('<f4')
     idx = inv.reshape(-1, 3)[:, ::-1].astype('<i4')
     put(f'suelo_{cx}_{cy}', [pos, nor, k[a].astype('<f4'), idx], dict(t='suelo', v=len(a), i=int(idx.size)))
-    keep = np.repeat(~np.isin(k.reshape(-1, 3)[:, 0], (7, 8)), 3); w = v[keep]
+    bajito = (k.reshape(-1, 3)[:, 0] == 6) & (np.abs(n.reshape(-1, 3, 3)[:, 0, 2]) < .5) & (np.ptp(v.reshape(-1, 3, 3)[:, :, 2], axis=1) < .9)      # los escaloncitos se ven pero no chocan: un auto no se traba
+    keep = np.repeat(~np.isin(k.reshape(-1, 3)[:, 0], (7, 8)) & ~bajito, 3); w = v[keep]
     solid.setdefault((cx, cy), []).append(np.column_stack((w[:, 0], w[:, 2], -w[:, 1])))
     if (cx, cy) in EXTRA: w = np.vstack(EXTRA[(cx, cy)]); solid[(cx, cy)].append(np.column_stack((w[:, 0], w[:, 2], -w[:, 1])))
 nv = 0

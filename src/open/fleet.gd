@@ -541,10 +541,25 @@ func place(v: Vehicle, xf: Transform3D) -> void:
 	v.respawned.emit()
 
 
+## Lo apoya derecho en el piso que tiene debajo. Si no hay piso cerca (quedo en el aire o trabado) o se toca dos veces seguidas, va a la calle mas cercana.
+var _upright_ms := -9999
+var _upright_at := Vector3.INF
+
+
 func upright() -> void:
 	var v := driving
 	var p := v.global_position
-	place(v, Transform3D(Basis(Vector3.UP, v.global_rotation.y), p + Vector3.UP * 0.7))
+	var now := Time.get_ticks_msec()
+	var again := now - _upright_ms < 5000 and p.distance_to(_upright_at) < 6.0
+	var ray := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.9, p + Vector3.DOWN * 3.0, 1, [v.get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+	if again or hit.is_empty() or hit.normal.y < 0.6:
+		_upright_ms = -9999
+		recover()
+		return
+	_upright_ms = now
+	_upright_at = p
+	place(v, Transform3D(Basis(Vector3.UP, v.global_rotation.y), hit.position + Vector3.UP * 0.25))
 
 
 ## Boton de recuperar: vuelve a la calle mas cercana.

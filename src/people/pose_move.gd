@@ -10,8 +10,9 @@ const P := {
 	"jump_up": ["idle", 0.62, 20, false], "jump_run": ["idle", 0.62, 20, false], "jump_run_r": ["idle", 0.62, 20, false], "fall": ["idle", 0.9, 10, true],
 	"land": ["idle", 0.46, 14, false], "land_hard": ["idle", 0.95, 14, false], "roll": ["idle", 0.70, 18, false],
 	"skid": ["idle", 0.46, 12, false], "skid_fast": ["idle", 0.62, 14, false], "pivot": ["run", 0.34, 9, false],
+	"pisoton": ["idle", 0.56, 18, false],
 }
-const ONCE := ["jump_up", "jump_run", "jump_run_r", "land", "land_run", "land_hard", "roll", "skid", "skid_fast", "pivot", "fall"]
+const ONCE := ["jump_up", "jump_run", "jump_run_r", "land", "land_run", "land_hard", "roll", "skid", "skid_fast", "pivot", "fall", "pisoton"]
 
 
 ## El salto entero, cuadro a cuadro: [momento, x, y, z]. Dura lo que dura el vuelo, asi las piernas llegan al piso cuando llega el cuerpo.
@@ -135,6 +136,23 @@ static func _pose(k: PoseBaker, n: String, u: float, girl: bool) -> void:
 				_hand(k, e[0], _curva(t["mano_" + e[1]], u), 1.0)
 				var br := (k.at(e[0] + " Hand") - k.at(e[0] + " Forearm")).normalized()
 				k.point_hand(e[0], br + Vector3(0, -0.35, 0))      # la muneca sigue al antebrazo, apenas caida
+		"pisoton":      # levanta la rodilla y baja el pie con todo el peso sobre el que esta en el piso
+			var w := smoothstep(0.0, 0.18, u) * (1.0 - smoothstep(0.70, 1.0, u))
+			var ql := k.spin("L Foot")
+			var qr := k.spin("R Foot")
+			var fl := k.at("L Foot")
+			var alto := _curva([[0.0, 0.0], [0.28, 1.0], [0.48, 0.0], [0.62, 0.0], [1.0, 0.0]], u).x
+			k.move_root(Vector3(0.05, -0.05 - 0.11 * smoothstep(0.32, 0.48, u) * (1.0 - smoothstep(0.62, 1.0, u)), 0.07) * w)
+			k.reach("L", true, fl.lerp(Vector3(0.13, fl.y, -0.10), w), Vector3(0.2, 0.05, 1))
+			k.set_spin("L Foot", ql)
+			k.reach("R", true, k.at("R Foot").lerp(Vector3(-0.08, fl.y + 0.16 + 0.42 * maxf(alto, 0.0), 0.42), w), Vector3(-0.15, 0.25, 1))
+			k.set_spin("R Foot", qr)
+			k.turn("R Foot", Vector3(0.35 * maxf(alto, 0.0) * w, 0, 0))
+			k.turn("Spine", Vector3((0.10 + 0.22 * (1.0 - alto)) * w, 0.10 * w, 0))
+			k.turn("Spine1", Vector3(0.12 * w, 0, 0))
+			k.turn("Neck", Vector3(0.22 * w, 0, 0))
+			_hand(k, "L", Vector3(0.40, -0.10 + 0.10 * alto, 0.10), w)
+			_hand(k, "R", Vector3(0.40, -0.16 + 0.10 * alto, -0.16), w)
 		"fall":
 			k.turn("Spine", Vector3(0.10, 0, 0.03 * sin(a)))
 			k.turn("Neck", Vector3(0.06, 0, 0))

@@ -185,7 +185,7 @@ func _sendas() -> void:
 				o.append(_here * a.lerp(b, float(k) / n))
 		sendas.append(o)
 	linea.call([Vector2(-66, 40), Vector2(66, 40)])
-	linea.call([Vector2(0, 40), Vector2(0, 52), Vector2(12, 64), Vector2(12, 70), Vector2(40, 70)])
+	linea.call([Vector2(0, 40), Vector2(0, 52), Vector2(12, 64), Vector2(12, 66.5), Vector2(40, 66.5)])
 	linea.call([Vector2(-37.5, 40), Vector2(-37.5, 52), Vector2(-12, 53), Vector2(0, 52)])
 	linea.call([Vector2(37.5, 40), Vector2(37.5, 52), Vector2(12, 53)])
 

@@ -8,7 +8,7 @@ from scipy.ndimage import map_coordinates
 from scipy.spatial import cKDTree
 import japon as J
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
-VOLVER = (0, -1)
+VOLVER = (0, -1); FUJI = (108., -5226.)
 # puntos por donde se obliga a pasar a las rutas, y las vueltas que arman
 PASOS = {'nachi': (33.70, 135.80), 'meoto': (34.50, 136.62), 'kumamoto': (32.85, 130.90), 'takachiho': (32.72, 131.25), 'beppu': (33.30, 131.30), 'imabari': (34.02, 132.98), 'shimonada': (33.62, 132.72), 'kochi': (33.60, 133.55), 'naruto': (34.15, 134.40), 'harima': (34.90, 134.62),
          'tottori': (35.47, 134.10), 'matsue': (35.38, 133.05), 'nagato': (34.37, 131.15), 'biei': (43.45, 142.40), 'obihiro': (42.95, 143.10), 'hitachi': (36.42, 140.42), 'nagano': (36.76, 138.35), 'niigata': (37.75, 139.05), 'shonai': (38.68, 139.93)}
@@ -47,6 +47,14 @@ SITIOS = {
     'chitose': S('Aeropuerto Shin-Chitose', '新千歳空港', 42.78, 141.68, 'llano', 330, 330, 'La puerta de Hokkaidō, casi siempre con nieve.', aire='sapporo', nieve=1),
     'fukuokaap': S('Aeropuerto de Fukuoka', '福岡空港', 33.58, 130.45, 'llano', 330, 330, 'El aeropuerto de Kyūshū, a un paso de la ciudad.', aire='fukuoka'),
     'sendai': S('Aeropuerto de Sendai', '仙台空港', 38.14, 140.92, 'llano', 330, 330, 'El aeropuerto del norte: de acá salen las rutas a Ouchi y a Yamadera.', aire='tohoku'),
+    # los lugares de las fotos que mando el usuario (26/12)
+    'enoden': S('Paso a nivel del Enoden', '江ノ電 鎌倉高校前', 35.3067, 139.5006, 'mar', 175, 92, 'El trencito verde pasa pegado al mar y la barrera amarilla baja despacio. El cruce más fotografiado de Japón.'),
+    'oyama': S('Templo de Ōyama', '大山寺', 35.440, 139.230, 'monte', 215, 78, 'Una escalera con faroles de piedra en el medio, entre arces rojos y niebla. Los niñitos de piedra llevan baberos.'),
+    'hirosaki': S('Parque de Hirosaki', '弘前公園', 40.608, 140.464, 'llano', 235, 100, 'Dos mil seiscientos cerezos se reflejan en el foso. Cuando caen, el agua se vuelve rosa.', foso=(130, 46, 82), loma=6),
+    'kumanoimasu': S('Santuario Kamishikimi', '上色見熊野座神社', 32.840, 131.156, 'monte', 235, 72, 'Faroles cubiertos de musgo, cedros altísimos y una escalera que parece llevar a otro mundo.'),
+    'saiko': S('Saiko Iyashi no Sato', '西湖いやしの里', 35.501, 138.665, 'llano', 210, 100, 'Casas de paja alrededor de un estanque, y el Fuji justo detrás.', mira='fuji'),
+    'matsumoto': S('Castillo de Matsumoto', '松本城', 36.239, 137.969, 'llano', 275, 112, 'El castillo cuervo: negro, de seis pisos, reflejado en el foso. De noche lo iluminan.', foso=(150, 62, 98), loma=5),
+    'sado': S('Puente rojo de Yajima', '矢島・経島', 37.811, 138.241, 'mar', 170, 84, 'Un puente rojo hasta un islote con pinos, agua turquesa y botes redondos como un barril.', isla=(8, 56, 23, 4.2)),
 }
 
 
@@ -55,13 +63,16 @@ def perfil(k, s, u, v, D):
     L, A = s['L'] if s['tipo'] != 'mar' else D, s['A']; w = ss(A + 55, A, abs(u)) * ss(L + 60, L, v) * ss(0, 14, v); y = np.zeros_like(u); r = np.hypot
     sub = lambda a, b, m: np.clip(v - a, 0, b - a) * m
     if k == 'inari': y = sub(74, 222, .29)
-    elif k == 'nachi': y = sub(46, 150, .19) + 56 * ss(184, 206, v + .0016 * u * u)
+    elif k == 'nachi': y = sub(46, 150, .19) + 56 * ss(196, 216, v + .0010 * u * u)
     elif k == 'yamadera': y = sub(40, 216, .40) + 14 * ss(26, 60, abs(u)) * ss(120, 200, v)
     elif k == 'haguro': y = sub(78, 258, .37)
+    elif k == 'oyama': y = sub(46, 156, .37)
+    elif k == 'kumanoimasu': y = sub(34, 188, .33)
+    elif k == 'saiko': y = -3.4 * ss(33, 20, r((u + 26) / 1.35, v - 92))
     elif k == 'takeda': y = sub(26, 196, .33) * ss(110, 60, abs(u)) ** .6
     elif k == 'jigokudani': y = sub(20, 130, .10) + 26 * ss(24, 62, abs(u)) * ss(20, 80, v)
     elif k == 'hitachi': y = 27 * np.exp(-(u ** 2 + (v - 135) ** 2) / (2 * 47 ** 2))
-    elif k in ('himeji', 'osakajo'): c, a, b = s['foso']; m = np.maximum(abs(u), abs(v - c)); y = s['loma'] * ss(56, 34, r(u, v - c))
+    elif s.get('foso'): c, a, b = s['foso']; m = np.maximum(abs(u), abs(v - c)); y = s['loma'] * ss(a - 10, a - 32, r(u, v - c))
     elif k == 'takachiho': c = 112 + 9 * np.sin(u / 38); y = -27 * ss(25, 9, abs(v - c))
     elif k == 'tottori': y = 1.5 + 17 * np.exp(-((v - .56 * D + 12 * np.sin(u / 45)) / 27) ** 2) + 6 * np.exp(-((v - .24 * D - 9 * np.sin(u / 33 + 1)) / 17) ** 2)
     elif k == 'motonosumi': y = None
@@ -71,9 +82,10 @@ def perfil(k, s, u, v, D):
 
 def agua(k, s, u, v):
     """donde hay agua y a que altura respecto de la ruta"""
-    if k in ('himeji', 'osakajo'): c, a, b = s['foso']; m = np.maximum(abs(u), abs(v - c)); return (m > a + 3) & (m < b - 3), -2.6
+    if s.get('foso'): c, a, b = s['foso']; m = np.maximum(abs(u), abs(v - c)); return (m > a + 3) & (m < b - 3), -2.6
     if k == 'takachiho': return (abs(v - 112 - 9 * np.sin(u / 38)) < 13) & (abs(u) < s['A'] + 20), -25.
     if k == 'biei': return np.hypot((u + 48) / 1.25, v - 112) < 31, -1.7
+    if k == 'saiko': return np.hypot((u + 26) / 1.35, v - 92) < 24, -1.2
     return None, 0
 
 
@@ -88,7 +100,7 @@ def armar(k, s, D):
     elif k == 'nara':
         c([(0, 2), (0, 126)], 8.); h('puerta', 0, 44, r=20); h('daibutsuden', 0, 158, r=36); h('ciervos', -46, 84, l=[(70, 0)]); h('ciervos', 48, 96, l=[(70, 0)]); h('faroles_fila', 0, 64, l=[(0, 64), (0, 124)]); h('galletas', 14, 24, (-1, 0)); h('pagoda_oscura', -78, 150, r=12)
     elif k == 'nachi':
-        c([(0, 2), (0, 40), (16, 64), (10, 92), (-14, 110), (-8, 134), (4, 160)], 3.); h('torii', 0, 14); h('pagoda', -44, 106, (.3, -.95), 13); h('santuario', 36, 84, (-1, 0), 11); h('cascada_grande', 4, 190, l=[(56, 9)]); h('altar_agua', 4, 164)
+        c([(0, 2), (0, 40), (16, 64), (10, 92), (-14, 110), (-8, 134), (4, 160)], 3.); h('torii', 0, 14); h('pagoda', -44, 106, (.3, -.95), 13); h('santuario', 36, 84, (-1, 0), 11); h('cascada_grande', 4, 190, l=[(56, 9)]); h('altar_agua', 4, 164); h('torii_piedra', 4, 156); h('pabellon', -11, 158, (1, 0)); h('pabellon', 19, 158, (-1, 0)); h('plaza_losas', 4, 158, l=[(12, 7)])
     elif k == 'meoto':
         c([(0, 2), (0, D - 34), (10, D - 15)], 3.6); h('torii', 0, D - 40); h('santuario', -26, D - 40, (.6, .8), 11); h('rocas_casadas', 10, D + 24, (0, -1)); h('ranas', 14, D - 22)
     elif k in ('himeji', 'osakajo'):
@@ -118,6 +130,22 @@ def armar(k, s, D):
         for i in range(24): h('puesto_feria', (-7.2, 7.2)[i % 2], 42.3 + i // 4 * 12.5 + 4.2 * (i // 2 % 2), ((1, 0), (-1, 0))[i % 2], 0, [((i // 2 + 6 * (i % 2)) % 12, 0)])      # de a dos entre poste y poste
         for i, (u, v) in enumerate([(-24, 126), (24, 126), (-24, 144), (24, 144)]): h('banco_jp', u, v, (1 if u < 0 else -1, 0))
         h('carro_ramen', -25, 112, (1, 0)); h('carro_ramen', 25, 112, (-1, 0)); h('toro_musgo', -5, 158); h('toro_musgo', 5, 158); h('cerezos', 0, 134, l=[(40, 0)])
+    elif k == 'enoden':
+        c([(0, 2), (0, D - 22)], 7., 'asfalto'); c([(-86, D - 18), (86, D - 18)], 7., 'asfalto'); h('via_enoden', 0, D - 40, l=[(-88, D - 40), (-30, D - 40), (30, D - 40), (88, D - 40)]); h('cruce', 0, D - 40, r=16); h('anden_madera', 44, D - 40, (0, 1)); h('claro', 34, D - 44, r=15); h('claro', 56, D - 44, r=15); h('postes_calle', 0, 0, l=[(0, 16), (0, D - 52)]); h('baranda_mar', 0, 0, l=[(-88, D - 12), (88, D - 12)]); h('furgoneta', 1.9, D - 52, (0, 1)); h('isla_mar', -70, D + 230); h('banco', -9, D - 30, (0, 1)); h('hortensias', 0, 0, l=[(-7, 22), (-7, D - 52)])
+        for q, (u, v) in enumerate([(-14, D - 62), (14.5, D - 66), (-14.5, D - 78), (14, D - 82), (-14, D - 94), (15, D - 98), (-15, D - 112), (14, D - 114), (-14, D - 130), (14.5, D - 132), (28, D - 70), (-28, D - 74), (29, D - 92), (-29, D - 98)]): h('casita_mar', u, v, (1 if u < 0 else -1, 0), 8, [(q, 0)])
+    elif k == 'oyama':
+        c([(0, 2), (0, 44)], 5.); c([(-2.05, 44), (-2.05, 160)], 4.1); c([(2.05, 44), (2.05, 160)], 4.1); c([(0, 160), (0, 172)], 6.); h('torii_piedra', 0, 15); h('faroles_centro', 0, 0, l=[(0, 47), (0, 156)]); h('arces', 0, 0, l=[(0, 30), (0, 166)]); h('jizos_lado', 0, 0, l=[(0, 50), (0, 150)]); h('templo_chico', 0, 186, r=17); h('campana', 24, 172, (-1, 0), 8); h('niebla', 0, 0, l=[(0, 70), (0, 160)])
+    elif k == 'hirosaki':
+        q, a, b = s['foso']; c([(0, 2), (0, q - b - 2)], 6.); c([(0, q - b - 2), (0, q - a + 2)], 5., 'puente'); c([(0, q - a + 2), (0, q - 14)], 5.); h('castillito', 0, q, r=20); h('cerezos', 0, q, l=[(b + 6, 0)]); h('cerezos_foso', 0, q, l=[(a - 5, 0)]); h('botes_foso', 0, q, l=[(b - 9, 0)]); h('petalos', 0, q, l=[(b, 0)]); h('faroles_papel', 0, 0, l=[(0, 12), (0, q - b - 6)]); h('banco_jp', 12, q - b - 5, (0, 1))
+    elif k == 'kumanoimasu':
+        c([(0, 2), (0, 32)], 3.4); c([(0, 32), (0, 196)], 3.2, 'musgo'); h('torii_piedra', 0, 26); h('faroles_musgo', 0, 0, l=[(0, 34), (0, 190)]); h('cedros', 0, 0, l=[(0, 24), (0, 204)]); h('santuario', 0, 210, r=13); h('niebla', 0, 0, l=[(0, 60), (0, 190)])
+    elif k == 'saiko':
+        c([(0, 2), (0, 40), (12, 66), (16, 100), (4, 128), (-28, 134), (-60, 124)], 3.6, 'tierra'); c([(16, 100), (34, 120), (40, 150)], 3., 'tierra'); h('molino_chico', 18, 129, (-1, 0)); h('kimono_rojo', 5, 62, (0, -1)); h('juncos', -26, 92, l=[(37, 27)]); h('cerezos_sueltos', 0, 0, l=[(-12, 40), (32, 52), (-62, 70), (54, 100)]); h('banco', 8.6, 84, (-1, 0))
+        for q, (u, v, a, b) in enumerate([(-24, 40, .5, .9), (30, 62, -1, .2), (36, 92, -1, 0), (-14, 152, .2, -1), (-46, 150, .4, -1), (-78, 112, 1, -.3), (22, 160, -.4, -1), (60, 142, -1, -.2)]): h('casa_paja', u, v, (a, b), 11, [(q, 0)])
+    elif k == 'matsumoto':
+        q, a, b = s['foso']; c([(0, 2), (0, q - b - 2)], 6.); c([(0, q - b - 2), (0, q - a + 2)], 5., 'puente'); c([(0, q - a + 2), (0, q - 20)], 6.); h('castillo_negro', 0, q, r=28); h('muralla', 0, q, l=[(a - 8, 0)]); h('puerta_castillo', 0, q - a + 8); h('cajas_luz', 0, 0, l=[(0, 10), (0, q - b - 5)]); h('pinos_foso', 0, q, l=[(b + 7, 0)])
+    elif k == 'sado':
+        c([(0, 2), (0, 30), (8, D - 26), (8, D - 6)], 3.6); c([(8, D - 6), (8, D + 36)], 3.4, 'arco'); h('torii', 0, 16); h('islote', 8, D + 56, l=[(21, 0)]); h('tinas', 8, D + 14); h('casita_mar', -26, D - 40, (0, 1), 9, [(1, 0)]); h('banco', 18, D - 16, (0, 1)); h('rocas_mar', 8, D + 40)
     return H, C
 
 
@@ -151,6 +179,7 @@ def elegir(P, Y, TR, puente, H, T, X, Z, dmin):
             if dd.min() < 27 or any(math.hypot(O[0] + f[0] * L / 2 - a, O[1] + f[1] * L / 2 - b) < (L + c_) / 2 + 120 for a, b, c_ in ocup): continue
             h = en(H, xx, zz) - Y[i]; costo = dis[q] + ((-2.6 * np.clip(h[-1].mean(), -20, 55) + 60) if s['tipo'] == 'monte' else 3.2 * abs(h).mean() if s['tipo'] == 'llano' else 1.2 * abs(h[:-2]).mean() + .4 * abs(D - 170))
             if s['tipo'] == 'mar': an = np.radians(np.linspace(-50, 50, 9))[:, None]; ra = np.linspace(D + 60, D + 1200, 16)[None]; fx, fz = f[0] * np.cos(an) - f[1] * np.sin(an), f[0] * np.sin(an) + f[1] * np.cos(an); costo += 1500 * float((en(Tf, O[0] + fx * ra, O[1] + fz * ra) > .5).mean())      # mar abierto adelante
+            if s.get('mira') == 'fuji': w_ = np.array(FUJI) - O; costo += 5000 * (1 - float(w_ @ f) / np.hypot(*w_)) + 1.5 * abs(np.hypot(*w_) - 1750)      # de frente a la montaña
             if mejor is None or costo < mejor[0]: mejor = (costo, dis[q], int(i), O, f, g, D)
         if mejor is None: print('SITIO SIN LUGAR', k); continue
         _, dd, i, O, f, g, D = mejor; O = O - f * 3.; L = D or s['L']; ocup.append((O[0] + f[0] * L / 2, O[1] + f[1] * L / 2, max(L, 1.6 * s['A']) if s.get('aire') else L)); o[k] = dict(O=O, f=f, g=g, D=D, y=float(Y[i]), i=i, lejos=round(dd))
@@ -168,7 +197,9 @@ def moldear(E, H, T, NIV, X, Z, dr):
         w = w * w_r
         if s['tipo'] == 'mar':      # la costa, derecha
             t = np.where((abs(u) < s['A']) & (v > 0), v < D, t); w = np.where(v > D + 4, 0, w * ss(D + 24, D, v) if k != 'motonosumi' else w); h = np.where((abs(u) < s['A']) & (v > D + 6), np.minimum(h, J_MAR - ss(D + 4, D + 60, v) * 5 - .8), h)
-        h = h * (1 - w) + (y0 + y) * w; ag, na = agua(k, s, u, v); H_, C_ = armar(k, s, D)
+        h = h * (1 - w) + (y0 + y) * w
+        if s.get('isla'): iu, iv, ir, ih = s['isla']; d = np.hypot(u - iu, v - D - iv); t = np.where(d < ir, True, t); h = np.where(d < ir + 10, np.maximum(h, J_MAR + (ih - J_MAR) * ss(ir + 6, ir - 12, d)), h)
+        ag, na = agua(k, s, u, v); H_, C_ = armar(k, s, D)
         for q in H_:      # terreno parejo bajo los edificios
             if q[5]: d = np.hypot(u - q[1], v - q[2]); c = np.exp(-(d / 6.) ** 2) * w_r; e.setdefault('pisos', []); yc = float((h * c).sum() / max(c.sum(), 1e-9)); b = ss(q[5] + 20, q[5] + 3, d) * w_r; h = h * (1 - b) + yc * b
         if ag is not None:
@@ -181,9 +212,9 @@ def cambia_bioma(E, B, X, Z):      # B: bosque, cultivo, edificado, nieve cada 3
     for k, e in E.items():
         s = SITIOS[k]; L = e['D'] or s['L']; x, z = X - e['O'][0], Z - e['O'][1]; u, v = x * e['g'][0] + z * e['g'][1], x * e['f'][0] + z * e['f'][1]; w = ss(s['A'] + 80, s['A'], abs(u)) * ss(L + 90, L + 10, v) * ss(-60, -10, v)
         B[..., 1] *= 1 - w; B[..., 2] *= 1 - w
-        if k == 'biei': B[..., 3] *= 1 - w      # en verano: la lavanda en flor
+        if k in ('biei', 'hirosaki', 'matsumoto', 'saiko', 'oyama', 'sado'): B[..., 3] *= 1 - w      # sin nieve: la lavanda, los cerezos y los arces
         if s.get('nieve'): B[..., 3] = np.maximum(B[..., 3], w)
-        q = {'inari': .85, 'haguro': .95, 'yamadera': .8, 'nachi': .85, 'jigokudani': .55, 'takachiho': .8, 'takeda': .3, 'fujien': .45, 'gotokuji': .35, 'matsuri': .25}.get(k, 0.); B[..., 0] = B[..., 0] * (1 - w) + q * w
+        q = {'inari': .85, 'haguro': .95, 'yamadera': .8, 'nachi': .85, 'jigokudani': .55, 'takachiho': .8, 'takeda': .3, 'fujien': .45, 'gotokuji': .35, 'matsuri': .25, 'oyama': .8, 'kumanoimasu': .95, 'hirosaki': .25, 'saiko': .2, 'matsumoto': .2, 'sado': .4, 'enoden': .1}.get(k, 0.); B[..., 0] = B[..., 0] * (1 - w) + q * w
 
 
 def salida(E):

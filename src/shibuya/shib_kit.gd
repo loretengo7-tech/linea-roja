@@ -69,28 +69,36 @@ static func walk_mesh() -> ArrayMesh:
 
 # --------------------------------------------------------------- cables
 
-static func wires(poles: PackedVector3Array, pairs: Array) -> ArrayMesh:
+static func wires(poles: PackedVector3Array, pairs: Array, bajadas: Array = []) -> ArrayMesh:
 	var b := MeshBuffer.new()
+	for w: Array in bajadas:      # del poste a la casa: dos cables flojos desde alturas distintas
+		var a := poles[int(w[0])]
+		var z := Vector3(w[1], w[2], w[3])
+		_cable(b, a + Vector3(0, 7.55, 0), z, 0.05)
+		_cable(b, a + Vector3(0, 6.35, 0), z - Vector3(0, 0.35, 0), 0.07)
 	for w: Array in pairs:
 		var a := poles[int(w[0])]
 		var z := poles[int(w[1])]
-		var l := a.distance_to(z)
 		var side := Vector3(z.z - a.z, 0, a.x - z.x).normalized()
-		for e: Array in [[8.9, 0.45, 0.022], [8.9, -0.45, 0.022], [7.7, 0.12, 0.03]]:
-			var pa := a + Vector3(0, e[0], 0) + side * float(e[1])
-			var pz := z + Vector3(0, e[0], 0) + side * float(e[1])
-			var n := maxi(4, int(l / 5.0))
-			var first := b.v.size()
-			for i in n + 1:
-				var t := float(i) / n
-				var q := pa.lerp(pz, t) - Vector3(0, l * float(e[2]) * 4.0 * t * (1.0 - t), 0)
-				var dir := (pz - pa - Vector3(0, l * float(e[2]) * 4.0 * (1.0 - 2.0 * t), 0)).normalized()
-				b.vert(q, dir, Vector2.ZERO, Color.WHITE, Vector2(-1, 0))
-				b.vert(q, dir, Vector2.ZERO, Color.WHITE, Vector2(1, 0))
-			for i in n:
-				var o := first + i * 2
-				b.quad(o, o + 1, o + 3, o + 2)
+		for e: Array in [[8.9, 0.45, 0.022], [8.9, -0.45, 0.022], [8.35, 0.7, 0.026], [8.35, -0.7, 0.024], [7.7, 0.12, 0.03], [6.9, -0.14, 0.034], [6.2, 0.16, 0.030]]:
+			_cable(b, a + Vector3(0, e[0], 0) + side * float(e[1]), z + Vector3(0, e[0], 0) + side * float(e[1]), float(e[2]))
 	return _done(b, _shader("shib_wire"))
+
+
+## Un cable colgado entre dos puntos; `cae` = cuanto se hunde en el medio por metro de largo.
+static func _cable(b: MeshBuffer, pa: Vector3, pz: Vector3, cae: float) -> void:
+	var l := pa.distance_to(pz)
+	var n := maxi(4, int(l / 5.0))
+	var first := b.v.size()
+	for i in n + 1:
+		var t := float(i) / n
+		var q := pa.lerp(pz, t) - Vector3(0, l * cae * 4.0 * t * (1.0 - t), 0)
+		var dir := (pz - pa - Vector3(0, l * cae * 4.0 * (1.0 - 2.0 * t), 0)).normalized()
+		b.vert(q, dir, Vector2.ZERO, Color.WHITE, Vector2(-1, 0))
+		b.vert(q, dir, Vector2.ZERO, Color.WHITE, Vector2(1, 0))
+	for i in n:
+		var o := first + i * 2
+		b.quad(o, o + 1, o + 3, o + 2)
 
 
 # --------------------------------------------------------------- tren

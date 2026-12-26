@@ -261,6 +261,14 @@ func _populate(v: Dictionary, it: Interior, llegan := false) -> void:
 		it.add_child(h)
 		h.position = Vector3(e[0], float(e[4]) if not staff_ and e.size() > 4 else (float(e[5]) if staff_ and e.size() > 5 else 0.0), e[1])
 		h.rotation_degrees.y = float(e[2]) + 180.0
+		if not staff_ and e[3] == "run_slow":      # el que corre va sobre la cinta, mirando la pantalla
+			var cerca := 5.0
+			for f: Dictionary in it.records:
+				var x := Interior.xf_of(f)
+				if f.id == "treadmill" and x.origin.distance_to(Vector3(e[0], 0, e[1])) < cerca:
+					cerca = x.origin.distance_to(Vector3(e[0], 0, e[1]))
+					h.position = x * Vector3(0, 0.19, 0.12)
+					h.rotation.y = x.basis.get_euler().y
 		h.play(e[4] if staff_ else e[3])
 		h.anim.seek(rng.randf() * 3.0)
 		h.set_meta("staff", staff_)

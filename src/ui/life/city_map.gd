@@ -5,7 +5,7 @@ extends Control
 signal picked(name: String, pos: Vector3)
 
 ## Celdas de assets/ui/map_icons.png, en el orden de tools/ui/map_icons.py.
-const ICONS := ["garage", "home", "forsale", "car", "luxcar", "tag", "moto", "truck", "bank", "cart", "bag", "fork", "burger", "cup", "cross", "pill", "fuel", "wrench", "case", "paw", "vet", "shirt", "sofa", "gym", "plane", "anchor", "bed", "note", "glass", "box", "bus", "scissors", "joystick", "bolt", "hammer", "hall", "office", "flag", "heart", "person", "pin", "cap", "heli", "drop", "star", "taxi", "boat", "baby", "tree", "key", "bowl", "sushi", "lantern", "sweet", "robot", "mic", "film", "book", "onsen", "disc", "gift", "flower", "badge", "train"]
+const ICONS := ["garage", "home", "forsale", "car", "luxcar", "tag", "moto", "truck", "bank", "cart", "bag", "fork", "burger", "cup", "cross", "pill", "fuel", "wrench", "case", "paw", "vet", "shirt", "sofa", "gym", "plane", "anchor", "bed", "note", "glass", "box", "bus", "scissors", "joystick", "bolt", "hammer", "hall", "office", "flag", "heart", "person", "pin", "cap", "heli", "drop", "star", "taxi", "boat", "baby", "tree", "key", "bowl", "sushi", "lantern", "sweet", "robot", "mic", "film", "book", "onsen", "disc", "gift", "flower", "badge", "train", "torii", "pagoda", "castillo", "mirador", "noria", "puente", "cascada", "campo"]
 const SHEET := preload("res://assets/ui/map_icons.png")
 ## tipo de lugar -> [icono, color, nombre en las referencias]. El orden es la prioridad cuando no entran todos.
 const POI := {
@@ -19,6 +19,15 @@ const POI := {
 	"cine": ["film", "ffe27a", "Cine"], "mangacafe": ["book", "c9b6ff", "Café manga"], "dulces": ["sweet", "ff9ad5", "Dulces"], "zakka": ["gift", "ffd98a", "Variedades"], "discos": ["disc", "d77bff", "Discos e instrumentos"], "libros": ["book", "8fd8ff", "Librería"],
 	"mall": ["bag", "ff7ad0", "Centro comercial"], "flores": ["flower", "8ff0a8", "Florería"], "koban": ["badge", "6fb8ff", "Comisaría de barrio"], "juku": ["cap", "ffe27a", "Academia"],
 	"business": ["office", "c0ccd8", "Negocios"], "office": ["office", "c0ccd8", "Oficinas"]}
+## Los que se ven siempre: si no entran todos los iconos, ceden los cafes y los negocios, no estos.
+const PRIMERO := ["garaje", "hospital", "clinic", "school", "juku", "koban", "cityhall", "airport", "gas", "bank", "mall", "cine", "supermarket", "gym", "sento", "workshop"]
+## Lugares para visitar dentro de una ciudad o pueblo (japan_marks): [icono, nombre].
+const VISITA := {"santuario": ["torii", "Santuario"], "santuario_mar": ["torii", "Santuario del mar"], "torii_mar": ["torii", "Gran torii del mar"], "toriis": ["torii", "Pasillo de torii"], "myojin": ["torii", "Santuario Kanda Myojin"], "templo": ["pagoda", "Templo"], "templo_chico": ["pagoda", "Templo"], "templo_chino": ["pagoda", "Templo chino"], "pagoda": ["pagoda", "Pagoda"], "pagoda_chica": ["pagoda", "Pagoda"], "pagoda_oscura": ["pagoda", "Pagoda de Yasaka"], "puerta_chica": ["pagoda", "Puerta del templo"],
+	"mirador": ["mirador", "Mirador"], "torre_tv": ["mirador", "Torre de televisión"], "torre_faro": ["mirador", "Torre del puerto"], "noria": ["noria", "Rueda gigante"], "noria_oval": ["noria", "Rueda gigante"], "puente_rojo": ["puente", "Puente rojo"], "puente_madera": ["puente", "Puente de madera"], "colgante": ["puente", "Puente colgante"], "bambu_senda": ["tree", "Bosque de bambú"], "humedal": ["tree", "Humedal"], "cartel_parque": ["tree", "Parque natural"], "ciervos": ["paw", "Ciervos"], "monos": ["paw", "Monos"],
+	"carpas_camping": ["campo", "Campamento"], "botes": ["boat", "Botes"], "botes_rio": ["boat", "Botes del río"], "barco": ["boat", "Barco museo"], "domo": ["hall", "Cúpula de la Paz"], "locomotora": ["train", "Locomotora"], "baranda": ["heart", "Escalera del encuentro"], "molino": ["hall", "Molino de agua"], "corredor": ["star", "Cartel del corredor"], "reloj": ["star", "Reloj a vapor"], "torre": ["mirador", "Torre Akai"], "puerta": ["pagoda", "Gran puerta roja"], "daimon": ["pagoda", "Puerta Daimon"], "kimonos": ["shirt", "Bosque de kimonos"]}
+## Sitios sueltos por el pais que no son una estrella: su icono.
+const SITIO := {"inari": "torii", "nara": "paw", "nachi": "cascada", "meoto": "torii", "himeji": "castillo", "osakajo": "castillo", "takeda": "castillo", "matsumoto": "castillo", "hirosaki": "castillo", "motonosumi": "torii", "kumanoimasu": "torii", "takachiho": "cascada", "fujien": "flower", "hitachi": "flower", "shimonada": "train", "enoden": "train", "jigokudani": "onsen", "yamadera": "pagoda", "haguro": "pagoda", "gotokuji": "pagoda", "oyama": "pagoda", "matsuri": "lantern", "biei": "drop", "tottori": "mirador", "saiko": "home", "sado": "puente"}
+const VER := ["torii", "ff9ac0", "Para visitar"]
 ## Lo que no es un local: [icono, color, nombre].
 const OWN := {"yatai": ["bowl", "ffb05c", "Puesto de comida"], "train": ["train", "8ff0a8", "Estación de tren"], "home": ["home", "6fe08a", "Tu casa"], "forsale": ["forsale", "ffffff", "En venta o alquiler"], "car": ["car", "ffffff", "Tu vehículo"], "race": ["flag", "ff7a45", "Carrera"], "stop": ["bus", "3ac0d8", "Parada"], "courier": ["box", "ffd23a", "Tu pedido"],
 	"love": ["heart", "ff6fa8", "Tu pareja"], "friend": ["person", "3aff9a", "Otro jugador"], "pet": ["paw", "ffd98a", "Tu mascota"], "kid": ["baby", "ffd98a", "Tu familia"], "heli": ["heli", "ffffff", "Helicóptero"], "boat": ["boat", "6fb8ff", "Barco"], "target": ["pin", "ff4a1c", "Destino"], "story": ["star", "ff3a24", "Historia"]}
@@ -301,7 +310,7 @@ func _mark(o: Control, p: Vector3, d: Array, r: float, edge := false, over := fa
 	return true
 
 
-func _shown(t: String) -> bool: return filter == "" or filter == t
+func _shown(t: String) -> bool: return filter == "" or filter == t or filter == "school" and t == "juku"
 
 
 func _draw_over(o: Control) -> void:
@@ -337,16 +346,19 @@ func _draw_over(o: Control) -> void:
 			_mark(o, p, [_vehicle_icon(c.model), "ffffff"], r * 0.92)
 	for id: String in Life.s.get("craft", []):
 		_mark(o, world.craft.rigs[id].global_position, OWN[CraftWorld.RIGS[id].kind], r)
+	if filter in ["", "visita"] and scale_px > 0.3:
+		for e: Array in _visitas():
+			_mark(o, e[1], [e[2], VER[1]], r * 0.95)
 	for v: Dictionary in _places():
 		if _shown(v.type) and (scale_px > 0.3 or filter != ""):
 			_mark(o, v.out, POI[v.type], r, mini and v.type == "garaje")
-	if filter == "" and (not mini or scale_px > 0.2):
+	if filter in ["", "visita"] and (not mini or scale_px > 0.2):
 		var con: Dictionary = Life.s.get("sellos", {})
 		for s: Dictionary in Pais.sitios:
 			if Aeropuerto.es(s):
 				_mark(o, Vector3(s.o[0], 0, s.o[2]), POI.airport, r, false, not mini)
 				continue
-			_mark(o, Vector3(s.o[0], 0, s.o[2]), ["star", "ffd23a" if con.has(s.id) else "ff9ac0"], r * 0.95, false, not mini and scale_px < 0.3)
+			_mark(o, Vector3(s.o[0], 0, s.o[2]), [SITIO.get(s.id, "star"), "ffd23a" if con.has(s.id) else "ff9ac0"], r * 0.95, false, not mini and scale_px < 0.3)
 	var seen := _views()
 	for z: String in seen:
 		if z != "" and ShibuyaPlan.wards[z].is_open() and scale_px > 0.45 and (filter == "" or filter == "ramen"):
@@ -414,7 +426,7 @@ static func _vehicle_icon(model: String) -> String:
 func _places() -> Array:
 	if _list.is_empty():
 		CityPlan.ensure()
-		for t: String in POI:
+		for t: String in PRIMERO + POI.keys().filter(func(k: String) -> bool: return not PRIMERO.has(k)):
 			for v: Dictionary in CityPlan.venues.values():
 				if v.type == t:
 					var z: String = v.get("zone", "")
@@ -425,6 +437,23 @@ func _places() -> Array:
 	var o := []
 	for z: String in _views():
 		o = o + _list.get(z, [])
+	return o
+
+
+var _ver := {}
+## Santuarios, templos, miradores y demas de los lugares a la vista: [nombre, posicion, icono].
+func _visitas() -> Array:
+	var o := []
+	for z: String in _views():
+		if z == "":
+			continue
+		if not _ver.has(z):
+			var w: Ward = ShibuyaPlan.wards[z]
+			_ver[z] = []
+			for h: Array in w.info.get("hitos", []) + ShibMarks.PLACES.get(z, []):
+				if VISITA.has(h[0]):
+					_ver[z].append([VISITA[h[0]][1], Vector3(w.origin.x + float(h[1]), w.origin.y, w.origin.z + float(h[2])), VISITA[h[0]][0]])
+		o = o + _ver[z]
 	return o
 
 
@@ -496,6 +525,10 @@ func _pick(q: Vector2) -> void:
 	for v: Dictionary in _places():
 		if _shown(v.type):
 			o.append([v.name, v.out])
+	if filter in ["", "visita"]:
+		o = o + _visitas()
+		for s: Dictionary in Pais.sitios:
+			o.append([s.n, Vector3(s.o[0], s.o[1], s.o[2])])
 	if filter in ["", "race"]:
 		for id: String in LifeEvents.RACE_AT:
 			o.append([Life.data.races[id].name, LifeEvents.RACE_AT[id]])

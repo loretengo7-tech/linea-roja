@@ -295,6 +295,11 @@ func insides_ok() -> bool: return world.insides.at == "" or not world.insides.is
 
 func _cop(b: Extras.Body, dt: float, p: Vector3, in_car: bool, away: float) -> void:
 	var shoot := stars >= 3
+	var up := Upper.of(b.h)
+	up.wield("pistola" if shoot else "")      # desenfunda recien cuando la cosa es seria
+	up.goal = 1.0 if shoot and seen and away < 26.0 and away > 3.0 else 0.0
+	up.yaw = 0.0
+	up.pitch = clampf(atan2(p.y - b.pos.y - 0.2, maxf(away, 1.0)), -0.6, 0.6)
 	b.speed = 5.9 if stars < 3 else 6.4
 	b.shot -= dt
 	if shoot and away < 24.0 and away > 4.0 and seen:
@@ -319,7 +324,9 @@ func _fire(b: Extras.Body, p: Vector3, in_car: bool, away: float) -> void:
 	if not block.is_empty():
 		to = block.position
 		hit = false
-	b.h.play("u_shoot", 1.0, 0.08)
+	var up := Upper.of(b.h)
+	up.kick = 0.16
+	from = up.tip()
 	world.fx.beam(from, to, 0.012, Color(1.0, 0.9, 0.6), 0.08)
 	world.fx.flash(from, Color(1.0, 0.8, 0.5), 2.0)
 	AudioManager.at(self, "tiro_pistola", from, 0.0, randf_range(0.95, 1.05), 90.0)

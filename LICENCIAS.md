@@ -49,7 +49,7 @@ Se redujeron triángulos, se unieron texturas y se adaptaron al esqueleto del ju
 | Fachadas de los edificios (colores, ventanas y lugar de los carteles) | Redibujadas en estilo animé a partir de las fotos aéreas que trae el mismo modelo PLATEAU (2025年度), con `tools/shibuya/fotos.py` y `fachadas.py`. Las fotos no se incluyen; los carteles con marcas se sacaron y en su lugar van inventados | CC BY 4.0 |
 | Edificios de Osaka, Kioto, Sapporo, Yokohama, Nagoya, Fukuoka, Hiroshima, Kanazawa, Kamakura y Yotsuya (modificados: malla reducida, locales e interiores inventados) | 「3D都市モデル（Project PLATEAU）」大阪市・京都市・札幌市・横浜市・名古屋市・福岡市・広島市・金沢市・鎌倉市・藤沢市・新宿区・港区（国土交通省）を加工して作成 | CC BY 4.0 |
 | Calles, casas y nombres de esas ciudades y de los pueblos (Hida-Furukawa, Shirakawa-gō, Fujiyoshida, Takayama, Ginzan, Kinosaki, Onomichi, Otaru, Suwa) | © OpenStreetMap contributors | ODbL |
-| Montañas y relieve de los lugares nuevos | 「地理院タイル（標高タイル）」（国土地理院）を加工して作成. La altura del Fuji se ve exagerada a propósito | Términos de uso de GSI, compatibles con CC BY 4.0 |
+| Montañas y relieve de los lugares nuevos | 「地理院タイル（標高タイル）」（国土地理院）を加工して作成. El monte Fuji usa las alturas reales medidas por el GSI (`tools/pais/fuji.py`), con el mismo perfil y achicado a la escala del mapa | Términos de uso de GSI, compatibles con CC BY 4.0 |
 | Qué tipo de negocio hay en cada edificio y dónde están las máquinas expendedoras, buzones y demás (`tools/shibuya/osm/*.json`) | © colaboradores de OpenStreetMap, https://www.openstreetmap.org/copyright . Extracto reducido: solo rubro, posición y piso, sin nombres. Los archivos del extracto se distribuyen bajo la misma licencia | ODbL 1.0 |
 | Normales del agua | three.js | MIT |
 | Peatones, perros y captura de movimiento | Microsoft Rocketbox | MIT |
@@ -242,6 +242,15 @@ Modelos de Sketchfab reducidos y con el sombreado del juego.
 | Macaco de las nieves | "PS1 Japanese Macaque (Snow Monkey)", uosew, https://sketchfab.com/3d-models/ab43f905bcc545808ff8b797ff92eda8 | CC BY 4.0 |
 | Castillo de techo verde | "Japan Castle", Koycho, https://sketchfab.com/3d-models/d43b481c970647ba945073423ee30e46 | CC BY 4.0 |
 | Castillo | "Japanese Castle PSX", Peter_Seifert, https://sketchfab.com/3d-models/09d2bdd2904948739acf534180087a97 | CC BY 4.0 |
+
+## Árboles del estilo realista
+
+Hechos con `tools/arboles_real.py` a partir de modelos de Sketchfab con licencia CC BY 4.0 (modificados: malla reducida, piezas separadas, copas rearmadas, una sola hoja de textura, colores ajustados).
+
+- [Coniferous Forest Assets Pack](https://sketchfab.com/3d-models/coniferous-forest-assets-pack-240ce9cf0ad3474f809a59f9446e63cd), de Dari — CC BY 4.0
+- [Japanese Maple](https://sketchfab.com/3d-models/japanese-maple-003c6ab20e644655ba36fe54cb04765b), de endlessvoidmc — CC BY 4.0
+- [Sakura Tree 01 - Low Poly Model](https://sketchfab.com/3d-models/sakura-tree-01-low-poly-model-147ae7d0d332456a99ec6195e9b0cd4f), de Jogoss — CC BY 4.0
+- [Realistic fir trees pack](https://sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-f58e8b6d733e4b0586e5b7db847b89e7), de LOLIPOP — CC BY 4.0
 
 ## El bosque: árboles, piso, arroyos y pantanos (`assets/anime/bosque/`)
 

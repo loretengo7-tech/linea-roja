@@ -970,10 +970,11 @@ func _way(v: Array) -> void:
 		if i - part >= 24 or i == pts.size() - 2:
 			_place(_here, 330.0)
 			part = i
-	var cars := 2 if ward.id in ["furukawa", "suwa", "kinosaki", "kamakura", "fuji"] else (1 if tram else 4)
+	var de: String = ward.info.get("tren", ward.id)
+	var cars := 2 if de in ["furukawa", "suwa", "kinosaki", "kamakura", "fuji"] else (1 if tram else 4)
 	var len := StreetGraph.length(pts)
 	if len > 150.0:
-		var mm := Models.multi(car_mesh("tranvia" if tram else "tren", ward.id), Skyway._ident(cars))
+		var mm := Models.multi(car_mesh("tranvia" if tram else "tren", de), Skyway._ident(cars))
 		mm.custom_aabb = AABB(ward.origin + Vector3(-520, -60, -460), Vector3(1040, 260, 920))
 		mm.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		add_child(mm)

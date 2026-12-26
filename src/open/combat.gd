@@ -128,6 +128,14 @@ func _lying(t: Array) -> bool:
 	return false
 
 
+## Donde tiene el pecho alguien que esta en el piso.
+func chest(t: Array) -> Vector3:
+	if t[0] in ["walk", "body"] and is_instance_valid(t[1].h):
+		var sk: Skeleton3D = t[1].h.skeleton
+		return sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Bip01 Spine2")).origin
+	return t[2]
+
+
 ## Suma daño a una persona. Devuelve true si se le acabo la vida.
 func _wound(ref: Object, kind: String, dmg: float) -> bool:
 	ref.hurt += dmg * (MAGIC if magic else 1.0)

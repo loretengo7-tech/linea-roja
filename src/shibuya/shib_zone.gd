@@ -237,16 +237,37 @@ func _wires() -> void:
 		p.append(ShibuyaPlan.at(l[i], l[i + 1]) - ShibuyaPlan.ORIGIN)
 	# Por cuadras: cada tramo se descarta cuando no se ve
 	var by := {}
+	var tapados := {}
+	var malos := {}
+	for i in ShibuyaPlan.data.get("tapados", {}).get("wires", []): tapados[int(i)] = true
+	for i in ShibuyaPlan.data.get("tapados", {}).get("pole", []): malos[int(i)] = true
+	var num := -1
 	for w: Array in ShibuyaPlan.data.wires:
+		num += 1
+		if tapados.has(num): continue
 		if _air.corto(): await _air.sigue
+		var q := int(w[0]) * 4
+		var r := int(w[1]) * 4
+		if ShibStreet.cruza_via(l[q], l[q + 1], l[r], l[r + 1]):
+			continue
 		var k := Vector2i((p[int(w[0])] / 120.0).floor().x, (p[int(w[0])] / 120.0).floor().z)
 		if not by.has(k):
 			by[k] = []
 		by[k].append(w)
+	var baj := {}      # de cada poste a las paredes de las casas: [poste, x, alto, z]
+	for w: Array in ShibuyaPlan.data.get("bajadas", []):
+		if malos.has(int(w[0])) or ShibStreet.bajo_via(l[int(w[0]) * 4], l[int(w[0]) * 4 + 1]):
+			continue
+		var k := Vector2i((p[int(w[0])] / 120.0).floor().x, (p[int(w[0])] / 120.0).floor().z)
+		if not baj.has(k):
+			baj[k] = []
+		baj[k].append([w[0], w[1], float(w[3]) + ShibuyaPlan.cur.origin.y - ShibuyaPlan.ORIGIN.y, w[2]])
+		if not by.has(k):
+			by[k] = []
 	for k: Vector2i in by:
 		if _air.corto(): await _air.sigue
 		var n := MeshInstance3D.new()
-		n.mesh = ShibKit.wires(p, by[k])
+		n.mesh = ShibKit.wires(p, by[k], baj.get(k, []))
 		n.position = ShibuyaPlan.ORIGIN
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		n.visibility_range_end = 230.0

@@ -62,7 +62,11 @@ void shib_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 	} else if (k == 2) { alb = pave(p, vec2(0.60, 0.30), vec3(0.17, 0.167, 0.16), vec3(0.245, 0.235, 0.22), 0.012) * (0.62 + 0.6 * mac.r); rough = 0.78; dip = 0.04; }
 	else if (k == 10) { vec2 q = mat2(vec2(0.77, 0.64), vec2(-0.64, 0.77)) * p; float st = step(0.86, fract(q.y / 5.0)); alb = mix(pave(q, vec2(0.30, 0.15), vec3(0.19, 0.135, 0.115), vec3(0.27, 0.205, 0.17), 0.010), vec3(0.28, 0.272, 0.25), st * 0.8) * (0.62 + 0.6 * mac.r); rough = 0.74; dip = 0.06; }
 	else if (k == 9) { vec2 f = fract(p / 0.10) - 0.5; float d = smoothstep(0.32, 0.22, length(f)) * (1.0 - clamp(fwidth(p.x) * 14.0, 0.0, 1.0)); alb = vec3(0.52, 0.35, 0.05) * (0.6 + 0.4 * mac.r) * (0.85 + 0.25 * d); n.xz += f * d * 2.0; rough = 0.7; }
+#ifdef ANIME
+	else if (k == 3) { vec2 s = fract(p / 4.0); alb = vec3(0.285, 0.272, 0.252) * (0.70 + 0.55 * mac.r) * (1.0 - 0.35 * step(min(s.x, s.y), 0.008)) * (1.0 - 0.22 * smoothstep(0.55, 0.8, mid.g)); rough = 0.8; }      // patio de cemento claro
+#else
 	else if (k == 3) { vec2 s = fract(p / 4.0); alb = vec3(0.17, 0.168, 0.163) * (0.55 + 0.8 * mac.r) * (1.0 - 0.4 * step(min(s.x, s.y), 0.008)) * (1.0 - 0.35 * smoothstep(0.62, 0.8, mid.g)); rough = 0.8; }
+#endif
 	
 #ifdef ANIME
 	else if (k == 4 || k == 14) { alb = pintar(mix(vec3(0.15, 0.33, 0.06), vec3(0.26, 0.44, 0.08), mac.g + (pt - 0.5) * 1.6), texture(pint_piso, p * 0.31).b, 0.9); rough = 0.95; n *= 0.0; }
@@ -100,6 +104,9 @@ void shib_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 		float le = smoothstep(0.12, 0.5, fwidth(p.x) + fwidth(p.y)); vec3 cer = mix(vec3(0.075, 0.15, 0.045), vec3(0.20, 0.17, 0.09), smoothstep(0.45, 0.65, mid.g)) * (0.75 + 0.5 * mid.r); float c1 = texture(noise_tex, p * 0.045 + wpos.y * 0.017).g; float c2 = texture(noise_tex, p.yx * 0.013).r;
 		alb = mix(cer, mix(vec3(0.04, 0.115, 0.05), vec3(0.125, 0.26, 0.075), smoothstep(0.32, 0.70, c1 * 0.7 + c2 * 0.35)), le); rough = 1.0; n *= 0.0;
 	}
+	else if (k == 25) { alb = vec3(0.60, 0.13, 0.24) * (0.80 + 0.25 * mac.r) * mix(0.72, 1.0, smoothstep(0.30, 0.55, mid.b)); rough = 0.6; }      // franja rosa del borde
+	else if (k == 26) { vec2 q = abs(fract(p * 9.0) - 0.5); float f = clamp(fwidth(p.x) * 22.0, 0.0, 1.0); alb = vec3(0.115, 0.108, 0.105) * mix(1.0 + 0.9 * smoothstep(0.30, 0.36, max(q.x, q.y)), 1.35, f); rough = 0.5; }      // tapa de hierro
+	else if (k == 28) { alb = vec3(0.31, 0.305, 0.30) * (0.74 + 0.45 * mac.r) * (1.0 - 0.25 * smoothstep(0.62, 0.80, mid.g)); rough = 0.85; }      // canaleta de hormigon
 	else if (k == 24) {      // campos de alrededor: parcelas de distintos verdes y caserios
 		vec2 q = mat2(vec2(0.88, 0.47), vec2(-0.47, 0.88)) * p; vec2 c = q / vec2(64.0, 38.0); float h = chash(floor(c)); vec2 f = min(fract(c), 1.0 - fract(c)); vec3 v = h < 0.3 ? vec3(0.18, 0.36, 0.08) : (h < 0.55 ? vec3(0.27, 0.42, 0.10) : (h < 0.75 ? vec3(0.38, 0.40, 0.13) : (h < 0.88 ? vec3(0.12, 0.27, 0.07) : vec3(0.30, 0.27, 0.23))));
 		alb = v * (0.8 + 0.4 * mac.g); alb = mix(alb, vec3(0.33, 0.32, 0.30), smoothstep(0.035, 0.02, min(f.x * 1.7, f.y)) * 0.7); rough = 0.95; n *= 0.0;

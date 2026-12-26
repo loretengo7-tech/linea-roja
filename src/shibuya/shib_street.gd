@@ -4,7 +4,9 @@ extends CitySectors
 
 const TREES := {"akihabara": ["ginkgo", "broad_b", "ginkgo"], "tokio": ["sakura", "broad_b", "sakura", "broad_a"], "osaka": ["ginkgo", "ginkgo", "broad_a"], "sapporo": ["pine_a", "broad_a"], "kioto": ["momiji", "broad_b", "sakura"],
 	"yokohama": ["ginkgo", "broad_a"], "nagoya": ["broad_a", "ginkgo", "broad_b"], "fukuoka": ["broad_a", "sakura"], "hiroshima": ["sakura", "broad_b", "broad_a"], "kanazawa": ["momiji", "pine_a", "sakura"]}
-const SOLIDOS := {"bloques": Vector3(2.4, 1.5, 0.2), "reja": Vector3(2.4, 1.8, 0.2), "macetas": Vector3(2.0, 0.6, 0.5), "aire": Vector3(1.5, 0.8, 0.45)}
+const SOLIDOS := {"bloques": Vector3(2.4, 1.5, 0.2), "reja": Vector3(2.4, 1.8, 0.2), "macetas": Vector3(2.0, 0.6, 0.5), "aire": Vector3(1.5, 0.8, 0.45),
+	"azalea": Vector3(2.4, 1.2, 0.6), "azalea_b": Vector3(2.4, 0.8, 0.6), "azalea_c": Vector3(2.4, 1.1, 0.6), "seto": Vector3(2.4, 1.3, 0.6), "seto_b": Vector3(2.4, 1.5, 0.6), "cantero": Vector3(2.4, 0.25, 0.55), "cantero_b": Vector3(2.4, 0.25, 0.55),
+	"bola": Vector3(0.8, 0.7, 0.8), "bola_f": Vector3(0.8, 0.7, 0.8), "tablero": Vector3(1.7, 1.9, 0.2), "espejo": Vector3(0.12, 2.6, 0.2), "alto": Vector3(0.1, 2.6, 0.2)}
 ## Los arboles sueltos de cada lugar: cerezos en los pueblos del Fuji, arces rojos en la montaña, pinos en la nieve
 const PARKS := {"kioto": ["momiji", "sakura", "haya", "momiji", "zelkova", "pine_a", "momiji"], "takayama": ["momiji", "zelkova", "sakura", "momiji", "cipres", "kaki"], "furukawa": ["momiji", "haya", "sakura", "broad_a", "kaki", "momiji"],
 	"suwa": ["zelkova", "momiji", "sakura", "karamatsu", "haya"], "kanazawa": ["pine_a", "momiji", "sakura", "zelkova", "pine_a"], "shirakawa": ["abeto", "momiji", "haya", "sugi", "abedul_b"], "fuji": ["sakura", "sakura", "haya", "pino_rojo", "momiji", "pine_a"],
@@ -18,6 +20,27 @@ const LADERA := {"todos": ["pine_b", "pine_a", "sugi", "cipres", "pine_a"], "mag
 const PARK := ["broad_a", "sakura", "broad_b", "sakura", "pine_a", "broad_a", "sakura"]
 var stalls: Array = []                 ## puestos de comida: [lugar, rumbo, tipo]
 var machines: Array = []               ## expendedoras: [lugar, rumbo, tipo]
+
+
+## Punto local debajo (o pegado al borde) de una via elevada.
+static func bajo_via(x: float, z: float, m := 6.6) -> bool:
+	var p := Vector2(x, z)
+	for r: Dictionary in ShibuyaPlan.data.get("rails", []):
+		for i in range(1, r.p.size()):
+			if Geometry2D.get_closest_point_to_segment(p, Vector2(r.p[i - 1][0], r.p[i - 1][1]), Vector2(r.p[i][0], r.p[i][1])).distance_squared_to(p) < m * m:
+				return true
+	return false
+
+
+## Un cable de poste a poste que cruzaria la via elevada.
+static func cruza_via(ax: float, az: float, bx: float, bz: float) -> bool:
+	if bajo_via(ax, az) or bajo_via(bx, bz):
+		return true
+	for r: Dictionary in ShibuyaPlan.data.get("rails", []):
+		for i in range(1, r.p.size()):
+			if Geometry2D.segment_intersects_segment(Vector2(ax, az), Vector2(bx, bz), Vector2(r.p[i - 1][0], r.p[i - 1][1]), Vector2(r.p[i][0], r.p[i][1])) != null:
+				return true
+	return false
 
 
 func build(air: Pausa = null) -> void:
@@ -37,11 +60,16 @@ func build(air: Pausa = null) -> void:
 		if k == "rail":
 			await _barandas(l, air)
 			continue
+		var tapados := {}      # atravesarian una autopista elevada o un alero (tools/shibuya/techos.py)
+		for i in ShibuyaPlan.data.get("tapados", {}).get(k, []): tapados[int(i) * 4] = true
 		for i in range(0, l.size(), 4):
 			if air and air.corto(): await air.sigue
+			if tapados.has(i): continue
 			var q := float(l[i + 2])
 			var yaw := atan2(cos(q), sin(q))
 			var at := ShibuyaPlan.at(l[i], l[i + 1], 0.14)
+			if k in ["lamp", "pole", "tree", "arbol"] and bajo_via(float(l[i]), float(l[i + 1])):      # nada alto debajo del viaducto del tren
+				continue
 			if k != "lamp" and ShibMarks.blocks(ShibuyaPlan.cur, at):
 				continue
 			match k:
@@ -131,6 +159,27 @@ func build(air: Pausa = null) -> void:
 			var b: Vector3 = SOLIDOS[v[0]]
 			_solid(b, at + Vector3(sin(yaw), 0, cos(yaw)) * b.z * 0.5, yaw)
 
+	for v: Array in ShibuyaPlan.data.get("barrio", []):      # vida de barrio (tools/shibuya/barrio.py): cercos de azalea, setos, canteros, espejos de esquina, carteleras, basura, transformadores
+		if air and air.corto(): await air.sigue
+		if v[0] == "copa":      # arbol de jardin que asoma por encima del cerco
+			var c := _spot([v[1], v[2]]) - Vector3(0, 0.1, 0)
+			if ShibMarks.blocks(ShibuyaPlan.cur, c):
+				continue
+			var id: String = park[hash(c.snappedf(0.1)) % park.size()]
+			var sc := float(v[4]) * (1.0 if Models.tree(id)[0].get_aabb().size.y < 9.0 else 0.7)
+			_tree(id, c, sc, float(v[3]))
+			field.add("lejos_" + id, Models.tree(id)[1], Transform3D(Basis(Vector3.UP, float(v[3])).scaled(Vector3.ONE * sc), c), 2, Color(0, 0, 0, 0), false)
+			field.start_at("lejos_" + id, 86.0)
+			continue
+		var at := _spot([v[1], v[2]]) + Vector3(0, float(v[4]) - 0.14, 0)
+		if v[0] != "trafo" and ShibMarks.blocks(ShibuyaPlan.cur, at):
+			continue
+		var yaw := atan2(cos(v[3]), sin(v[3]))
+		var lejos := 0 if v[0] in ["bola", "bola_f", "cantero", "cantero_b", "basura"] else 1
+		field.add("roji_" + v[0], Models.roji(v[0]), Transform3D(Basis(Vector3.UP, yaw), at), lejos, Color(0, 0, 0, 0), lejos == 1 and v[0] not in ["hiedra", "espejo", "alto"])
+		if SOLIDOS.has(v[0]):
+			var b: Vector3 = SOLIDOS[v[0]]
+			_solid(b, at + Vector3(sin(yaw), 0, cos(yaw)) * b.z * 0.5, yaw)
 	for v: Array in ShibuyaPlan.data.get("japon", []):      # gatos de la suerte, darumas, capsulas, puestos de feria, faroles de piedra...
 		if air and air.corto(): await air.sigue
 		var at := _spot([v[1], v[2]])
@@ -209,7 +258,7 @@ static func _cae(at: Vector3, r: float) -> float:
 
 ## Lo que hay en el suelo alrededor de un arbol: helechos, hojas, ramas, piedras. Nunca sobre una calle ni en un piso a otra altura.
 func _piso(at: Vector3, i: int, cuales: Array, cuanto: float) -> void:
-	if PaisDetalle._az(i, 1, 82) > cuanto or not Estilo.anime:
+	if PaisDetalle._az(i, 1, 82) > cuanto or not Estilo.mundo:
 		return
 	var a := PaisDetalle._az(i, 2, 83) * TAU
 	var p := at + Vector3(cos(a), 0, sin(a)) * lerpf(1.6, 2.8, PaisDetalle._az(i, 3, 84))

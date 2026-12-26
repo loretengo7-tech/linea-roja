@@ -58,6 +58,9 @@ static func cop_look(n: int) -> Dictionary:
 
 func _off(b: Body) -> void:
 	b.on = false
+	if b.cop:
+		Upper.of(b.h).wield("")
+		Upper.of(b.h).goal = 0.0
 	b.from = null
 	b.h.visible = false
 	b.h.process_mode = Node.PROCESS_MODE_DISABLED
@@ -131,6 +134,8 @@ func strike(b: Body, push: Vector3, secs := 6.0) -> void:
 			b.h.play("u_knock", 1.0, 0.1)
 		return
 	b.mode = "down"
+	if b.cop:
+		Upper.of(b.h).goal = 0.0
 	b.t = secs
 	b.push = push * Vector3(1, 0, 1)
 	if b.push.length() > 0.1:

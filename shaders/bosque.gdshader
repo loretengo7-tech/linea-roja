@@ -5,6 +5,7 @@ render_mode cull_disabled, specular_disabled;
 #include "res://shaders/city.gdshaderinc"
 #include "res://shaders/grow.gdshaderinc"
 // Todo lo que crece en el bosque (tools/bosque.py): una sola hoja de textura. COLOR.rgb tiñe; COLOR.a = cuanto lo mueve el viento.
+uniform float real = 0.0;      // 1 = estilo realista: colores de campo y luz pareja en lugar de la copa pintada
 uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_disable;
 varying vec3 street; varying vec3 wn; varying float var; varying vec3 op; varying float nieve_;
 void vertex() {
@@ -25,7 +26,7 @@ void fragment() {
 	vec3 som = c * vec3(0.30, 0.50, 0.72); vec3 cla = c * vec3(1.35, 1.22, 0.86);
 	vec3 pin = mix(som, c * 0.82, smoothstep(-0.34, -0.10, v)); pin = mix(pin, cla, smoothstep(0.24, 0.52, v));
 	c = mix(c * mix(0.80, 1.12, smoothstep(-0.35, 0.65, luz)), pin, copa);      // copa pintada en tres tonos, sombra fria abajo
-	c = tope(c);
+	if (real > 0.5) { c = t.rgb * pow(COLOR.rgb, vec3(2.2)) * (0.8 + 0.3 * var); float g = dot(c, vec3(0.3, 0.55, 0.15)); c = mix(vec3(g), c, 0.72) * vec3(0.62, 0.60, 0.50) * mix(0.55, 1.0, smoothstep(-0.2, 0.8, luz)); } else { c = tope(c); }
 	float ni = max(shib_snow, nieve_);
 	if (ni > 0.01) { c = mix(c, vec3(0.80, 0.87, 0.98), ni * smoothstep(0.35, 0.85, n.y + (t.g - 0.4) * 0.3)); }
 	ALBEDO = c * mix(1.0, 0.8, wetness); EMISSION = street * c * 0.8 + c * vec3(0.10, 0.09, 0.20) * night;

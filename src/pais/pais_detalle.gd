@@ -179,7 +179,7 @@ func _bosque(r: Rect2, z: int, junto: bool, lejos: Dictionary, subs: Array, soli
 			var y := Pais.height(x, zz)
 			if y > 395.0 or Pais.orilla(x, zz) and y < Pais.nivel(x, zz) + 1.3:
 				continue
-			if y > 120.0 and Vector2(x, zz).distance_squared_to(_fuji) < 2560000.0 and q > 0.9 - (y - 120.0) / 90.0:      # el bosque del Fuji se corta a media ladera
+			if y > 110.0 and suelto and Vector2(x, zz).distance_squared_to(_fuji) < 1690000.0:      # en la ceniza del Fuji no crece nada: el bosque se corta donde dice el bioma
 				continue
 			var id := _especie(x, zz, y, b.a, suelto, i, j)
 			var s := tam * (0.78 + 0.5 * _al(i, j, 5))
@@ -226,7 +226,7 @@ func _sotobosque(r: Rect2, junto: bool, piso: Array, solidos: Array) -> void:
 			if Pais.en_neon(x, zz) or Pais.hay_agua(x, zz) or Pais.ruta(x, zz).x < 7.6 or junto and Pais.placa(x, zz, 4.0) != null or not Pais.libre(x, zz) or Pais.en_duna(x, zz) or not Pais.seco(x, zz, 2.4):
 				continue
 			var y := Pais.raw(x, zz)
-			if y > 390.0 or Pais.orilla(x, zz) and y < Pais.nivel(x, zz) + 1.6 or y > 150.0 and Vector2(x, zz).distance_squared_to(_fuji) < 2560000.0:
+			if y > 390.0 or Pais.orilla(x, zz) and y < Pais.nivel(x, zz) + 1.6 or y > 110.0 and b.r < 0.3 and Vector2(x, zz).distance_squared_to(_fuji) < 1690000.0:
 				continue
 			var k := _az(i, j, 54)
 			var g := _az(i, j, 55) * TAU

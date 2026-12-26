@@ -355,22 +355,38 @@ func _melee(dt: float) -> void:
 	_combo_t = float(mv[3]) + 0.55
 	# Se acomoda solo hacia el que tiene mas cerca
 	var near := nearest(3.6)
+	var piso: bool = not near.is_empty() and world.combat._lying(near)
+	if piso:      # ya esta en el piso: lo remata ahi, con el pie o con el filo hacia abajo
+		mv = ["u_sword", 1.5, 0.30, 0.62] if spec().get("mesh", "") != "" else ["pisoton", 1.0, 0.27, 0.56]
+		_combo_t = float(mv[3]) + 0.55
+		near = [near[0], near[1], world.combat.chest(near)]
 	var yaw := w.facing
 	if not near.is_empty():
 		var d: Vector3 = near[2] - w.global_position
 		yaw = atan2(-d.x, -d.z)
 	elif w.move.length() > 0.2:
 		yaw = world.cam.yaw + atan2(-w.move.x, w.move.y)
+	var go := Vector3(-sin(yaw), 0, -cos(yaw)) * 3.2
+	if piso:      # se para al costado del pecho, no arriba de las piernas
+		var eje := Vector3(sin(float(t_yaw(near))), 0, cos(float(t_yaw(near))))
+		var lado := Vector3(eje.z, 0, -eje.x)
+		if lado.dot(w.global_position - near[2]) < 0.0:
+			lado = -lado
+		var va: Vector3 = (near[2] + lado * 0.46 - w.global_position) * Vector3(1, 0, 1)
+		go = (va / 0.2).limit_length(9.0)
+		yaw = atan2(lado.x, lado.z)
+	elif not near.is_empty():
+		go = Vector3(-sin(yaw), 0, -cos(yaw)) * clampf((w.global_position.distance_to(near[2]) - 0.95) / 0.2, 0.0, 9.0)
 	w.facing = yaw
-	var go := 3.2
-	if not near.is_empty():
-		go = clampf((w.global_position.distance_to(near[2]) - 0.95) / 0.2, 0.0, 9.0)
-	w.push(Vector3(-sin(yaw), 0, -cos(yaw)) * go, 0.2)
+	w.push(go, 0.2)
 	w.act(mv[0], float(mv[3]))
 	w.human.anim.speed_scale = float(mv[1])
 	_swing = {"t": 0.0, "at": float(mv[2]), "len": float(mv[3]), "done": false}
 	AudioManager.at(self, "silbido_%d" % (randi() % 4), w.global_position, -2.0)
 	world.net.swung(mv[0])
+
+
+func t_yaw(t: Array) -> float: return float(t[1].yaw) if t[0] in ["walk", "body"] else world.walker.facing
 
 
 func nearest(r: float) -> Array:
@@ -395,7 +411,14 @@ func _land() -> void:
 	if s.get("arc", false):
 		world.fx.arc(w.global_position + Vector3.UP * 1.1, fw, float(s.reach), Color(0.85, 0.95, 1.0), 0.16, 0.5 if _combo % 2 == 0 else -0.5)
 	for t: Array in world.combat.people(w.global_position, float(s.reach) + 0.3):
-		var d: Vector3 = (t[2] - w.global_position) * Vector3(1, 0, 1)
+		var piso := world.combat._lying(t)
+		var d: Vector3 = ((world.combat.chest(t) if piso else t[2]) - w.global_position) * Vector3(1, 0, 1)
+		if piso:
+			if d.length() > maxf(1.15, float(s.reach) * 0.8):
+				continue
+			any = true
+			world.combat.strike(t[0], t[1], fw * 0.5, float(s.secs), s.crime, float(s.dmg) * 1.4)
+			break
 		if d.length() > 0.5 and d.normalized().dot(fw) < 0.35 or absf(t[2].y - w.global_position.y) > 1.6:
 			continue
 		any = true

@@ -1,4 +1,4 @@
-"""Iconos del mapa: siluetas blancas con borde oscuro, en un atlas de 8x8 celdas de 64 px.
+"""Iconos del mapa: siluetas blancas con borde oscuro, en un atlas de 8 columnas de celdas de 64 px.
 Uso: python3 tools/ui/map_icons.py   -> assets/ui/map_icons.png  (el orden de NAMES es el de CityMap.ICONS)"""
 import math, os
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -13,7 +13,8 @@ NAMES = ["garage", "home", "forsale", "car", "luxcar", "tag", "moto", "truck",
          "joystick", "bolt", "hammer", "hall", "office", "flag", "heart", "person",
          "pin", "cap", "heli", "drop", "star", "taxi", "boat", "baby",
          "tree", "key", "bowl", "sushi", "lantern", "sweet", "robot", "mic",
-         "film", "book", "onsen", "disc", "gift", "flower", "badge", "train"]
+         "film", "book", "onsen", "disc", "gift", "flower", "badge", "train",
+         "torii", "pagoda", "castillo", "mirador", "noria", "puente", "cascada", "campo"]
 
 
 class P:
@@ -166,6 +167,25 @@ def draw(n, p):
     elif n == "badge": p.poly([(50, 6), (88, 18), (86, 56), (50, 94), (14, 56), (12, 18)]); p.poly([(50 + (20 if i % 2 == 0 else 8.5) * math.sin(i * math.pi / 5), 44 - (20 if i % 2 == 0 else 8.5) * math.cos(i * math.pi / 5)) for i in range(10)], K)
     elif n == "train": p.rect(20, 8, 60, 66, r=14); p.rect(27, 24, 46, 24, K, r=3); p.rect(38, 13, 24, 6, K, r=2); p.circ(33, 60, 5, K); p.circ(67, 60, 5, K); p.line([(30, 76), (16, 94)], 6); p.line([(70, 76), (84, 94)], 6); p.line([(24, 86), (76, 86)], 5)
 
+    elif n == "torii": p.poly([(4, 14), (50, 20), (96, 14), (92, 30), (8, 30)]); p.rect(14, 42, 72, 9); p.poly([(26, 30), (36, 30), (33, 92), (21, 92)]); p.poly([(64, 30), (74, 30), (79, 92), (67, 92)]); p.rect(45, 30, 10, 14)
+    elif n == "pagoda":
+        p.rect(48, 2, 4, 16)
+        for y, a in ((26, 24), (48, 32), (70, 40)): p.poly([(50 - a, y), (50 - a * .5, y - 12), (50 + a * .5, y - 12), (50 + a, y)]); p.rect(50 - a * .5, y, a, 11)
+        p.rect(24, 82, 52, 8)
+    elif n == "castillo":
+        for y, a in ((26, 24), (50, 36)): p.poly([(50 - a, y), (50 - a * .55, y - 15), (50 + a * .55, y - 15), (50 + a, y)]); p.rect(50 - a * .7, y, a * 1.4, 12)
+        p.poly([(20, 64), (80, 64), (92, 94), (8, 94)]); p.rect(44, 74, 12, 20, K)
+    elif n == "mirador": p.poly([(2, 88), (34, 30), (48, 54), (62, 38), (98, 88)]); p.poly([(34, 30), (25, 47), (34, 43), (42, 48)], K); p.circ(76, 20, 11)
+    elif n == "noria":
+        p.arc(50, 42, 34, 0, 360, 6); p.circ(50, 42, 7)
+        for i in range(8): p.line([(50, 42), (50 + 34 * math.cos(i * TAU / 8), 42 + 34 * math.sin(i * TAU / 8))], 3); p.circ(50 + 36 * math.cos(i * TAU / 8), 42 + 36 * math.sin(i * TAU / 8), 7)
+        p.line([(50, 42), (28, 94)], 6); p.line([(50, 42), (72, 94)], 6)
+    elif n == "puente":
+        p.arc(50, 108, 62, 222, 318, 9); p.arc(50, 90, 62, 222, 318, 5)
+        for x in (18, 34, 50, 66, 82): p.line([(x, 60 - 30 * (1 - ((x - 50) / 50) ** 2)), (x, 78 - 30 * (1 - ((x - 50) / 50) ** 2))], 5)
+        p.line([(4, 88), (96, 88)], 5)
+    elif n == "cascada": p.poly([(4, 10), (34, 10), (34, 72), (4, 84)]); p.poly([(66, 10), (96, 10), (96, 84), (66, 72)]); [p.line([(x, 8), (x, 74)], 6) for x in (42, 50, 58)]; p.ell(50, 88, 40, 8)
+    elif n == "campo": p.poly([(50, 14), (96, 88), (4, 88)]); p.poly([(50, 44), (68, 88), (32, 88)], K)
 
 def star(p, x, y, r): p.poly([(x + (r if i % 2 == 0 else r * .42) * math.sin(i * math.pi / 5), y - (r if i % 2 == 0 else r * .42) * math.cos(i * math.pi / 5)) for i in range(10)])
 
@@ -175,7 +195,7 @@ def paw(p, x, y, k):
     for dx, dy, a, b in ((-31, -4, 9, 13), (-12, -24, 10, 14), (12, -24, 10, 14), (31, -4, 9, 13)): p.ell(x + dx * k, y + dy * k, a * k, b * k)
 
 
-out = Image.new("RGBA", (C * 8, C * 8), (0, 0, 0, 0))
+out = Image.new("RGBA", (C * 8, C * ((len(NAMES) + 7) // 8)), (0, 0, 0, 0))
 for i, n in enumerate(NAMES):
     p = P(); draw(n, p)
     g = Image.new("L", (N, N), 0); q = int(N * 0.80); g.paste(p.im.resize((q, q), Image.LANCZOS), ((N - q) // 2, (N - q) // 2))

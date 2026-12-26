@@ -131,7 +131,7 @@ func setup(time: String, weather: String, theme: String) -> void:
 	env.adjustment_contrast = 1.02
 	env.adjustment_color_correction = ColorGrade.texture(float(time == "day"), float(time == "sunset"), float(is_night))
 	env.adjustment_saturation = 1.08 if theme != "mountain" else 1.05
-	if Estilo.anime:
+	if Estilo.mundo:
 		_a_lo_anime(time, grey, overcast, float(w.sun), sky_mat)
 	world = WorldEnvironment.new()
 	world.environment = env

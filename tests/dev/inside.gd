@@ -28,6 +28,7 @@ func _ready() -> void:
 	GraphicsSettings.apply()
 	CityPlan.ensure()
 	ShibuyaPlan.ensure()
+	if OS.has_environment("ZONA"): ShibuyaPlan.use(OS.get_environment("ZONA"))
 	var id := a[1]
 	var w := a[1].split(":")
 	var p := {}
@@ -39,7 +40,7 @@ func _ready() -> void:
 		print("#amueblar ", (Time.get_ticks_usec() - t) / 1000, " ms, ", recs.size(), " muebles, ", p.grid.area(), " m2")
 	elif w[0] == "shib":      # shib:<tema o nombre>
 		var key := a[1].substr(5)
-		for v: Dictionary in ShibuyaPlan.wards.shibuya.data.venues + ShibuyaPlan.wards.akihabara.data.venues + ShibuyaPlan.wards.tokio.data.venues:
+		for v: Dictionary in ShibuyaPlan.wards.shibuya.data.venues + ShibuyaPlan.wards.akihabara.data.venues + ShibuyaPlan.wards.tokio.data.venues + (ShibuyaPlan.data.venues if OS.has_environment("ZONA") else []):
 			if v.tema == key or v.nombre == key:
 				p = ShibShops.plan(v)
 				print("#", v.nombre, " ", v.w, "x", v.d)
@@ -69,6 +70,15 @@ func _ready() -> void:
 		var gu: bool = e in p.get("guests", [])
 		h.position = Vector3(e[0], float(e[4]) if gu and e.size() > 4 else (float(e[5]) if not gu and e.size() > 5 else 0.0), e[1])
 		h.rotation_degrees.y = float(e[2]) + 180.0
+		if gu and e[3] == "run_slow":
+			var cerca := 5.0
+			for f: Dictionary in recs:
+				var x := Interior.xf_of(f)
+				if f.id == "treadmill" and x.origin.distance_to(Vector3(e[0], 0, e[1])) < cerca:
+					cerca = x.origin.distance_to(Vector3(e[0], 0, e[1]))
+					h.position = x * Vector3(0, 0.19, 0.12)
+					h.rotation.y = x.basis.get_euler().y
+					print("#cinta ", x.origin, " ", x.basis.get_euler().y)
 		h.play(e[3] if gu else e[4])
 	var g := MeshInstance3D.new()
 	var pm := PlaneMesh.new(); pm.size = Vector2(120, 120)
