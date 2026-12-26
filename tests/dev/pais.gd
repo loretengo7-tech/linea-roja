@@ -5,8 +5,8 @@ func _ready() -> void:
 	if a[0] == "contar":
 		_contar(a[1].split_floats(","))
 		return
-	Estilo.anime = true
 	GraphicsSettings.level = 2
+	if OS.has_environment("TOMA"): get_viewport().msaa_3d = Viewport.MSAA_4X
 	var sky := WorldSky.new()
 	add_child(sky)
 	sky.set_process(false)

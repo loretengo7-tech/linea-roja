@@ -10,6 +10,7 @@ var screens: MenuScreens
 
 
 func _ready() -> void:
+	Estilo.pintada(1)
 	if OS.has_feature("prueba"):
 		_heartbeat()
 	Estilo.cambio.connect(func() -> void:      # el estudio del garaje es otro en cada estilo
@@ -70,6 +71,7 @@ static func luces() -> int:
 
 
 func _exit_tree() -> void:
+	Estilo.pintada(-1)
 	if noche and not noche.is_inside_tree():
 		noche.queue_free()
 

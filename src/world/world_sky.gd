@@ -156,7 +156,7 @@ func apply_quality() -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if p.splits > 1 else DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_split_1 = 0.22
 	sun.directional_shadow_blend_splits = p.splits > 1
-	sun.directional_shadow_max_distance = p.shadow_dist
+	sun.directional_shadow_max_distance = p.shadow_dist * (1.0 if Estilo.mundo else 1.2)      # arboles y casas dan sombra mas lejos
 	env.glow_enabled = GraphicsSettings.bloom_enabled()
 	_rain.amount_ratio = clampf(p.particles / 1.4, 0.2, 1.0)
 	_splash.amount_ratio = _rain.amount_ratio
@@ -368,8 +368,13 @@ func refresh() -> void:
 		_a_lo_anime(grey, out, day, not moon, over)
 	else:      # realista: la luz de una foto, con las sombras hondas y los blancos sin quemar
 		var de_dia := (1.0 - night) * (1.0 - indoor_light)
-		env.ambient_light_energy *= lerpf(1.0, 0.68, de_dia)
-		sun.light_energy *= lerpf(1.0, 0.92, de_dia)
+		env.ambient_light_energy *= lerpf(1.0, 0.98, de_dia)
+		sun.light_energy *= lerpf(1.0, 0.98, de_dia)
+		sun.light_color = sun.light_color.lerp(sun.light_color * Color(1.0, 0.955, 0.87), de_dia)
+		env.ambient_light_color = env.ambient_light_color.lerp(Color(0.80, 0.86, 0.95) * env.ambient_light_color.v, 0.55 * de_dia)      # la sombra es fria, pero no azul
+		env.ambient_light_sky_contribution = lerpf(env.ambient_light_sky_contribution, minf(env.ambient_light_sky_contribution, 0.5), de_dia)
+		env.adjustment_contrast = lerpf(1.02, 1.05, de_dia)
+		env.adjustment_saturation = lerpf(1.06, 1.05, de_dia)
 	if omen > 0.001:
 		_redden(omen * lerpf(0.55, 1.0, night), c.call("zenith"), c.call("horizon"))
 	RenderingServer.global_shader_parameter_set("wetness", wetness)

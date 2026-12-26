@@ -98,10 +98,17 @@ void shib_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 	else if (k == 17) { alb = mix(vec3(0.30, 0.225, 0.14), vec3(0.40, 0.32, 0.21), mac.g) * (0.75 + 0.45 * mid.r); alb = mix(alb, vec3(0.20, 0.32, 0.08), smoothstep(0.58, 0.70, mid.b)); rough = 0.95; n *= 0.3; }
 	else if (k == 22) {      // terreno de casa de pueblo: grava clara, canteros y pasto
 		float g = texture(noise_tex, p * 0.017).g * 0.6 + texture(noise_tex, p.yx * 0.071 + 0.4).r * 0.4; vec3 gra = mix(vec3(0.33, 0.30, 0.25), vec3(0.44, 0.41, 0.35), mid.r) * (0.80 + 0.35 * mac.r); vec3 ver = mix(vec3(0.12, 0.27, 0.06), vec3(0.23, 0.38, 0.09), mid.g);
-		alb = mix(gra, ver, smoothstep(0.50, 0.56, g)); alb *= 1.0 - 0.25 * smoothstep(0.03, 0.0, abs(g - 0.51)); rough = 0.95; n *= 0.4;
+#ifndef ANIME
+		{ vec3 hoja = texture(grass_tex, p * 0.42).rgb / (textureLod(grass_tex, p, 9.0).rgb + 0.02); ver = ver * vec3(0.80, 0.78, 0.90) * mix(vec3(1.0), hoja, 0.85); gra *= 0.55 + 0.9 * texture(noise_tex, p * 1.7).r; gra *= vec3(0.86, 0.84, 0.86); }
+#endif
+		alb = mix(gra, ver, smoothstep(0.44, 0.60, g + (texture(noise_tex, p * 0.9).g - 0.5) * 0.16)); alb *= 1.0 - 0.25 * smoothstep(0.03, 0.0, abs(g - 0.51)); rough = 0.95; n *= 0.4;
 	}
 	else if (k == 23) {      // suelo del monte: hojas y sotobosque de cerca, copas de lejos
-		float le = smoothstep(0.12, 0.5, fwidth(p.x) + fwidth(p.y)); vec3 cer = mix(vec3(0.075, 0.15, 0.045), vec3(0.20, 0.17, 0.09), smoothstep(0.45, 0.65, mid.g)) * (0.75 + 0.5 * mid.r); float c1 = texture(noise_tex, p * 0.045 + wpos.y * 0.017).g; float c2 = texture(noise_tex, p.yx * 0.013).r;
+		float le = smoothstep(0.12, 0.5, fwidth(p.x) + fwidth(p.y)); vec3 cer = mix(vec3(0.075, 0.15, 0.045), vec3(0.20, 0.17, 0.09), smoothstep(0.45, 0.65, mid.g)) * (0.75 + 0.5 * mid.r);
+#ifndef ANIME
+		cer *= mix(vec3(1.0), texture(grass_tex, p * 0.37).rgb / (textureLod(grass_tex, p, 9.0).rgb + 0.02), 0.8) * 0.9;
+#endif
+		float c1 = texture(noise_tex, p * 0.045 + wpos.y * 0.017).g; float c2 = texture(noise_tex, p.yx * 0.013).r;
 		alb = mix(cer, mix(vec3(0.04, 0.115, 0.05), vec3(0.125, 0.26, 0.075), smoothstep(0.32, 0.70, c1 * 0.7 + c2 * 0.35)), le); rough = 1.0; n *= 0.0;
 	}
 	else if (k == 25) { alb = vec3(0.60, 0.13, 0.24) * (0.80 + 0.25 * mac.r) * mix(0.72, 1.0, smoothstep(0.30, 0.55, mid.b)); rough = 0.6; }      // franja rosa del borde

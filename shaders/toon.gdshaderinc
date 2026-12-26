@@ -8,6 +8,7 @@ global uniform sampler2D pint_piso : filter_linear_mipmap_anisotropic, repeat_en
 global uniform sampler2D pint_pared : filter_linear_mipmap, repeat_enable;      // revoque, ladrillo, chapa, teja
 #endif
 // Pinta un color plano: los claros tiran a calido y las sombras a frio, como en un fondo pintado
+global uniform float mundo_real;      // 1 = mundo realista: luz suave en lugar de dos tonos (src/graphics/estilo.gd)
 vec3 pintar(vec3 c, float v, float k) {
 	float b = (v - 0.5) * k; c *= 1.0 + b * 1.5;
 	return b > 0.0 ? mix(c, c * vec3(1.14, 1.0, 0.84), min(b * 2.2, 1.0)) : mix(c, c * vec3(0.84, 0.92, 1.24), min(-b * 2.4, 1.0));
@@ -29,6 +30,14 @@ const vec2 ROCE = vec2(0.13, 0.24);
 #endif
 void light() {
 	float nl = dot(NORMAL, LIGHT);
+	if (mundo_real > 0.5) {
+#ifdef HOJA
+		float r = max(nl * 0.65 + 0.35, 0.0);
+#else
+		float r = max(nl, 0.0);
+#endif
+		DIFFUSE_LIGHT += LIGHT_COLOR * r * ATTENUATION * 0.31831;
+	} else {
 #ifdef HOJA
 	nl = nl * 0.6 + 0.4;
 #endif
@@ -43,5 +52,6 @@ void light() {
 	float h = max(dot(normalize(LIGHT + VIEW), NORMAL), 0.0);      // un brillo recortado, sin degrade
 	SPECULAR_LIGHT += LIGHT_COLOR * k * smoothstep(0.985, 0.990, h) * (1.0 - ROUGHNESS) * BRILLO;
 #endif
+	}
 }
 #endif

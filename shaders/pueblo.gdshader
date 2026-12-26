@@ -8,6 +8,7 @@ global uniform sampler2D pint_piso : filter_linear_mipmap_anisotropic, repeat_en
 uniform float recorte = 0.0;            // tren: solo se ve entre x_a y x_b (las bocas de los tuneles)
 uniform vec2 entre = vec2(-1e6, 1e6);
 uniform float aviso = 0.0;              // paso a nivel cerrandose: los focos titilan
+uniform sampler2DArray mat_c : source_color, filter_linear_mipmap_anisotropic, repeat_enable;      // estilo realista: los materiales con foto de las casas
 varying vec3 wp; varying vec3 wn; varying flat float kind; varying flat float seed; 
 void vertex() {
 	VERTEX *= grow(INSTANCE_CUSTOM.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX);
@@ -16,11 +17,30 @@ void vertex() {
 	// Los cables (3a3a42) miden menos que un punto del mapa de sombras: rayaban las paredes. La sombra del sol se dibuja con proyeccion ortogonal.
 	if (PROJECTION_MATRIX[3][3] > 0.5 && distance(COLOR.rgb, vec3(0.2275, 0.2275, 0.2588)) < 0.006) { VERTEX = vec3(0.0, -50.0, 0.0); }
 }
+// grano de la foto sin su color medio: la pieza conserva el suyo
+vec3 grano(vec2 u, float capa, float k) { vec3 a = texture(mat_c, vec3(u, capa)).rgb; vec3 b = textureLod(mat_c, vec3(u, capa), 9.0).rgb + 0.02; return mix(vec3(1.0), a / b, k); }
+vec3 real_(vec3 c, int k, vec2 uv, vec3 pos, vec3 dir) {
+	vec3 an = abs(dir); vec2 p = an.y > 0.7 ? pos.xz : an.x > an.z ? pos.zy : pos.xy;
+	float s = max(c.r, max(c.g, c.b)); float marron = smoothstep(0.03, 0.12, c.r - c.b) * (1.0 - smoothstep(0.50, 0.66, c.r)) * step(c.g, c.r * 0.72);
+	float sucio = 0.80 + 0.20 * smoothstep(0.0, 0.5, texture(mat_c, vec3(p * 0.11, 9.0)).g);
+	if (k == 1) { c *= grano(p * 0.45, 9.0, 0.45) * sucio; }
+	else if (k == 2) { c *= grano(p * 0.7, 10.0, 0.85); }
+	else if (k == 3) { float o = fract(uv.x * 5.0); c *= 0.82 + 0.18 * smoothstep(0.0, 0.35, abs(o - 0.5)); c *= sucio; }
+	else if (k == 4) {      // kawara: canaletas curvas, cada hilera tapa a la de abajo
+		vec2 q = uv * vec2(3.7, 3.4); float h = fract(q.x); float f = fract(q.y); float cerca = 1.0 - smoothstep(0.15, 0.6, fwidth(q.x) + fwidth(q.y));
+		float t = 0.55 + 0.45 * sin(h * 3.14159); t *= mix(0.55, 1.0, smoothstep(0.0, 0.16, f)); c *= mix(0.86, t * 1.15, cerca) * (0.86 + 0.28 * fract(sin(dot(floor(q), vec2(12.9, 78.2))) * 4375.8) * cerca) * sucio;
+	}
+	else if (k == 5) { c *= grano(p * 0.6, 9.0, 0.6) * (0.85 + 0.3 * texture(pint_piso, p * 0.6).r); }
+	else if (k >= 6 && k <= 9) { c *= grano(p * 0.5, 9.0, 0.5) * sucio; }
+	else { vec2 w = an.y > 0.7 ? p : p.yx; c *= mix(mix(vec3(1.0), grano(p * 0.4, 9.0, 0.25), 0.8), grano(w * vec2(0.6, 0.6), 2.0, 0.9) * vec3(0.52, 0.60, 0.80), marron) * mix(1.0, 0.90, step(0.6, c.g)); }
+	return c;
+}
 void fragment() {
 	if (recorte > 0.5 && (wp.x < entre.x || wp.x > entre.y)) { discard; }
 	vec3 c = pow(COLOR.rgb, vec3(2.2)); float m = COLOR.a; int k = int(kind + 0.5); vec3 e = vec3(0.0);
 	float lejos = 1.0 - smoothstep(0.02, 0.09, max(fwidth(UV.x), fwidth(UV.y)));
-	if (k == 1) { c = pintar(c, texture(pint_pared, UV * 0.13 + seed).r, 0.55); }
+	if (mundo_real > 0.5) { c = real_(c, k, UV, wp, normalize(wn)); }
+	else if (k == 1) { c = pintar(c, texture(pint_pared, UV * 0.13 + seed).r, 0.55); }
 	else if (k == 2) { c = pintar(c, mix(0.5, texture(pint_pared, UV * 0.42).g, 0.4 + 0.6 * lejos), 0.9); }
 	else if (k == 3) { c = pintar(c, texture(pint_pared, UV * 0.30).b, 0.8); }
 	else if (k == 4) { c = pintar(c, texture(pint_pared, UV * 0.42).a, 1.25); }
@@ -40,6 +60,6 @@ void fragment() {
 	}
 	else if (m < 0.35) { float t = step(0.5, fract(TIME * 1.1 + (m > 0.27 ? 0.5 : 0.0))); e = vec3(1.0, 0.10, 0.05) * aviso * t * 3.0; }
 	c *= mix(1.0, 0.80 + 0.20 * smoothstep(0.0, 1.2, wp.y - 4.0), step(0.5, abs(wn.y - 1.0)));      // las paredes se ensucian hacia el piso
-	c = vivo(c, 1.15); c = mix(c, tope(c), 0.6);
+	if (mundo_real > 0.5) { c = vivo(c, 0.88) * 0.92; } else { c = vivo(c, 1.15); c = mix(c, tope(c), 0.6); }
 	ALBEDO = c * mix(1.0, 0.8, wetness); EMISSION = e + city_light(wp, normalize(wn)) * c * 0.8; ROUGHNESS = 0.9;
 }

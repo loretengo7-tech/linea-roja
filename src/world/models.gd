@@ -187,6 +187,12 @@ static func has_item(id: String) -> bool: return pack("items").has(id) or has_fu
 static func craft(id: String) -> Mesh: return mesh("craft", id)
 
 
+## Al cambiar de estilo: los arboles y plantas se vuelven a armar cuando se pidan de nuevo.
+static func olvidar() -> void:
+	for d: Dictionary in [_trees, _lejos, _bosque, _roji, _manchas]:
+		d.clear()
+
+
 ## Arbol cercano (malla) y lejano (dos planos cruzados).
 static func tree(id: String) -> Array:
 	if Estilo.arboles and _real(id) != null:
@@ -245,6 +251,7 @@ static func lejano(id: String) -> Mesh:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/arbol_lejos.gdshader")
 		m.set_shader_parameter("tex", load("res://assets/real/lejos.png" if real else "res://assets/anime/%s/lejos.png" % ("bosque" if otra else "plantas")))
+		m.set_shader_parameter("claro", 0.74 if real else 1.0)
 		var i := 0
 		var med: Dictionary = REAL_LEJOS if real else LEJOS_B if otra else LEJOS
 		var alto := 1.0 / 6.0 if real else 0.25 if otra else 0.5
@@ -364,6 +371,7 @@ static func pueblo(id: String) -> Mesh:
 	if _pueblo.is_empty():
 		pueblo_mat = ShaderMaterial.new()
 		pueblo_mat.shader = load("res://shaders/pueblo.gdshader")
+		pueblo_mat.set_shader_parameter("mat_c", load("res://assets/textures/interior_c.webp"))
 		for g: String in ["pueblo", "campo"]:
 			var r := (load(DIR + g + ".glb") as PackedScene).instantiate()
 			for n: MeshInstance3D in r.find_children("*", "MeshInstance3D", true, false):
@@ -454,6 +462,8 @@ static func _real(id: String) -> Mesh:
 ## El bosque (tools/bosque.py): arboles, plantas, hongos, troncos, piedras y plantas de agua, todos con el mismo material.
 static var _bosque: Dictionary = {}
 static func bosque(id: String) -> Mesh:
+	if Estilo.arboles and id == "mata":      # la mata pintada desentona entre plantas reales
+		id = "helecho"
 	if Estilo.arboles and _real(id) != null:
 		return _real(id)
 	if _bosque.is_empty():
@@ -518,6 +528,7 @@ static func roji(id: String) -> Mesh:
 	if _roji.is_empty():
 		var s := ShaderMaterial.new()
 		s.shader = load("res://shaders/pueblo.gdshader")
+		s.set_shader_parameter("mat_c", load("res://assets/textures/interior_c.webp"))
 		var h := ShaderMaterial.new()      # cercos, enredaderas y canteros: hojas pintadas en verde.webp
 		h.shader = load("res://shaders/bosque.gdshader")
 		h.set_shader_parameter("tex", load("res://assets/anime/roji/verde.webp"))

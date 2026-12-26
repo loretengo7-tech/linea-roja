@@ -67,6 +67,7 @@ var _antes_noche := 0.0
 
 
 func _ready() -> void:
+	Estilo.pintada(1)
 	_antes_noche = Vuelo.clima
 	cam = Camera3D.new()
 	cam.near = 0.05
@@ -111,6 +112,7 @@ func _lugares() -> void:
 
 
 func _exit_tree() -> void:
+	Estilo.pintada(-1)
 	Vuelo.clima = _antes_noche
 	RenderingServer.global_shader_parameter_set("night", 0.0)
 	RenderingServer.global_shader_parameter_set("shib_snow", 0.0)

@@ -58,11 +58,12 @@ func _refresh() -> void:
 		c.queue_free()
 	match _tab:
 		0:
-			var est := _line("Estilo gráfico", "Animé: pintado a mano, con contornos y sombras de dos tonos. La gente y los autos de la calle cambian al volver a entrar al mundo")
-			for o: Array in [["Animé", true], ["Realista", false]]:
-				est.add_child(Chip.make(o[0], Estilo.anime == o[1], func() -> void:
+			var est := _line("Estilo gráfico", "Mundo real: calles, árboles, agua y cielo realistas con personajes animé. Animé: todo pintado a mano. Los árboles, la gente y los autos cambian al volver a entrar al mundo")
+			for o: Array in [["Mundo real", true, false], ["Animé", true, true], ["Realista", false, false]]:
+				est.add_child(Chip.make(o[0], Estilo.anime == o[1] and Estilo.mundo == o[2], func() -> void:
 					SaveSystem.set_setting("anime", o[1])
-					Estilo.poner(o[1])
+					SaveSystem.set_setting("mundo_real", o[1] != o[2])
+					Estilo.poner(o[1], o[2])
 					_refresh()))
 			_choice("Calidad", "quality", [["Automática", -1], ["Bajo", 0], ["Medio", 1], ["Alto", 2], ["Ultra", 3]], "Automática elige según el equipo (acá: %s) y baja sola si no llega" % GraphicsSettings.NAMES[GraphicsSettings.auto_level()])
 			_choice("Cuadros por segundo", "fps", [["30", 30], ["60", 60]] + ([["120", 120], ["144", 144], ["Sin límite", 0]] if Pc.on else []), "" if Pc.on else "30 calienta menos el teléfono y gasta menos batería")

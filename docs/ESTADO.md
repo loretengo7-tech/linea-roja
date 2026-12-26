@@ -2,6 +2,10 @@
 
 ## 2.1.3 (26/12)
 
+Estilo de fábrica: «Mundo real» (elegido por quien juega el 26/12): `Estilo.mundo = false`, `Estilo.arboles = true`, gente animé. En Ajustes siguen Animé
+y Realista. Árboles de `tools/arboles_real.py`; los de lejos son láminas (`tools/estilo/lejos.gd -- real`). En Saiko bajó de 6-9 millones de triángulos
+a 0,3. Cuadros por segundo en iPhone y Android: sin medir. Casas de pueblo y objetos japoneses siguen con colores planos: les faltan texturas.
+
 Lugares nuevos sueltos por el país, a partir de fotos que pasó quien juega: Saiko (aldea de paja con el Fuji), Matsumoto, Hirosaki, el cruce del
 Enoden en Kamakura, la escalera de Ōyama, Kumanoimasu, la cascada de Nachi y el puente rojo de Sado. `pais_test sitios:0:99`: 93 bien, 0 mal.
 Falta el canal de Kamakura con el mar al fondo.
