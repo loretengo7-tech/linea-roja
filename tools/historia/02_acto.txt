@@ -7,6 +7,7 @@ rise 10 Dicen que si la montaña se deja ver el primer día, es que te estaba es
 orbit 8 Hoy no hay una sola nube.
 [escena at=k:fuji who=akari espera] Akari está mirando la montaña
 * hora 15.5
+* clima clear
 * musica akari
 * vista
 akari (sorpresa mira_cielo espalda): Es ENORME. ¿Siempre estuvo ahí? ¿Y la gente va a trabajar igual?
@@ -22,6 +23,7 @@ akari (sereno cara): …El de Shibuya. No importa. Seguro lo dije muy bajito.
 - p:fuji:230:350 | akari: En esta el hueco tiene justo mi altura. Medilo. Es mi altura.
 [escena at=p:fuji:230:350 who=nao con=akari:1.3:1.0] Hablá con la fotógrafa
 * hora 17
+* clima clear
 nao (serio photo medio): No te muevas. No, vos no. El de al lado. Ah. No hay nadie al lado.
 yo (duda): ¿Por qué deja siempre ese espacio?
 nao (duda shrug): Porque sin el espacio la foto está mal. Me echaron de dos revistas por eso.

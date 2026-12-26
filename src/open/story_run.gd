@@ -1227,6 +1227,14 @@ func _open_dir(c: Vector3, r: float) -> Vector3:
 func _long_dir(p: Vector3, top: float) -> Vector3:
 	var best := Vector3.BACK
 	var bs := -1.0
+	if ShibuyaPlan.zone(p) == "fuji":      # ahi lo que se viene a ver es la montaña
+		var f := (Vector3(Pais.datos.fuji[0], 0, Pais.datos.fuji[1]) - p * Vector3(1, 0, 1)).normalized()
+		for q: float in [0.0, 0.12, -0.12, 0.24, -0.24]:
+			var r := _reach(p + Vector3.UP * maxf(top * 0.6, 1.6), f.rotated(Vector3.UP, q), 160.0) * (1.0 - absf(q))
+			if r > bs:
+				bs = r
+				best = f.rotated(Vector3.UP, q)
+		return best
 	var mid := ((p if ShibuyaPlan.zone(p) == "pais" else ShibuyaPlan.of(p).origin if ShibuyaPlan.here(p) else Vector3.ZERO) - p) * Vector3(1, 0, 1)
 	var pull := 0.5 * smoothstep(40.0, 200.0, mid.length())
 	for i in 24:
