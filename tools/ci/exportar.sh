@@ -5,6 +5,7 @@
 # Con ESTRICTO=1 no exporta sin hornear: falla.
 #   GODOT=<ejecutable> bash tools/ci/exportar.sh <argumentos de exportacion>     ej: --export-release "Android" build/juego.apk
 set -uo pipefail
+. "$(dirname "$0")/vigila.sh"
 GODOT="${GODOT:-godot}"; LIMITE="${LIMITE:-1500}"; LOG="${LOG:-build/exportar.log}"; mkdir -p "$(dirname "$LOG")"
 cp project.godot "$LOG.proyecto"; cp export_presets.cfg "$LOG.presets"
 hornear() {
@@ -12,15 +13,11 @@ hornear() {
   local cmd=("$GODOT" --path . --rendering-method mobile --audio-driver Dummy --resolution 320x180 "$@")
   [ "$(uname)" = Linux ] && cmd=(xvfb-run -a -s "-screen 0 1280x720x24" "${cmd[@]}")
   "${cmd[@]}" > "$LOG" 2>&1 & local p=$!
-  local quieta=0 libre
   for ((i = 0; i < LIMITE; i += 5)); do
     sleep 5; kill -0 $p 2>/dev/null || break
-    # En la Mac el motor a veces se traba con todos los hilos esperandose: procesador libre varios minutos seguidos
-    if [ "$(uname)" = Darwin ] && ((i % 30 == 0)); then
-      libre=$(top -l 2 -n 0 -s 1 | awk '/CPU usage/ {v = $(NF - 1)} END {printf "%d", v}')
-      if [ "${libre:-0}" -ge 85 ]; then quieta=$((quieta + 1)); else quieta=0; fi
-      ((i % 300 == 0)) && echo "  $((i / 60)) min, procesador libre ${libre} %, $(tail -1 "$LOG" | cut -c1-110)"
-      if [ $quieta -ge 10 ]; then echo "horneado: trabado a los $((i / 60)) min"; tail -4 "$LOG" | cut -c1-160; pkill -9 -P $p 2>/dev/null; kill -9 $p 2>/dev/null; wait $p 2>/dev/null; return 3; fi
+    if [ "$(uname)" = Darwin ] && ((i > 0 && i % 30 == 0)); then
+      ((i % 300 == 0)) && echo "  $((i / 60)) min, $(tail -1 "$LOG" | cut -c1-110)"
+      if trabado $p "$LOG"; then echo "horneado: trabado a los $((i / 60)) min"; tail -4 "$LOG" | cut -c1-160; pkill -9 -P $p 2>/dev/null; kill -9 $p 2>/dev/null; wait $p 2>/dev/null; return 3; fi
     fi
   done
   if kill -0 $p 2>/dev/null; then echo "horneado: se paso de $LIMITE s"; pkill -P $p 2>/dev/null; kill $p 2>/dev/null; wait $p 2>/dev/null; return 1; fi
@@ -31,7 +28,7 @@ hornear() {
   if [ "$mal" != 0 ]; then echo "horneado: $mal fallas del compilador de Metal"; grep -E "\.metal:[0-9]+:[0-9]+: (fatal )?error" "$LOG" | sed 's/.*error: //' | sort | uniq -c | sort -rn | head -8; return 1; fi
 }
 T0=$SECONDS; OK=1
-hornear_insistiendo() { local n r; for n in 1 2 3 4; do hornear "$@"; r=$?; [ $r = 3 ] || return $r; echo "intento $n trabado, va de nuevo"; cp "$LOG.proyecto" project.godot; cp "$LOG.presets" export_presets.cfg; done; return 1; }
+hornear_insistiendo() { local n r; for n in 1 2 3 4 5 6; do hornear "$@"; r=$?; [ $r = 3 ] || return $r; echo "intento $n trabado, va de nuevo"; cp "$LOG.proyecto" project.godot; cp "$LOG.presets" export_presets.cfg; done; return 1; }
 if hornear_insistiendo "$@"; then echo "Exportado con shaders compilados en $((SECONDS - T0)) s"; else OK=0; echo "::warning::No se pudieron hornear los shaders; se exporta sin ellos"; tail -25 "$LOG"; fi
 cp "$LOG.proyecto" project.godot; cp "$LOG.presets" export_presets.cfg      # abrir el editor con ventana reescribe estos archivos
 if [ $OK = 0 ] && [ -n "${ESTRICTO:-}" ]; then echo "::error::No se hornearon los shaders"; exit 1; fi

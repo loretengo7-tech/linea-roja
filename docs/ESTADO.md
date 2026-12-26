@@ -1,16 +1,24 @@
 # Estado real del proyecto
 
+## 2.1 (26/12)
+
+Nuevo: cinemática de apertura, aeropuertos con vuelos que se ven desde el asiento, el pasillo y la ventanilla, 11 crónicas con voz
+japonesa, festival de verano, libreta y fichas que guían las misiones, rutas del país y Ciudad Neón con el dibujo animé, calles de
+borde empalmadas con la ruta y nieve que cae en los lugares fríos.
+
+Fachadas: Osaka, Sapporo, Fukuoka, Nagoya, Hiroshima y Yokohama llevan frentes armados por **tipos** sacados de fotos libres (edificio
+de bares, lonas de cartelera, karaoke, izakaya, arcada del barrio chino). No son copias edificio por edificio como las de Shibuya,
+Akihabara y Tokio, y los nombres son inventados.
+
+Sin medir: los FPS en el iPhone 12 y en Android. Las voces se revisaron por transcripción automática solo en parte.
+
 ## 2.0 (26/12)
 
 Probado en la computadora, sin teléfono: los 32 episodios de principio a fin (cada escena sin personajes encimados, enterrados
 ni tapados), una partida nueva completa, puertas de los locales, viajes, rescate, horarios de los negocios, red social,
 computadoras, muebles arrastrados con toques reales y partidas de a dos en red.
 
-No incluido todavía: la cinemática de apertura (las voces están grabadas), las guías paso a paso de las misiones, algunas
-calles de borde que terminan sin empalmar con la ruta y más fachadas copiadas de fotos libres. Las voces se revisaron por
-transcripción automática solo en parte. Los FPS en el iPhone 12 y en Android no están medidos.
-
-Pedido para la próxima tanda: aeropuertos, con vuelos que se ven desde el asiento, la cabina y la ventanilla.
+Las voces se revisaron por transcripción automática solo en parte.
 
 ## Probado sin teléfono
 

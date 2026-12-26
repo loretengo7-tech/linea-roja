@@ -27,7 +27,7 @@ env:
 jobs:
   ipa:
     runs-on: ${{ inputs.mac || 'macos-26' }}
-    timeout-minutes: 200
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
 
@@ -84,13 +84,17 @@ jobs:
           set -euo pipefail
           GODOT=~/godot/Godot.app/Contents/MacOS/Godot
           "$GODOT" --version
-          # A veces el importador se cuelga en la Mac: se corta a los 15 minutos y sigue desde lo ya importado
+          # A veces el importador se cuelga en la Mac: se corta apenas se nota y sigue desde lo ya importado
+          . tools/ci/vigila.sh
           importar() {
             "$GODOT" --headless --path . --import > "$RUNNER_TEMP/importar.log" 2>&1 & local p=$!
-            for ((i = 0; i < 180; i++)); do kill -0 $p 2>/dev/null || { wait $p; return $?; }; sleep 5; done
-            echo "importacion colgada; importados: $(ls .godot/imported | wc -l)"; tail -3 "$RUNNER_TEMP/importar.log"; kill -9 $p; wait $p 2>/dev/null || true; return 1
+            for ((i = 1; i <= 240; i++)); do
+              kill -0 $p 2>/dev/null || { wait $p; return $?; }; sleep 5
+              if ((i % 6 == 0)) && trabado $p "$RUNNER_TEMP/importar.log"; then break; fi
+            done
+            echo "importacion colgada a los $((i / 12)) min; importados: $(ls .godot/imported | wc -l)"; tail -1 "$RUNNER_TEMP/importar.log"; kill -9 $p; wait $p 2>/dev/null || true; return 1
           }
-          importar || importar || importar || { tail -30 "$RUNNER_TEMP/importar.log"; exit 1; }
+          importar || importar || importar || importar || importar || importar || { tail -30 "$RUNNER_TEMP/importar.log"; exit 1; }
           "$GODOT" --headless --path . res://tests/check_scripts.tscn
 
       - name: Exportar el proyecto de Xcode
