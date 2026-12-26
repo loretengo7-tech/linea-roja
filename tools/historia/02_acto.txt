@@ -195,7 +195,7 @@ shinta (risa laugh): Mi abuelo hablaba así. Decía que la madera se acuerda de 
 shinta (duda think cara): Lo raro es que el doce está lijado a dos manos. Las mías… y unas mucho más chicas.
 shinta (serio): La campana original se la llevó un viejo, para los puentes. Dijo que la quería callada. Tiene que estar todavía por ahí.
 [contrarreloj to=p:takayama:500:200 secs=200] Alcanzá la campana antes de que la tiren al río
-[escena at=p:takayama:500:200 who=farolero con=akari:1.3:2.2:enojo:cruza_brazos,yo:0:2.4] El Farolero tiene la campana
+[escena at=p:takayama:500:200 who=farolero con=akari:-1.5:1.9:enojo:cruza_brazos,yo:0:2.4] El Farolero tiene la campana
 * hora 18.6
 * musica misterio
 * lleva farolero farol

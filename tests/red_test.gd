@@ -101,12 +101,14 @@ func _pantallas() -> void:
 	for x in ["Siguiendo", "Gente", "Mi perfil", "Publicar"]:
 		t("pestaña " + x, boton(x))
 		await get_tree().process_frame
-	u.open("tanzaku", {"id": Life.red.rec().posts[0].id})
+	var mio: Dictionary = Life.red.rec().posts[0]
+	u.open("tanzaku", {"id": mio.id})
 	await saca("tanzaku_post")
-	var n: int = Life.red.rec().posts[0].com.size()
-	Life.red.comentar(Life.red.rec().posts[0], "¡Qué bueno!")
+	var n: int = mio.com.size()
+	Life.red.comentar(mio, "¡Qué bueno!")
 	u.refresh()
-	t("comentario propio", Life.red.rec().posts[0].com.size() == n + 1 and textos().contains("¡Qué bueno!"))
+	await get_tree().process_frame
+	t("comentario propio", mio.com.size() == n + 1 and textos().contains("¡Qué bueno!"))
 	u.close()
 	u.open("compu", {})
 	await saca("compu")

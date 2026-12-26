@@ -150,7 +150,7 @@ func _direct(part: String) -> void:
 func _a() -> void:
 	get_tree().change_scene_to_file("res://scenes/menu.tscn")
 	await wait(1.0)
-	t("menu: Vida en la ciudad", press("Vida en la ciudad"))
+	t("menu: Vida en la ciudad", press("Empezar") or press("Partidas"))
 	await wait(0.3)
 	t("menu: Nueva partida", press("Nueva partida"))
 	await wait(0.4)
@@ -174,7 +174,6 @@ func _a() -> void:
 	t("empezar", press("Empezar a vivir", cp))
 	await world_ready()
 	t("la cuadra de Yotsuya tiene un depto para empezar", CityPlan.venue(Life.s.home).get("zone", "") == "yotsuya" or CityPlan.properties[Life.s.home].get("zone", "") == "yotsuya")
-	t("el primer auto espera cerca", Life.s.cars.size() > 0 and (w.fleet.cars.has(Life.s.car) or not w.fleet.cars.is_empty()))
 	t("aparece en su depto", w.insides.at == Life.s.home and Life.s.look.hero == "scarlet" and w.walker.human.look.h_top == "2f5fb0")
 	# Salir a la calle
 	var it: Interior = w.insides.current()
@@ -183,7 +182,9 @@ func _a() -> void:
 	t("llama el ascensor", await use("Tomar el ascensor"))
 	await wait(0.3)
 	t("planta baja", press("Planta baja"))
-	await until("hall del edificio", func() -> bool: return w.insides.at.begins_with("lobby"))
+	await until("hall del edificio", func() -> bool: return w.insides.at.begins_with("lobby") or "L_" in w.insides.at)
+	await until("el primer auto llega", func() -> bool: return not w.fleet.cars.is_empty())
+	t("el primer auto espera cerca", Life.s.cars.size() > 0 and (w.fleet.cars.has(Life.s.car) or not w.fleet.cars.is_empty()))
 	var v := CityPlan.venue(w.insides.at)
 	var d: Vector3 = v.out - v.front
 	for k in 600:
@@ -413,7 +414,7 @@ func _d() -> void:
 	await wait(1.5)
 	before[0] = Life.s.get("cash", before[0])
 	Life.close() if Life.has_method("close") else null
-	t("Continuar", press("Vida en la ciudad"))
+	t("Continuar", press("Partidas"))
 	await wait(0.3)
 	t("abre la ultima partida", press("Continuar"))
 	await world_ready()

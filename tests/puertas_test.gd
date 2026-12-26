@@ -23,6 +23,7 @@ func _ready() -> void:
 	var arg := OS.get_cmdline_user_args()
 	var cut := (arg[1] if arg.size() > 1 else "0/1").split("/")      # parte/partes, para correrla repartida
 	var k_ := -1
+	Life.s.minutes = Life.day() * 1440.0 + 60.0 * float(OS.get_environment("HORA") if OS.get_environment("HORA") != "" else "12.5")      # los bares abren de noche
 	for id: String in CityPlan.venues:
 		var v: Dictionary = CityPlan.venues[id]
 		if v.get("zone", "") != zone: continue

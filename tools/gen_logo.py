@@ -72,12 +72,13 @@ def svg(inner, w=1024, h=1024, vb='0 0 1024 1024'):
 
 
 def icon():
-    f = fondo()
-    render(svg(f + torii(512, 800, .80) + titulo(520, 1.12, False) + hilo(), vb='62 40 900 900'), 1024, 1024, R + '/assets/icon.png')
-    # Android recorta el icono con su propia forma: solo se ve el centro (2/3), por eso el dibujo sigue hacia afuera
-    vb = '-218 -238 1460 1460'
-    render(svg(f + torii(512, 800, .80), 432, 432, vb), 432, 432, R + '/assets/icon_android_fondo.png')
-    render(svg(titulo(520, 1.0, False) + hilo(), 432, 432, vb), 432, 432, R + '/assets/icon_android.png', True)
+    """Akari delante de la luna roja: foto de tests/dev/icono.tscn."""
+    foto = base64.b64encode(open(R + '/tools/icono/cara.webp', 'rb').read()).decode()
+    im = '<image href="data:image/webp;base64,%s" x="%g" y="%g" width="%g" height="%g"/>'
+    sombra = '<linearGradient id="so" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a0618" stop-opacity="0"/><stop offset="1" stop-color="#2a0618" stop-opacity=".92"/></linearGradient><rect x="-300" y="640" width="1624" height="700" fill="url(#so)"/>'
+    render(svg(im % (foto, -190, -170, 1404, 1404) + sombra + titulo(936, .92, False)), 1024, 1024, R + '/assets/icon.png')
+    render(svg(im % (foto, 0, 0, 1024, 1024), 432, 432), 432, 432, R + '/assets/icon_android_fondo.png')
+    render(svg(titulo(800, .56, False), 432, 432), 432, 432, R + '/assets/icon_android.png', True)
 
 
 def arranque():

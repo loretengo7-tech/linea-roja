@@ -790,6 +790,7 @@ func _obra() -> void:
 	await wait(0.2)
 	var q := w.ui.decor
 	t("se decora", q != null)
+	await _dedo(q)
 	q._select(q.it.furniture[0])
 	var n := q.it.records.size()
 	q._stash()
@@ -808,6 +809,55 @@ func _obra() -> void:
 	Life.close()
 	Life.load_game(0)
 	t("al volver sigue construida", not Life.estate.empty_lot("lot_1") and Life.estate.plan("lot_1").has("grid") and Life.estate.records("lot_1").size() == n)
+
+
+## Con toques de verdad: elige un mueble tocandolo, lo arrastra, y arrastrar en otro lado mueve la camara.
+func _dedo(q: DecorMode) -> void:
+	var toque := func(p: Vector2, on: bool) -> void:
+		var e := InputEventScreenTouch.new()
+		e.index = 3; e.position = p; e.pressed = on
+		get_viewport().push_input(e, true)
+	var mueve := func(a: Vector2, b: Vector2) -> void:
+		var e := InputEventScreenDrag.new()
+		e.index = 3; e.position = b; e.relative = b - a
+		get_viewport().push_input(e, true)
+	if w.ui._dialog:
+		for l: Label in w.ui._dialog.find_children("*", "Label", true, false): print("CARTEL ", l.text)
+		w.ui._dialog.free()
+		w.ui._dialog = null
+	var vs := get_viewport().get_visible_rect().size
+	var c := vs * Vector2(0.5, 0.45)
+	for id: String in ["comprado", "del catalogo"]:
+		if id == "comprado":
+			var o: Node3D = null
+			for g in 16:      # girar hasta tener uno a la vista
+				w.cam.yaw = g * PI / 8.0
+				await get_tree().process_frame
+				o = q._hit(c)
+				if o: break
+			toque.call(c, true)
+			toque.call(c, false)
+			t("un toque elige el mueble", o != null and q.sel == o)
+			if q.sel == null: return
+		else:
+			q._add("armchair" if Life.data.furniture.has("armchair") else String(Life.data.furniture.keys()[0]))
+		await get_tree().process_frame
+		var f: Dictionary = q.sel.get_meta("rec")
+		var antes := Vector2(f.x, f.z)
+		var yaw := w.cam.yaw
+		var p := w.cam.unproject_position(q.sel.global_transform * Models.furn_box(f.id).get_center())
+		if id == "comprado": p = c
+		toque.call(p, true)
+		for k in 6:
+			mueve.call(p + Vector2(20, 8) * k, p + Vector2(20, 8) * (k + 1))
+		toque.call(p + Vector2(120, 48), false)
+		t("arrastra el mueble %s (%.2f m)" % [id, antes.distance_to(Vector2(f.x, f.z))], antes.distance_to(Vector2(f.x, f.z)) > 0.2 and is_equal_approx(w.cam.yaw, yaw))
+		q._cancel()
+	var y0 := w.cam.yaw
+	toque.call(c, true)
+	mueve.call(c, c + Vector2(90, 0))
+	toque.call(c + Vector2(90, 0), false)
+	t("sin elegir nada, arrastrar mira alrededor", not is_equal_approx(w.cam.yaw, y0) and q.sel == null)
 
 
 # ------------------------------------------------------------- usar cosas

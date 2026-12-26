@@ -16,6 +16,7 @@ var _cat: HBoxContainer
 var _name: Label
 var _group := "Living"
 var _drag := -1
+var _agarre := Vector3.ZERO    ## del dedo al centro del mueble
 var _ghost_ok := true
 var _box: MeshInstance3D
 var _was := 0
@@ -51,7 +52,7 @@ func begin() -> bool:
 	top.offset_top = m.y
 	top.add_theme_constant_override("separation", 8)
 	add_child(top)
-	_name = UITheme.label("Tocá un mueble para moverlo o elegí uno del catálogo.", 22)
+	_name = UITheme.label("Tocá un mueble para elegirlo y arrastralo, o sumá uno del catálogo.", 22)
 	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_name.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	_name.add_theme_constant_override("outline_size", 8)
@@ -208,6 +209,7 @@ func _height_of(id: String) -> float:
 
 func _select(n: Node3D) -> void:
 	sel = n
+	_drag = -1
 	_old = (n.get_meta("rec") as Dictionary).duplicate() if n else {}
 	_kids = []
 	if n and not fresh:
@@ -219,7 +221,7 @@ func _select(n: Node3D) -> void:
 	for c in _bar.get_children():
 		c.queue_free()
 	if n == null:
-		_name.text = "Tocá un mueble para moverlo o elegí uno del catálogo."
+		_name.text = "Tocá un mueble para elegirlo y arrastralo, o sumá uno del catálogo."
 		_box.visible = false
 		return
 	var f: Dictionary = n.get_meta("rec")
@@ -472,28 +474,62 @@ func _finish(k: String, v: String, cost: int) -> void:
 	it.edit()
 
 
-func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventScreenTouch:
-		if e.pressed and _drag < 0:
-			var n := _hit(e.position)
-			if n and (n == sel or not fresh):
-				if n != sel:
-					if sel:
-						_cancel_fresh()
-					_select(n)
-				_drag = e.index
-				get_viewport().set_input_as_handled()
-		elif not e.pressed and e.index == _drag:
-			_drag = -1
-			get_viewport().set_input_as_handled()
-	elif e is InputEventScreenDrag and e.index == _drag and is_instance_valid(sel):
-		var f: Dictionary = sel.get_meta("rec")
-		var p := _floor_at(e.position, float(f.y) - it.grid.floor_y(level))
+# Los toques llegan desde FootControls, que queda por delante para mover la camara.
+
+## Apoya el dedo: si cae sobre el mueble elegido, lo agarra.
+func grab(i: int, q: Vector2) -> bool:
+	if _drag >= 0 or not is_instance_valid(sel) or not _over(q):
+		return false
+	_drag = i
+	var p := _floor_at(q, _alto())
+	var f: Dictionary = sel.get_meta("rec")
+	_agarre = Vector3(float(f.x) - p.x, 0.0, float(f.z) - p.z) if p.is_finite() else Vector3.ZERO
+	if _agarre.length() > 2.5:      # agarrado de arriba y visto casi de costado: que siga al dedo sin quedar lejos
+		_agarre = _agarre.limit_length(2.5)
+	return true
+
+
+func drag(i: int, q: Vector2) -> bool:
+	if i != _drag:
+		return false
+	if is_instance_valid(sel):
+		var p := _floor_at(q, _alto()) + _agarre
 		if p.is_finite() and p.length() < 60.0:
+			var f: Dictionary = sel.get_meta("rec")
 			f.x = snappedf(p.x, 0.25 if grid else 0.01)
 			f.z = snappedf(p.z, 0.25 if grid else 0.01)
 			_place()
-		get_viewport().set_input_as_handled()
+	return true
+
+
+func drop(i: int) -> bool:
+	if i != _drag:
+		return false
+	_drag = -1
+	return true
+
+
+## Toque corto: elige el mueble que esta debajo. Con uno sin pagar en la mano no cambia.
+func tap(q: Vector2) -> void:
+	var n := _hit(q)
+	if n == null or n == sel or fresh:
+		return
+	if sel:
+		_cancel_fresh()
+	_select(n)
+
+
+func _alto() -> float: return float(sel.get_meta("rec").y) - it.grid.floor_y(level)
+
+
+## El dedo esta sobre el mueble elegido, aunque lo tape otro; los chicos tienen margen.
+func _over(q: Vector2) -> bool:
+	var a := Models.furn_box(sel.get_meta("rec").id)
+	var x := sel.global_transform.affine_inverse()
+	if a.grow(0.08).intersects_ray(x * world.cam.project_ray_origin(q), x.basis * world.cam.project_ray_normal(q)) != null:
+		return true
+	var c := sel.global_transform * a.get_center()
+	return not world.cam.is_position_behind(c) and world.cam.unproject_position(c).distance_to(q) < 60.0
 
 
 func _hit(q: Vector2) -> Node3D:

@@ -9998,5 +9998,61 @@
 "a": "sorpresa",
 "es": "Los ojos. {yo}, mirale los ojos. Son los mismos.",
 "ja": "目。ねえ、あの人の目、見て。同じだよ。"
+},
+{
+"k": "41491b9ed9",
+"ep": "ap",
+"q": "akari",
+"a": "dulce",
+"es": "Y había un hilo rojo. Nadie más lo veía.",
+"ja": "それからね、赤い糸があった。ほかの誰にも、見えない糸。"
+},
+{
+"k": "6a2ad5736b",
+"ep": "ap",
+"q": "akari",
+"a": "sereno",
+"es": "Cruzaba las montañas, los pueblos con nieve, las ciudades que nunca duermen…",
+"ja": "山を越えて、雪の村を越えて、眠らない街を越えて……"
+},
+{
+"k": "a9b2e20cc9",
+"ep": "ap",
+"q": "akari",
+"a": "dulce",
+"es": "Y siempre terminaba en la misma mano.",
+"ja": "いつも、同じ手に、たどり着くの。"
+},
+{
+"k": "153c57dfeb",
+"ep": "ap",
+"q": "akari",
+"a": "melancolia",
+"es": "Hasta que una noche la luna se puso roja.",
+"ja": "でも、ある夜、月が、赤く染まった。"
+},
+{
+"k": "3b1364b09b",
+"ep": "ap",
+"q": "akari",
+"a": "melancolia",
+"es": "A la mañana, nadie se acordaba de mí.",
+"ja": "朝になったら、誰も、わたしのことを覚えていなかった。"
+},
+{
+"k": "f2c82e8fde",
+"ep": "ap",
+"q": "akari",
+"a": "sonrisa_llorosa",
+"es": "Nadie. Solo el hilo.",
+"ja": "誰も。……糸だけが、覚えてた。"
+},
+{
+"k": "13fde9a5e4",
+"ep": "ap",
+"q": "akari",
+"a": "dulce",
+"es": "Si alguna vez tira dos veces… soy yo.",
+"ja": "もし、二回、引っぱられたら……。それ、わたしだよ。"
 }
 ]

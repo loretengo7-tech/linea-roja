@@ -4,6 +4,17 @@ Cada frase se identifica por personaje + texto en español: si la historia se re
 import hashlib, json, os, re, sys
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 
+# La apertura (src/ui/apertura.gd): ademas de estas, abre con dos frases del final, a proposito con la misma grabacion
+APERTURA = [
+    ("Y había un hilo rojo. Nadie más lo veía.", "dulce"),
+    ("Cruzaba las montañas, los pueblos con nieve, las ciudades que nunca duermen…", "sereno"),
+    ("Y siempre terminaba en la misma mano.", "dulce"),
+    ("Hasta que una noche la luna se puso roja.", "melancolia"),
+    ("A la mañana, nadie se acordaba de mí.", "melancolia"),
+    ("Nadie. Solo el hilo.", "sonrisa_llorosa"),
+    ("Si alguna vez tira dos veces… soy yo.", "dulce"),
+]
+
 def clave(quien, texto):
     return hashlib.md5(f"{quien}|{texto}".encode()).hexdigest()[:10]
 
@@ -52,6 +63,7 @@ def todas():
         lineas(c["id"], c.get("next", []))
     for c in s["chapters"]:      # las que dependen de lo que se eligio antes
         for st in c["steps"]: lineas(c["id"], [l["l"] for l in st.get("lines", []) if isinstance(l, dict) and "l" in l])
+    for t, a in APERTURA: pon("ap", "akari", t, a)
     return out
 
 if __name__ == "__main__":

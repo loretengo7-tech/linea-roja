@@ -22,7 +22,7 @@ akari (duda ojos): {yo}, ¿estás bien? Te pusiste color nieve.
 - p:ouchi:70:90 | Un farol de nieve con una vela adentro. La nieve no se derrite. Nadie sabe bien por qué.
 - p:ouchi:150:90 | akari: Este lo hice con forma de pato. ¿Ves el pico? Bueno. Imaginalo.
 - p:ouchi:230:60 | Hay una huella de mano chiquita en la nieve, de hace mucho. Y al lado, la tuya entra justo.
-[escena at=k:ouchi who=fumi con=akari:0.9:0.6] Contale a Fumi un final para el cuento
+[escena at=k:ouchi who=fumi con=akari:1.25:1.0] Contale a Fumi un final para el cuento
 * hora 18
 * musica triste
 fumi (sereno sit medio): A ver. Vos tenés cara de saber. ¿Cómo termina?
@@ -31,7 +31,7 @@ yo (melancolia cara): Llega sin ninguna luz en la canasta. Y mira para atrás.
 yo (vidriosos mira_cielo): Y todo el camino está iluminado.
 * espera 1
 fumi (sorpresa cara): …
-fumi (sonrisa_llorosa mano_pecho ojos): Ese es. Ese es el final. Ella lo contaba igual, palabra por palabra.
+fumi (sonrisa_llorosa mano_pecho cara): Ese es. Ese es el final. Ella lo contaba igual, palabra por palabra.
 * destello
 * luces
 * destello akari

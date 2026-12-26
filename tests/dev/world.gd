@@ -56,6 +56,14 @@ func step(s: String) -> void:
 		"tp":
 			w.teleport(Vector3(float(p[1]), float(p[2]), float(p[3])), deg_to_rad(float(p[4])))
 			await get_tree().create_timer(0.6).timeout
+		"lugar":      # lugar k:kioto [rumbo]: a un punto con nombre de la historia, y espera a que se arme
+			w.teleport(LifeStory.place(p[1]) + Vector3.UP * 0.2, deg_to_rad(float(p[2]) if p.size() > 2 else 0.0))
+			for i in 400:
+				await get_tree().process_frame
+				if w.zone == "" or w.ready_ok and i > 40: break
+			w.cam.yaw = deg_to_rad(float(p[2]) if p.size() > 2 else 0.0)
+			w.cam.pitch = -0.06
+			await get_tree().create_timer(1.2).timeout
 		"look":
 			w.cam.yaw = deg_to_rad(float(p[1]))
 			w.cam.pitch = deg_to_rad(float(p[2]))

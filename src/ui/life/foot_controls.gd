@@ -8,6 +8,7 @@ var stick := Vector2.ZERO
 var lift := 0.0
 var pad := 0.0                ## alto ocupado abajo (catalogo de decoracion)
 var _fingers: Dictionary = {}
+var _tap := {}                 ## dedo -> donde apoyo, mientras no se movio
 var _zones: Dictionary = {}
 var _origin := Vector2.ZERO
 var _knob := Vector2.ZERO
@@ -65,6 +66,7 @@ func layout() -> void:
 
 func release() -> void:
 	_fingers.clear()
+	_tap.clear()
 	_knob = Vector2.ZERO
 	stick = Vector2.ZERO
 	lift = 0.0
@@ -85,6 +87,11 @@ func _unhandled_input(e: InputEvent) -> void:
 			for k: String in _zones:
 				if p.distance_to(_zones[k][0]) < _zones[k][1] * 1.2:
 					z = k
+			var decor: DecorMode = world.ui.decor
+			if z == "" and decor and decor.grab(e.index, e.position):      # el dedo esta sobre el mueble elegido: lo arrastra
+				get_viewport().set_input_as_handled()
+				return
+			_tap[e.index] = e.position
 			if z == "":
 				var left := p.x < size.x * 0.42
 				if SaveSystem.setting("swap_sides"):
@@ -108,6 +115,13 @@ func _unhandled_input(e: InputEvent) -> void:
 			if z not in ["stick", "look"]:
 				Haptics.pulse(6, 0.25)
 		else:
+			if world.ui.decor:
+				if world.ui.decor.drop(e.index):
+					get_viewport().set_input_as_handled()
+					return
+				if _tap.has(e.index) and _fingers.get(e.index, "") in ["stick", "look"]:      # toque corto: elige ese mueble
+					world.ui.decor.tap(e.position)
+			_tap.erase(e.index)
 			if _fingers.get(e.index, "") == "stick":
 				_knob = Vector2.ZERO
 				world.walker.sprint = false
@@ -124,7 +138,11 @@ func _unhandled_input(e: InputEvent) -> void:
 			_fingers.erase(e.index)
 		get_viewport().set_input_as_handled()
 		queue_redraw()
+	elif e is InputEventScreenDrag and world.ui.decor and world.ui.decor.drag(e.index, e.position):
+		get_viewport().set_input_as_handled()
 	elif e is InputEventScreenDrag and _fingers.has(e.index):
+		if _tap.has(e.index) and e.position.distance_to(_tap[e.index]) > 16.0:
+			_tap.erase(e.index)
 		if _fingers[e.index] == "stick":
 			_knob = (_local(e.position) - _origin).limit_length(92.0) / 92.0
 			queue_redraw()

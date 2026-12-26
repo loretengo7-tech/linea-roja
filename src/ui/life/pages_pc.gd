@@ -310,7 +310,7 @@ func fotos(a: Dictionary) -> void:
 			Life.touch()
 			ui.refresh()]])
 		return
-	var L := PagesRed.fotos()
+	var L := PagesRed.archivos()
 	if L.is_empty():
 		ui.note(b, "Todavía no hay fotos. Sacá alguna con la cámara del teléfono.")
 	var g := GridContainer.new()

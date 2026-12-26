@@ -214,7 +214,7 @@ func _nuevo(b: VBoxContainer, a: Dictionary) -> void:
 		t[0] = x
 		a["t"] = x
 		e.text = x]))
-	var L := fotos()
+	var L := archivos()
 	if not L.is_empty():
 		ui.title(b, "Con foto")
 		var g := GridContainer.new()
@@ -248,7 +248,7 @@ func _nuevo(b: VBoxContainer, a: Dictionary) -> void:
 
 
 ## Rutas de las fotos para publicar: las ultimas de la camara y las del album.
-static func fotos() -> Array:
+static func archivos() -> Array:
 	var o := []
 	var l: Array = Array(DirAccess.get_files_at("user://fotos")).filter(func(x: String) -> bool: return x.ends_with(".png"))
 	l.sort()
