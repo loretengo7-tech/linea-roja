@@ -197,6 +197,8 @@ func _armar() -> void:
 			animo(gente[c[0]], c[3], 0.01)
 		if c.size() > 4 and c[4] != "":
 			gesto(gente[c[0]], c[4], 0.0)
+		if c.size() > 5 and c[5] == "despues":      # entra mas tarde, con "aparece"
+			gente[c[0]].n.visible = false
 	world.walker.hide_away(true)
 	_despejar(true)
 	_escampa(true)
