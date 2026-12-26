@@ -117,7 +117,7 @@ def main():
                     else: error('aspecto ' + w)
                 for kv in (c[4] if len(c) > 4 else '').split():
                     k, v = kv.split('=')
-                    d[k] = v.split(',') if k == 'acc' else (v if k in ('top', 'bottom', 'mechon', 'shoes') else num(v))
+                    d[k] = v.split(',') if k == 'acc' else (v if k in ('top', 'bottom', 'mechon', 'shoes', 'a_tex') else num(v))
                 reparto[c[0]] = d
             elif l.startswith('=='):
                 c = [x.strip() for x in l[2:].split('|')]

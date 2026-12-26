@@ -342,7 +342,7 @@ static func _anime_hair(n: String) -> Dictionary:
 	return _hairs[n]
 
 
-const HOLGURA := {"rodetes": 1.045, "corto_c": 1.025}      # peinados que dejaban ver la coronilla
+const HOLGURA := {"rodetes": 1.045, "corto_c": 1.09, "lacio": 1.065, "largo_a": 1.09, "largo_b": 1.125, "f_miko": 1.10, "f_rosa": 1.02, "f_blusa": 1.01}      # peinados que dejaban ver la coronilla y cuerpos de cabeza mas grande (medido cuero cabelludo contra pelo en las 420 combinaciones)
 func _apply_anime(l: Dictionary) -> void:
 	var a := Look.anime(l)
 	var info := _anime_part(a.body)
@@ -401,7 +401,7 @@ func _apply_anime(l: Dictionary) -> void:
 			var n := MeshInstance3D.new()
 			n.name = "Hair_LOD%d" % k
 			n.mesh = parts[k]
-			n.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * float(info.k) * HOLGURA.get(a.hair, 1.0)), rest.origin)
+			n.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * float(info.k) * HOLGURA.get(a.hair, 1.0) * HOLGURA.get(a.body, 1.0)), rest.origin)
 			att.add_child(n)
 			_dress(n, hm)
 			if ink and k == 0:

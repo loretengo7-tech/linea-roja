@@ -281,6 +281,7 @@ func _on_money(v: float, why: String) -> void:
 
 
 func _process(dt: float) -> void:
+	_toasts.visible = not (world.story and world.story.holds())      # los que ya estaban puestos cuando empieza la escena
 	if not _luego.is_empty() and not (world.story and world.story.holds()):
 		var cola := _luego.slice(-3)
 		_luego = []

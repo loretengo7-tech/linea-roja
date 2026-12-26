@@ -12,8 +12,8 @@
 @ nao | Nao | f | f_buzo bob h2 e7 | top=2f6f8c age=24 pitch=1.03
 @ lian | Lian | f | f_noche rodetes h0 e9 | top=9c1f2c age=35 pitch=0.98
 @ sayo | Sayo | f | f_verde melena h3 e3 | age=27 pitch=1.0
-@ haru | Haru | m | m_urbano revuelto h1 e2 | top=5a7a4a age=29 pitch=0.97
-@ tomoe | Tomoe | f | f_blusa corto_c h7 e4 | age=61 pitch=0.88
+@ haru | Haru | m | m_urbano corto h1 e2 | top=5a7a4a age=29 pitch=0.97
+@ tomoe | Tomoe | f | f_noche ondas h7 e4 | top=3f4a6a age=61 pitch=0.88
 @ shinta | Shinta | m | m_yukata corto h0 e0 | top=384a3a age=33 pitch=0.92
 @ mio | Mio | f | f_uni alta h2 e11 | age=20 pitch=1.1
 @ taketo | Taketo | m | m_yukata corto h7 e1 | top=5a4a36 age=66 pitch=0.8
@@ -21,13 +21,13 @@
 @ kaoru | Kaoru | f | f_capa largo_a h6 e8 | age=30 pitch=0.97
 @ jo | Jo | m | m_buzo mechon h9 e6 | top=1d2f4a age=25 pitch=1.0
 @ tsuki | Tsuki | f | f_miko lacio h0 e8 | bottom=a81f2c age=23 pitch=1.04
-@ soji | Sōji | m | m_yukata oscuro h0 e5 | top=2c3a5a age=41 pitch=0.9
+@ soji | Sōji | m | m_yukata ondas h0 e5 | top=2c3a5a age=41 pitch=0.9
 @ ume | Ume | f | f_yukata bob h7 e1 | top=8a4a3a age=77 height=.92 pitch=0.84
 @ kai | Kai | m | m_urbano ondas h2 e11 | top=1f4a5a age=28 pitch=0.95
 @ nene | Nene | f | f_yukata colitas h12 e10 | top=c05a7a age=21 pitch=1.14
-@ goto | Gotō | m | m_uni corto h0 e1 | top=1c2434 age=45 pitch=0.86
+@ goto | Gotō | m | m_uni corto h0 e1 | a_tex=m_poli age=45 pitch=0.86
 @ hana | Hana | f | f_blusa ondas h5 e2 | age=26 pitch=1.02
-@ sumi | Sumi | f | f_blusa bob h7 e0 | age=88 height=.93 pitch=0.82
+@ sumi | Sumi | f | f_yukata bob h7 e0 | top=5f6a72 age=88 height=.93 pitch=0.82
 @ aki | Aki | m | m_cardigan melena h1 e3 | top=7a3a2a age=36 pitch=0.93
 @ rio | Rio | f | f_urbana capas h18 e5 | age=23 pitch=1.06
 @ fumi | Fumi | f | f_yukata melena h7 e1 | top=4a5a4a age=72 height=.94 pitch=0.86
@@ -38,13 +38,13 @@
 # cronicas del hilo (08_cronicas.txt)
 @ yasuo | Yasuo | m | m_cardigan corto_c h7 e1 | top=35506a age=65 pitch=0.84
 @ sae | Sae | f | f_yukata rodetes h7 e3 | top=6a7a5a age=64 height=.95 pitch=0.9
-@ kenta | Kenta | m | m_buzo revuelto h0 e2 | top=2a2a34 age=24 pitch=1.0
+@ kenta | Kenta | m | m_buzo ondas h0 e2 | top=2a2a34 age=24 pitch=1.0
 @ takumi | Takumi | m | m_cardigan ondas h1 e1 | top=39506a age=28 pitch=0.98
 @ reina | Reina | f | f_noche melena h0 e6 | top=7a2f4a age=27 pitch=1.02
 @ hinata | Hinata | f | f_blusa coleta h2 e1 | age=30 pitch=1.0
 @ chiyo | Chiyo | f | f_yukata bob h7 e0 | top=39476a age=74 height=.93 pitch=0.84
 @ yuna | Yuna | f | f_buzo capas h5 e4 | top=b8433f age=27 pitch=1.03
-@ kazu | Kazu | m | m_urbano mechon h3 e2 | top=5a6250 age=29 pitch=0.96
+@ kazu | Kazu | m | m_urbano melena h3 e2 | top=5a6250 age=29 pitch=0.96
 @ sora | Sora | m | m_urbano corto h1 e4 | top=4a6a8a age=23 pitch=1.0
 @ mei | Mei | f | f_urbana bob h3 e2 | top=d9a441 age=23 pitch=1.06
 @ papa | Papá de Hinata | m | m_cardigan corto h7 e1 | age=62 pitch=0.84
