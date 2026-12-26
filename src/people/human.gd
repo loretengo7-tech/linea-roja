@@ -570,6 +570,9 @@ func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 		var d := (at - skeleton.get_bone_global_rest(skeleton.find_bone("Bip01 L Forearm")).origin).normalized()
 		basis_at = Basis(Quaternion(Vector3.UP, d))
 		at -= d * 0.035
+		if id == "hilo" and look.get("a_body", "") == "f_blanco":      # con puños largos va atado por encima de la manga: si no, no se ve nunca
+			at += d * 0.010
+			basis_at = basis_at * Basis.from_scale(Vector3(1.45, 2.4, 1.45))
 	if Estilo.anime and Look.hero(look) == "":      # cabezas mas grandes, con mas pelo, y hombros angostos
 		var k: Array = ANIME_ACC.get(id, [Vector3.ONE, Vector3.ZERO])
 		basis_at = basis_at.scaled(k[0])

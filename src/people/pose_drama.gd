@@ -135,18 +135,8 @@ static func _pose(k: PoseBaker, n: String, u: float) -> void:
 			k.turn("Neck", Vector3(0.30, 0, 0))
 			for q: Array in [["L", 1.0], ["R", -1.0]]:
 				_arm(k, q[0], k.at("Head") + Vector3(q[1] * 0.055, -0.10 + 0.006 * sin(a * 3.0), 0.115), Vector3(q[1], -0.8, 0.1), Vector3(-q[1] * 0.18, 1, 0.12))
-		"abraza_a":      # por arriba, alrededor del cuello
-			k.turn("Spine", Vector3(0.08 + 0.01 * s, 0, 0))
-			k.turn("Neck", Vector3(0.14, 0.34, 0.12))
-			var c := k.at("Spine2")
-			_arm(k, "L", c + Vector3(-0.06, 0.20, 0.40), Vector3(1, 0.2, 0.2), Vector3(-1, -0.1, 0.1))
-			_arm(k, "R", c + Vector3(0.08, 0.14, 0.41), Vector3(-1, 0.1, 0.2), Vector3(1, -0.2, 0.1))
-		"abraza_b":      # por la espalda
-			k.turn("Spine", Vector3(0.05 + 0.01 * s, 0, 0))
-			k.turn("Neck", Vector3(0.22, 0.30, 0.10))
-			var c := k.at("Spine2")
-			_arm(k, "L", c + Vector3(-0.07, -0.10 + 0.006 * s, 0.37), Vector3(1, -0.6, 0), Vector3(-1, 0.1, 0.05))
-			_arm(k, "R", c + Vector3(0.06, 0.0 + 0.006 * s, 0.38), Vector3(-1, -0.6, 0), Vector3(1, 0.15, 0.05))
+		"abraza_a", "abraza_b":      # los brazos y la cabeza los pone Abrazo, que conoce al otro
+			k.turn("Spine", Vector3(0.02 + 0.01 * s, 0, 0))
 		"frio":
 			var t := 0.006 * sin(a * 6.0)
 			k.turn("Spine1", Vector3(0.12, t * 2.0, 0))
@@ -175,7 +165,7 @@ static func _pose(k: PoseBaker, n: String, u: float) -> void:
 			k.turn("Neck", Vector3(0.26, 0.16, 0))
 			var c := k.at("Spine2") + Vector3(0.03, -0.02 + 0.006 * s, 0.24)
 			_arm(k, "L", c, Vector3(1, -0.8, 0), Vector3(-0.55, 0.8, 0.1))
-			_arm(k, "R", c + Vector3(-0.015, -0.07, 0.035), Vector3(-1, -0.8, 0.1), Vector3(0.9, 0.3, 0.1))
+			_arm(k, "R", c + Vector3(-0.085, -0.085, -0.035), Vector3(-1, -0.8, 0.1), Vector3(0.85, 0.42, 0.05))      # lo toca desde atras: el hilo queda a la vista
 		"farol":
 			_arm(k, "R", k.at("Spine2") + Vector3(-0.20, 0.0 + 0.008 * s, 0.34), Vector3(-1, -0.8, 0), Vector3(0.05, -0.3, 1))
 			k.turn("Neck", Vector3(0.06, 0, 0))

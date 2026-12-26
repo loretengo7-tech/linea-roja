@@ -8,7 +8,7 @@ const ASK := {   ## texto del pedido, texto para aceptar, solo adultos
 	"hug": ["quiere darte un abrazo", "Abrazar a", true], "hand": ["quiere ir de la mano", "Dar la mano a", true], "kiss": ["quiere darte un beso", "Besar a", true], "slow": ["te saca a bailar un lento", "Bailar un lento con", true],
 	"dance": ["te invita a bailar", "Bailar con", false], "five": ["te ofrece chocar los cinco", "Chocar los cinco con", false], "kid": ["quiere que agranden la familia", "Agrandar la familia con", true]}
 ## Distancia entre los dos y cuanto dura (0 = hasta que alguno se mueve).
-const PAIR := {"hug": [0.36, 3.4], "dance": [1.15, 0.0], "five": [0.82, 1.3], "kiss": [0.33, 2.4], "slow": [0.44, 0.0]}
+const PAIR := {"hug": [0.27, 3.4], "dance": [1.15, 0.0], "five": [0.82, 1.3], "kiss": [0.33, 2.4], "slow": [0.44, 0.0]}
 const DATES := {"restaurant": "Cena", "cafe": "Café", "arcade": "Tarde de arcade", "bar": "Unos tragos", "club": "Noche de baile"}
 
 signal changed
@@ -311,12 +311,25 @@ func _gesture(k: String, id: int, guide: bool) -> void:
 		Life.duo.bond({"hug": 2.0, "dance": 2.5, "five": 0.6, "kiss": 2.5, "slow": 3.0}[b])
 	if PAIR[b][1] > 0.0:
 		world.walker.act(anim, PAIR[b][1])
+		var otro: Variant = net.friends[id].node if net.friends.has(id) else null
+		if b == "hug" and is_instance_valid(otro) and otro is Human:
+			_abrazo(world.walker.human, otro)
 		if b in ["hug", "kiss"]:
 			for i in 3:
 				Doing.puff(world.walker.human, "heart")
 		return
 	with = id
 	world.doing.begin({"a": anim, "at": "here", "s": 0.0, "m": 4.0, "fx": {"stress": -7.0, "energy": -0.6}, "xp": {"style": 1.0}, "fxn": "note", "snd": "piano" if b == "slow" else "", "pair": true}, anim)
+
+
+## Los brazos de los dos rodean al otro; se sueltan un poco antes de que termine el gesto.
+func _abrazo(a: Human, c: Human) -> void:
+	Abrazo.juntar(a, c)
+	await get_tree().create_timer(PAIR.hug[1] - Abrazo.SALE).timeout
+	if is_instance_valid(a):
+		Abrazo.soltar(a)
+	if is_instance_valid(c):
+		Abrazo.soltar(c)
 
 
 func _led(id: int) -> void:

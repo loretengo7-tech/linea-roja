@@ -5,10 +5,11 @@ extends Node3D
 ## dependen de lo que se eligio antes {"si": marca, "l": renglon}.
 
 const FIJOS := ["manos_atras", "cruza_brazos", "llora", "llora_rodillas", "abraza_a", "abraza_b", "frio", "cabeza_baja", "mira_cielo", "estira_mano", "mano_hombro", "mira_muneca", "farol", "susurra", "mano_pecho", "sit", "floor", "warm", "pray", "hold", "swing", "sleep"]      ## quedan hasta el gesto siguiente
+const MOMENTO := ["llora", "cabeza_baja", "mira_cielo", "mira_muneca", "susurra", "estira_mano"]      ## duran ese renglon: en el proximo renglon propio se sueltan
 const INTENSO := ["llanto", "llanto_cerrado", "sonrisa_llorosa", "vidriosos", "miedo", "dolor", "vacio", "ausente", "verguenza", "sorpresa"]
 ## Lo que hacen las manos cuando el guion no pide nada especial. Vacio = habla con el movimiento comun.
 const MANOS := {
-	"dulce": ["", "mano_mejilla", "", "abre_manos", "aprieta_manos"], "feliz": ["abre_manos", "", "aprieta_manos"], "risa": ["", "tapa_boca"],
+	"dulce": ["", "abre_manos", "", "aprieta_manos"], "feliz": ["abre_manos", "", "aprieta_manos"], "risa": ["", "tapa_boca"],
 	"picara": ["se_inclina", "mano_cintura", "manos_atras", ""], "guino": ["mano_cintura", "se_inclina"], "sonrisa_llorosa": ["mano_pecho", "aprieta_manos", "", "aprieta_ropa"],
 	"llanto": ["aprieta_ropa", "mano_pecho", "aprieta_manos"], "llanto_cerrado": ["aprieta_ropa", "tapa_boca", "aprieta_manos"], "vidriosos": ["aprieta_ropa", "", "mano_pecho"],
 	"melancolia": ["", "aprieta_manos", "manos_atras", "aprieta_ropa"], "triste": ["aprieta_ropa", "", "cabeza_baja"], "sorpresa": ["", "manos_boca", "abre_manos"],
@@ -55,6 +56,7 @@ var _s := Vector3.RIGHT
 var _vista := Vector3.FORWARD
 var _k := 0
 var _ocupada := false             ## corre una accion con pausa
+var _pegar: Array = []           ## abrazo que se esta cerrando: [quien va, el otro, desde, hasta]
 var _cam := {}
 var _turno := 0
 var _luces: Node3D
@@ -151,6 +153,7 @@ func _armar() -> void:
 	if world.fleet.driving:
 		world.leave_car(true)
 	world.traffic.clear_near(_o, 9.0)
+	world.via.traffic.clear_near(_o, 12.0)
 	var p := _principal()
 	var pos := {p: Vector2(0, 0), "yo": Vector2(0, 1.75), "akari": Vector2(1.15, 1.35), "yo2": Vector2(-1.1, 1.6)}
 	if p == "akari":
@@ -203,14 +206,30 @@ func _quien_habla(l: Variant) -> String:
 
 
 ## Lugar de la escena: x hacia el costado, y hacia adelante. Si hay una pared en el medio, queda de este lado.
+## Si queda apretado contra la pared, se corre alrededor hasta donde haya lugar y nadie parado.
 func sitio(v: Vector2) -> Vector3:
-	var d := _s * v.x + _f * v.y
-	var l := d.length()
-	if l > 0.05:
-		var h := run._ray(_o + Vector3.UP * 1.0, _o + Vector3.UP * 1.0 + d.normalized() * (l + 0.35))
-		if h:
-			d = d.normalized() * maxf(Vector2(h.position.x - _o.x, h.position.z - _o.z).length() - 0.35, 0.0)
-	return run._floor(_o + d)
+	var l := v.length()
+	if l < 0.05:
+		return run._floor(_o)
+	var mejor := _o
+	var nota := -INF
+	for q: float in [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6]:
+		var u := v.rotated(q)
+		var d := (_s * u.x + _f * u.y).normalized()
+		var h := run._ray(_o + Vector3.UP, _o + Vector3.UP + d * (l + 0.35))
+		var r := l if h.is_empty() else clampf(Vector2(h.position.x - _o.x, h.position.z - _o.z).length() - 0.35, 0.0, l)
+		var p := _o + d * r
+		var cerca := 9.0
+		for w: String in gente:
+			if gente[w].n.visible:
+				cerca = minf(cerca, Vector2(gente[w].n.global_position.x - p.x, gente[w].n.global_position.z - p.z).length())
+		var va := r / l * 2.0 + minf(cerca, minf(0.7, l)) * 3.0 - absf(q) * 0.5
+		if va > nota:
+			nota = va
+			mejor = p
+		if q == 0.0 and r > l * 0.8:
+			break      # entra donde dice el guion
+	return run._floor(mejor)
 
 
 func poner(w: String, p: Vector3) -> Actor:
@@ -222,6 +241,9 @@ func poner(w: String, p: Vector3) -> Actor:
 		if not mio and world.net.friends.has(run.mate):
 			var fr: Variant = world.net.friends[run.mate].node
 			l = fr.look if is_instance_valid(fr) and fr is Human else l
+		if w == "yo" and not "hilo" in l.get("acc", []):      # el hilo rojo de la historia, se vista como se vista
+			l = l.duplicate(true)
+			l.acc = Array(l.get("acc", [])) + ["hilo"]
 		a.h = Human.create(l, true)
 		a.n = a.h
 		world.add_child(a.n)
@@ -262,12 +284,14 @@ func terminar() -> void:
 	luces(false)
 	var fin: Vector3 = gente.yo.n.global_position if gente.has("yo") and gente.yo.n.visible else Vector3.INF
 	var yaw: float = gente.yo.n.rotation.y if gente.has("yo") else 0.0
+	_pegar.clear()
 	for w: String in gente:
 		var a: Actor = gente[w]
 		if not is_instance_valid(a.n):
 			continue
 		if a.h:
 			a.h.drop_mesh()
+			Abrazo.soltar(a.h)
 			if a.cara and is_instance_valid(a.cara):
 				a.cara.poner("sereno")
 				a.cara.sigue("", -1.0)
@@ -384,7 +408,7 @@ func decir(e: Array) -> void:
 			animo(a, e[2])
 		if _t(e, 3) != "":
 			gesto(a, e[3])
-		elif a.h and not a.gesto in FIJOS and a.meta == Vector3.INF:
+		elif a.h and (not a.gesto in FIJOS or a.gesto in MOMENTO) and a.meta == Vector3.INF:
 			var g := _manos(a, _t(e, 2))
 			if g != "":
 				gesto(a, g, 0.5)
@@ -466,23 +490,26 @@ func hacer(d: Array) -> void:
 				var v := (a.n.global_position - b.n.global_position) * Vector3(1, 0, 1)
 				v = v.normalized() if v.length() > 0.1 else _s
 				a.vel = CORRE if d.size() > 3 and d[3] == "corre" else PASO
-				a.meta = run._floor(b.n.global_position + v * 0.40)
+				a.meta = run._floor(b.n.global_position + v * 0.56)
 				_girar(b, a.meta)
 				await _llega(a)
-				a.n.global_position = run._floor(b.n.global_position + v * 0.33)
 				_girar(a, b.n.global_position)
-				a.n.rotation.y = a.rumbo
-				gesto(a, "abraza_a", 0.35)
-				gesto(b, "abraza_b", 0.5)
-				await _pausa(0.6)
+				gesto(a, "abraza_a", 0.3)
+				gesto(b, "abraza_b", 0.3)
+				var junto := Abrazo.juntar(a.h, b.h) if a.h and b.h else 0.33
+				_pegar = [a, b, a.n.global_position, b.n.global_position + v * junto]
+				await _pausa(Abrazo.ENTRA + 0.1)
 		"suelta":
 			if a:
+				_soltar(a)
 				a.gesto = ""
 				if a.h:
 					a.h.drop_mesh()
 					a.h.play("idle", 1.0, 0.4)
 		"separa":
 			if a:
+				if _soltar(a):
+					await _pausa(0.35)
 				a.gesto = ""
 				a.h.play("idle", 1.0, 0.4)
 				a.meta = run._floor(a.n.global_position + a.n.global_basis.z * 0.7)
@@ -559,6 +586,20 @@ func hacer(d: Array) -> void:
 func _pausa(s: float) -> void: await get_tree().create_timer(s).timeout
 
 
+## Termina el abrazo de los dos. Devuelve si habia uno.
+func _soltar(a: Actor) -> bool:
+	_pegar.clear()
+	var x := Abrazo.de(a.h) if a.h else null
+	if x == null or not x.sigue:
+		return false
+	Abrazo.soltar(a.h)
+	for w: String in gente:
+		if gente[w].gesto in ["abraza_a", "abraza_b"]:
+			gesto(gente[w], "idle", 0.4)
+			gente[w].gesto = ""
+	return true
+
+
 func _llega(a: Actor) -> void:
 	var t := 0.0
 	while on and a.meta != Vector3.INF and t < 7.0:
@@ -592,6 +633,8 @@ func _girar(a: Actor, p: Vector3) -> void:
 
 
 func gesto(a: Actor, g: String, fade := 0.45) -> void:
+	if g in ["abraza_a", "abraza_b"] and a.gesto in ["abraza_a", "abraza_b"]:
+		return      # ya estan abrazados
 	a.gesto = g
 	a.desde = 0.0
 	if a.h:
@@ -648,8 +691,13 @@ func foto(texto := "") -> void:
 func _process(dt: float) -> void:
 	if not on:
 		return
-	if String(step.at).begins_with("b:"):      # nadie cruza el puente mientras tanto
-		world.traffic.clear_near(_o, 75.0)
+	if not _pegar.is_empty():      # se acerca mientras cierra los brazos
+		var x := Abrazo.de(_pegar[0].h) if is_instance_valid(_pegar[0].h) else null
+		if x and _pegar[0].meta == Vector3.INF:
+			_pegar[0].n.global_position = run._floor((_pegar[2] as Vector3).lerp(_pegar[3], smoothstep(0.2, 0.9, x.u)))
+	if String(step.at).begins_with("b:"):      # nadie cruza el puente mientras tanto: ni los de la ciudad ni los de la autopista
+		world.traffic.clear_near(_o, 190.0)
+		world.via.traffic.clear_near(_o, 190.0)
 	var letra := run.panel.letra()
 	var va := AudioManager.voz_va()      # con voz grabada, los labios siguen el sonido y no las letras que aparecen
 	if va >= 0.0:
@@ -782,6 +830,19 @@ func cabeza(w: String) -> Vector3:
 	return a.n.global_position + Vector3.UP * a.alto
 
 
+## La mano que muestra: la que esta mas alta.
+func _mano(w: String) -> Vector3:
+	if not gente.has(w) or gente[w].h == null:
+		return Vector3.INF
+	var s: Skeleton3D = gente[w].h.skeleton
+	var o := Vector3.INF
+	for q: String in ["Bip01 L Hand", "Bip01 R Hand"]:
+		var p := (s.global_transform * s.get_bone_global_pose(s.find_bone(q))).origin
+		if o == Vector3.INF or p.y > o.y + 0.03:
+			o = p
+	return o
+
+
 func _centro() -> Vector3:
 	var c := Vector3.ZERO
 	var n := 0
@@ -808,6 +869,9 @@ func _plano(que: String, w: String, secs := 7.0) -> void:
 		for q: String in gente:
 			if q != w:
 				otro = q
+	if gente.has(w) and gente[w].meta != Vector3.INF and not gente[w].se_va and not que in ["lejos", "alto", "grupo", "paisaje", "espalda", "cielo"]:      # viene caminando: se lo espera donde llega
+		var va: Vector3 = (gente[w].meta - gente[w].n.global_position) * Vector3(1, 0, 1)
+		a += va
 	var frente := -(gente[w].n as Node3D).global_basis.z if gente.has(w) else _f
 	if gente.has(w):
 		frente = Vector3(-sin(gente[w].rumbo), 0, -cos(gente[w].rumbo))
@@ -821,11 +885,16 @@ func _plano(que: String, w: String, secs := 7.0) -> void:
 	var baja := 0.0
 	if gente.has(w):
 		baja = 0.30 if gente[w].gesto in ["cabeza_baja", "llora", "abraza_sola"] else (0.12 if gente[w].animo in ["melancolia", "vidriosos", "llanto", "llanto_cerrado", "sonrisa_llorosa", "verguenza"] else 0.0)
+	# a quien mira hacia arriba (el otro es mas alto) se lo filma desde un poco mas alto, no desde el menton
+	if otro != "" and gente.has(w) and gente[w].h and gente[w].mira in ["", otro]:
+		var dy := cabeza(otro).y - cabeza(w).y
+		if dy > 0.04 and dy < 0.5:
+			baja = baja * 0.45 - minf(dy * 0.45, 0.11)
 	var pone: Array = []      # [posicion, a donde mira]
 	var fov := 34.0
 	var avance := 0.07
 	var pegados: bool = gente.has(w) and gente[w].gesto in ["abraza_a", "abraza_b"]      # en un abrazo la otra cabeza tapa: se mira de costado
-	if pegados and que == "ojos":
+	if pegados and que in ["ojos", "hombro", "medio"]:
 		que = "cara"
 	var chico: bool = gente.has(w) and gente[w].h == null
 	if chico and que in ["cara", "ojos", "hombro", "medio", "perfil"]:
@@ -839,9 +908,9 @@ func _plano(que: String, w: String, secs := 7.0) -> void:
 				for q: float in [lado * 0.22, -lado * 0.22, 0.0]:
 					pone.append([a + d.rotated(Vector3.UP, q) * 0.72 - Vector3.UP * (0.04 + baja * 0.72), a - Vector3.UP * 0.012])
 			"cara":
-				fov = 29.0
-				for q: float in ([lado * 1.2, -lado * 1.2, lado * 1.5, -lado * 1.5] if pegados else [lado * 0.36, -lado * 0.36, lado * 0.7, -lado * 0.7, 0.1]):
-					pone.append([a + d.rotated(Vector3.UP, q) * 1.05 - Vector3.UP * (0.05 + baja * 1.05), a - l * 0.05 * signf(q) - Vector3.UP * 0.02])
+				fov = 33.0 if pegados else 29.0
+				for q: float in ([-0.8, -1.0, -0.65, -1.3, 1.3, 1.6] if pegados else [lado * 0.36, -lado * 0.36, lado * 0.7, -lado * 0.7, 0.1]):
+					pone.append([a + d.rotated(Vector3.UP, q) * (1.4 if pegados else 1.05) - Vector3.UP * (-0.20 if pegados else 0.05 + baja * 1.05), a + (d * 0.10 + Vector3.UP * 0.05 if pegados else Vector3.ZERO) - l * 0.05 * signf(q) - Vector3.UP * 0.02])
 			"medio":
 				fov = 35.0
 				for q: float in [lado * 0.6, -lado * 0.6, lado * 1.0, -lado * 1.0]:
@@ -861,12 +930,12 @@ func _plano(que: String, w: String, secs := 7.0) -> void:
 				avance = 0.05
 			"mano":
 				fov = 26.0
-				var h: Human = gente[w].h if gente.has(w) else null
-				var p := a - Vector3.UP * 0.4
-				if h:
-					p = (h.skeleton.global_transform * h.skeleton.get_bone_global_pose(h.skeleton.find_bone("Bip01 L Hand"))).origin
-				for q: float in [-0.5, 0.5, 0.0]:
-					pone.append([p + frente.rotated(Vector3.UP, q) * 0.62 + Vector3.UP * 0.16, p])
+				var p := _mano(w)
+				if p == Vector3.INF:
+					p = a - Vector3.UP * 0.4
+				fov = 30.0
+				for q: float in [-0.6, 0.6, 0.95, -0.95, 0.0]:
+					pone.append([p + frente.rotated(Vector3.UP, q) * 0.95 + Vector3.UP * 0.20, p])
 			"grupo", "lejos", "alto":
 				var c := _centro() + Vector3.UP * 1.15
 				var r := 0.0
@@ -905,7 +974,7 @@ func _plano(que: String, w: String, secs := 7.0) -> void:
 	for corto: float in [1.0, 0.8, 0.6]:
 		for q: Array in pone:
 			var at: Vector3 = (q[0] as Vector3 - a) * corto + a if not que in ["grupo", "lejos", "alto", "espalda", "paisaje", "cielo"] else _centro() + Vector3.UP * 1.15 + (q[0] - _centro() - Vector3.UP * 1.15) * corto
-			if _libre(a if not que in ["mano", "cielo"] else q[1], at, w, otro if que in ["hombro", "perfil", "dos"] else ""):
+			if _libre(a if not que in ["mano", "cielo"] else q[1], at, w, otro if pegados or que in ["hombro", "perfil", "dos"] else ""):
 				mejor = [at, q[1]]
 				break
 		if not mejor.is_empty():
@@ -913,7 +982,7 @@ func _plano(que: String, w: String, secs := 7.0) -> void:
 	if mejor.is_empty():
 		mejor = [a + d * 0.85 + Vector3.UP * 0.05, a]
 	var hasta: Vector3 = mejor[0].lerp(mejor[1], avance) if mejor[0].distance_to(mejor[1]) < 20.0 else mejor[0] + (mejor[1] - mejor[0]).normalized() * 0.35
-	_cam = {"a": mejor[0], "b": hasta, "m": mejor[1], "t": 0.0, "s": secs, "w": w, "d": mejor[1] - a, "cerca": que in ["cara", "ojos", "medio", "hombro"]}
+	_cam = {"a": mejor[0], "b": hasta, "m": mejor[1], "t": 0.0, "s": secs, "w": w, "d": mejor[1] - a, "cerca": que in ["cara", "ojos", "medio", "hombro"], "mano": mejor[1] if que == "mano" and gente.has(w) and gente[w].h else Vector3.INF}
 	run.shot.fov = fov
 	run.shot.global_position = mejor[0]
 	run.shot.look_at(mejor[1], Vector3.UP if absf((mejor[1] - mejor[0]).normalized().y) < 0.98 else Vector3.BACK)
@@ -946,6 +1015,12 @@ func _mueve_cam(dt: float) -> void:
 	_cam.t += dt
 	var u := 1.0 - exp(-1.6 * float(_cam.t) / float(_cam.s))
 	run.shot.global_position = (_cam.a as Vector3).lerp(_cam.b, u) + Vector3(sin(_cam.t * 0.9), sin(_cam.t * 1.3 + 1.0), 0) * 0.004
+	if _cam.mano != Vector3.INF:      # la mano recien se esta levantando: la camara sube con ella
+		var p := _mano(_cam.w)
+		if p != Vector3.INF:
+			var paso: Vector3 = (p - _cam.mano) * (1.0 - exp(-dt * 7.0))
+			for k: String in ["a", "b", "m", "mano"]:
+				_cam[k] += paso
 	var m: Vector3 = _cam.m
 	if gente.has(_cam.w) and (gente[_cam.w].meta != Vector3.INF or _cam.cerca):      # si camina, baja la cabeza o llora, la camara lo sigue
 		_cam.m = m.lerp(cabeza(_cam.w) + _cam.d, 1.0 - exp(-dt * 4.0))

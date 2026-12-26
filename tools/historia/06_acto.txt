@@ -87,6 +87,7 @@ orbit 9 Kiku puso la mesa a las tres de la mañana. Ren corrió al primer tren. 
 push 9 Nadie sabía qué estaban esperando. Todos estaban esperando lo mismo.
 [escena at=c:-300:414 who=akari espera con=yo:0:1.6] Akari te espera en la playa
 * roja si
+* hora 1.5
 * musica misterio
 akari (miedo frio cara): Las sombras no me dejan pasar. Me quieren acá. Apagada.
 yo (serio): Quedate atrás mío.
@@ -182,7 +183,7 @@ akari (sorpresa mira_muneca mano): …Tengo frío.
 akari (sorpresa cara): Tengo frío. ¡Tengo FRÍO!
 * aparece ren -7 1.5
 * musica akari
-ren (llanto medio): ¡AKARI!
+ren (llanto abre_manos medio): ¡AKARI!
 akari (sorpresa ojos): Ren… ¿me ves?
 * corre ren -0.9 0.4
 * abraza ren akari corre
