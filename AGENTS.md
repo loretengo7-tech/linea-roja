@@ -61,10 +61,27 @@ Buscar picos al cambiar de barrio, picos de memoria con dos barrios cargados y l
 Mirar: `tests/tirones_test.tscn`, `tests/dev/cpu.tscn`, `tests/dev/tuberias.tscn`, `src/core/centinela.gd`, `src/graphics/graphics_settings.gd`.
 Todo sombreador que se cargue en otro hilo tiene que esperar con `Warm.esperar`: si no, se cuelga. Dar números de antes y después medidos en la misma máquina.
 
-### 3. Calles más japonesas con OpenStreetMap — `astra/calles`
-Separar bien vereda y calzada, líneas y flechas medidas desde el cordón, pasos de peatones, paradas de colectivo, bancos, buzones y entradas de subte donde estén en el mapa real.
-Mirar: `tools/shibuya/osm.py`, `calle.py`, `barrio.py`, `malla.py`; idea en https://github.com/jeantimex/tokyo (MIT, dar crédito).
-Los puestos, locales y casas no se mueven.
+### 3. Lo mejor de `jeantimex/tokyo`, adaptado al juego — `astra/tokyo-calles` y `astra/tokyo-fachadas`
+Pedido expreso del dueño: aprovechar https://github.com/jeantimex/tokyo **dejando todo lo decorativo que ya tenemos**.
+Es una Tokio en three.js hecha con PLATEAU, OpenStreetMap y alturas del GSI, los mismos datos que usa este juego. Licencia MIT (Yong Su): sumar el aviso a `LICENCIAS.md`.
+No se copia el programa: está en JavaScript para la web. Se pasan las ideas a nuestras herramientas de Python y sombreadores de Godot.
+
+**a) Calles** (rama `astra/tokyo-calles`)
+
+| Idea | Dónde está allá | Dónde va acá |
+|---|---|---|
+| Separar vereda y calzada cuando el mapa trae solo el contorno | `tools/pipeline/roadsplit.mjs`, `roadprofile.mjs` | `tools/shibuya/calle.py`, `malla.py` |
+| Líneas, flechas y pasos de peatones medidos desde el cordón | `tools/pipeline/markings.mjs`, `src/world/decals.js` | `tools/shibuya/barrio.py`, `suelo.py` |
+| Paradas, bancos, buzones y entradas de subte donde están de verdad | `tools/pipeline/furniture.mjs`, `osm.mjs`, `src/world/props.js` | `tools/shibuya/osm.py`, `barrio.py` |
+
+Probar primero en un solo barrio (Shibuya), mostrar antes y después, y recién entonces pasar a los demás. Puestos, locales y casas no se mueven.
+
+**b) Fachadas y techos** (rama `astra/tokyo-fachadas`, saliendo de `fachadas-nitidas`)
+- La rama `fachadas-nitidas` ya tiene un comienzo en `shaders/shib_facade.gdshaderinc`: la foto da solo el color de la pared y las ventanas se dibujan, así no salen borrosas. **Nunca se vio dibujado**: comprobarlo con `tests/dev/shib.tscn`, corregir lo que haga falta y correr `variantes.py`.
+- Luces de cuartos más suaves y variadas de noche (`src/world/materials.js`, `lamplight.js`).
+- Fotos reales en los techos donde PLATEAU las tenga, midiendo cuánto pesan (`tools/pipeline/photos.mjs`).
+
+**Qué no traer:** los nombres reales de tiendas y marcas (acá son inventados), nada que obligue a bajar mapas mientras se juega, y ningún efecto que un iPhone 12 no aguante: aquello corre en computadoras.
 
 ### 4. Lo que se ve plano en «Mundo real» — `astra/materiales`
 Machiya de Kioto, enredaderas y máquinas expendedoras; después plantas de vereda, rocas y agua. Mirar `shaders/pueblo.gdshader` (parte `real_`) y `src/world/world_sky.gd`.
@@ -88,6 +105,5 @@ Existen para Nakamise (Asakusa) y partes de Kioto. Sin empezar. Primero medir cu
 ## Reservado (no tocar sin avisar)
 
 - Mapa del país sin contorno: `tools/pais/mapa.py`, `src/ui/life/city_map.gd`, `assets/pais/mapa.png`. En `version-2`, en revisión.
-- Fachadas nítidas: `shaders/shib_facade.gdshaderinc`, rama `fachadas-nitidas`, sin probar.
 - Veneno: `vehicles/veneno`, `src/vehicle/vehicle_visual.gd`.
 - Números de versión, `docs/NOVEDADES.txt` y todo lo que se publica.
