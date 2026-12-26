@@ -289,6 +289,9 @@ func _draw_over(o: Control) -> void:
 	if filter == "" and (not mini or scale_px > 0.2):
 		var con: Dictionary = Life.s.get("sellos", {})
 		for s: Dictionary in Pais.sitios:
+			if Aeropuerto.es(s):
+				_mark(o, Vector3(s.o[0], 0, s.o[2]), POI.airport, r, false, not mini)
+				continue
 			_mark(o, Vector3(s.o[0], 0, s.o[2]), ["star", "ffd23a" if con.has(s.id) else "ff9ac0"], r * 0.95, false, not mini and scale_px < 0.3)
 	var seen := _views()
 	for z: String in seen:

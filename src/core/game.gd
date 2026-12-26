@@ -116,7 +116,7 @@ func change_scene(path: String) -> void:
 		while Warm.busy():
 			veil.progress(0.5 * Warm.pump(4))
 			await get_tree().process_frame
-	else:
+	elif not path.contains("apertura"):      # despues de la apertura viene el mundo: lo ya leido sirve
 		Warm.drop()
 	get_tree().change_scene_to_file(path)
 	await get_tree().scene_changed

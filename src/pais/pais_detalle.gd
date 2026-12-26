@@ -598,7 +598,7 @@ func maqueta(k: String, r: Rect2, e: Dictionary) -> void:
 			var x := (i + _al(i, j, 31)) * 15.0
 			var z := (j + _al(i, j, 32)) * 15.0
 			var b := Pais.bioma(r.position.x + x, r.position.y + z)
-			if _al(i, j, 33) > b.r * 1.25 - 0.22 + 0.04 or ocupa.has(Vector2i(int(x / 12.0), int(z / 12.0))) or Pais.hay_agua(r.position.x + x, r.position.y + z):
+			if _al(i, j, 33) > b.r * 1.25 - 0.22 + 0.04 or ocupa.has(Vector2i(int(x / 12.0), int(z / 12.0))) or Pais.hay_agua(r.position.x + x, r.position.y + z) or Pais.en_aire(r.position.x + x, r.position.y + z):
 				continue
 			var y := Pais.grilla(r.position.x + x, r.position.y + z)
 			_mete(l, "l_" + _especie(r.position.x + x, r.position.y + z, y, b.a, false, i, j), Vector3(x, y - 0.3, z), _al(i, j, 34) * TAU, Vector3.ONE * (1.1 + 0.6 * _al(i, j, 35)), Color(0, 0, 0, 1.0))

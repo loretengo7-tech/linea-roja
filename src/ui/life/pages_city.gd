@@ -327,8 +327,23 @@ func hotel(a: Dictionary) -> void:
 const CITIES := [["Puerto Bruma", "Niebla, cafés y librerías junto al río.", 220, {"stress": -45.0, "comfort": 20.0}, "business"], ["Sierra Alta", "Tres días de montaña y senderos.", 340, {"stress": -55.0, "health": 25.0}, "fitness"], ["Bahía Dorada", "Playas, música y mar tibio.", 520, {"stress": -70.0, "energy": 30.0}, "style"], ["Metrópolis Kaze", "Autos preparados y tecnología.", 780, {"stress": -40.0}, "mechanics"], ["Valle Sommelier", "Viñedos y escuela de cocina.", 460, {"stress": -50.0, "hunger": 40.0}, "cooking"]]
 
 
+## Mostrador de Akai Yoru Air: a que aeropuerto se vuela.
+func vuelos(a: Dictionary) -> void:
+	_vuelos(ui.panel("赤い夜航空 · Akai Yoru Air", "Vuelos dentro de Japón. El viaje es de verdad: se ve todo el país desde la ventanilla."), String(a.get("a", "")))
+
+
+func _vuelos(b: VBoxContainer, de: String) -> void:
+	for id: String in ([""] if de != "" else []) + Aeropuerto.lista().map(func(s: Dictionary) -> String: return s.id):
+		if id == de and id != "":
+			continue
+		var s := Aeropuerto.de(id)
+		ui.row(b, AirRide.nombre(id) + ("  " + String(s.jp) if id != "" else "  ネオン空港"), String(s.get("t", "El aeropuerto de la isla.")), [["Volar · " + Life.money(AirRide.fare(de, id)), func() -> void: world.ride.air.buy(de, id), true]])
+
+
 func airport(_a: Dictionary) -> void:
-	var b := ui.panel("Aeropuerto Internacional Neón", "Escapadas de dos días a otras ciudades, ida y vuelta")
+	var b := ui.panel("Aeropuerto Internacional Neón", "Vuelos a todo Japón y escapadas de dos días")
+	_vuelos(b, "")
+	ui.note(b, "Escapadas de dos días a otras ciudades, ida y vuelta:")
 	for c: Array in CITIES:
 		ui.row(b, c[0], "%s Mejora %s." % [c[1], Life.data.skills[c[4]]], [["Volar", func() -> void:
 			if Life.bank.pay(float(c[2]), "Vuelo a " + c[0]):

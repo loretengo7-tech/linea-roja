@@ -17,6 +17,7 @@ var free_speed := 6.0
 var free_move := Vector3.ZERO           ## x derecha, y arriba, z adelante
 var talk_with: Node3D
 var indoor := false
+var nave := Basis.IDENTITY               ## el avion en el que se viaja: la vista se inclina con el
 var ride := 0.0                        ## distancia extra al viajar en el auto de otro
 var base_fov := 62.0
 var limit := AABB()                     ## encierra la camara libre (decoracion)
@@ -208,7 +209,9 @@ func _process(dt: float) -> void:
 	if target.mode == Walker.Mode.SWIM:
 		h = 1.5
 	if mode == Mode.FIRST:
-		global_transform = Transform3D(b, t + Vector3.UP * (h + 0.12) - Basis(Vector3.UP, yaw).z * 0.08)
+		if nave != Basis.IDENTITY:      # el cuerpo va sujeto a la cabina: lo que se inclina es el horizonte
+			b = nave * Basis(Vector3.UP, -nave.get_euler().y) * b
+		global_transform = Transform3D(b, t + Vector3.UP * (h + 0.12) - Basis(Vector3.UP, yaw).z * (0.08 if nave == Basis.IDENTITY else 0.0))
 		fov = lerpf(fov, lerpf(base_fov + 8.0, zoom, _aim), 1.0 - exp(-dt * 6.0))
 		_ready_pos = false
 		return

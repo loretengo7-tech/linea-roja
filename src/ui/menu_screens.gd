@@ -141,6 +141,9 @@ func _life() -> void:
 	sc.add_child(v)
 	if last >= 0:
 		v.add_child(UITheme.button("Continuar", func() -> void: _enter(last), true))
+	v.add_child(UITheme.button("Ver la apertura", func() -> void:
+		Apertura.repetir = true
+		Game.change_scene("res://scenes/apertura.tscn")))
 	var list := Life.slots()
 	for i in list.size():
 		var e: Dictionary = list[i]
@@ -173,7 +176,13 @@ func _life() -> void:
 
 func _enter(slot: int) -> void:
 	if Life.load_game(slot):
-		Game.change_scene("res://scenes/open_world.tscn")
+		_empezar()
+
+
+## La primera vez que se entra a una partida se ve la apertura.
+func _empezar() -> void:
+	Apertura.repetir = false
+	Game.change_scene("res://scenes/apertura.tscn" if Apertura.hace_falta() else "res://scenes/open_world.tscn")
 
 
 func _create(slot: int) -> void:
@@ -185,7 +194,7 @@ func _create(slot: int) -> void:
 			c.queue_free()
 			return
 		Life.new_game(slot, {"name": c.who.name if c.who.name != "" else "Alex", "surname": c.who.surname if c.who.surname != "" else "Vega", "look": c.look, "barrio": "yotsuya"}, c.mode)
-		Game.change_scene("res://scenes/open_world.tscn"))
+		_empezar())
 
 
 func _big(text: String, action: Callable, primary := false) -> Button:

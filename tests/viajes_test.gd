@@ -36,6 +36,13 @@ func _ready() -> void:
 		"tren3":
 			w.teleport(ShibuyaPlan.arrival("shibuya"))
 			await _tren("akihabara")
+		"avion":
+			await _avion("haneda", "chitose")
+			await _avion("chitose", "")
+		"avion2":
+			await _avion("", "kansai")
+			await _avion("kansai", "fukuokaap")
+		"avion3": await _avion("sendai", "haneda")
 		_: await _saltos()
 	print("RESULTADO viajes: %d mal" % bad)
 	get_tree().quit(bad)
@@ -115,6 +122,69 @@ func _taxi(from: Vector3, to: Vector3, what: String, only := 0.0) -> void:
 	print("    a %.1f m del punto pedido" % w.walker.global_position.distance_to(to))
 	await _sec(1.0)
 	t("taxi %s: quedo parado en el piso" % what, w.walker.is_on_floor())
+
+
+## El vuelo entero, sin saltearlo: puerta, despegue, crucero sin rozar nada, aterrizaje y a pie en el otro aeropuerto.
+func _avion(a: String, b: String) -> void:
+	var n := "%s a %s" % [AirRide.nombre(a), AirRide.nombre(b)]
+	var r := w.ride.air
+	if a != "":
+		w.teleport(Aeropuerto.llegada(Aeropuerto.de(a)))
+		await _sec(4.0)
+		t("avion %s: el hall tiene piso" % n, w.walker.is_on_floor())
+	else:
+		w.teleport(Vector3(60, 0.2, 13))
+		await _sec(1.0)
+	var antes: float = Life.bank.cash() + Life.bank.savings() if Life.bank.has_method("savings") else 0.0
+	Life.bank.earn(9000.0, "prueba")
+	r.buy(a, b)
+	if a != "":
+		t("avion %s: espera en la puerta" % n, r.step == "wait")
+		w.walker.place(Aeropuerto.embarque(Aeropuerto.de(a)) + Vector3.UP * 0.3, 0.0)
+		await _sec(1.0)
+		var i := _prompt("Embarcar")
+		t("avion %s: ofrece embarcar" % n, i >= 0)
+		if i < 0:
+			return
+		w.use_prompt(i)
+	await _sec(2.5)
+	t("avion %s: voy arriba" % n, w.ride.on and r.volando() and w.walker.mode == Walker.Mode.HIDDEN)
+	if not r.volando():
+		return
+	var s := 0.0
+	var antes_p: Vector3 = r._nave.global_position
+	var salto := 0.0
+	var libre := INF
+	var alto := 0.0
+	var gira := 0.0
+	var b0: Basis = r._nave.global_basis
+	var toque := 0.0
+	while w.ride.on and s < 400.0:
+		await get_tree().process_frame
+		s += 1.0 / 60.0
+		if not is_instance_valid(r._nave) or not r.volando() or r._busy:
+			if r._busy or not r.volando():
+				continue
+			break
+		var p: Vector3 = r._nave.global_position
+		salto = maxf(salto, p.distance_to(antes_p))
+		gira = maxf(gira, b0.get_rotation_quaternion().angle_to(r._nave.global_basis.get_rotation_quaternion()))
+		b0 = r._nave.global_basis
+		antes_p = p
+		alto = maxf(alto, p.y)
+		if r._u > 1100.0 and r._u < float(r._vuelo.toca) - 900.0 and ShibuyaPlan.here(p):
+			libre = minf(libre, p.y - maxf(Pais.height(p.x, p.z), 0.0))
+		if b != "" and r._u > float(r._vuelo.toca):
+			toque = maxf(toque, absf(p.y - Aeropuerto.marco(Aeropuerto.de(b)).origin.y))
+	print("    vuelo %.0f s, salto mayor %.2f m por cuadro, giro mayor %.2f grados, altura %.0f, lo mas cerca del suelo %.0f, en pista a %.2f" % [s, salto, rad_to_deg(gira), alto, libre, toque])
+	t("avion %s: sin saltos" % n, salto < 6.0 and gira < 0.03)
+	t("avion %s: vuela alto y lejos de los cerros" % n, alto > 400.0 and libre > 30.0)
+	t("avion %s: se posa en la pista" % n, b == "" or toque < 0.6)
+	await _sec(4.0)
+	var meta: Vector3 = AirRide.baja_en(b)[0]
+	t("avion %s: llego a pie" % n, not w.ride.on and w.walker.mode == Walker.Mode.FOOT and w.walker.global_position.distance_to(meta) < 12.0 and w.walker.is_on_floor())
+	t("avion %s: la camara queda derecha" % n, w.cam.nave == Basis.IDENTITY and absf(w.cam.global_basis.x.y) < 0.02)
+	print("    en ", w.walker.global_position, " pedido ", meta, " antes ", antes)
 
 
 func _tren(z: String) -> void:

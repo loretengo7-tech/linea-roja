@@ -39,7 +39,9 @@ func layout() -> void:
 	var by := size.y - m.w - pad
 	_origin = Vector2((size.x - m.z - 170 * k) if swap else (m.x + 170 * k), by - 150 * k)
 	_zones = {}
-	if mode == "foot":
+	if _pasajero():
+		pass
+	elif mode == "foot":
 		_zones = {"jump": [Vector2(x.call(78 * k), by - 88 * k), 60.0 * k], "sprint": [Vector2(x.call(212 * k), by - 74 * k), 48.0 * k], "crouch": [Vector2(x.call(74 * k), by - 214 * k), 42.0 * k]}
 		if world and world.arsenal and world.insides.at == "" and mode == "foot":
 			_armed = world.arsenal.out
@@ -96,7 +98,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				var left := p.x < size.x * 0.42
 				if SaveSystem.setting("swap_sides"):
 					left = p.x > size.x * 0.58
-				z = "stick" if left and p.y > size.y * 0.32 and not "stick" in _fingers.values() else "look"
+				z = "stick" if not _pasajero() and left and p.y > size.y * 0.32 and not "stick" in _fingers.values() else "look"
 				if z == "stick":
 					_origin = p
 			_fingers[e.index] = z
@@ -201,7 +203,11 @@ func _process(dt: float) -> void:
 
 ## Lo que cambia los botones de armas.
 var _shown := ""
-func _look_of() -> String: return "%s/%s/%s/%s" % [world.arsenal.out, world.arsenal.cur(), world.insides.at == "", world.powers.kit()] + ("car" if _car() != null else "")
+func _look_of() -> String: return "%s/%s/%s/%s" % [world.arsenal.out, world.arsenal.cur(), world.insides.at == "", world.powers.kit()] + ("car" if _car() != null else "") + ("viaja" if _pasajero() else "")
+
+
+## De pasajero en taxi, tren o avion: no hay nada que manejar, solo se mira.
+func _pasajero() -> bool: return mode == "foot" and world != null and world.ride != null and world.ride.on
 
 
 ## Hay un auto ajeno al alcance: el aviso para robarlo.
@@ -223,7 +229,7 @@ func _label(c: Vector2, r: float, s: String) -> void:
 
 
 func _draw() -> void:
-	if Pc.on:
+	if Pc.on or _pasajero():
 		return
 	var ink := Color(1, 1, 1, 0.9)
 	draw_circle(_origin, 92, Color(0.04, 0.05, 0.06, 0.32))

@@ -477,6 +477,8 @@ func front_of(id: String) -> Node3D: return via.isle if via.isle.has(id) else to
 func zone_of(p: Vector3) -> String:
 	if ride and ride.train.on_rails():      # las vias se van del borde del barrio: hasta bajar se sigue en el de la linea
 		return zone
+	if ride and ride.air.volando():
+		return "pais"
 	var t := ViaPlan.ward_at(p)
 	return t if t != "?" else ShibuyaPlan.zone(p)
 
@@ -515,7 +517,9 @@ const ANTES := 700.0
 var pronto := ""
 func _beside(p: Vector3) -> void:
 	var want := ""
-	if pronto != "":
+	if ride.air.volando():      # desde el aire alcanza con las maquetas
+		pass
+	elif pronto != "":
 		want = pronto
 	elif zone == "pais":
 		var v := fleet.driving.linear_velocity if fleet.driving else craft.velocity() if craft.piloting else Vector3.ZERO
@@ -811,6 +815,8 @@ func _travel(p: Vector3, dt: float) -> void:
 ## El terreno del pais acompaña a la camara. Desde el centro de Ciudad Neon no se ve: ni se dibuja.
 func _campo(p: Vector3) -> void:
 	var v := fleet.driving.linear_velocity if fleet.driving else craft.velocity() if craft.piloting else Vector3.ZERO
+	if ride.air.volando():
+		v = ride.air.velocidad()
 	var c := get_viewport().get_camera_3d()
 	var alto := c.global_position.y if c else p.y
 	tierra.visible = insides.at == "" and (in_tokyo() or alto > 30.0 or absf(p.x) > 690.0 or p.z > 380.0 or p.z < -480.0) or insides.houses.has(insides.at) or in_tokyo()

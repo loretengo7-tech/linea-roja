@@ -56,6 +56,47 @@ func step(s: String) -> void:
 		"tp":
 			w.teleport(Vector3(float(p[1]), float(p[2]), float(p[3])), deg_to_rad(float(p[4])))
 			await get_tree().create_timer(0.6).timeout
+		"aire":      # aire <aeropuerto> u v alto hacia_u hacia_v hacia_alto [fov]: camara en el marco de un aeropuerto
+			var m := Aeropuerto.marco(Aeropuerto.de(p[1]))
+			var q := m * Vector3(float(p[2]), float(p[4]), -float(p[3]))
+			w.teleport(m * Vector3(0, 0.4, -50), 0.0)
+			w.cam.set_mode(WorldCamera.Mode.FREE)
+			w.walker.visible = false
+			var hacia := m * Vector3(float(p[5]), float(p[7]), -float(p[6]))
+			await get_tree().create_timer(1.5).timeout
+			w.cam.free_pos = q
+			var e := Basis.looking_at(hacia - q).get_euler()
+			w.cam.pitch = e.x
+			w.cam.yaw = e.y
+			w.cam.fov = float(p[8]) if p.size() > 8 else 62.0
+			await get_tree().create_timer(0.5).timeout
+		"vuelo":      # vuelo <de> <a> <fraccion> [afuera | derecha | pasillo]   ("-" = Ciudad Neon)
+			var de := p[1].replace("-", "")
+			var ha := p[2].replace("-", "")
+			var ai := w.ride.air
+			if ai.ticket.get("from", "?") != de or ai.ticket.get("to", "?") != ha or not ai.volando():
+				ai._busy = false
+				ai.ticket = {"from": de, "to": ha}
+				await ai._despega()
+			ai._busy = true
+			ai._v = ai._vuelo.crucero
+			ai._u = float(p[3]) * float(ai._vuelo.largo)
+			for i in 3:
+				ai._ubica(2.0)
+			var f := p[4] if p.size() > 4 else ""
+			if (f == "afuera") == (w.cam.mode == WorldCamera.Mode.FIRST):
+				w.ride.inside_view()
+			ai._lado = 1.0 if f == "derecha" else -1.0
+			ai._mira()
+			if f == "pasillo":
+				w.cam.yaw += -1.1
+			w.walker.global_position = ai.seat_at()
+			await get_tree().create_timer(0.5).timeout
+			var t0 := Time.get_ticks_msec()
+			while not w.tierra.quieto() and Time.get_ticks_msec() - t0 < 25000:
+				await get_tree().process_frame
+			ai._ubica(0.0)
+			print("#vuelo largo ", ai._vuelo.largo, " crucero ", ai._vuelo.crucero, " alto ", ai._en(ai._u).y)
 		"camino":      # camino <tramo> <fraccion> [alto]: camara a la altura de un conductor sobre una ruta del pais
 			var tr: Dictionary = Pais.tramos[int(p[1])]
 			var ip := int(lerpf(tr.i0 + 2, tr.i1 - 12, float(p[2])))

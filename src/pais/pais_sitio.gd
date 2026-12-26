@@ -8,12 +8,6 @@ var sendas: Array = []           ## caminos ya con su altura, para la gente
 var _mar_nubes: MeshInstance3D
 
 
-static func crear(s: Dictionary) -> PaisSitio:
-	var o := PaisSitio.new()
-	o.sitio = s
-	return o
-
-
 func armar(air: Pausa = null) -> void:
 	for c: Dictionary in sitio.caminos:
 		if air and air.corto(): await air.sigue

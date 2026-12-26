@@ -40,6 +40,12 @@ SITIOS = {
     'haguro': S('Escalera del monte Haguro', '羽黒山', 38.702, 139.983, 'monte', 300, 75, 'La escalera de piedra más larga de Japón: 2.446 escalones entre cedros gigantes, y una pagoda sola en el bosque.'),
     'biei': S('Estanque azul de Biei', '青い池', 43.493, 142.614, 'llano', 215, 115, 'Agua celeste con árboles blancos adentro, y al lado los campos de lavanda.'),
     'gotokuji': S('Templo de los gatos', '豪徳寺', 35.649, 139.560, 'llano', 105, 45, 'De acá salió el gato que saluda. Hay cientos, uno por cada deseo cumplido.'),
+    # aeropuertos: terreno llano, la terminal contra la ruta y la pista al fondo (src/pais/aeropuerto.gd)
+    'haneda': S('Aeropuerto de Haneda', '羽田空港', 35.55, 139.78, 'llano', 330, 330, 'La puerta de Tokio: desde la terraza se ven salir los aviones.', aire='tokyo'),
+    'kansai': S('Aeropuerto de Kansai', '関西国際空港', 34.43, 135.23, 'llano', 330, 330, 'El aeropuerto de Osaka, Kioto y Nara.', aire='osaka'),
+    'chitose': S('Aeropuerto Shin-Chitose', '新千歳空港', 42.78, 141.68, 'llano', 330, 330, 'La puerta de Hokkaidō, casi siempre con nieve.', aire='sapporo', nieve=1),
+    'fukuokaap': S('Aeropuerto de Fukuoka', '福岡空港', 33.58, 130.45, 'llano', 330, 330, 'El aeropuerto de Kyūshū, a un paso de la ciudad.', aire='fukuoka'),
+    'sendai': S('Aeropuerto de Sendai', '仙台空港', 38.14, 140.92, 'llano', 330, 330, 'El aeropuerto del norte: de acá salen las rutas a Ouchi y a Yamadera.', aire='tohoku'),
 }
 
 
@@ -73,6 +79,7 @@ def agua(k, s, u, v):
 def armar(k, s, D):
     """hitos y caminos en el marco del sitio"""
     H, C = [], []; h = lambda p, u, v, f=VOLVER, r=0, l=(): H.append([p, u, v, *f, r, [list(q) for q in l]]); c = lambda p, w=2.6, t='piedra': C.append(dict(p=[list(q) for q in p], w=w, t=t))
+    if s.get('aire'): c([(0, 2), (0, 40)], 9., 'blanco'); h('aeropuerto', 0, 0); h('cartel_sitio', -9, 7, (0, -1)); return H, C
     h('cartel_sitio', -9, 9, (0, -1)); h('estacionar', 0, 6)
     if k == 'inari':
         sen = [(26, 66), (18, 84), (-14, 108), (-20, 130), (12, 158), (16, 182), (-4, 206), (0, 224)]
@@ -129,7 +136,7 @@ def elegir(P, Y, TR, puente, H, T, X, Z, dmin):
                 if a.all() or not a[:n].all() or a[n:n + 8].any() or vv[n] < 88 or vv[n] > 330: continue
                 D = float(vv[n]) - 4; L = D
                 if (en(Tf, *(O[:, None] + g[:, None] * np.array([-40., 40.]) + f[:, None] * (D + 34))) > .5).any(): continue
-            uu, vv = np.meshgrid(np.linspace(-A, A, 7), np.linspace(18, L, 9)); xx, zz = O[0] + g[0] * uu + f[0] * vv, O[1] + g[1] * uu + f[1] * vv
+            uu, vv = np.meshgrid(np.linspace(-A, A, 7 if A < 200 else 17), np.linspace(18, L, 9)); xx, zz = O[0] + g[0] * uu + f[0] * vv, O[1] + g[1] * uu + f[1] * vv
             if en(dmin, xx, zz).min() < 45: continue
             tie = en(Tf, xx, zz)
             if s['tipo'] != 'mar' and tie.min() < .5 or s['tipo'] == 'mar' and tie[:-1].mean() < .85: continue
@@ -139,7 +146,7 @@ def elegir(P, Y, TR, puente, H, T, X, Z, dmin):
             if s['tipo'] == 'mar': an = np.radians(np.linspace(-50, 50, 9))[:, None]; ra = np.linspace(D + 60, D + 1200, 16)[None]; fx, fz = f[0] * np.cos(an) - f[1] * np.sin(an), f[0] * np.sin(an) + f[1] * np.cos(an); costo += 1500 * float((en(Tf, O[0] + fx * ra, O[1] + fz * ra) > .5).mean())      # mar abierto adelante
             if mejor is None or costo < mejor[0]: mejor = (costo, dis[q], int(i), O, f, g, D)
         if mejor is None: print('SITIO SIN LUGAR', k); continue
-        _, dd, i, O, f, g, D = mejor; O = O - f * 3.; L = D or s['L']; ocup.append((O[0] + f[0] * L / 2, O[1] + f[1] * L / 2, L)); o[k] = dict(O=O, f=f, g=g, D=D, y=float(Y[i]), i=i, lejos=round(dd))
+        _, dd, i, O, f, g, D = mejor; O = O - f * 3.; L = D or s['L']; ocup.append((O[0] + f[0] * L / 2, O[1] + f[1] * L / 2, max(L, 1.6 * s['A']) if s.get('aire') else L)); o[k] = dict(O=O, f=f, g=g, D=D, y=float(Y[i]), i=i, lejos=round(dd))
     return o
 
 

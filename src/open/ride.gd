@@ -14,6 +14,7 @@ var to := Vector3.ZERO
 var to_name := ""
 var cost := 0.0
 var train: TrainRide
+var air: AirRide
 var _t := 0.0
 var _seat: Human
 var _follow := 0.0                 ## hace cuanto que no se mueve la camara con el dedo
@@ -29,6 +30,10 @@ func setup(w: OpenWorld) -> void:
 	train.name = "Tren"
 	add_child(train)
 	train.setup(w, self)
+	air = AirRide.new()
+	air.name = "Avion"
+	add_child(air)
+	air.setup(w, self)
 
 
 # --------------------------------------------------------------- taxi
@@ -198,6 +203,9 @@ func skip() -> void:
 	if state == "train":
 		train.skip()
 		return
+	if state == "air":
+		air.skip()
+		return
 	if state != "ride" or _fading:
 		return
 	state = "drop"
@@ -237,6 +245,8 @@ func drop() -> void:
 	_view = -1
 	if state == "train":
 		train._clear()
+	elif state == "air":
+		air._clear()
 	state = "gone" if cab else ""
 	world.walker.hide_away(false)
 
@@ -273,12 +283,17 @@ func use(d: Dictionary) -> void:
 			_t = 0.0
 			cab.running = true
 		"train": train.use(d)
+		"air": air.use_gate()
+		"lado": air.otro_lado()
 
 
 func prompts(o: Array, p: Vector3) -> void:
 	if on:
 		if state == "train":
 			train.riding_prompts(o)
+			return
+		if state == "air":
+			air.riding_prompts(o)
 			return
 		o.append({"text": "Saltear el viaje", "act": "ride", "data": {"do": "skip"}, "d": 0.0, "pri": 0})
 		o.append({"text": "Ver desde afuera" if world.cam.mode == WorldCamera.Mode.FIRST else "Mirar por la ventanilla", "act": "ride", "data": {"do": "view"}, "d": 0.0, "pri": 1})
@@ -288,6 +303,7 @@ func prompts(o: Array, p: Vector3) -> void:
 	if state == "wait" and cab.global_position.distance_to(p) < 8.0:
 		o.append({"text": "Subir al taxi a %s · %s" % [to_name, Life.money(cost)], "act": "ride", "data": {"do": "board"}, "pos": cab.global_position, "d": 0.1, "pri": 0})
 	train.prompts(o, p)
+	air.prompts(o, p)
 
 
 func obstacles(o: Array) -> void:
@@ -357,6 +373,9 @@ func _process(dt: float) -> void:
 	elif state == "train":
 		world.walker.global_position = train.seat_at()
 		h = train.look_yaw()
+	elif state == "air":
+		world.walker.global_position = air.seat_at()
+		h = air.look_yaw()
 	world.walker.facing = h
 	world.walker.reset_physics_interpolation()
 	# La camara acompaña el rumbo; si la muevo con el dedo, espera un rato antes de volver

@@ -12,6 +12,8 @@ render_mode use_quarter_res_pass;
 uniform sampler2D noche : source_color, filter_linear, repeat_enable;
 uniform sampler2D tarde : source_color, filter_linear, repeat_enable;
 uniform vec3 luna;
+uniform float roja = 1.0;
+vec3 azul(vec3 c, float r) { float l = dot(c, vec3(0.50, 0.35, 0.15)); return mix(vec3(0.50, 0.78, 1.40) * l * 1.25, c, r); }
 void sky() {
 	vec3 d = EYEDIR; float v = pow(asin(clamp(d.y, 0.0, 1.0)) / 1.5707963, 0.7407); float u = atan(d.x, d.z) / 6.2831853;
 	vec3 n = textureLod(noche, vec2(u * 1.6 + TIME * 0.00016, 1.0 - max(v, 0.004)), 0.0).rgb; float l = dot(n, vec3(0.3, 0.5, 0.2));
@@ -19,23 +21,28 @@ void sky() {
 	vec3 base = mix(vec3(0.42, 0.075, 0.115), vec3(0.052, 0.018, 0.075), smoothstep(0.0, 0.42, d.y));
 	vec3 c = base + vec3(0.62, 0.20, 0.27) * smoothstep(0.40, 0.95, lt) * (1.0 - smoothstep(0.12, 0.42, d.y)) * 0.55 + vec3(0.95, 0.62, 0.70) * smoothstep(0.34, 0.8, l) * 0.55;
 	float k = max(dot(d, normalize(luna)), 0.0); c += vec3(0.80, 0.10, 0.10) * (pow(k, 60.0) * 0.42 + pow(k, 9.0) * 0.16);
-	COLOR = c;
+	COLOR = azul(c, roja);
 }"""
 const LUNA := """shader_type spatial;
 render_mode unshaded, fog_disabled, shadows_disabled;
 uniform sampler2D n : repeat_enable, filter_linear;
 varying vec3 v;
+uniform float roja = 1.0;
+vec3 azul(vec3 c, float r) { float l = dot(c, vec3(0.50, 0.35, 0.15)); return mix(vec3(0.50, 0.78, 1.40) * l * 1.25, c, r); }
 void vertex() { v = normalize(VERTEX); }
 void fragment() {
 	float a = texture(n, v.xy * 0.20 + 0.31).r; float b = texture(n, v.xy * 0.46 + 0.1).r; float f = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float h = smoothstep(0.47, 0.53, a) * 0.40 + smoothstep(0.56, 0.62, b) * 0.20;
-	ALBEDO = mix(vec3(1.0, 0.115, 0.095), vec3(0.72, 0.022, 0.055), h) * (0.80 + 0.34 * f);
+	vec3 c = mix(vec3(1.0, 0.115, 0.095), vec3(0.72, 0.022, 0.055), h) * (0.80 + 0.34 * f);
+	ALBEDO = mix(vec3(0.93, 0.95, 1.0) * mix(1.0, 0.80, h) * (0.88 + 0.16 * f), c, roja);
 }"""
 const MAR := """shader_type spatial;
 render_mode unshaded, fog_disabled, shadows_disabled;
 uniform sampler2D n : repeat_enable, filter_linear_mipmap;
 uniform vec3 luna;
 varying vec3 w;
+uniform float roja = 1.0;
+vec3 azul(vec3 c, float r) { float l = dot(c, vec3(0.50, 0.35, 0.15)); return mix(vec3(0.50, 0.78, 1.40) * l * 1.25, c, r); }
 void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	vec3 e = w - CAMERA_POSITION_WORLD; float r = length(e.xz); vec3 d = e / max(length(e), 0.001);
@@ -45,15 +52,17 @@ void fragment() {
 	float ang = atan(d.x, -d.z) - atan(luna.x, -luna.z); float an = 0.115 + 0.10 * exp(-r * 0.02);      // camino de luz de la luna
 	float cam = 1.0 - smoothstep(an * 0.55, an * 1.5, abs(ang) + (o - 0.5) * 0.35);
 	c += vec3(1.0, 0.16, 0.12) * cam * (0.20 + 0.80 * smoothstep(0.50, 0.55, o)) * mix(0.55, 0.9, smoothstep(10.0, 260.0, r));
-	ALBEDO = c;
+	ALBEDO = azul(c, roja);
 }"""
 const COSTA := """shader_type spatial;
 render_mode unshaded, fog_disabled, shadows_disabled, cull_disabled;
 uniform vec3 col = vec3(0.13, 0.03, 0.09);
 uniform float luces = 1.0;
+uniform float roja = 1.0;
+vec3 azul(vec3 c, float r) { float l = dot(c, vec3(0.50, 0.35, 0.15)); return mix(vec3(0.50, 0.78, 1.40) * l * 1.25, c, r); }
 float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 void fragment() {
-	vec3 c = mix(col * 1.5, col, UV.y); vec2 g = vec2(UV.x * 520.0, UV.y * 30.0); vec2 i = floor(g); float k = h(i); vec2 f = fract(g) - 0.5;
+	vec3 c = mix(col * 1.5, col, UV.y); c = azul(c, roja); vec2 g = vec2(UV.x * 520.0, UV.y * 30.0); vec2 i = floor(g); float k = h(i); vec2 f = fract(g) - 0.5;
 	float on = step(0.86 + 0.13 * smoothstep(0.05, 0.55, UV.y), k) * step(UV.y, 0.62) * luces; float tit = 0.75 + 0.25 * sin(TIME * (0.6 + k * 2.0) + k * 50.0);
 	c += mix(vec3(1.0, 0.55, 0.22), vec3(1.0, 0.82, 0.55), h(i + 7.0)) * on * smoothstep(0.42, 0.10, length(f)) * tit;
 	ALBEDO = c;
@@ -61,18 +70,21 @@ void fragment() {
 const FAROL := """shader_type spatial;
 render_mode unshaded, shadows_disabled;
 uniform float flota = 1.0;
+uniform float apaga = 0.0;      // se apagan de a uno
 varying float y; varying float k; varying vec3 l; varying vec3 nl;
 void vertex() { k = INSTANCE_CUSTOM.x; y = VERTEX.y; l = VERTEX; nl = NORMAL; vec3 o = vec3(sin(TIME * 0.05 + k * 40.0) * 0.5, sin(TIME * 0.9 + k * 30.0) * 0.018, cos(TIME * 0.04 + k * 23.0) * 0.4) * flota; VERTEX += o; }
 void fragment() {
 	float t = 0.93 + 0.07 * sin(TIME * (3.0 + k * 3.0) + k * 90.0); vec3 p = mix(vec3(1.0, 0.86, 0.56), vec3(0.98, 0.42, 0.13), smoothstep(0.02, 0.40, y)) * t;
 	float u = abs(nl.x) > 0.5 ? l.z : l.x; float marco = max(step(0.152, abs(u)), step(0.395, y)); float cruz = step(abs(abs(u) - 0.052), 0.004) + step(abs(y - 0.215), 0.004);
 	ALBEDO = y < 0.03 ? vec3(0.16, 0.06, 0.05) : abs(nl.y) > 0.5 ? vec3(1.0, 0.80, 0.50) : mix(p * (abs(nl.x) > 0.5 ? 0.90 : 1.0), vec3(0.40, 0.11, 0.06), clamp(marco + cruz * 0.45, 0.0, 1.0));
+	ALBEDO *= mix(vec3(0.16, 0.10, 0.17), vec3(1.0), smoothstep(apaga - 0.06, apaga, k + 0.0001));
 }"""
 const HALO := """shader_type spatial;
 render_mode unshaded, blend_add, shadows_disabled, depth_draw_never, cull_disabled;
 uniform vec2 tam = vec2(1.6, 1.6);
 uniform float alto = 0.2;
 uniform float reflejo = 0.0;
+uniform float apaga = 0.0;
 uniform float corte = 2.0;
 uniform vec3 color = vec3(1.0, 0.45, 0.16);
 varying float k;
@@ -84,6 +96,7 @@ void fragment() {
 	vec2 q = UV * 2.0 - 1.0; float t = 0.9 + 0.1 * sin(TIME * (3.0 + k * 3.0) + k * 90.0);
 	if (reflejo > 0.5) { q.x += sin(UV.y * 26.0 - TIME * 2.6 + k * 20.0) * 0.22 * UV.y; ALBEDO = color * smoothstep(0.55, 0.0, abs(q.x)) * (1.0 - UV.y) * (0.55 + 0.45 * step(0.35, fract(UV.y * 7.0 - TIME * 0.5 + k))) * 0.62 * t; }
 	else { float d = max(1.0 - length(q), 0.0) * smoothstep(corte + 0.30, corte - 0.05, q.y); ALBEDO = color * (d * d * 0.42 + pow(d, 6.0) * 0.5) * t; }
+	ALBEDO *= smoothstep(apaga - 0.06, apaga, k + 0.0001);
 }"""
 
 var cam: Camera3D
@@ -101,11 +114,22 @@ var _va: Variant = null
 var _giro := 0.0
 var _gira := 0.0
 var _paso := 0.0
+var _mats: Array[ShaderMaterial] = []      ## los que cambian con la luna y los que se apagan (src/ui/apertura.gd)
+
+
+## 1 = la noche roja; 0 = la noche de siempre, con la luna blanca.
+func roja(k: float) -> void:
+	for m in _mats: m.set_shader_parameter("roja", k)
+
+
+## Cuantas luces del agua ya se apagaron, de 0 a 1.
+func apagar(k: float) -> void:
+	for m in _mats: m.set_shader_parameter("apaga", k)
 
 
 func _ready() -> void:
 	var sky := Sky.new()
-	var sm := _mat(CIELO)
+	var sm := _tinte(CIELO)
 	sm.set_shader_parameter("noche", load("res://assets/estilo/cielo_noche.webp"))
 	sm.set_shader_parameter("tarde", load("res://assets/estilo/cielo_tarde.webp"))
 	sm.set_shader_parameter("luna", _luna)
@@ -168,6 +192,12 @@ func _exit_tree() -> void:
 	v.screen_space_aa = _antes[3]
 
 
+func _tinte(code: String) -> ShaderMaterial:
+	var m := _mat(code)
+	_mats.append(m)
+	return m
+
+
 static func _mat(code: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = Shader.new()
@@ -203,12 +233,12 @@ func _lejos() -> void:
 	s.height = 276.0
 	s.radial_segments = 72
 	s.rings = 36
-	var lm := _mat(LUNA)
+	var lm := _tinte(LUNA)
 	lm.set_shader_parameter("n", _nt)
 	_pon(s, lm, _luna.normalized() * 1100.0)
 	var p := PlaneMesh.new()
 	p.size = Vector2(2600, 1300)
-	var mm := _mat(MAR)
+	var mm := _tinte(MAR)
 	mm.set_shader_parameter("n", _nt)
 	mm.set_shader_parameter("luna", _luna)
 	_pon(p, mm, Vector3(0, -0.55, -640))
@@ -228,7 +258,7 @@ func _lejos() -> void:
 			for v in 2:
 				st.set_uv(Vector2(i / 160.0, v * h / 60.0))
 				st.add_vertex(Vector3(x, -1.0 + v * h, -q[0]))
-		var cm := _mat(COSTA)
+		var cm := _tinte(COSTA)
 		cm.set_shader_parameter("col", Vector3(q[4].r, q[4].g, q[4].b))
 		cm.set_shader_parameter("luces", q[5])
 		_pon(st.commit(), cm)
@@ -350,7 +380,7 @@ func _halos(xf: Array, tam: Vector2, alto: float, reflejo: float) -> void:
 	for i in xf.size():
 		mm.set_instance_transform(i, xf[i])
 		mm.set_instance_custom_data(i, Color(fposmod(i * 0.6180339, 1.0), 0, 0))
-	var mt := _mat(HALO)
+	var mt := _tinte(HALO)
 	mt.set_shader_parameter("tam", tam)
 	mt.set_shader_parameter("alto", alto)
 	mt.set_shader_parameter("reflejo", reflejo)
@@ -393,7 +423,7 @@ func _flotan() -> void:
 		mm.set_instance_custom_data(i, Color(fposmod(i * 0.6180339, 1.0), 0, 0))
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
-	mi.material_override = _mat(FAROL)
+	mi.material_override = _tinte(FAROL)
 	add_child(mi)
 	_halos(xf, Vector2(2.3, 2.3), 0.22, 0.0)
 	_halos(xf, Vector2(0.62, 1.7), 0.02, 1.0)

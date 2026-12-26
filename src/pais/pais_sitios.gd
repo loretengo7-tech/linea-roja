@@ -3,7 +3,7 @@ extends Node3D
 ## Arma los lugares famosos al acercarse y los suelta al irse, de a poco para que no se note al manejar. Lleva tambien a la gente que
 ## los visita y los puntos para usar (foto, sello, altar, galletas para los ciervos).
 
-const VE := {"himeji": 1300.0, "osakajo": 1300.0, "nachi": 1200.0, "nara": 900.0}
+const VE := {"haneda": 1500.0, "kansai": 1500.0, "chitose": 1500.0, "fukuokaap": 1500.0, "sendai": 1500.0, "himeji": 1300.0, "osakajo": 1300.0, "nachi": 1200.0, "nara": 900.0}
 const LEJOS := 640.0
 const GENTE := 120.0
 
@@ -76,11 +76,17 @@ func tick(p: Vector3, dt: float) -> void:
 				cd = d
 				cual = s
 		if _arma == null and not cual.is_empty():
-			_arma = PaisSitio.crear(cual)
+			_arma = _nuevo(cual)
 			hechos[cual.id] = _arma
 			add_child(_arma)
 			_air.hasta = Time.get_ticks_usec() + 1800
 			_arma.armar(_air)
+
+
+static func _nuevo(s: Dictionary) -> PaisSitio:
+	var o := Aeropuerto.new() if Aeropuerto.es(s) else PaisSitio.new()
+	o.sitio = s
+	return o
 
 
 func build_now(p: Vector3) -> void:
@@ -90,7 +96,7 @@ func build_now(p: Vector3) -> void:
 		_arma = null
 	for s: Dictionary in Pais.sitios:
 		if not hechos.has(s.id) and dist(s, p) < float(VE.get(s.id, LEJOS)):
-			var o := PaisSitio.crear(s)
+			var o := _nuevo(s)
 			hechos[s.id] = o
 			add_child(o)
 			o.armar()
@@ -131,6 +137,9 @@ static func puntos() -> Array:
 	for s: Dictionary in Pais.sitios:
 		var w := SitioWard.new(s)
 		var l := Vector3(s.o[0], s.o[1], s.o[2])
+		if Aeropuerto.es(s):
+			o.append_array(Aeropuerto.puntos_aire(s))
+			continue
 		for h: Array in s.hitos:
 			var at := Vector3(l.x + float(h[1]), 0, l.z + float(h[2]))
 			at.y = Pais.height(at.x, at.z)

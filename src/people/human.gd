@@ -526,6 +526,7 @@ func _dress(n: MeshInstance3D, m: Material) -> void:
 const ANIME_ACC := {"cap": [Vector3(1.46, 1.55, 1.56), Vector3(0, 0.030, -0.030)], "beanie": [Vector3(1.42, 1.42, 1.46), Vector3(0, 0.020, 0.0)], "headphones": [Vector3(1.30, 1.12, 1.2), Vector3(0, 0.0, 0.0)], "visor": [Vector3(1.12, 1.05, 1.08), Vector3(0, 0, -0.006)],
 	"backpack": [Vector3(0.74, 0.88, 0.82), Vector3(0, 0, 0.0)]}
 static var _hilo: StandardMaterial3D
+const PUNO_LARGO := ["f_blanco", "f_urbana", "f_buzo", "m_urbano", "m_buzo"]      ## la manga tapa la muneca
 func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 	if _acc.is_empty():
 		var root := (load("res://assets/models/accessories.glb") as PackedScene).instantiate() if ResourceLoader.exists("res://assets/models/accessories.glb") else null
@@ -573,7 +574,7 @@ func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 		var d := (at - skeleton.get_bone_global_rest(skeleton.find_bone("Bip01 L Forearm")).origin).normalized()
 		basis_at = Basis(Quaternion(Vector3.UP, d))
 		at -= d * 0.035
-		if id == "hilo" and look.get("a_body", "") == "f_blanco":      # con puños largos va atado por encima de la manga: si no, no se ve nunca
+		if id == "hilo" and look.get("a_body", "") in PUNO_LARGO:      # con puños largos va atado por encima de la manga: si no, no se ve nunca
 			at += d * 0.010
 			basis_at = basis_at * Basis.from_scale(Vector3(1.45, 2.4, 1.45))
 	if Estilo.anime and Look.hero(look) == "":      # cabezas mas grandes, con mas pelo, y hombros angostos

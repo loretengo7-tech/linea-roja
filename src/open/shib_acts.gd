@@ -201,6 +201,7 @@ func run(act: String, d: Dictionary, v: Dictionary) -> bool:
 				_together("Se sacaron una foto con %s" % d.n)
 				var h := Life.hour()
 				Life.notify("Foto con %s" % d.n, "Salió con toda la noche atrás." if h < 4.5 or h > 19.5 else "Salió con la luz del amanecer." if h < 8.0 else "Salió con el atardecer atrás." if h > 16.5 else "Salió con un cielo hermoso.", "good"))
+		"vuelos": world.ui.open("vuelos", d)
 		"sello": _sello(d.s)
 		"feed":
 			if _pay(d.get("v", 2.0), d.n):
@@ -304,8 +305,9 @@ func _sello(id: String) -> void:
 	for e: Dictionary in Pais.sitios:
 		if e.id == id:
 			s = e
+	var total := Pais.sitios.size() - Aeropuerto.lista().size()
 	if c.has(id):
-		Life.notify(s.n, "%s Ya tenés este sello (%d de %d)." % [s.t, c.size(), Pais.sitios.size()])
+		Life.notify(s.n, "%s Ya tenés este sello (%d de %d)." % [s.t, c.size(), total])
 		return
 	acts.perform("phone_text", 2.0, 2.0, func() -> void:
 		c[id] = Life.day()
@@ -314,8 +316,8 @@ func _sello(id: String) -> void:
 		Life.needs.add("stress", -12.0)
 		_together("Llegaron a %s" % s.n)
 		Life.deed.emit("sello", {"s": id})
-		Life.notify("%s · %s" % [s.n, s.jp], "%s Sello %d de %d." % [s.t, c.size(), Pais.sitios.size()], "good")
-		if c.size() == Pais.sitios.size() and not Life.s.get("sellos_premio", false):
+		Life.notify("%s · %s" % [s.n, s.jp], "%s Sello %d de %d." % [s.t, c.size(), total], "good")
+		if c.size() == total and not Life.s.get("sellos_premio", false):
 			Life.s["sellos_premio"] = true
 			Life.bank.earn(20000.0, "Cuaderno de viaje completo")
 			Life.notify("Recorriste todo Japón", "Completaste el cuaderno: %s de premio." % Life.money(20000.0), "good"))

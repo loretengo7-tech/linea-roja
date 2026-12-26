@@ -389,6 +389,28 @@ static func japon(id: String) -> Mesh:
 	return _japon[id]
 
 
+## El avion de Akai Yoru Air (tools/avion.py), con las partes que se pidan: cuerpo, alas, tren, cabina.
+static var _aire: Dictionary = {}
+static func avion(partes: Array) -> MeshInstance3D:
+	if _aire.is_empty():
+		var s := ShaderMaterial.new()
+		s.shader = load("res://shaders/pueblo_tex.gdshader")
+		s.set_shader_parameter("con_tex", true)
+		s.set_shader_parameter("tex", load("res://assets/anime/avion/avion.webp"))
+		var m := _first("res://assets/anime/avion/avion.glb")
+		for q in m.get_surface_count():
+			_aire[m.surface_get_material(q).resource_name] = m.surface_get_arrays(q)
+		_aire[""] = s
+	var k := ArrayMesh.new()
+	for p: String in partes:
+		k.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _aire[p])
+		k.surface_set_material(k.get_surface_count() - 1, _aire[""])
+	var n := MeshInstance3D.new()
+	n.mesh = k
+	n.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	return n
+
+
 ## Una hoja entera: un material y una malla por objeto. "lugares" son los animales, botes y castillos de los sitios famosos.
 static func _hoja(f: String) -> void:
 	var s := ShaderMaterial.new()

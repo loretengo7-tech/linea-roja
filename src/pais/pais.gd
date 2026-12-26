@@ -216,6 +216,8 @@ static func _cavar(x: float, z: float, h: float, r: float) -> float:
 static func _leer_sitios() -> void:
 	sitios = datos.get("sitios", [])
 	for s: Dictionary in sitios:
+		if s.hitos[0][0] == "aeropuerto":
+			_aire.append(PackedFloat32Array([s.o[0], s.o[2], s.f[0], s.f[1]]))
 		for c: Dictionary in s.caminos:
 			var l := PackedVector2Array()
 			for i in range(0, c.p.size(), 2):
@@ -255,8 +257,22 @@ static func _ocupa(q: Vector2, r: float) -> void:
 			_sc[c].append(Vector3(q.x, q.y, r))
 
 
+## Dentro del predio de un aeropuerto: ni arboles ni casas.
+static var _aire: Array[PackedFloat32Array] = []
+static func en_aire(x: float, z: float) -> bool:
+	for a in _aire:
+		var dx := x - a[0]
+		var dz := z - a[1]
+		var v := dx * a[2] + dz * a[3]
+		if v > 2.0 and v < 282.0 and absf(dz * a[2] - dx * a[3]) < 338.0:
+			return true
+	return false
+
+
 ## Falso donde hay un camino o un edificio de un lugar famoso: ahi no van arboles.
 static func libre(x: float, z: float) -> bool:
+	if en_aire(x, z):
+		return false
 	var l: Variant = _sc.get(Vector2i(floori(x / 32.0), floori(z / 32.0)))
 	if l == null:
 		return true
