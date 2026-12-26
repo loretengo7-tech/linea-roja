@@ -5,7 +5,7 @@
 [cine titulo]
 rise 9 Cuatrocientos años de casas de paja, una al lado de la otra. La nieve las pone de acuerdo.
 orbit 8 {yo} lleva el cuaderno contra el pecho. Ya no lo guarda en la mochila.
-[escena at=k:ouchi who=fumi con=akari:1.2:1.0] Hablá con Fumi, la que cuenta cuentos
+[escena at=w:ouchi:31.3:-122.6 who=fumi con=akari:1.2:1.0] Hablá con Fumi, la que cuenta cuentos
 * hora 15
 * musica akari
 fumi (dulce tale medio): Pasá, que el cuento ya empezó. Había una vez alguien que juntaba luces en una canasta agujereada.
@@ -22,7 +22,7 @@ akari (duda ojos): {yo}, ¿estás bien? Te pusiste color nieve.
 - p:ouchi:70:90 | Un farol de nieve con una vela adentro. La nieve no se derrite. Nadie sabe bien por qué.
 - p:ouchi:150:90 | akari: Este lo hice con forma de pato. ¿Ves el pico? Bueno. Imaginalo.
 - p:ouchi:230:60 | Hay una huella de mano chiquita en la nieve, de hace mucho. Y al lado, la tuya entra justo.
-[escena at=k:ouchi who=fumi con=akari:1.25:1.0] Contale a Fumi un final para el cuento
+[escena at=w:ouchi:31.3:-122.6 who=fumi con=akari:1.25:1.0] Contale a Fumi un final para el cuento
 * hora 18
 * musica triste
 fumi (sereno sit medio): A ver. Vos tenés cara de saber. ¿Cómo termina?
