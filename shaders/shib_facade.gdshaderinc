@@ -45,15 +45,8 @@ void fragment() {
 	if (all(greaterThan(cq, cut_lo)) && all(lessThan(cq, cut_hi))) { discard; }
 #endif
 #ifndef FAR
-#ifdef ANIME
 	// De la foto real quedan el color del muro y cuanto vidrio tiene cada paño; las ventanas se dibujan nitidas (la foto aerea tiene muy pocos puntos por metro y sale borrosa)
-	const vec4 fo = vec4(0.0); bool hayfo = false; bool foto = fu.x > 0.0; vec2 pdx = dFdx(pm); vec2 pdy = dFdy(pm); vec2 fk = (dFdx(fu) * pdx + dFdy(fu) * pdy) / max(pdx * pdx + pdy * pdy, vec2(1e-9));
-#else
-	const bool foto = false;
-	// La hoja tiene pocos puntos por metro: se lee por casilleros con el borde de un pixel, asi las ventanas quedan rectas y no redondeadas
-	vec2 fs = vec2(textureSize(fachada_tex, 0)); vec2 ft = fu * fs; vec2 fq = clamp(fwidth(ft), vec2(0.001), vec2(1.0)); vec2 ff = fract(ft);
-	vec4 fo = textureGrad(fachada_tex, (floor(ft) + clamp(ff / fq, vec2(0.0), vec2(0.5)) + clamp((ff - 1.0) / fq + 0.5, vec2(0.0), vec2(0.5))) / fs, dFdx(fu), dFdy(fu)); bool hayfo = fu.x > 0.0;
-#endif
+	const vec4 fo = vec4(0.0); const bool hayfo = false; bool foto = fu.x > 0.0; vec2 pdx = dFdx(pm); vec2 pdy = dFdy(pm); vec2 fk = (dFdx(fu) * pdx + dFdy(fu) * pdy) / max(pdx * pdx + pdy * pdy, vec2(1e-9));
 #else
 	const vec4 fo = vec4(0.0); const bool hayfo = false; const bool foto = false;
 #endif
@@ -140,10 +133,16 @@ void fragment() {
 		if (shop) { cs = vec2(3.4, 4.35); lo = vec2(0.035, 0.05); hi = vec2(0.965, 0.66); }
 		cs.x = dims.x / max(floor(dims.x / cs.x + 0.5), 1.0);
 		vec2 g = q / cs; vec2 id = floor(g); vec2 f = fract(g); vec2 fw = fwidth(g);
-#if defined(ANIME) && !defined(FAR)
+#ifndef FAR
 		if (foto && !shop) {
 			vec2 ce = clamp((id + 0.5) * cs, vec2(min(1.0, dims.x * 0.5), 1.0), max(dims - 1.0, vec2(dims.x * 0.5, 1.0))); vec2 te = abs(fk) * cs * vec2(textureSize(fachada_tex, 0));
-			vec4 mu = textureLod(fachada_tex, fu + (ce - pm) * fk, clamp(log2(max(max(te.x, te.y), 1.0)), 0.0, 5.0)); wall = mu.rgb * 0.95 / max(con.r * 0.72, 0.01); tile *= 0.6;
+			vec4 mu = textureLod(fachada_tex, fu + (ce - pm) * fk, clamp(log2(max(max(te.x, te.y), 1.0)), 0.0, 5.0)); 
+#ifdef ANIME
+			wall = mu.rgb * 0.95 / max(con.r * 0.72, 0.01);
+#else
+			wall = mu.rgb * 2.08;      // la foto se saco con bruma y a la sombra
+#endif
+			tile *= 0.6;
 			if (mu.a < 0.10) { nada = 1.0; } else if (st != 3) {
 				lo = mu.a < 0.30 ? vec2(0.27, 0.33) : (mu.a < 0.56 ? vec2(0.10, 0.27) : vec2(0.025, 0.16)); hi = mu.a < 0.30 ? vec2(0.73, 0.78) : (mu.a < 0.56 ? vec2(0.90, 0.83) : vec2(0.975, 0.95));
 			}
@@ -268,8 +267,22 @@ void fragment() {
 		if (real) { pintar_real(wall, glass, fo, pm, f, h2, seed); } else { pintar_fachada(wall, glass, pm, f, cs, lo, hi, dims, blank, h2, seed, tile); }
 #endif
 #endif
-#ifndef ANIME
-		if (real) { wall = fo.rgb * con * 1.5; }
+#if !defined(ANIME) && !defined(FAR)
+		// Carpinteria de cada ventana en metros (marco, parantes y alfeizar) y la sombra del dintel: idea de "Procedural Tokyo" (Yong Su, MIT)
+		if (!shop && win > 0.001 && dims.x > 1.3) {
+			vec2 va = lo * cs; vec2 vb = hi * cs; vec2 mm = f * cs; float mq = max(fwidth(pm.x), fwidth(pm.y)); float cerca = 1.0 - smoothstep(0.05, 0.16, mq);
+			float bo = min(hi.x > 0.995 ? 9.0 : min(mm.x - va.x, vb.x - mm.x), min(mm.y - va.y, vb.y - mm.y)); float an = st == 0 ? 0.035 : 0.055;
+			float np = max(1.0, floor((vb.x - va.x) / 1.15 + 0.5)); float mx = abs(fract((mm.x - va.x) / (vb.x - va.x) * np + 0.5) - 0.5) * (vb.x - va.x) / np;
+			float mar = 1.0 - smoothstep(an - mq, an + mq, bo); if (np > 1.5 || hi.x > 0.995) { mar = max(mar, 1.0 - smoothstep(0.022 - mq * 0.5, 0.022 + mq, mx)); }
+			mar *= cerca; vec3 mc = fract(seed.x * 33.0) < 0.55 ? vec3(0.085, 0.09, 0.095) : vec3(0.46, 0.465, 0.47);
+			wall = mix(wall, mc, mar); win *= 1.0 - mar;
+			float din = 1.0 - smoothstep(0.0, 0.22, vb.y - mm.y); room *= 1.0 - 0.55 * din * cerca; glass *= 1.0 - 0.4 * din * cerca;
+		}
+		if (!shop && blank < 0.5 && st != 0 && dims.x > 1.3) {      // alfeizar saliente y su sombra
+			float ya = (f.y - lo.y) * cs.y; float dx = step(lo.x - 0.02, f.x) * step(f.x, hi.x + 0.02); float al = (1.0 - smoothstep(0.03, 0.16, fwidth(pm.y))) * dx * (1.0 - win);
+			wall *= 1.0 + 0.22 * al * smoothstep(-0.075, -0.06, ya) * smoothstep(0.005, -0.005, ya) - 0.28 * al * smoothstep(-0.24, -0.075, ya) * step(ya, -0.07);
+		}
+		wall *= 1.0 - 0.16 * (1.0 - smoothstep(0.0, 1.8, low)) - 0.20 * smoothstep(2.6, 0.0, dims.y - pm.y) * texture(noise_tex, vec2(pm.x * 0.31, pm.y * 0.03) + seed.z).g;      // zocalo sucio y chorreaduras bajo la cornisa
 #endif
 		if (st == 0 && !real) { vec2 sp2 = smoothstep(vec2(0.02) + fw, vec2(0.0), min(f, 1.0 - f)); wall = mix(glass * 1.8, wall, max(max(sp2.x, sp2.y), 0.35)); metal = 0.35; rough = 0.3; }
 		if (shut) { inside = vec3(0.0); room = vec3(0.0); wall = mix(wall, vec3(0.36, 0.37, 0.38) * (0.65 + 0.4 * step(0.4, fract(q.y * 9.0))), win); win = 0.0; metal = 0.3; }
