@@ -622,7 +622,7 @@ func _poner(e: Dictionary) -> void:
 	nd.position = Vector3(r.position.x, 0, r.position.y)
 	nd.visible = false
 	if e.has("suelo"):
-		nd.add_child(_malla(e.suelo, mat, c.z == 0))
+		nd.add_child(_malla(e.suelo, mat))      # sin sombra propia: a ras del piso dejaba un punteado
 	if not e.get("agua", []).is_empty():
 		nd.add_child(_malla(e.agua, agua))
 	if e.has("dulce"):

@@ -40,6 +40,7 @@ func prepare() -> void:
 	_made = true
 	name = "Autopista"
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	Pais.ensure()      # los pilares miran el relieve: sin esto lo leia mientras otro hilo lo cargaba, y a veces cerraba el juego
 	ViaPlan.ensure()
 	mat = ShaderMaterial.new()
 	mat.shader = load("res://shaders/via.gdshader")

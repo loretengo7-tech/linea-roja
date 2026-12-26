@@ -56,6 +56,17 @@ func step(s: String) -> void:
 		"tp":
 			w.teleport(Vector3(float(p[1]), float(p[2]), float(p[3])), deg_to_rad(float(p[4])))
 			await get_tree().create_timer(0.6).timeout
+		"camino":      # camino <tramo> <fraccion> [alto]: camara a la altura de un conductor sobre una ruta del pais
+			var tr: Dictionary = Pais.tramos[int(p[1])]
+			var ip := int(lerpf(tr.i0 + 2, tr.i1 - 12, float(p[2])))
+			var pa: Vector3 = Pais.pts[ip]
+			var pb: Vector3 = Pais.pts[ip + 8]
+			if w.walker.global_position.distance_to(pa) > 60.0:
+				w.teleport(pa + Vector3.UP * 0.4, 0.0)
+				for i in 150: await get_tree().process_frame
+			w.walker.human.visible = false
+			var al := float(p[3]) if p.size() > 3 else 2.2
+			await step("eye %f %f %f %f %f %f 70" % [pa.x, pa.y + al, pa.z, pb.x, pb.y + 1.0, pb.z])
 		"ojo":      # ojo <lugar> x z alto  hacia_x hacia_z alto [campo], en metros del lugar y sobre el piso; lleva al jugador ahi
 			ShibuyaPlan.ensure()
 			var wd: Ward = ShibuyaPlan.wards[p[1]]
