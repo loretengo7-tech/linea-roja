@@ -40,7 +40,16 @@ def grad(w, h, a, b, eje='y'):
 LATINA = ('negra', 'righteous', 'anton')
 def apta(t, f):
     """Las letras latinas de cartel no tienen kana ni kanji: ahi va la japonesa gruesa."""
-    return 'gorda' if f in LATINA and any(ord(q) > 0x2000 for q in t) else f
+    f = 'gorda' if f in LATINA and any(ord(q) > 0x2000 for q in t) else f
+    return f if f not in OFL or all(ord(q) in _letras(f) or q.isspace() for q in t) else 'sans'      # a esta letra le falta algun signo
+
+
+_l = {}
+def _letras(f):
+    if f not in _l:
+        from fontTools.ttLib import TTFont
+        fuente(f, 20); _l[f] = set(TTFont(f'{FD}/{OFL[f].split("/")[1]}.ttf').getBestCmap())
+    return _l[f]
 
 
 class Lienzo:
@@ -233,7 +242,7 @@ def balcon():      # balcones con baranda, uno por piso (2 pisos)
 
 # ------------------------------------------------ atlas
 class Atlas:
-    def __init__(s, w=4096): s.w = w; s.c = {}; s.uv = {}
+    def __init__(s, w=4096): s.w = w; s.tope = 4096; s.c = {}; s.uv = {}
     def pide(s, k, w=None, h=None, fn=None):
         if k not in s.c:
             if k in MAT: w, h, fn = MAT[k]
@@ -246,7 +255,7 @@ class Atlas:
             for k, (w, h) in sorted(tam.items(), key=lambda q: (-q[1][1], q[0])):
                 if x + w + 2 * M > s.w: x = 0; y += fila; fila = 0
                 s.uv[k] = [x + M, y + M, w, h]; x += w + 2 * M; fila = max(fila, h + 2 * M)
-            if y + fila <= 4096: break
+            if y + fila <= s.tope: break
             k0 *= .97
         s.escala = k0
         H = next(q for q in (256, 512, 1024, 2048, 4096) if q >= y + fila); im = Image.new('RGBA', (s.w, H), (128, 128, 128, 0)); usado = 0

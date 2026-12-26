@@ -64,7 +64,7 @@ jobs:
           done
       - name: Taxi, trenes y puertas de los locales
         run: |
-          for p in taxi taxi2 tren tren2 tren3 saltos; do
+          for p in taxi taxi2 tren tren2 tren3 saltos avion avion2 avion3; do
             timeout 400 godot --headless --path . --fixed-fps 60 res://tests/viajes_test.tscn -- $p > viajes.log 2>&1 || true
             grep -E "FALLA|RESULTADO|SCRIPT ERROR" viajes.log
             grep -qE "RESULTADO viajes: 0 mal" viajes.log
@@ -81,7 +81,7 @@ jobs:
           grep -qE "RESULTADO.* 0 mal" cultura.log
       - name: Historia
         run: |
-          for p in $(seq -f "a%02g" 1 32) carrera; do
+          for p in $(seq -f "a%02g" 1 32) $(seq -f "c%02g" 1 11) carrera; do
             timeout 400 godot --headless --path . --fixed-fps 60 res://tests/story_test.tscn -- $p > historia.log 2>&1 || true
             grep -E "FALLA|RESULTADO|SCRIPT ERROR" historia.log
             grep -qE "RESULTADO historia $p: [1-9][0-9]* bien, 0 mal" historia.log

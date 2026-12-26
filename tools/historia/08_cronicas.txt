@@ -190,8 +190,8 @@ akari (vidriosos mano_pecho ojos): No es ninguna tontería.
 yo (dulce cara): Lo acompaño. Yo miro que no se hunda.
 chiyo (sorpresa cara): ¿Hasta dónde?
 yo (serio cara): Hasta donde llegue.
-[guia from=p:kinosaki:210:200 to=w:kinosaki:328:241.2:201] Alumbrale el camino a Chiyo hasta el río
-[escena at=w:kinosaki:328:241.2:201 who=chiyo con=yo:-1.0:1.5,akari:1.2:1.5] Quedate con Chiyo junto al agua
+[guia from=p:kinosaki:210:200 to=w:kinosaki:329.6:236.9:201] Alumbrale el camino a Chiyo hasta el río
+[escena at=w:kinosaki:329.6:236.9:201 who=chiyo con=yo:-1.0:1.5,akari:1.2:1.5] Quedate con Chiyo junto al agua
 * hora 20.4
 * musica triste
 chiyo (melancolia mira_cielo perfil): Cincuenta años juntos. ¿Sabe qué es lo que más extraño? Que roncaba. Ahora la casa está tan callada que no me puedo dormir.
@@ -367,11 +367,11 @@ akari (dulce perfil): {yo}. A mí la lluvia me atraviesa. Pero hoy no me import�
 * espera 1.6
 narra (paisaje): Caminaron los dos bajo un solo paraguas. Llegaron con un hombro mojado cada uno. El de afuera.
 
-== c09 | Ine | Mugi espera el barco | 船を待つ猫 | p:ine:60:200 | 6000 | 5 | a19
+== c09 | Ine | Mugi espera el barco | 船を待つ猫 | w:ine:1.6:-127.2:15 | 6000 | 5 | a19
 ~ Una gata baja al muelle todas las mañanas a esperar un barco. Hace un año que el barco está amarrado.
 [cine titulo]
 orbit 9 En Ine los barcos duermen abajo de las casas. A las cinco de la mañana, antes que nadie, baja una gata.
-[escena at=p:ine:60:200 who=daichi con=mugi:0.9:1.0,yo:-1.0:1.8,akari:1.8:2.0] Hablá con el hombre del muelle
+[escena at=w:ine:1.6:-127.2:15 who=daichi con=mugi:0.9:1.0,yo:-1.0:1.8,akari:1.8:2.0] Hablá con el hombre del muelle
 * hora 7
 * musica akari
 daichi (serio cruza_brazos medio): No es mía. Es de mi viejo. Era.
@@ -385,11 +385,11 @@ daichi (vidriosos cabeza_baja cara): Yo también le grité, la última vez que h
 ? ¿Él te llamó a vos? => daichi (melancolia cara): Una vez por año. Para mi cumpleaños. Yo no atendía.
 ? Ella no lo espera a él solo. => daichi (duda cara): ¿Cómo que no? ¿A quién más va a esperar?
 yo (serio cara): Dejame ver el barco antes de que lo vendas.
-[busca que=caja act=Revisar_las_cosas_de_Isao anim=inspect at=p:ine:60:200] Revisá lo que dejó el pescador
+[busca que=caja act=Revisar_las_cosas_de_Isao anim=inspect at=w:ine:1.6:-127.2:15] Revisá lo que dejó el pescador
 - p:ine:100:200 | Dos cañas. Una grande, gastada. Una chiquita, nueva, con el precio puesto. Es de hace veinticinco años.
 - p:ine:140:200 | Una vianda de lata con dos divisiones. En las dos hay marcas de uso. En una, marcas de dientes de gato.
 - p:ine:180:200 | El cuaderno del barco. En cada hoja: la marea, el viento, y al final, siempre lo mismo: «Daichi no vino. Mañana».
-[escena at=p:ine:60:200 who=daichi con=mugi:0.9:1.0,yo:-1.0:1.8,akari:1.8:2.0] Mostrale el cuaderno a Daichi
+[escena at=w:ine:1.6:-127.2:15 who=daichi con=mugi:0.9:1.0,yo:-1.0:1.8,akari:1.8:2.0] Mostrale el cuaderno a Daichi
 * hora 9
 * musica triste
 daichi (sorpresa read medio): «Daichi no vino. Mañana». «Daichi no vino. Mañana». …Son todas las hojas.
@@ -412,11 +412,11 @@ akari (sonrisa_llorosa cara): Que le pregunte a ella. Es la que más sabe.
 * espera 1.4
 narra (cielo): A la mañana siguiente, el barco de Isao salió otra vez. En la hoja de ese día decía: «Daichi vino».
 
-== c10 | Onomichi | Mucho gusto, otra vez | はじめまして、もう一度 | p:onomichi:90:200 | 8000 | 6 | a22
+== c10 | Onomichi | Mucho gusto, otra vez | はじめまして、もう一度 | w:onomichi:186.5:279.2:-117 | 8000 | 6 | a22
 ~ Todas las tardes, un señor de setenta y seis años se peina, compra una flor y se presenta a la misma mujer.
 [cine titulo]
 push 9 Tatsuo se puso corbata. Ensayó la frase frente al espejo. La dice todas las tardes, hace tres años.
-[escena at=p:onomichi:90:200 who=tatsuo con=yo:-1.0:1.6,akari:1.2:1.6] Hablá con el señor de la flor
+[escena at=w:onomichi:186.5:279.2:-117 who=tatsuo con=yo:-1.0:1.6,akari:1.2:1.6] Hablá con el señor de la flor
 * hora 16
 * musica akari
 tatsuo (verguenza mano_nuca medio): Disculpe, ¿la corbata está derecha? Tengo una cita. Es la primera.
@@ -433,8 +433,8 @@ tatsuo (dulce cara): Me fui al baño a llorar. Y después pensé: bueno. Una vez
 ? ¿Todos los días? => tatsuo (dulce cara): Todos. Hay días que me dice que no. Son pocos.
 ? ¿No le duele? => tatsuo (sonrisa_llorosa cara): Muchísimo. Pero hay gente que se enamora una sola vez. Yo voy mil.
 tatsuo (sorpresa cara): ¡La flor! Me la olvidé en el puesto. Mire usted. Parece que es contagioso.
-[contrarreloj to=p:onomichi:260:200 secs=130] Traé la flor antes de que baje el sol
-[escena at=m:onomichi:mark_photo who=tatsuo con=fumie:0.3:1.6:sereno,yo:-2.4:2.8,akari:-1.4:3.2] Volvé con la flor y mirá desde lejos
+[contrarreloj to=w:onomichi:262.4:162.9 secs=130] Traé la flor antes de que baje el sol
+[escena at=w:onomichi:234:256.8:-117 who=tatsuo con=fumie:0.3:1.6:sereno,yo:-2.4:2.8,akari:-1.4:3.2] Volvé con la flor y mirá desde lejos
 * hora 17.4
 * musica triste
 tatsuo (dulce bow medio): Buenas tardes, señorita. ¿Está ocupado este lugar?
