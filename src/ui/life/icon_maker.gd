@@ -25,10 +25,10 @@ func _ready() -> void:
 	e.background_color = Color(0.075, 0.082, 0.092)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.75, 0.8, 0.9)
-	e.ambient_light_energy = 0.7
+	e.ambient_light_energy = 0.42
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
 	_cam.environment = e
-	for r in [[Vector3(-45, 35, 0), 1.5, Color(1, 0.95, 0.88)], [Vector3(-15, -140, 0), 0.8, Color(1.0, 0.55, 0.4)]]:
+	for r in [[Vector3(-45, 35, 0), 0.95, Color(1, 0.95, 0.88)], [Vector3(-15, -140, 0), 0.35, Color(1.0, 0.7, 0.55)]]:
 		var l := DirectionalLight3D.new()
 		l.rotation_degrees = r[0]
 		l.light_energy = r[1]

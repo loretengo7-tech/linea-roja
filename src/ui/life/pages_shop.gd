@@ -92,6 +92,9 @@ func _consume(c: String, i: int) -> void:
 func inventory(a: Dictionary) -> void:
 	var side: String = a.get("side", "player")
 	var other: String = a.get("other", "")
+	if other.begins_with("fridge") and not a.get("lista", false):
+		_heladera(a)
+		return
 	if other == "" and Life.estate.has_key(world.insides.at):
 		other = "home"
 	var names := {"player": "Conmigo", "home": "Depósito", other: "Heladera" if other.begins_with("fridge") else "Baúl" if other.begins_with("trunk") else "Depósito"}
@@ -112,6 +115,8 @@ func inventory(a: Dictionary) -> void:
 	e.custom_minimum_size = Vector2(180, 50)
 	e.text_submitted.connect(func(x: String) -> void: set_arg("q", x))
 	q.add_child(e)
+	if other.begins_with("fridge"):
+		q.add_child(Chip.make("Ver la heladera", true, func() -> void: set_arg("lista", false), 0))
 	for s: Array in [["Nombre", "name"], ["Peso", "weight"], ["Precio", "price"], ["Tipo", "cat"]]:
 		q.add_child(Chip.make(s[0], false, act(func() -> void: Life.bag.sort(side, s[1])), 0))
 	q.add_child(Chip.make("Apilar", false, act(func() -> void: Life.bag.stack(side)), 0))
@@ -139,6 +144,99 @@ func inventory(a: Dictionary) -> void:
 			bt.append(["Dividir", act(func() -> void: Life.bag.split(side, i))])
 		bt.append(["Tirar", act(func() -> void: Life.bag.remove(side, x.id, 1))])
 		ui.row(b, "%s ×%d" % [it.name, int(x.n)], sub, bt, ui.icons.rect("item", it.mesh, 58))
+
+
+## La heladera abierta: a la izquierda los estantes con lo que hay, a la derecha lo que se lleva encima para guardar.
+func _heladera(a: Dictionary) -> void:
+	var c: String = a.other
+	var b := ui.panel("Heladera", "Tocá algo para sacarlo o comerlo. A la derecha, lo que llevás para guardar.", 0.985)
+	var alto := maxf(ui.root.size.y - 175.0, 300.0)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 18)
+	h.custom_minimum_size.y = alto
+	b.add_child(h)
+	var izq := VBoxContainer.new()
+	izq.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	izq.size_flags_stretch_ratio = 1.7
+	izq.add_theme_constant_override("separation", 8)
+	h.add_child(izq)
+	var v := FridgeView.new()
+	v.caja = c
+	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.clip_contents = true
+	izq.add_child(v)
+	var pie := PanelContainer.new()
+	pie.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	pie.custom_minimum_size.y = 78
+	izq.add_child(pie)
+	var sc := ScrollContainer.new()
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.scroll_deadzone = 12
+	h.add_child(sc)
+	var der := VBoxContainer.new()
+	der.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	der.add_theme_constant_override("separation", 6)
+	sc.add_child(der)
+	var todo := {}      # las funciones se llaman entre si
+	todo.pie = func() -> void:
+		for q in pie.get_children():
+			q.queue_free()
+		var l := Life.bag.box(c)
+		var i := v.elige
+		if i < 0 or i >= l.size():
+			var vacia := l.is_empty()
+			ui.row(pie, "Está vacía" if vacia else "%d productos · %.1f / %.0f kg" % [l.reduce(func(n: int, e: Dictionary) -> int: return n + int(e.n), 0), Life.bag.weight(c), Life.bag.capacity(c)],
+				"Guardá lo que comprás en el súper o el kiosco." if vacia else "Tocá un producto.", [["Ver como lista", func() -> void: set_arg("lista", true)]])
+			return
+		var e: Dictionary = l[i]
+		var it := Life.bag.item(e.id)
+		var sub := _what(it)
+		if float(e.exp) > 0.0:
+			var d: float = (float(e.exp) - Life.s.minutes) / 1440.0
+			sub += "   " + ("Vencido" if d < 0.0 else "vence en %d días" % ceili(d))
+		var saca := func(n: int) -> void:
+			var antes := l.size()
+			if Life.bag.move(c, "player", i, n):
+				AudioManager.ui()
+				if Life.bag.box(c).size() < antes:
+					v.elige = -1
+				todo.todo.call()
+		var bt := [["Sacar", saca.bind(1), true]]
+		if int(e.n) > 1:
+			bt.append(["Sacar los %d" % int(e.n), saca.bind(999)])
+		if it.cat in ["comida", "bebida", "ingrediente"]:
+			bt.append(["Beber" if it.cat == "bebida" else "Comer", func() -> void:
+				_consume(c, i)
+				if ui.page == "inventory":
+					todo.todo.call()])
+		ui.row(pie, "%s ×%d" % [it.name, int(e.n)], sub, bt)
+	todo.der = func() -> void:
+		for q in der.get_children():
+			q.queue_free()
+		var l := Life.bag.box("player")
+		der.add_child(UITheme.label("Llevás encima", 26, UITheme.TEXT, true))
+		var hay := false
+		for i in l.size():
+			var it := Life.bag.item(l[i].id)
+			if not it.get("cat", "") in ["comida", "bebida", "ingrediente", "salud", "mascota"]:
+				continue
+			hay = true
+			var mete := func(n: int) -> void:
+				if Life.bag.move("player", c, i, n):
+					AudioManager.ui()
+					todo.todo.call()
+			ui.row(der, "%s ×%d" % [it.name, int(l[i].n)], "", [["Guardar", mete.bind(1), true]] + ([["Todo", mete.bind(999)]] if int(l[i].n) > 1 else []), ui.icons.rect("item", it.mesh, 54))
+		if not hay:
+			ui.note(der, "No llevás comida ni bebidas encima.")
+	todo.todo = func() -> void:
+		v.sync()
+		todo.pie.call()
+		todo.der.call()
+	v.elegido.connect(func(_i: int) -> void: todo.pie.call())
+	v.sync(true)
+	todo.pie.call()
+	todo.der.call()
 
 
 func clothes(a: Dictionary) -> void: _wear(a, true)

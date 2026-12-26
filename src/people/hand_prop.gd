@@ -26,11 +26,11 @@ static func on(h: Human, n: String) -> HandProp:
 	var p := HandProp.new()
 	p.id = n
 	p.human = h
-	p.kind = "arms" if n.begins_with("baby") else KIND.get(n, "two" if n.substr(5) in WIDE else "up")
+	p.kind = "arms" if n.begins_with("baby") else KIND.get(n, "") if KIND.has(n) else _agarre(n)
 	p.mesh = mesh_of(n)
 	p.layers = 2
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if n.begins_with("item:"):
+	if n.begins_with("item:") and Models.pack("items").has(n.substr(5)):
 		for i in p.mesh.get_surface_count():
 			p.set_surface_override_material(i, WorldMaterials.for_slot(p.mesh.surface_get_material(i)))
 	elif p.kind == "arms":
@@ -108,7 +108,7 @@ func _process(_dt: float) -> void:
 				"two":
 					var m: Vector3 = (l[0] + r[0]) * 0.5
 					var y := _upright(ax)
-					if id in ["box", "bag", "pizza", "plate", "tray", "basket", "gift", "bowl", "book", "toy"]:      # siempre derechos
+					if id in ["box", "bag", "pizza", "plate", "tray", "basket", "gift", "bowl", "book", "toy"] or id.begins_with("item:"):      # siempre derechos
 						ax = Vector3(ax.x, 0, ax.z).normalized()
 						y = Vector3.UP
 					transform = Transform3D(Basis(ax, y, ax.cross(y)), m)
@@ -194,8 +194,35 @@ static func _parts(n: String) -> Array:
 static func mesh_of(n: String) -> Mesh:
 	n = "baby" if n.begins_with("baby") else n
 	if not _made.has(n):
-		_made[n] = Models.item(n.substr(5)) if n.begins_with("item:") else build(_parts(n))
+		_made[n] = _de_item(n.substr(5)) if n.begins_with("item:") else build(_parts(n))
 	return _made[n]
+
+
+## Los objetos propios ya traen el agarre en el origen; platos y productos vienen apoyados en el piso y aca se centran en la mano.
+static func _de_item(id_: String) -> Mesh:
+	var m := Models.item(id_)
+	if Models.pack("items").has(id_):
+		return m
+	var b := m.get_aabb()
+	var o := ArrayMesh.new()
+	var st := SurfaceTool.new()
+	for i in m.get_surface_count():
+		st.clear()
+		st.append_from(m, i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * minf(1.0, 0.42 / maxf(b.size.x, b.size.y))), Vector3(0, -b.size.y * (0.5 if _parado(b) else 0.12), 0) - Vector3(b.get_center().x, b.position.y, b.get_center().z)))
+		st.commit(o)
+		o.surface_set_material(i, m.surface_get_material(i))
+	return o
+
+
+static func _parado(b: AABB) -> bool: return b.size.x < 0.13 and b.size.y > b.size.x * 0.7
+
+
+## Una pieza que no esta en el paquete de objetos va parada en la palma si es angosta, y si no entre las dos manos.
+static func _agarre(n: String) -> String:
+	var id_ := n.substr(5)
+	if id_ in WIDE:
+		return "two"
+	return "up" if not n.begins_with("item:") or Models.pack("items").has(id_) or _parado(Models.item(id_).get_aabb()) else "two"
 
 
 ## Une las piezas en una sola malla con color por vertice.

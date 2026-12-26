@@ -35,8 +35,8 @@ static func _first(path: String) -> Mesh:
 # ---------------------------------------------------------------- muebles (furniture.bin: cada uno se lee al usarlo)
 
 ## Muebles propios, modelos de dominio publico (tools/import_libs.py) tanda japonesa (tools/models/furniture_japan.py) mercaderia de tiendas (tools/productos.py)
-## y muebles de estilo anime (tools/muebles_anime.py), que reemplazan a los propios del mismo nombre
-const FURN := ["res://assets/models/furniture.bin", "res://assets/models/furniture_libs.bin", "res://assets/models/furniture_japan.bin", "res://assets/models/furniture_tiendas.bin", "res://assets/models/furniture_anime.bin"]
+## y muebles de estilo anime (tools/muebles_anime.py), que reemplazan a los propios del mismo nombre. Los productos de tienda salen de tools/compras.py
+const FURN := ["res://assets/models/furniture.bin", "res://assets/models/furniture_libs.bin", "res://assets/models/furniture_japan.bin", "res://assets/models/furniture_tiendas.bin", "res://assets/models/furniture_anime.bin", "res://assets/models/furniture_compras.bin"]
 static var _furn_at: Dictionary = {}      ## id -> [desde, comprimido, crudo, [[rol, vertices, indices]], aabb, archivo]
 static var _furn_mesh: Dictionary = {}
 static var lite := false      ## calidad baja o media: en las gondolas solo se dibuja la primera fila (lo fija GraphicsSettings)
@@ -181,8 +181,9 @@ static func furn_roles(m: Mesh) -> Array: return _roles.get(m.get_instance_id(),
 
 
 static func street(id: String) -> Mesh: return mesh("street", id)
-static func item(id: String) -> Mesh: return mesh("items", id)
-static func has_item(id: String) -> bool: return pack("items").has(id)
+## Producto: de los objetos propios o de los muebles y platos (cm_ jp_ ph_, y cp_ = los de tools/compras.py).
+static func item(id: String) -> Mesh: return furn(id) if not pack("items").has(id) and has_furn(id) else mesh("items", id)
+static func has_item(id: String) -> bool: return pack("items").has(id) or has_furn(id)
 static func craft(id: String) -> Mesh: return mesh("craft", id)
 
 

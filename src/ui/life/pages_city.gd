@@ -534,6 +534,7 @@ func map(a: Dictionary) -> void:
 	var jump := HBoxContainer.new()
 	jump.add_theme_constant_override("separation", 8)
 	tira.add_child(jump)
+	jump.add_child(Chip.make("Todo Japón", true, c.ver_todo, 0))
 	for e: Array in CityMap.jumps():
 		jump.add_child(Chip.make(e[0], false, func() -> void:
 			c.center = e[1]

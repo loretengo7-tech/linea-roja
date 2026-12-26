@@ -97,6 +97,29 @@ func step(s: String) -> void:
 				await get_tree().process_frame
 			ai._ubica(0.0)
 			print("#vuelo largo ", ai._vuelo.largo, " crucero ", ai._vuelo.crucero, " alto ", ai._en(ai._u).y)
+		"puesto":      # puesto <lugar> <n>: parado frente al n-esimo puesto callejero, como quien llega a pie
+			ShibuyaPlan.ensure()
+			var wp: Ward = ShibuyaPlan.wards[p[1]]
+			var y: Array = wp.data.yatai[int(p[2])]
+			var en := wp.at(float(y[0]), float(y[1]), 0.0)
+			var fr := Vector3(cos(y[2]), 0, sin(y[2]))
+			w.teleport(en + fr * 3.0 + Vector3.UP * 0.4, 0.0)
+			for i in 200: await get_tree().process_frame
+			w.walker.human.visible = false
+			await step("eye %f %f %f %f %f %f 70" % [en.x + fr.x * 7.0, en.y + 2.0, en.z + fr.z * 7.0, en.x, en.y + 1.2, en.z])
+		"frente":      # frente <tipo> <zona> <n> [distancia]: en la vereda, mirando la fachada del n-esimo local de ese tipo
+			var l := CityPlan.venues.values().filter(func(v: Dictionary) -> bool: return v.type == p[1] and v.get("zone", "") == p[2])
+			var v: Dictionary = l[int(p[3])]
+			var f := Vector3(sin(v.get("yaw", 0.0)), 0, cos(v.get("yaw", 0.0)))
+			if v.has("raw") and v.raw.has("ox"):
+				f = Vector3(v.raw.ox, 0, v.raw.oz)
+			print("FRENTE ", v.name, " ", v.out, " ", v.get("raw", {}))
+			var d := float(p[4]) if p.size() > 4 else 8.0
+			w.teleport(v.out + f * 2.0 + Vector3.UP * 0.4, 0.0)
+			for i in 200: await get_tree().process_frame
+			w.walker.human.visible = false
+			var y0: float = ShibuyaPlan.wards[p[2]].height(v.out.x + f.x * d, v.out.z + f.z * d) if ShibuyaPlan.wards.has(p[2]) else v.out.y
+			await step("eye %f %f %f %f %f %f 74" % [v.out.x + f.x * d, y0 + 1.9, v.out.z + f.z * d, v.out.x, v.out.y + 2.2, v.out.z])
 		"camino":      # camino <tramo> <fraccion> [alto]: camara a la altura de un conductor sobre una ruta del pais
 			var tr: Dictionary = Pais.tramos[int(p[1])]
 			var ip := int(lerpf(tr.i0 + 2, tr.i1 - 12, float(p[2])))
@@ -654,6 +677,10 @@ func _viaje(p: PackedStringArray) -> void:
 	_limpio()
 	var e := _ojo()
 	var n := int(float(p[2]) * 24.0)
+	e.fov = float(de[6])
+	e.look_at_from_position(a, ma)
+	w.get_viewport().disable_3d = false
+	for i in 2: await RenderingServer.frame_post_draw      # que el primer cuadro no arrastre la toma anterior
 	for i in n:
 		var u := float(i) / maxf(n - 1, 1)
 		u = lerpf(u, smoothstep(0.0, 1.0, u), 0.35)

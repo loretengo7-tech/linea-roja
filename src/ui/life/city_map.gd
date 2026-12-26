@@ -81,8 +81,7 @@ class Base extends Node2D:
 			draw_polyline(r, Color("5b616b"), 9.0)
 		draw_rect(Rect2(55, 415, 9, 140), Color("6a5a44"))
 		draw_circle(Vector2(-420, -900), 72.0, Color("0d2836"))
-		# La otra orilla: cada barrio visto de arriba (tools/shibuya/mapa.py) y la autopista que los une
-		draw_rect(Rect2(2840, -1400, 6000, 4200), Color("20242b"))
+		# Cada barrio visto de arriba (tools/shibuya/mapa.py) y la autopista que los une
 		ViaPlan.ensure()
 		for id: String in ViaPlan.roads:
 			var t := _line(ViaPlan.roads[id].pts)
@@ -374,15 +373,43 @@ func _places() -> Array:
 	return o
 
 
-func zoom(k: float) -> void:
-	scale_px = clampf(scale_px * k, 0.02, 3.0)
+## Acerca o aleja sin mover lo que hay bajo `foco` (el centro de la pantalla si no se dice).
+func zoom(k: float, foco := Vector2.INF) -> void:
+	var q := foco if foco.is_finite() else size * 0.5
+	var a := to_world(q)
+	scale_px = clampf(scale_px * k, _todo_px() * 0.9, 3.0)
+	var b := to_world(q)
+	center += Vector2(a.x - b.x, a.z - b.z)
+	_tope()
+
+
+## Todo el pais y la isla de Ciudad Neon: hasta donde se puede arrastrar.
+static func limites() -> Rect2:
+	Pais.ensure()
+	return Rect2(Pais.x0, Pais.z0, (Pais.nx - 1) * Pais.PASO, (Pais.nz - 1) * Pais.PASO).merge(Rect2(-2600, -2100, 5200, 4400))
+
+
+func _todo_px() -> float:
+	var r := limites()
+	return minf(size.x / r.size.x, size.y / r.size.y) if size.x > 0.0 else 0.02
+
+
+func _tope() -> void:
+	var r := limites()
+	center = center.clamp(r.position, r.end)
+
+
+## Japon entero en la pantalla.
+func ver_todo() -> void:
+	center = limites().get_center()
+	scale_px = _todo_px()
 
 
 func _gui_input(e: InputEvent) -> void:
 	if mini:
 		return
 	if e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and e.pressed:
-		zoom(1.12 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 0.89)
+		zoom(1.12 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 0.89, e.position)
 	elif e is InputEventScreenTouch:
 		if e.pressed:
 			_touch[e.index] = e.position
@@ -399,10 +426,13 @@ func _gui_input(e: InputEvent) -> void:
 		else:
 			var k := _touch.keys()
 			var d0: float = _touch[k[0]].distance_to(_touch[k[1]])
+			var m0: Vector2 = (_touch[k[0]] + _touch[k[1]]) * 0.5
 			_touch[e.index] = e.position
-			zoom(clampf(_touch[k[0]].distance_to(_touch[k[1]]) / maxf(d0, 20.0), 0.8, 1.25))
+			var m1: Vector2 = (_touch[k[0]] + _touch[k[1]]) * 0.5
+			center -= (m1 - m0) / scale_px      # con dos dedos tambien se arrastra
+			zoom(clampf(_touch[k[0]].distance_to(_touch[k[1]]) / maxf(d0, 20.0), 0.8, 1.25), m1)
 		_touch[e.index] = e.position
-		center = center.clamp(Vector2(-1500, -1750), Vector2(4100, 2300))
+		_tope()
 		accept_event()
 
 
