@@ -437,9 +437,12 @@ func _apply_anime(l: Dictionary) -> void:
 	pivot.scale = Vector3(b * h, h, b * h)
 	var keep := current
 	current = ""
+	_pollera = 1 if Vuelo.es_pollera(a.body) else 0
+	Vuelo.brisa(self)
 	play(keep if keep != "" else "idle", 1.0, 0.0)
 
 
+var _pollera := 0               ## 1 suelta, -1 apoyada (sentada), 0 no lleva
 var _face: ShaderMaterial
 var rostro: Rostro              ## cara con gestos; solo la tiene quien se ve de cerca (Rostro.en)
 ## Parpadea solo; dormido los deja cerrados.
@@ -580,6 +583,7 @@ func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 	mi.transform = rest.affine_inverse() * Transform3D(basis_at, at)
 	att.add_child(mi)
 	if id == "hilo":
+		mi.name = "Hilo"
 		if _hilo == null:
 			_hilo = StandardMaterial3D.new()
 			_hilo.albedo_color = Color("c8141e")
@@ -681,6 +685,9 @@ func play(n: String, speed := 1.0, fade := FADE) -> void:
 		_face.set_shader_parameter("dormido", n == "sleep")
 		if is_instance_valid(rostro):
 			rostro.dormido = n == "sleep"
+		if _pollera != 0 and (Vuelo.sentado(self) != (_pollera < 0)):
+			_pollera = -_pollera
+			Vuelo.brisa(self)
 	if Look.HEROES.get(look.get("hero", ""), {}).has("cape"):
 		_pieces()
 

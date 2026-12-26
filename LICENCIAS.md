@@ -54,6 +54,7 @@ Se redujeron triángulos, se unieron texturas y se adaptaron al esqueleto del ju
 | Normales del agua | three.js | MIT |
 | Peatones, perros y captura de movimiento | Microsoft Rocketbox | MIT |
 | Tipografía Barlow | Jeremy Tribby | SIL OFL 1.1 (`assets/fonts/OFL-Barlow.txt`) |
+| Tipografía Shippori Mincho | The Shippori Mincho Project Authors | SIL OFL 1.1 (`assets/fonts/OFL-Shippori.txt`) |
 | Carteles y rótulos en japonés (Noto Sans CJK JP y Noto Serif CJK JP) | Google y Adobe | SIL OFL 1.1 (`assets/fonts/OFL-NotoSansJP.txt`) |
 | Motor Godot | godotengine.org | MIT |
 | MoltenVK (dentro de la plantilla de iOS) | Khronos | Apache 2.0 |

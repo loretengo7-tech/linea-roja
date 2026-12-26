@@ -8,6 +8,7 @@ from sitios import PASOS, LAZOS
 AUTOS = os.path.join(J.AQUI, '../shibuya/autos')
 OBLIGAN = [('boca', 'fuji'), ('muelle', 'yokohama'), ('muelle', 'kamakura')]      # lo que une la isla de Ciudad Neon con el pais
 MALAS = {'magome': ['e_9']}      # salidas con una casa encima del empalme
+TODAS, RECTAS_NO = {}, {k: v for k, v in MALAS.items()}      # todas las calles que llegan al borde, tambien las que no llevan una ruta
 FUERA = 46      # metros que cada salida sigue derecho antes de doblar
 
 
@@ -29,6 +30,7 @@ def salidas():
                 elif 420 - abs(z) < 4 and 480 - abs(x) >= 4: lado = lz
                 if k not in J.BARRIOS and (d @ lado < .35 or esq or n[q] in MALAS.get(k, ())): mal.append(n[q])      # corre pegada al borde: el empalme queda torcido
                 o[k].append((n[q], a + x, b + z, e['w'], lado, e['main']))
+        TODAS[k] = [q for q in o[k] if q[0] not in RECTAS_NO.get(k, ())]
         bien = [q for q in o[k] if q[0] not in mal]
         if len(bien) > 1: o[k] = bien
         elif mal: print('salidas torcidas que hacen falta', k, mal)
@@ -93,6 +95,25 @@ def red(X, Z, T, H, rect, paso=32):
             m_ = MCP_Geometric(C); g = next(q for q in G[a] if q[0] == n); i_ = cel(g[1], g[2]); cost, _ = m_.find_costs([i_]); e = min((q for q in V if q not in PUNTA), key=lambda q: cost[q])
             if cost[e] > 60 or i_ in V: continue
             ps = [tuple(q) for q in m_.traceback(e)]; PUNTA[i_] = (a, n); abrir(ps); lados.add(tuple(l))
+    base = {q: set(v) for q, v in V.items()};
+    # calles de borde: las que quedaban cortadas se unen con la de al lado y con la ruta que ya sale por ahi
+    EX = {}
+    for a, L in TODAS.items():
+        if a in J.BARRIOS: continue
+        cx, cz = J.POS[a]; fuera = lambda q: (q[1] + q[4][0] * (FUERA + (480 - abs(q[1] - cx) if q[4][0] else 0)), q[2] + q[4][1] * (FUERA + (420 - abs(q[2] - cz) if q[4][1] else 0)))
+        ang = lambda q: math.atan2((q[2] - cz) / 420, (q[1] - cx) / 480); O = sorted(L, key=ang)
+        for q in O:
+            i, j = cel(*fuera(q)); C[max(i - 1, 0):i + 2, max(j - 1, 0):j + 2] = np.minimum(C[max(i - 1, 0):i + 2, max(j - 1, 0):j + 2], 1)
+        for q, w in zip(O, O[1:] + O[:1]):
+            A, B = fuera(q), fuera(w); ca, cb = cel(*A), cel(*B)
+            if ca == cb or math.dist(A, B) > 520 or q[4] != w[4] and math.dist(A, B) > 330: continue
+            m_ = MCP_Geometric(C); cost, _ = m_.find_costs([ca], [cb])
+            if cost[cb] > 34: continue      # habria que cruzar agua o trepar un cerro
+            ps = [tuple(t_) for t_ in m_.traceback(cb)]
+            for z_, e_ in ((ca, q), (cb, w)):
+                if z_ not in PUNTA: PUNTA[z_] = (a, e_[0]); EX[z_] = e_
+            for t_, u_ in zip(ps, ps[1:]): V.setdefault(t_, set()).add(u_); V.setdefault(u_, set()).add(t_)
+            for t_ in ps: C[t_] = min(C[t_], .32)
     # triangulitos de la grilla: si a-b, b-c y a-c se tocan, sobra la diagonal
     for a in list(V):
         for b in list(V[a]):
@@ -112,4 +133,5 @@ def red(X, Z, T, H, rect, paso=32):
             while ps[-1] not in nodo: q = next(x for x in V[ps[-1]] if x != ps[-2]); ps.append(q)
             vis.add((ps[-1], ps[-2])); tramos.append(ps)
     # muñones: puntas que no llevan a ningun lado
-    return dict(tramos=[([pt(q) for q in ps], PUNTA.get(ps[0]), PUNTA.get(ps[-1]), ps[0], ps[-1]) for ps in tramos], sal={(k, n): (x, z, w, l) for k, v in SAL.items() for n, x, z, w, l, m in v}, par=par)
+    nueva = lambda ps: any(q not in base or w not in base[q] for q, w in zip(ps, ps[1:]))
+    return dict(tramos=[([pt(q) for q in ps], PUNTA.get(ps[0]), PUNTA.get(ps[-1]), ps[0], ps[-1]) for ps in tramos], sal={(k, n): (x, z, w, l) for D_ in (TODAS, SAL) for k, v in D_.items() for n, x, z, w, l, m in v}, par=par, nuevas=[nueva(ps) for ps in tramos])

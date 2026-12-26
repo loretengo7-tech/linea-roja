@@ -214,7 +214,7 @@ akari (sonrisa_llorosa ojos): No.
 * espera 1.2
 akari (sonrisa_llorosa ojos): Todavía no.
 * espera 1
-akari (sonrisa_llorosa bow cara): Me llamo Akari.
+akari (sonrisa_llorosa bow medio): Me llamo Akari.
 yo (dulce cara): Qué lindo nombre. ¿Estás bien? Estás llorando.
 akari (sonrisa_llorosa seca_lagrima ojos): Sí. Es que hoy salió el sol. Y lo vi.
 * espera 1.6

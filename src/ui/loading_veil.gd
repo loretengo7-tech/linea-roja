@@ -4,23 +4,22 @@ extends CanvasLayer
 ## En las carreras muestra ademas el circuito y las condiciones.
 
 const TIPS := [
-	"El teléfono tiene un solo mapa: marcá un lugar de cualquier ciudad y el GPS te lleva por la autopista.",
-	"En la bahía y la ciudad se maneja por la derecha. En Tokio, por la izquierda.",
-	"En la autopista, cada túnel sale a un barrio: Shibuya, Akihabara o Tokio.",
+	"Akari solo se deja ver por quien lleva el hilo. Si alguien te mira raro cuando le hablás, es por eso.",
 	"Toda la historia se puede jugar de a dos: invitá desde el teléfono, en Historia.",
-	"Desde la torre de Tokio se ve toda la bahía. De noche, mejor.",
-	"Los puestos de ramen abren hasta tarde. Los tres de Shibuya tienen su propio caldo.",
-	"Si seguís a alguien, no te acerques cuando se da vuelta.",
-	"Los centros comerciales tienen patio de comidas, juegos y terraza.",
-	"Llueve y el asfalto refleja: frená antes.",
-	"En la isla Umihoshi hay encuentro de autos todas las noches.",
-	"Con el auto detenido podés largar carreras de una ciudad a la otra.",
-	"El tren sigue siendo la forma más rápida de cruzar la bahía.",
+	"El lugar de la misión queda marcado en el mapa, con el camino y una columna de luz.",
+	"Todo Japón está unido: se puede ir de un pueblo a otro caminando, en tren o por la ruta.",
+	"De noche cierran casi todas las tiendas. Buscá las que dicen 24 h.",
+	"En los pueblos la vida cuesta menos, y hay terrenos para construir tu casa.",
+	"Los puestos de ramen abren hasta tarde, y cada uno tiene su propio caldo.",
+	"Yoru no es un gato cualquiera. Si se queda mirando un lugar, vale la pena acercarse.",
+	"Hay farolitos que nadie prende hace años.",
+	"Después de comer algo rico, sentate un rato en un banco. Nadie te apura.",
+	"El tren es la forma más rápida de cruzar el país. Y la más linda.",
+	"El viento mueve los furin cuando alguien está por llegar.",
 ]
 
 var _root: Control
-var _bar: ColorRect
-var _back: ColorRect
+var _hilo: Control
 var _tip: Label
 var _cine: Cinema
 var _goal := 0.0
@@ -81,13 +80,20 @@ func cover(is_race: bool) -> void:
 		v.add_child(UITheme.label("%s, %s" % [Game.TIMES[Game.race_config.time].to_lower().capitalize(), Game.WEATHERS[Game.race_config.weather].to_lower()], 26, UITheme.MUTED))
 		_root.add_child(v)
 	else:
-		var logo := TextureRect.new()
-		logo.texture = load("res://assets/logo.png")
-		logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
-		logo.position = Vector2(x - 6.0, 26.0 + m.y)
-		logo.size = Vector2(300, 86)
-		_root.add_child(logo)
+		var alto := TextureRect.new()      # el cielo de dia no se come el titulo
+		var ga := GradientTexture2D.new()
+		ga.gradient = Gradient.new()
+		ga.gradient.colors = PackedColorArray([Color(0.09, 0.01, 0.06, 0.72), Color(0.09, 0.01, 0.06, 0.0)])
+		ga.fill = GradientTexture2D.FILL_RADIAL
+		ga.fill_from = Vector2(0.12, 0.0)
+		ga.fill_to = Vector2(0.62, 0.0)
+		alto.texture = ga
+		alto.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		alto.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_root.add_child(alto)
+		var t := HiloMenu.titulo(72)
+		t.position = Vector2(x - 2.0, 24.0 + m.y)
+		_root.add_child(t)
 		_tip = UITheme.label("", 23)
 		_tip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 		_tip.offset_left = x
@@ -99,17 +105,14 @@ func cover(is_race: bool) -> void:
 		_tip.grow_vertical = Control.GROW_DIRECTION_BEGIN
 		_root.add_child(_tip)
 		_next_tip()
-	for k in 2:
-		var b := ColorRect.new()
-		b.color = Color(1, 1, 1, 0.18) if k == 0 else UITheme.ACCENT
-		b.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-		b.offset_left = x
-		b.offset_right = x + (420 if k == 0 else 0)
-		b.offset_top = -50 - m.w
-		b.offset_bottom = -46 - m.w
-		_root.add_child(b)
-		if k: _bar = b
-		else: _back = b
+	_hilo = Control.new()      # la barra es el hilo rojo, que se va atando
+	_hilo.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_hilo.offset_left = x
+	_hilo.offset_right = x + 440.0
+	_hilo.offset_top = -62 - m.w
+	_hilo.offset_bottom = -34 - m.w
+	_hilo.draw.connect(_dibuja)
+	_root.add_child(_hilo)
 	for c in _root.find_children("*", "Control", true, false):
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP      # nada de lo de abajo recibe toques
@@ -117,6 +120,21 @@ func cover(is_race: bool) -> void:
 	tw.tween_property(_root, "modulate:a", 1.0, 0.25)
 	await tw.finished
 	await get_tree().process_frame
+
+
+var _onda := 0.0
+func _dibuja() -> void:
+	var p := PackedVector2Array()
+	for i in 45:
+		var u := i / 44.0
+		p.append(Vector2(u * 430.0, 14.0 + sin(u * 11.0 + _onda * 1.3) * 3.2 * sin(u * PI)))
+	_hilo.draw_polyline(p, Color(1, 0.93, 0.88, 0.22), 1.4, true)
+	var n := clampi(int(_shown * 44.0), 1, 44)
+	var h := p.slice(0, n)
+	h.append(p[n].lerp(p[mini(n + 1, 44)], fmod(_shown * 44.0, 1.0)) if n < 44 else p[44])
+	_hilo.draw_polyline(h, Color(1.0, 0.12, 0.14, 0.18), 9.0, true)
+	_hilo.draw_polyline(h, HiloMenu.ROJO, 2.6, true)
+	HiloMenu.monito(_hilo, h[-1], 6.0, 0.5 + 0.5 * sin(_onda * 2.4))
 
 
 var _said := -1
@@ -133,10 +151,11 @@ func progress(p: float, _what := "") -> void: _goal = maxf(_goal, p)
 
 func _process(dt: float) -> void:
 	_t += dt
-	if _bar:
+	if _hilo:
 		_goal = maxf(_goal, 0.10 * (1.0 - exp(-_t)))
 		_shown = lerpf(_shown, _goal, 1.0 - exp(-dt * 7.0))
-		_bar.offset_right = _bar.offset_left + 420.0 * _shown
+		_onda += dt
+		_hilo.queue_redraw()
 	if _tip and _t > 6.5:
 		_t = 0.0
 		_next_tip()

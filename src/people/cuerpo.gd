@@ -139,7 +139,10 @@ static func en(h: Human) -> Cuerpo:
 			return null
 	for n: String in ["Spine", "Spine1", "Spine2", "Neck", "Head", "L Clavicle", "R Clavicle", "L UpperArm", "R UpperArm", "L Forearm", "R Forearm", "L Hand", "R Hand"]:
 		c._sigue.append(h.skeleton.find_bone("Bip01 " + n))
+	for n: String in ["Pelvis", "L Thigh", "R Thigh", "L Calf", "R Calf", "L Foot", "R Foot"]:
+		c._hueso[n] = h.skeleton.find_bone("Bip01 " + n)
 	c._medidas()
+	Vuelo.en(h)
 	c._t = randf() * 20.0
 	c._fase = randf()
 	h.skeleton.add_child(c)
@@ -245,6 +248,7 @@ func _process_modification_with_delta(dt: float) -> void:
 			var f: int = _brazo[q[0] + " Forearm"]
 			var g := sk.get_bone_global_pose(f)
 			sk.set_bone_global_pose(f, Transform3D(Basis(Vector3.RIGHT, -sube) * g.basis, g.origin))
+	_apoyo(sk, dt)
 	_manos_al_punto(sk)
 	# la cabeza no se va con el pecho
 	gira_cuello(sk, _hueso.Neck, Basis.from_euler(Vector3(nuca - pecho * 0.8, -gira * 0.6, -lado * 0.35)))
@@ -351,6 +355,48 @@ static func gira_cuello(sk: Skeleton3D, cuello: int, b: Basis) -> void:
 func _gira(sk: Skeleton3D, n: String, b: Basis) -> void:
 	var p := sk.get_bone_global_pose(_hueso[n])
 	sk.set_bone_global_pose(_hueso[n], Transform3D(b * p.basis, p.origin))
+
+
+## De pie nadie reparte el peso parejo: cada tanto la cadera se va sobre una pierna, la otra afloja la rodilla y el torso compensa.
+## Los pies no se mueven del piso.
+const DE_PIE := ["idle", "talk", "think", "wave", "listen"]
+var _pierna := 0.0
+var _pide := 0.6
+var _cambia := 1.0
+func _apoyo(sk: Skeleton3D, dt: float) -> void:
+	_cambia -= dt
+	if _cambia <= 0.0:
+		_cambia = randf_range(3.2, 7.5)
+		_pide = -signf(_pide) * randf_range(0.55, 1.0)
+	var c := human.current
+	var pie: bool = c in DE_PIE or PoseDrama.has(c) and PoseDrama.P[c][0] == "idle"
+	_pierna = lerpf(_pierna, _pide if pie else 0.0, 1.0 - exp(-(1.5 if pie else 8.0) * dt))
+	if absf(_pierna) < 0.01 or _hueso.get("L Foot", -1) < 0:
+		return
+	var x := _pierna * fuerza
+	var pies := {}
+	for l: String in ["L ", "R "]: pies[l] = sk.get_bone_global_pose(_hueso[l + "Foot"])
+	var p := sk.get_bone_global_pose(_hueso.Pelvis)
+	var arriba := sk.get_bone_global_pose(_hueso.Spine1)
+	sk.set_bone_global_pose(_hueso.Pelvis, Transform3D(Basis(Vector3.BACK, x * 0.055) * Basis(Vector3.UP, x * 0.045) * p.basis, p.origin + Vector3(x * 0.030, -0.008 * absf(x) - 0.004 * (1.0 + sin(_t * 0.9)), 0.0)))
+	var s1 := sk.get_bone_global_pose(_hueso.Spine1)      # el pecho vuelve sobre los pies
+	sk.set_bone_global_pose(_hueso.Spine1, Transform3D(Basis(Vector3.BACK, -x * 0.030) * arriba.basis, s1.origin))
+	for l: String in ["L ", "R "]:
+		var a := sk.get_bone_global_pose(_hueso[l + "Thigh"])
+		var f := sk.get_bone_global_pose(_hueso[l + "Calf"])
+		var h := sk.get_bone_global_pose(_hueso[l + "Foot"])
+		var meta: Vector3 = (pies[l] as Transform3D).origin
+		var l1 := a.origin.distance_to(f.origin)
+		var l2 := f.origin.distance_to(h.origin)
+		var d := clampf(a.origin.distance_to(meta), absf(l1 - l2) + 0.02, (l1 + l2) * 0.9995)
+		var eje := (f.origin - a.origin).cross(h.origin - f.origin)
+		eje = eje.normalized() if eje.length() > 0.002 else Vector3.RIGHT      # la rodilla va para adelante
+		var quiere := PI - acos(clampf((l1 * l1 + l2 * l2 - d * d) / (2.0 * l1 * l2), -1.0, 1.0))
+		var tiene := (f.origin - a.origin).angle_to(h.origin - f.origin)
+		sk.set_bone_global_pose(_hueso[l + "Calf"], Transform3D(Basis(eje, quiere - tiene) * f.basis, f.origin))
+		var h2 := sk.get_bone_global_pose(_hueso[l + "Foot"]).origin
+		sk.set_bone_global_pose(_hueso[l + "Thigh"], Transform3D(Basis(Quaternion((h2 - a.origin).normalized(), (meta - a.origin).normalized())) * a.basis, a.origin))
+		sk.set_bone_global_pose(_hueso[l + "Foot"], Transform3D((pies[l] as Transform3D).basis, sk.get_bone_global_pose(_hueso[l + "Foot"]).origin))
 
 
 ## Los golpes de voz se marcan con la cabeza y el torso; entre frases cambia apenas de postura.

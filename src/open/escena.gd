@@ -859,7 +859,13 @@ func _centro() -> Vector3:
 func _plano(que: String, w: String, secs := 7.0) -> void:
 	var a := cabeza(w)
 	var otro := ""
-	if habla != "" and habla != w and gente.has(habla):
+	if gente.has(w) and gente[w].gesto in ["abraza_a", "abraza_b"]:      # abrazado: el otro es a quien abraza, no quien mira de lejos
+		for q: String in gente:
+			if q != w and gente[q].gesto in ["abraza_a", "abraza_b"]:
+				otro = q
+	if otro != "":
+		pass
+	elif habla != "" and habla != w and gente.has(habla):
 		otro = habla
 	elif w != "yo" and gente.has("yo"):
 		otro = "yo"

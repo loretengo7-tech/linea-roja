@@ -90,6 +90,7 @@ func set_look(l: Dictionary) -> void:
 	else:
 		human.apply(l)
 	human.set_shadow(true)
+	if GraphicsSettings.level > 0: Vuelo.en(human)      # en Bajo queda la brisa, que no cuesta
 
 
 func place(p: Vector3, yaw := 0.0) -> void:

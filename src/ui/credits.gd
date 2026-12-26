@@ -17,6 +17,6 @@ const LIST := [
 	["Las luces de Akari", ["Yoru: Toon Cat, de omabuarts, Sketchfab, modificada, CC BY 4.0.", "Voces en japonés: generadas con ElevenLabs. Guion y personajes originales."]],
 	["Café de mangas", ["Pepper&Carrot, de David Revoy, en español por TheFaico. CC BY 4.0. peppercarrot.com"]],
 	["Animé de los carteles", ["Cuadros de videos de HoneyWorks OFFICIAL: apertura y cierre de \"ヒロインたるもの！\" (imágenes del cierre © ヒロインたるもの製作委員会), \"ヒカリ証明論\", \"イタキス\", \"夢ファンファーレ\" y \"新時代\", CC BY 3.0; \"HALLOWEEN KISS\", CC BY 4.0. Avance de \"i☆Ris the Movie\", de i☆Ris, CC BY 3.0. Recortados y achicados. Los enlaces están en LICENCIAS.md."]],
-	["Letras", ["Barlow, de Jeremy Tribby. Noto Sans y Noto Serif CJK JP, de Google y Adobe. SIL OFL 1.1."]],
+	["Letras", ["Barlow, de Jeremy Tribby. Shippori Mincho, de The Shippori Mincho Project Authors. Noto Sans y Noto Serif CJK JP, de Google y Adobe. SIL OFL 1.1."]],
 	["Motor", ["Godot Engine, MIT. MoltenVK, Apache 2.0."]],
 	["Licencias", ["CC BY 4.0: https://creativecommons.org/licenses/by/4.0/", "Los videos de la tele muestran su autor y su licencia en el control remoto."]]]

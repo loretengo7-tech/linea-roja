@@ -1,27 +1,24 @@
 extends Node3D
-## Menu principal: el auto elegido en un estudio y la interfaz encima. Las pantallas se arman por codigo en MenuScreens.
+## Menu principal: la noche roja con Akari y las luces en el agua, y la interfaz encima. Las pantallas se arman por codigo en MenuScreens.
 
 signal ready_to_show
 
 var is_ready_to_show := false
 var stage: GarageStage            ## el estudio 3D del garaje: se arma recien cuando hace falta
-var cine: Cinema
+var noche: MenuStage
 var screens: MenuScreens
 
 
 func _ready() -> void:
 	if OS.has_feature("prueba"):
 		_heartbeat()
-	var back := CanvasLayer.new()
-	back.layer = 0
-	add_child(back)
 	Estilo.cambio.connect(func() -> void:      # el estudio del garaje es otro en cada estilo
 		if stage and is_instance_valid(stage):
 			stage.queue_free()
 			stage = null)
-	cine = Cinema.new()
-	cine.side = 1.0
-	back.add_child(cine)
+	noche = MenuStage.new()
+	noche.luces = luces()
+	add_child(noche)
 	var layer := CanvasLayer.new()
 	layer.layer = 1
 	add_child(layer)
@@ -47,18 +44,34 @@ func _ready() -> void:
 func _process(_dt: float) -> void: Warm.pump()
 
 
-## Estudio 3D con el auto elegido, o los cuadros del juego de fondo.
+## Estudio 3D con el auto elegido (garaje y carreras), o la noche roja.
 func studio(on: bool) -> void:
 	if on and stage == null:
 		stage = GarageStage.new()
 		add_child(stage)
 		stage.show_car(Game.race_config.car)
-	get_viewport().disable_3d = not on
-	cine.visible = not on
-	cine.set_process(not on)
+	elif not on and stage:
+		stage.queue_free()
+		stage = null
+	if on == noche.is_inside_tree():
+		if on: remove_child(noche)
+		else: add_child(noche)
+	if not on:
+		noche.cam.current = true
 
 
-func _exit_tree() -> void: get_viewport().disable_3d = false
+func muneca() -> Vector2: return noche.muneca() if noche.is_inside_tree() else Vector2.ZERO
+
+
+## Cuantas luces flotan: una por episodio terminado en la ultima partida, y nunca menos de cinco.
+static func luces() -> int:
+	var i := Life.latest_slot()
+	return 5 if i < 0 else clampi(Life.slots()[i].get("luces", 0), 5, MenuStage.LUCES)
+
+
+func _exit_tree() -> void:
+	if noche and not noche.is_inside_tree():
+		noche.queue_free()
 
 
 ## Solo en el APK de prueba: cuanto tarda cada uno de los primeros cuadros.

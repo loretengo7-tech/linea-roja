@@ -237,7 +237,7 @@ func slots() -> Array:
 	var o := []
 	for i in SLOTS:
 		var d := _read(i)
-		o.append({} if d.is_empty() else {"slot": i, "name": d.name + " " + d.surname, "mode": d.mode, "day": int(d.minutes / 1440.0) + 1, "money": d.cash + d.bank, "saved": int(d.saved), "look": d.look})
+		o.append({} if d.is_empty() else {"slot": i, "name": d.name + " " + d.surname, "mode": d.mode, "day": int(d.minutes / 1440.0) + 1, "money": d.cash + d.bank, "saved": int(d.saved), "look": d.look, "luces": d.get("story", {}).get("done", []).size() if d.get("story") is Dictionary else 0})
 	return o
 
 

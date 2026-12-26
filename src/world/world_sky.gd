@@ -163,6 +163,7 @@ func _process(dt: float) -> void:
 	_flash = maxf(_flash - dt * 2.4, 0.0)
 	_sky_t = fmod(_sky_t + dt * (1.0 + 2.5 * float(state.wind)), 36000.0)
 	RenderingServer.global_shader_parameter_set("sky_t", _sky_t)
+	Vuelo.clima = 0.12 if indoor else 0.8 + 1.9 * float(state.wind) + 0.5 * float(state.rain)
 	_meteor(dt)
 	if omen != omen_to:
 		omen = move_toward(omen, omen_to, dt * 0.08)

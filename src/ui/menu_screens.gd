@@ -71,39 +71,30 @@ func _solid(alpha := 0.90) -> void:
 # --- Principal ---------------------------------------------------------------
 
 func _main() -> void:
-	_scrim(0.0, 0.62)
+	_scrim(0.0, 0.50, 0.55)
+	var hilo := HiloMenu.new()
+	_page.add_child(hilo)
+	hilo.desde = menu.muneca
+	var t := HiloMenu.titulo(118)
+	t.position = Vector2(_m.x + 96, _m.y + 34)
+	_page.add_child(t)
 	var v := VBoxContainer.new()
-	v.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	v.offset_left = _m.x + 44
-	v.offset_right = _m.x + 480
-	v.offset_top = _m.y + 26
-	v.offset_bottom = -_m.w - 22
-	v.add_theme_constant_override("separation", 0)
+	v.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	v.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	v.offset_left = _m.x + 100
+	v.offset_right = _m.x + 520
+	v.offset_bottom = -_m.w - 58
+	v.add_theme_constant_override("separation", 2)
 	_page.add_child(v)
-	var logo := TextureRect.new()
-	logo.texture = load("res://assets/logo.png")
-	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
-	logo.custom_minimum_size = Vector2(450, 128)
-	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(logo)
-	var gap := Control.new()
-	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(gap)
 	var last := Life.latest_slot()
 	if last >= 0:
-		v.add_child(_big("Continuar", func() -> void: _enter(last), true))
-	v.add_child(_big("Vida en la ciudad", func() -> void: open("life"), last < 0))
-	v.add_child(_big("Jugar", func() -> void: open("race")))
-	v.add_child(_big("Carrera rápida", func() -> void:
-		Game.quick_config()
-		Game.start_race()))
-	v.add_child(_big("Modo libre", func() -> void:
-		Game.race_config.mode = "free"
-		open("race")))
-	v.add_child(_big("Garaje", func() -> void: open("garage")))
-	v.add_child(_big("Ajustes", func() -> void: open("settings")))
-	v.add_child(_big("Estadísticas", func() -> void: open("stats")))
+		var e: Dictionary = Life.slots()[last]
+		v.add_child(hilo.opcion("Continuar", func() -> void: _enter(last), true, "%s, día %d" % [e.name, e.day]))
+		v.add_child(hilo.opcion("Partidas", func() -> void: open("life")))
+	else:
+		v.add_child(hilo.opcion("Empezar", func() -> void: open("life"), true))
+	v.add_child(hilo.opcion("Ajustes", func() -> void: open("settings")))
+	v.add_child(hilo.opcion("Estadísticas", func() -> void: open("stats")))
 	_news()
 
 
