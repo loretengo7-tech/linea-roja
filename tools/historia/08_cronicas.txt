@@ -265,7 +265,7 @@ yuna (sonrisa_llorosa estira_mano cara): Que se derritan. Nosotros no.
 * musica akari
 * camina kazu 0.4 0.9
 kazu (sonrisa_llorosa cara): …Hago otro el año que viene. Entero. Con vos.
-akari (sonrisa_llorosa frio perfil): Mirá, {yo}. Está nevando para que les dure un poquito más.
+akari (sonrisa_llorosa frio cara): Mirá, {yo}. Está nevando para que les dure un poquito más.
 * vista
 * espera 1.6
 narra (paisaje): El lunes salió el sol. Los zorros se fueron derritiendo despacio, y al final eran un solo charco. Nadie supo cuál era cuál.

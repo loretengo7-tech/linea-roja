@@ -10,7 +10,7 @@ from pueblito_modelos import leer, simplificar, normales
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 S = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - .055)
 idx, blob, at = {}, [], 0
-for id, (n, tri, alto) in {'cisne': ('cisne3', 5200, 2.75), 'globo': ('globo', 2600, 21.0), 'velero': ('vel2', 1500, 13.5), 'gaviota': ('gav3', 400, .19)}.items():
+for id, (n, tri, alto) in {'cisne': ('cisne3', 5200, 2.75), 'globo': ('globo', 2600, 21.0), 'velero': ('vel2', 3300, 13.5), 'gaviota': ('gav3', 400, .25)}.items():
     Q, imgs, tex, j = leer(f'{C}/{n}/m.glb'); P = []
     tot = sum(len(q[5]) for q in Q)
     for nom, m, V, N, U, T in Q:

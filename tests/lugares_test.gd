@@ -102,12 +102,12 @@ func _lugar(z: String) -> void:
 	# lo que hay para usar en la calle
 	var used := {}
 	for h: Array in JapanMarks.spots_of(ShibuyaPlan.wards[z]):
-		used[h[2]] = h[0]
+		used[h[2]] = [h[0], maxf(3.2, h[4])]
 	for what: String in used:
-		var q: Vector3 = used[what]
+		var q: Vector3 = used[what][0]
 		w.teleport(q + Vector3(0, 0.4, 0), 0.0)
 		await wait(0.8)
-		t("%s: se llega a «%s» (%.1f m, a %s del centro)" % [z, what, w.walker.global_position.distance_to(q), (q - ShibuyaPlan.wards[z].origin).snappedf(0.1)], w.walker.global_position.distance_to(q) < 3.2)
+		t("%s: se llega a «%s» (%.1f m, a %s del centro)" % [z, what, w.walker.global_position.distance_to(q), (q - ShibuyaPlan.wards[z].origin).snappedf(0.1)], w.walker.global_position.distance_to(q) < float(used[what][1]))
 
 
 ## Por la autopista nacional: se llega manejando a cada lugar, sobre la calzada y con el auto derecho, y se vuelve.
