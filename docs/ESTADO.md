@@ -12,6 +12,9 @@ Para seguir con los gráficos (pedido: que se vean aún mejores, más Japón rea
 - `shaders/pueblo.gdshader` (`real_`): revoque, ladrillo, teja y madera con la foto de `interior_c.webp`. Las machiya de Kioto, las enredaderas y las
   máquinas expendedoras siguen planas: es lo primero que falta. Después: plantas de vereda, rocas y agua.
 - Ver antes y después: `tests/dev/pais.tscn` (sitios del país), `tests/dev/shib.tscn` (barrios), `tests/dev/mapa_ver.tscn` (iconos del mapa).
+- Historia a01, paso 7: en 2 de 10 frases la cámara deja a Kiku fuera de cuadro (`_plano` en `src/open/escena.gd`; se ve con `tests/story_test.tscn -- a01`).
+- La chica del final de a31 lleva un pulóver crema que al atardecer se confunde con la piel: conviene darle otro color.
+- Falta de las fotos: canal de Kamakura con muros de piedra y puente arqueado. Falta medir FPS del mundo real en iPhone 12 y Android.
 - Calles copiadas de la realidad: PLATEAU nivel 3 tiene fachadas con foto en Nakamise (Asakusa) y partes de Kioto; está sin empezar.
 
 Lugares nuevos sueltos por el país, a partir de fotos que pasó quien juega: Saiko (aldea de paja con el Fuji), Matsumoto, Hirosaki, el cruce del
