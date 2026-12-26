@@ -42,6 +42,9 @@ class Actor:
 	var animo := "sereno"
 	var se_va := false
 	var alto := 1.6
+	var cuelga: Node3D            ## farol en la mano: cuelga derecho aunque levante el brazo
+	var colgo := Vector3.INF
+	var vaiven := Vector3.ZERO
 
 var run: StoryRun
 var world: OpenWorld
@@ -544,7 +547,20 @@ func hacer(d: Array) -> void:
 				_girar(gente[w], gente[w].n.global_position + _vista * 5.0)
 		"gesto": if a: gesto(a, d[2])
 		"animo": if a: animo(a, d[2])
-		"lleva": if a and a.h: a.h.hold_mesh(StoryProps.mesh(d[2]), StoryProps.agarre(d[2]))
+		"lleva":
+			if a and a.h:
+				a.h.hold_mesh(StoryProps.mesh(d[2]), StoryProps.agarre(d[2]))
+				a.cuelga = null
+				if d[2] == "farol" and a.h.hold:
+					a.cuelga = a.h.hold.get_child(0)
+					a.cuelga.top_level = true
+					var o := OmniLight3D.new()      # le ilumina la cara y la ropa
+					o.light_color = Color(1.0, 0.66, 0.34)
+					o.light_energy = 1.1 if world.sky.dark() else 0.55
+					o.omni_range = 2.6
+					o.position.y = -0.27
+					a.cuelga.add_child(o)
+					a.colgo = Vector3.INF
 		"vase":
 			if a:
 				var v := (a.n.global_position - _centro()) * Vector3(1, 0, 1)
@@ -695,6 +711,21 @@ func animo(a: Actor, m: String, seg := 0.4) -> void:
 		a.cuerpo.poner(m)
 
 
+## El farol cuelga de la mano y se hamaca un poco cuando ella se mueve.
+func _cuelga(a: Actor, dt: float) -> void:
+	if not is_instance_valid(a.cuelga) or not is_instance_valid(a.h) or not a.h.hold:
+		return
+	var p: Vector3 = a.h.hold.global_transform * StoryProps.agarre("farol").origin
+	if a.colgo == Vector3.INF:
+		a.colgo = p
+	var v := (p - a.colgo) / maxf(dt, 0.001)
+	a.colgo = p
+	a.vaiven = a.vaiven.lerp((v * 0.35).limit_length(0.45), 1.0 - exp(-dt * 5.0))
+	var arriba := (Vector3.UP + Vector3(a.vaiven.x, 0, a.vaiven.z)).normalized()
+	var x := arriba.cross(a.n.global_basis.z).normalized()
+	a.cuelga.global_transform = Transform3D(Basis(x, arriba, x.cross(arriba)), p)
+
+
 func destello(p: Vector3) -> void:
 	var c := StoryProps.chispas()
 	world.add_child(c)
@@ -746,6 +777,8 @@ func _process(dt: float) -> void:
 	if String(step.at).begins_with("b:"):      # nadie cruza el puente mientras tanto: ni los de la ciudad ni los de la autopista
 		world.traffic.clear_near(_o, 190.0)
 		world.via.traffic.clear_near(_o, 190.0)
+	for q: String in gente:
+		_cuelga(gente[q], dt)
 	var letra := run.panel.letra()
 	var va := AudioManager.voz_va()      # con voz grabada, los labios siguen el sonido y no las letras que aparecen
 	if va >= 0.0:

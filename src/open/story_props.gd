@@ -250,17 +250,85 @@ static func _grulla(c: Color) -> Node3D:
 	return o
 
 
+static var _chochin: ArrayMesh
+
+
+## Farol de papel japones: varillas, tapas de laca negra y el alambre de donde se agarra (origen = la mano; cuelga hacia abajo).
+static func chochin() -> ArrayMesh:
+	if _chochin:
+		return _chochin
+	var papel := SurfaceTool.new()
+	var laca := SurfaceTool.new()
+	papel.begin(Mesh.PRIMITIVE_TRIANGLES)
+	laca.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var perfil: Array = []      # [y, radio, color]
+	const N := 18
+	for i in N + 1:
+		var u := float(i) / N
+		var r := 0.058 + 0.052 * sqrt(maxf(0.0, 1.0 - pow(absf(u * 2.0 - 1.0), 2.6)))
+		var vara := i % 2 == 0
+		var luz := 0.62 + 0.38 * sin(PI * clampf(u * 0.92 + 0.04, 0.0, 1.0))      # la vela ilumina mas el medio
+		var c := Color(1.0, 0.80, 0.50).lerp(Color(0.90, 0.42, 0.16), 1.0 - luz)
+		perfil.append([-0.135 - u * 0.27, r + (0.0035 if vara else 0.0), c.darkened(0.34) if vara else c])
+	_torno(papel, perfil)
+	var negro := Color(0.07, 0.05, 0.06)
+	var oro := Color(0.72, 0.50, 0.20)
+	_torno(laca, [[-0.108, 0.0, negro], [-0.108, 0.046, negro], [-0.113, 0.064, oro], [-0.119, 0.064, negro], [-0.138, 0.062, negro], [-0.138, 0.0, negro]])
+	_torno(laca, [[-0.402, 0.0, negro], [-0.402, 0.062, negro], [-0.421, 0.064, negro], [-0.426, 0.064, oro], [-0.432, 0.046, negro], [-0.432, 0.0, negro]])
+	for i in 8:      # el alambre
+		var a := PI * i / 8.0
+		var b := PI * (i + 1) / 8.0
+		_vara(laca, Vector3(cos(a) * 0.055, -0.112 + sin(a) * 0.112, 0), Vector3(cos(b) * 0.055, -0.112 + sin(b) * 0.112, 0), 0.0035, negro)
+	_vara(laca, Vector3(0, -0.432, 0), Vector3(0, -0.475, 0), 0.004, Color(0.75, 0.10, 0.10))
+	_torno(laca, [[-0.470, 0.0, Color(0.75, 0.10, 0.10)], [-0.476, 0.010, Color(0.80, 0.12, 0.12)], [-0.530, 0.015, Color(0.55, 0.05, 0.07)], [-0.530, 0.0, Color(0.4, 0.04, 0.05)]])
+	var mp := StandardMaterial3D.new()
+	mp.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mp.vertex_color_use_as_albedo = true
+	mp.vertex_color_is_srgb = true
+	mp.albedo_color = Color(1.25, 1.2, 1.12)
+	papel.set_material(mp)
+	var ml := StandardMaterial3D.new()
+	ml.vertex_color_use_as_albedo = true
+	ml.vertex_color_is_srgb = true
+	ml.roughness = 0.35
+	laca.generate_normals()
+	laca.set_material(ml)
+	_chochin = papel.commit()
+	laca.commit(_chochin)
+	return _chochin
+
+
+static func _torno(st: SurfaceTool, perfil: Array, lados := 16) -> void:
+	for i in perfil.size() - 1:
+		for k in lados:
+			var q: Array = []
+			for e: Array in [[i, k], [i, k + 1], [i + 1, k + 1], [i + 1, k]]:
+				var a := TAU * float(e[1]) / lados
+				var f: Array = perfil[e[0]]
+				q.append([Vector3(cos(a) * f[1], f[0], sin(a) * f[1]), f[2]])
+			for j: int in [0, 2, 1, 0, 3, 2]:
+				st.set_color(q[j][1])
+				st.add_vertex(q[j][0])
+
+
+static func _vara(st: SurfaceTool, a: Vector3, b: Vector3, r: float, c: Color) -> void:
+	var d := (b - a).normalized()
+	var x := d.cross(Vector3.BACK if absf(d.z) < 0.9 else Vector3.UP).normalized() * r
+	var z := d.cross(x).normalized() * r
+	var e := [x + z, -x + z, -x - z, x - z]
+	for k in 4:
+		var p: Vector3 = e[k]
+		var q: Vector3 = e[(k + 1) % 4]
+		for v: Vector3 in [a + p, b + q, a + q, a + p, b + p, b + q]:
+			st.set_color(c)
+			st.add_vertex(v)
+
+
 ## Lo que un personaje lleva en la mano dentro de una escena.
 static func mesh(que: String) -> Mesh:
 	match que:
 		"farol":
-			var c := CylinderMesh.new()
-			c.top_radius = 0.075
-			c.bottom_radius = 0.075
-			c.height = 0.24
-			c.radial_segments = 12
-			c.material = _mat(Color("ffb060"), 2.2)
-			return c
+			return chochin()
 		"luz":
 			var s := SphereMesh.new()
 			s.radius = 0.055
@@ -275,7 +343,7 @@ static func mesh(que: String) -> Mesh:
 	return b
 
 
-static func agarre(que: String) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3(0, -0.20, 0.05) if que == "farol" else Vector3(0.0, -0.02, 0.05))
+static func agarre(que: String) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3(0.0, -0.02, 0.05))
 
 
 # ---------------------------------------------------------------- piezas
