@@ -1,6 +1,7 @@
 extends Node
 ## Hornea los arboles lejanos (dos triangulos que miran a la camara): xvfb-run godot --path . res://tools/estilo/lejos.tscn
 ## -> assets/anime/plantas/lejos.png, celdas de 256 x 256 (medidas de cada una en Models.LEJOS)
+## Con -- real: los realistas (tools/arboles_real.py) -> assets/real/lejos.png (medidas en Models.REAL_LEJOS)
 ## Con -- bosque: los arboles de tools/bosque.py -> assets/anime/bosque/lejos.png (medidas en Models.LEJOS_B)
 var IDS := ["broad_a", "broad_b", "sakura", "ginkgo", "momiji", "bush_a", "pine_a", "pine_b"]
 
@@ -8,7 +9,11 @@ func _ready() -> void:
 	var b2 := "bosque" in OS.get_cmdline_user_args()
 	if b2:
 		IDS = ["sugi", "sugi_b", "cipres", "haya", "zelkova", "arbolito", "kaki", "karamatsu", "pino_rojo", "pino_joven", "abeto", "abedul", "abedul_b", "abedul_o", "roble_o", "seco"]
-	var out := Image.create(1024, 1024 if b2 else 512, false, Image.FORMAT_RGBA8)
+	var real := "real" in OS.get_cmdline_user_args()
+	if real:
+		Estilo.arboles = true
+		IDS = Models.REAL_LEJOS.keys()
+	var out := Image.create(1024, 1536 if real else 1024 if b2 else 512, false, Image.FORMAT_RGBA8)
 	var med := {}
 	for i in IDS.size():
 		var v := SubViewport.new()
@@ -28,7 +33,7 @@ func _ready() -> void:
 		w.environment = e
 		v.add_child(w)
 		var m := MeshInstance3D.new()
-		m.mesh = Models.bosque(IDS[i]) if b2 else Models.tree(IDS[i])[0]
+		m.mesh = Models._real(IDS[i]) if real else Models.bosque(IDS[i]) if b2 else Models.tree(IDS[i])[0]
 		v.add_child(m)
 		var b := m.mesh.get_aabb()
 		var lado := maxf(b.size.y, maxf(b.size.x, b.size.z)) * 1.04
@@ -49,6 +54,6 @@ func _ready() -> void:
 		im.resize(256, 256, Image.INTERPOLATE_LANCZOS)
 		out.blit_rect(im, Rect2i(0, 0, 256, 256), Vector2i(i % 4 * 256, i / 4 * 256))
 		v.queue_free()
-	out.save_png("res://assets/anime/%s/lejos.png" % ("bosque" if b2 else "plantas"))
+	out.save_png("res://assets/real/lejos.png" if real else "res://assets/anime/%s/lejos.png" % ("bosque" if b2 else "plantas"))
 	print("LEJOS ", med)
 	get_tree().quit()
