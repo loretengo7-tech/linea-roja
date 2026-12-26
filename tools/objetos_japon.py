@@ -19,6 +19,8 @@ EXTRA = {'sombrilla': [((0, .40, .75), (1.8, .10, .84), 'c8202c'), ((0, .33, .75
 PAG, LADO = 400, 5
 if CUAL == 'lugares':
     D = {'ciervo': (1.45, 1076, 0, 1.25, ''), 'macaco': (.62, 686, 0, 1.1, ''), 'carpa': (1.7, 553, 0, 1.25, ''), 'remo': (.95, 1500, 0, 1.2, ''), 'bote': (4.4, 3200, 0, 1.2, 'Water'), 'molino': (7.2, 5200, 0, 1.2, ''), 'castillo': (30., 6000, 0, 1.1, ''), 'castillo_verde': (34., 7000, 0, 1.15, '')}; EXTRA = {}; PAG, LADO = 512, 3
+if CUAL == 'fiesta':      # el festival de verano y la nieve
+    D = {'puesto_a': (2.75, 3600, 0, 1.2, ''), 'puesto_b': (2.75, 3600, 0, 1.2, ''), 'carro_ramen': (3.1, 5200, 0, 1.25, ''), 'mascara': (.34, 700, 0, 1.2, ''), 'muneco': (1.75, 1500, 0, 1.1, ''), 'banco_jp': (1.0, 900, 0, 1.2, ''), 'toro_musgo': (2.6, 1500, 0, 1.15, '')}; EXTRA = {}; PAG, LADO = 512, 3
 def main():
     os.makedirs(R, exist_ok=True); hoja = Image.new('RGBA', (PAG * LADO, PAG * LADO), (255, 255, 255, 255)); sup = []; info = {}
     for ip, (id, (alto, n, giro, sat, fuera)) in enumerate(D.items()):

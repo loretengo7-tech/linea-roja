@@ -40,6 +40,7 @@ SITIOS = {
     'haguro': S('Escalera del monte Haguro', '羽黒山', 38.702, 139.983, 'monte', 300, 75, 'La escalera de piedra más larga de Japón: 2.446 escalones entre cedros gigantes, y una pagoda sola en el bosque.'),
     'biei': S('Estanque azul de Biei', '青い池', 43.493, 142.614, 'llano', 215, 115, 'Agua celeste con árboles blancos adentro, y al lado los campos de lavanda.'),
     'gotokuji': S('Templo de los gatos', '豪徳寺', 35.649, 139.560, 'llano', 105, 45, 'De acá salió el gato que saluda. Hay cientos, uno por cada deseo cumplido.'),
+    'matsuri': S('Festival de verano de Akai', '赤い夏祭り', 35.42, 139.30, 'llano', 200, 78, 'Puestos de comida, faroles de papel y tambores. A las ocho de la noche empiezan los fuegos artificiales.'),
     # aeropuertos: terreno llano, la terminal contra la ruta y la pista al fondo (src/pais/aeropuerto.gd)
     'haneda': S('Aeropuerto de Haneda', '羽田空港', 35.55, 139.78, 'llano', 330, 330, 'La puerta de Tokio: desde la terraza se ven salir los aviones.', aire='tokyo'),
     'kansai': S('Aeropuerto de Kansai', '関西国際空港', 34.43, 135.23, 'llano', 330, 330, 'El aeropuerto de Osaka, Kioto y Nara.', aire='osaka'),
@@ -111,6 +112,12 @@ def armar(k, s, D):
         c([(0, 2), (0, 78)], 3.4); c([(0, 78), (0, 262)], 5.); h('torii', 0, 16); h('pagoda_vieja', -26, 58, (1, 0), 12); h('puente_rojo', 0, 0, l=[(0, 28), (0, 40)]); h('salon_paja', 0, 284, r=20); h('faroles_fila', 0, 78, l=[(0, 84), (0, 256)]); h('cedros', 0, 0, l=[(0, 78), (0, 262)])
     elif k == 'biei': c([(0, 2), (0, 60), (2, 120), (-4, 168)], 3., 'tablas'); h('estanque_azul', -48, 112, l=[(46, 34)]); h('banco', -4, 104, (-1, 0)); h('lavanda', 58, 118, l=[(48, 0)]); h('puesto_helado', 12, 30, (-1, 0), 5)
     elif k == 'gotokuji': c([(0, 2), (0, 74)], 4.); h('puerta_chica', 0, 26, r=11); h('templo_chico', 0, 88, r=15); h('gatos', 24, 62, (-1, 0), 9); h('pagoda_chica', -28, 60, (1, 0), 9); h('campana', -24, 34, (1, 0), 7)
+    elif k == 'matsuri':
+        c([(0, 2), (0, 122)], 9.); c([(-13, 134), (-9, 146), (0, 150), (9, 146), (13, 134), (9, 122), (0, 118), (-9, 122), (-13, 134)], 7.); c([(0, 152), (0, 172)], 4.4)
+        h('torii', 0, 22); h('zorros', 0, 28); h('farolitos', 0, 0, l=[(0, 32), (0, 116)]); h('yagura', 0, 134, (0, -1), 22); h('santuario', 0, 186, r=13); h('fuegos', 0, 330)
+        for i in range(12): h('puesto_feria', (-8.2, 8.2)[i % 2], 40 + i // 2 * 12.5, ((1, 0), (-1, 0))[i % 2], 0, [(i, 0)])
+        for i, (u, v) in enumerate([(-24, 126), (24, 126), (-24, 144), (24, 144)]): h('banco_jp', u, v, (1 if u < 0 else -1, 0))
+        h('carro_ramen', -25, 112, (1, 0)); h('carro_ramen', 25, 112, (-1, 0)); h('toro_musgo', -5, 158); h('toro_musgo', 5, 158); h('cerezos', 0, 134, l=[(40, 0)])
     return H, C
 
 
@@ -176,7 +183,7 @@ def cambia_bioma(E, B, X, Z):      # B: bosque, cultivo, edificado, nieve cada 3
         B[..., 1] *= 1 - w; B[..., 2] *= 1 - w
         if k == 'biei': B[..., 3] *= 1 - w      # en verano: la lavanda en flor
         if s.get('nieve'): B[..., 3] = np.maximum(B[..., 3], w)
-        q = {'inari': .85, 'haguro': .95, 'yamadera': .8, 'nachi': .85, 'jigokudani': .55, 'takachiho': .8, 'takeda': .3, 'fujien': .45, 'gotokuji': .35}.get(k, 0.); B[..., 0] = B[..., 0] * (1 - w) + q * w
+        q = {'inari': .85, 'haguro': .95, 'yamadera': .8, 'nachi': .85, 'jigokudani': .55, 'takachiho': .8, 'takeda': .3, 'fujien': .45, 'gotokuji': .35, 'matsuri': .25}.get(k, 0.); B[..., 0] = B[..., 0] * (1 - w) + q * w
 
 
 def salida(E):

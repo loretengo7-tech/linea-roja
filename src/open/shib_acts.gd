@@ -22,6 +22,9 @@ const JAPON := {
 const FERIA := {
 	"kakigori": ["Puesto de feria «Verano»", ["kakigori", "taiyaki", "dango", "takoyaki", "ramune", "melon_soda"]], "oden": ["Carrito de oden «Luna llena»", ["oden", "yakitori", "onigiri", "gyoza", "sake", "tea"]],
 	"carrito": ["Ramen ambulante «Flauta»", ["r_shoyu", "r_miso", "r_tantan", "gyoza", "egg_aji", "ramune"]], "sombrilla": ["Casa de té al aire libre", ["matcha", "dango", "taiyaki", "melonpan", "tea"]],
+	"p_fideos": ["Yakisoba del festival", ["yakisoba", "gyoza", "ramune", "beer"]], "p_manzanas": ["Manzanas acarameladas", ["manzana_caramelo", "dango", "melonpan"]], "p_pulpo": ["Takoyaki del festival", ["takoyaki", "ramune", "tea"]],
+	"p_hielo": ["Raspado de hielo", ["kakigori", "melon_soda", "ramune"]], "p_algodon": ["Algodón de azúcar", ["algodon", "dango", "taiyaki"]], "p_brochettes": ["Parrilla del festival", ["yakitori", "onigiri", "beer", "sake"]],
+	"p_bebidas": ["Bebidas frías", ["ramune", "melon_soda", "tea", "matcha"]], "p_taiyaki": ["Taiyaki caliente", ["taiyaki", "dango", "matcha"]],
 }
 const FORTUNE := [
 	["大吉 · Gran fortuna", "Hoy todo te sale. Animate a pedir lo que querés.", -26.0], ["中吉 · Buena fortuna", "Lo que empezaste va a florecer despacio.", -18.0], ["小吉 · Pequeña fortuna", "Una alegría chiquita te espera a la vuelta de la esquina.", -14.0],
@@ -99,6 +102,35 @@ func run(act: String, d: Dictionary, v: Dictionary) -> bool:
 		"feria":
 			var f: Array = FERIA[d.k]
 			ui.open("shop", {"type": "fastfood", "name": f[0], "stock": f[1], "eat": true})
+		"peces":
+			if _pay(2.0, "Pesca de peces dorados"):
+				acts._playing("arcade", {}, "claw", {"title": "Pesca de peces dorados", "rounds": 3}, func(p: float) -> void:
+					Life.advance(5.0)
+					Life.needs.add("stress", -10.0)
+					_together("Pescaron peces dorados en el festival")
+					Life.notify("¡Un pez dorado!" if p > 0.5 else "Se rompió la redecilla", "Lo soltaste en el estanque del santuario." if p > 0.5 else "Es de papel: hay que ser rápido y suave.", "good"))
+		"tiro":
+			if _pay(3.0, "Tiro al blanco"):
+				acts._playing("arcade", {}, "arcade", {"title": "Tiro al blanco"}, func(p: float) -> void:
+					Life.advance(5.0)
+					Life.needs.add("stress", -8.0)
+					if p > 0.55: _prize(["jp_peluche0", "jp_peluche1", "jp_peluche2", "jp_peluche3", "jp_maneki"].pick_random())
+					else: Life.notify("Casi", "El premio se movió, pero no se cayó."))
+		"sorteo":
+			if _pay(3.0, "Sorteo del festival"):
+				if randf() < 0.3: _prize(["jp_peluche0", "jp_peluche2", "jp_maneki", "teddy"].pick_random())
+				else:
+					Life.bag.add("player", "capsule_toy")
+					Life.notify("Premio consuelo", "Un muñequito. Está en tu mochila.", "good")
+		"mascara": acts.perform("vsign", 3.0, 2.0, func() -> void:
+			AudioManager.ui("shutter", -6.0)
+			Life.needs.add("stress", -7.0)
+			_together("Se probaron máscaras de zorro")
+			Life.notify("Máscara de zorro", "Dicen que en los festivales, detrás de una máscara puede haber cualquiera.", "good"))
+		"bon": acts.perform("dance2", 12.0, 12.0, func() -> void:
+			Life.needs.add("stress", -22.0)
+			_together("Bailaron bon odori bajo los faroles")
+			Life.notify("Bon odori", "Bailaste en ronda con todo el barrio.", "good"))
 		"taiko": acts._playing("arcade", d, "beat", {"title": "Tambor taiko", "rounds": 24}, func(s: float) -> void: _score("taiko_best", s, 6.0, {"style": 3.0, "fitness": 3.0}))
 		"suerte": acts.perform("pray", 2.0, 2.0, func() -> void:
 			Life.needs.add("stress", -6.0)

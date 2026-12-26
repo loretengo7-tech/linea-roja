@@ -116,6 +116,7 @@ func gente(p: Vector3, dt: float, w: OpenWorld) -> void:
 			var g := Senda.de(hechos[cual])
 			if g.pts.size() < 4:
 				return
+			Look.yukatas = 0.75 if cual == "matsuri" else 0.06      # al festival se va de yukata
 			folk = ShibFolk.new()
 			folk.top_level = true
 			add_child(folk)

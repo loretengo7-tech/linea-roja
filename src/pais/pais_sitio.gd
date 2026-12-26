@@ -833,10 +833,151 @@ func _gatos() -> void:      ## los estantes con cientos de gatos que saludan
 	_modelo("neko", _here * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 1.4), Vector3(5.6, 0, 0.6)), 160.0, Vector3(1.4, 2.0, 1.2))
 
 
+# --------------------------------------------------------------- el festival de verano
+
+var _fuegos_: Fireworks
+var _ronda: Array = []           ## los que bailan alrededor de la torre: [Human, angulo]
+var _centro_ronda := Transform3D.IDENTITY
+
+
+func _puesto_feria() -> void:
+	var q: Array = PUESTOS[int(_dato(0, 0.0))]
+	var n := int(_dato(0, 0.0))
+	_modelo("puesto_a" if n % 2 == 0 else "puesto_b", _here, 240.0, Vector3(3.1, 2.6, 2.1))
+	var c := col(q[4], 10)
+	_both(Vector3(0, 2.32, 1.15), Vector3(3.24, 0.66, 0.05), c)
+	for s: float in [-1.0, 1.0]:
+		_both(Vector3(1.60 * s, 2.32, 0.05), Vector3(0.05, 0.66, 2.24), c)
+	_box(Vector3(0, 2.69, 1.15), Vector3(3.34, 0.07, 0.09), col("5a3a24", 4))
+	_words(q[0], Vector3(0, 2.32, 1.185), minf(0.52, 2.9 / String(q[0]).length()), q[5])
+	for s: float in [-1.0, 1.0]:
+		_words(q[0], Vector3(1.635 * s, 2.32, 0.05), minf(0.40, 2.0 / String(q[0]).length()), q[5], PI * 0.5 * s)
+	for i in 4:
+		_farolito(Vector3(-1.35 + i * 0.9, 1.74, 1.22), 0.13, "ff7a3a" if i % 2 else "fff0d0")
+	match q[1]:
+		"mascaras":
+			var xf: Array = []
+			for i in 15:
+				xf.append(_here * Transform3D(Basis(Vector3.UP, 0.12 * sin(i * 2.3)), Vector3(-1.3 + (i % 5) * 0.65, 1.02 + int(i / 5.0) * 0.40, 1.16)))
+			_muchos(Models.japon("mascara"), xf, 70.0)
+			_box(Vector3(0, 1.45, 1.10), Vector3(3.0, 1.3, 0.03), col("8a6a44", 4))
+		"peces":
+			_box(Vector3(0, 0.30, 1.75), Vector3(2.5, 0.5, 1.1), col("2a78c8", 1))
+			_espejo_agua(Vector3(0, 0.57, 1.75), 0.5)
+			for i in 9:
+				_box(Vector3(-1.0 + i * 0.25, 0.575, 1.75 + 0.3 * sin(i * 2.1)), Vector3(0.14, 0.03, 0.05), col("ff5a1a" if i % 3 else "fff0e8", 1), i * 1.3)
+		"tiro":
+			for f in 3:
+				_box(Vector3(0, 1.08 + f * 0.28, 0.55 - f * 0.2), Vector3(2.7, 0.04, 0.2), col("8a6a44", 4))
+				for i in 8:
+					_box(Vector3(-1.2 + i * 0.34, 1.19 + f * 0.28, 0.55 - f * 0.2), Vector3(0.16, 0.18, 0.1), col(["e04a5a", "f0c030", "4a9ae0", "6ac070", "b070d0"][(i * 3 + f) % 5], 1))
+
+
+func _farolito(at: Vector3, r: float, c: String) -> void:
+	_tube(at, at + Vector3.UP * r * 1.2, r * 0.62, r, col(c, 10), 9)
+	_tube(at + Vector3.UP * r * 1.2, at + Vector3.UP * r * 2.4, r, r * 0.62, col(c, 10), 9)
+	_box(at + Vector3.UP * r * 2.45, Vector3(r, 0.03, r), col("1a1614", 1))
+
+
+func _guirnalda(a: Vector3, z: Vector3, n: int) -> void:      ## soga con faroles que cuelga entre dos puntos
+	var de := a
+	for i in range(1, n + 1):
+		var u := float(i) / n
+		var p := a.lerp(z, u) - Vector3.UP * sin(u * PI) * a.distance_to(z) * 0.07
+		_beam(de, p, 0.025, col("2a2420", 1))
+		if i < n:
+			_farolito(p - Vector3.UP * 0.62, 0.24, ["ff4a2a", "fff2dc", "ffb03a"][i % 3])
+		de = p
+
+
+func _farolitos() -> void:      ## faroles de papel que cruzan la calle de los puestos
+	var l := _senda(_h, 12.5)
+	for i in l.size():
+		var d := (l[mini(i + 1, l.size() - 1)] - l[maxi(i - 1, 0)]).normalized()
+		var s := Vector2(-d.y, d.x) * 6.1
+		var q: Array = []
+		for k: float in [-1.0, 1.0]:
+			var p := l[i] + s * k + d * 6.2
+			var g := ward.at(p.x, p.y, 0.0) - _here.origin
+			g = _here.basis.inverse() * g
+			_tube(g - Vector3.UP * 0.3, g + Vector3.UP * 4.6, 0.07, 0.06, col("a03020", 4), 7)
+			q.append(g + Vector3.UP * 4.5)
+		_guirnalda(q[0], q[1], 8)
+
+
+func _yagura() -> void:      ## la torre del tambor: madera, telas rojas y blancas, y guirnaldas para todos lados
+	var m := col("9a6a3c", 4)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			_tube(Vector3(1.9 * sx, -0.4, 1.9 * sz), Vector3(1.7 * sx, 6.6, 1.7 * sz), 0.12, 0.10, m, 8)
+			_wall(Vector3(1.8 * sx, 1.4, 1.8 * sz), Vector3(0.3, 2.8, 0.3))
+	_both(Vector3(0, 2.9, 0), Vector3(4.4, 0.18, 4.4), m)
+	for q: float in [0.0, 0.5, 1.0, 1.5]:
+		var b := Basis(Vector3.UP, PI * q)
+		_beam(b * Vector3(-1.8, 0.2, 1.8), b * Vector3(1.75, 2.8, 1.8), 0.07, m)
+		_beam(b * Vector3(-1.9, 3.75, 1.85), b * Vector3(1.9, 3.75, 1.85), 0.08, m)
+		for i in 10:      # tela a rayas rojas y blancas
+			_box(b * Vector3(-1.98 + i * 0.44, 3.36, 2.16), Vector3(0.44, 0.74, 0.04), col("d8241c" if i % 2 else "fbf6ea", 1), PI * q)
+			_box(b * Vector3(-1.98 + i * 0.44, 2.45, 2.16), Vector3(0.44, 0.66, 0.04), col("fbf6ea" if i % 2 else "d8241c", 1), PI * q)
+		_words("祭", b * Vector3(0, 5.75, 2.32), 0.8, "fff4e0", PI * q)
+		_box(b * Vector3(0, 5.75, 2.22), Vector3(1.3, 1.1, 0.06), col("c01c18", 1), PI * q)
+		for i in 5:
+			_farolito(b * Vector3(-1.8 + i * 0.9, 4.95, 2.25), 0.20, "ff5a30" if i % 2 else "fff2dc")
+	_roof(5.0, 5.0, 6.5, 1.3, 0.35, col("3a4450", 3))
+	_modelo("taiko", _here * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 1.25), Vector3(0, 2.99, 0.3)), 200.0)
+	_modelo("taiko", _here * Transform3D(Basis.IDENTITY, Vector3(0, 0, 3.4)), 120.0, Vector3(1.0, 1.2, 1.0))
+	for i in 8:
+		var a := TAU * (i + 0.5) / 8.0
+		var p := _al_suelo(cos(a) * 18.5, sin(a) * 18.5)
+		_tube(p - Vector3.UP * 0.3, p + Vector3.UP * 5.0, 0.08, 0.07, col("a03020", 4), 7)
+		_guirnalda(Vector3(cos(a) * 2.6, 6.7, sin(a) * 2.6), p + Vector3.UP * 4.9, 9)
+	_centro_ronda = _here
+
+
+func _carro_ramen() -> void: _modelo("carro_ramen", _here, 260.0, Vector3(2.6, 2.6, 2.0))
+func _toro_musgo() -> void: _modelo("toro_musgo", _here, 200.0, Vector3(0.8, 2.4, 0.8))
+func _banco_jp() -> void: _modelo("banco_jp", _here, 140.0, Vector3(1.8, 0.45, 0.5))
+
+
+func _fuegos() -> void:
+	_fuegos_ = Fireworks.new()
+	add_child(_fuegos_)
+	_fuegos_.global_position = _here.origin
+
+
+static func hay_fuegos() -> bool: return Life.hour() >= 20.0 and Life.hour() < 21.5
+
+
+## Diez vecinos en yukata bailan bon odori de noche, solo cuando se los puede ver.
+func _bailan(dt: float) -> void:
+	var c := get_viewport().get_camera_3d()
+	var si := c != null and (Life.hour() > 17.5 or Life.hour() < 0.5) and c.global_position.distance_to(_centro_ronda.origin) < 75.0
+	if si and _ronda.size() < [4, 6, 8, 10][GraphicsSettings.level] and Engine.get_process_frames() % 12 == 0:
+		var r := _az(40 + _ronda.size())
+		var l := Look.random_look(r)
+		l.a_body = "f_yukata" if l.sex == "f" else "m_yukata"
+		l.a_de = l.outfit
+		l.top = Look.YUKATA[_ronda.size() % Look.YUKATA.size()]
+		var h := Human.create(l, true)
+		add_child(h)
+		h.play("dance2" if _ronda.size() % 2 else "dance", 0.85)
+		_ronda.append([h, TAU * _ronda.size() / 10.0])
+	elif not si and not _ronda.is_empty():
+		for q: Array in _ronda: q[0].queue_free()
+		_ronda.clear()
+	for q: Array in _ronda:
+		q[1] += dt * 0.055
+		var p := _centro_ronda * Vector3(cos(q[1]) * 7.4, 0, sin(q[1]) * 7.4)
+		p.y = ward.height(p.x, p.z) + 0.06
+		(q[0] as Human).global_transform = Transform3D(Basis.looking_at(((_centro_ronda.origin - p) * Vector3(1, 0, 1)).normalized()), p)
+
+
 # --------------------------------------------------------------- por cuadro
 
 func _process(dt: float) -> void:
 	super(dt)
+	if _centro_ronda != Transform3D.IDENTITY: _bailan(dt)
+	if _fuegos_ and hay_fuegos(): _fuegos_.light()
 	if _mar_nubes:
 		var h := Life.hour()
 		var k := smoothstep(3.6, 5.0, h) * smoothstep(9.0, 7.2, h)

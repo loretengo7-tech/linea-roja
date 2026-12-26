@@ -38,7 +38,7 @@ func cuaderno(a: Dictionary) -> void:
 	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui._screen.add_child(fondo)
-	var kanji := UITheme.label(c.jp, 210, Color(1.0, 0.18, 0.12, 0.055))
+	var kanji := UITheme.label(c.jp, mini(210, int(vp.x * 0.62 / maxf(1.0, String(c.jp).length()))), Color(1.0, 0.18, 0.12, 0.055))
 	kanji.add_theme_font_override("font", load("res://assets/fonts/noto-sans-jp-rotulos.otf"))
 	kanji.position = Vector2(vp.x * 0.36, vp.y * 0.42)
 	kanji.clip_contents = false

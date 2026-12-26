@@ -386,6 +386,8 @@ static func japon(id: String) -> Mesh:
 		_hoja("japon")
 	if not _japon.has(id):
 		_hoja("lugares")
+	if not _japon.has(id):
+		_hoja("fiesta")
 	return _japon[id]
 
 

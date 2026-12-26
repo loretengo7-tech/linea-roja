@@ -71,6 +71,21 @@ void city_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 		w = max(w, band(abs(lat), 8.55, 0.05) * lane * 0.7);
 		w = max(w, band(al, 14.6, 0.22) * step(abs(lat), 8.6) * step(0.0, (vert ? -d.x * sign(d.y) : d.y * sign(d.x))) * city);
 		w = max(w, step(abs(al - 11.6), 1.35) * step(fract(lat / 1.1), 0.55) * step(abs(lat), 8.7) * city * (1.0 - inter));
+#ifdef ANIME
+		// Asfalto pintado como en las rutas: vetas largas, huellas claras, parches rectos con su borde y grietas de tinta.
+		vec2 u = vec2(lat, seg); float cerca = 1.0 - smoothstep(0.03, 0.14, fwidth(p.x) + fwidth(p.y));
+		alb = mix(alb, alb * vec3(1.20, 1.17, 1.22), smoothstep(0.44, 0.60, texture(noise_tex, vec2(lat * 0.09, seg * 0.006)).g) * (1.0 - inter));
+		alb *= 1.0 + 0.12 * (band(abs(lat), 1.35, 0.30) + band(abs(lat), 3.15, 0.30) + band(abs(lat), 5.6, 0.30) + band(abs(lat), 7.3, 0.30)) * (1.0 - inter);
+		vec2 pe = floor(u / vec2(2.2, 6.5)); vec2 pf = u - pe * vec2(2.2, 6.5); vec2 pb = vec2(1.1, 3.25) - abs(pf - vec2(1.1, 3.25));
+		float hay = step(0.92, chash(pe + ax * 0.13 + 5.0)) * (1.0 - inter) * city; float bp = min(pb.x - 0.12, pb.y - 0.4 - 1.6 * chash(pe + 2.0)); float wb = fwidth(lat) + fwidth(seg) + 0.01;
+		alb = mix(alb, alb * vec3(0.76, 0.77, 0.85), hay * smoothstep(-wb, wb, bp)); alb = mix(alb, alb * 0.55, hay * cerca * smoothstep(0.05 + wb, 0.02, abs(bp)));
+		alb = mix(alb, alb * 0.58, cerca * smoothstep(0.010, 0.003, abs(texture(noise_tex, p * 0.047 + 0.3).r - 0.5)) * smoothstep(0.52, 0.66, texture(noise_tex, p * 0.013).b));
+		// Rombo blanco antes de la senda y flechas celestes para las bicis contra el cordon, como en Japon.
+		float mano = (vert ? -d.x * sign(d.y) : d.y * sign(d.x)) >= 0.0 ? 1.0 : 0.0; vec2 rb = abs(vec2(abs(lat) - 2.3, al - 29.0)) / vec2(0.75, 2.3); float ro = rb.x + rb.y; float wr = fwidth(ro) + 0.02;
+		w = max(w, smoothstep(1.0 + wr, 1.0 - wr, ro) * smoothstep(0.66 - wr, 0.66 + wr, ro) * mano * lane);
+		float va = lat * (vert ? 1.0 : -1.0) > 0.0 ? 1.0 : -1.0; float ch = fract((seg * va + abs(abs(lat) - 7.75) * 1.2) / 9.0) * 9.0;
+		alb = mix(alb, vec3(0.13, 0.42, 0.74), (step(ch, 0.75) + step(1.5, ch) * step(ch, 2.25)) * step(abs(abs(lat) - 7.75), 0.42) * lane * worn);
+#endif
 		vec3 pc = mix(vec3(0.72), vec3(0.85, 0.52, 0.08), step(0.01, yel));
 		alb = mix(alb, pc * (0.7 + 0.35 * mac.g), w * worn);
 		rough = mix(rough, 0.5, w);
@@ -80,7 +95,7 @@ void city_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 		float lid = smoothstep(0.42, 0.40, m) * city;
 		alb = mix(alb, vec3(0.045) * (0.7 + 0.5 * step(0.5, fract(mh.x * 9.0)) * step(0.5, fract(mh.y * 9.0))), lid);
 		rough = mix(rough, 0.4, lid);
-#ifndef LITE
+#if !defined(LITE) && !defined(ANIME)
 		alb *= mix(1.0, 0.78, smoothstep(0.62, 0.64, texture(noise_tex, floor(p / vec2(4.1, 6.0)) * 0.137).g));
 #endif
 		alb *= 0.72 + 0.28 * smoothstep(8.95, 7.6, abs(lat));     // canaleta sucia

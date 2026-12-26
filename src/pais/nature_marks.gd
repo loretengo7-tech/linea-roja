@@ -41,6 +41,10 @@ const PUNTOS := {
 	"salon_paja": [[Vector3(0, 2.2, 8.8), "Rezar en el altar (¥150)", "shrine", {}, 3.4]],
 	"gatos": [[Vector3(0, 1.0, 2.0), "Foto con los gatos de la suerte", "mark_photo", {"n": "cientos de gatos"}, 3.4]],
 	"puesto_helado": [[Vector3(0, 1.0, 2.0), "Helado de lavanda (¥450)", "feed", {"v": 3.0, "n": "Helado de lavanda", "t": "Sabe a flores. Está buenísimo."}, 2.6]],
+	"yagura": [[Vector3(0, 1.2, 4.6), "Tocar el gran taiko", "taiko", {}, 2.4], [Vector3(0, 1.2, 9.0), "Bailar bon odori con todos", "bon", {}, 5.0]],
+	"carro_ramen": [[Vector3(0, 1.2, 1.9), "Comer ramen en el carrito", "feria", {"k": "carrito"}, 2.2]],
+	"banco_jp": [[Vector3(0, 0.6, 0.35), "Sentarse a mirar los fuegos", "bench", {}, 1.6]],
+	"puesto_feria": [],
 	"estacion_mar": [[Vector3(0, 2.0, 0.4), "Foto en la estación del mar", "mark_photo", {"n": "la estación frente al mar"}, 2.2], [Vector3(-1.4, 1.4, -0.4), "Sentarse a mirar el mar", "bench", {}, 1.6]],
 }
 
@@ -53,8 +57,18 @@ static func en_senda(id: String, l: Vector2, m := 3.4) -> bool:
 	return false
 
 
+## Los puestos de la feria: [cartel, nombre, accion, texto, color de la tela, color de la letra].
+const PUESTOS := [["やきそば", "fideos", "Comprar yakisoba y bebidas", "feria", "c8281c", "fff2d8"], ["りんご飴", "manzanas", "Comprar manzana acaramelada y dulces", "feria", "f6c8d4", "b01830"], ["金魚すくい", "peces", "Pescar peces dorados (¥300)", "peces", "2a6fc0", "ffffff"],
+	["お面", "mascaras", "Probarse una máscara de zorro", "mascara", "fff6e4", "c01c1c"], ["たこ焼き", "pulpo", "Comprar takoyaki recién hecho", "feria", "e8a020", "6a1410"], ["射的", "tiro", "Tirar al blanco (¥450)", "tiro", "f4f0e6", "1a1a2a"],
+	["かき氷", "hielo", "Comprar raspado de hielo", "feria", "d8f0ff", "1860b0"], ["わたあめ", "algodon", "Comprar algodón de azúcar", "feria", "ffd8ec", "c03880"], ["焼き鳥", "brochettes", "Comprar brochettes a la parrilla", "feria", "7a1818", "ffe8b0"],
+	["ラムネ", "bebidas", "Comprar ramune bien fría", "feria", "30a0a8", "ffffff"], ["くじ引き", "sorteo", "Sacar un número de la suerte (¥450)", "sorteo", "f2c838", "b01c1c"], ["たい焼き", "taiyaki", "Comprar taiyaki", "feria", "a8501c", "fff0d0"]]
+
+
 static func puntos_de(id: String, t: Transform3D, _h: Array = []) -> Array:
 	var o := []
+	if id == "puesto_feria":
+		var q: Array = PUESTOS[int(_h[7][0])]
+		return [[t * Vector3(0, 1.1, 2.0), q[2], q[3], {"k": "p_" + q[1]}, 2.0]]
 	for q: Array in PUNTOS[id]:
 		var d: Dictionary = q[3].duplicate()
 		if q[2] == "bench":
