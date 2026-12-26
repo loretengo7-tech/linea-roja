@@ -33,6 +33,7 @@ var center := Vector2.ZERO
 var filter := ""
 var rot := 0.0
 var _base: Base
+var _lejos: Lejos
 var _over: Over
 var _touch: Dictionary = {}
 var _moved := 0.0
@@ -60,12 +61,8 @@ class Base extends Node2D:
 				q = d * q.length() * (0.96 / Terrain.isla(q.x, q.y - 60.0))
 			isla.append(Vector2(q.x, minf(q.y - 60.0, CityPlan.COAST_Z)))
 		draw_colored_polygon(isla, Color("1d2a24"))
-		for t: Dictionary in Pais.tramos:
-			var l := PackedVector2Array()
-			for i in range(t.i0, int(t.i1), 4):
-				l.append(Vector2(Pais.pts[i].x, Pais.pts[i].z))
-			l.append(Vector2(Pais.pts[t.i1].x, Pais.pts[t.i1].z))
-			draw_polyline(l, Color("8d8a78"), 14.0)
+		_rutas(true)      # primero las veredas, despues las calzadas, para que en los cruces no se corten
+		_rutas(false)
 		draw_rect(Rect2(-CityPlan.NX * 50.0, CityPlan.Z0 - 0.0, CityPlan.NX * 100.0, CityPlan.COAST_Z - CityPlan.Z0 + 14), Color("20242b"))
 		for b: Vector2i in CityPlan.blocks:
 			var c := CityPlan.center(b)
@@ -115,12 +112,59 @@ class Base extends Node2D:
 		draw_circle(Vector2(ViaPlan.HUB.x, ViaPlan.HUB.z), 18.0, Color("23402c"))
 		draw_polyline(_line(ViaPlan.roads.puente.pts), Color("6b727d"), 18.0)
 
+	## Las rutas del pais con el ancho de verdad y el mismo gris que las calles de cada ciudad: en el mapa tambien siguen una en la otra.
+	func _rutas(vereda: bool) -> void:
+		var c := Color("545a65") if vereda else Color("737a87")
+		for t: Dictionary in Pais.tramos:
+			var l := PackedVector2Array()
+			var i: int = t.i0
+			var p := Vector2(Pais.pts[i].x, Pais.pts[i].z)
+			var r := _medio(i, vereda)
+			while i < int(t.i1):
+				var j := mini(i + 2, t.i1)
+				var q := Vector2(Pais.pts[j].x, Pais.pts[j].z)
+				var s := _medio(j, vereda)
+				if absf(r - s) < 0.05:
+					if r > 0.0:
+						if l.is_empty():
+							draw_circle(p, r, c)
+							l.append(p)
+						l.append(q)
+				else:      # donde cambia el ancho, un trapecio: sin escalones
+					if l.size() > 1:
+						draw_polyline(l, c, r * 2.0)
+					l.clear()
+					var n := (q - p).orthogonal().normalized()
+					if p.distance_to(q) > 0.01:
+						draw_colored_polygon(PackedVector2Array([p + n * maxf(r, 0.1), q + n * maxf(s, 0.1), q - n * maxf(s, 0.1), p - n * maxf(r, 0.1)]), c)
+						draw_circle(q, s, c)
+				i = j
+				p = q
+				r = s
+			if l.size() > 1:
+				draw_polyline(l, c, r * 2.0)
+				draw_circle(l[-1], r, c)
+
+	func _medio(i: int, vereda: bool) -> float:
+		return Pais.med[i] if not vereda else Pais.med[i] + Pais.ver[i] if Pais.ver[i] > 0.05 else 0.0
+
 	func _line(p: PackedVector3Array) -> PackedVector2Array:
 		var o := PackedVector2Array()
 		for i in range(0, p.size(), 3):
 			o.append(Vector2(p[i].x, p[i].z))
 		o.append(Vector2(p[-1].x, p[-1].z))
 		return o
+
+
+## Con Japon entero en la pantalla las rutas medirian menos de un pixel: ahi se dibujan mas gordas.
+class Lejos extends Node2D:
+	func _draw() -> void:
+		for t: Dictionary in Pais.tramos:
+			var l := PackedVector2Array()
+			for i in range(t.i0, int(t.i1), 6):
+				l.append(Vector2(Pais.pts[i].x, Pais.pts[i].z))
+			l.append(Vector2(Pais.pts[t.i1].x, Pais.pts[t.i1].z))
+			draw_polyline(l, Color("8f97a6"), 26.0)
 
 
 class Over extends Control:
@@ -134,6 +178,8 @@ func _ready() -> void:
 	_base = Base.new()
 	_base.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(_base)
+	_lejos = Lejos.new()
+	_base.add_child(_lejos)
 	_over = Over.new()
 	_over.m = self
 	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -187,6 +233,7 @@ func _process(_dt: float) -> void:
 		rot = world.heading() if not world.fleet.driving else world.fleet.driving.global_rotation.y
 	_far_art()
 	_base.scale = Vector2.ONE * scale_px
+	_lejos.visible = scale_px < 0.17
 	_base.rotation = rot
 	_base.position = size * 0.5 - (center * scale_px).rotated(rot)
 	_over.queue_redraw()

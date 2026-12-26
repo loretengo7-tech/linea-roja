@@ -793,6 +793,7 @@ func _empieza(n: String, que: String) -> void:
 			_hilos.muelle.c = null
 		"muelle/cielo":
 			_muelle.roja(1.0)
+			_aka.visible = false      # va muy cerca de la luna: si no, asoma el pelo
 		"muelle/vacio":
 			_muelle.roja(1.0)
 			_aka.visible = false
@@ -826,6 +827,7 @@ func _empieza(n: String, que: String) -> void:
 			_hilos.muelle.c = null
 			_viento(_aka, Vector3(-3.4, 0.2, 1.1), 2.0)
 		"muelle/cara":
+			_aka.visible = true
 			_aka.play("idle", 1.0, 0.0)
 			_aka.rotation.y = PI * 0.62
 			_cara(_aka, "sonrisa_llorosa", 1.0, 0.8)
