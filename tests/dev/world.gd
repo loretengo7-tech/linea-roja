@@ -461,6 +461,7 @@ func step(s: String) -> void:
 			w.cam.pitch = -0.2
 			print("#alumno ", kk.h.current, " ", hp)
 		"tecnica":
+			w.cam.current = true
 			w.powers.ult = 100.0
 			w.powers.last()
 		"gente":      # tres peatones delante
@@ -601,8 +602,11 @@ func step(s: String) -> void:
 		"toma":      # toma <nombre> <segs> <lugar|-> x z alto hx hz halto campo | lo mismo al terminar : camara que viaja, en metros del lugar y sobre el piso
 			await _viaje(p)
 		"tomacam":      # tomacam <nombre> <segs>: filma con la camara del juego
+			if not w.powers.cut.on: w.cam.current = true      # la toma anterior deja su propia camara puesta
+			w.powers.cut._ui.visible = false
 			_limpio()
 			for i in int(float(p[2]) * 24.0):
+				w.get_viewport().disable_3d = TRAILER == "prueba" and i % 12 != 0      # en la prueba solo se dibuja lo que se guarda
 				await get_tree().process_frame
 				w.ui.visible = false
 				if TRAILER != "prueba" or i % 12 == 0: await _cuadro(p[1])
@@ -752,6 +756,7 @@ func _viaje(p: PackedStringArray) -> void:
 		u = lerpf(u, smoothstep(0.0, 1.0, u), 0.35)
 		e.fov = lerpf(float(de[6]), float(ha[6]), u)
 		e.look_at_from_position(a.lerp(b, u), ma.lerp(mb, u))
+		w.get_viewport().disable_3d = TRAILER == "prueba" and not i in [0, n / 2, n - 1]
 		await get_tree().process_frame
 		if TRAILER == "prueba" and not i in [0, n / 2, n - 1]: continue
 		await _cuadro(p[1])
