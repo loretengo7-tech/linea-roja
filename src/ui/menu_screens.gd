@@ -110,12 +110,12 @@ func _news() -> void:
 	_page.add_child(b)
 	var show_ := func() -> void:
 		var u := Updater
-		b.visible = u.step in [u.S.FOUND, u.S.DOWNLOADING, u.S.READY] or Boot.failed != ""
+		b.visible = u.step in [u.S.FOUND, u.S.DOWNLOADING, u.S.READY] or Boot.failed != "" or Centinela.recien
 		match u.step:
 			u.S.FOUND: b.text = "Actualizar a %s · %.0f MB" % [u.info.v, u.info.bytes / 1.0e6]
 			u.S.DOWNLOADING: b.text = "Bajando… %d %%" % int(u.progress * 100.0)
 			u.S.READY: b.text = "Actualización lista: cerrá y abrí el juego"
-			_: b.text = "La versión %s falló: se volvió a la anterior" % Boot.failed
+			_: b.text = "La versión %s falló: se volvió a la anterior" % Boot.failed if Boot.failed != "" else "El juego se cerró solo: ahora usa gráficos más livianos"
 	Updater.changed.connect(show_)
 	b.tree_exiting.connect(func() -> void: Updater.changed.disconnect(show_))
 	show_.call()

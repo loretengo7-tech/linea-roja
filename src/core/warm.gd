@@ -107,6 +107,13 @@ static func esperar(t: int) -> void:
 	WorkerThreadPool.wait_for_task_completion(t)
 
 
+static func esperar_grupo(g: int) -> void:
+	while not WorkerThreadPool.is_group_task_completed(g):
+		RenderingServer.free_rid(RenderingServer.mesh_create())
+		OS.delay_usec(300)
+	WorkerThreadPool.wait_for_group_task_completion(g)
+
+
 ## Al cerrar el juego. El hilo le pide colisiones y mallas a los servidores, que atiende este: hay que atenderlos mientras se espera.
 static func clear() -> void:
 	stop = true

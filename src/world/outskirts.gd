@@ -41,14 +41,14 @@ var _tasks: Array = []
 ## Al salir del mundo espera a los hilos que todavia arman terreno.
 func _exit_tree() -> void:
 	for t: int in _tasks:
-		WorkerThreadPool.wait_for_task_completion(t)
+		Warm.esperar(t)
 	_tasks.clear()
 
 
 func build_now(p: Vector3) -> void:
 	build()
 	var want := _wanted(p)
-	WorkerThreadPool.wait_for_group_task_completion(_group(want))
+	Warm.esperar_grupo(_group(want))
 	_collect()
 	field.update(p, true)
 

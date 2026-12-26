@@ -41,7 +41,7 @@ static func refresh() -> void:
 
 
 static func _done(r: Array) -> void:
-	WorkerThreadPool.wait_for_task_completion(_task)
+	Warm.esperar(_task)
 	_task = -1
 	if r[1] > 0:
 		_mat.set_shader_parameter("mios", ImageTexture.create_from_image(r[0]))

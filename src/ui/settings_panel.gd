@@ -47,6 +47,7 @@ func build(on_close: Callable) -> void:
 	_refresh()
 
 
+static var _estilo_tocado := false      ## se eligio otro estilo en esta sesion
 func _refresh() -> void:
 	for c in _tabs.get_children():
 		c.queue_free()
@@ -58,13 +59,19 @@ func _refresh() -> void:
 		c.queue_free()
 	match _tab:
 		0:
-			var est := _line("Estilo gráfico", "Mundo real: calles, árboles, agua y cielo realistas con personajes animé. Animé: todo pintado a mano. Los árboles, la gente y los autos cambian al volver a entrar al mundo")
+			var est := _line("Estilo gráfico", "Mundo real: calles, árboles, agua y cielo realistas con personajes animé. Animé: todo pintado a mano, el que menos exige%s" % (". En Android, Mundo real está a prueba: si el juego se cierra, usá Animé" if OS.get_name() == "Android" else ""))
+			var gente := bool(SaveSystem.setting("anime")) if _estilo_tocado else Estilo.anime
+			var pintado := gente and not bool(SaveSystem.setting("mundo_real")) if _estilo_tocado else Estilo.mundo
 			for o: Array in [["Mundo real", true, false], ["Animé", true, true], ["Realista", false, false]]:
-				est.add_child(Chip.make(o[0], Estilo.anime == o[1] and Estilo.mundo == o[2], func() -> void:
+				est.add_child(Chip.make(o[0], gente == o[1] and pintado == o[2], func() -> void:
 					SaveSystem.set_setting("anime", o[1])
 					SaveSystem.set_setting("mundo_real", o[1] != o[2])
-					Estilo.poner(o[1], o[2])
+					SaveSystem.set_setting("mundo_elegido", true)
+					Centinela.perdonar()
+					_estilo_tocado = true
 					_refresh()))
+			if gente != Estilo.anime or pintado != Estilo.mundo:
+				_text("El estilo nuevo se aplica cuando cierres el juego del todo y lo vuelvas a abrir.", UITheme.GOOD)
 			_choice("Calidad", "quality", [["Automática", -1], ["Bajo", 0], ["Medio", 1], ["Alto", 2], ["Ultra", 3]], "Automática elige según el equipo (acá: %s) y baja sola si no llega" % GraphicsSettings.NAMES[GraphicsSettings.auto_level()])
 			_choice("Cuadros por segundo", "fps", [["30", 30], ["60", 60]] + ([["120", 120], ["144", 144], ["Sin límite", 0]] if Pc.on else []), "" if Pc.on else "30 calienta menos el teléfono y gasta menos batería")
 			if Pc.on:
@@ -113,6 +120,8 @@ func _refresh() -> void:
 			_slider("Tamaño de los controles a pie", "touch_scale", 0.75, 1.3, "%d %%", 100.0)
 			_slider("Opacidad de los controles a pie", "touch_alpha", 0.2, 1.0, "%d %%", 100.0)
 			_toggle("Diagnóstico de rendimiento", "diag", "FPS, dibujos, memoria y entidades en pantalla")
+			if Centinela.informe() != "":
+				_btn(_line("Último cierre inesperado", Centinela.informe()), "Copiar", func() -> void: DisplayServer.clipboard_set(Centinela.informe()), true)
 		4:
 			for q: Array in [["General", "vol_master"], ["Motor", "vol_engine"], ["Efectos", "vol_fx"], ["Ambiente", "vol_ambient"], ["Música", "vol_music"], ["Voces", "vol_voice"]]:
 				_slider(q[0], q[1], 0.0, 1.0, "%d %%", 100.0)

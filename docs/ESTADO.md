@@ -1,5 +1,12 @@
 # Estado real del proyecto
 
+## 2.1.5 (26/12) — cierres en Android
+- **Pedido**: "En Android a mi novia le saca del juego en la última versión" (2.1.3 o 2.1.4; falta el modelo del teléfono y en qué momento). **La causa no está confirmada**: no hay registro del teléfono.
+- Android arranca con el mundo pintado salvo que se elija otro en Ajustes (`mundo_elegido`); árboles reales livianos (`Models.arbol_liviano`).
+- `src/core/centinela.gd`: detecta que el sistema cerró el juego de golpe, arranca más liviano (1 caída: un nivel menos; 2: mundo pintado y Bajo) y deja un informe en Ajustes > Mundo > "Último cierre inesperado". Pedir ese texto.
+- Cuelgue reproducido en la computadora: `Estilo.poner` con el mundo abierto (reescribe sombreadores mientras otros hilos los compilan). Ajustes ahora guarda el estilo y se aplica al reabrir.
+- Esperas de hilos en `pais_mundo`, `outskirts`, `tele`, `street_screens` pasadas a `Warm.esperar` / `Warm.esperar_grupo`.
+
 ## 2.1.4 (26/12) — la 2.1.3 se trababa al arrancar en la casa (sombreadores cargados por primera vez en un hilo); usar `Warm.esperar`
 
 Estilo de fábrica: «Mundo real» (elegido por quien juega el 26/12): `Estilo.mundo = false`, `Estilo.arboles = true`, gente animé. En Ajustes siguen Animé

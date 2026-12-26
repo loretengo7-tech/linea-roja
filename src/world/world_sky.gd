@@ -156,7 +156,7 @@ func apply_quality() -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if p.splits > 1 else DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_split_1 = 0.22
 	sun.directional_shadow_blend_splits = p.splits > 1
-	sun.directional_shadow_max_distance = p.shadow_dist * (1.0 if Estilo.mundo else 1.2)      # arboles y casas dan sombra mas lejos
+	sun.directional_shadow_max_distance = p.shadow_dist * (1.0 if Estilo.mundo or Models.arbol_liviano else 1.2)      # arboles y casas dan sombra mas lejos
 	env.glow_enabled = GraphicsSettings.bloom_enabled()
 	_rain.amount_ratio = clampf(p.particles / 1.4, 0.2, 1.0)
 	_splash.amount_ratio = _rain.amount_ratio

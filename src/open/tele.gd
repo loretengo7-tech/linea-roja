@@ -84,7 +84,7 @@ func _exit_tree() -> void:
 	if _job:
 		_job.cancel = true
 	if _task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_task)
+		Warm.esperar(_task)
 		_task = -1
 	get_viewport().disable_3d = false
 
@@ -590,7 +590,7 @@ func _decode(n: String) -> void:
 func _poll() -> void:
 	if _task < 0 or not WorkerThreadPool.is_task_completed(_task):
 		return
-	WorkerThreadPool.wait_for_task_completion(_task)
+	Warm.esperar(_task)
 	_task = -1
 	var g := _job
 	var n := busy

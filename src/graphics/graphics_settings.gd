@@ -69,10 +69,31 @@ func _ready() -> void:
 	apply()
 
 
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_PAUSED: Centinela.estado("fondo")
+		NOTIFICATION_APPLICATION_RESUMED: Centinela.estado("jugando")
+		NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_EXIT_TREE: Centinela.estado("fin")
+
+
+## Lo que se anota mientras se juega, por si el telefono cierra el juego de golpe.
+func _datos() -> Dictionary:
+	return {"equipo": OS.get_model_name(), "placa": RenderingServer.get_video_adapter_name(), "ram": int(float(OS.get_memory_info().get("physical", 0)) / 1048576.0),
+		"juego": OS.get_static_memory_usage() >> 20, "video": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) >> 20,
+		"nivel": NAMES[level], "estilo": "animé" if Estilo.mundo else "mundo real" if Estilo.anime else "realista"}
+
+
+func _donde() -> String:
+	var e := get_tree().current_scene
+	return "carga" if e == null else String(e.get("zone")) if e is OpenWorld else e.scene_file_path.get_file().get_basename()
+
+
 func _on_setting(key: String, _v: Variant) -> void:
 	if key == "show_fps":
 		_measure()
 	if key in ["quality", "fps", "dynamic_resolution", "bloom", "motion_blur", "render_scale"]:
+		if key == "quality":
+			Centinela.perdonar()
 		if key in ["quality", "fps", "render_scale"]:
 			_drop = 0
 			_lock30 = false
@@ -145,6 +166,8 @@ static func level_for(system: String, model: String, gpu: String, ram_gb: float)
 func apply() -> void:
 	var q := int(SaveSystem.setting("quality"))
 	level = clampi(q if q >= 0 else auto_level() - _drop, 0, 3)
+	if Centinela.caidas > 0:      # la ultima vez el telefono cerro el juego
+		level = 0 if Centinela.caidas > 1 else maxi(level - 1, 0)
 	if not _started or q >= 0 or _asked:
 		look = level
 	_started = true
@@ -159,6 +182,7 @@ func apply() -> void:
 		profile.merge({"scale": 0.2, "min_scale": 0.2, "fxaa": false, "shadow_size": 256}, true)
 	profile["view"] = VIEW[level]
 	Models.lite = level <= 1
+	Models.arbol_liviano = Centinela.caidas > 0 or OS.get_name() == "Android" and level < 3
 	if OS.get_name() == "iOS" and level < 2:      # el chip de un iPhone sobra para estos niveles: que la imagen no pierda definicion
 		profile.scale = maxf(profile.scale, 0.78)
 		profile.min_scale = maxf(profile.min_scale, 0.66)
@@ -255,6 +279,7 @@ func _set_scale(s: float) -> void:
 ## Resolucion dinamica por tiempo de cuadro: baja rapido y sube despacio (histeresis) para que no oscile.
 ## Cubre tambien el recorte por temperatura: iOS baja el reloj de la GPU, el cuadro se alarga y la escala cede.
 func _process(delta: float) -> void:
+	Centinela.latido(delta, _donde(), String(ProjectSettings.get_setting("application/config/version", "")), _datos)
 	if not adaptive or not SaveSystem.setting("dynamic_resolution") or delta > 0.25:
 		return
 	if _ring.size() < 72:

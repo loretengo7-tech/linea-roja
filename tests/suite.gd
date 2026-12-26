@@ -524,18 +524,60 @@ func _test_estilo() -> void:
 			await frames(2)
 			ok(p.skeleton != null and p.find_children("*", "MeshInstance3D", true, false).size() >= 4, "%s se viste con %s" % [sexo, ropa])
 			p.free()
+	Estilo.poner(true, false)
+	# El telefono cerro el juego de golpe: la vez siguiente arranca mas liviano
+	Centinela.archivo = "user://test_centinela.json"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Centinela.archivo))
+	Centinela.forzar = true
+	var arranca := func() -> void:
+		Centinela._leido = false
+		Centinela.recien = false
+		Centinela._d = {}
+		Centinela._t = 0.0
+		Centinela.leer("9.9")
+	arranca.call()
+	Centinela.latido(0.1, "shibuya", "9.9", GraphicsSettings._datos)
+	Centinela.estado("fin")
+	arranca.call()
+	ok(Centinela.caidas == 0 and not Centinela.recien, "salir bien no cuenta como cierre")
+	Centinela.latido(0.1, "shibuya", "9.9", GraphicsSettings._datos)
+	Centinela.estado("fondo")
+	arranca.call()
+	ok(Centinela.caidas == 0, "que lo cierren en segundo plano tampoco")
+	Centinela.latido(0.1, "shibuya", "9.9", GraphicsSettings._datos)
+	arranca.call()
+	SaveSystem.set_setting("quality", -1)
+	Centinela.caidas = 1
+	GraphicsSettings.apply()
+	ok(Centinela.recien and Models.arbol_liviano, "se cerro de golpe: arboles livianos")
+	ok("shibuya" in Centinela.informe() and "9.9" in Centinela.informe(), "y queda el informe: %s" % Centinela.informe())
+	arranca.call()
+	Centinela.latido(0.1, "", "9.9", GraphicsSettings._datos)
+	arranca.call()
+	GraphicsSettings.apply()
+	ok(Centinela.caidas >= 1 and not Centinela.ultimo.is_empty(), "las caidas se acumulan")
+	Centinela.caidas = 2
+	GraphicsSettings.apply()
+	ok(GraphicsSettings.level == 0, "dos caidas: calidad Bajo")
+	SaveSystem.set_setting("quality", 1)
+	ok(Centinela.caidas == 0 and GraphicsSettings.level == 1, "elegir la calidad a mano lo perdona")
+	Centinela.forzar = false
+	SaveSystem.set_setting("quality", -1)
 	SettingsPanel.first = 0
 	var sp := SettingsPanel.new()
 	add_child(sp)
 	sp.build(func() -> void: pass)
 	await frames(3)
+	var era := [Estilo.anime, Estilo.mundo]
 	find_button(sp, "Realista").pressed.emit()
 	await frames(2)
-	ok(not Estilo.anime and not SaveSystem.setting("anime"), "Ajustes: el boton Realista cambia y guarda")
+	ok(not SaveSystem.setting("anime") and SaveSystem.setting("mundo_elegido"), "Ajustes: el boton Realista se guarda")
+	ok(sp.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return "vuelvas a abrir" in l.text), "y avisa que se aplica al volver a abrir")
 	find_button(sp, "Animé").pressed.emit()
 	await frames(2)
-	ok(Estilo.anime and Estilo.mundo and SaveSystem.setting("anime"), "Ajustes: el boton Anime vuelve")
+	ok(SaveSystem.setting("anime") and not SaveSystem.setting("mundo_real"), "Ajustes: el boton Anime se guarda")
+	ok(era == [Estilo.anime, Estilo.mundo], "elegir un estilo no toca los sombreadores en marcha")
 	find_button(sp, "Mundo real").pressed.emit()
 	await frames(2)
-	ok(Estilo.anime and not Estilo.mundo and SaveSystem.setting("mundo_real") and not "#define ANIME" in m.shader.code, "Ajustes: el boton Mundo real")
+	ok(SaveSystem.setting("anime") and SaveSystem.setting("mundo_real"), "Ajustes: el boton Mundo real se guarda")
 	sp.free()

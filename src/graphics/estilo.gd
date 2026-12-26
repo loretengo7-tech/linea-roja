@@ -1,7 +1,7 @@
 extends Node
 ## Estilo grafico: mundo real con gente anime (de fabrica), todo anime o todo realista. Va segundo en los autoloads, antes de que algo precargue un sombreador:
 ## en anime, cada shaders/x.gdshader se reemplaza por su variante shaders/anime/x.gdshader (tools/estilo/variantes.py).
-## Cambiar en Ajustes reescribe el codigo de los mismos sombreadores, asi los materiales no se enteran.
+## Lo que se elige en Ajustes se aplica al volver a abrir el juego.
 
 signal cambio
 
@@ -23,6 +23,15 @@ func _init() -> void:
 		anime = bool(d.settings.get("anime", true))
 		mundo = anime and not bool(d.settings.get("mundo_real", true))
 		arboles = not mundo
+	# En Android el mundo arranca pintado: con el real (2.1.3 y 2.1.4) aparecio un cierre que con el pintado no pasaba. Solo hasta que se elija otro en Ajustes
+	if OS.get_name() == "Android" and not (d is Dictionary and d.get("settings") is Dictionary and d.settings.get("mundo_elegido", false)):
+		mundo = anime
+		arboles = not mundo
+	Centinela.leer(String(ProjectSettings.get_setting("application/config/version", "")))
+	if Centinela.caidas >= 2:      # el telefono cerro el juego dos veces: vuelve el mundo pintado, que pide mucho menos
+		anime = true
+		mundo = true
+		arboles = false
 	if OS.has_environment("ESTILO"):
 		anime = OS.get_environment("ESTILO") != "realista"
 		mundo = OS.get_environment("ESTILO") in ["anime", "medio"]
@@ -49,6 +58,8 @@ func pintada(d: int) -> void:
 	RenderingServer.global_shader_parameter_set("mundo_real", float(not mundo and _pintadas == 0))
 
 
+## Solo para las pruebas: reescribir un sombreador mientras otros hilos preparan sus programas puede trabar el juego para siempre (visto en la
+## computadora con el mundo abierto). Por eso Ajustes guarda el estilo y se aplica al abrir el juego de nuevo.
 ## a: gente anime. m: mundo pintado (por defecto, igual que la gente). Lo ya construido cambia al volver a entrar al mundo.
 func poner(a: bool, m := a) -> void:
 	if a == anime and m == mundo:

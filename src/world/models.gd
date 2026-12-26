@@ -196,7 +196,7 @@ static func olvidar() -> void:
 ## Arbol cercano (malla) y lejano (dos planos cruzados).
 static func tree(id: String) -> Array:
 	if Estilo.arboles and _real(id) != null:
-		return [_real(id), _real(id + "_l")]
+		return [_real(id + "_l" if arbol_liviano else id), _real(id + "_l")]
 	if LEJOS_B.has(id):
 		return [bosque(id), lejano(id)]
 	if _trees.is_empty():
@@ -444,6 +444,7 @@ static func _hoja(f: String) -> void:
 ## Estos troncos vienen con las raices en punta: van hundidos hasta donde el tronco es ancho, si no parecen flotar.
 const PIE := {"sugi": 0.70, "sugi_b": 0.70, "cipres": 0.70, "haya": 0.45, "zelkova": 0.45, "arbolito": 0.22, "kaki": 0.22}
 ## Arboles del estilo realista (tools/arboles_real.py): hojas y cortezas de fotos. `id` de cerca, `id_l` de lejos; null si esa especie no esta.
+static var arbol_liviano := false      ## Android, o un telefono al que se le cerro el juego: los de 500 triangulos en lugar de los de 2000 a 3000
 static var _reales: Dictionary = {}
 static var _reales_lock := Mutex.new()
 static func _real(id: String) -> Mesh:
@@ -467,7 +468,7 @@ static func bosque(id: String) -> Mesh:
 	if Estilo.arboles and id == "mata":      # la mata pintada desentona entre plantas reales
 		id = "helecho"
 	if Estilo.arboles and _real(id) != null:
-		return _real(id)
+		return _real(id + "_l" if arbol_liviano else id)
 	if _bosque.is_empty():
 		var s := ShaderMaterial.new()
 		s.shader = load("res://shaders/bosque.gdshader")

@@ -58,9 +58,9 @@ func build() -> void:
 func _exit_tree() -> void:
 	suelta = true
 	for t: int in _hilo.values():
-		WorkerThreadPool.wait_for_task_completion(t)
+		Warm.esperar(t)
 	for t: int in _tapa_hilo.values():
-		WorkerThreadPool.wait_for_task_completion(t)
+		Warm.esperar(t)
 	_hilo.clear()
 	_tapa_hilo.clear()
 
@@ -144,10 +144,10 @@ func build_now(p: Vector3) -> void:
 	var want := _pedidos(p)
 	var l: Array = want.keys().filter(func(c: Vector3i) -> bool: return not _nodos.has(c) and not _hilo.has(c))
 	if not l.is_empty():
-		WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(i: int) -> void: _armar(l[i]), l.size(), -1, true))
+		Warm.esperar_grupo(WorkerThreadPool.add_group_task(func(i: int) -> void: _armar(l[i]), l.size(), -1, true))
 	for c: Vector3i in _hilo.keys():
 		if want.has(c):
-			WorkerThreadPool.wait_for_task_completion(_hilo[c])
+			Warm.esperar(_hilo[c])
 			_hilo.erase(c)
 	_at = Vector3.INF
 	_pide = want
@@ -181,7 +181,7 @@ func _recoger(tope := 2) -> void:
 			continue
 		var c: Vector3i = e.c
 		if _hilo.has(c):
-			WorkerThreadPool.wait_for_task_completion(_hilo[c])
+			Warm.esperar(_hilo[c])
 			_hilo.erase(c)
 		if _nodos.has(c) or not _pide.has(c):      # llego tarde
 			continue
@@ -770,7 +770,7 @@ func _armar_tapa(k: String) -> void:
 func _poner_tapa(e: Dictionary) -> void:
 	var k: String = e.tapa
 	if _tapa_hilo.has(k):
-		WorkerThreadPool.wait_for_task_completion(_tapa_hilo[k])
+		Warm.esperar(_tapa_hilo[k])
 		_tapa_hilo.erase(k)
 	if not e.has("suelo"):
 		return
