@@ -5,6 +5,7 @@ extends Node3D
 ## dependen de lo que se eligio antes {"si": marca, "l": renglon}.
 
 const FIJOS := ["manos_atras", "cruza_brazos", "llora", "llora_rodillas", "abraza_a", "abraza_b", "frio", "cabeza_baja", "mira_cielo", "estira_mano", "mano_hombro", "mira_muneca", "farol", "susurra", "mano_pecho", "sit", "floor", "warm", "pray", "hold", "swing", "sleep"]      ## quedan hasta el gesto siguiente
+const QUIETO := ["abraza_a", "abraza_b", "mira_cielo", "sit", "floor", "warm", "swing", "sleep", "llora_rodillas"]      ## no gira el cuerpo con esto
 const MOMENTO := ["llora", "cabeza_baja", "mira_cielo", "mira_muneca", "susurra", "estira_mano"]      ## duran ese renglon: en el proximo renglon propio se sueltan
 const INTENSO := ["llanto", "llanto_cerrado", "sonrisa_llorosa", "vidriosos", "miedo", "dolor", "vacio", "ausente", "verguenza", "sorpresa"]
 ## Lo que hacen las manos cuando el guion no pide nada especial. Vacio = habla con el movimiento comun.
@@ -33,6 +34,7 @@ class Actor:
 	var meta := Vector3.INF
 	var vel := PASO
 	var rumbo := 0.0
+	var paisaje := false          ## se puso a mirar el paisaje con los demas: al conversar se da vuelta
 	var mira := ""                ## a quien mira; vacio = a quien habla
 	var gesto := ""
 	var frase := 0                ## por cual va de su renglon
@@ -424,6 +426,8 @@ func decir(e: Array) -> void:
 				a.h.play("talk2" if _turno % 3 == 2 and a.h.knows("talk2") else "talk", 1.0, 0.45)
 	if w == "akari" and w != _principal() and a and a.h and a.mira == "" and a.meta == Vector3.INF and not a.gesto in FIJOS and gente.has("yo") and gente.has(_principal()):      # medio cuerpo hacia quien juega
 		_girar(a, (gente["yo"].n.global_position + gente[_principal()].n.global_position) * 0.5)
+	if a and a.h and a.paisaje and a.meta == Vector3.INF and not a.gesto in QUIETO and _t(e, 4) in ["", "cara", "ojos", "medio", "hombro", "dos"]:      # miraba el paisaje: para hablar se da vuelta
+		_vuelve(a)
 	run._voice(w, e[1])
 	_turno += 1
 	var c := _t(e, 4)
@@ -526,6 +530,7 @@ func hacer(d: Array) -> void:
 		"mira": 
 			if a:
 				a.mira = d[2]
+				a.paisaje = false
 				if gente.has(d[2]):
 					_girar(a, gente[d[2]].n.global_position)
 				elif d[2] == "vista":
@@ -535,6 +540,7 @@ func hacer(d: Array) -> void:
 		"vista":      # todos miran el paisaje
 			for w: String in gente:
 				gente[w].mira = "vista"
+				gente[w].paisaje = true
 				_girar(gente[w], gente[w].n.global_position + _vista * 5.0)
 		"gesto": if a: gesto(a, d[2])
 		"animo": if a: animo(a, d[2])
@@ -628,6 +634,18 @@ func _llega(a: Actor) -> void:
 		t += get_process_delta_time()
 
 
+## Deja el paisaje y mira a quien tiene al lado; la otra persona gira la cabeza y, cuando le toca hablar, el cuerpo.
+func _vuelve(a: Actor) -> void:
+	var b := _al_lado(a)
+	if b == null:
+		return
+	a.mira = ""
+	a.paisaje = false
+	_girar(a, b.n.global_position)
+	if b.mira == "vista" and b.paisaje:
+		b.mira = a.who
+
+
 ## Al llegar caminando queda mirando lo que dice el guion (`* mira`) o, si no dice nada, a quien tenga al lado: no para donde venia.
 func _enfrenta(a: Actor) -> void:
 	if a.mira == "vista":
@@ -638,13 +656,18 @@ func _enfrenta(a: Actor) -> void:
 		return
 	if a.mira != "":
 		return
+	var b := _al_lado(a)
+	if b:
+		_girar(a, b.n.global_position)
+
+
+func _al_lado(a: Actor) -> Actor:
 	var b: Actor = null
 	for q: String in gente:
 		var o: Actor = gente[q]
 		if o != a and o.n.visible and o.h and o.n.global_position.distance_to(a.n.global_position) < (2.6 if b == null else b.n.global_position.distance_to(a.n.global_position)):
 			b = o
-	if b:
-		_girar(a, b.n.global_position)
+	return b
 
 
 func _girar(a: Actor, p: Vector3) -> void:

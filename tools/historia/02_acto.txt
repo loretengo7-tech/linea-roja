@@ -35,6 +35,7 @@ akari (susurra ojos): Todavía no… todavía no…
 akari (feliz saluda_dos lejos): ¡AHORA!
 yo (feliz point): ¡Ahora!
 * destello
+* mira nao vista
 nao (sorpresa cara): …
 nao (sonrisa_llorosa llora): Está completa. Mirala. No sale nadie y está completa.
 * luces
