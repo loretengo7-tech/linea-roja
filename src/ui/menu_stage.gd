@@ -15,7 +15,7 @@ uniform vec3 luna;
 uniform float roja = 1.0;
 vec3 azul(vec3 c, float r) { float l = dot(c, vec3(0.50, 0.35, 0.15)); return mix(vec3(0.50, 0.78, 1.40) * l * 1.25, c, r); }
 void sky() {
-	vec3 d = EYEDIR; float v = pow(asin(clamp(d.y, 0.0, 1.0)) / 1.5707963, 0.7407); float u = atan(d.x, d.z) / 6.2831853;
+	vec3 d = EYEDIR; float v = pow(asin(clamp(d.y, 0.0, 1.0)) / 1.5707963, 0.7407); float u = 0.5 - atan(d.x, -d.z) / 6.2831853;      // la costura del angulo queda atras de la camara
 	vec3 n = textureLod(noche, vec2(u * 1.6 + TIME * 0.00016, 1.0 - max(v, 0.004)), 0.0).rgb; float l = dot(n, vec3(0.3, 0.5, 0.2));
 	vec3 t = textureLod(tarde, vec2(0.18 - u + TIME * 0.0001, 1.0 - max(v * 0.92, 0.004)), 0.0).rgb; float lt = dot(t, vec3(0.3, 0.5, 0.2));
 	vec3 base = mix(vec3(0.42, 0.075, 0.115), vec3(0.052, 0.018, 0.075), smoothstep(0.0, 0.42, d.y));
@@ -86,16 +86,17 @@ uniform float alto = 0.2;
 uniform float reflejo = 0.0;
 uniform float apaga = 0.0;
 uniform float corte = 2.0;
+uniform float flota = 1.0;
 uniform vec3 color = vec3(1.0, 0.45, 0.16);
 varying float k;
 void vertex() {
-	k = INSTANCE_CUSTOM.x; vec3 o = MODEL_MATRIX[3].xyz + vec3(sin(TIME * 0.05 + k * 40.0) * 0.5, sin(TIME * 0.9 + k * 30.0) * 0.018 * (1.0 - reflejo), cos(TIME * 0.04 + k * 23.0) * 0.4) + vec3(0.0, alto, 0.0);
+	k = INSTANCE_CUSTOM.x; vec3 o = MODEL_MATRIX[3].xyz + vec3(sin(TIME * 0.05 + k * 40.0) * 0.5, sin(TIME * 0.9 + k * 30.0) * 0.018 * (1.0 - reflejo), cos(TIME * 0.04 + k * 23.0) * 0.4) * flota + vec3(0.0, alto, 0.0);
 	vec4 c = VIEW_MATRIX * vec4(o, 1.0); c.xy += VERTEX.xy * tam; POSITION = PROJECTION_MATRIX * c;
 }
 void fragment() {
 	vec2 q = UV * 2.0 - 1.0; float t = 0.9 + 0.1 * sin(TIME * (3.0 + k * 3.0) + k * 90.0);
 	if (reflejo > 0.5) { q.x += sin(UV.y * 26.0 - TIME * 2.6 + k * 20.0) * 0.22 * UV.y; ALBEDO = color * smoothstep(0.55, 0.0, abs(q.x)) * (1.0 - UV.y) * (0.55 + 0.45 * step(0.35, fract(UV.y * 7.0 - TIME * 0.5 + k))) * 0.62 * t; }
-	else { float d = max(1.0 - length(q), 0.0) * smoothstep(corte + 0.30, corte - 0.05, q.y); ALBEDO = color * (d * d * 0.42 + pow(d, 6.0) * 0.5) * t; }
+	else { float d = max(1.0 - length(q), 0.0) * smoothstep(corte, corte - 0.55, q.y); ALBEDO = color * (d * d * 0.42 + pow(d, 6.0) * 0.5) * t; }
 	ALBEDO *= smoothstep(apaga - 0.06, apaga, k + 0.0001);
 }"""
 
@@ -103,6 +104,7 @@ var cam: Camera3D
 var akari: Human
 var luces := 6                  ## cuantas flotan
 var parado := false             ## quieta, para las fotos
+const EJE := 0.86      ## desde donde se mira: la luna, el torii y Akari en una sola linea
 var _luna := Vector3(0.115, 0.138, -1.0)
 var _mano: Node3D
 var _t := 0.0
@@ -255,6 +257,7 @@ func _lejos() -> void:
 			var h: float = maxf(2.0, q[1] * (0.42 + n.get_noise_1d(x) * 1.5) * (0.55 + 0.65 * smoothstep(60.0, 420.0, absf(x - 150.0))))
 			if q[3] == 3:      # el Fuji, a la izquierda
 				h = maxf(h, 118.0 * exp(-absf(x + 225.0) / 118.0) - 6.0 + 3.0 * n.get_noise_1d(x * 6.0))
+			h = lerpf(1.0, h, smoothstep(900.0, 640.0, absf(x)))      # la punta baja hasta el agua, no termina en un corte
 			for v in 2:
 				st.set_uv(Vector2(i / 160.0, v * h / 60.0))
 				st.add_vertex(Vector3(x, -1.0 + v * h, -q[0]))
@@ -262,7 +265,8 @@ func _lejos() -> void:
 		cm.set_shader_parameter("col", Vector3(q[4].r, q[4].g, q[4].b))
 		cm.set_shader_parameter("luces", q[5])
 		_pon(st.commit(), cm)
-	_torii(Vector3(-9.5, -0.6, -150.0), 0.30)
+	# el gran torii, de frente y justo en la linea de la luna: la enmarca entre las dos patas
+	_torii(Vector3(EJE + _luna.x * 260.0, -0.6, -260.0), -atan(_luna.x), 6.9)
 
 
 static func _plano(c: Color) -> StandardMaterial3D:
@@ -292,7 +296,7 @@ func _caja(at: Vector3, s: Vector3, m: Material, rz := 0.0) -> void:
 
 
 ## El gran torii, con las cuatro patas de apoyo y el techo que se curva en las puntas.
-func _torii(o: Vector3, giro: float) -> void:
+func _torii(o: Vector3, giro: float, esc := 1.0) -> void:
 	var r := _plano(Color(0.40, 0.030, 0.050))
 	var n := _plano(Color(0.13, 0.020, 0.045))
 	var g := Node3D.new()
@@ -317,6 +321,7 @@ func _torii(o: Vector3, giro: float) -> void:
 		get_child(antes).reparent(g, false)
 	g.position = o
 	g.rotation.y = giro
+	g.scale = Vector3.ONE * esc
 
 
 func _muelle() -> void:
@@ -346,10 +351,14 @@ func _muelle() -> void:
 	for z: float in [-5.0, -6.9]:
 		for x: float in [-0.12, 2.82]:
 			_tubo(Vector3(x, -1.4, z), Vector3(x, 0.42, z), 0.085, 0.080, palo, 10)
-	# farol de piedra en la punta
+	# farol de piedra
 	var pie := StandardMaterial3D.new()
 	pie.albedo_color = Color(0.42, 0.36, 0.42)
-	var o := Vector3(2.42, 0.0, -6.5)
+	var lugar := Vector3(2.68, 0.0, -5.85)      # a un costado, sin tapar el torii
+	var o := Vector3.ZERO
+	var g := Node3D.new()
+	add_child(g)
+	var antes := get_child_count()
 	_caja(o + Vector3(0, 0.12, 0), Vector3(0.62, 0.24, 0.62), pie)
 	_tubo(o + Vector3(0, 0.2, 0), o + Vector3(0, 0.98, 0), 0.15, 0.12, pie, 10)
 	_caja(o + Vector3(0, 1.05, 0), Vector3(0.52, 0.14, 0.52), pie)
@@ -359,12 +368,17 @@ func _muelle() -> void:
 			_caja(o + Vector3(0.165 * s, 1.29, 0.165 * f), Vector3(0.05, 0.36, 0.05), pie)
 	_tubo(o + Vector3(0, 1.46, 0), o + Vector3(0, 1.74, 0), 0.50, 0.10, pie, 6)
 	_tubo(o + Vector3(0, 1.74, 0), o + Vector3(0, 1.88, 0), 0.06, 0.03, pie, 8)
-	_halos([Transform3D(Basis.IDENTITY, o + Vector3(0, 1.09, 0.2))], Vector2(1.5, 1.5), 0.2, 0.0)
+	while get_child_count() > antes:
+		get_child(antes).reparent(g, false)
+	g.position = lugar
+	g.scale = Vector3.ONE * 0.80
+	o = lugar
+	_halos([Transform3D(Basis.IDENTITY, o + Vector3(0, 0.83, 0.2))], Vector2(1.5, 1.5), 0.2, 0.0)
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.62, 0.32)
 	l.light_energy = 1.6
 	l.omni_range = 5.0
-	l.position = o + Vector3(-0.3, 1.4, 0.7)
+	l.position = o + Vector3(-0.3, 1.15, 0.7)
 	add_child(l)
 
 
@@ -384,6 +398,7 @@ func _halos(xf: Array, tam: Vector2, alto: float, reflejo: float) -> void:
 	mt.set_shader_parameter("tam", tam)
 	mt.set_shader_parameter("alto", alto)
 	mt.set_shader_parameter("reflejo", reflejo)
+	mt.set_shader_parameter("flota", 0.0 if xf.size() == 1 else 1.0)      # el de piedra no se mueve
 	mt.set_shader_parameter("corte", 2.0 if xf.size() == 1 else 2.0 * alto / tam.y)
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm

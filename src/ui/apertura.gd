@@ -867,7 +867,7 @@ func _encuadre(n: String, que: String, x: float, d: float) -> void:
 		"muelle/luna":
 			if x < 0.12:
 				_tender("muelle")
-			_mira(Vector3(0.62 + 0.10 * u, 1.05 + 0.10 * u, -1.05 - 0.75 * u), Vector3(1.08, 1.62, -7.0), 40.0 - 4.0 * u)
+			_mira(Vector3(MenuStage.EJE + 0.115 * 0.75 * u, 1.05 + 0.10 * u, -1.05 - 0.75 * u), Vector3(MenuStage.EJE + 0.115 * 8.0, 1.05 + 0.10 * u + 0.80, -9.05), 42.0 - 3.0 * u)      # todo en el eje: torii, luna y ella
 			var r := _su(x, 1.4, 5.6)
 			_muelle.roja(r)
 			_viento(_aka, Vector3(-3.4, 0.2, 1.1), 1.6 + 1.6 * r)
@@ -883,7 +883,7 @@ func _encuadre(n: String, que: String, x: float, d: float) -> void:
 			if x < 0.12:
 				_tender("muelle")
 			_muelle.apagar(1.1)
-			_mira(Vector3(0.80, 1.18, -1.9 + 0.5 * u), Vector3(1.10, 1.30, -7.0), 38.0)
+			_mira(Vector3(MenuStage.EJE + 0.115 * (0.85 - 0.5 * u), 1.18, -1.9 + 0.5 * u), Vector3(MenuStage.EJE + 0.115 * 8.0, 1.85, -9.05), 42.0)
 			if not _polvo.emitting and x > 0.15 and x < 0.4:
 				_polvo.restart()
 				_polvo.emitting = true

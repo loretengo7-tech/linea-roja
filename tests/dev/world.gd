@@ -473,7 +473,13 @@ func step(s: String) -> void:
 				w.story.panel.auto = ya
 				w.get_viewport().scaling_3d_scale = 0.7
 				w.get_viewport().anisotropic_filtering_level = Viewport.ANISOTROPY_2X
-				if ya:      # las tomas son de cerca: con la sombra de al lado alcanza
+				if ya and OS.has_environment("TRAILER"):      # cuadros sueltos, sin textos ni franjas y con todo el detalle
+					w.get_viewport().scaling_3d_scale = 1.0
+					w.get_viewport().msaa_3d = Viewport.MSAA_4X
+					w.get_viewport().anisotropic_filtering_level = Viewport.ANISOTROPY_8X
+					for y: CanvasLayer in get_tree().root.find_children("*", "CanvasLayer", true, false): y.visible = false
+					if TRAILER != "prueba" or f % 8 == 0: await _cuadro("%s_%s_%02d" % [p[1], p[2], maxi(e.i, 0)])
+				elif ya:      # las tomas son de cerca: con la sombra de al lado alcanza
 					for l: DirectionalLight3D in w.find_children("*", "DirectionalLight3D", true, false):
 						l.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 						l.directional_shadow_max_distance = 22.0
@@ -503,6 +509,20 @@ func step(s: String) -> void:
 					w.story.panel.full()
 					w.story.tap()
 			print("#CINE %d fin" % Engine.get_frames_drawn())
+		"toma":      # toma <nombre> <segs> <lugar|-> x z alto hx hz halto campo | lo mismo al terminar : camara que viaja, en metros del lugar y sobre el piso
+			await _viaje(p)
+		"tomacam":      # tomacam <nombre> <segs>: filma con la camara del juego
+			_limpio()
+			for i in int(float(p[2]) * 24.0):
+				await get_tree().process_frame
+				w.ui.visible = false
+				if TRAILER != "prueba" or i % 12 == 0: await _cuadro(p[1])
+			w.get_viewport().disable_3d = true
+		"elem": Arsenal.data().el = p[1]
+		"ruta":      # ruta <modelo> <tramo>:<frac> <m/s>  |  ruta <modelo> r:x,y,z:x,y,z... <m/s>: el auto del jugador ya andando por ese camino
+			await _en_ruta(p)
+		"tomaauto":      # tomaauto <nombre> <segs> <derecha> <arriba> <atras> [campo] [mira_adelante]: pegada al auto del jugador
+			await _tras_auto(p)
 		"print":
 			var e := Expression.new()
 			e.parse(s.substr(6), ["w", "Life", "CityPlan"])
@@ -570,3 +590,158 @@ func _prims() -> void:
 			printerr("  %-18s vis %5.1fk/%3d  sombra %5.1fk/%3d" % [k, (base[0] - q[0]) / 1000.0, base[1] - q[1], (base[2] - q[2]) / 1000.0, base[3] - q[3]])
 	w.process_mode = Node.PROCESS_MODE_INHERIT
 	w.get_viewport().disable_3d = true
+
+
+# ---------------------------------------------------------------- trailer
+var TRAILER := OS.get_environment("TRAILER")      ## "1" filma todo; "prueba" solo unos cuadros
+var _cuad := {}
+
+
+func _limpio() -> void:
+	var v := w.get_viewport()
+	v.disable_3d = false
+	v.scaling_3d_scale = 1.0
+	v.msaa_3d = Viewport.MSAA_4X
+	v.anisotropic_filtering_level = Viewport.ANISOTROPY_8X
+	w.ui.visible = false
+
+
+func _cuadro(nombre: String) -> void:
+	await RenderingServer.frame_post_draw
+	DirAccess.make_dir_recursive_absolute("%s/%s" % [out, nombre])
+	get_viewport().get_texture().get_image().save_jpg("%s/%s/%04d.jpg" % [out, nombre, _cuad.get(nombre, 0)], 0.97)
+	_cuad[nombre] = _cuad.get(nombre, 0) + 1
+
+
+func _ojo() -> Camera3D:
+	var e := get_node_or_null("Ojo") as Camera3D
+	if e == null:
+		e = Camera3D.new()
+		e.name = "Ojo"
+		e.far = w.cam.far
+		add_child(e)
+	e.current = true
+	w.post.camera = e
+	return e
+
+
+func _viaje(p: PackedStringArray) -> void:
+	var de := p.slice(4, 11)
+	var ha := p.slice(12, 19) if p.size() > 18 else de
+	var wd: Ward = null
+	var si: Dictionary = {}      # s:<sitio>: metros hacia adentro, metros a la derecha, alto sobre el terreno
+	if p[3].begins_with("s:"):
+		for q: Dictionary in Pais.sitios:
+			if q.id == p[3].substr(2): si = q
+	elif p[3] != "-":
+		ShibuyaPlan.ensure()
+		wd = ShibuyaPlan.wards[p[3]]
+	var pt := func(q: PackedStringArray, k: int) -> Vector3:
+		if wd: return wd.at(float(q[k]), float(q[k + 1]), float(q[k + 2]))
+		if not si.is_empty():
+			var x: float = si.o[0] + si.f[0] * float(q[k]) - si.f[1] * float(q[k + 1])
+			var z: float = si.o[2] + si.f[1] * float(q[k]) + si.f[0] * float(q[k + 1])
+			return Vector3(x, Pais.suelo(x, z) + float(q[k + 2]), z)
+		return Vector3(float(q[k]), float(q[k + 2]), float(q[k + 1]))
+	var a: Vector3 = pt.call(de, 0)
+	var b: Vector3 = pt.call(ha, 0)
+	var ma: Vector3 = pt.call(de, 3)
+	var mb: Vector3 = pt.call(ha, 3)
+	if w.walker.global_position.distance_to(a) > 45.0:
+		w.teleport(Vector3(a.x, (wd.height(a.x, a.z) if wd else Pais.suelo(a.x, a.z) if not si.is_empty() else 0.0) + 0.3, a.z), 0.0)
+		for i in 160: await get_tree().process_frame
+	w.walker.human.visible = false
+	_limpio()
+	var e := _ojo()
+	var n := int(float(p[2]) * 24.0)
+	for i in n:
+		var u := float(i) / maxf(n - 1, 1)
+		u = lerpf(u, smoothstep(0.0, 1.0, u), 0.35)
+		e.fov = lerpf(float(de[6]), float(ha[6]), u)
+		e.look_at_from_position(a.lerp(b, u), ma.lerp(mb, u))
+		await get_tree().process_frame
+		if TRAILER == "prueba" and not i in [0, n / 2, n - 1]: continue
+		await _cuadro(p[1])
+	w.get_viewport().disable_3d = true
+
+
+func _tras_auto(p: PackedStringArray) -> void:
+	_limpio()
+	var e := _ojo()
+	var c: Node3D = w.fleet.driving
+	var at := c.global_position
+	var dir := -c.global_basis.z
+	w.ui.input.enabled = false
+	for i in int(float(p[2]) * 24.0):
+		_sigue(c as Vehicle)
+		await get_tree().process_frame
+		at = c.global_position
+		dir = dir.lerp(-c.global_basis.z, 0.10).normalized()
+		var d := dir.cross(Vector3.UP).normalized()
+		e.fov = float(p[6]) if p.size() > 6 else 60.0
+		e.look_at_from_position(at + d * float(p[3]) + Vector3.UP * float(p[4]) - dir * float(p[5]), at + Vector3.UP * 0.7 + dir * (float(p[7]) if p.size() > 7 else 2.0))
+		if TRAILER == "prueba" and i % 12 != 0: continue
+		await _cuadro(p[1])
+	w.get_viewport().disable_3d = true
+
+
+var _camino: Array[Vector3] = []
+var _veloc := 20.0
+
+
+func _en_ruta(p: PackedStringArray) -> void:
+	_camino.clear()
+	var q := p[2].split(":")
+	if q[0] == "r":
+		for k in range(1, q.size()):
+			var n := q[k].split(",")
+			_camino.append(Vector3(float(n[0]), float(n[1]), float(n[2])))
+	elif q[0] == "g":      # por las calles, como el GPS: g:x,z:x,z
+		var a := q[1].split(",")
+		var b := q[2].split(",")
+		var za := Vector3(float(a[0]), 0, float(a[1]))
+		w.teleport(za + Vector3.UP * 0.4, 0.0)
+		for i in 200: await get_tree().process_frame
+		var ps: PackedVector3Array = w.graph_of(w.zone_of(za)).route(za, Vector3(float(b[0]), 0, float(b[1])))
+		for i in ps.size() - 1:
+			for k in ceili(ps[i].distance_to(ps[i + 1]) / 6.0): _camino.append(ps[i].move_toward(ps[i + 1], k * 6.0))
+		while _camino.size() > 8 and _camino[0].distance_to(za) > 12.0 and _camino[1].distance_to(za) < _camino[0].distance_to(za): _camino.pop_front()
+		print("#ruta puntos ", _camino.size(), " ", _camino.slice(0, 3))
+	else:
+		var tr: Dictionary = Pais.tramos[int(q[0])]
+		for i in range(int(lerpf(tr.i0 + 2, tr.i1 - 12, float(q[1]))), int(tr.i1) + 1): _camino.append(Pais.pts[i])
+	_veloc = float(p[3])
+	w.teleport(_camino[0] + Vector3.UP * 0.4, 0.0)
+	for i in 160: await get_tree().process_frame
+	if w.fleet.driving == null: await step("car " + p[1])
+	var v: Vehicle = w.fleet.driving
+	var f := (_camino[1] - _camino[0]).normalized()
+	var r := f.cross(Vector3.UP).normalized()
+	var o := _camino[0] + (r * -2.6 if q[0] != "r" else Vector3.ZERO)
+	v.global_transform = Transform3D(Basis(r, r.cross(f), -f), o + Vector3.UP * 0.25)
+	v.linear_velocity = f * _veloc
+	v.angular_velocity = Vector3.ZERO
+	v._prev_velocity = v.linear_velocity
+	v.drive_train.gear = 4
+	v.reset_physics_interpolation()
+	w.ui.input.enabled = false
+	for i in 30:
+		_sigue(v)
+		await get_tree().process_frame
+	print("#ruta ", v.global_position, " a ", snappedf(v.linear_velocity.length(), 0.1), " m/s")
+
+
+## Lleva el auto por el camino: apunta a un punto unos metros adelante, por su carril.
+func _sigue(v: Vehicle) -> void:
+	if _camino.is_empty(): return
+	var b := 0
+	for i in _camino.size():
+		if _camino[i].distance_squared_to(v.global_position) < _camino[b].distance_squared_to(v.global_position): b = i
+	var j := b
+	while j < _camino.size() - 1 and _camino[j].distance_to(v.global_position) < 16.0: j += 1
+	var t := _camino[j]
+	if j > 0: t += (_camino[j] - _camino[j - 1]).normalized().cross(Vector3.UP).normalized() * (-2.6 if _camino.size() > 6 else 0.0)
+	var l := v.global_basis.inverse() * (t - v.global_position)
+	v.steer = clampf(atan2(l.x, -l.z) * 2.2, -1.0, 1.0)
+	v.throttle = 0.85 if v.linear_velocity.length() < _veloc else 0.15
+	v.brake = 0.0
