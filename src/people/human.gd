@@ -551,6 +551,18 @@ func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 			bo.ring_segments = 4
 			st.append_from(bo, 0, Transform3D(Basis(Vector3.BACK, q[1]).scaled(Vector3(1.6, 1, 1)) * Basis(Vector3.RIGHT, PI / 2), q[0] + Vector3(signf(q[1]) * 0.007, 0, 0.002)))
 		_acc[id] = st.commit()
+	if id == "corbata" and not _acc.has(id):      # nudo y pala siguiendo el pecho del cuerpo de cardigan, apenas torcida
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var q := [[1.418, 0.075, 0.013], [1.402, 0.090, 0.017], [1.378, 0.103, 0.011], [1.32, 0.124, 0.018], [1.26, 0.127, 0.023], [1.20, 0.126, 0.027], [1.14, 0.125, 0.030], [1.11, 0.126, 0.0]]
+		for i in q.size() - 1:
+			var a: Array = q[i]
+			var b: Array = q[i + 1]
+			var l := [Vector3(-a[2], a[0], a[1] - 0.004), Vector3(0, a[0], a[1] + 0.003), Vector3(a[2], a[0], a[1] - 0.004), Vector3(-b[2], b[0], b[1] - 0.004), Vector3(0, b[0], b[1] + 0.003), Vector3(b[2], b[0], b[1] - 0.004)]
+			for t: int in [0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4]:
+				st.set_normal((Vector3(l[t].x * 14.0, 0.05, 1)).normalized())
+				st.add_vertex(l[t])
+		_acc[id] = st.commit()
 	if not _acc.has(id):
 		return
 	var bone := "Bip01 Head"
@@ -560,6 +572,9 @@ func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 			bone = "Bip01 Spine2"
 			var b := skeleton.get_bone_global_rest(skeleton.find_bone(bone)).origin
 			at = Vector3(0, b.y, b.z)
+		"corbata":
+			bone = "Bip01 Spine2"
+			at = Vector3.ZERO
 		"watch", "hilo":
 			bone = "Bip01 L Forearm"
 			at = skeleton.get_bone_global_rest(skeleton.find_bone("Bip01 L Hand")).origin
@@ -583,6 +598,13 @@ func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 		at += k[1]
 	mi.transform = rest.affine_inverse() * Transform3D(basis_at, at)
 	att.add_child(mi)
+	if id == "corbata":
+		var c := StandardMaterial3D.new()
+		c.albedo_color = Color("24406e")
+		c.roughness = 1.0
+		c.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mi.material_override = c
+		return
 	if id == "hilo":
 		mi.name = "Hilo"
 		if _hilo == null:

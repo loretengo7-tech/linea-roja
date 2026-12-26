@@ -52,5 +52,5 @@
 @ itsuki | Itsuki | m | m_cardigan ondas h0 e1 | top=e8e2d4 age=26 pitch=0.98
 @ daichi | Daichi | m | m_urbano corto h0 e1 | top=3f4a42 age=34 pitch=0.92
 @ mugi | Mugi | f | gato | age=20 pitch=1.0
-@ tatsuo | Tatsuo | m | m_cardigan lado h7 e1 | top=5a4636 age=76 pitch=0.82
+@ tatsuo | Tatsuo | m | m_cardigan lado h7 e1 | top=5a4636 acc=corbata age=76 pitch=0.82
 @ fumie | Fumie | f | f_yukata bob h7 e2 | top=a86a78 age=75 height=.93 pitch=0.9
