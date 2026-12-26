@@ -12,6 +12,14 @@ Fachadas: Osaka, Sapporo, Fukuoka, Nagoya, Hiroshima y Yokohama llevan frentes a
 de bares, lonas de cartelera, karaoke, izakaya, arcada del barrio chino). No son copias edificio por edificio como las de Shibuya,
 Akihabara y Tokio, y los nombres son inventados.
 
+Escenas: se revisaron por fotos las escenas de los 32 episodios y de las 11 crónicas y se corrigieron tomas tapadas, brazos delante
+de la cara, abrazos que no se soltaban, horas de día en escenas de noche y el monte Fuji, que no se veía donde Akari lo mira.
+
+Árboles: siete especies terminaban en punta y parecían flotar; ahora van plantadas hasta donde el tronco es ancho.
+
+Probado en la computadora: crónicas 384/384, lugares de la historia 219/219, viajes en taxi, tren y avión, puertas de Shibuya (los
+negocios de día a las 12:30 y los bares a las 21), muebles, vallas, gestos y partidas de a dos en red.
+
 Sin medir: los FPS en el iPhone 12 y en Android. Las voces se revisaron por transcripción automática solo en parte.
 
 ## 2.0 (26/12)
@@ -26,7 +34,7 @@ Las voces se revisaron por transcripción automática solo en parte.
 
 | Prueba | Resultado |
 |---|---|
-| Compilación de scripts | 358 archivos, 0 errores |
+| Compilación de scripts | 373 archivos, 0 errores |
 | Recorrido completo: crear personaje, comprar, comer, trabajar, auto, nafta, carrera, casa, decorar, dormir, mascota, taller, guardar y volver a abrir | 71/71 |
 | Reglas de la vida (banco, negocios, pareja, capital inicial, etc.) | 59/59 |
 | Palanca táctil, motos con conductor, paradas y accesos | 28/28 |
