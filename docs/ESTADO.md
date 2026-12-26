@@ -1,5 +1,18 @@
 # Estado real del proyecto
 
+## 2.1.1 (26/12)
+
+Calles y suelo: se rehicieron los 31 lugares y el país. Cada calle que sale de una ciudad sigue en la ruta con su ancho, sus líneas y su
+vereda, y el suelo ya no se abre donde la calle y la vereda están a distinta altura. En Shirakawa la calle del medio de la aldea es peatonal.
+Locales, casas y departamentos conservan cantidad y orden, así que las partidas guardadas siguen valiendo.
+
+Mapa: se arrastra por todo Japón y las rutas van en una sola malla (de unas 15.000 llamadas de dibujo a unas 30).
+
+Salto: la pose cambia durante todo el vuelo, la caída cede con las rodillas y, corriendo, empalma con el paso que toca
+(`src/people/pose_move.gd`, `tests/dev/salto.tscn` lo muestra cuadro por cuadro). El salto sube lo mismo que antes y dura 0,62 s en vez de 0,74 s.
+
+Historia: la cena de Kiku pasó a un patio entre casas de Suga, con mesa, bancos y platos.
+
 ## 2.1 (26/12)
 
 Nuevo: cinemática de apertura, aeropuertos con vuelos que se ven desde el asiento, el pasillo y la ventanilla, 11 crónicas con voz

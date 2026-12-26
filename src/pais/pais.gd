@@ -395,11 +395,14 @@ static func borde(p: Dictionary, x: float, z: float) -> float:
 	var cz := clampf(z, r.position.y, r.end.y)
 	var h: PackedFloat32Array
 	var u := 0.0
-	if absf(z - cz) >= absf(x - cx) and (z <= r.position.y or z >= r.end.y):
-		h = p.n if z <= r.position.y else p.s
+	var nz := z - r.position.y if z - r.position.y < r.end.y - z else z - r.end.y      # contra el lado mas cercano, tambien apenas adentro
+	var nx := x - r.position.x if x - r.position.x < r.end.x - x else x - r.end.x
+	var adentro := x == cx and z == cz
+	if absf(nz) <= absf(nx) if adentro else absf(z - cz) >= absf(x - cx):
+		h = p.n if nz == z - r.position.y else p.s
 		u = (cx - r.position.x) / 8.0
 	else:
-		h = p.o if x <= r.position.x else p.e
+		h = p.o if nx == x - r.position.x else p.e
 		u = (cz - r.position.y) / 8.0
 	var i := clampi(int(u), 0, h.size() - 2)
 	return lerpf(h[i], h[i + 1], clampf(u - i, 0.0, 1.0))
