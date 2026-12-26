@@ -90,6 +90,7 @@ static func make(what: String) -> Node3D:
 			_brilla(n, n.get_child(0))
 		"luna": n.add_child(_decal("luna", 2.0, 1.6))
 		"huella": n.add_child(_decal("huella", 1.1, 0.4))
+		"zorro": n.add_child(zorro_hielo())
 		"cartel":
 			_box(n, Vector3(0.08, 1.7, 0.08), Vector3(-0.42, 0.85, 0), Color("22242a"))
 			_box(n, Vector3(0.08, 1.7, 0.08), Vector3(0.42, 0.85, 0), Color("22242a"))
@@ -278,6 +279,39 @@ static func agarre(que: String) -> Transform3D: return Transform3D(Basis.IDENTIT
 
 
 # ---------------------------------------------------------------- piezas
+
+## Hielo: celeste claro, brillante en los bordes y un poco transparente.
+static func hielo() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.70, 0.88, 1.0, 0.86)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+	m.roughness = 0.08
+	m.metallic_specular = 0.9
+	m.rim_enabled = true
+	m.rim = 1.0
+	m.rim_tint = 0.2
+	m.emission_enabled = true
+	m.emission = Color(0.35, 0.62, 0.95)
+	m.emission_energy_multiplier = 0.32
+	return m
+
+
+## Zorro sentado, tallado en hielo, sobre su bloque. Mira hacia +X, o hacia -X si `izq`.
+static func zorro_hielo(izq := false) -> Node3D:
+	var n := Node3D.new()
+	var h := hielo()
+	var z: Node3D = (load("res://assets/models/zorro_hielo.glb") as PackedScene).instantiate()
+	for m: MeshInstance3D in z.find_children("*", "MeshInstance3D", true, false):
+		m.material_override = h
+	z.scale = Vector3(1.5 if izq else -1.5, 1.5, 1.5)      # el modelo tuerce la cabeza: espejado, los dos miran al publico
+	z.rotation.y = PI / 2.0 if izq else -PI / 2.0
+	z.position.y = 0.42
+	n.add_child(z)
+	var b := _box(n, Vector3(1.05, 0.5, 0.75), Vector3(0, 0.25, 0), Color.WHITE)
+	b.material_override = h
+	_box(n, Vector3(1.35, 0.09, 1.0), Vector3(0, 0.045, 0), Color(0.93, 0.96, 1.0))
+	return n
+
 
 static func _mat(c: Color, glow := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()

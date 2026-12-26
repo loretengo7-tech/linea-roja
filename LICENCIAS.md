@@ -277,6 +277,7 @@ El sonido del arroyo (`assets/audio/arroyo.ogg`) está hecho por síntesis con `
 | [Cute 3D Snowman Character](https://sketchfab.com/3d-models/72e2932d22a348a2b952e63b47826033) | MahreenMahro | CC BY 4.0 |
 | [Japanese Garden Bench](https://sketchfab.com/3d-models/df71b965d0ba4a9596375133ac785e21) | chertpaderi | CC BY 4.0 |
 | [Japanese Toro](https://sketchfab.com/3d-models/afe883adeab045348b7dc9a038975feb) | andereberna | CC BY 4.0 |
+| Zorros de hielo de la crónica de Sapporo | "Kitsune fox statue (low poly)", Mikito11, https://sketchfab.com/3d-models/kitsune-fox-statue-low-poly-464749fcbfd24e7abbc22cdc64c1cd6b | CC BY 4.0 |
 
 Todos reducidos y repintados con `tools/objetos_japon.py`. El sonido del avión (`avion.ogg`) está hecho por síntesis.
 

@@ -11,7 +11,10 @@ const KINDS := {
 	"storm": {"name": "Tormenta eléctrica", "cover": 1.0, "cirrus": 0.0, "sun": 0.05, "grey": 0.95, "fog": 0.0034, "wet": 1.0, "rain": 1.0, "wind": 0.9},
 	"fog": {"name": "Niebla", "cover": 0.9, "cirrus": 0.0, "sun": 0.25, "grey": 0.7, "fog": 0.0095, "wet": 0.35, "rain": 0.0, "wind": 0.05},
 	"wind": {"name": "Viento fuerte", "cover": 0.45, "cirrus": 0.8, "sun": 0.9, "grey": 0.1, "fog": 0.0006, "wet": 0.0, "rain": 0.0, "wind": 1.0},
+	"snow": {"name": "Nieve", "cover": 0.9, "cirrus": 0.0, "sun": 0.3, "grey": 0.45, "fog": 0.0016, "wet": 0.0, "rain": 0.0, "wind": 0.1},
 }
+## Cuanto nieva con cada clima en un lugar nevado: ahi la lluvia cae como nieve
+const COPOS := {"cloudy": 0.35, "drizzle": 0.6, "rain": 1.0, "storm": 1.0}
 const KEYS := [[0.0, "night"], [5.2, "night"], [6.6, "sunset"], [8.6, "day"], [17.4, "day"], [19.3, "sunset"], [20.8, "night"], [24.0, "night"]]
 
 ## Noche de ciudad encendida: el cielo devuelve el color de los edificios en vez de quedar negro
@@ -44,6 +47,9 @@ var indoor := false                  ## bajo techo: no llueve sobre la camara
 var sun_inside := true          ## la casa donde se esta deja entrar el sol
 var indoor_light := 0.0
 var _mat: ShaderMaterial
+var frio := 0.0                      ## 0 a 1: nieve del lugar donde esta el jugador
+var nevando := 0.0
+var _copos: GPUParticles3D
 var _rain: GPUParticles3D
 var _splash: GPUParticles3D
 var _pm: ParticleProcessMaterial
@@ -133,8 +139,16 @@ func snap(h: float, k: String) -> void:
 	hour = h
 	kind = k
 	state = (KINDS[k] as Dictionary).duplicate()
+	if frio > 0.3 and COPOS.has(k):
+		state.rain = 0.0
+		state.wet = 0.0
 	wetness = state.wet
+	nevando = _cae()
 	refresh()
+
+
+func _cae() -> float:
+	return 1.0 if kind == "snow" else float(COPOS.get(kind, 0.0)) if frio > 0.3 else 0.0
 
 
 func apply_quality() -> void:
@@ -146,10 +160,16 @@ func apply_quality() -> void:
 	env.glow_enabled = GraphicsSettings.bloom_enabled()
 	_rain.amount_ratio = clampf(p.particles / 1.4, 0.2, 1.0)
 	_splash.amount_ratio = _rain.amount_ratio
+	_copos.amount_ratio = _rain.amount_ratio
 
 
 func _process(dt: float) -> void:
 	var g: Dictionary = KINDS[kind]
+	nevando = move_toward(nevando, _cae(), dt * 0.2)
+	if frio > 0.3 and COPOS.has(kind):
+		g = g.duplicate()
+		g.rain = 0.0
+		g.wet = 0.0
 	for k in ["cover", "cirrus", "sun", "grey", "fog", "rain", "wind"]:
 		state[k] = lerpf(state[k], g[k], 1.0 - exp(-dt * 0.12))
 	# El piso se moja en un minuto y tarda varios en secarse
@@ -423,7 +443,7 @@ func _night_props(l: float) -> void:
 
 
 func dark() -> bool:
-	return night > 0.4 or state.fog > 0.004 or state.rain > 0.35
+	return night > 0.4 or state.fog > 0.004 or state.rain > 0.35 or nevando > 0.5
 
 
 func _build_rain() -> void:
@@ -479,6 +499,42 @@ func _build_rain() -> void:
 	_splash.layers = 4
 	_splash.emitting = false
 	add_child(_splash)
+	_copos = GPUParticles3D.new()
+	_copos.amount = 900
+	_copos.lifetime = 7.0
+	_copos.preprocess = 6.0
+	_copos.visibility_aabb = AABB(Vector3(-24, -16, -24), Vector3(48, 26, 48))
+	var cp := ParticleProcessMaterial.new()
+	cp.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	cp.emission_box_extents = Vector3(15, 4, 15)
+	cp.direction = Vector3(0.25, -1, 0.1)
+	cp.spread = 14.0
+	cp.initial_velocity_min = 1.0
+	cp.initial_velocity_max = 1.9
+	cp.gravity = Vector3.ZERO
+	cp.scale_min = 0.5
+	cp.scale_max = 1.3
+	cp.turbulence_enabled = true
+	cp.turbulence_noise_strength = 0.35
+	cp.turbulence_noise_scale = 3.0
+	cp.turbulence_influence_min = 0.03
+	cp.turbulence_influence_max = 0.08
+	_copos.process_material = cp
+	var cq := QuadMesh.new()
+	cq.size = Vector2(0.075, 0.075)
+	var cm := sm.duplicate() as StandardMaterial3D
+	cm.albedo_color = Color(0.97, 0.98, 1.0, 0.95)
+	cm.proximity_fade_enabled = false
+	cm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	cm.distance_fade_min_distance = 0.6
+	cm.distance_fade_max_distance = 2.0
+	cq.material = cm
+	_copos.draw_pass_1 = cq
+	_copos.layers = 4
+	_copos.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_copos.emitting = false
+	_copos.visible = false
+	add_child(_copos)
 
 
 ## Sigue a la camara. `velocity` inclina la lluvia al manejar.
@@ -486,6 +542,14 @@ func follow(cam: Transform3D, velocity: Vector3, ground: Vector3) -> void:
 	var on: bool = state.rain > 0.08 and not indoor
 	_rain.emitting = on
 	_splash.emitting = on and ground.y < 60.0
+	var cae := nevando > 0.05 and not indoor
+	if cae != _copos.visible:
+		_copos.visible = cae
+		_copos.emitting = cae
+		if cae: _copos.restart()
+	if cae:
+		_copos.global_position = cam.origin + velocity * 1.2 + Vector3.UP * 5.0
+		_copos.transparency = 1.0 - clampf(nevando * 1.3, 0.0, 1.0)
 	if not on:
 		return
 	var f := -cam.basis.z

@@ -54,16 +54,17 @@ class Ciudad:
         con = {}
         for q in mundo.slots: con.setdefault(q['b'], []).append(Point(q['x'], q['n']))
         for bi, o in enumerate(mundo.all_b):
-            d = min([mundo.foco.distance(Point(o.c))] + [e.distance(o.f) * 2 for e in ejes])
-            if d > lejos or o.h < 7 or bi in mundo.LADO or bi in mundo.SACA or bi in mundo.passages: continue
+            if mundo.foco.distance(Point(o.c)) > lejos + 60 and all(e.distance(o.f) > 60 for e in ejes) or o.h < 7 or bi in mundo.LADO or bi in mundo.SACA or bi in mundo.passages: continue
             for F, hs, n in o.faces:
                 if abs(n[2]) > .1: continue
                 nn = n[:2] / np.linalg.norm(n[:2]); t = np.array([-nn[1], nn[0]]); u = F[:, :2] @ t; L = float(np.ptp(u))
                 if L < 4 or L > 60: continue
-                a, b = F[u.argmin()][:2], F[u.argmax()][:2]; m = (a + b) / 2; z = F[:, 2] - mundo.BASE; g = float(s.R.ht(*(m + nn * 1.5))); H = float(z.max()) - g
+                a, b = F[u.argmin()][:2], F[u.argmax()][:2]; m = (a + b) / 2; d = min([mundo.foco.distance(Point(m))] + [e.distance(Point(m)) for e in ejes])
+                if d > lejos: continue
+                z = F[:, 2] - mundo.BASE; g = float(s.R.ht(*(m + nn * 1.5))); H = float(z.max()) - g
                 if H < 8 or z.min() > g + 1.5 or np.sort(z)[-2] < z.max() - 1: continue
                 if sum(asf.contains(Point(m + nn * 2.6 + t * k * L)) for k in (-.4, 0, .4)) < 2 or any(mundo.foot.contains(Point(m + nn * 1.0 + t * k * L)) for k in (-.4, 0, .4)): continue
-                if abs(float(s.R.ht(*(a + nn))) - float(s.R.ht(*(b + nn)))) > 1.6 or any(q.distance(shapely.LineString([a, b])) < 5 for q in hit): continue
+                if abs(float(s.R.ht(*(a + nn))) - float(s.R.ht(*(b + nn)))) > 1.6 or any(q.distance(shapely.LineString([a, b])) < 7.5 for q in hit): continue
                 o_.append((d, a, b, L, H, bi))
         return sorted(o_, key=lambda q: q[0])
 

@@ -222,6 +222,7 @@ narra (cielo): A la noche siguiente, en la orilla, había diez faroles más. Chi
 rise 9 En Sapporo, cuando nieva, la ciudad se llena de esculturas. Duran unos días. Por eso todos las miran tanto.
 [escena at=p:sapporo:90:200 who=yuna con=yo:-1.0:1.6,akari:1.2:1.6] Hablá con la escultora
 * hora 15.5
+* zorros 1
 * musica alegre
 yuna (enojo punos medio): Mirá eso. MIRÁ eso. Kazu hizo un zorro. ¡Yo el año pasado hice un zorro! ¡Me copia!
 yo (duda cara): El tuyo miraba para la izquierda.
@@ -230,12 +231,13 @@ yo (dulce cara): Y el de él mira para la derecha. Si los ponés juntos… se mi
 * espera 1.2
 yuna (sorpresa cara): …
 akari (picara mano_cintura cara): Cinco inviernos, {yo}. Vamos a ver los otros. Tengo una sospecha hermosa.
-[busca que=huella act=Mirar_la_escultura anim=inspect at=p:sapporo:90:200] Mirá las esculturas de los otros inviernos
+[busca que=zorro act=Mirar_la_escultura anim=inspect at=p:sapporo:90:200] Mirá las esculturas de los otros inviernos
 - p:sapporo:140:170 | Primer año. Ella hizo media luna. Él hizo la otra mitad. El cartel dice «empate».
 - p:sapporo:190:200 | Tercer año. Ella hizo una puerta cerrada. Él, una llave chiquitita. Nadie del jurado se dio cuenta.
 - p:sapporo:230:230 | Este año. Él hizo un zorro sentado, con lugar al lado. En la base dice: «se derrite el lunes».
 [escena at=p:sapporo:230:230 who=kazu con=yo:-1.0:1.6,akari:1.2:1.8] Hablá con Kazu
 * hora 17
+* zorros 1
 kazu (serio cruza_brazos medio): Si te manda ella a decirme que la copio, decile que sí.
 yo (duda cara): ¿Que sí?
 kazu (verguenza mano_nuca cara): Hago todos los años la mitad de lo que hizo ella. Soy malísimo hablando. Con el hielo me sale mejor.
@@ -245,6 +247,8 @@ akari (enojo aprieta_manos cara): ¡Pero si SOS vos el que habla en zorro!
 ? Se dio cuenta. Recién. => kazu (sorpresa cara): …¿Qué dijo? ¿Se enojó? Se enojó. Dios mío.
 [escena at=p:sapporo:230:230 who=kazu con=yuna:0.6:5.0:sereno,yo:-2.6:2.4,akari:-1.6:3.0] Esperá con Kazu junto al zorro
 * hora 18.6
+* zorros 2
+* clima snow
 * musica akari
 * camina yuna 0.5 1.7
 yuna (serio medio): Te faltó una cosa en el zorro.

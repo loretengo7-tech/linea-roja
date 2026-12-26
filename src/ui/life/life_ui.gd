@@ -3,7 +3,7 @@ extends CanvasLayer
 ## Interfaz del modo vida: HUD, controles, pantallas, dialogos y minijuegos.
 ## Cada pantalla es una funcion de uno de los modulos de `_mods`; `open("banco")` busca la funcion por nombre.
 
-const WEATHER_NAMES := {"clear": "Despejado", "partly": "Algo nublado", "cloudy": "Nublado", "drizzle": "Llovizna", "rain": "Lluvia fuerte", "storm": "Tormenta", "fog": "Niebla", "wind": "Ventoso"}
+const WEATHER_NAMES := {"clear": "Despejado", "partly": "Algo nublado", "cloudy": "Nublado", "drizzle": "Llovizna", "rain": "Lluvia fuerte", "storm": "Tormenta", "fog": "Niebla", "wind": "Ventoso", "snow": "Nieve"}
 
 var world: OpenWorld
 var root: Control

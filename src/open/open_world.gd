@@ -854,6 +854,7 @@ func _environment(p: Vector3) -> void:
 	sky.hour = Life.hour()
 	sky.days = Life.s.minutes / 1440.0
 	sky.kind = Life.weather()
+	sky.frio = float(shib.ward.info.get("nieve", 0.0)) if in_tokyo() and shib else 0.0
 	var rain: float = sky.state.get("rain", 0.0)
 	var inside := insides.at != "" or fleet.driving != null
 	AudioManager.set_rain(rain * (0.25 if inside else 1.0) if rain > 0.1 else 0.0)

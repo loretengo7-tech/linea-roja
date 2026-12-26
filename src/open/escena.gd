@@ -283,6 +283,9 @@ func terminar() -> void:
 	_despejar(false)
 	_escampa(false)
 	luces(false)
+	for z in _cosas:
+		if is_instance_valid(z): get_tree().create_timer(90.0).timeout.connect(z.queue_free)
+	_cosas.clear()
 	if is_instance_valid(_flota):      # siguen un rato rio abajo
 		get_tree().create_timer(40.0).timeout.connect(_flota.queue_free)
 		_flota = null
@@ -585,6 +588,14 @@ func hacer(d: Array) -> void:
 			if not is_instance_valid(_flota):
 				_flota = FarolesAgua.crear(ShibuyaPlan.wards[step.at.split(":")[1]], _o, _vista)
 				world.add_child(_flota)
+		"zorros":      # las esculturas de hielo, detras de quien habla: una, o las dos que se miran
+			for i in int(d[1]) if d.size() > 1 else 1:
+				var z := StoryProps.zorro_hielo(i == 1)
+				world.add_child(z)
+				var al := Vector2(-1.0 if i == 0 else 1.0, -2.1)
+				z.global_position = run._floor(_o + _s * al.x * (0.95 if int(d[1]) > 1 else 1.3) + _f * al.y)
+				z.rotation.y = atan2(-_s.z, _s.x)
+				_cosas.append(z)
 		"titulo": run.titulo()
 		"foto": await foto(String(d[1]) if d.size() > 1 else "")
 		"marca": Life.story.marcar(d[1])
@@ -670,6 +681,7 @@ func destello(p: Vector3) -> void:
 
 ## Lucecitas que flotan alrededor.
 var _flota: FarolesAgua
+var _cosas: Array[Node3D] = []
 
 
 func luces(si: bool) -> void:
