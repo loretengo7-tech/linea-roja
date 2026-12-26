@@ -331,6 +331,7 @@ func seat_for(h: Human, mate := false) -> Transform3D:
 		var e := config.cockpit_camera
 		var k := clampf((e.y - 0.17) / 0.885, 0.78, 1.0)
 		at = TrafficKit.at_seat(Vector3(e.x, e.y - 0.885 * k, e.z + 0.10), k)
+		if config.id == "veneno": at.origin.y += 0.11      # si no, solo asoma el pelo por la ventanilla
 	var t: Transform3D = at
 	if mate:
 		t.origin.x = -t.origin.x

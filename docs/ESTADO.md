@@ -4,6 +4,7 @@
 - **Mapa sin contorno** (en `version-2`, SIN publicar): `tools/pais/mapa.py` funde ciudades, campo y mar; revisado con capturas del mapa grande, faltan el minimapa, Ciudad Neón de cerca y correr las pruebas. Después: publicar.
 - **Fachadas nítidas** (rama `fachadas-nitidas`, SIN probar): en el estilo realista la foto aérea se pegaba en la pared y salía borrosa; ahora da sólo el color y las ventanas se dibujan. Idea de https://github.com/jeantimex/tokyo (MIT, Yong Su; si se publica, sumarlo a LICENCIAS.md). Ver con `tests/dev/shib.tscn`.
 - De ese repositorio también sirven: vereda y calzada separadas con OpenStreetMap, líneas de calle medidas desde el cordón, luces de cuartos más suaves de noche y fotos reales de techos. Lo decorativo nuestro se queda.
+- **Veneno** (en `version-2`, SIN publicar): las cubiertas habían quedado con picos al reducir el modelo; `tools/car_specs/cubiertas.py` las rehace redondas, y el conductor sube 11 cm (solo asomaba el pelo). Visto en el banco `tests/dev` y en el tráiler; falta correr las pruebas.
 - Cierre en Android: falta el dato del teléfono (Ajustes → Mundo → «Último cierre inesperado»).
 
 ## 2.1.5 (26/12) — cierres en Android

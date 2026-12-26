@@ -614,6 +614,8 @@ func step(s: String) -> void:
 		"elem": Arsenal.data().el = p[1]
 		"ruta":      # ruta <modelo> <tramo>:<frac> <m/s>  |  ruta <modelo> r:x,y,z:x,y,z... <m/s>: el auto del jugador ya andando por ese camino
 			await _en_ruta(p)
+		"pinta":      # pinta r g b
+			w.fleet.driving.visual.apply_custom({"paint": Color(float(p[1]), float(p[2]), float(p[3])).to_html(false), "metallic": float(p[4]), "gloss": 0.9})
 		"tomaauto":      # tomaauto <nombre> <segs> <derecha> <arriba> <atras> [campo] [mira_adelante]: pegada al auto del jugador
 			await _tras_auto(p)
 		"print":
@@ -763,24 +765,86 @@ func _viaje(p: PackedStringArray) -> void:
 	w.get_viewport().disable_3d = true
 
 
+var _via: Curve3D
+var _s := 40.0
+var _alto := 0.0
+var _gira := 0.0
+
+
+## tomaauto: el auto va por el centro exacto de su carril (sin fisica) y la camara lo acompaña; el primer dibujo no se guarda
 func _tras_auto(p: PackedStringArray) -> void:
 	_limpio()
-	var e := _ojo()
-	var c: Node3D = w.fleet.driving
-	var at := c.global_position
-	var dir := -c.global_basis.z
 	w.ui.input.enabled = false
-	for i in int(float(p[2]) * 24.0):
-		_sigue(c as Vehicle)
-		await get_tree().process_frame
-		at = c.global_position
-		dir = dir.lerp(-c.global_basis.z, 0.10).normalized()
-		var d := dir.cross(Vector3.UP).normalized()
+	var e := _ojo()
+	var c := w.fleet.driving as Vehicle
+	RenderingServer.directional_shadow_atlas_set_size(8192, true)
+	if _via == null:
+		var off := 0.0
+		for q in c.wheels: off += q.offset / 4.0
+		_alto = off
+		_via = Curve3D.new()
+		_via.bake_interval = 0.5
+		var ps: Array[Vector3] = []
+		for i in mini(_camino.size() - 1, 60):
+			ps.append(_camino[i] + (_camino[i + 1] - _camino[maxi(i - 1, 0)]).normalized().cross(Vector3.UP).normalized() * -2.6)
+		for i in ps.size():
+			var t := (ps[mini(i + 1, ps.size() - 1)] - ps[maxi(i - 1, 0)]) / 6.0
+			_via.add_point(ps[i], -t, t)
+		for m: MeshInstance3D in c.visual.get_node("Body").find_children("*", "MeshInstance3D", true, false):      # la sombra la hace la malla liviana: un poco mas abajo no mancha la chapa
+			if m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY: m.position.y -= 0.05
+		c.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+		c.freeze = true
+		c.set_physics_process(false)
+		c.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	var y := func(q: Vector3) -> float:
+		var r := PhysicsRayQueryParameters3D.create(q + Vector3.UP * 2.5, q + Vector3.DOWN * 4.0, 1)
+		var h := c.get_world_3d().direct_space_state.intersect_ray(r)
+		return h.position.y if h else q.y
+	var pre := 10
+	var n := pre + int(float(p[2]) * 24.0)
+	var av := Vector3.ZERO
+	var yy := NAN
+	var pit := 0.0
+	var osc := w.get_viewport()
+	for i in n:
+		_sin_transito()
+		w.sky.sun.directional_shadow_max_distance = 26.0
+		w.sky.sun.shadow_bias = 0.15
+		_s += _veloc / 24.0
+		var q := _via.sample_baked(_s, true)
+		var f := (_via.sample_baked(_s + 3.0, true) - _via.sample_baked(_s - 3.0, true)).slide(Vector3.UP).normalized()
+		var bat := c.config.wheelbase() * 0.5
+		var ya: float = y.call(q + f * bat)
+		var yb: float = y.call(q - f * bat)
+		yy = (ya + yb) * 0.5 if is_nan(yy) else lerpf(yy, (ya + yb) * 0.5, 0.35)
+		pit = lerpf(pit, atan2(ya - yb, bat * 2.0), 0.3 if i > 0 else 1.0)
+		var r := f.cross(Vector3.UP).normalized()
+		var b := Basis(r, Vector3.UP, -f) * Basis(Vector3.RIGHT, pit)
+		c.global_transform = Transform3D(b, Vector3(q.x, yy, q.z))
+		c.linear_velocity = f * _veloc
+		_gira += 0.42      # lo que avanza la llanta por cuadro: menos de medio rayo, asi se ve rodar hacia adelante
+		for k in 4: c.visual.pose_wheel(k, _alto, 0.0, _gira)
+		av = f if i == 0 else av.lerp(f, 0.12).normalized()
+		var d := av.cross(Vector3.UP).normalized()
+		var at := Vector3(q.x, yy, q.z)
+		var u := float(i - pre) / maxf(n - pre, 1)      # un acercamiento muy suave
 		e.fov = float(p[6]) if p.size() > 6 else 60.0
-		e.look_at_from_position(at + d * float(p[3]) + Vector3.UP * float(p[4]) - dir * float(p[5]), at + Vector3.UP * 0.7 + dir * (float(p[7]) if p.size() > 7 else 2.0))
-		if TRAILER == "prueba" and i % 12 != 0: continue
+		e.look_at_from_position(at + (d * float(p[3]) - av * float(p[5])) * (1.06 - 0.08 * u) + Vector3.UP * float(p[4]), at + Vector3.UP * 0.62 + av * (float(p[7]) if p.size() > 7 else 2.0))
+		osc.disable_3d = i < pre - 2 or TRAILER == "prueba" and (i - pre) % 10 > 0 and (i - pre) % 10 < 8
+		await get_tree().process_frame
+		if i < pre or TRAILER == "prueba" and (i - pre) % 10 != 0: continue
 		await _cuadro(p[1])
-	w.get_viewport().disable_3d = true
+	osc.disable_3d = true
+
+
+## sin autos ajenos en la toma (se apagan en cada cuadro: las zonas los vuelven a prender solas)
+func _sin_transito() -> void:
+	for n: Node in w.find_children("*", "Node3D", true, false):
+		if not (n is Traffic or n is ShibTraffic or n is ViaTraffic): continue
+		if "list" in n: n.list.clear()
+		if "enabled" in n: n.enabled = false
+		n.visible = false
+		n.process_mode = Node.PROCESS_MODE_DISABLED
 
 
 var _camino: Array[Vector3] = []
@@ -789,6 +853,8 @@ var _veloc := 20.0
 
 func _en_ruta(p: PackedStringArray) -> void:
 	_camino.clear()
+	_via = null
+	_s = 40.0
 	var q := p[2].split(":")
 	if q[0] == "r":
 		for k in range(1, q.size()):
