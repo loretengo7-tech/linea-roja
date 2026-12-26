@@ -47,6 +47,9 @@ var _limit := 0.0
 
 
 func setup(w: OpenWorld) -> void:
+	if not Life.s.has("clima_guion"):      # partidas viejas: un episodio podia dejar el mismo clima para siempre
+		Life.s.clima_guion = false
+		Life.s.weather = ""
 	world = w
 	panel = StoryPanel.new()
 	panel.run = self
@@ -270,6 +273,8 @@ func quit(tell := true) -> void:
 
 
 func _drop() -> void:
+	if Life.s.get("clima_guion", false):
+		clima("no")
 	_scene += 1
 	if _busy == "race" and world.road.on:
 		_busy = ""
@@ -464,9 +469,10 @@ func hora(h: float) -> void:
 	world.sky.snap(Life.hour(), Life.weather())
 
 
-## Clima de la escena: "" vuelve al del dia.
+## Clima de la escena: "" vuelve al del dia. Lo que puso el guion se va cuando termina o se deja el episodio.
 func clima(k: String) -> void:
 	Life.s.weather = "" if k in ["no", "normal"] else k
+	Life.s.clima_guion = Life.s.weather != ""
 	world.sky.snap(Life.hour(), Life.weather())
 
 

@@ -29,7 +29,8 @@ yo: La foto de la mesa de luz. Estoy yo, y al lado hay una mancha con forma de p
 yo: La tengo desde siempre. Nunca la pude tirar.
 yo: ¿Me estás esperando? Los gatos no esperan.
 [escena at=m:yotsuya:mark_photo:1 who=akari con=yo:0:2.4:sereno] Subí hasta la escalera del encuentro
-* hora 17.7
+* hora 18.8
+* clima clear
 * musica no
 narra (espalda): La escalera. El sol justo en el borde de los techos.
 * espera 0.8
@@ -55,6 +56,7 @@ akari: ¡Corré! ¡Yo no puedo agarrarla, ya probé! ¡Me atraviesa!
 akari: Izquierda, izquierda… ¡la otra izquierda!
 akari: ¡Se cansa! ¡Yo también! ¿Me puedo cansar? ¡Qué novedad!
 [escena at=p:yotsuya:260:330 who=akari espera] Dale la luz a Akari
+* hora 19.4
 * luces
 akari (sorpresa estira_mano mano): Está tibia. Como cuando sacás la ropa del sol.
 * musica triste
@@ -73,7 +75,7 @@ akari (sorpresa ojos): …
 akari (sonrisa_llorosa mira_cielo espalda): Dos.
 [akari si]
 [escena at=p:yotsuya:26:200 who=kiku con=kiku:0:0:dulce,akari:1.2:0.6:dulce] Volvé a lo de Kiku, que se enfría la cena
-* hora 19.4
+* hora 20.2
 * musica akari
 kiku (feliz): Llegaste justo. Sentate ahí. No, ahí no.
 yo (duda): ¿Por qué ahí no?
