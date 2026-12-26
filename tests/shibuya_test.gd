@@ -191,7 +191,7 @@ func _locales(part: int) -> void:
 	var n := 0
 	for i in range(part, l.size(), 3):
 		var v: Dictionary = l[i]
-		for hora: float in [19.0, 12.5, 22.0, 9.5]:      # cada rubro, en horario de atencion
+		for hora: float in [15.0, 12.5, 22.0, 9.5]:      # cada rubro, en horario de atencion
 			Life.s.minutes = Life.day() * 1440.0 + hora * 60.0
 			if CityPlan.is_open(v.type, hora): break
 		var it := await _enter(v)
@@ -446,13 +446,13 @@ func _via_look() -> void:
 				var h: Dictionary = (e[3] as TriangleMesh).intersect_ray(inv * (p + Vector3.UP * 1.6), inv.basis * Vector3.DOWN)
 				if h and ((e[2] as Node3D).global_transform * (h.position as Vector3)).y > p.y + 0.05:
 					over += 1
-					if over % 9 == 1: printerr("        algo tapa la calzada de ", id, " a ", int(r.at[i]), " m en ", p, " alto ", snappedf(((e[2] as Node3D).global_transform * (h.position as Vector3)).y - p.y, 0.01), " ", e[2], " ", (e[2] as Node).get_parent())
+					if over < 20: printerr("        algo tapa la calzada de ", id, " a ", int(r.at[i]), " m en ", p, " alto ", snappedf(((e[2] as Node3D).global_transform * (h.position as Vector3)).y - p.y, 0.01), " ", e[2], " ", (e[2] as Node).get_parent(), " aabb ", e[0], " caras ", (e[1] as ArrayMesh).get_faces().size() / 3, " mat ", (e[1] as ArrayMesh).surface_get_material(0))
 	t("nada tapa la calzada (%d)" % over, over == 0)
 
 
-## La autopista de punta a punta con un auto: va por el tubo de entrada, cambia el barrio a mitad del tunel y vuelve por el de salida.
+## La autopista de punta a punta con un auto: va por el tubo de entrada, y vuelve por el de salida (el paso al pais lo prueba pais_test).
 func _via(n: int) -> void:
-	var id: String = WARDS[n]
+	var id: String = ["boca", "muelle"][n]      # el tunel al pais y la salida al muelle
 	w.teleport(Vector3(700, 1.0, 292), PI * 0.5)
 	await wait(0.4)
 	var c: Dictionary = Life.s.cars[0]
@@ -517,15 +517,6 @@ func _via(n: int) -> void:
 		t("%s: calzada entera (%d huecos)" % [way, holes], holes == 0)
 		t("%s: sin nada atravesado (%d)" % [way, walls], walls == 0)
 		t("%s: el auto no se cae (%.2f)" % [way, fell], fell < 1.0 and w.fleet.driving == car)
-		if way != "puente":
-			t("%s: cambia de barrio adentro del tunel (%.0f de %.0f)" % [way, swap, r.len], swap > r.len * 0.25 and swap < r.len * 0.75)
-			t("%s: queda del lado que va (%s)" % [way, w.zone], w.zone == (id if way.ends_with("_in") else ""))
-		if way.ends_with("_in"):
-			t("la ciudad quedo escondida", not w.city.visible and w.shib.visible and ShibuyaPlan.cur.id == id)
-			var g := ShibuyaPlan.height(car.global_position.x, car.global_position.z)
-			t("sale a la calle de %s (%.2f)" % [id, car.global_position.y - g], absf(car.global_position.y - g) < 1.6)
-		elif way.ends_with("_out"):
-			t("la ciudad volvio", w.city.visible)
 
 
 ## Los barrios nuevos: llegar, pisar firme, entrar al centro comercial y subir por la escalera mecanica.

@@ -311,6 +311,7 @@ func _armar(c: Vector3i) -> void:
 				maximo = maxf(maximo, y)
 				if not ag:
 					alguna = true
+		var libre := _tubos(r, st, w, v) if st < 17.0 else {}
 		var labio := PackedInt32Array()
 		for j in N:
 			for i in N:
@@ -321,6 +322,8 @@ func _armar(c: Vector3i) -> void:
 					labio.append_array([a, i, j])      # adentro de un lugar no se mete ni la punta: solo un zocalo en el borde
 					continue
 				if Pais.NEON.has_point(Vector2(r.position.x + (i + 0.5) * st, r.position.y + (j + 0.5) * st)):
+					continue
+				if libre.get(a, false):
 					continue
 				if st < 5.0 and Pais.en_tunel(r.position.x + (i + 0.5) * st, (v[a].y + v[a + w + 1].y) * 0.5, r.position.y + (j + 0.5) * st):
 					continue
@@ -349,7 +352,7 @@ func _armar(c: Vector3i) -> void:
 				for i in N:
 					var p0: int = [i, N * w + i, i * w, i * w + N][s]
 					var p1: int = [i + 1, N * w + i + 1, (i + 1) * w, (i + 1) * w + N][s]
-					if fuera[p0] + fuera[p1] > 0:
+					if fuera[p0] + fuera[p1] > 0 or libre.has([i, (N - 1) * w + i, i * w, i * w + N - 1][s]):
 						continue
 					var b := v.size()
 					for q: int in [p0, p1]:
@@ -389,6 +392,24 @@ func _armar(c: Vector3i) -> void:
 	_lock.unlock()
 
 
+## Cuadros del suelo que un tubo de la autopista atraviesa: el lecho del mar y la cara del acantilado por donde entra.
+func _tubos(r: Rect2, st: float, w: int, v: PackedVector3Array) -> Dictionary:
+	var o := {}
+	var ancho := ViaPlan.TUBE + 0.8
+	var g := r.grow(ancho)
+	for p in ViaPlan.tubo:
+		if p.x < g.position.x or p.z < g.position.y or p.x > g.end.x or p.z > g.end.y:
+			continue
+		for j in range(maxi(floori((p.z - ancho - r.position.y) / st), 0), mini(floori((p.z + ancho - r.position.y) / st), N - 1) + 1):
+			for i in range(maxi(floori((p.x - ancho - r.position.x) / st), 0), mini(floori((p.x + ancho - r.position.x) / st), N - 1) + 1):
+				var a := j * w + i
+				var lo := minf(minf(v[a].y, v[a + 1].y), minf(v[a + w].y, v[a + w + 1].y))
+				var hi := maxf(maxf(v[a].y, v[a + 1].y), maxf(v[a + w].y, v[a + w + 1].y))
+				if hi > p.y - 0.9 and lo - st * 0.5 - 1.0 < p.y + ViaPlan.TECHO + 0.3:      # false = solo lo toca el faldon del borde
+					o[a] = o.get(a, false) or lo < p.y + ViaPlan.TECHO + 0.3
+	return o
+
+
 func _agua(r: Rect2, st: float, w: int, moja: PackedByteArray, hs: PackedFloat32Array, fuera: PackedByteArray) -> Array:
 	var id := PackedInt32Array()
 	id.resize(w * w)
@@ -417,6 +438,7 @@ func _agua(r: Rect2, st: float, w: int, moja: PackedByteArray, hs: PackedFloat32
 			ix.append_array([id[a], id[a + 1], id[a + w], id[a + 1], id[a + w + 1], id[a + w]])
 	if ix.is_empty():
 		return []
+	ix = ViaPlan.recortar(r.position, v, n, k, ix)
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = v

@@ -292,6 +292,7 @@ func _water() -> void:
 		else:
 			l0.reverse()
 			_mar(b, l0, lados, false)
+	_sin_tunel(b)
 	var l := b.v.size()      # Lago
 	b.vert(Vector3(-420, 25.4, -900), Vector3.UP, Vector2.ZERO, Color(0.1, 0, 0))
 	for k in 33:
@@ -302,6 +303,16 @@ func _water() -> void:
 	mi.mesh = Models.mesh_from({load("res://assets/materials/water.tres"): b})
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+
+
+## El tunel de la autopista cruza la superficie: ahi adentro no va mar.
+static func _sin_tunel(b: MeshBuffer) -> void:
+	ViaPlan.ensure()
+	b.idx = ViaPlan.recortar(Vector2.ZERO, b.v, b.n, b.c, b.idx)
+	b.uv.resize(b.v.size())
+	b.uv2.resize(b.v.size())
+	while b.t.size() < b.v.size() * 4:
+		b.t.append_array([1.0, 0.0, 0.0, 1.0])
 
 
 static func _mar(b: MeshBuffer, xs: Array, zs: Array, playa: bool) -> void:
@@ -339,6 +350,7 @@ static func isla(m: Material) -> Node3D:
 	var w := MeshBuffer.new()
 	var r := Pais.NEON
 	w.quad_pts(Vector3(r.position.x, Pais.MAR, r.end.y), Vector3(r.end.x, Pais.MAR, r.end.y), Vector3(r.end.x, Pais.MAR, r.position.y), Vector3(r.position.x, Pais.MAR, r.position.y), Vector2.ONE, Color(0, 0, 0))
+	_sin_tunel(w)
 	for e: Array in [[b, m], [w, load("res://assets/materials/water.tres")]]:
 		var n := MeshInstance3D.new()
 		n.mesh = Models.mesh_from({e[1]: e[0]})

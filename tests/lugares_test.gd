@@ -65,6 +65,7 @@ func _lugar(z: String) -> void:
 	var l := here()
 	var n := 0
 	for v: Dictionary in l:
+		Life.s.minutes = Life.day() * 1440.0 + 60.0 * (13.0 if CityPlan.is_open(v.type, 13.0) else 21.0)      # los bares abren de noche
 		var it := await _enter(v)
 		if it == null:
 			t("%s: %s (%s) no se arma" % [z, v.name, v.type], false)

@@ -45,7 +45,80 @@ static func ensure() -> void:
 		_road("puente", "", "", deck, 9.0)
 		for w: String in ARMS:
 			_tubes(w)
+		_huecos()
 	_lock.unlock()
+
+
+const TECHO := 6.0                          ## del asfalto al techo del tubo, por fuera
+static var hoyos: Array[PackedVector2Array] = []      ## donde un tubo cruza la superficie del mar: ahi adentro no va agua
+static var tubo: PackedVector3Array = []              ## eje de los tubos que van bajo el mar y entran en la ladera
+
+
+## El mar no entra al tunel: tramos en que el nivel del agua queda entre el asfalto y el techo.
+static func _huecos() -> void:
+	for id: String in ["boca_in", "boca_out"]:
+		var p: PackedVector3Array = roads[id].pts
+		for i in p.size() - 1:
+			if (roads[id].len - roads[id].at[i] if id == "boca_in" else roads[id].at[i]) > 22.0: tubo.append(p[i])      # en la boca misma el corte ya lo hace Pais.en_tunel
+			if minf(p[i].y, p[i + 1].y) > Pais.MAR + 0.12 or maxf(p[i].y, p[i + 1].y) + TECHO < Pais.MAR - 0.6:
+				continue
+			var a := Vector2(p[i].x, p[i].z)
+			var b := Vector2(p[i + 1].x, p[i + 1].z)
+			var f := (b - a).normalized()
+			var s := Vector2(-f.y, f.x)
+			hoyos.append(PackedVector2Array([a - f * 0.4 - s * (roads[id].half[i] + 0.25), b + f * 0.4 - s * (roads[id].half[i + 1] + 0.25), b + f * 0.4 + s * (roads[id].half[i + 1] + 0.25), a - f * 0.4 + s * (roads[id].half[i] + 0.25)]))
+
+
+## Saca de una malla de agua (plana) lo que cae adentro de los tubos. `o`: donde esta parada la malla.
+static func recortar(o: Vector2, v: PackedVector3Array, n: PackedVector3Array, k: PackedColorArray, ix: PackedInt32Array) -> PackedInt32Array:
+	if v.is_empty():
+		return ix
+	var caja := Rect2(Vector2(v[0].x, v[0].z) + o, Vector2.ZERO)
+	for q in v:
+		caja = caja.expand(Vector2(q.x, q.z) + o)
+	for h in hoyos:
+		var hb := Rect2(h[0] - o, Vector2.ZERO)
+		for q in h: hb = hb.expand(q - o)
+		if not caja.intersects(Rect2(hb.position + o, hb.size)):
+			continue
+		var out := PackedInt32Array()
+		for t in range(0, ix.size(), 3):
+			var tri: Array = [ix[t], ix[t + 1], ix[t + 2]]
+			var tb := Rect2(v[tri[0]].x, v[tri[0]].z, 0, 0).expand(Vector2(v[tri[1]].x, v[tri[1]].z)).expand(Vector2(v[tri[2]].x, v[tri[2]].z))
+			if not tb.intersects(hb):
+				out.append_array(tri)
+				continue
+			var resto := tri      # lo que queda adentro de los lados ya mirados
+			var fuera: Array = []
+			for e in 4:
+				var a := h[e] - o
+				var d := h[(e + 1) % 4] - o - a
+				var den: Array = []
+				var afu: Array = []
+				for i in resto.size():
+					var i0: int = resto[i]
+					var i1: int = resto[(i + 1) % resto.size()]
+					var s0 := d.cross(Vector2(v[i0].x, v[i0].z) - a)
+					var s1 := d.cross(Vector2(v[i1].x, v[i1].z) - a)
+					(den if s0 >= 0.0 else afu).append(i0)
+					if (s0 > 0.0 and s1 < 0.0) or (s0 < 0.0 and s1 > 0.0):
+						var u := s0 / (s0 - s1)
+						v.append(v[i0].lerp(v[i1], u))
+						n.append(n[i0])
+						k.append(k[i0].lerp(k[i1], u))
+						den.append(v.size() - 1)
+						afu.append(v.size() - 1)
+				if afu.size() > 2: fuera.append(afu)
+				resto = den
+				if resto.size() < 3: break
+			if resto.size() < 3:      # no lo toca
+				out.append_array(tri)
+				continue
+			for g: Array in fuera:
+				for i in range(1, g.size() - 1):
+					out.append_array([g[0], g[i], g[i + 1]])
+		ix = out
+	return ix
 
 
 static func _even(c: Curve3D) -> PackedVector3Array:
