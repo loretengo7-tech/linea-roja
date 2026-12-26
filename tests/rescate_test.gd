@@ -10,7 +10,7 @@ func _ready() -> void:
 	add_child(w)
 	while not w.ready_ok: await get_tree().process_frame
 	var mal := 0
-	var firme := LifeStory.place("k:miyajima")
+	var firme := (ShibuyaPlan.wards["miyajima"] as Ward).at(-22.5, -74.0)      # a 6 m al oeste hay un hueco sin piso
 	w.teleport(firme + Vector3(1.5, 0.3, 0), 0.0)
 	for i in 600:
 		await get_tree().process_frame

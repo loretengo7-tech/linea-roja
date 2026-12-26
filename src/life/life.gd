@@ -23,7 +23,7 @@ const START_DAY := 60          ## 1 de marzo (meses de 30 dias)
 const START_YEAR := 2041
 ## Las cuentas van en una unidad propia; en pantalla todo se muestra en yenes. Asi las partidas de antes y las de otros jugadores siguen valiendo.
 const YEN := 150.0
-const CAPITAL := 500000000.0 / YEN     ## 500 millones de yenes al empezar en el iPhone (ver give_capital)
+const CAPITAL := 500000000.0 * 161.935 / YEN     ## 500 millones de dolares al cambio del 25/12/2026: 80.967.500.000 yenes, al empezar en el iPhone (ver give_capital)
 
 var s: Dictionary = {}
 var slot := -1
@@ -140,30 +140,20 @@ func load_game(n: int) -> bool:
 
 ## Capital inicial, una sola vez por partida. La nueva arranca con el total justo; a la que ya existia se le suma.
 func give_capital(fresh: bool) -> void:
-	if s.get("capital", false):
-		_gift()
+	if s.get("dolares", false):
 		return
+	s["dolares"] = true      # quien ya habia recibido el capital viejo, en yenes, tambien recibe este
 	s["capital"] = true
 	s["regalo"] = true
-	if s.mode == "libre":
-		return              # el modo libre ya trae esa cantidad
+	if s.mode == "libre" and fresh:
+		return              # el modo libre ya arranca con de todo
 	if fresh:
 		s.cash = 5000.0
 		s.bank = CAPITAL - s.cash
 	else:
 		s.bank += CAPITAL
-	bank.log_move(CAPITAL, "Capital inicial", "bank")
-	message("Banco Neón", "Se acreditó tu capital inicial de %s." % money(CAPITAL))
-
-
-## Al pasar a yenes: 500 millones mas para quien ya venia jugando, una sola vez.
-func _gift() -> void:
-	if s.get("regalo", false):
-		return
-	s["regalo"] = true
-	s.bank += CAPITAL
-	bank.log_move(CAPITAL, "Regalo por el cambio a yenes", "bank")
-	message("Banco Neón", "Ahora todo se maneja en yenes. Convertimos tu cuenta y te acreditamos %s de regalo." % money(CAPITAL))
+	bank.log_move(CAPITAL, "Capital: 500 millones de dólares", "bank")
+	message("Banco Neón", "Se acreditaron 500 millones de dólares: %s al cambio del día." % money(CAPITAL))
 
 
 ## Lee la ranura; si el archivo quedo a medias usa la copia anterior.

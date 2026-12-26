@@ -438,19 +438,19 @@ func _capital() -> void:
 	Life.save_game()
 	Life.rich = true
 	Life.load_game(0)
-	t("son 500 millones de yenes", absf(Life.CAPITAL * Life.YEN - 500000000.0) < 1.0)
-	t("partida existente: suma 500 millones de yenes", absf(Life.bank.total() - m - Life.CAPITAL) < 0.01)
+	t("son 500 millones de dolares: " + Life.money(Life.CAPITAL), Life.money(Life.CAPITAL) == "¥80.967.500.000")
+	t("partida existente: suma el capital", absf(Life.bank.total() - m - Life.CAPITAL) < 0.01)
 	Life.save_game()
 	Life.load_game(0)
 	t("una sola vez", absf(Life.bank.total() - m - Life.CAPITAL) < 0.01)
-	Life.s.erase("regalo")      # una partida de antes de los yenes, que ya tenia su capital: recibe el regalo, y una sola vez
+	Life.s.erase("dolares")      # una partida de la 1.9, que ya tenia el capital viejo: recibe el nuevo, una sola vez
 	Life.save_game()
 	Life.load_game(0)
 	Life.save_game()
 	Life.load_game(0)
-	t("partida de antes de los yenes: 500 millones mas, una sola vez", absf(Life.bank.total() - m - 2.0 * Life.CAPITAL) < 0.01)
+	t("partida de la 1.9: suma los dolares una sola vez", absf(Life.bank.total() - m - 2.0 * Life.CAPITAL) < 0.01)
 	Life.new_game(1, {"name": "Ana", "look": Look.default_look()}, "vida")
-	t("partida nueva: exactamente 500 millones de yenes", absf(Life.bank.total() - Life.CAPITAL) < 0.01)
+	t("partida nueva: exactamente ese capital", absf(Life.bank.total() - Life.CAPITAL) < 0.01)
 	Life.delete_game(1)
 	Life.rich = false
 	Life.new_game(0, {"name": "Ana", "surname": "Paz", "look": Look.default_look()}, "vida")

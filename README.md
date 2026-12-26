@@ -37,7 +37,7 @@ Mundo abierto de vida y carreras 3D para iPhone, Android y PC con Windows, con c
 - Armas cuerpo a cuerpo y de fuego (solo adultos, sin sangre y nunca contra chicos), y poderes de animé con técnica definitiva y toma cinematográfica. Entre jugadores solo valen si los dos lo activan.
 - Modo vida (con economía) y modo libre (sin límites).
 - De a dos o hasta cuatro en la misma red Wi-Fi, mezclando iPhone y Android: vivir juntos, permisos, decorar a la vez, cuenta conjunta, transferencias de dinero, autos prestados, salidas, caminar de la mano, contactos con llamadas y mensajes, y mascotas e hijos compartidos. Para pasar la noche tienen que dormir los dos.
-- La moneda es el yen, con precios de Japón. En iPhone la partida arranca con ¥500.000.000.
+- La moneda es el yen, con precios de Japón. En iPhone la partida arranca con ¥80.967.500.000 (500 millones de dólares).
 
 **Un solo mapa: la ciudad, la isla y tres barrios de Tokio**
 
