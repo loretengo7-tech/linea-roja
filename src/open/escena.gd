@@ -590,7 +590,7 @@ func hacer(d: Array) -> void:
 				world.add_child(_flota)
 		"zorros":      # las esculturas de hielo, detras de quien habla: una, o las dos que se miran
 			for i in int(d[1]) if d.size() > 1 else 1:
-				var z := StoryProps.zorro_hielo(i == 1)
+				var z := StoryProps.zorro_hielo(i == 1 or int(d[1]) == 1)      # el de Kazu mira para la derecha
 				world.add_child(z)
 				var al := Vector2(-1.0 if i == 0 else 1.0, -2.1)
 				z.global_position = run._floor(_o + _s * al.x * (0.95 if int(d[1]) > 1 else 1.3) + _f * al.y)
