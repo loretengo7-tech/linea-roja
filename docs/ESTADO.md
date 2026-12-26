@@ -4,7 +4,15 @@
 
 Estilo de fábrica: «Mundo real» (elegido por quien juega el 26/12): `Estilo.mundo = false`, `Estilo.arboles = true`, gente animé. En Ajustes siguen Animé
 y Realista. Árboles de `tools/arboles_real.py`; los de lejos son láminas (`tools/estilo/lejos.gd -- real`). En Saiko bajó de 6-9 millones de triángulos
-a 0,3. Cuadros por segundo en iPhone y Android: sin medir. Casas de pueblo y objetos japoneses siguen con colores planos: les faltan texturas.
+a 0,3. Cuadros por segundo en iPhone y Android: sin medir. 
+
+Para seguir con los gráficos (pedido: que se vean aún mejores, más Japón real):
+- Luz y sombras de día del mundo real: `src/world/world_sky.gd` (rama `else` de `if Estilo.mundo`). `mundo_real` es un parámetro global de sombreado que
+  crea `Estilo` si la app instalada no lo trae; la apertura, el final y el menú lo apagan mientras están en pantalla (`Estilo.pintada`).
+- `shaders/pueblo.gdshader` (`real_`): revoque, ladrillo, teja y madera con la foto de `interior_c.webp`. Las machiya de Kioto, las enredaderas y las
+  máquinas expendedoras siguen planas: es lo primero que falta. Después: plantas de vereda, rocas y agua.
+- Ver antes y después: `tests/dev/pais.tscn` (sitios del país), `tests/dev/shib.tscn` (barrios), `tests/dev/mapa_ver.tscn` (iconos del mapa).
+- Calles copiadas de la realidad: PLATEAU nivel 3 tiene fachadas con foto en Nakamise (Asakusa) y partes de Kioto; está sin empezar.
 
 Lugares nuevos sueltos por el país, a partir de fotos que pasó quien juega: Saiko (aldea de paja con el Fuji), Matsumoto, Hirosaki, el cruce del
 Enoden en Kamakura, la escalera de Ōyama, Kumanoimasu, la cascada de Nachi y el puente rojo de Sado. `pais_test sitios:0:99`: 93 bien, 0 mal.
