@@ -9,6 +9,7 @@ var _ambient: AudioStreamPlayer
 var _rain: AudioStreamPlayer
 var _ui: AudioStreamPlayer
 var _habla: AudioStreamPlayer     ## voces de la historia, de a una
+var _clave := ""
 var _cache := {}
 var _music_name := ""
 var _tw := {}
@@ -142,6 +143,7 @@ func voz(clave: String) -> float:
 		return 0.0
 	_habla.stream = load(r)
 	_habla.play()
+	_clave = clave
 	return _habla.stream.get_length()
 
 
@@ -155,6 +157,11 @@ func voz_va() -> float:
 	if not _habla.playing or _habla.stream == null:
 		return -1.0
 	return clampf(_habla.get_playback_position() / maxf(_habla.stream.get_length(), 0.1), 0.0, 1.0)
+
+
+## Que grabacion suena y en que segundo va, con la demora del parlante descontada: con eso se mueven los labios (Rostro.sigue).
+func voz_clave() -> String: return _clave if _habla.playing else ""
+func voz_seg() -> float: return maxf(_habla.get_playback_position() + minf(AudioServer.get_time_since_last_mix(), 0.05) - minf(AudioServer.get_output_latency(), 0.25), 0.0) if _habla.playing else -1.0
 
 
 func voz_suena() -> bool: return AudioServer.get_bus_peak_volume_left_db(AudioServer.get_bus_index("Voice"), 0) > -34.0

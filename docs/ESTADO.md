@@ -37,7 +37,7 @@
 | **Los 256 locales** de los tres barrios: se entra a todos, con muebles y algo para usar | 122, 76 y 58, sin fallas |
 | Viviendas de Akihabara y Tokio: todas, compradas y recorridas | 42 y 22, sin fallas |
 | **Carteles que se mueven**: los GIF propios entran en las pantallas de la calle, los archivos rotos se saltean, y sin archivos no queda nada prendido | 4/4 |
-| **Historia nueva, "El hilo rojo"**: los 10 episodios y las 6 crónicas, de principio a fin, con las peleas y el jefe | 332/332 y 101/101 |
+| **Historia de la 1.9, "El hilo rojo"** (en la 2.0 la reemplaza «Las luces de Akari», 32 episodios): los 10 episodios y las 6 crónicas | 332/332 y 101/101 en la 1.9; ya no aplica |
 | **Historia de a dos**: dos partidas conectadas, con diálogos, objetivos y finales compartidos | 35 + 38, sin fallas |
 | **AkaiPhone**: encender, desbloquear, pasar páginas, abrir y cerrar con gestos, recientes y centro de control | 19/19 |
 | **Taxi y trenes**: llega, se sube, se ve el recorrido, se saltea y se baja | Sin fallas en los tres barrios y la ciudad |

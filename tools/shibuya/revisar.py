@@ -107,4 +107,11 @@ for v in J.get('roji', []):      # el farol va con su poste
 J['roji'] = [v for v in J.get('roji', []) if v[0] != 'farol' or (v[1], v[2]) in movido.values()]
 print('barandas', antes, '->', len(out))
 for k, v in tot.items(): print(k, v)
+for k, r in (('tree', 4.2), ('arbol', 5.4)):      # la copa tampoco entra en una pared: el arbol se achica, y si no le queda lugar se saca
+    l = P.get(k, []); out = []; n0 = n1 = 0
+    for i in range(0, len(l), 4):
+        D = (foot.distance(Point(l[i], -l[i + 1])) + .5) / r; e = min(l[i + 3], D)
+        if e < .42: n1 += 1; continue
+        n0 += e < l[i + 3]; out += [l[i], l[i + 1], l[i + 2], round(e, 3)]
+    if l: P[k] = out; print('copas', k, 'achicadas', n0, 'sacadas', n1)
 if not VER: json.dump(J, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))

@@ -22,10 +22,20 @@ func _ready() -> void:
 		for l: Variant in s.charla[z]:
 			_mira("akari", l)
 	var d := AudioManager.voz(StoryRun.clave_voz("akari", s.charla["d:neon"][0]))
+	var mudos := 0      # sin pista de labios (tools/voces/labios.py) la boca no seguiria la voz
+	var largos := 0
+	for f: String in ResourceLoader.list_directory("res://assets/voces/"):
+		if f.ends_with(".ogg"):
+			var p := Rostro.pista(f.get_basename())
+			if p.is_empty() or p[0].size() < 4:
+				mudos += 1
+			elif p[0][-1] > (load("res://assets/voces/" + f) as AudioStream).get_length() + 0.7:
+				largos += 1
+	print("labios: %d grabaciones sin pista, %d con la pista mas larga que el sonido" % [mudos, largos])
 	print("voces: %d renglones, faltan %d; una dura %.1f s" % [n, faltan.size(), d])
 	for f: String in faltan.slice(0, 20):
 		print("FALTA ", f)
-	get_tree().quit(0 if faltan.is_empty() and d > 1.0 and n > 1200 else 1)
+	get_tree().quit(0 if faltan.is_empty() and mudos + largos == 0 and d > 1.0 and n > 1200 else 1)
 
 
 func _lineas(l: Array) -> void:

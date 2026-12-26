@@ -2,22 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://tqmmtg1hic3g"
-path="res://.godot/imported/kuro.webp-46ffac89786022eb1d595305ebff7c9a.ctex"
+uid="uid://bjmxcjtvue2vq"
+path="res://.godot/imported/yo.webp-29493178da5c264594829a3ccb754883.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/cine/kuro.webp"
-dest_files=["res://.godot/imported/kuro.webp-46ffac89786022eb1d595305ebff7c9a.ctex"]
+source_file="res://assets/cine/yo.webp"
+dest_files=["res://.godot/imported/yo.webp-29493178da5c264594829a3ccb754883.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.86
+compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

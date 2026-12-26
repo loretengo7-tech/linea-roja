@@ -1,6 +1,6 @@
 extends Node3D
 ## Estudio chico para mirar como actua un personaje con su voz, sin cargar el mundo. Con --write-movie sale un video.
-## -- quien "comienzo del renglon|comienzo del renglon" [medio|cuerpo]
+## -- quien "comienzo del renglon|comienzo del renglon" [medio|cuerpo|cara]
 var e := Escena.new()
 
 
@@ -33,6 +33,11 @@ func _ready() -> void:
 	var medio: bool = a.size() < 3 or a[2] == "medio"
 	c.position = Vector3(0.9, 1.35, -2.9) if medio else Vector3(1.4, 1.3, -4.6)
 	c.look_at(Vector3(0, 1.22 if medio else 0.88, 0))
+	if a.size() > 2 and a[2] == "cara":      # solo la boca, para comparar con la pista de labios
+		c.fov = 9.0
+		var y := x.h.head_height() if x.h.has_method("head_height") else {"ren": 1.62, "farolero": 1.66, "kiku": 1.36}.get(a[0], 1.36) as float
+		c.position = Vector3(0.0, y + 0.06, -2.9)
+		c.look_at(Vector3(0, y, 0))
 	var hist: Array = []
 	_busca(Life.data.story, hist)
 	for q: String in a[1].split("|"):
@@ -73,7 +78,8 @@ func _dice(x: Escena.Actor, r: Array) -> void:
 		x.desde += dt
 		var va := AudioManager.voz_va()
 		var f := AudioManager.voz_fuerte() if va >= 0.0 else -1.0
-		x.cara.decir(d[int(va * (d.length() - 1))] if va >= 0.0 and AudioManager.voz_suena() else ",")
+		if not x.cara.sigue(AudioManager.voz_clave(), AudioManager.voz_seg()):
+			x.cara.decir(d[int(va * (d.length() - 1))] if va >= 0.0 and AudioManager.voz_suena() else ",")
 		x.cuerpo.voz = f
 		x.cuerpo.brazos = 0.0 if x.gesto in Escena.APOYA or x.gesto in Escena.TOCA else 1.0
 		var n := Escena.frase_en(d, va) if va >= 0.0 else 0

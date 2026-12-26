@@ -2,26 +2,26 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ycw3tmsw0f7t"
-path="res://.godot/imported/goro.webp-64121940f4a5ffa23a9fa64787e45cad.ctex"
+uid="uid://bjagyv6ccht3s"
+path="res://.godot/imported/ren.webp-5c6176f04971111d11a755c8d4f56197.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/anime/cine/goro.webp"
-dest_files=["res://.godot/imported/goro.webp-64121940f4a5ffa23a9fa64787e45cad.ctex"]
+source_file="res://assets/cine/ren.webp"
+dest_files=["res://.godot/imported/ren.webp-5c6176f04971111d11a755c8d4f56197.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=true
+compress/mode=0
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=2
+compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=false
 mipmaps/limit=-1
@@ -31,10 +31,10 @@ process/channel_remap/red=0
 process/channel_remap/green=1
 process/channel_remap/blue=2
 process/channel_remap/alpha=3
-process/fix_alpha_border=false
+process/fix_alpha_border=true
 process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=2048
-detect_3d/compress_to=0
+process/size_limit=0
+detect_3d/compress_to=1

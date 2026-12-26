@@ -94,6 +94,9 @@ def suelto(k, w, dd, n, sep, zonas=None, da=9.):
             if poner(k, *p, a, w, dd, z, .3): break
 for k, w, dd in FERIA: suelto(k, w, dd, 5, 60)
 suelto('sombrilla', 3.0, 3.0, 9 if PUEBLO or ID in ('kioto', 'kanazawa', 'kamakura') else 2, 45); suelto('toro', .9, .9, cuantos('toro') + (10 if PUEBLO else 5), 30)
+import re      # los banderines de carpas, lejos de donde pasan las escenas de la historia: si no, quedan flotando detras de las caras
+ESC = [(float(x), -float(z)) for x, z in re.findall(r'p:%s:(-?[\d.]+):(-?[\d.]+)' % ID, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../data/life/story.json')).read())]
+if ESC: verde = shapely.make_valid(verde).difference(unary_union([Point(q).buffer(38) for q in ESC])); shapely.prepare(verde)
 if PUEBLO or ID in ('kioto', 'kamakura', 'kanazawa', 'hiroshima'): suelto('koinobori', 1.6, 9.2, 6, 70, [verde], 16.)
 def en_calle(q):      # nada sobre el asfalto por donde pasan los autos
     for e in d['edges']:

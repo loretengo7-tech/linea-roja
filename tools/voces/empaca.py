@@ -17,6 +17,6 @@ def uno(k):
     return 1
 with ThreadPoolExecutor(4) as p: n = sum(p.map(uno, sorted(vale)))
 for f in os.listdir(DEST):
-    if f.split(".")[0] not in vale: os.remove(os.path.join(DEST, f))
+    if f != "labios.json" and f.split(".")[0] not in vale: os.remove(os.path.join(DEST, f))
 L = [f for f in os.listdir(DEST) if f.endswith(".ogg")]
 print("nuevas", n, "| total", len(L), "de", len(vale), "|", round(sum(os.path.getsize(os.path.join(DEST, f)) for f in L) / 1e6, 1), "MB")

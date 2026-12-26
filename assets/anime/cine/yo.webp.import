@@ -2,22 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cdf1y55t1itph"
-path="res://.godot/imported/miyo.webp-8633917b49dcd81bdd65615c901c0d63.ctex"
+uid="uid://ctfufdhgmitng"
+path="res://.godot/imported/yo.webp-2e958769fe3ccdb9dd41b4fc8f58af82.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/cine/miyo.webp"
-dest_files=["res://.godot/imported/miyo.webp-8633917b49dcd81bdd65615c901c0d63.ctex"]
+source_file="res://assets/anime/cine/yo.webp"
+dest_files=["res://.godot/imported/yo.webp-2e958769fe3ccdb9dd41b4fc8f58af82.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.86
+compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

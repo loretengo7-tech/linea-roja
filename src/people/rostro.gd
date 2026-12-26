@@ -30,6 +30,8 @@ const ANIMOS := {
 	"cerrados": {"o_cierra": 1.0, "b_dulce": 0.25},
 }
 const BOCA := {"a": "b_a", "á": "b_a", "e": "b_e", "é": "b_e", "i": "b_i", "í": "b_i", "y": "b_i", "o": "b_o", "ó": "b_o", "u": "b_u", "ú": "b_u"}
+const TOPE := {"b_a": 0.92, "b_i": 0.80, "b_u": 0.85, "b_e": 0.85, "b_o": 0.90}      ## apertura de cada vocal cuando grita
+const ABIERTAS := ["b_alegre", "b_triste", "b_sorpresa", "b_enojo", "b_a", "b_i", "b_u", "b_e", "b_o"]      ## bocas de animo que muestran los dientes
 const EXTRA := ["rubor", "llanto", "vacio", "agita", "tiembla", "baja", "costado"]
 
 var human: Human
@@ -43,6 +45,12 @@ var _ahora := {}
 var _meta := {}
 var _vel := 5.0
 var _letra := ""
+var _pista := []                 ## [segundos, boca, apertura, cuadro actual] de la grabacion que suena
+var _de := ""
+var _seg := -1.0
+var _calla := 1.0                ## cuanto de la boca del animo queda mientras habla
+static var _pistas := {}         ## grabacion -> pista tal como sale de tools/voces/labios.py
+static var _armadas := {}
 var _boca := {}
 var _hablo := 9.0
 var _guino := 1.5
@@ -139,6 +147,68 @@ func decir(c: String) -> void:
 		_hablo = 9.0
 
 
+## Labios de una grabacion en ese segundo; vacia = se callo. Devuelve falso si no hay pista (entonces vale `decir`).
+func sigue(clave: String, seg: float) -> bool:
+	if clave == "":
+		_de = ""
+		_seg = -1.0
+		return false
+	if clave != _de:
+		_pista = pista(clave)
+		_de = clave
+	_seg = seg if not _pista.is_empty() else -1.0
+	return _seg >= 0.0
+
+
+## Pista de labios lista para seguir: cada sonido llega a su forma un poco despues de empezar y la suelta un poco antes del siguiente,
+## asi la boca pasa de una vocal a la otra como en una persona, y se cierra de verdad en m, b, p y en las pausas.
+static func pista(clave: String) -> Array:
+	if _pistas.is_empty():
+		var t := FileAccess.get_file_as_string("res://assets/voces/labios.json")
+		_pistas = JSON.parse_string(t) if t != "" else {"": ""}
+	if _armadas.has(clave):
+		return _armadas[clave]
+	var o := []
+	if _pistas.has(clave):
+		var ts := PackedFloat32Array([0.0])
+		var bs := PackedStringArray([""])
+		var ks := PackedFloat32Array([0.0])
+		var l: PackedStringArray = String(_pistas[clave]).split(" ", false)
+		for i in l.size():
+			var n := l[i].length()
+			var a := int(l[i].left(n - 2)) * 0.001
+			var b := int(l[i + 1].left(l[i + 1].length() - 2)) * 0.001 if i + 1 < l.size() else a + 0.4
+			var f := l[i][n - 2]
+			var k := int(l[i][n - 1]) / 9.0
+			var d := b - a
+			var v: String = "b_" + f if f in "aiueo" else "b_u" if f == "n" else ""
+			for t: float in [a + minf(d * 0.45, 0.07)] if d < 0.13 else [a + 0.06, b - 0.05]:
+				ts.append(maxf(t, ts[-1] + 0.005))
+				bs.append(v)
+				ks.append(k)
+		ts.append(ts[-1] + 0.12)
+		bs.append("")
+		ks.append(0.0)
+		o = [ts, bs, ks]
+	if _armadas.size() > 40:
+		_armadas.clear()
+	_armadas[clave] = o
+	return o
+
+
+## Formas de la boca en un segundo de la pista: {b_a: 0.8, ...}
+static func labios(p: Array, seg: float) -> Dictionary:
+	var ts: PackedFloat32Array = p[0]
+	var i := clampi(ts.bsearch(seg, false) - 1, 0, ts.size() - 2)
+	var u := smoothstep(0.0, 1.0, clampf((seg - ts[i]) / maxf(ts[i + 1] - ts[i], 0.001), 0.0, 1.0))
+	var o := {}
+	for q: Array in [[i, 1.0 - u], [i + 1, u]]:
+		var v: String = p[1][q[0]]
+		if v != "":
+			o[v] = o.get(v, 0.0) + p[2][q[0]] * q[1] * float(TOPE[v])
+	return o
+
+
 func _process(dt: float) -> void:
 	if cara == null or not cara.is_visible_in_tree():
 		return
@@ -154,8 +224,13 @@ func _process(dt: float) -> void:
 	_cierra = maxf(_cierra - dt * 7.5, 0.0)
 	var parpado := 1.0 if dormido else sin(clampf(_cierra, 0.0, 1.0) * PI)
 	var ya: float = maxf(float(_ahora.get("o_cierra", 0.0)), float(_ahora.get("o_alegre", 0.0)))
+	var dice := labios(_pista, _seg + 0.03) if _seg >= 0.0 else {}      # la boca se adelanta un pelo al sonido, como al hablar de verdad
 	for v: String in ["b_a", "b_i", "b_u", "b_e", "b_o"]:
-		_boca[v] = lerpf(_boca.get(v, 0.0), 0.62 if v == _letra and _hablo < 0.16 else 0.0, 1.0 - exp(-20.0 * dt))
+		if _seg >= 0.0:
+			_boca[v] = lerpf(_boca.get(v, 0.0), dice.get(v, 0.0), 1.0 - exp(-55.0 * dt))
+		else:
+			_boca[v] = lerpf(_boca.get(v, 0.0), 0.62 if v == _letra and _hablo < 0.16 else 0.0, 1.0 - exp(-20.0 * dt))
+	_calla = lerpf(_calla, 0.35 if _seg >= 0.0 else 1.0, 1.0 - exp(-9.0 * dt))      # si no, una sonrisa abierta taparia lo que dice
 	var suma := 0.0
 	for v: String in _boca:
 		suma += _boca[v]
@@ -165,7 +240,7 @@ func _process(dt: float) -> void:
 		if g == "o_cierra":
 			k = maxf(k, parpado * (1.0 - ya))
 		elif g.begins_with("b_"):
-			k = k * (1.0 - 0.55 * minf(suma, 1.0)) + _boca.get(g, 0.0)      # al hablar la sonrisa afloja, no se va
+			k = k * (1.0 - 0.55 * minf(suma, 1.0)) * (_calla if g in ABIERTAS else 1.0) + _boca.get(g, 0.0)      # al hablar la sonrisa afloja, no se va
 			if g in ["b_alegre", "b_triste"]:
 				k *= 1.0 - 0.22 * agita
 		elif g == "o_triste" or g == "o_sorpresa":

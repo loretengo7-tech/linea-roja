@@ -270,6 +270,7 @@ func terminar() -> void:
 			a.h.drop_mesh()
 			if a.cara and is_instance_valid(a.cara):
 				a.cara.poner("sereno")
+				a.cara.sigue("", -1.0)
 				a.cara.decir("")
 				a.cara.mira = null
 		if w == "akari" and not a.propio:
@@ -694,7 +695,8 @@ func _process(dt: float) -> void:
 				a.n.anda(a.vel if a.meta != Vector3.INF else 0.0)
 		a.n.rotation.y = lerp_angle(a.n.rotation.y, a.rumbo, 1.0 - exp(-dt * 6.0))
 		if a.cara and is_instance_valid(a.cara):
-			a.cara.decir(letra if w == habla else "")
+			if not a.cara.sigue(AudioManager.voz_clave() if w == habla else "", AudioManager.voz_seg()):
+				a.cara.decir(letra if w == habla else "")
 			a.cara.mira = _donde_mira(a)
 		if is_instance_valid(a.cuerpo):
 			a.cuerpo.fuerza = lerpf(a.cuerpo.fuerza, 0.3 if a.gesto in TOCA else 1.0, 1.0 - exp(-4.0 * dt))
