@@ -10,6 +10,8 @@ No incluido todavía: la cinemática de apertura (las voces están grabadas), la
 calles de borde que terminan sin empalmar con la ruta y más fachadas copiadas de fotos libres. Las voces se revisaron por
 transcripción automática solo en parte. Los FPS en el iPhone 12 y en Android no están medidos.
 
+Pedido para la próxima tanda: aeropuertos, con vuelos que se ven desde el asiento, la cabina y la ventanilla.
+
 ## Probado sin teléfono
 
 | Prueba | Resultado |

@@ -81,7 +81,7 @@ jobs:
           grep -qE "RESULTADO.* 0 mal" cultura.log
       - name: Historia
         run: |
-          for p in e1 e2 e3 e4 e5 e6 e7 e8 e9 e10 cronicas carrera; do
+          for p in $(seq -f "a%02g" 1 32) carrera; do
             timeout 400 godot --headless --path . --fixed-fps 60 res://tests/story_test.tscn -- $p > historia.log 2>&1 || true
             grep -E "FALLA|RESULTADO|SCRIPT ERROR" historia.log
             grep -qE "RESULTADO historia $p: [1-9][0-9]* bien, 0 mal" historia.log

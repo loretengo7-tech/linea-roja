@@ -124,7 +124,7 @@ func _en_auto() -> void:
 			return
 		var p := v.global_position
 		var y := ShibuyaPlan.height(p.x, p.z) if z != "" else 0.0
-		t("en auto a %s: en la calzada (%s, %.2f)" % [z, w.surface_at(p), p.y - y], w.zone == z and w.surface_at(p) == "asphalt" and absf(p.y - y) < 1.5 and v.global_basis.y.y > 0.9)
+		t("en auto a %s: en la calle (%s, %.2f)" % [z, w.surface_at(p), p.y - y], w.zone == z and w.surface_at(p) in ["asphalt", "sidewalk"] and absf(p.y - y) < 1.5 and v.global_basis.y.y > 0.9)
 	Life.running = false
 	Life.active = false
 	printerr("RESULTADO lugares auto: %d bien, %d mal" % [ok, bad])

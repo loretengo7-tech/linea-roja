@@ -165,7 +165,7 @@ def font():
     """Recorta Noto Sans CJK JP a los caracteres japoneses que aparecen en cualquier texto del juego."""
     import glob, re
     t = set(''.join(json.load(open(R + '/data/life/signs.json')).values()) + 'バス停ー')
-    for g in ('src/**/*.gd', 'data/**/*.json', 'assets/*/plano.json', 'scenes/*.tscn'):
+    for g in ('src/**/*.gd', 'data/**/*.json', 'assets/**/plano.json', 'assets/lugares/**/*.json', 'scenes/*.tscn'):
         for p in glob.glob(R + '/' + g, recursive=True):
             t |= set(re.findall(r'[\u3000-\u30ff\u4e00-\u9fff\uff00-\uffef々]', open(p, encoding='utf8').read()))
     t = ''.join(sorted(t))

@@ -187,12 +187,13 @@ func _locales(part: int) -> void:
 	w.teleport(ShibuyaPlan.arrival(WARDS[part / 3]) + Vector3(0, 0.3, 0), 0.0)
 	await wait(1.0)
 	part %= 3
-	Life.s.minutes = Life.day() * 1440.0 + 19.0 * 60.0      # casi todo abierto
-	Life.s.minutes += 0.0
 	var l := here()
 	var n := 0
 	for i in range(part, l.size(), 3):
 		var v: Dictionary = l[i]
+		for hora: float in [19.0, 12.5, 22.0, 9.5]:      # cada rubro, en horario de atencion
+			Life.s.minutes = Life.day() * 1440.0 + hora * 60.0
+			if CityPlan.is_open(v.type, hora): break
 		var it := await _enter(v)
 		if it == null:
 			t("%s (%s): se arma" % [v.name, v.type], false)
