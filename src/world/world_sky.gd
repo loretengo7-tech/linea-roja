@@ -368,7 +368,7 @@ func refresh() -> void:
 		_a_lo_anime(grey, out, day, not moon, over)
 	else:      # realista: la luz de una foto, con las sombras hondas y los blancos sin quemar
 		var de_dia := (1.0 - night) * (1.0 - indoor_light)
-		env.ambient_light_energy *= lerpf(1.0, 0.58, de_dia)
+		env.ambient_light_energy *= lerpf(1.0, 0.68, de_dia)
 		sun.light_energy *= lerpf(1.0, 0.92, de_dia)
 	if omen > 0.001:
 		_redden(omen * lerpf(0.55, 1.0, night), c.call("zenith"), c.call("horizon"))

@@ -313,39 +313,8 @@ func _mark(o: Control, p: Vector3, d: Array, r: float, edge := false, over := fa
 func _shown(t: String) -> bool: return filter == "" or filter == t or filter == "school" and t == "juku"
 
 
-func _draw_over(o: Control) -> void:
-	if world == null or world.fleet == null:
-		return
-	if world.route.size() > 1:
-		var l := PackedVector2Array()
-		var from := world.focus()
-		l.append(to_px(from))
-		for p in world.route if not mini else world.route.slice(0, 90):
-			l.append(to_px(p))
-		o.draw_polyline(l, Color(0, 0, 0, 0.6), 8.0 if mini else 9.0)
-		o.draw_polyline(l, Waypoint.color(world.target.get("kind", "user")), 4.5 if mini else 5.5)
-	_used.clear()
-	var r := 13.5 if mini else clampf(scale_px * 26.0, 14.0, 26.0)
-	# Primero lo propio: si no entran todos, los locales son los que ceden
-	if not world.target.is_empty():
-		_mark(o, world.target.pos, OWN.target, r * 1.15, true, true)
-	if world.story and filter == "" and not world.road.on:
-		for e: Array in world.story.marks():
-			_mark(o, e[1], OWN.story, r * (1.1 if e[2] else 0.95), e[2], true)
-	for k: int in world.net.friends:
-		var f: Dictionary = world.net.friends[k]
-		if f.to != Vector3.INF:
-			_mark(o, f.to, OWN.love if Life.duo.couple() and world.net.duo.partner() == k else OWN.friend, r * 1.05, true, true)
-	if world.courier and world.courier.where().is_finite():
-		_mark(o, world.courier.where(), OWN.courier, r, true, true)
-	for id: String in Life.s.props:
-		_mark(o, Life.estate.door(id), OWN.home, r * 1.1, mini and id == Life.s.get("home", ""), true)
-	for c: Dictionary in Life.s.cars:
-		var p := world.fleet.position_of(c)
-		if p.is_finite() and str(int(c.uid)) != world.fleet.uid:
-			_mark(o, p, [_vehicle_icon(c.model), "ffffff"], r * 0.92)
-	for id: String in Life.s.get("craft", []):
-		_mark(o, world.craft.rigs[id].global_position, OWN[CraftWorld.RIGS[id].kind], r)
+## Lo fijo del mapa: lugares para visitar, locales, estaciones, carreras, paradas y casas en venta.
+func _iconos(o: Control, r: float) -> void:
 	if filter in ["", "visita"] and scale_px > 0.3:
 		for e: Array in _visitas():
 			_mark(o, e[1], [e[2], VER[1]], r * 0.95)
@@ -383,6 +352,42 @@ func _draw_over(o: Control) -> void:
 	elif scale_px > 0.5:
 		for s: Dictionary in Transit.STOPS:
 			_mark(o, s.pos, OWN.stop, r * 0.75)
+
+
+func _draw_over(o: Control) -> void:
+	if world == null or world.fleet == null:
+		return
+	if world.route.size() > 1:
+		var l := PackedVector2Array()
+		var from := world.focus()
+		l.append(to_px(from))
+		for p in world.route if not mini else world.route.slice(0, 90):
+			l.append(to_px(p))
+		o.draw_polyline(l, Color(0, 0, 0, 0.6), 8.0 if mini else 9.0)
+		o.draw_polyline(l, Waypoint.color(world.target.get("kind", "user")), 4.5 if mini else 5.5)
+	_used.clear()
+	var r := 13.5 if mini else clampf(scale_px * 26.0, 14.0, 26.0)
+	# Primero lo propio: si no entran todos, los locales son los que ceden
+	if not world.target.is_empty():
+		_mark(o, world.target.pos, OWN.target, r * 1.15, true, true)
+	if world.story and filter == "" and not world.road.on:
+		for e: Array in world.story.marks():
+			_mark(o, e[1], OWN.story, r * (1.1 if e[2] else 0.95), e[2], true)
+	for k: int in world.net.friends:
+		var f: Dictionary = world.net.friends[k]
+		if f.to != Vector3.INF:
+			_mark(o, f.to, OWN.love if Life.duo.couple() and world.net.duo.partner() == k else OWN.friend, r * 1.05, true, true)
+	if world.courier and world.courier.where().is_finite():
+		_mark(o, world.courier.where(), OWN.courier, r, true, true)
+	for id: String in Life.s.props:
+		_mark(o, Life.estate.door(id), OWN.home, r * 1.1, mini and id == Life.s.get("home", ""), true)
+	for c: Dictionary in Life.s.cars:
+		var p := world.fleet.position_of(c)
+		if p.is_finite() and str(int(c.uid)) != world.fleet.uid:
+			_mark(o, p, [_vehicle_icon(c.model), "ffffff"], r * 0.92)
+	for id: String in Life.s.get("craft", []):
+		_mark(o, world.craft.rigs[id].global_position, OWN[CraftWorld.RIGS[id].kind], r)
+	_iconos(o, r)
 	if world.heat and world.heat.stars > 0:      # patrulleros y policias a pie, y la zona donde lo buscan
 		var on := int(Time.get_ticks_msec() / 260) % 2 == 0
 		if not world.heat.seen:
@@ -405,6 +410,7 @@ func _draw_over(o: Control) -> void:
 		var f := UITheme.font("num")
 		var names: Array = []
 		if scale_px > 0.3:
+			var seen := _views()
 			names = (CITY + VIA) if "" in seen else []
 			for z: String in seen:
 				if z != "":

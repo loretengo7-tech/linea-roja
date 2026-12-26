@@ -521,6 +521,7 @@ static func roji(id: String) -> Mesh:
 		var h := ShaderMaterial.new()      # cercos, enredaderas y canteros: hojas pintadas en verde.webp
 		h.shader = load("res://shaders/bosque.gdshader")
 		h.set_shader_parameter("tex", load("res://assets/anime/roji/verde.webp"))
+		h.set_shader_parameter("real", 0.0 if Estilo.mundo else 1.0)
 		for g: String in ["roji", "barrio", "verde"]:
 			var r := (load("res://assets/anime/roji/%s.glb" % g) as PackedScene).instantiate()
 			for n: MeshInstance3D in r.find_children("*", "MeshInstance3D", true, false):
