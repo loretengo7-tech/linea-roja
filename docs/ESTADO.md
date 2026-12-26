@@ -1,10 +1,20 @@
 # Estado real del proyecto
 
+## 2.0 (26/12)
+
+Probado en la computadora, sin teléfono: los 32 episodios de principio a fin (cada escena sin personajes encimados, enterrados
+ni tapados), una partida nueva completa, puertas de los locales, viajes, rescate, horarios de los negocios, red social,
+computadoras, muebles arrastrados con toques reales y partidas de a dos en red.
+
+No incluido todavía: la cinemática de apertura (las voces están grabadas), las guías paso a paso de las misiones, algunas
+calles de borde que terminan sin empalmar con la ruta y más fachadas copiadas de fotos libres. Las voces se revisaron por
+transcripción automática solo en parte. Los FPS en el iPhone 12 y en Android no están medidos.
+
 ## Probado sin teléfono
 
 | Prueba | Resultado |
 |---|---|
-| Compilación de scripts | 298 archivos y 139 sombreadores, 0 errores |
+| Compilación de scripts | 358 archivos, 0 errores |
 | Recorrido completo: crear personaje, comprar, comer, trabajar, auto, nafta, carrera, casa, decorar, dormir, mascota, taller, guardar y volver a abrir | 71/71 |
 | Reglas de la vida (banco, negocios, pareja, capital inicial, etc.) | 59/59 |
 | Palanca táctil, motos con conductor, paradas y accesos | 28/28 |

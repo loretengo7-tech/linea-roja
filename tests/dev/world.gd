@@ -56,6 +56,16 @@ func step(s: String) -> void:
 		"tp":
 			w.teleport(Vector3(float(p[1]), float(p[2]), float(p[3])), deg_to_rad(float(p[4])))
 			await get_tree().create_timer(0.6).timeout
+		"ojo":      # ojo <lugar> x z alto  hacia_x hacia_z alto [campo], en metros del lugar y sobre el piso; lleva al jugador ahi
+			ShibuyaPlan.ensure()
+			var wd: Ward = ShibuyaPlan.wards[p[1]]
+			var de := wd.at(float(p[2]), float(p[3]), 0.2)
+			if w.walker.global_position.distance_to(de) > 25.0:
+				w.teleport(de, 0.0)
+				for i in 90: await get_tree().process_frame
+			w.walker.human.visible = false
+			var ha := wd.at(float(p[5]), float(p[6]), float(p[7]))
+			await step("eye %f %f %f %f %f %f %s" % [de.x, de.y - 0.2 + float(p[4]), de.z, ha.x, ha.y, ha.z, p[8] if p.size() > 8 else "65"])
 		"lugar":      # lugar k:kioto [rumbo]: a un punto con nombre de la historia, y espera a que se arme
 			w.teleport(LifeStory.place(p[1]) + Vector3.UP * 0.2, deg_to_rad(float(p[2]) if p.size() > 2 else 0.0))
 			for i in 400:

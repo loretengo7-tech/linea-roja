@@ -20,6 +20,8 @@ TXT = {
     'ine': ('Casas de pescadores construidas sobre el mar', []), 'magome': ('Calle de piedra en la montaña, molinos y casas de madera', []),
     'ouchi': ('El pueblo de posta con techos de paja', []), 'miyama': ('Casas de paja entre los campos y el río', []),
 }
+# Vereda abierta elegida a mano donde la automatica cae dentro de un edificio (sin piso)
+MOVER = {'fuji': (66.1, 89.9), 'miyajima': (-22.1, -67.6)}
 out = []
 for n, (ID, C) in enumerate(L.items()):
     f = f'assets/{ID}/plano.json'
@@ -44,6 +46,7 @@ for n, (ID, C) in enumerate(L.items()):
     rot = [[s, round(sum(p[0] for p in q) / len(q)), round(sum(p[1] for p in q) / len(q))] for s, q in sorted(calles.items(), key=lambda t: -len(t[1])) if s != fondo][:7]
     mira = (A.get('LLEGADA') or [0, 0, 0, 0])[2:] or [0, 0]
     if 'LLEGADA' in A: x, z = A['LLEGADA'][:2]      # vereda libre con vista al lugar mas conocido: [x, z, hacia_x, hacia_z]
+    if ID in MOVER: x, z = MOVER[ID]
     out.append(dict(id=ID, name=C['nombre'], jp=C['jp'], clase=C['clase'], nieve=C.get('nieve', 0), sub=TXT[ID][0], origin=list(POS[ID]), ids=[ID + 'L', ID + 'D', ID + 'C'], tower=100000 + n * 10000,
         station=[round(x, 1), round(alt(x, z), 2), round(z, 1)], mira=[round(float(t), 1) for t in mira], back=fondo, alley='Callejones de ' + C['palabra'][0], dear=1.0 if C['clase'] == 'ciudad' else .45, streets=NOM, labels=rot, alto=J.get('alto', [-24, 64]), play=P, hitos=A.get('HITOS', []), orilla=A.get('ORILLA', []), koi=A.get('KOI', []), vias=A.get('VIAS', []),
         brief={k: J[k] for k in ('venues', 'homes', 'houses')}))
