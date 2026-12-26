@@ -752,7 +752,7 @@ func _sentar(a: Actor, s: Array) -> void:
 	var p := run._floor(_o + _s * float(s[0]) + _f * float(s[1]))
 	if float(s[3]) > 0.0:
 		p = _o + _s * float(s[0]) + _f * float(s[1])
-		p.y = run.piso(p).y + float(s[3]) - Doing.SEAT_Y * a.h.skeleton.global_basis.get_scale().y
+		p.y = run.piso(p).y + float(s[3]) - (0.0 if s[4] == "floor" else Doing.SEAT_Y * a.h.skeleton.global_basis.get_scale().y)      # en un almohadon la pose ya esta a ras del piso
 	a.n.global_position = p
 	a.meta = Vector3.INF
 	var d := _f.rotated(Vector3.UP, -deg_to_rad(float(s[2])))

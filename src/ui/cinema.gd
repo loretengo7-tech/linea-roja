@@ -42,7 +42,7 @@ var _wait: Array = []
 
 func _ready() -> void:
 	_elegir()
-	Estilo.cambio.connect(_elegir)
+	if not Estilo.cambio.is_connected(_elegir): Estilo.cambio.connect(_elegir)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true

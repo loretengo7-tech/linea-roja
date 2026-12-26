@@ -2,14 +2,31 @@
 
 ## 2.1.1 (26/12)
 
-Calles y suelo: se rehicieron los 31 lugares y el país. Cada calle que sale de una ciudad sigue en la ruta con su ancho, sus líneas y su
+Calles y suelo: se rehicieron los 30 lugares y el país. Cada calle que sale de una ciudad sigue en la ruta con su ancho, sus líneas y su
 vereda, y el suelo ya no se abre donde la calle y la vereda están a distinta altura. En Shirakawa la calle del medio de la aldea es peatonal.
 Locales, casas y departamentos conservan cantidad y orden, así que las partidas guardadas siguen valiendo.
+
+Al revisar las salidas en el juego aparecieron dos fallas propias, ya corregidas: en el borde de cada lugar el terreno del país tomaba la
+altura de otro lado y se levantaba como una rampa (`tests/dev/bordes_pais.tscn` mide los 30 bordes: quedan 12 desniveles sueltos, ninguno de más
+de 3,2 m), y la calzada con el estilo animé seguía con el dibujo anterior (faltaba correr `tools/estilo/variantes.py`).
+
+Puestos de comida: el mapa marca 284. En 27 lugares se midió que ninguno quedara dentro de un edificio (169 puestos), y se vieron en el
+juego los de Yotsuya y Tokio. No se pudo reproducir el puesto que falta.
 
 Mapa: se arrastra por todo Japón y las rutas van en una sola malla (de unas 15.000 llamadas de dibujo a unas 30).
 
 Salto: la pose cambia durante todo el vuelo, la caída cede con las rodillas y, corriendo, empalma con el paso que toca
 (`src/people/pose_move.gd`, `tests/dev/salto.tscn` lo muestra cuadro por cuadro). El salto sube lo mismo que antes y dura 0,62 s en vez de 0,74 s.
+
+Apertura: de poco más de un minuto a casi dos, con planos nuevos (se puede saltear).
+
+Final: al completar el último episodio se ve una escena final (`src/ui/final.gd`), espejo de la apertura: el muelle con la luna blanca, las
+fotos que sacó quien juega borrándose una por una mientras se apagan los faroles, y los dos en la escalera con el hilo entre las manos. Usa
+grabaciones de la propia historia. Después, los créditos con el reparto, las fotos que vuelven y todas las atribuciones (dedo apoyado = más
+rápido; Saltear pasa primero a los créditos). Dura unos 3 minutos y 50 segundos en total. Se repite desde el teléfono, en Historia. De a dos no
+corta la partida: queda en el teléfono.
+
+Letra: los puntos suspensivos de Shippori Mincho van en el renglón (`tools/ui/puntos.py`). Quien se sienta en un almohadón ya no queda hundido.
 
 Historia: la cena de Kiku pasó a un patio entre casas de Suga, con mesa, bancos y platos.
 

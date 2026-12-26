@@ -424,7 +424,9 @@ func _finish() -> void:
 		Life.story.rec().llamada = true
 		_omen(false)
 		Life.message("Akari", "¡Hola! Ren me regaló un teléfono. ¿Se escribe así? Llamame cuando quieras: ahora sí me ven, y tengo una lista larguísima.")
-		Life.message("Historia", "Terminaste Las luces de Akari. Desde el teléfono, en Historia, podés llamarla para que te acompañe, ver las 32 fotos y volver a jugar cualquier episodio.")
+		Life.message("Historia", "Terminaste Las luces de Akari. Desde el teléfono, en Historia, podés llamarla para que te acompañe, ver las 32 fotos, la escena final y volver a jugar cualquier episodio.")
+		if mate == 0 and world.net.friends.is_empty():      # con alguien conectado no se lo saca de la partida: queda en el telefono
+			get_tree().create_timer(6.0).timeout.connect(func() -> void: if not on and get_tree().current_scene == world: Game.change_scene("res://scenes/final.tscn"))
 	elif not n.is_empty() and c.has("n"):
 		Life.message("Historia", "Nuevo episodio: %s (%s). %s" % [n.name, n.zone, n.text])
 	mate = 0

@@ -30,6 +30,15 @@ const TIRON := [105.5, 106.4]            ## los dos tirones
 const NEGRO := [[0.0, 3.3, 1.2], [90.6, 92.6, 1.3], [TITULO, 999.0, 0.0]]      ## [desde, hasta, cuanto tarda en abrir]
 const BLANCO := [[25.0, 0.35], [47.0, 0.45]]                                ## destellos de corte
 
+## Lo que cambia quien hereda (la escena final, src/ui/final.gd).
+var planos: Array = PLANOS
+var voces: Array = VOZ
+var duras: Array = DURA
+var negros: Array = NEGRO
+var blancos: Array = BLANCO
+var cuando_titulo := TITULO
+var musica := "akari"
+
 static var repetir := false              ## se pidio desde el menu: al terminar vuelve ahi
 var is_ready_to_show := false
 var cam: Camera3D
@@ -71,11 +80,7 @@ func _ready() -> void:
 	_set.muelle = _muelle
 	_aka = _muelle.akari
 	_yo = _protagonista()
-	_escalera()
-	_monte()
-	_nieve()
-	_neon()
-	_orilla()
+	_lugares()
 	_interfaz()
 	RenderingServer.global_shader_parameter_set("wetness", 0.0)
 	RenderingServer.global_shader_parameter_set("shib_snow", 0.0)
@@ -92,9 +97,17 @@ func _ready() -> void:
 	AudioManager.play_ambient("")
 	await get_tree().create_timer(0.5).timeout
 	_listo = true
-	AudioManager.play_story("akari")
+	AudioManager.play_story(musica)
 	if not repetir:
 		Warm.begin()
+
+
+func _lugares() -> void:
+	_escalera()
+	_monte()
+	_nieve()
+	_neon()
+	_orilla()
 
 
 func _exit_tree() -> void:
@@ -1053,7 +1066,7 @@ func _interfaz() -> void:
 ## Una linea roja que cruza la pantalla por debajo del nombre y se ata sola.
 func _hilo_del_titulo() -> void:
 	var s := _titulo.size
-	var x := t - 63.2
+	var x := t - cuando_titulo - 0.6
 	var k := _su(x, 0.0, 1.5)
 	var pts := PackedVector2Array()
 	var y0 := s.y * 0.5 + 168.0
@@ -1086,9 +1099,9 @@ func _process(dt: float) -> void:
 func _a(s: float) -> void:
 	t = s
 	var k := 0
-	while k + 1 < PLANOS.size() and t >= float(PLANOS[k + 1][0]):
+	while k + 1 < planos.size() and t >= float(planos[k + 1][0]):
 		k += 1
-	var p: Array = PLANOS[k]
+	var p: Array = planos[k]
 	if k != _plano:
 		_plano = k
 		if p[2] == "fin":
@@ -1099,30 +1112,30 @@ func _a(s: float) -> void:
 		if p[2] == "titulo":
 			AudioManager.ui("bell", -9.0)
 	if p[1] != "":
-		_encuadre(p[1], p[2], t - float(p[0]), float(PLANOS[k + 1][0]) - float(p[0]))
+		_encuadre(p[1], p[2], t - float(p[0]), float(planos[k + 1][0]) - float(p[0]))
 	var n := 0.0
-	for q: Array in NEGRO:
+	for q: Array in negros:
 		if t >= q[0] - 0.6 and t < q[1]:
 			n = maxf(n, _su(t, q[0] - 0.6, q[0]) if q[2] > 0.0 else float(t >= q[0]))
 		elif t >= q[1] and q[2] > 0.0:
 			n = maxf(n, 1.0 - _su(t, q[1], q[1] + q[2]))
 	_tela.color.a = n
 	var b := 0.0
-	for q: Array in BLANCO:
+	for q: Array in blancos:
 		b = maxf(b, maxf(0.0, 1.0 - absf(t - q[0]) / q[1]))
 	_claro.color.a = b * 0.9
-	_titulo.modulate.a = _su(t, TITULO + 0.4, TITULO + 1.4) * (1.0 - _su(t, TITULO + 4.9, TITULO + 5.7))
+	_titulo.modulate.a = _su(t, cuando_titulo + 0.4, cuando_titulo + 1.4) * (1.0 - _su(t, cuando_titulo + 4.9, cuando_titulo + 5.7))
 	if _titulo.modulate.a > 0.0:
 		_titulo.queue_redraw()
-	_saltar.modulate.a = 0.55 * _su(t, 2.0, 3.0) * (1.0 - _su(t, TITULO - 0.6, TITULO))
-	while _voz < VOZ.size() and t >= float(VOZ[_voz][2]):
-		if t < float(VOZ[_voz][2]) + 0.5:
-			AudioManager.voz(VOZ[_voz][0])
+	_saltar.modulate.a = 0.55 * _su(t, 2.0, 3.0) * (1.0 - _su(t, cuando_titulo - 0.6, cuando_titulo))
+	while _voz < voces.size() and t >= float(voces[_voz][2]):
+		if t < float(voces[_voz][2]) + 0.5:
+			AudioManager.voz(voces[_voz][0])
 		_voz += 1
 	var a := 0.0
 	if _voz > 0:
-		var q: Array = VOZ[_voz - 1]
-		var fin: float = minf(float(q[2]) + DURA[_voz - 1] + 0.7, float(VOZ[_voz][2]) - 0.15 if _voz < VOZ.size() else 1e9)
+		var q: Array = voces[_voz - 1]
+		var fin: float = minf(float(q[2]) + duras[_voz - 1] + 0.7, float(voces[_voz][2]) - 0.15 if _voz < voces.size() else 1e9)
 		a = _su(t, q[2], float(q[2]) + 0.25) * (1.0 - _su(t, fin - 0.3, fin))
 		if _sub.text != q[1]:
 			_sub.text = q[1]

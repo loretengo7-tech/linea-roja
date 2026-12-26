@@ -454,6 +454,9 @@ func _story(b: VBoxContainer, a: Dictionary) -> void:
 		ui.row(b, "Akari", "Está libre hoy. Dice que ya terminó la lista y que quiere empezarla de nuevo.", [["Que vuelva a casa" if r.llamada else "Llamarla", act(func() -> void:
 			r.llamada = not r.llamada
 			Life.touch()), not r.llamada]])
+		ui.row(b, "La escena final", "Volver a verla, con los créditos." if Life.s.get("final", false) else "Lo que Akari nunca contó, y los créditos.", [["Ver", func() -> void:
+			ui.close()
+			Game.change_scene("res://scenes/final.tscn"), not Life.s.get("final", false)]])
 	if not r.fotos.is_empty():
 		ui.row(b, "Álbum de Akari", "%d de %d lugares" % [r.fotos.size(), Life.story.chapters().size()], [["Ver", func() -> void: ui.open("phone", {"app": "story", "album": true}), true]])
 	var f := run.mate_ready()

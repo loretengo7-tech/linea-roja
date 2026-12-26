@@ -150,7 +150,7 @@ func _escena(n: String) -> void:
 			for a: String in e.gente:
 				var q: Node3D = e.gente[a].n
 				if not q.visible: continue
-				var piso := s._floor(q.global_position)
+				var piso := s._floor(q.global_position) if e.gente[a].asiento.is_empty() else s.piso(q.global_position)      # quien se sienta apoya en el asiento: se mide contra el suelo
 				if absf(piso.y - q.global_position.y) > 0.12: enterrado = "%s a %.2f del piso (renglon %d)" % [a, q.global_position.y - piso.y, e.i]
 				for b: String in e.gente:
 					if b > a and e.gente[b].n.visible and e.gente[a].h and e.gente[b].h and not e.gente[a].gesto in ["abraza_a", "abraza_b", "mano_hombro"] and not e.gente[b].gesto in ["abraza_a", "abraza_b", "mano_hombro"] and q.global_position.distance_to(e.gente[b].n.global_position) < 0.42:
