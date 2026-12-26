@@ -34,6 +34,9 @@ func build(air: Pausa = null) -> void:
 	var park: Array = ["abeto", "abedul_b", "sugi", "pino_joven"] if snow else PARKS.get(ShibuyaPlan.cur.id, PARK)
 	for k: String in p:
 		var l: Array = p[k]
+		if k == "rail":
+			await _barandas(l, air)
+			continue
 		for i in range(0, l.size(), 4):
 			if air and air.corto(): await air.sigue
 			var q := float(l[i + 2])
@@ -49,7 +52,6 @@ func build(air: Pausa = null) -> void:
 					else:
 						_furn("jp_farola", at, yaw, 1, false)
 					_solid(Vector3(0.22, 4, 0.22), at)
-				"rail": _furn("jp_baranda", at, yaw, 0, false)
 				"bikes": _box("jp_bicis", at, yaw)
 				"bin": _box("jp_reciclaje", at, yaw)
 				"pole":
@@ -175,6 +177,77 @@ func _mesh(id: String, m: Mesh) -> Mesh:
 
 func _put(id: String, at: Vector3, yaw := 0.0, radius := 1, sc := 1.0, shadow := true) -> void:
 	field.add(id, _mesh(id, Models.street(id)), Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * sc), at), radius, Color(0, 0, 0, 0), shadow)
+
+
+const PANEL := 1.9      ## largo del modelo jp_baranda, de poste a poste
+
+## Vallas de vereda: cada fila es continua (los paneles comparten poste), sigue la curva y la pendiente, y es solida.
+func _barandas(l: Array, air: Pausa) -> void:
+	var llega: Vector3 = ShibuyaPlan.cur.info.station      # donde se baja del tren queda abierto
+	for posts: PackedVector2Array in filas(l):
+		if air and air.corto(): await air.sigue
+		var a := ShibuyaPlan.at(posts[0].x, posts[0].y, 0.14)
+		for i in range(1, posts.size()):
+			var b := ShibuyaPlan.at(posts[i].x, posts[i].y, 0.14)
+			var d := b - a
+			var plano := Vector3(d.x, 0, d.z)
+			var m := (a + b) * 0.5
+			if absf(d.y) < 0.6 and Vector2(posts[i] + posts[i - 1]).distance_to(Vector2(llega.x, llega.z) * 2.0) > 4.0 and not ShibMarks.blocks(ShibuyaPlan.cur, m):
+				var x := plano.normalized()
+				field.add("jp_baranda", _mesh("jp_baranda", Models.furn("jp_baranda")), Transform3D(Basis(d / PANEL, Vector3.UP, x.cross(Vector3.UP)), m), 0, Color(0, 0, 0, 0), false)
+				_solid(Vector3(plano.length(), 0.84 + absf(d.y), 0.1), Vector3(m.x, minf(a.y, b.y), m.z), atan2(-x.z, x.x))
+			a = b
+
+
+## Los puntos sueltos del plano (x, z, giro, 1) -> filas de postes. Saca las que corren pegadas a otra y las de un solo panel.
+static func filas(l: Array) -> Array:
+	var runs: Array = []
+	var ult := Vector2.INF
+	var dir := Vector2.ZERO
+	for i in range(0, l.size(), 4):
+		var c := Vector2(l[i], l[i + 1])
+		var t := (c - ult).normalized() if ult.is_finite() else Vector2.ZERO
+		if not ult.is_finite() or ult.distance_to(c) > 2.6 or dir != Vector2.ZERO and t.dot(dir) < 0.7:
+			runs.append(PackedVector2Array())
+			t = Vector2.ZERO
+		runs[-1].append(c)
+		ult = c
+		dir = t
+	runs.sort_custom(func(a: PackedVector2Array, b: PackedVector2Array) -> bool: return a.size() > b.size())
+	var hechas := {}      # celda de 2 m -> centros ya puestos
+	var out: Array = []
+	for r: PackedVector2Array in runs:
+		var tramo := PackedVector2Array()
+		var partes: Array = []
+		for c: Vector2 in r:
+			var k := Vector2i((c / 2.0).floor())
+			var libre := true
+			for dz in range(-1, 2):
+				for dx in range(-1, 2):
+					for q: Vector2 in hechas.get(k + Vector2i(dx, dz), []):
+						if q.distance_to(c) < 1.95: libre = false
+			if libre:
+				tramo.append(c)
+			elif not tramo.is_empty():
+				partes.append(tramo)
+				tramo = PackedVector2Array()
+		if not tramo.is_empty(): partes.append(tramo)
+		for q: PackedVector2Array in partes:
+			if q.size() < 2: continue
+			for c: Vector2 in q:
+				var k := Vector2i((c / 2.0).floor())
+				if not hechas.has(k): hechas[k] = []
+				hechas[k].append(c)
+			for vuelta in 3:      # alisa el zigzag de los cambios de ancho
+				var n := q.duplicate()
+				for i in range(1, q.size() - 1):
+					n[i] = q[i] * 0.5 + (q[i - 1] + q[i + 1]) * 0.25
+				q = n
+			var postes := PackedVector2Array([q[0] - (q[1] - q[0]).normalized() * PANEL * 0.5])
+			for i in range(1, q.size()): postes.append((q[i - 1] + q[i]) * 0.5)
+			postes.append(q[-1] + (q[-1] - q[-2]).normalized() * PANEL * 0.5)
+			out.append(postes)
+	return out
 
 
 func _furn(id: String, at: Vector3, yaw: float, radius := 0, shadow := true) -> void:

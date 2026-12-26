@@ -86,9 +86,11 @@ func _test_menu() -> void:
 	await frames(5)
 	var s: MenuScreens = m.screens
 	var labels := buttons(s).map(func(b: Button) -> String: return b.text)
-	for t in ["Jugar", "Carrera rápida", "Modo libre", "Garaje", "Ajustes", "Estadísticas"]:
+	var vida := "Partidas" if "Partidas" in labels else "Empezar"
+	for t in [vida, "Ajustes", "Estadísticas"]:
 		ok(t in labels, "menu principal tiene '%s'" % t)
-	for pair in [["Jugar", "race"], ["Garaje", "garage"], ["Ajustes", "settings"], ["Estadísticas", "stats"], ["Modo libre", "race"]]:
+	ok(not "Garaje" in labels and not "Carrera rápida" in labels, "el menu ya no ofrece carreras")
+	for pair in [[vida, "life"], ["Ajustes", "settings"], ["Estadísticas", "stats"]]:
 		s.open("main")
 		await frames(2)
 		find_button(s, pair[0]).pressed.emit()
