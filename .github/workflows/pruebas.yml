@@ -79,6 +79,11 @@ jobs:
           timeout 400 godot --headless --path . --fixed-fps 60 res://tests/cultura_test.tscn > cultura.log 2>&1 || true
           grep -E "FALLA|RESULTADO|SCRIPT ERROR" cultura.log
           grep -qE "RESULTADO.* 0 mal" cultura.log
+      - name: Apertura con cada clase de personaje
+        run: |
+          timeout 300 godot --headless --path . --fixed-fps 60 res://tests/apertura_test.tscn > apertura.log 2>&1 || true
+          grep -E "FALLA|RESULTADO|SCRIPT ERROR" apertura.log
+          grep -q "RESULTADO apertura: .* 0 mal" apertura.log && ! grep -q "SCRIPT ERROR" apertura.log
       - name: Historia
         run: |
           for p in $(seq -f "a%02g" 1 32) $(seq -f "c%02g" 1 11) carrera; do

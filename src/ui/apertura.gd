@@ -637,6 +637,22 @@ static func _viento(h: Human, v: Vector3, k: float) -> void:
 		u.fuerza = k
 
 
+## Hay personajes elegibles sin cara con gestos (Frieren, Toji, los chicos): la apertura sigue igual, sin gestos.
+static func _cara(h: Human, gesto: String, cuanto := 1.0, tarda := 0.4) -> void:
+	var r := Rostro.en(h)
+	if r: r.poner(gesto, cuanto, tarda)
+
+
+static func _ojos(h: Human, a: Variant) -> void:
+	var r := Rostro.en(h)
+	if r: r.mira = a
+
+
+static func _cuerpo(h: Human, gesto: String) -> void:
+	var c := Cuerpo.en(h)
+	if c: c.poner(gesto)
+
+
 ## Donde va atado el hilo: la muneca izquierda.
 static func _mano_de(h: Human) -> Vector3:
 	var n := h.skeleton.find_child("Hilo", true, false) as Node3D
@@ -762,25 +778,25 @@ func _empieza(n: String, que: String) -> void:
 		"escalera/abajo":
 			_yo.play("idle", 1.0, 0.0)
 			_yo.rotation.y = 0.0
-			Rostro.en(_yo).poner("sereno", 1.0, 0.01)
-			Rostro.en(_yo).mira = _set.escalera.get_node("Arriba")
+			_cara(_yo, "sereno", 1.0, 0.01)
+			_ojos(_yo, _set.escalera.get_node("Arriba"))
 		"escalera/muneca", "alba/muneca":
 			_yo.play("mira_muneca", 1.0, 0.0)
-			Rostro.en(_yo).mira = null
-			Rostro.en(_yo).poner("melancolia" if n == "alba" else "sorpresa", 0.7, 0.01)
-			Cuerpo.en(_yo).poner("sereno")
+			_ojos(_yo, null)
+			_cara(_yo, "melancolia" if n == "alba" else "sorpresa", 0.7, 0.01)
+			_cuerpo(_yo, "sereno")
 		"escalera/sube":
 			_yo.play("idle", 1.0, 0.0)
-			Rostro.en(_yo).poner("sereno", 1.0, 0.01)
-			Rostro.en(_yo).mira = _set.escalera.get_node("Arriba")
+			_cara(_yo, "sereno", 1.0, 0.01)
+			_ojos(_yo, _set.escalera.get_node("Arriba"))
 		"muelle/mano":
 			_muelle.roja(0.0)
 			_muelle.apagar(0.0)
 			_aka.visible = true
 			_aka.rotation.y = 0.0
 			_aka.play("mira_muneca", 1.0, 0.0)
-			Rostro.en(_aka).mira = null
-			Rostro.en(_aka).poner("dulce", 1.0, 0.01)
+			_ojos(_aka, null)
+			_cara(_aka, "dulce", 1.0, 0.01)
 		"muelle/luna":
 			_aka.play("idle", 1.0, 0.0)
 			_hilos.muelle.c = null
@@ -788,14 +804,14 @@ func _empieza(n: String, que: String) -> void:
 		"muelle/cara":
 			_aka.play("idle", 1.0, 0.0)
 			_aka.rotation.y = PI * 0.62
-			Rostro.en(_aka).poner("sonrisa_llorosa", 1.0, 0.8)
-			Cuerpo.en(_aka).poner("melancolia")
-			Rostro.en(_aka).mira = cam
+			_cara(_aka, "sonrisa_llorosa", 1.0, 0.8)
+			_cuerpo(_aka, "melancolia")
+			_ojos(_aka, cam)
 		"muelle/se_va":
 			_muelle.roja(1.0)
 			_aka.play("idle", 1.0, 0.3)
 			_aka.rotation.y = 0.0
-			Rostro.en(_aka).mira = null
+			_ojos(_aka, null)
 			_hilos.muelle.c = null
 		"muelle/hilo":
 			_muelle.roja(1.0)
@@ -803,7 +819,7 @@ func _empieza(n: String, que: String) -> void:
 			_brillo.visible = false
 		"alba/cara":
 			_yo.play("mira_muneca", 1.0, 0.0)
-			Rostro.en(_yo).poner("sereno", 1.0, 0.2)
+			_cara(_yo, "sereno", 1.0, 0.2)
 	if _set.has(n):
 		_tiro = 0 if n != "alba" else _tiro
 
@@ -907,10 +923,10 @@ func _encuadre(n: String, que: String, x: float, d: float) -> void:
 func _tironazo(i: int) -> void:
 	AudioManager.ui("note_%d" % (2 + i * 2), -4.0)
 	Haptics.pulse(60 + 40 * i, 0.8)
-	Rostro.en(_yo).poner("sorpresa", 0.7, 0.12)
+	_cara(_yo, "sorpresa", 0.7, 0.12)
 	if i == 1:
 		_yo.play("aprieta_manos", 1.0, 0.5)
-		Rostro.en(_yo).mira = _yo.global_position + Vector3(-1.1, 4.2, -9.0)
+		_ojos(_yo, _yo.global_position + Vector3(-1.1, 4.2, -9.0))
 
 
 # ---------------------------------------------------------------- pantalla y reloj
