@@ -62,12 +62,21 @@ func _process(dt: float) -> void:
 	_m.set_shader_parameter("horizon", camera.unproject_position(far).y / size.y if not camera.is_position_behind(far) else -1.0)
 	if target:
 		_m.set_shader_parameter("ground_y", target.global_position.y)
-		var c := target.global_position + Vector3.UP * car_size.y * 0.5
-		if camera.is_position_behind(c) or not (camera is RaceCamera and (camera as RaceCamera).mode > 1 and not suspended):
-			var s := camera.unproject_position(c)
-			var d := maxf((c - xf.origin).dot(fwd), 0.5)
-			var h := size.y * 0.5 / tan(deg_to_rad(camera.fov * 0.5)) / d
-			_m.set_shader_parameter("car_rect", Vector4(s.x / size.x, s.y / size.y, h * car_size.x * 0.85 / size.x, h * car_size.y * 1.05 / size.y))
+		if not (camera is RaceCamera and (camera as RaceCamera).mode > 1 and not suspended):
+			# lo que ocupa en pantalla su caja, girada como el: visto de frente o de costado tampoco se borronea
+			var tr := target.get_global_transform_interpolated()
+			var lo := Vector2(INF, INF)
+			var hi := -lo
+			for i in 8:
+				var q := tr * (Vector3(0.5 if i & 1 else -0.5, 1.0 if i & 2 else 0.0, 0.5 if i & 4 else -0.5) * car_size)
+				if camera.is_position_behind(q): q = xf.origin + (q - xf.origin).slide(fwd) + fwd * 0.3
+				var u := camera.unproject_position(q) / size
+				lo = lo.min(u)
+				hi = hi.max(u)
+			lo = lo.max(Vector2(-0.5, -0.5))
+			hi = hi.min(Vector2(1.5, 1.5))
+			var me := (hi - lo).max(Vector2(0.001, 0.001)) * 0.5
+			_m.set_shader_parameter("car_rect", Vector4((lo.x + hi.x) * 0.5, (lo.y + hi.y) * 0.5, me.x, me.y))
 		else:
 			_m.set_shader_parameter("car_rect", Vector4(0.5, 1.05, 0.55, 0.38))   # Vistas a bordo: capo y tablero
 	_prev = vp

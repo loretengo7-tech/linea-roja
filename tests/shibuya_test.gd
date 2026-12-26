@@ -170,7 +170,10 @@ func _viaje() -> void:
 
 func _enter(v: Dictionary) -> Interior:
 	w.walker.place(v.out + Vector3(0, 0.15, 0), 0.0)
-	for k in 420:
+	var k := 0
+	var t0 := Time.get_ticks_msec()
+	while k < 420 or Time.get_ticks_msec() - t0 < 15000:      # se arma en otro hilo: en una maquina lenta los cuadros pasan antes
+		k += 1
 		await get_tree().process_frame
 		var it := w.insides.get_live(v.id)
 		if it and it.is_live(): break

@@ -19,6 +19,8 @@ uniform float lens = 0.0;
 uniform float vignette = 0.0;
 uniform vec3 shaft = vec3(0.0);        // posicion del sol en pantalla y fuerza
 uniform vec3 shaft_col : source_color = vec3(1.0, 0.8, 0.55);
+// 0 sobre el auto que se sigue, 1 afuera
+float fuera(vec2 uv) { vec2 e = abs(uv - car_rect.xy) / max(car_rect.zw, vec2(1e-4)); e *= e; return smoothstep(0.98, 1.12, sqrt(sqrt(dot(e * e, vec2(1.0))))); }
 void fragment() {
 	vec2 uv = SCREEN_UV;
 	if (heat > 0.0) {
@@ -50,13 +52,14 @@ void fragment() {
 		vec2 vel = (uv - puv) * strength;
 		float l = length(vel);
 		vel *= min(l, 0.015) / max(l, 1e-5);
-		vec2 e = (uv - car_rect.xy) / max(car_rect.zw, vec2(1e-4));
-		vel *= smoothstep(0.75, 1.35, length(e));       // El auto seguido queda nitido
+		vel *= fuera(uv);       // El auto seguido queda nitido
 		if (l > 0.0012) {
+			float s = 1.0;
 			for (int i = 1; i < 7; i++) {
-				c += texture(screen_tex, uv - vel * ((float(i) + j * 0.6) / 6.0)).rgb;
+				vec2 p = uv - vel * ((float(i) + j * 0.6) / 6.0);
+				float w = fuera(p); c += texture(screen_tex, p).rgb * w; s += w;      // y no mancha lo que lo rodea
 			}
-			c /= 7.0;
+			c /= s;
 		}
 	}
 #ifndef ANIME

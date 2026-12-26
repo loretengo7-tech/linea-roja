@@ -12,10 +12,10 @@ void fragment() {
 	float a = mode < 0.5 ? atan(p.y, p.x) / 6.28318 * 90.0 : p.y * 46.0;
 	float k = floor(a);
 	float f = abs(fract(a) - 0.5) * 2.0;
-	float s = h(k + floor(t * 14.0) * 13.0);
+	float s = h(k + floor(t * 11.0) * 13.0);
 	float lin = smoothstep(0.55 + s * 0.4, 0.0, f) * step(0.42, s) * (mode < 0.5 ? smoothstep(0.16 + s * 0.22, 0.42 + s * 0.2, r) : 1.0);
-	vec3 deep = color * 0.10 + vec3(0.012, 0.010, 0.022);
-	vec3 c = mix(deep, color * 0.75, smoothstep(0.75, 0.05, r) * 0.75);
+	vec3 deep = color * vec3(0.13, 0.05, 0.09) + vec3(0.014, 0.008, 0.024);
+	vec3 c = mix(deep, color * vec3(0.95, 0.60, 0.72), pow(smoothstep(0.80, 0.0, r), 1.6) * 0.95);
 	c = mix(c, mix(color, vec3(1.0), 0.75), lin * 0.9);
 	float dots = step(length(fract(FRAGCOORD.xy / 9.0) - 0.5), 0.34 * smoothstep(0.35, 0.9, r));      // trama de historieta en los bordes
 	ALBEDO = mix(c, deep, dots * 0.6);

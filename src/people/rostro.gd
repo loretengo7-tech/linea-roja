@@ -38,6 +38,7 @@ var human: Human
 var cara: MeshInstance3D
 var animo := "sereno"
 var fuerza := 1.0
+var _atras := false
 var mira: Variant = null         ## Vector3 o Node3D al que mira; null = de frente
 var dormido := false
 var _mat: ShaderMaterial
@@ -265,7 +266,8 @@ func _process_modification_with_delta(dt: float) -> void:
 	if a != Vector3.INF:
 		var d := sk.global_transform.affine_inverse() * a - (pose.origin + Vector3.UP * 0.05)
 		q = Vector2(atan2(d.x, d.z), atan2(d.y, Vector2(d.x, d.z).length()))
-		if absf(q.x) > 2.1:      # lo tiene atras: no se rompe el cuello
+		_atras = absf(q.x) > (2.25 if _atras else 2.55)      # lo tiene atras: no se rompe el cuello; con margen, para que no dude en el limite
+		if _atras:
 			q = Vector2.ZERO
 	q += Vector2(-0.35 * float(_ahora.get("costado", 0.0)), -0.42 * float(_ahora.get("baja", 0.0)))
 	var tiembla: float = _ahora.get("tiembla", 0.0) + 0.5 * float(_ahora.get("agita", 0.0))

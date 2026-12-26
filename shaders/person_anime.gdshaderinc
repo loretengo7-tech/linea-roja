@@ -96,12 +96,12 @@ void fragment() {
 		vec2 m = (q - vec2(0.012, -0.030)) / vec2(0.021, 0.011);
 		c = mix(c, c * vec3(1.02, 0.60, 0.60), rubor * (1.0 - smoothstep(0.25, 1.1, dot(m, m))) * (0.75 + 0.25 * step(0.5, fract((lp.x * 1.0 + lp.y * 0.6) * 260.0))));
 		float baja = smoothstep(0.35, 1.0, llanto);      // surco: del parpado de abajo hasta la mandibula
-		float s = q.x + 0.002 + sin(q.y * 90.0) * 0.0012;
+		float s = q.x - 0.004 - (q.y + 0.012) * (q.y + 0.012) * 1.6 + sin(q.y * 90.0) * 0.0006;      // sigue la mejilla
 		float largo = -0.016 - baja * 0.075;
-		float surco = (1.0 - smoothstep(0.0016, 0.0032, abs(s))) * step(q.y, -0.012) * smoothstep(largo - 0.004, largo + 0.004, q.y);
+		float surco = (1.0 - smoothstep(0.0005, 0.0013, abs(s))) * step(q.y, -0.012) * smoothstep(largo - 0.004, largo + 0.004, q.y);
 		float gota = fract(TIME * 0.42 + step(0.0, lp.x) * 0.37); float gy = mix(-0.014, largo, gota * gota);
-		vec2 g = (vec2(s, q.y - gy)) / vec2(0.0036, 0.0058);
-		mojado = max(surco * 0.55, (1.0 - smoothstep(0.7, 1.0, length(g))) * step(gota, 0.93)) * step(0.02, baja);
+		vec2 g = (vec2(s, q.y - gy)) / vec2(0.0019, 0.0040 - min(q.y - gy, 0.0) * 0.2);
+		mojado = max(surco * 0.34, (1.0 - smoothstep(0.7, 1.0, length(g))) * step(gota, 0.93)) * step(0.02, baja);
 		c = mix(c, mix(c, vec3(0.80, 0.92, 1.0), 0.75), mojado);
 		c = mix(c, c * vec3(1.02, 0.74, 0.74), smoothstep(0.1, 0.6, llanto) * (1.0 - smoothstep(0.35, 1.0, length(q / vec2(0.026, 0.020)))) * 0.7);      // ojos colorados
 	}
@@ -116,8 +116,8 @@ void fragment() {
 	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
 	float f = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	sombra = z == 5 ? vec3(0.62, 0.40, 0.42) : vec3(0.44, 0.44, 0.60);      // la sombra de la piel tira a rosado y la de la tela a violeta
-	EMISSION = c * 0.05 + (c * 0.40 + 0.04) * smoothstep(0.66, 0.70, f) * mix(0.30, 0.75, night) * (1.0 - cara);
-	if (z == 7) { ALBEDO = mix(ALBEDO, brillo.rgb, brillo.a * 0.5); EMISSION += brillo.rgb * brillo.a * 1.6; }
+	EMISSION = c * 0.05 + (c * 0.40 + 0.04) * smoothstep(0.66, 0.70, f) * mix(0.30, 0.75, night) * (1.0 - cara) * (z == 8 ? 0.0 : 1.0);
+	if (z == 7) { ALBEDO = mix(ALBEDO, brillo.rgb, brillo.a * 0.35); EMISSION += brillo.rgb * brillo.a * (0.12 + 1.8 * dot(c, vec3(0.3, 0.5, 0.2))); }
 	if (z == 4) { EMISSION += (c * 0.7 + 0.05) * smoothstep(0.0, 0.03, NORMAL.y - 0.42) * smoothstep(0.60, 0.57, NORMAL.y) * smoothstep(0.35, 0.6, NORMAL.z) * 0.35; }
 	if (night > 0.02) {
 		vec3 wn = normalize((INV_VIEW_MATRIX * vec4(mix(NORMAL, VIEW, cara * 0.6), 0.0)).xyz);
@@ -126,6 +126,6 @@ void fragment() {
 }
 void light() {
 	float nl = dot(NORMAL, LIGHT);
-	float k = LIGHT_IS_DIRECTIONAL ? mix(smoothstep(-0.02, 0.05, nl), smoothstep(-0.55, 0.35, nl), cara) * smoothstep(0.25, 0.70, ATTENUATION) : smoothstep(-0.1, 0.3, nl) * ATTENUATION;
+	float k = LIGHT_IS_DIRECTIONAL ? mix(smoothstep(-0.02, 0.05, nl), smoothstep(-0.55, 0.35, nl), cara) * mix(smoothstep(0.25, 0.70, ATTENUATION), 1.0, cara * 0.60) : smoothstep(-0.1, 0.3, nl) * ATTENUATION;
 	DIFFUSE_LIGHT += LIGHT_COLOR * (LIGHT_IS_DIRECTIONAL ? mix(sombra * 0.55, vec3(0.96), k) : vec3(k)) * 0.31831;
 }

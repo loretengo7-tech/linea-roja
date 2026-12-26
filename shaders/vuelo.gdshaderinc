@@ -31,14 +31,14 @@ vec3 abajo(vec3 v) {
 vec3 volar(vec3 v, float zona) {
 	bool vivo = nudos.z > 0.5;
 	if (vuelo.w > 0.0) {
-		float k = clamp((0.07 - v.y) / 0.36, 0.0, 1.0); k *= k * (1.0 - 0.60 * smoothstep(0.03, 0.09, v.z)); float f = v.y * 10.0 + v.x * 13.0 + v.z * 7.0; float s = min(vuelo.w, 4.0) * (vivo ? 0.35 : 1.0);
-		vec3 d = vec3((sin(TIME * 1.7 + f) * 0.60 + sin(TIME * 3.1 + f * 1.9) * 0.25) * 0.026 * s, 0.0, (sin(TIME * 1.25 + f * 0.8 + 1.0) * 0.5 - 0.40) * 0.022 * s);
+		float k = clamp((0.07 - v.y) / 0.36, 0.0, 1.0); k *= k * (1.0 - 0.60 * smoothstep(0.03, 0.09, v.z)); float f = v.y * 10.0 + v.x * 13.0 + v.z * 7.0; float s = min(vuelo.w, 4.0) * (vivo ? 0.45 : 1.0); float me = atan(v.x, v.z) * 5.0;      // cada mechon a su aire
+		vec3 d = vec3((sin(TIME * 1.31 + f + sin(TIME * 0.37 + me) * 1.7) * 0.55 + sin(TIME * 2.17 + f * 1.9 - me) * 0.28) * 0.026 * s, 0.0, (sin(TIME * 0.93 + f * 0.8 + me * 0.6 + 1.0) * 0.5 - 0.40) * 0.022 * s);
 		if (v.z < 0.02) { d.z = min(d.z, 0.004); } if (v.z > 0.04) { d.z = max(d.z, -0.004); }      // ni adentro del cuello ni de la cara
 		if (abs(v.x) > 0.03 && d.x * v.x < 0.0) { d.x *= 0.45; }
 		vec3 q = vivo ? corrido(v) : vec3(0.0); v += d * k + q;
 	} else if (vuelo.w < 0.0 && zona > 0.5 && zona < 2.6 && abs(v.x) < 0.34 && v.y < 0.93 && v.y > 0.36) {
-		float k = smoothstep(0.93, 0.62, v.y); k *= k; float a = atan(v.x, v.z); float s = min(-vuelo.w, 4.0) * (vivo ? 0.4 : 1.0); vec2 n = v.xz / max(length(v.xz), 0.02);
-		vec3 q = vivo ? corrido(v) : vec3(0.0); float o = (0.42 + 0.58 * sin(TIME * 2.0 + a * 3.0)) * 0.017 * s + sin(TIME * 3.3 - a * 5.0) * 0.005 * s;
+		float k = smoothstep(0.93, 0.62, v.y); k *= k; float a = atan(v.x, v.z); float s = min(-vuelo.w, 4.0) * (vivo ? 0.85 : 1.0); vec2 n = v.xz / max(length(v.xz), 0.02);
+		vec3 q = vivo ? corrido(v) : vec3(0.0); float o = (0.42 + 0.40 * sin(TIME * 1.27 + a * 3.0 + v.y * 7.0) + 0.24 * sin(TIME * 2.09 - a * 2.0 + v.y * 11.0)) * 0.017 * s + sin(TIME * 2.71 - a * 5.0 + v.y * 9.0) * 0.005 * s;
 		v.xz += n * o * k; v.y += o * 0.4 * k; v += q; if (vivo) { v = mix(v, sobre_pierna(v, n), smoothstep(0.90, 0.84, v.y)); }
 	}
 	else if (vuelo.w < 0.0 && vivo && zona > 4.5 && zona < 5.5 && v.y > 0.25 && v.y < 1.1) { v = abajo(v); }

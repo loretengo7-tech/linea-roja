@@ -12,6 +12,7 @@ var on := false
 var _cam := Camera3D.new()
 var _back := MeshInstance3D.new()
 var _bm := ShaderMaterial.new()
+var _luz := OmniLight3D.new()                   ## la cara se ve clara aunque sea de noche
 var _ui := Control.new()
 var _t := 0.0
 var _shot := -1
@@ -43,6 +44,14 @@ func setup(w: OpenWorld) -> void:
 	_back.visible = false
 	_cam.add_child(_back)
 	_back.position = Vector3(0, 0, -2.6)
+	_luz.omni_range = 2.2
+	_luz.omni_attenuation = 0.6
+	_luz.shadow_enabled = false
+	_luz.light_energy = 1.9
+	_luz.light_color = Color(1.0, 0.97, 0.94)
+	_luz.position = Vector3(0.45, 0.35, 0.1)
+	_luz.visible = false
+	_cam.add_child(_luz)
 	_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ui.mouse_filter = Control.MOUSE_FILTER_STOP
 	_ui.draw.connect(_draw_ui)
@@ -90,6 +99,7 @@ func _end() -> void:
 	on = false
 	visible = false
 	_back.visible = false
+	_luz.visible = false
 	_eyes(0.0)
 	world.walker.locked = false
 	world.ui.visible = true
@@ -123,6 +133,7 @@ func _step() -> void:
 		var at := base + fw * cos(a) * d + r * sin(a) * d + Vector3.UP * lerpf(0.35, 0.75, k)
 		_look(at, base + Vector3.UP * lerpf(0.95, 1.15, k), 44.0, -0.10 * _side * k)
 		_back.visible = false
+		_luz.visible = false
 		if Engine.get_process_frames() % 5 == 0:
 			world.fx.sparks(base + Vector3(randf() - 0.5, 0.1, randf() - 0.5), 1.3, _c)
 	else:
@@ -134,6 +145,7 @@ func _step() -> void:
 		var rr := Vector3(-f.z, 0, f.x).normalized()
 		_look(e + (f * cos(a) + rr * sin(a)) * d + Vector3.UP * -0.03, e + rr * 0.05 * _side + Vector3.DOWN * 0.012, 30.0, 0.07 * _side)
 		_back.visible = true
+		_luz.visible = true
 		_bm.set_shader_parameter("t", _t)
 		_bm.set_shader_parameter("at", Vector2(0.5 - 0.06 * _side, 0.45))
 		_eyes(smoothstep(0.12, 0.35, k))

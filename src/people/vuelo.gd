@@ -23,6 +23,8 @@ var fuerza := 1.0
 var _g: Array = []                               ## por prenda: {mallas, mat, reposo, y0, paso, p, v, ...}
 var _h := {}
 var _cuadro := 0
+var _t := randf() * 90.0                         ## tiempo propio: avanza con los cuadros, no con el reloj (al filmar, un cuadro puede tardar segundos)
+static var _ruido: FastNoiseLite
 var _caps := []                                  ## [punta, punta, radio] de este cuerpo, en el mundo, en este cuadro
 
 
@@ -247,10 +249,17 @@ func _process_modification_with_delta(dt: float) -> void:
 	for o in vivos:
 		if o != self and o._caps.size() == CUERPO.size() and o._caps[1][0].distance_squared_to(_caps[1][0]) < 2.0:
 			for i in [0, 1, 2, 3, 4, 5, 6, 7]: ajenos.append(o._caps[i])
-	var t := Time.get_ticks_msec() * 0.001
-	var raf := 0.55 + 0.45 * sin(t * 0.9) + 0.35 * sin(t * 2.3 + 1.0)
-	var aire := viento * fuerza * clima * maxf(raf, 0.0)
-	var pasos := 2 if dt > 0.024 else 1
+	_t += minf(dt, 0.1)
+	if _ruido == null:
+		_ruido = FastNoiseLite.new()
+		_ruido.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		_ruido.frequency = 1.0
+		_ruido.fractal_type = FastNoiseLite.FRACTAL_NONE
+	var sopla := viento.length() * fuerza * clima
+	var hacia := viento.normalized()
+	var cruz := hacia.cross(Vector3.UP).normalized()
+	var centro: Vector3 = _caps[1][0]
+	var pasos := clampi(ceili(dt / 0.013), 1, 4)
 	var h := minf(dt, 0.05) / pasos
 	var quieta := Vuelo.sentado(human)
 	for g: Dictionary in _g:
@@ -285,14 +294,32 @@ func _process_modification_with_delta(dt: float) -> void:
 			p = rep.duplicate()
 			v.resize(rep.size())
 			v.fill(Vector3.ZERO)
+		# cuanto se movio el cuerpo desde el cuadro anterior
+		var antes: PackedVector3Array = g.get("antes", rep)
+		var va := PackedVector3Array()
+		for i in rep.size(): va.append(((rep[i] - antes[i]) / maxf(dt, 0.004)).limit_length(12.0) if antes.size() == rep.size() else Vector3.ZERO)
+		g.antes = rep.duplicate()
+		# la rafaga cruza el cuerpo: cada mechon la recibe a su tiempo y la punta despues que la raiz, asi ondula en vez de moverse como un bloque
+		var empuje := PackedVector3Array()
+		for i in rep.size():
+			var m := i % M
+			var tt := _t - (rep[i] - centro).dot(hacia) * 0.9 - m * 0.16
+			var g8 := i / M
+			var raf := 0.55 + 1.05 * _ruido.get_noise_2d(tt * 0.50, 3.0) + 0.55 * _ruido.get_noise_2d(tt * 1.3, 11.0 + g8 * 0.55) + 0.22 * _ruido.get_noise_2d(tt * 2.9, 25.0 + g8 * 0.9)
+			var lado := _ruido.get_noise_2d(tt * 0.9, 40.0 + g8 * 0.7)
+			var sube := _ruido.get_noise_2d(tt * 1.2, 70.0 + g8 * 0.7)
+			var e := (hacia * clampf(raf, -0.1, 1.35) + cruz * lado * 0.8 + Vector3.UP * sube * 0.35)
+			if not pelo: e += mundo.basis * (f.lados[g8] as Vector3) / esc * _ruido.get_noise_2d(tt * 1.15, 90.0 + g8 * 1.9) * 0.8      # el borde ondula
+			empuje.append(e * 1.15 * tanh(sopla / 4.0))
 		var topes: PackedFloat32Array = g.tope
 		var largo: float = f.paso * esc
 		for z in pasos:
 			for i in rep.size():
 				var m := i % M
 				var r := rep[i]
-				var k := ([150.0, 70.0, 44.0] if pelo else [210.0, 120.0, 80.0])[m] as float
-				var a := (r - p[i]) * k - v[i] * (4.6 if pelo else 6.5) + (aire - v[i]) * (2.6 if pelo else 2.2) * (0.5 + 0.35 * m)
+				var k := ([110.0, 52.0, 27.0] if pelo else [150.0, 78.0, 46.0])[m] as float
+				var tope := largo * (0.42 + 0.40 * m if pelo else 0.34 + 0.26 * m)
+				var a := (r - p[i] + empuje[i] * tope) * k - (v[i] - va[i]) * float(([7.0, 4.8, 3.4] if pelo else [9.0, 6.4, 4.6])[m]) - v[i] * 1.5
 				var vn := v[i] + a * h
 				var q := p[i] + vn * h
 				# lo que cuelga no se estira
@@ -314,8 +341,9 @@ func _process_modification_with_delta(dt: float) -> void:
 					var cc := Geometry3D.get_closest_point_to_segment(q, cp[0], cp[1])
 					var e := q - cc
 					if e.length_squared() < cp[2] * cp[2] and e.length_squared() > 1e-8: q = cc + e.normalized() * float(cp[2])
-				var tope := largo * (0.42 + 0.40 * m if pelo else 0.34 + 0.26 * m)
-				q = r + (q - r).limit_length(tope)
+				var fuera := q - r      # cerca del tope cede de a poco: si choca contra un limite seco se nota el latigazo
+				var x := fuera.length() / tope
+				if x > 0.65: q = r + fuera / x * (0.65 + 0.35 * tanh((x - 0.65) / 0.35))
 				if not pelo:
 					q.y = minf(q.y, r.y + largo * 0.16 * (m + 1))      # vuela, pero no se levanta
 					q = _sobre(q, mundo.basis * (f.lados[i / M] as Vector3) / esc, esc)
@@ -325,7 +353,12 @@ func _process_modification_with_delta(dt: float) -> void:
 		g.v = v
 		var inv := base.affine_inverse()
 		var d_: PackedVector3Array = g.d
-		for i in rep.size(): d_[i] = inv.basis * (p[i] - rep[i])
+		for i in rep.size():
+			var j := i / M
+			var m := i % M
+			var i1 := ((j + 1) % N) * M + m
+			var i2 := ((j + N - 1) % N) * M + m
+			d_[i] = inv.basis * ((p[i] - rep[i]) * 0.72 + (p[i1] - rep[i1] + p[i2] - rep[i2]) * 0.14)
 		g.d = d_
 		for m: ShaderMaterial in g.mats: m.set_shader_parameter("nudo", d_)
 		if not pelo:
