@@ -810,3 +810,26 @@ func _akai() -> void:
 	w.ui.open("phone", {"app": "home", "pc": true})
 	t("la computadora sigue siendo un panel", AkaiPhone.view == "" and w.ui.page == "phone")
 	w.ui.close()
+
+
+## La academia en una librería comparte el mostrador y no exige una matrícula.
+func _academia() -> void:
+	Life.s.cash = 5000.0
+	var k: String = Life.data.school.keys()[0]
+	var antes := Life.skill_progress(k) + Life.skill(k)
+	var inicio := Life.hour()
+	var efectivo: float = Life.s.cash
+	w.actions.run("academy", {"sede": "Librería"})
+	for i in 4:
+		if not await until(func() -> bool: return is_instance_valid(w.ui._dialog), 3.0):
+			t("falta diálogo %d" % i, false)
+			return
+		var botones := w.ui._dialog.find_children("*", "Button", true, false)
+		t("opciones del curso %d" % i, botones.size() > 1)
+		(botones[0] as Button).pressed.emit()
+		await get_tree().process_frame
+	t("termina el curso", await until(func() -> bool: return not w.actions.busy, 3.0))
+	t("cobra el curso una vez", is_equal_approx(efectivo - Life.s.cash, float(Life.data.school[k].price)))
+	t("pasa una hora y media", absf(Life.hour() - inicio - 1.5) < 0.1)
+	t("suma experiencia", Life.skill_progress(k) + Life.skill(k) > antes)
+	t("sin matrícula", not Life.campus.enrolled())

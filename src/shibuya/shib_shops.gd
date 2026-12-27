@@ -247,6 +247,12 @@ static func plan(v: Dictionary) -> Dictionary:
 	var c := {"floor": "tile", "fcol": "8d9092", "wall": "d8d4cc", "led": "fff0d8", "front": String(v.color), "style": "glass", "panels": true, "warm": "fff0dc", "power": 1.3}
 	_recipe(t, v, r, c)
 	_fill(t, r, c)
+	# Se comparte el mostrador accesible sin crear otro local en la partida.
+	if t == "libros":
+		for accion: Array in r.act:
+			if accion[0] == "shop":
+				r.ask("academy", Vector2(accion[1], accion[2]), "Academia · tomar un curso", {"sede": v.nombre})
+				break
 	c.warm = Color(c.warm).lerp(Color("fff4e6"), 0.45).to_html(false)
 	var data := {}
 	if MENU.has(t):

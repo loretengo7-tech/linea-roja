@@ -257,3 +257,6 @@ Dibujar la mitad ayuda, pero **no dice cuántos FPS da un teléfono**. Para sabe
 - En estilo animé el taxi, el furgón, el camión y la moto siguen con su modelo anterior, pintado con el sombreado nuevo. Los 16 autos del garaje también conservan su modelo, a propósito.
 - Los sonidos de motor son sintetizados, no grabaciones.
 - La potencia y el agarre de los rivales se equilibran con tu auto para que haya pelea; no hay aceleración artificial durante la carrera.
+
+### Cursos en librerías
+Se conservan los locales, su orden y sus compras. En 26 librerías hay cursos de 90 minutos en el mostrador. No inscriben al alumno en una escuela lejana ni lo trasladan a un pupitre inexistente. tests/dev/academias revisó 26 planos, shops libros revisó el acceso en Shibuya y action_test academia pasó 9 controles (diálogos, pago, tiempo, experiencia y matrícula). Vista de prueba del interior de Kamakura con las opciones del mostrador. Falta recorrer a pie cada sede y probar en teléfonos físicos.
