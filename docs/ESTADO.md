@@ -306,3 +306,7 @@ Se conservan los locales, su orden y sus compras. En 26 librerías hay cursos de
 
 ### Inicio de la computadora
 El inicio de phone con pc activo ahora muestra PagesPC. La prueba action_test akai pasó de 18 bien y 1 mal a 19 bien, 0 mal. action_test pc --pc dio 18 bien, 0 mal. Se compararon las vistas de inicio aisladas. La búsqueda de amigos no pudo abrir el socket en el entorno de pruebas.
+
+### Astra · Paisaje y materiales
+- Follaje a contraluz, nieve, paja, madera, piedra, canales, asfalto y vidrio. Comparaciones en Godot con renderizador Mobile de escritorio. Kamikōchi conserva 103 llamadas y 343.877 primitivas en la vista de prueba. Shirakawa se capturó antes del último ajuste de color de las hojas.
+- Variantes al día. 399 scripts sin errores y 154 shaders registrados. No se midieron tiempos en teléfonos ni se aisló cada material. Pendientes y cobertura en docs/RELEVO_PAISAJE.md.
