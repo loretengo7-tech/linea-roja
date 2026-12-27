@@ -311,3 +311,12 @@ Usar estos seis recursos en sus fases correspondientes. Comprobar primero qué o
 | [Material Maker](https://github.com/RodZill4/material-maker) | Fases 2 y 3. Crear materiales procedurales de asfalto mojado, roca, nieve y vidrio. Exportar mapas reutilizables durante la producción. |
 | [ozz-animation](https://github.com/guillaumeblanc/ozz-animation) | Fase 5. Evaluar compresión y reproducción de animaciones de NPC con un esqueleto de prueba. Comparar poses y consumo de memoria con el sistema actual. |
 | [meshoptimizer](https://github.com/zeux/meshoptimizer) | Todas las fases. Optimizar mallas y generar niveles de detalle durante la preparación de recursos. Verificar siluetas, UV y materiales a distintas distancias. |
+
+### Foot IK para desniveles · fase 5
+
+El dueño pide usar Foot IK (cinemática inversa de los pies) para adaptar la pisada del protagonista y los NPC al relieve. Se especifica la técnica, sin fijar un complemento concreto. Revisar primero el rig y los ajustes de pisada existentes en Godot.
+
+- Detectar el suelo bajo cada pie por separado, tomando en cuenta talón y punta. Ajustar la altura y la inclinación de la planta a la superficie de apoyo. En bordes de escalones, evitar que el pie se incline hacia el escalón inferior.
+- Ajustar suavemente la pelvis y la flexión de las rodillas cuando un pie quede más alto que el otro. Limitar el alcance para evitar piernas estiradas de más o rodillas invertidas.
+- Mantener el pie de apoyo fijo durante la pisada y liberar el que avanza. Reducir la influencia en el despegue y en el aire, recuperándola al aterrizar. Desactivar el ajuste al suelo al sentarse o viajar en un vehículo.
+- Probar quieto, caminando, corriendo y girando en pendientes laterales, escaleras de subida y bajada, cordones y senderos irregulares. Grabar de frente y de perfil con un pie a cada altura. Comprobar que las suelas no floten, atraviesen el piso ni patinen y que la cámara no dé saltos. Medir el coste con varios NPC cercanos.
