@@ -257,3 +257,6 @@ Dibujar la mitad ayuda, pero **no dice cuántos FPS da un teléfono**. Para sabe
 - En estilo animé el taxi, el furgón, el camión y la moto siguen con su modelo anterior, pintado con el sombreado nuevo. Los 16 autos del garaje también conservan su modelo, a propósito.
 - Los sonidos de motor son sintetizados, no grabaciones.
 - La potencia y el agarre de los rivales se equilibran con tu auto para que haya pelea; no hay aceleración artificial durante la carrera.
+
+### Inicio de la computadora
+El inicio de phone con pc activo ahora muestra PagesPC. La prueba action_test akai pasó de 18 bien y 1 mal a 19 bien, 0 mal. action_test pc --pc dio 18 bien, 0 mal. Se compararon las vistas de inicio aisladas. La búsqueda de amigos no pudo abrir el socket en el entorno de pruebas.

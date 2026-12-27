@@ -160,9 +160,11 @@ func refresh() -> void:
 	_screen.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(_screen)
 	AkaiPhone.current = null
+	# Un acceso al inicio compartido debe conservar el dispositivo en uso.
+	var pantalla := "compu" if _compu and page == "phone" and args.get("app", "home") == "home" else page
 	for m: LifePages in _mods:
-		if m.has_method(page):
-			m.call(page, args)
+		if m.has_method(pantalla):
+			m.call(pantalla, args)
 			if AkaiPhone.current == null:
 				AkaiPhone.view = ""
 			if is_instance_valid(_scroller):
