@@ -257,3 +257,7 @@ Dibujar la mitad ayuda, pero **no dice cuántos FPS da un teléfono**. Para sabe
 - En estilo animé el taxi, el furgón, el camión y la moto siguen con su modelo anterior, pintado con el sombreado nuevo. Los 16 autos del garaje también conservan su modelo, a propósito.
 - Los sonidos de motor son sintetizados, no grabaciones.
 - La potencia y el agarre de los rivales se equilibran con tu auto para que haya pelea; no hay aceleración artificial durante la carrera.
+
+### Shibuya · calles
+El generador completa contornos LOD1 cerca de ejes con ancho conocido, centra cebras y mide líneas laterales y flechas desde los bordes. Referencia [Procedural Tokyo](https://github.com/jeantimex/tokyo), MIT, Yong Su. Sin cambios en otros barrios ni en los recursos horneados.
+Desde tools/shibuya, python -m unittest test_cordon pasó 3 casos (seis sendas del cruce y perfiles sintéticos). Falta regenerar con los CityGML, revisar el mobiliario y comparar en el juego.
