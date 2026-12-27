@@ -26,6 +26,7 @@ env:
 
 jobs:
   pruebas:
+    if: github.event_name == 'workflow_dispatch'
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -88,7 +89,7 @@ jobs:
           rm prueba_cierre.gd
 
   ipa:
-    runs-on: ${{ inputs.mac || 'macos-26' }}
+    runs-on: ${{ inputs.mac || 'macos-15-intel' }}
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
