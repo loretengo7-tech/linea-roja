@@ -193,3 +193,70 @@ Proponer un mapa animado con hora, ubicación, leyenda de intensidad y desplazam
 2. Probar una ruta completa con hotel, asiento, boletín y tormenta en Shibuya y Haneda. Registrar capturas comparables de día, de noche y después de la lluvia.
 3. Añadir fauna y eventos regionales una vez comprobada la recuperación tras guardar y cargar.
 4. El dueño acepta una descarga mayor para ganar detalle. Medir por separado almacenamiento, memoria y tiempo por cuadro. Reservar gotas individuales y colisiones para cables cercanos, usar brillo animado a distancia y reutilizar partículas. Simular fauna lejana por horarios. Reducir frecuencia de actualización del radar fuera de pantalla sin alterar el pronóstico. Comparar lluvia máxima, tráfico, fauna y terminal llena juntos con la misma escena seca en teléfono y PC. Conservar horarios, reservas y alertas en todas las calidades.
+
+## Plan por fases aprobado por el dueño
+
+Los números conservan la lista original. Las fases son un orden sugerido para Claude. Los detalles adicionales de naturaleza son propuestas de implementación. Este apartado documenta trabajo pendiente. Antes de empezar, comprobar qué llegó a la rama de destino y conservar partidas, decoración y tareas reservadas. Los horarios comerciales (13) y las expendedoras (14) ya existen según el dueño. Integrar sus estados y evitar duplicarlos.
+
+### Fase 1 · Contacto físico y hojas al paso de un auto
+
+**Dos fallos señalados por el dueño, por reproducir en la versión de destino.** El personaje atraviesa NPC y los vehículos atraviesan NPC. Verificar por separado peatones ambientales y de historia, a pie y en vehículo. Revisar capas, máscaras y actualizaciones de posición. Combinar anticipación de trayectorias con contacto físico. Evitar que dos personas se bloqueen en una puerta o que un empujón desplace a alguien a través de una pared. Para vehículos, comprobar el recorrido entre cuadros, frenada, reacción y recuperación. Probar marcha atrás, giros, frenadas, cruces concurridos y cambios de zona a 30 y 60 FPS. Conservar los contactos intencionales en escenas.
+
+**Hojarasca interactiva, prioridad visual.** Acumular hojas junto a cordones, rejillas y rincones protegidos. Las ruedas desplazan las que pisan. El aire del vehículo levanta las secas a los costados y deja remolinos detrás. Variar altura y alcance con velocidad, tamaño del vehículo y viento. Las húmedas pesan más, algunas se pegan al asfalto y otras se desplazan con el agua. Al asentarse, conservar el claro que dejó la pasada. Pasar dos veces por el mismo montón, primero despacio y luego rápido, también en reversa. Comparar seco, lluvia y auto detenido. Evitar que el montón reaparezca al girar la cámara o que las hojas atraviesen paredes.
+
+### Fase 2 · Naturaleza, materiales y luz
+
+- **1 y 2.** Estaciones por fecha, altitud y región. Floración de sakura, verdor estival, arces de otoño y ramas desnudas en invierno. Pasto que cede bajo pasos y ruedas y recupera la forma gradualmente.
+- **3 y 4.** Nieve acumulativa en tejados, ramas, autos y calzada. Huellas de zapatos y neumáticos sobre nieve, barro y arena que se borran con nuevas precipitaciones, agua o pisadas.
+- **5 y 6.** Rayos de sol que cambian al moverse la copa. Niebla local en valles, bosques, lagos y pueblos al amanecer, con claros al ganar altura.
+- **7 y 8.** Polen, polvo a contraluz, pétalos y hojas sueltas. Adaptación gradual de exposición al entrar y salir de túneles, sin apagar la interfaz ni quemar señales.
+- **9 y 10.** Grietas, pintura descascarada, musgo y relieve de roca visibles de cerca. Ondas y salpicaduras según profundidad y velocidad al pisar, tirar objetos o cruzar con un auto.
+- **45 y 46.** Posición del sol, fases lunares y constelaciones según lugar, fecha y hora. Resplandor urbano que oculta estrellas en Tokio y cielos más oscuros en zonas rurales.
+
+**Más detalles gráficos para probar en una calle, un bosque y un arroyo**
+
+1. Hojas translúcidas al sol con nervaduras visibles y un envés más claro cuando las voltea una ráfaga.
+2. Rocío en puntas de pasto que brilla al cambiar el ángulo de cámara y desaparece antes al sol que a la sombra.
+3. Ramas que se inclinan bajo el peso de nieve o agua y recuperan altura al soltar la carga.
+4. Gotas grandes que siguen cayendo de los árboles después de escampar y marcan círculos bajo la copa.
+5. Pétalos flotando en remolinos del arroyo, atrapados detrás de piedras o acumulados contra una rejilla.
+6. Raíces que levantan baldosas y pequeños brotes entre juntas. Ajustar el suelo transitable para que el personaje no tropiece con el detalle visual.
+7. Sombras de nubes que avanzan sobre laderas, edificios y arrozales a la misma velocidad que el cielo.
+8. Barro que salta hacia el guardabarros según el giro de la rueda y deja un rastro cada vez más tenue al volver al asfalto.
+9. Líneas secas bajo coches estacionados y aleros, visibles al mover el auto durante una lluvia.
+10. Hielo fino que se derrite primero junto a rejillas cálidas, nieve sucia en bordes y charcos de deshielo.
+11. Espuma contra piedras, fondo de agua menos visible al remover sedimentos y reflejos que se fragmentan al pasar una rueda.
+12. Mariposas que levantan vuelo al rozar las flores y luciérnagas estacionales cerca de arroyos oscuros.
+
+**Control de las once técnicas anteriores.** Revisar el trabajo de astra/paisaje antes de duplicarlo. Registrar para cada técnica rama, escena, dispositivo, calidad y evidencia visual. Comprobar desplazamiento por mapa de alturas, ramificación fractal, recorte alfa, texturas procedurales, PCSS, GTAO, reflexión planar, mapa de flujo, partículas, iluminación volumétrica y emisión con bloom. Distinguir prototipos locales de funciones integradas. En particular, confirmar el algoritmo de sombras y oclusión antes de etiquetarlos PCSS o GTAO.
+
+### Fase 3 · Calles y edificios que cambian
+
+- **11 y 12.** Interiores visibles de restaurantes, oficinas y viviendas, con profundidad al caminar frente a ellos. Luces independientes, sombras de personas, cortinas y televisores coherentes con horario y ocupación. Comprobar desde ambos lados del vidrio.
+- **15.** Las obras deben terminar en construcciones reales. Pasar de preparación y cimientos a estructura, fachada, acabados y apertura. Guardar el avance por parcela. Al terminar, retirar vallas, desvíos y grúas, habilitar accesos y actualizar colisiones y rutas. Probar guardar en cada etapa, salir del barrio y volver días después.
+- **16 y 17.** Bolsas y recogida municipal por día, camión y calle limpia tras su paso. Aires acondicionados, medidores, tuberías, bicicletas, cables y tapas de alcantarilla propias de cada ciudad. Verificar puertas y paso peatonal.
+- **19.** Templos y santuarios con ofrendas, amuletos, omikuji y campanas según corresponda a cada lugar.
+
+### Fase 4 · Viajes y vehículos
+
+- **21 a 24.** Limpiaparabrisas con barrido visible sobre gotas, cristales empañados por humedad y temperatura, desempañado, suciedad acumulada de barro, polvo y sal, lavado y suspensión que responda a baches, desniveles y badenes.
+- **25 y 26.** Tráfico por horarios y congestión. Ambulancias, bomberos y policía con prioridad. El tráfico cede y vuelve al carril sin invadir la vereda.
+- **28 y 29.** Aeropuertos con despegues, aterrizajes, remolcadores y equipaje. Turbulencias, servicio de comida, aviso de cinturón, anuncios de cabina y cambios acústicos en ascenso y descenso. Integrar con reservas y asientos del apartado anterior.
+- **30.** Peajes japoneses y áreas de servicio con estacionamiento, combustible, baños y restaurantes. Comprobar que una barrera cobre una sola vez por cruce.
+
+### Fase 5 · Personas y vida escolar
+
+- **31 y 33.** Rutinas con hogar, destino, trabajo y horarios. Ropa según temperatura y lluvia, incluidos impermeables, bufandas y uniformes de temporada.
+- **35 y 36.** Estornudos, protegerse del sol, tiritar y secarse. Vaho al exhalar en frío que se disipa con el viento y desaparece al entrar en un ambiente cálido.
+- **37 y 38.** Paseos con perros, bicicletas y compras. Clubes escolares, actividades extracurriculares, ceremonias y festivales escolares según calendario. Comprobar cruces y entradas a la hora de salida.
+
+### Fase 6 · Sonido y acontecimientos
+
+- **39 a 41.** Reverberación en estaciones y túneles, habitaciones amortiguadas, voces y música filtradas por paredes y puertas. Paisajes regionales con cigarras, viento costero, pasos a nivel, anuncios comerciales y altavoces municipales.
+- **42 a 44.** Doppler al pasar trenes y vehículos, pasos según calzado y superficie, sonidos domésticos lejanos de vajilla, aspiradoras, televisores, duchas y puertas. Comparar desde la calle, con ventana abierta y cerrada.
+- **48.** Cortes eléctricos solo en algunas tormentas. Decidir una vez por evento y zona, conservar el resultado al recargar. La mayoría de las tormentas mantiene el servicio. Restaurar por sectores ventanas, semáforos y comercios. Probar explícitamente una tormenta sin corte y otra con corte parcial.
+- **50.** Noticias basadas en hechos de la partida, incluidos incidentes de tránsito, eventos escolares, resultados deportivos disponibles, retrasos y apagones. Compartir lugar, hora y estado con el mundo. Evitar anunciar sucesos inexistentes o repetir como activo uno ya resuelto.
+
+### Entrega por fase
+
+Comparar antes y después con igual cámara, semilla, hora y clima. Para hojas, colisiones y cambios temporales incluir secuencia o clip. Medir tiempos de cuadro y picos de memoria. Reservar la simulación individual para objetos próximos y conservar a distancia el estado de la zona. Registrar qué se comprobó, qué falló y qué sigue pendiente en cada plataforma.
