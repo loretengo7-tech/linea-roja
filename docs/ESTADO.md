@@ -261,3 +261,5 @@ Dibujar la mitad ayuda, pero **no dice cuántos FPS da un teléfono**. Para sabe
 ### Shibuya · calles
 El generador completa contornos LOD1 cerca de ejes con ancho conocido, centra cebras y mide líneas laterales y flechas desde los bordes. Referencia [Procedural Tokyo](https://github.com/jeantimex/tokyo), MIT, Yong Su. Sin cambios en otros barrios ni en los recursos horneados.
 Desde tools/shibuya, python -m unittest test_cordon pasó 3 casos (seis sendas del cruce y perfiles sintéticos). Falta regenerar con los CityGML, revisar el mobiliario y comparar en el juego.
+
+Prueba parcial en juego: se recalcularon sólo las seis cebras de CRUCE con franjas() sobre los triángulos de piso 0, 1 y 10 de suelo_3_3 y suelo_4_3, 12 mm por encima. Se conservó el resto de la malla. En tests/dev/shib.tscn cruce,13,0,3,59,0,0,0,58 se ven completas, 145 llamadas antes y después y 425903 → 427633 primitivas. Falta hornear las calles restantes desde los originales. No se midieron teléfonos.
