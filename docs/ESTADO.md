@@ -279,3 +279,6 @@ Se separó la actualización de visibilidad por baldosa del detalle por distanci
 
 ### Historia · cena y atardecer
 En perfiles de cena_kiku se abre el campo visual a 48° para aspecto menor que 1,4. Pulóver índigo de Akari sólo en mar_sola. Sin tocar voces ni texto. story_test a01:7 pasó de 8/10 a 10/10 frases en cuadro. Con a31:5, 25 bien y 0 mal. Hubo avisos de recursos al cerrar y errores de RID en una corrida auxiliar. El mundo completo con dibujo excedió la memoria. Se revisaron poses y cámara en Godot en estudio aislado, sin luz de atardecer ni escenario.
+
+### Kamakura · canal del Enoden
+Canal ornamental de 36 m junto al tren, con muros de piedra y puente arqueado. El mar queda al fondo. No hay conexión hidráulica ni modificación del relieve. Godot 4.7.2, pais_test sitios:24:25 sin fallos, check_scripts sin errores y 65/65 rayos verticales sobre el tablero. Visto en pais.tscn. Pendiente cruzarlo con personajes y revisar en teléfono.

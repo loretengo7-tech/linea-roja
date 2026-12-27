@@ -131,6 +131,7 @@ def armar(k, s, D):
         for i, (u, v) in enumerate([(-24, 126), (24, 126), (-24, 144), (24, 144)]): h('banco_jp', u, v, (1 if u < 0 else -1, 0))
         h('carro_ramen', -25, 112, (1, 0)); h('carro_ramen', 25, 112, (-1, 0)); h('toro_musgo', -5, 158); h('toro_musgo', 5, 158); h('cerezos', 0, 134, l=[(40, 0)])
     elif k == 'enoden':
+        h('canal_kamakura', -54, D - 64)
         c([(0, 2), (0, D - 22)], 7., 'asfalto'); c([(-86, D - 18), (86, D - 18)], 7., 'asfalto'); h('via_enoden', 0, D - 40, l=[(-88, D - 40), (-30, D - 40), (30, D - 40), (88, D - 40)]); h('cruce', 0, D - 40, r=16); h('anden_madera', 44, D - 40, (0, 1)); h('claro', 34, D - 44, r=15); h('claro', 56, D - 44, r=15); h('postes_calle', 0, 0, l=[(0, 16), (0, D - 52)]); h('baranda_mar', 0, 0, l=[(-88, D - 12), (88, D - 12)]); h('furgoneta', 1.9, D - 52, (0, 1)); h('isla_mar', -70, D + 230); h('banco', -9, D - 30, (0, 1)); h('hortensias', 0, 0, l=[(-7, 22), (-7, D - 52)])
         for q, (u, v) in enumerate([(-14, D - 62), (14.5, D - 66), (-14.5, D - 78), (14, D - 82), (-14, D - 94), (15, D - 98), (-15, D - 112), (14, D - 114), (-14, D - 130), (14.5, D - 132), (28, D - 70), (-28, D - 74), (29, D - 92), (-29, D - 98)]): h('casita_mar', u, v, (1 if u < 0 else -1, 0), 8, [(q, 0)])
     elif k == 'oyama':
