@@ -25,8 +25,70 @@ env:
   IPA: AkaiYoru-sin-firmar.ipa
 
 jobs:
+  pruebas:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descargar Godot
+        run: |
+          set -euo pipefail
+          F="Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          curl -fL --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/$F.zip"
+          unzip -q g.zip -d "$RUNNER_TEMP" && rm g.zip
+          sudo mv "$RUNNER_TEMP/$F" /usr/local/bin/godot
+      - uses: actions/cache@v4
+        with:
+          path: .godot/imported
+          key: import-linux-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'vehicles/**') }}
+          restore-keys: import-linux-${{ env.GODOT_VERSION }}-
+      - name: Importar
+        run: godot --headless --path . --import
+      - name: Sombreadores del estilo animé al día
+        run: python3 tools/estilo/variantes.py --ver
+      - name: Scripts
+        run: |
+          set -o pipefail
+          godot --headless --path . res://tests/check_scripts.tscn 2>&1 | tee scripts.log
+          ! grep -A12 "SHADER ERROR" scripts.log
+      - name: Casos funcionales
+        run: bash tests/run.sh
+      - name: Probar el diagnóstico antes del primer cuadro
+        run: |
+          set -eu
+          cat > prueba_cierre.gd <<'GD'
+          extends SceneTree
+
+          func _initialize() -> void:
+              Centinela.forzar = true
+              Centinela.archivo = "user://prueba_cierre_%s.json" % OS.get_process_id()
+              Centinela._leido = false
+              Centinela.leer("opt2")
+              if not FileAccess.file_exists(Centinela.archivo) or Centinela.diagnostico().is_empty():
+                  quit(1)
+                  return
+              Centinela._leido = false
+              Centinela.leer("opt2")
+              if not Centinela.recien or Centinela.caidas != 1 or Centinela.ultimo.get("donde") != "inicio":
+                  quit(2)
+                  return
+              Centinela.estado("fin")
+              Centinela._leido = false
+              Centinela.recien = false
+              Centinela.leer("opt2")
+              if Centinela.recien or Centinela.caidas != 1 or Centinela.informe().is_empty():
+                  quit(3)
+                  return
+              print("Centinela OK")
+              quit(0)
+          GD
+          godot --headless --path . --script res://prueba_cierre.gd
+          rm prueba_cierre.gd
+
   ipa:
-    runs-on: ${{ inputs.mac || 'macos-15' }}
+    runs-on: ${{ inputs.mac || 'macos-26' }}
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
