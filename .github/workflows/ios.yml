@@ -26,7 +26,7 @@ env:
 
 jobs:
   ipa:
-    runs-on: ${{ inputs.mac || 'macos-26' }}
+    runs-on: ${{ inputs.mac || 'macos-15' }}
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
@@ -96,6 +96,38 @@ jobs:
           }
           importar || importar || importar || importar || importar || importar || { tail -30 "$RUNNER_TEMP/importar.log"; exit 1; }
           "$GODOT" --headless --path . res://tests/check_scripts.tscn
+
+      - name: Probar el diagnóstico antes del primer cuadro
+        run: |
+          set -eu
+          cat > prueba_cierre.gd <<'GD'
+          extends SceneTree
+
+          func _initialize() -> void:
+              Centinela.forzar = true
+              Centinela.archivo = "user://prueba_cierre_%s.json" % OS.get_process_id()
+              Centinela._leido = false
+              Centinela.leer("opt2")
+              if not FileAccess.file_exists(Centinela.archivo) or Centinela.diagnostico().is_empty():
+                  quit(1)
+                  return
+              Centinela._leido = false
+              Centinela.leer("opt2")
+              if not Centinela.recien or Centinela.caidas != 1 or Centinela.ultimo.get("donde") != "inicio":
+                  quit(2)
+                  return
+              Centinela.estado("fin")
+              Centinela._leido = false
+              Centinela.recien = false
+              Centinela.leer("opt2")
+              if Centinela.recien or Centinela.caidas != 1 or Centinela.informe().is_empty():
+                  quit(3)
+                  return
+              print("Centinela OK")
+              quit(0)
+          GD
+          ~/godot/Godot.app/Contents/MacOS/Godot --headless --path . --script res://prueba_cierre.gd
+          rm prueba_cierre.gd
 
       - name: Exportar el proyecto de Xcode
         run: |
