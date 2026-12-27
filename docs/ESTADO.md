@@ -306,3 +306,7 @@ Se conservan los locales, su orden y sus compras. En 26 librerías hay cursos de
 
 ### Inicio de la computadora
 El inicio de phone con pc activo ahora muestra PagesPC. La prueba action_test akai pasó de 18 bien y 1 mal a 19 bien, 0 mal. action_test pc --pc dio 18 bien, 0 mal. Se compararon las vistas de inicio aisladas. La búsqueda de amigos no pudo abrir el socket en el entorno de pruebas.
+
+### Astra · Faroles y obstáculos
+- Farol vial propio según referencia acreditada en LICENCIAS. Dos más bajos bajo el viaducto y 64 correcciones de posición en Ward al leer los planos, conservando índices y cables.
+- Godot local, tests/dev/auditar.tscn -- salida.csv. En 30 zonas se pasó de 66 candidatos a cero con rayos verticales y de brazo contra suelo, edificios, carteles y réplicas. La primera pasada usó 4,38 m para farolas cortas, la final 4,60. Los troncos se prueban hasta 5 m. No cubre cables, copas, objetos entre sí, interiores ni rutas nacionales. Revisar en juego los desplazamientos largos, especialmente en Akihabara, Fuji y Miyama.

@@ -328,3 +328,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+### Farol vial
+Referencia visual [Low Poly Street Light](https://sketchfab.com/3d-models/low-poly-street-light-bf960763cd58472eb444e2d4875ca474) de Frid.blend, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reinterpretación en código de la silueta de la vista previa, con base escalonada, brazo curvo, proporciones y materiales propios. No se distribuye el archivo de Sketchfab.
