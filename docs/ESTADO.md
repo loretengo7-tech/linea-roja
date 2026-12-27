@@ -276,3 +276,6 @@ Persianas con lamas sombreadas, zócalo más oscuro y menos contraste a distanci
 
 ### Visibilidad en Shibuya
 Se separó la actualización de visibilidad por baldosa del detalle por distancia. Godot 4.7.2 --headless res://tests/dev/visibilidad.tscn, 30 vueltas de 100 posiciones por proceso, tres procesos por versión en la misma máquina. Medianas en µs antes 8230/8849/9037, después 6036/7729/5319. Máximos antes 8953/12370/12524, después 6862/10661/7521. En shib.tscn desde el cruce de día se mantienen 183 llamadas y 647034 primitivas. check_scripts sin errores. Falta medir cambios de barrio, memoria y teléfonos.
+
+### Historia · cena y atardecer
+En perfiles de cena_kiku se abre el campo visual a 48° para aspecto menor que 1,4. Pulóver índigo de Akari sólo en mar_sola. Sin tocar voces ni texto. story_test a01:7 pasó de 8/10 a 10/10 frases en cuadro. Con a31:5, 25 bien y 0 mal. Hubo avisos de recursos al cerrar y errores de RID en una corrida auxiliar. El mundo completo con dibujo excedió la memoria. Se revisaron poses y cámara en Godot en estudio aislado, sin luz de atardecer ni escenario.

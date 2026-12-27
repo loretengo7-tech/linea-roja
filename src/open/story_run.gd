@@ -561,7 +561,10 @@ func crear(who: String) -> Node3D:
 	if Life.story.cast(who).get("gato", false):
 		n = Yoru.new()
 	else:
-		n = Human.create(look_of(who), true)
+		var aspecto := look_of(who)
+		if who == "akari" and step.get("puesta", "") == "mar_sola":
+			aspecto.top = "465498"      # índigo para separarlo de la piel al atardecer
+		n = Human.create(aspecto, true)
 	n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	world.add_child(n)
 	if who == "akari" and not con_sombra():      # nadie mas la ve: no hace sombra
