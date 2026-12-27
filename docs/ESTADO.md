@@ -257,3 +257,9 @@ Dibujar la mitad ayuda, pero **no dice cuántos FPS da un teléfono**. Para sabe
 - En estilo animé el taxi, el furgón, el camión y la moto siguen con su modelo anterior, pintado con el sombreado nuevo. Los 16 autos del garaje también conservan su modelo, a propósito.
 - Los sonidos de motor son sintetizados, no grabaciones.
 - La potencia y el agarre de los rivales se equilibran con tu auto para que haya pelea; no hay aceleración artificial durante la carrera.
+
+### PLATEAU · peso antes de integrar fotos
+Fuente [Project PLATEAU, MLIT](https://www.mlit.go.jp/plateau/), CC BY 4.0. Sólo medición. Los ZIP y sus imágenes no se suben al juego. Desde tools/shibuya, con los GML y directorios de fotos originales:
+- [Kioto 2024](https://www.geospatial.jp/ckan/dataset/plateau-26100-kyoto-shi-2024), ZIP 2709450841 bytes. `python medir_fotos.py 52354601_bldg_6697_op.gml 35 135.7625 35.00834 135.775` encontró 26702 polígonos de pared y 3023 de techo LOD3 con 138 archivos compartidos. 103067002 bytes de imágenes y 12346840824 bytes estimados en RGBA8 con mipmaps sin compresión, sin contar geometría. No es memoria medida en el teléfono.
+- [Taitō 2023](https://www.geospatial.jp/ckan/dataset/plateau-13106-taito-ku-2023), ZIP 477775272 bytes. `python medir_fotos.py 53394653_bldg_6697_op.gml 35.7105 139.7958 35.7134 139.7975` encontró sólo LOD2 en el recorte de Nakamise, 380 fotos, 3142362 bytes de archivos y 145435920 bytes RGBA8 con mipmaps. Se filtra por primer vértice de cada cara.
+- Pendiente identificar otra fuente de edificios LOD3 en Nakamise. En Kioto falta evaluar recortes, eliminar marcas y medir los atlas finales antes de integrar.
