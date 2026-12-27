@@ -399,3 +399,27 @@ Los espejos convexos de calle (139) ya existen según el dueño. Conservarlos. L
 - **168.** Filtrado anisotrópico para calles y texturas en ángulo.
 - **169.** Sombras de contacto nítidas que se suavizan al alejarse del objeto que las proyecta. Validar la estabilidad en movimiento antes y después de este cambio.
 - **170.** Hora azul tras la puesta de sol, con transición gradual a iluminación nocturna.
+
+## Rutas de nieve, casas y salto · diagnóstico posterior a opt2
+
+Pruebas aisladas en Godot 4.7.2 sin pantalla sobre astra/iphone-opt. Opt2 conserva el código de carretera, casas y Walker, pero cambia el perfil automático del iPhone. No se reprodujo la partida exacta del dueño.
+
+### Terreno sobre la calzada
+
+En 5543 segmentos con Pais.bioma(...).a > 0,35 al inicio, excluyendo puentes, se tomaron muestras a mitad del segmento en el centro y al 80 % de cada semiancho. La altura analítica señaló 13 candidatos con más de 5 cm. Para ellos se generó el casillero de detalle 0 con PaisMundo._armar y se lanzaron rayos sobre TriangleMesh de solido y ruta_solida al 20, 50 y 80 % del recorrido y en los mismos tres desplazamientos. Siete tienen alguna muestra con el terreno más alto que el pavimento. Máximos por índice de Pais.pts y lugar cercano.
+
+| Lugar | Segmento y exceso aproximado |
+|---|---|
+| Otaru | 29378 · 23,4 cm |
+| Ouchi | 26535 · 13,1 cm y 30132 · 10,4 cm |
+| Shirakawa | 4720 · 7,3 cm, 23498 · 6,2 cm, 11317 · 9,7 cm y 6424 · 2,4 cm |
+
+Revisar las diagonales de triangulación, el peralte y los empalmes. La diferencia analítica por sí sola sobreestimó algunos casos. Validar visualmente ambos sentidos, uniones de casilleros y transiciones de detalle. Esta muestra no descarta otros tramos malos, rutas desplazadas lateralmente o problemas en puentes.
+
+### Casas con apariencia de bloque
+
+src/pais/pais_detalle.gd, _casas y _casa. La distancia de detalle en Bajo es 62 m frente a 78 m en Medio. Algunas construcciones con b.b > 0,62 y k > 0,62 usan caja incluso de cerca. Comparar la misma casa a 10, 60 y 80 m en ambos niveles, registrar si corresponde a una vivienda rural, edificio genérico o interior jugable. Evitar subir el nivel global en iPhone para compensar.
+
+### Obstáculos a pie
+
+Walker real a 60 Hz, carrera recta tras 70 cuadros, obstáculo estático de 4 m de ancho y 15 cm de espesor, 50 cm delante al pulsar salto. Pasó alturas de 0,45 a 1,20 m en las muestras y avanzó solo 15 cm con obstáculos de 1,40 y 1,60 m. Sin obstáculo alcanzó unos 0,89 m, la ayuda de escalón puede contribuir al superar el borde. Probar también desde reposo y en diagonal contra el objeto real. Comparar su forma de colisión con la silueta antes de modificar impulso o animación.
