@@ -26,3 +26,14 @@ class Cordon(unittest.TestCase):
         self.assertAlmostEqual(calle.area + margen.area, 200)
         self.assertGreater(margen.area, 59)
         self.assertGreaterEqual(margen.bounds[1], 3)
+
+    def test_aproximaciones(self):
+        from cordon import aproximaciones
+        from shapely.geometry import Point
+        e = dict(main=True, w=12, ini=10, fin=10, p=[[x, 0] for x in range(0, 81, 2)],
+                 r=[6]*41, l=[6]*41)
+        bandas = aproximaciones([e])
+        self.assertTrue(bandas.contains(Point(12, -3)))
+        self.assertTrue(bandas.contains(Point(68, 3)))
+        self.assertFalse(bandas.contains(Point(12, 3)))
+        self.assertFalse(bandas.contains(Point(40, -3)))
