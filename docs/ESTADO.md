@@ -306,3 +306,7 @@ Se conservan los locales, su orden y sus compras. En 26 librerías hay cursos de
 
 ### Inicio de la computadora
 El inicio de phone con pc activo ahora muestra PagesPC. La prueba action_test akai pasó de 18 bien y 1 mal a 19 bien, 0 mal. action_test pc --pc dio 18 bien, 0 mal. Se compararon las vistas de inicio aisladas. La búsqueda de amigos no pudo abrir el socket en el entorno de pruebas.
+
+## Prueba iPhone · astra/iphone-opt
+
+Se conserva el radio de 6200 m y la selección de niveles del terreno. Se acotan las raíces exploradas del quadtree, se anticipan maquetas con la velocidad y se reutilizan la textura y las posiciones de nubes hasta cruzar cada período. tests/dev/iphone_opt.tscn compara 301 posiciones contra el recorrido completo de raíces y la fórmula anterior de nubes. Pendientes validación visual en ambas ventanillas, consumo térmico y FPS en hardware real. Sin cambios de partida ni versión pública.

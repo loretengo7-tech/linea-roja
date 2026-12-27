@@ -108,9 +108,15 @@ const CERCA := [0.75, 0.9, 1.0, 1.15]      ## cuanto se acerca uno, en lados, an
 
 func _pedidos(p: Vector3) -> Dictionary:
 	var o := {}
-	for j in 9:
-		for i in 8:
-			_elegir(Vector3i(i, j, 5), Vector2(p.x, p.z), o)
+	# Acotar las raices del quadtree sin recortar el horizonte ni depender del rumbo.
+	var centro := Vector2(p.x, p.z)
+	var local := centro - Vector2(Pais.x0, Pais.z0)
+	var radio := Vector2.ONE * (LEJOS + 1.0)
+	var desde: Vector2 = ((local - radio) / LADO[5]).floor()
+	var hasta: Vector2 = ((local + radio) / LADO[5]).floor()
+	for j in range(maxi(0, int(desde.y)), mini(9, int(hasta.y) + 1)):
+		for i in range(maxi(0, int(desde.x)), mini(8, int(hasta.x) + 1)):
+			_elegir(Vector3i(i, j, 5), centro, o)
 	return o
 
 
@@ -134,7 +140,7 @@ func update(p: Vector3, v := Vector3.ZERO) -> void:
 	for c: Vector3i in faltan:
 		_hilo[c] = WorkerThreadPool.add_task(_armar.bind(c), want[c] < 200.0)
 	_relevo()
-	_maquetas(p)
+	_maquetas(p, q)
 
 
 ## Arma ya mismo lo que rodea a un punto.
@@ -730,10 +736,11 @@ func cargados(l: Array) -> void:
 		(_tapas[k] as Node3D).visible = k not in l
 
 
-func _maquetas(p: Vector3) -> void:
+func _maquetas(p: Vector3, proxima: Vector3) -> void:
 	for k: String in Pais.placas:
 		var d := Pais.lejos(Pais.placas[k], p.x, p.z)
-		if d < 3400.0 and not _tapas.has(k) and not _tapa_hilo.has(k):
+		# Conservar el radio a ambos lados y anticipar ciudades en la trayectoria.
+		if not _tapas.has(k) and not _tapa_hilo.has(k) and (d < 3400.0 or Pais.lejos(Pais.placas[k], proxima.x, proxima.z) < 3400.0):
 			_tapa_hilo[k] = WorkerThreadPool.add_task(_armar_tapa.bind(k))
 		elif d > 4200.0 and _tapas.has(k):
 			_tapas[k].queue_free()

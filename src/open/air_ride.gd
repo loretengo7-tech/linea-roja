@@ -20,6 +20,8 @@ var _cuerpo: MeshInstance3D
 var _tren: MeshInstance3D
 var _dentro: MeshInstance3D
 var _nubes: MultiMeshInstance3D
+var _celdas := PackedVector2Array()
+var _textura_nube: ImageTexture
 var _nube_at: PackedVector3Array = []
 var _luz: OmniLight3D
 var _hum: AudioStreamPlayer
@@ -284,7 +286,9 @@ func _hacer_nubes() -> void:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_texture = _bocanada()
+	if not _textura_nube:
+		_textura_nube = _bocanada()
+	m.albedo_texture = _textura_nube
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	m.billboard_keep_scale = true
 	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
@@ -298,10 +302,13 @@ func _hacer_nubes() -> void:
 	_nubes.multimesh.mesh = q
 	_nubes.multimesh.instance_count = 46
 	_nubes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_nubes.custom_aabb = AABB(Vector3.ONE * -4000.0, Vector3.ONE * 8000.0)
+	# El radio maximo del cartel girado es 241 m. El volumen sigue al lote, no a la camara.
+	_nubes.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_nubes.top_level = true
 	add_child(_nubes)
 	_nube_at.clear()
+	_celdas.resize(46)
+	_celdas.fill(Vector2.INF)
 	for i in 46:
 		_nube_at.append(Vector3(randf() * 4400.0, randf_range(-1.0, 1.0), randf() * 4400.0))
 
@@ -399,18 +406,27 @@ func _ubica(dt: float) -> void:
 	world.cam.nave = b if fp else Basis.IDENTITY
 	_hum.volume_db = lerpf(-26.0, -11.0, clampf(_v / 90.0, 0.0, 1.0)) + (0.0 if fp else 3.0)
 	_hum.pitch_scale = 0.75 + 0.35 * clampf(_v / 120.0, 0.0, 1.0)
-	# las nubes quedan quietas en el aire y se repiten alrededor
+	_actualizar_nubes(p, world.sky.night)
+
+
+## Las nubes son fijas en el mundo. Solo se actualiza una instancia al cruzar
+## el borde de su periodo, tambien si se salta directamente al aterrizaje.
+func _actualizar_nubes(p: Vector3, noche: float) -> void:
 	var mm := _nubes.multimesh
-	_nubes.global_position = p
+	var centro := Vector2(p.x, p.z)
 	for i in _nube_at.size():
 		var n := _nube_at[i]
-		var x := fposmod(n.x - p.x, 4400.0) - 2200.0
-		var z := fposmod(n.z - p.z, 4400.0) - 2200.0
-		var y := ALTO - 95.0 + n.y * 55.0 - p.y
+		var base := Vector2(n.x, n.z)
+		var celda := ((base - centro) / 4400.0).floor()
+		if _celdas[i] == celda:
+			continue
+		_celdas[i] = celda
+		var pos := base - celda * 4400.0 - Vector2.ONE * 2200.0
 		var s := 0.7 + 0.9 * fposmod(n.x * 0.013, 1.0)
-		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * s), Vector3(x, y, z)))
-	var noche: float = world.sky.night
-	(mm.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = Color(1, 1, 1).lerp(Color(0.16, 0.19, 0.32), noche)
+		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * s), Vector3(pos.x, ALTO - 95.0 + n.y * 55.0, pos.y)))
+	# Margen para el giro de los billboards en ambas ventanillas.
+	_nubes.custom_aabb = AABB(Vector3(p.x - 2460.0, ALTO - 410.0, p.z - 2460.0), Vector3(4920.0, 630.0, 4920.0))
+	(mm.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = Color.WHITE.lerp(Color(0.16, 0.19, 0.32), noche)
 
 
 ## Donde van los pies de quien mira: los ojos quedan contra la ventanilla.
