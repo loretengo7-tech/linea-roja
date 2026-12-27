@@ -69,8 +69,15 @@ func _ready() -> void:
 	apply()
 
 
+var _presion_ios := false
+
+
 func _notification(what: int) -> void:
 	match what:
+		NOTIFICATION_OS_MEMORY_WARNING:
+			if OS.get_name() == "iOS" and not _presion_ios and is_node_ready():
+				_presion_ios = true
+				call_deferred("apply")
 		NOTIFICATION_APPLICATION_PAUSED: Centinela.estado("fondo")
 		NOTIFICATION_APPLICATION_RESUMED: Centinela.estado("jugando")
 		NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_EXIT_TREE: Centinela.estado("fin")
@@ -80,12 +87,16 @@ func _notification(what: int) -> void:
 func _datos() -> Dictionary:
 	return {"equipo": OS.get_model_name(), "placa": RenderingServer.get_video_adapter_name(), "ram": int(float(OS.get_memory_info().get("physical", 0)) / 1048576.0),
 		"juego": OS.get_static_memory_usage() >> 20, "video": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) >> 20,
-		"nivel": NAMES[level], "estilo": "animé" if Estilo.mundo else "mundo real" if Estilo.anime else "realista"}
+		"alerta_ios": _presion_ios, "nivel": NAMES[level], "estilo": "animé" if Estilo.mundo else "mundo real" if Estilo.anime else "realista"}
 
 
 func _donde() -> String:
 	var e := get_tree().current_scene
-	return "carga" if e == null else String(e.get("zone")) if e is OpenWorld else e.scene_file_path.get_file().get_basename()
+	if e is OpenWorld:
+		if not e.ready_ok:
+			return "carga del mundo"
+		return ("%s · %s" % [e.zone, "exterior" if e.insides.at == "" else "interior"])
+	return "carga" if e == null else e.scene_file_path.get_file().get_basename()
 
 
 func _on_setting(key: String, _v: Variant) -> void:
@@ -119,7 +130,7 @@ func sharpness() -> float:
 
 
 func target_fps() -> int:
-	return 30 if _lock30 else int(SaveSystem.setting("fps"))
+	return 30 if _lock30 or _presion_ios or (OS.get_name() == "iOS" and level == 0 and int(SaveSystem.setting("quality")) < 0) else int(SaveSystem.setting("fps"))
 
 
 ## Nivel que le corresponde a este telefono, por modelo en iPhone y por GPU y memoria en Android.
@@ -168,7 +179,11 @@ func apply() -> void:
 	level = clampi(q if q >= 0 else auto_level() - _drop, 0, 3)
 	if Centinela.caidas > 0:      # la ultima vez el telefono cerro el juego
 		level = 0 if Centinela.caidas > 1 else maxi(level - 1, 0)
-	if not _started or q >= 0 or _asked:
+	if OS.get_name() == "iOS" and q < 0 and level <= 1 and auto_level() <= 1:
+		level = 0
+	if _presion_ios:
+		level = 0
+	if not _started or q >= 0 or _asked or _presion_ios:
 		look = level
 	_started = true
 	_asked = false
@@ -182,12 +197,7 @@ func apply() -> void:
 		profile.merge({"scale": 0.2, "min_scale": 0.2, "fxaa": false, "shadow_size": 256}, true)
 	profile["view"] = VIEW[level]
 	Models.lite = level <= 1
-	Models.arbol_liviano = Centinela.caidas > 0 or OS.get_name() == "Android" and level < 3
-	if OS.get_name() == "iOS" and level < 2:      # el chip de un iPhone sobra para estos niveles: que la imagen no pierda definicion
-		profile.scale = maxf(profile.scale, 0.78)
-		profile.min_scale = maxf(profile.min_scale, 0.66)
-	if OS.get_name() == "iOS" and look < 2:      # sombras con mas definicion: al iPhone lo frena el procesador, no la placa
-		profile.shadow_size = maxi(profile.shadow_size, 2048)
+	Models.arbol_liviano = (OS.get_name() == "iOS" and level == 0) or Centinela.caidas > 0 or OS.get_name() == "Android" and level < 3
 	if OS.get_name() == "Android":
 		_fit(DisplayServer.window_get_size())
 		profile.ssr = mini(profile.ssr, 10 if level < 3 else 16)
@@ -198,6 +208,17 @@ func apply() -> void:
 		profile.min_scale = asked * 0.92
 	elif _keep_sharp and level < 2:
 		profile.scale = maxf(profile.scale, PROFILES[2].scale)
+	# No volver a agrandar los buffers en el perfil de recuperación.
+	if OS.get_name() == "iOS" and level <= 1:
+		_fit(DisplayServer.window_get_size())
+		profile.msaa = 0 if level == 0 else 1
+		if level == 0:
+			profile.shadow_size = 1024
+			profile.glow = false
+			profile.probes = false
+			profile.live_probe = false
+			profile.ssr = 0
+			profile.min_scale = profile.scale
 	_before = 0.0
 	_futile = 0
 	Engine.max_fps = target_fps()
@@ -280,7 +301,7 @@ func _set_scale(s: float) -> void:
 ## Cubre tambien el recorte por temperatura: iOS baja el reloj de la GPU, el cuadro se alarga y la escala cede.
 func _process(delta: float) -> void:
 	Centinela.latido(delta, _donde(), String(ProjectSettings.get_setting("application/config/version", "")), _datos)
-	if not adaptive or not SaveSystem.setting("dynamic_resolution") or delta > 0.25:
+	if _presion_ios or (OS.get_name() == "iOS" and level == 0) or not adaptive or not SaveSystem.setting("dynamic_resolution") or delta > 0.25:
 		return
 	if _ring.size() < 72:
 		_ring.append(delta)
