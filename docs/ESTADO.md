@@ -257,3 +257,6 @@ Dibujar la mitad ayuda, pero **no dice cuántos FPS da un teléfono**. Para sabe
 - En estilo animé el taxi, el furgón, el camión y la moto siguen con su modelo anterior, pintado con el sombreado nuevo. Los 16 autos del garaje también conservan su modelo, a propósito.
 - Los sonidos de motor son sintetizados, no grabaciones.
 - La potencia y el agarre de los rivales se equilibran con tu auto para que haya pelea; no hay aceleración artificial durante la carrera.
+
+### Kamakura · canal del Enoden
+Canal ornamental de 36 m junto al tren, con muros de piedra y puente arqueado. El mar queda al fondo. No hay conexión hidráulica ni modificación del relieve. Godot 4.7.2, pais_test sitios:24:25 sin fallos, check_scripts sin errores y 65/65 rayos verticales sobre el tablero. Visto en pais.tscn. Pendiente cruzarlo con personajes y revisar en teléfono.

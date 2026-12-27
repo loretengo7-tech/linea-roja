@@ -672,3 +672,48 @@ func _process(dt: float) -> void:
 			h.play(q[2], 0.9)
 			q[3] = h
 			return
+
+## Canal costero junto al Enoden. El agua queda por encima del terreno
+## y el tablero se divide en tramos con la misma pendiente que su colisión.
+func _canal_kamakura() -> void:
+	var piedra := col("656466", 5)
+	var tapa := col("b4afa4", 5)
+	var rojo := col("a53529", 1)
+	var agua := MeshBuffer.new()
+	var nivel := 0.21
+	agua.quad_pts(Vector3(-3, nivel, 18), Vector3(3, nivel, 18), Vector3(3, nivel, -18), Vector3(-3, nivel, -18), Vector2(6, 36), Color(0.4, 0.4, 0))
+	var espejo := MeshInstance3D.new()
+	espejo.mesh = ArrayMesh.new()
+	(espejo.mesh as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, agua.arrays())
+	espejo.material_override = load("res://assets/materials/water.tres")
+	espejo.transform = _here
+	espejo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	espejo.visibility_range_end = 350.0
+	add_child(espejo)
+	for lado: float in [-1.0, 1.0]:
+		var x := lado * 3.18
+		_both(Vector3(x, 0.25, 0), Vector3(0.48, 1.3, 36), piedra)
+		_both(Vector3(0, 0.25, lado * 18), Vector3(6, 1.3, 0.4), piedra)
+		for i in 30:
+			var z := i * 1.2 - 17.4
+			_box(Vector3(x, 0.95, z), Vector3(0.60, 0.10, 1.18), tapa)
+			for j in 2:
+				_box(Vector3(lado * 2.95, 0.39 + j * 0.33, z + j * 0.4), Vector3(0.13, 0.31, 1.17), col(["83817a","767570","908c86"][(i + j * 2) % 3], 5))
+	for i in 16:
+		var a := float(i - 8)
+		var b := a + 1.0
+		var p := Vector3(a, 1.52 * (1.0 - a * a / 64.0), 0)
+		var q := Vector3(b, 1.52 * (1.0 - b * b / 64.0), 0)
+		var t := Transform3D(Basis(Vector3.BACK, atan2(q.y - p.y, 1.0)), (p + q) * 0.5 - Vector3.UP * 0.12)
+		var tam := Vector3(p.distance_to(q) + 0.04, 0.27, 2.7)
+		_b.box(t, tam, tapa, true)
+		_solid.append([t, tam])
+		for lado: float in [-1.0, 1.0]:
+			var d := Vector3(0, 0, lado * 1.29)
+			for h: float in [0.38, 0.9]:
+				_beam(p + d + Vector3.UP * h, q + d + Vector3.UP * h, 0.10, rojo)
+			_solid.append([Transform3D(t.basis, t.origin + d + Vector3.UP * 0.6), Vector3(tam.x, 0.94, 0.12)])
+			if i % 2 == 0:
+				_box(p + d + Vector3.UP * 0.5, Vector3(0.16, 1.1, 0.16), rojo)
+			if i == 15:
+				_box(q + d + Vector3.UP * 0.5, Vector3(0.16, 1.1, 0.16), rojo)
