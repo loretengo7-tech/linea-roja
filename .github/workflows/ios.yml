@@ -9,7 +9,7 @@ on:
         options: [macos-26, macos-15, macos-15-intel]
         default: macos-26
   push:
-    branches: [astra/iphone-estabilidad]
+    branches: [astra/iphone-opt3]
     paths-ignore: ["**.md", "docs/**"]
 
 concurrency:
@@ -66,19 +66,19 @@ jobs:
               Centinela.forzar = true
               Centinela.archivo = "user://prueba_cierre_%s.json" % OS.get_process_id()
               Centinela._leido = false
-              Centinela.leer("opt2")
+              Centinela.leer("opt3")
               if not FileAccess.file_exists(Centinela.archivo) or Centinela.diagnostico().is_empty():
                   quit(1)
                   return
               Centinela._leido = false
-              Centinela.leer("opt2")
+              Centinela.leer("opt3")
               if not Centinela.recien or Centinela.caidas != 1 or Centinela.ultimo.get("donde") != "inicio":
                   quit(2)
                   return
               Centinela.estado("fin")
               Centinela._leido = false
               Centinela.recien = false
-              Centinela.leer("opt2")
+              Centinela.leer("opt3")
               if Centinela.recien or Centinela.caidas != 1 or Centinela.informe().is_empty():
                   quit(3)
                   return
@@ -95,12 +95,12 @@ jobs:
           run-id: 52156201344
           name: iPhone-Opt
           path: original
-      - name: Compilar los tres scripts portables y validar los recursos de iOS
+      - name: Compilar los seis scripts portables y validar los recursos de iOS
         run: |
           set -euo pipefail
           mkdir -p build
           touch build/.gdignore original/.gdignore
-          bash tools/ci/version.sh 2.1.6-opt2
+          bash tools/ci/version.sh 2.1.6-opt3
           godot --headless --path . --export-pack Windows build/scripts.pck > "$RUNNER_TEMP/pck.log" 2>&1 || { tail -40 "$RUNNER_TEMP/pck.log"; exit 1; }
           python3 - <<'PY'
           import os, sys, hashlib, struct, zipfile, shutil, pathlib, json
@@ -131,7 +131,7 @@ jobs:
               return base,index,entries
           before=indice(target)
           assert sum('shader_cache' in k for k in before)>200
-          keys=['src/core/centinela.gdc','src/graphics/graphics_settings.gdc','src/ui/settings_panel.gdc','data/version.json']
+          keys=['src/open/walker.gdc','src/pais/pais_detalle.gdc','src/pais/pais_mundo.gdc','src/core/centinela.gdc','src/graphics/graphics_settings.gdc','src/ui/settings_panel.gdc','data/version.json']
           with open('build/scripts.pck','rb') as new, target.open('r+b') as out:
               _,_,src=table(new)
               base,index,dst=table(out)
@@ -146,7 +146,7 @@ jobs:
                   data=new.read(length)
                   assert len(data)==length>0
                   if name.endswith('.json'):
-                      assert json.loads(data)['v']=='2.1.6-opt2'
+                      assert json.loads(data)['v']=='2.1.6-opt3'
                   out.write(bytes((-out.tell())%32))
                   struct.pack_into('<QQ16s',directory,pos,out.tell()-base,length,hashlib.md5(data).digest())
                   out.write(data)
@@ -166,12 +166,12 @@ jobs:
                   _,start,length,_=loaded[k.removeprefix('res://')]
                   f.seek(start)
                   assert hashlib.md5(f.read(length)).hexdigest()==md,k
-          with zipfile.ZipFile('build/AkaiYoru-Opt2.ipa','w',compression=zipfile.ZIP_DEFLATED,compresslevel=5) as result:
+          with zipfile.ZipFile('build/AkaiYoru-Opt3.ipa','w',compression=zipfile.ZIP_DEFLATED,compresslevel=5) as result:
               import copy
               for item in old.infolist():
                   with (target.open('rb') if item.filename==pack else old.open(item)) as src, result.open(copy.copy(item),'w') as dest:
                       shutil.copyfileobj(src,dest)
-          with zipfile.ZipFile('build/AkaiYoru-Opt2.ipa') as done:
+          with zipfile.ZipFile('build/AkaiYoru-Opt3.ipa') as done:
               assert done.testzip() is None
               assert old.namelist()==done.namelist()
               for info in old.infolist():
@@ -181,17 +181,17 @@ jobs:
                       assert hashlib.file_digest(old.open(info),'sha256').digest()==hashlib.file_digest(done.open(other),'sha256').digest()
           print('IPA verificado')
           PY
-          sha256sum build/AkaiYoru-Opt2.ipa
+          sha256sum build/AkaiYoru-Opt3.ipa
           timeout 150 godot --headless --main-pack build/opt.pck --quit-after 5 > "$RUNNER_TEMP/inicio.log" 2>&1 || { tail -30 "$RUNNER_TEMP/inicio.log"; exit 1; }
           tail -20 "$RUNNER_TEMP/inicio.log"
           ! grep -E "SCRIPT ERROR|Failed to load script" "$RUNNER_TEMP/inicio.log"
       - name: Entregar el IPA de prueba
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "prueba-opt2-${{ github.run_id }}" build/AkaiYoru-Opt2.ipa --target "$GITHUB_SHA" --draft --title "iPhone · estabilidad 2" --notes "Ejecutable y shaders iOS de la prueba anterior. Se actualizan tres scripts y la versión del paquete."
+        run: gh release create "prueba-opt3-${{ github.run_id }}" build/AkaiYoru-Opt3.ipa --target "$GITHUB_SHA" --draft --title "iPhone · rutas nevadas, edificios y salto" --notes "Ejecutable y shaders iOS de la prueba anterior. Se actualizan seis scripts y la versión del paquete."
       - uses: actions/upload-artifact@v4
         with:
-          name: iPhone-Opt2
-          path: build/AkaiYoru-Opt2.ipa
+          name: iPhone-Opt3
+          path: build/AkaiYoru-Opt3.ipa
           retention-days: 7
           compression-level: 0
