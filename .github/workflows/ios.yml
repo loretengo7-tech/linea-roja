@@ -25,10 +25,10 @@ env:
   IPA: AkaiYoru-sin-firmar.ipa
 
 jobs:
-  pruebas:
-    if: github.event_name == 'workflow_dispatch'
+  ipa:
     permissions:
-      contents: read
+      contents: write
+      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 170
     steps:
@@ -88,177 +88,110 @@ jobs:
           godot --headless --path . --script res://prueba_cierre.gd
           rm prueba_cierre.gd
 
-  ipa:
-    runs-on: ${{ inputs.mac || 'macos-15-intel' }}
-    timeout-minutes: 300
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Entorno
-        run: |
-          sw_vers
-          # La plantilla de Godot necesita el SDK de iOS 26: las Mac con macOS 15 lo traen, pero no viene elegido
-          if ! xcodebuild -version | grep -q "Xcode 26"; then
-            X=$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -1)
-            echo "Uso $X"; sudo xcode-select -s "$X"
-          fi
-          xcodebuild -version
-          xcodebuild -showsdks | grep -i iphoneos
-
-      - name: Cache de Godot
-        id: godot
-        uses: actions/cache@v4
+      - name: Recuperar el IPA sin firma ya verificado
+        uses: actions/download-artifact@v4
         with:
-          path: |
-            ~/godot
-            ~/Library/Application Support/Godot/export_templates
-          key: godot-${{ env.GODOT_VERSION }}-ios-v1
-
-      - name: Descargar Godot y la plantilla de iOS
-        if: steps.godot.outputs.cache-hit != 'true'
+          github-token: ${{ github.token }}
+          run-id: 52156201344
+          name: iPhone-Opt
+          path: original
+      - name: Compilar los tres scripts portables y validar los recursos de iOS
         run: |
           set -euo pipefail
-          BASE="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
-          mkdir -p ~/godot && cd ~/godot
-          for f in "Godot_v${GODOT_VERSION}-stable_macos.universal.zip" "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" SHA512-SUMS.txt; do
-            curl -fL --retry 4 --retry-delay 5 -O "$BASE/$f"
-          done
-          grep -E "  Godot_v${GODOT_VERSION}-stable_(macos\.universal\.zip|export_templates\.tpz)$" SHA512-SUMS.txt | shasum -a 512 -c -
-          unzip -q "Godot_v${GODOT_VERSION}-stable_macos.universal.zip"
-          DEST="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
-          mkdir -p "$DEST"
-          unzip -q -j "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" templates/ios.zip templates/version.txt -d "$DEST"
-          rm -f ./*.zip ./*.tpz
-          ls -la "$DEST"
-
-      - name: Cache de recursos importados
-        uses: actions/cache@v4
-        with:
-          path: .godot/imported
-          key: import-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'vehicles/**') }}
-          # Lo importado es igual en Linux y en Mac: primero se busca lo que ya dejaron las compilaciones de Android y PC
-          restore-keys: |
-            import-linux-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'vehicles/**') }}
-            import-${{ env.GODOT_VERSION }}-
-            import-linux-${{ env.GODOT_VERSION }}-
-
-      - name: Importar recursos y comprobar scripts
-        run: |
-          set -euo pipefail
-          GODOT=~/godot/Godot.app/Contents/MacOS/Godot
-          "$GODOT" --version
-          # A veces el importador se cuelga en la Mac: se corta apenas se nota y sigue desde lo ya importado
-          . tools/ci/vigila.sh
-          importar() {
-            "$GODOT" --headless --path . --import > "$RUNNER_TEMP/importar.log" 2>&1 & local p=$!
-            for ((i = 1; i <= 240; i++)); do
-              kill -0 $p 2>/dev/null || { wait $p; return $?; }; sleep 5
-              if ((i % 6 == 0)) && trabado $p "$RUNNER_TEMP/importar.log"; then break; fi
-            done
-            echo "importacion colgada a los $((i / 12)) min; importados: $(ls .godot/imported | wc -l)"; tail -1 "$RUNNER_TEMP/importar.log"; kill -9 $p; wait $p 2>/dev/null || true; return 1
-          }
-          importar || importar || importar || importar || importar || importar || { tail -30 "$RUNNER_TEMP/importar.log"; exit 1; }
-          "$GODOT" --headless --path . res://tests/check_scripts.tscn
-
-      - name: Probar el diagnóstico antes del primer cuadro
-        run: |
-          set -eu
-          cat > prueba_cierre.gd <<'GD'
-          extends SceneTree
-
-          func _initialize() -> void:
-              Centinela.forzar = true
-              Centinela.archivo = "user://prueba_cierre_%s.json" % OS.get_process_id()
-              Centinela._leido = false
-              Centinela.leer("opt2")
-              if not FileAccess.file_exists(Centinela.archivo) or Centinela.diagnostico().is_empty():
-                  quit(1)
-                  return
-              Centinela._leido = false
-              Centinela.leer("opt2")
-              if not Centinela.recien or Centinela.caidas != 1 or Centinela.ultimo.get("donde") != "inicio":
-                  quit(2)
-                  return
-              Centinela.estado("fin")
-              Centinela._leido = false
-              Centinela.recien = false
-              Centinela.leer("opt2")
-              if Centinela.recien or Centinela.caidas != 1 or Centinela.informe().is_empty():
-                  quit(3)
-                  return
-              print("Centinela OK")
-              quit(0)
-          GD
-          ~/godot/Godot.app/Contents/MacOS/Godot --headless --path . --script res://prueba_cierre.gd
-          rm prueba_cierre.gd
-
-      - name: Exportar el proyecto de Xcode
-        run: |
-          set -euo pipefail
-          mkdir -p build/ios && touch build/.gdignore
-          sed -i '' 's/com.linearoja.juego/com.linearoja.optprueba/g' export_presets.cfg
-          sed -i '' 's/config\/name="Akai Yoru"/config\/name="Akai Yoru Opt"/;s/^base=22$/base=92022/;s/2.1.6"/2.1.6-opt2"/' project.godot
+          mkdir -p build
+          touch build/.gdignore original/.gdignore
           bash tools/ci/version.sh 2.1.6-opt2
-          GODOT=~/godot/Godot.app/Contents/MacOS/Godot LIMITE=7200 ESTRICTO=1 bash tools/ci/exportar.sh --export-release iOS "build/ios/$APP.xcodeproj"
-          test -s "build/ios/$APP.pck"
-          N=$(python3 -I -c "import sys; sys.path.insert(0, 'tools'); from pck import indice; print(sum('shader_cache' in k for k in indice(sys.argv[1])))" "build/ios/$APP.pck")
-          echo "shaders ya compilados en el paquete: $N"
-          # Sin esto el telefono los compila en medio del juego y se congela varios segundos: asi no se publica
-          [ "$N" -gt 200 ] || { echo "::error::El IPA saldria sin shaders compilados"; exit 1; }
-          xcodebuild -list -project "build/ios/$APP.xcodeproj"
-
-      - name: Compilar para dispositivo (sin firma)
-        run: |
-          set -o pipefail
-          xcodebuild -project "build/ios/$APP.xcodeproj" -scheme "$APP" -configuration Release \
-            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/dd \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CODE_SIGN_ENTITLEMENTS="" DEVELOPMENT_TEAM="" \
-            COMPILER_INDEX_STORE_ENABLE=NO DEBUG_INFORMATION_FORMAT=dwarf build 2>&1 | tee build/xcodebuild.log | tail -60
-
-      - name: Empaquetar el IPA
-        run: |
-          set -euo pipefail
-          SRC="build/dd/Build/Products/Release-iphoneos/$APP.app"
-          rm -rf build/Payload && mkdir -p build/Payload
-          cp -R "$SRC" build/Payload/
-          (cd build && rm -f "$IPA" && zip -qry "$IPA" Payload)
-
-      - name: Verificar el IPA
-        run: |
-          set -euo pipefail
-          rm -rf build/check && mkdir build/check && unzip -q "build/$IPA" -d build/check
-          A="build/check/Payload/$APP.app"
-          lipo -archs "$A/$APP" | grep -qx arm64
-          otool -l "$A/$APP" | grep -A3 LC_BUILD_VERSION | head -4
-          for k in CFBundleIdentifier CFBundleShortVersionString MinimumOSVersion CFBundleExecutable NSLocalNetworkUsageDescription UIFileSharingEnabled LSSupportsOpeningDocumentsInPlace; do
-            echo "$k = $(/usr/libexec/PlistBuddy -c "Print :$k" "$A/Info.plist")"
-          done
-          test -s "$A/$APP.pck"
-          ls -la "$A"
-          du -h "build/$IPA"
-
-      - name: Verificar identidad de prueba
-        run: |
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' build/Payload/*.app/Info.plist)" = com.linearoja.optprueba
-          shasum -a 256 "build/$IPA"
-      - name: Entregar solo al propietario en un borrador
+          godot --headless --path . --export-pack Windows build/scripts.pck > "$RUNNER_TEMP/pck.log" 2>&1 || { tail -40 "$RUNNER_TEMP/pck.log"; exit 1; }
+          python3 - <<'PY'
+          import os, sys, hashlib, struct, zipfile, shutil, pathlib, json
+          from pathlib import Path
+          sys.path.insert(0,'tools')
+          from pck import indice
+          ipa = next(Path('original').glob('*.ipa'))
+          assert hashlib.file_digest(ipa.open('rb'),'sha256').hexdigest() == '63af520310b0e89198f19a1578d5bb1814ca5fc29dba76062a0ed1363513c467'
+          old = zipfile.ZipFile(ipa)
+          pack, = [n for n in old.namelist() if n.endswith('/LineaRoja.pck')]
+          assert not any('/_CodeSignature/' in f for f in old.namelist())
+          target = Path("build/opt.pck")
+          with old.open(pack) as src, target.open('wb') as dest:
+              shutil.copyfileobj(src,dest)
+          def table(f):
+              f.seek(0)
+              assert f.read(4)==b'GDPC'
+              ver,major,minor,patch,flags,base,index=struct.unpack('<5IQQ',f.read(36))
+              assert ver>=3 and (major,minor,patch)==(4,7,2) and not flags&1
+              f.seek(index)
+              entries={}
+              for _ in range(int.from_bytes(f.read(4),'little')):
+                  size=int.from_bytes(f.read(4),'little')
+                  path=f.read(size).rstrip(b'\0').decode().removeprefix('res://')
+                  pos=f.tell()
+                  offset,length,md5,mode=struct.unpack('<QQ16sI',f.read(36))
+                  entries[path]=(pos-index,base+offset,length,mode)
+              return base,index,entries
+          before=indice(target)
+          assert sum('shader_cache' in k for k in before)>200
+          keys=['src/core/centinela.gdc','src/graphics/graphics_settings.gdc','src/ui/settings_panel.gdc','data/version.json']
+          with open('build/scripts.pck','rb') as new, target.open('r+b') as out:
+              _,_,src=table(new)
+              base,index,dst=table(out)
+              out.seek(index)
+              directory=bytearray(out.read())
+              out.seek(index)
+              for name in keys:
+                  pos,offset,size,mode=dst[name]
+                  _,start,length,other=src[name]
+                  assert mode==other==0
+                  new.seek(start)
+                  data=new.read(length)
+                  assert len(data)==length>0
+                  if name.endswith('.json'):
+                      assert json.loads(data)['v']=='2.1.6-opt2'
+                  out.write(bytes((-out.tell())%32))
+                  struct.pack_into('<QQ16s',directory,pos,out.tell()-base,length,hashlib.md5(data).digest())
+                  out.write(data)
+              out.write(bytes((-out.tell())%32))
+              newidx=out.tell()
+              out.write(directory)
+              out.seek(32)
+              out.write(struct.pack('<Q',newidx))
+          after=indice(target)
+          assert set(before)==set(after)
+          diff={k.removeprefix('res://') for k in before if before[k]!=after[k]}
+          print('Cambios',diff)
+          assert diff==set(keys)
+          with target.open('rb') as f:
+              _,_,loaded=table(f)
+              for k,(size,md,mode) in after.items():
+                  _,start,length,_=loaded[k.removeprefix('res://')]
+                  f.seek(start)
+                  assert hashlib.md5(f.read(length)).hexdigest()==md,k
+          with zipfile.ZipFile('build/AkaiYoru-Opt2.ipa','w',compression=zipfile.ZIP_DEFLATED,compresslevel=5) as result:
+              import copy
+              for item in old.infolist():
+                  with (target.open('rb') if item.filename==pack else old.open(item)) as src, result.open(copy.copy(item),'w') as dest:
+                      shutil.copyfileobj(src,dest)
+          with zipfile.ZipFile('build/AkaiYoru-Opt2.ipa') as done:
+              assert done.testzip() is None
+              assert old.namelist()==done.namelist()
+              for info in old.infolist():
+                  other=done.getinfo(info.filename)
+                  assert info.external_attr==other.external_attr
+                  if info.filename!=pack:
+                      assert hashlib.file_digest(old.open(info),'sha256').digest()==hashlib.file_digest(done.open(other),'sha256').digest()
+          print('IPA verificado')
+          PY
+          sha256sum build/AkaiYoru-Opt2.ipa
+          timeout 150 godot --headless --main-pack build/opt.pck --quit-after 5 > "$RUNNER_TEMP/inicio.log" 2>&1 || { tail -30 "$RUNNER_TEMP/inicio.log"; exit 1; }
+          tail -20 "$RUNNER_TEMP/inicio.log"
+          ! grep -E "SCRIPT ERROR|Failed to load script" "$RUNNER_TEMP/inicio.log"
+      - name: Entregar el IPA de prueba
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "prueba-opt-${{ github.run_id }}" "build/$IPA" --target "$GITHUB_SHA" --draft --title "iPhone · prueba de estabilidad 2" --notes "IPA sin firmar con identificador independiente. No publicar como actualización general."
+        run: gh release create "prueba-opt2-${{ github.run_id }}" build/AkaiYoru-Opt2.ipa --target "$GITHUB_SHA" --draft --title "iPhone · estabilidad 2" --notes "Ejecutable y shaders iOS de la prueba anterior. Se actualizan tres scripts y la versión del paquete."
       - uses: actions/upload-artifact@v4
-        continue-on-error: true
         with:
-          name: iPhone-Opt
-          path: build/AkaiYoru-sin-firmar.ipa
+          name: iPhone-Opt2
+          path: build/AkaiYoru-Opt2.ipa
           retention-days: 7
           compression-level: 0
-
-      - name: Guardar el registro si falla
-        if: failure()
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: registro-xcode
-          path: build/xcodebuild.log
-          if-no-files-found: ignore
