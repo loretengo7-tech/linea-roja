@@ -273,3 +273,6 @@ Godot 4.7.2 Mobile (llvmpipe), tests/dev/shib.tscn a 800×450 desde 0,0,2 hacia 
 
 ### Prueba Full HD
 Persianas con lamas sombreadas, zócalo más oscuro y menos contraste a distancia. Vista combinada con astra/tokyo-calles, tests/dev/shib.tscn Q=3 y 1920×1080, desde la avenida y el cruce. 154 sombreadores y 396 scripts sin error en check_scripts. No se midió en teléfonos.
+
+### Visibilidad en Shibuya
+Se separó la actualización de visibilidad por baldosa del detalle por distancia. Godot 4.7.2 --headless res://tests/dev/visibilidad.tscn, 30 vueltas de 100 posiciones por proceso, tres procesos por versión en la misma máquina. Medianas en µs antes 8230/8849/9037, después 6036/7729/5319. Máximos antes 8953/12370/12524, después 6862/10661/7521. En shib.tscn desde el cruce de día se mantienen 183 llamadas y 647034 primitivas. check_scripts sin errores. Falta medir cambios de barrio, memoria y teléfonos.

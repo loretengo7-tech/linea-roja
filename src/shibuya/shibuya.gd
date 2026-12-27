@@ -79,8 +79,9 @@ func raise(i: int, n: int, air: Pausa = null) -> void:
 		elif kind == "replica":
 			m.visibility_range_end = 480.0
 		add_child(m)
-		_cells.append([m, m.mesh.get_aabb(), _bit.get(k, -1), kind == "edif", lado])
+		_cells.append([m, m.mesh.get_aabb(), _bit.get(k, -1), lado])
 		if kind == "edif":      # la sombra la dan las caras de atras: las de adelante se rayaban a si mismas
+			_fachadas.append(_cells.back())
 			var h := MeshInstance3D.new()
 			h.name = k + "_sombra"
 			h.mesh = pack.parts["sombra" + k.trim_prefix("edif")]
@@ -174,7 +175,8 @@ func open_facade(b: int, xf := Transform3D.IDENTITY, lo := Vector3.ZERO, hi := V
 
 # ---------------------------------------------------------------- lo que se dibuja desde donde esta la camara
 
-var _cells: Array = []            ## [malla, caja, bit de vista, es fachada]
+var _cells: Array = []            ## [malla, caja, bit de vista, lado]
+var _fachadas: Array = []      ## referencias a las celdas que cambian de material
 var _bit: Dictionary = {}
 var _see: Dictionary = {}
 var _seen_at := Vector3.INF
@@ -193,19 +195,25 @@ func sight(eye: Vector3) -> void:
 		var j := floori((p.z - float(_see.z)) / float(_see.t))
 		if i >= 0 and j >= 0 and i < int(_see.nx) and j < int(_see.nz):
 			row = (j * int(_see.nx) + i) * int(_see.row)
-	var bits: PackedByteArray = _see.get("bits", PackedByteArray())
+	if row != _row:
+		var bits: PackedByteArray = _see.get("bits", PackedByteArray())
+		for e: Array in _cells:
+			var m: MeshInstance3D = e[0]
+			m.visible = (e[3] == "" or e[3] != _off) and (row < 0 or e[2] < 0 or bits[row + (e[2] >> 3)] & (128 >> (e[2] & 7)) != 0)
+		_row = row
+	# Al moverse dentro de la misma baldosa sólo cambia el detalle de las fachadas.
 	var near: float = [45.0, 100.0, 140.0, 200.0][GraphicsSettings.level]
-	for e: Array in _cells:
+	var entrar := near * near
+	var salir := (near + 12.0) * (near + 12.0)
+	for e: Array in _fachadas:
 		var n: MeshInstance3D = e[0]
-		if row != _row:
-			n.visible = (e[4] == "" or e[4] != _off) and (row < 0 or e[2] < 0 or bits[row + (e[2] >> 3)] & (128 >> (e[2] & 7)) != 0)
-		if e[3] and n not in _cut:
-			var b: AABB = e[1]
-			var d := (p.clamp(b.position, b.end) - p).length()
-			var far := n.material_override == facade_far
-			if far != (d > near + (0.0 if far else 12.0)):
-				n.material_override = facade if far else facade_far
-	_row = row
+		if n in _cut:
+			continue
+		var b: AABB = e[1]
+		var d2 := p.distance_squared_to(p.clamp(b.position, b.end))
+		var far := n.material_override == facade_far
+		if far != (d2 > (entrar if far else salir)):
+			n.material_override = facade if far else facade_far
 
 
 func wet(w: float) -> void:
