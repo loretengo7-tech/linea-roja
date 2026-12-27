@@ -257,3 +257,6 @@ Dibujar la mitad ayuda, pero **no dice cuántos FPS da un teléfono**. Para sabe
 - En estilo animé el taxi, el furgón, el camión y la moto siguen con su modelo anterior, pintado con el sombreado nuevo. Los 16 autos del garaje también conservan su modelo, a propósito.
 - Los sonidos de motor son sintetizados, no grabaciones.
 - La potencia y el agarre de los rivales se equilibran con tu auto para que haya pelea; no hay aceleración artificial durante la carrera.
+
+### Carteles · revisión sin borrado
+Con exportar_carteles.gd y revisar_carteles.py (NumPy, SciPy y embreex) sobre las mallas del juego, cinco rayos por lado detectaron 2214 placas candidatas en Shibuya y 3806 en Akihabara. De ellas, 1888 y 3072 parecen de doble cara. Quedan 304 y 658 sin indicio de apoyo, además de los casos de puntal o entrada. Son indicios, no permisos de borrado. Vistas de prueba en Shibuya 4663 y 5806 y Akihabara 14795 y 6686 sin flotación inequívoca. La vista 6153 quedó tapada. Falta revisión individual del resto.
