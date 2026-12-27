@@ -306,3 +306,7 @@ Se conservan los locales, su orden y sus compras. En 26 librerías hay cursos de
 
 ### Inicio de la computadora
 El inicio de phone con pc activo ahora muestra PagesPC. La prueba action_test akai pasó de 18 bien y 1 mal a 19 bien, 0 mal. action_test pc --pc dio 18 bien, 0 mal. Se compararon las vistas de inicio aisladas. La búsqueda de amigos no pudo abrir el socket en el entorno de pruebas.
+
+### Astra · Movimiento
+- Saltos en carrera y vertical, flexión al aterrizar, viento relativo para pelo y falda, postura según ropa al caminar y reacción de cuello y torso ante el impacto del vehículo.
+- Godot local, movimiento 11/11, choques 15/15, check_scripts sin errores. El test de calle avisa de recursos al cerrar. Estudio reproducible en tests/dev/movimiento.tscn, impacto simulado. Sin medir en dispositivos, sin simulación de tela completa ni verificación de todas las prendas.

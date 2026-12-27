@@ -769,3 +769,44 @@ func set_shadow(on: bool) -> void:
 	for n in skeleton.get_children():
 		if n is MeshInstance3D and not String(n.name).begins_with("Hair"):
 			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## La normal de contacto apunta hacia el auto. El cuerpo sigue por inercia
+## en el sentido opuesto, primero el pecho y unos milisegundos después la cabeza.
+class ReaccionChoque extends SkeletonModifier3D:
+	var impulso := Vector2.ZERO
+	var tiempo := 0.0
+
+	func _process_modification_with_delta(dt: float) -> void:
+		tiempo += dt
+		if tiempo > 0.68:
+			active = false
+			return
+		var sk := get_skeleton()
+		for parte in ["Spine", "Spine1", "Neck"]:
+			var i := sk.find_bone("Bip01 " + parte)
+			if i < 0:
+				continue
+			var cuello: bool = parte == "Neck"
+			var t := maxf(0.0, tiempo - (0.038 if cuello else 0.0))
+			var pulso := sin(14.0 * t) * exp(-6.8 * t) * (0.36 if cuello else 0.23)
+			var pose := sk.get_bone_global_pose(i)
+			pose.basis = Basis.from_euler(Vector3(impulso.x, 0, impulso.y) * pulso) * pose.basis
+			sk.set_bone_global_pose(i, pose)
+
+
+func impacto(normal: Vector3, velocidad: float) -> void:
+	if not skeleton or velocidad < 3.0 or current not in ["drive", "ride"]:
+		return
+	var local := global_basis.orthonormalized().inverse() * normal
+	var golpe := Vector2(local.z, -local.x).limit_length() * smoothstep(2.0, 12.0, velocidad)
+	var reaccion := skeleton.get_node_or_null("ReaccionChoque") as ReaccionChoque
+	if not reaccion:
+		reaccion = ReaccionChoque.new()
+		reaccion.name = "ReaccionChoque"
+		skeleton.add_child(reaccion)
+	elif reaccion.active and reaccion.tiempo < 0.12 and reaccion.impulso.length_squared() >= golpe.length_squared():
+		return
+	reaccion.impulso = golpe
+	reaccion.tiempo = 0.0
+	reaccion.active = true

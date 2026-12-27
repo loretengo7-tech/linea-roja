@@ -90,7 +90,16 @@ func set_look(l: Dictionary) -> void:
 	else:
 		human.apply(l)
 	human.set_shadow(true)
-	if GraphicsSettings.level > 0: Vuelo.en(human)      # en Bajo queda la brisa, que no cuesta
+	# La palma sigue el perfil de la prenda también al caminar fuera de las escenas.
+	if GraphicsSettings.level > 0 and Estilo.anime and not human.look.has("hero"):
+		var ajuste := Cuerpo.Cuidado.new()
+		if ajuste.armar(human.skeleton, Look.anime(human.look).body):
+			ajuste.caminante = human
+			human.skeleton.add_child(ajuste)
+		else:
+			ajuste.free()
+	if GraphicsSettings.level > 0:
+		Vuelo.en(human)
 
 
 func place(p: Vector3, yaw := 0.0) -> void:

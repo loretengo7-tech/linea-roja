@@ -20,6 +20,8 @@ static var _formas := {}                         ## malla -> nudos en reposo
 var human: Human
 var viento := Vector3(0.9, 0.0, -0.35)          ## m/s, en el mundo
 var fuerza := 1.0
+var _origen := Vector3.INF
+var _marcha := Vector3.ZERO
 var _g: Array = []                               ## por prenda: {mallas, mat, reposo, y0, paso, p, v, ...}
 var _h := {}
 var _cuadro := 0
@@ -255,8 +257,18 @@ func _process_modification_with_delta(dt: float) -> void:
 		_ruido.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 		_ruido.frequency = 1.0
 		_ruido.fractal_type = FastNoiseLite.FRACTAL_NONE
-	var sopla := viento.length() * fuerza * clima
-	var hacia := viento.normalized()
+	# El aire relativo al caminar persiste bajo techo. Filtrar la marcha
+	# evita que cada oscilación del esqueleto se convierta en una ráfaga.
+	var paso := human.global_position - _origen
+	_origen = human.global_position
+	if not paso.is_finite() or paso.length_squared() > 0.64 or Vuelo.sentado(human):
+		_marcha = Vector3.ZERO
+	else:
+		var avance := Vector3(paso.x, 0, paso.z) / maxf(dt, 0.004)
+		_marcha = _marcha.lerp(avance.limit_length(9.0), 1.0 - exp(-dt * 12.0))
+	var relativo := viento * clima - _marcha * 0.85
+	var sopla := relativo.length() * fuerza
+	var hacia := relativo.normalized()
 	var cruz := hacia.cross(Vector3.UP).normalized()
 	var centro: Vector3 = _caps[1][0]
 	var pasos := clampi(ceili(dt / 0.013), 1, 4)
@@ -310,7 +322,10 @@ func _process_modification_with_delta(dt: float) -> void:
 			var sube := _ruido.get_noise_2d(tt * 1.2, 70.0 + g8 * 0.7)
 			var e := (hacia * clampf(raf, -0.1, 1.35) + cruz * lado * 0.8 + Vector3.UP * sube * 0.35)
 			if not pelo: e += mundo.basis * (f.lados[g8] as Vector3) / esc * _ruido.get_noise_2d(tt * 1.15, 90.0 + g8 * 1.9) * 0.8      # el borde ondula
-			empuje.append(e * 1.15 * tanh(sopla / 4.0))
+			# La tela pesada ofrece menos superficie libre que las puntas del pelo.
+			var arrastre := _marcha.length() / 9.0
+			e += hacia * arrastre * (0.62 if pelo else 0.32)
+			empuje.append(e.limit_length(1.65) * 1.15 * tanh(sopla / 4.0))
 		var topes: PackedFloat32Array = g.tope
 		var largo: float = f.paso * esc
 		for z in pasos:
