@@ -1,0 +1,155 @@
+# Auditoría para Claude · Akai Yoru 2.1.6
+
+Base comprobada en origin/version-2, d0754721476a66569af8b36a719ff867c5ed567b. Únicamente diagnóstico. No se cambió el juego, las animaciones, las partidas del usuario ni los flujos de publicación. No mezclar con los PR 12 a 14. Los nombres de capturas remiten al paquete privado entregado al dueño. No subir las imágenes al repo público sin su autorización.
+
+## Orden de revisión
+
+1. Historia a09 bloquea la batería de integración. Revisar también los cobros de pasajes antes de publicar.
+2. Cabina y aeropuerto. El dueño ve deformaciones delante del asiento y percibe el avión y el aeropuerto vacíos. Priorizar legibilidad, ocupación y funcionamiento en teléfono.
+3. Audio de lluvia, obstáculos en mapas y pruebas que la integración no alcanzó a correr.
+4. Validar presupuesto de memoria y tiempos en equipos de destino antes de sumar recursos. P1 indica riesgo funcional o de entrega, P2 defecto visible o audible, P3 revisión de diseño.
+
+## P1 · Historia y automatización
+
+[Job 160904803889](https://github.com/loretengo7-tech/linea-roja/actions/runs/52039549057/job/160904803889) en el mismo SHA. El 27/12/2026 a las 02:28:36 UTC, historia a09 registró 42 bien y 1 mal. Paso 4 de 6, talk en p:kamikochi:200:120, puesta mar, índice de línea 19 desde cero. Akari y Sayo están a 0,07 m. tests/story_test.gd 143–170 comprueba una distancia mínima de 0,42 m salvo gestos de contacto. El fallo mide las posiciones, aunque la cámara de ojos oculte a una de ellas.
+
+Reproducir con `godot --headless --fixed-fps 60 res://tests/story_test.tscn -- a09`, luego aislar con `a09:4`. Para verlo, usar `res://tests/dev/world.tscn -- CARPETA "ep a09 4 18,19" libre`. Ver data/life/story.json y src/open/escena.gd, _preparar, sitio y _da. La entrega de luz de Sayo al protagonista precede al fallo. _da calcula una meta a 0,92 m del destinatario sin comprobar si Akari ocupa ese punto. Hipótesis a verificar midiendo antes y después del desplazamiento. Conservar voces y texto. Exigir 10 pasadas completas, comprobar pies y encuadre y repetir a10–a32, c01–c11 y carrera.
+
+El flujo corta en el primer error y sobrescribe historia.log en cada iteración. Quedaron omitidos empleos y vehículos, dos partidas conectadas, actualización de punta a punta y vida y recorrido completo. Registrar por capítulo, conservar logs y ejecutar bloques independientes aunque otro falle. No marcar la versión como aprobada por haber generado el instalador.
+
+## P1 · Pasajes y dinero
+
+Reproducido en lógica aislada de Godot con banco real del juego, saldo suficiente e interfaz cerrada. AirRide.buy desde Haneda a Chitose debitó 179,3333 unidades internas. Sin embarcar, buy a Kansai debitó otras 121,3333. En ambos casos step quedó en wait. La única opción de la puerta fue «Embarcar a Kansai». Falta comprobar la secuencia con pulsaciones reales. src/ui/life/pages_city.gd 329–340 vuelve a ofrecer Volar. src/open/air_ride.gd 63–87 cobra con Life.bank.pay antes de reemplazar ticket. El guard comprueba conducción, trabajo, _busy y ride.on, no la espera de embarque. Además alejarse más de 700 m vacía step y conserva ticket sin ofrecer usarlo. La pérdida por distancia figura en un comentario como decisión deliberada, pero el aviso de compra no la anticipa.
+
+Probar Haneda con fondos suficientes. Comprar Chitose, reabrir el mostrador antes de embarcar, elegir Kansai, revisar saldo, movimientos y destinos accesibles. Repetir con fondos insuficientes, alejamiento, guardado y recarga. Definir una política de cambio y cancelación visible. Verificar que todo débito corresponda a un pasaje utilizable o una pérdida aceptada explícitamente.
+
+## P2 · Avión
+
+### Encuadre y respaldos
+
+Se usó Godot 4.7.2 en Linux, renderer Mobile con Vulkan por software. Estudio aislado con AirRide._armar, _sentar, modelo original, luz de cabina, fondo liso y calidad 2. Posiciones locales (±1,74, 4,63, 6,9332), FOV vertical 60°, pitch −0,10 rad. frente.png y frente_der.png miran hacia la nariz, pasillo.png gira hacia el centro. El respaldo rojo angular ocupa la mayor parte de la zona central mirando al frente desde ambos lados. Se ven puntos negros y rayas en paredes, portaequipajes y asientos. No atribuir esos artefactos a una GPU concreta sin otra captura. Ver tools/avion.py 33–60, 79–89, shaders/pueblo_tex.gdshader y src/world/models.gd 410–427. Revisar simplificación de Head/Tray, huecos y normales, filtrado de la muestra blanca junto al borde del atlas, oclusión y planos coplanares por separado. No desplazar toda la cámara a ciegas.
+
+En vista lateral el rayo central impacta el marco en ambas ventanas. Prueba independiente con TriangleMesh sobre Models.avion(["cabina"]).mesh.get_faces(), sin pasajeros ni alas. Desde la posición anterior, yaw = atan2(−0,97 × lado, 0,20). El rayo central corta en (±2,327233, 4,569841, 6,812121). En 91 × 51 rayos uniformes sobre una pantalla aproximadamente 16:9, 80,46 % toca la malla interior antes de 2 m. Es una estimación geométrica, no un recuento de píxeles. Ver air_ride.gd 230–234, 257, 417–429 y world_camera.gd 208–217. Proyectar el centro del hueco de la fila real y revisar el eje visual al inclinar y girar. La comprobación de viaje en tests/viajes_test.gd 127 en adelante no evalúa visibilidad de ventanas ni respaldos.
+
+### Pasajeros y aeropuerto
+
+Se crearon 7 pasajeros en el estudio y hay personas visibles al mirar al pasillo. No se pudo afirmar que falten siempre. Hay 13 filas de seis plazas, dos bloques de tres. _sentar selecciona 4/5/7/8 personas según calidad, como máximo 10,3 % de las plazas, con posiciones concentradas alrededor de la fila 6. _ubica oculta a todos desde fuera. Medir cuántos se crean, cuántos están visibles y cuántas cabezas aparecen delante de la cámara en cada calidad, tras cambiar de ventanilla, al regresar desde fuera y durante el descenso. Separar vacíos por diseño de desapariciones. Probar proxies sentados baratos en filas lejanas y caras detalladas cerca. Evitar poblar el asiento del jugador. Mantener las animaciones bajo responsabilidad de Claude.
+
+src/pais/aeropuerto.gd 149–175 y 370–473. El hall ya tiene islas de facturación, balanzas, tablero, asientos, tres puertas, un quiosco y cinta. Hay 12 posiciones fijas. El límite efectivo es 6/8/10/12 según calidad. Nace una persona cada 6 cuadros dentro de 85 m, se liberan por encima de 130 m y se ocultan a menos de 7 m de ShibFolk.corte. Revisar el valor de corte después de una escena y los accesos laterales. Comparar el primer cuadro y el 90.
+
+### Encargo de diseño del dueño
+
+Usar como referencia funcional el [plano oficial de Haneda T2](https://tokyo-haneda.com/site_resource/floor/pdf/floor__pdf_floor_map_t2_en.pdf). Hacer un recorrido legible de entrada, facturación, control, puerta y embarque. Separar llegadas y recogida de equipaje. Prever escaleras mecánicas en ambos sentidos con descansillos sin obstáculos, escalera fija y ascensor alternativo. Ensayar equipaje, silla de ruedas, NPC y ambos sentidos. Añadir filas, personal de control y pasajeros con maletas, indicadores de destino y hora coherentes con el billete, panel de tren y bus, carros, taquillas, aseos, tiendas de recuerdos regionales, cafetería y máquinas. Usar pictogramas y rótulos como 出発, 到着, 保安検査場, 搭乗口, 手荷物受取所. Verificar el contraste desde altura de ojos, que no haya colisiones con puertas o señalización y que los anuncios japoneses tengan subtítulos. Sin marcas reales ni copiar planos o logos.
+
+### P2 · Tablero y densidad de Haneda
+
+En hall.png y puertas.png, escena Aeropuerto.armar con sitio haneda y luz de las 13, 75 cuadros previos y calidad 2. Se crearon 10 personas. La perspectiva central queda muy vacía y el dorso del tablero es liso. Esto último es coherente con Label3D.double_sided = false, no es un fallo de carga. La densidad se percibe mejor en la zona de espera que en el acceso. Revisar el recorrido real de las personas, actualmente ancladas a sitios fijos.
+
+Defecto comprobable en src/pais/aeropuerto.gd 396–411. Se dibuja «搭乗中 A tiempo» para todos los aeropuertos salvo la isla. 搭乗中 indica embarque en curso, 定刻 indica puntualidad. La lista toma la hora al construir el edificio y fija Ciudad Neón a las 13:30. No refleja la espera del pasajero ni el paso del reloj. Mantener hora, destino, puerta y estado en un modelo común. Comprobar una espera de dos horas y el cruce de medianoche. Si es un panel ilustrativo, diferenciarlo del vuelo contratado.
+
+## P2 · Audio
+
+**Lluvia persistente, reproducida.** src/open/open_world.gd 894–900 llama a AudioManager.set_rain con el 25 % en interiores o conduciendo. src/audio/audio_manager.gd 182–209 vuelve antes de aplicar el nuevo volumen cuando coinciden pista y reproducción. En un proceso Godot de prueba se llamó a set_rain con 1, 0.25, 0.75 y 0, esperando 1,8 s en cada paso. La propiedad volume_db dio −7, −7, −7 y −50 con reproducción detenida en el último. Los objetivos de los dos pasos intermedios eran −19,04 y −9,50 dB. Es la ganancia del reproductor, no una medición de altavoz. Actualizar la ganancia de la pista activa sin reiniciar el bucle ni relanzar fundidos en cada cuadro. Probar exterior → tienda → vehículo → exterior y lluvia que termina mientras está entrando. Revisar también una transición A → B → A durante el fundido, porque el retorno temprano puede dejar vivo el cambio a B.
+
+**Voces y efectos.** Se decodificaron 2.071 archivos con libsndfile en assets/audio, assets/voces y assets/tele. No se encontraron archivos totalmente mudos ni fallos de apertura. tests/voces_test.tscn contó 1.267 renglones, cero voces faltantes y cero pistas de labios ausentes o más largas. Escucha puntual de la unión del bucle de avion.ogg y de la voz abdad9bd7d.ogg de Akari, sin concluir sobre toda la mezcla. El sonido del avión dura 8 s a 32 kHz y su pico decodificado es 0,5755. El loop=false del import no prueba un corte, pues AudioManager.sound solicita una copia en bucle.
+
+Cinco OGG de voz superan ±1 en coma flotante por una o dos muestras. No confundir con saturación audible. Medir tras el bus Voice, compresor y limitador antes de normalizar. Pasos desde 1 y líneas desde 0.
+
+| Capítulo | Paso | Línea | Voz | Archivo | Pico |
+|---|---:|---:|---|---|---:|
+| a06 | 5 | 7 | farolero | f1eabfba0b | 1,0382 |
+| a13 | 2 | 6 | Akari | abdad9bd7d | 1,0472 |
+| a23 | 2 | 8 | Sumi | 5fdc8ead8d | 1,0332 |
+| a24 | 5 | 7 | protagonista | 1a28926753 | 1,0008 |
+| a25 | 4 | 11 | farolero | 71fdc536d5 | 1,0078 |
+
+## Mapa, calles y edificios
+
+Revisión de la medición geométrica de la base 2.1.6 realizada antes del PR 13. No contar los resultados de ese PR como si ya estuviera integrado. Se probaron segmentos verticales a cinco desplazamientos y el brazo de faroles contra suelo, edificio, réplica y cartel en 30 zonas. La tabla recoge los índices desde cero de los 66 candidatos entre 31.973 objetos. La prueba inicial de farola corta usó 4,38 m. Verificar a 4,60 m y postes a 9,50 m. Repetir con la herramienta tests/dev/auditar.tscn del PR 13 en un entorno de prueba. Las posiciones de malla y las colisiones deben coincidir. No retirar decoración por un indicio geométrico.
+
+| Zona | Farol | Poste | Árbol de calle | Árbol de parque |
+|---|---|---|---|---|
+| shibuya | 103, 106 | 150 | 69, 215 | — |
+| akihabara | 152, 155, 241, 245, 426 | 304 | — | — |
+| tokio | 94 | 91, 93, 141, 150, 175 | 130 | — |
+| osaka | — | 163, 180, 183, 185, 234, 299, 311 | — | — |
+| kioto | — | 324, 374, 477 | — | — |
+| sapporo | — | — | — | 149, 167, 170 |
+| yokohama | — | 36, 263, 264 | — | — |
+| nagoya | — | — | — | — |
+| fukuoka | — | 161, 334 | — | — |
+| hiroshima | — | — | — | — |
+| kanazawa | — | 62, 173, 353, 473 | — | — |
+| furukawa | — | 85, 116, 422, 565 | — | — |
+| shirakawa | — | 18 | — | — |
+| fuji | — | 212, 341, 363, 369 | — | — |
+| takayama | — | 662 | — | — |
+| ginzan | — | — | — | — |
+| kinosaki | — | 65, 275, 276, 360, 380, 424 | — | — |
+| onomichi | — | 70, 452, 454, 504 | — | — |
+| otaru | — | 180 | — | — |
+| kamakura | — | — | — | — |
+| yotsuya | — | 79 | — | — |
+| suwa | — | — | — | — |
+| oze | — | — | — | — |
+| miyajima | — | — | — | — |
+| arashiyama | — | — | — | — |
+| kamikochi | — | — | — | — |
+| ine | — | — | — | — |
+| magome | — | — | — | — |
+| ouchi | — | 260 | — | — |
+| miyama | — | 74, 85, 122 | — | — |
+
+La captura previa de Shibuya en el farol 103 confirma la penetración del viaducto, cerca de x=70,61 y z=206,49 locales. Reproducir con tests/dev/shib.tscn, ZONA=shibuya y toma "poste,13,64,199,2,70.6,206.5,4,58". Para el resto verificar cada caso desde ambos sentidos y con cámara baja. Esta medición no comprueba cruces entre muebles, cables, copas, voladizos laterales, rutas nacionales ni accesibilidad de interiores.
+
+### Viviendas
+
+tests/dev/audit_homes.tscn recorrió 702 combinaciones y emitió ocho claves de baja ocupación. No informó fallos de paso ni superposiciones con sus umbrales. Son agrupaciones de casos, no ocho casas rotas. Verificar antes de añadir decoración. El umbral del test es 13 % del suelo para habitaciones de al menos 12 m² con exclusiones. Preservar recorridos y no tocar el orden de viviendas en las partidas.
+
+- duplex/living, 48 m². showa 10 %, classic 11 %, coastal y boho 12 %.
+- mansion/lounge, 20 m². washitsu, otaku y kawaii 12 %.
+- modern_house/dining, 20 m². showa 7 % o 12 %, industrial 8 %, cabin y boho 9 %, nordic, cabin y washitsu también aparecen con 12 %. Revisar las dos semillas.
+
+## Cobertura y límites para la próxima pasada
+
+- Local, perfil de pruebas independiente. tests/run.sh pasó 147 comprobaciones en ocho bloques. En tests/dev/pantallas.tscn se aceptaron dos imágenes sanas, se descartaron las corruptas con errores esperados de decodificación y volvió el contenido inicial al retirarlas.
+- Historia a09 repetida localmente con 42 aciertos y el mismo fallo a 0,07 m. Al cerrar, Godot avisó de 441 instancias y dos recursos en uso. Comparar cierre normal y salida de test antes de diagnosticar una fuga.
+- Integración del SHA citado, 81 resultados sin fallos antes de a09. Incluye menú, teléfono (20), mapa (5), tele (42), 27 grupos de Shibuya, nueve de viajes, 19 de ciudades y pueblos, apertura y a01–a08. Pasar una aserción de estado no garantiza que el jugador pueda leer, pulsar o escuchar lo correcto.
+- Pendiente en teléfono físico y PC con GPU. Recorrer menú, nueva partida, carga, ajustes y vuelta atrás. En teléfono revisar bordes, teclado, scroll, llamadas y mapas al cambiar orientación, pausar y retomar. Comprobar que cerrar una pantalla no ejecute la acción del mundo debajo. Probar guardado tras compra y tras aterrizar, recuperar partida sin red y reconectar durante viaje.
+- Dos intentos de captura con el mundo completo, vuelo y a09, agotaron la memoria del entorno de 8 GiB con llvmpipe. El contador oom_kill pasó de 0 a 2. Sin fotos de esos dos recorridos completos. No extrapolar a Android ni atribuirlo al juego sin medir con GPU. Las imágenes de cabina y terminal son renders reales aislados. viaducto.png es una referencia anterior de la base. En Shibuya comprobar en particular poste 150 en (147,45 / −2,755 / 171,33). El CSV privado contiene el resto.
+- Falta inspección visual y acústica exhaustiva. Para cada zona de la tabla recorrer accesos, cruces, bajo puentes, azoteas accesibles, interiores, bordes de agua y límites de carga de día y noche, con lluvia y en seco. Ir a pie, en coche y en ambas cámaras. Guardar zona, semilla, posición, rumbo, hora, calidad y foto por fallo. Incluir diálogos simultáneos, distancia, auriculares y altavoz. Revisar colisión invisible y objetos flotantes incluso donde la tabla no encontró cruces.
+
+## Recursos para evaluar antes de importar
+
+Registrar en LICENCIAS autor, URL individual, versión de licencia, fecha y cambios. Guardar prueba de la autorización de redistribuir el archivo fuente en un repositorio público. Revisar texturas incluidas, marcas y derechos de terceros. Priorizar CC0. En CC BY conservar crédito, enlace de licencia y cambios. Evitar NC, ND y licencias editoriales. Ninguna descarga o incorporación forma parte de esta auditoría.
+
+### Cabina y terminal
+
+Candidatos de Sketchfab listados con atribución. Revalidar ficha y disponibilidad antes de usar.
+
+- [Cabina de agung.ihackstuff](https://sketchfab.com/3d-models/a-detail-airplane-cabin-blender-7d175b0d6c6e4075b9a3648000174f8b), unos 804 mil triángulos. Referencia de respaldos y bandejas, demasiado costosa para cargar directamente.
+- [Control de seguridad de leorismals2020](https://sketchfab.com/3d-models/airport-security-scene-low-poly-93eaa668be934b0d88e308fae53dcc9b), unos 16 mil triángulos. Revisar escala de las cintas y pasos libres.
+- [Maleta de Moon_Studio](https://sketchfab.com/3d-models/suitcase-16a80a9f0375413e9f752e493ff24341), unos 5800 triángulos. Simplificar ruedas y asas para multitudes.
+
+### Texturas, naturaleza y ciudad
+
+- [Poly Haven](https://polyhaven.com/license), recursos CC0. [Cedro japonés](https://polyhaven.com/a/japanese_cedar_bark), [zelkova](https://polyhaven.com/a/japanese_zelkova_bark) y [plátano](https://polyhaven.com/a/japanese_sycamore). Comparar escala de corteza con tronco y comprobar repetición.
+- [ambientCG](https://docs.ambientcg.com/license/), [ShareTextures](https://www.sharetextures.com/p/license), [TextureCan](https://www.texturecan.com/terms/), [CGBookcase](https://www.cgbookcase.com/textures), [3DTextures](https://3dtextures.me/about/) y [CC0 Textures](https://cc0-textures.com/). Buscar asfalto, pavimento táctil, aluminio, tapizado y terrazo. Confirmar licencia por descarga y orientación de normales.
+- [Quaternius](https://quaternius.com/packs/simplenature.html), [Kenney](https://kenney.nl/assets/nature-kit) y [KayKit](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0/blob/main/LICENSE.txt). Vegetación y volúmenes urbanos ligeros para distancia. Comprobar estilo antes de acercarlos al jugador.
+- [Poly Pizza](https://poly.pizza/), [3Dassets.one](https://3dassets.one/about-creators) y [OpenGameArt](https://opengameart.org/). Índices para mobiliario, puestos y equipaje. Seguir hasta la fuente original y validar cada licencia.
+
+## Optimización propuesta y cómo medirla
+
+1. Fijar recorrido Haneda → cabina → Chitose y otro por Shibuya con lluvia. Tres pasadas frías y tres calientes por equipo y calidad. Tomar tiempos CPU y GPU por cuadro, p50/p95/p99, pico de RAM y VRAM, llamadas de dibujo, triángulos y pausas al cargar. Presupuestos orientativos de 33,3 ms a 30 FPS y 16,7 ms a 60 FPS. Comparar capturas en el mismo encuadre y revisar temperatura tras 15 minutos.
+2. Medir memoria antes, durante y después de _load_around y de liberar el aeropuerto. Revisar si conviven dos regiones y la cabina. Escalonar carga y liberación solo si se confirma el pico. Perfilar nubes y actualizaciones de objetos lejanos durante crucero.
+3. Comparar la malla actual con instancias de los 26 bloques de tres asientos de tools/avion.py 85–89. Medir antes de dividir una malla ya agrupada. Agrupar por material y sector, usar MultiMesh por zona para maletas y vegetación. Mantener colisiones simples y comprobar límites de visibilidad.
+4. Ensayar LOD para pasajeros, impostores distantes, sombras limitadas a lo cercano y oclusores en muros opacos de terminal. Evitar oclusores en cristal o accesos. Medir coste CPU de oclusión en móvil. Probar mipmaps con margen en atlas, compresión de texturas por plataforma y resolución menor para objetos pequeños.
+5. Separar tirones de compilación de los de lectura de disco. Registrar compilaciones al entrar, al cambiar clima y al mirar por la ventana. Precargar solo variantes frecuentes. Comparar cada cambio por separado y rechazar regresiones de visibilidad, sincronía de voces o interacción.
+
+Referencias de Godot para Claude · [rendimiento 3D](https://docs.godotengine.org/en/stable/tutorials/performance/optimizing_3d_performance.html) · [compilación](https://docs.godotengine.org/en/stable/tutorials/performance/pipeline_compilations.html) · [servidores](https://docs.godotengine.org/en/stable/tutorials/performance/using_servers.html) · [oclusores](https://docs.godotengine.org/en/stable/classes/class_occluderinstance3d.html).
+
+## P3 · Herramienta de captura del menú
+
+Prueba A/B con Godot a 1600 × 900. Ejecutar res://tests/dev/menu.tscn con argumentos tras -- de tipo RUTA main 2 sinfondo. El cuarto argumento libera m.noche. En menu_sin_fondo.png falta el fondo deliberadamente, pero hubo 52 errores al invocar is_inside_tree sobre una instancia liberada en src/ui/menu_scene.gd:64 desde src/ui/hilo_menu.gd:108. Validar la referencia antes de consultarla y repetir hasta obtener cero errores.
+
+Control con RUTA main 2 sin cuarto argumento, menu_0.png. Sin ese error de script, 103 llamadas de dibujo, 389 MB de memoria estática y 383 MB de vídeo declarados por el motor. No sumar esas cifras como memoria física. Aviso de 41 instancias al salir. El fallo aislado corresponde a la herramienta, sin evidencia de que afecte al menú normal.
