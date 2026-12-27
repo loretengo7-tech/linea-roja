@@ -5,7 +5,7 @@ extends RefCounted
 
 const ARBOL := 9.143                 ## separacion de los arboles
 const CERCA := [42.0, 54.0, 66.0, 92.0]           ## hasta donde se ven los arboles de cerca
-const CASA := [62.0, 78.0, 92.0, 115.0]           ## y las casas con detalle
+const CASA := [78.0, 78.0, 92.0, 115.0]           ## y las casas con detalle
 ## Cada zona de bosque (manchas de unos 190 m) tiene sus arboles: pocos por zona, muchos en total.
 const TIPOS := {"nieve": ["abeto", "pino_joven", "abedul_b", "abeto", "sugi"], "monte": ["sugi", "sugi_b", "cipres", "pine_b", "broad_b"], "cedros": ["sugi", "sugi_b", "sugi", "sugi_b", "cipres"], "abedules": ["abedul", "abedul_b", "abedul", "abeto", "abedul_b"],
 	"alto": ["pino_rojo", "karamatsu", "abeto", "pino_joven", "abedul_b"], "bosque": ["haya", "zelkova", "broad_a", "cipres", "arbolito"], "bosque_b": ["broad_a", "broad_b", "haya", "arbolito", "kaki"], "bosque_c": ["zelkova", "cipres", "broad_b", "sugi", "arbolito"],
@@ -27,6 +27,7 @@ var _caja_de: Dictionary = {}        ## casa -> AABB
 var _maq: PackedByteArray
 var _maq_ind: Dictionary = {}
 var _maq0 := 0
+var _frentes: StandardMaterial3D
 var _alambre: Material
 var _fuji := Vector2.ZERO
 
@@ -58,6 +59,9 @@ func preparar() -> void:
 		m.set_shader_parameter(["pared", "tejas"][k], l)
 	mallas["caja"] = _volumen(false, m)
 	mallas["casa"] = _volumen(true, m)
+	_frentes = StandardMaterial3D.new()
+	_frentes.vertex_color_use_as_albedo = true
+	_frentes.roughness = 0.83
 	_alambre = ShaderMaterial.new()
 	_alambre.shader = load("res://shaders/shib_wire.gdshader")
 	_fuji = Vector2(Pais.datos.fuji[0], Pais.datos.fuji[1])
@@ -132,7 +136,10 @@ func sembrar(r: Rect2, z: int, e: Dictionary) -> void:
 		if (p.r as Rect2).intersects(r.grow(20.0)):
 			vecinos.append(p)
 	_bosque(r, z, vecinos.size() > 0, lejos, subs, solidos)
-	_casas(r, z, vecinos.size() > 0, lejos, subs, solidos)
+	var frentes := MeshBuffer.new()
+	_casas(r, z, vecinos.size() > 0, lejos, subs, solidos, frentes)
+	if not frentes.empty():
+		e["frentes"] = frentes
 	if z < 2:
 		_costados(r, z, subs, solidos, e)
 	if z == 0:
@@ -375,7 +382,7 @@ func _casa(id: String, at: Vector3, g: float, pisa: float, z: int, lejos: Dictio
 		solidos.append([m - Vector3.UP * pisa, g, Vector3(b.size.x * 0.9, s.y, b.size.z * 0.9)])
 
 
-func _casas(r: Rect2, z: int, junto: bool, lejos: Dictionary, subs: Array, solidos: Array) -> void:
+func _casas(r: Rect2, z: int, junto: bool, lejos: Dictionary, subs: Array, solidos: Array, frentes: MeshBuffer) -> void:
 	var o := r.position
 	var lote: float = 17.0 if z < 3 else 34.0
 	for j in range(ceili((o.y - Pais.z0) / lote), ceili((r.end.y - Pais.z0) / lote)):
@@ -388,7 +395,7 @@ func _casas(r: Rect2, z: int, junto: bool, lejos: Dictionary, subs: Array, solid
 			if x < o.x or zz < o.y or x >= r.end.x or zz >= r.end.y or Pais.en_neon(x, zz) or junto and Pais.placa(x, zz, 11.0) != null or Pais.hay_agua(x, zz) or Pais.hay_agua(x + 9.0, zz + 9.0) or Pais.hay_agua(x - 9.0, zz - 9.0) or not Pais.seco(x, zz, 14.0):
 				continue
 			var ru := Pais.ruta(x, zz)
-			if ru.x < 13.5:
+			if ru.x < 13.5 or not Pais.libre(x, zz):
 				continue
 			var y0 := INF
 			var y1 := -INF
@@ -414,10 +421,17 @@ func _casas(r: Rect2, z: int, junto: bool, lejos: Dictionary, subs: Array, solid
 			if b.b > 0.62 and k > 0.62:
 				var s := Vector3(12.0 + 2.0 * _al(i, j, 11), 11.0 + 28.0 * pow(_al(i, j, 12), 2.0) * smoothstep(0.6, 1.0, b.b), 12.0 + 2.0 * _al(i, j, 13))
 				if z == 3:
-					s *= Vector3(1.7, 1.0, 1.7)
+					# A distancia se agrandan los volumenes. Su diagonal
+					# debe caber dentro del retiro incluso en una curva.
+					var radio := Vector2(s.x, s.z).length() * 0.5
+					var factor := minf(1.7, (ru.x - Pais.ANCHO - 0.75) / radio)
+					s *= Vector3(factor, 1.0, factor)
 				_mete(lejos, "caja", Vector3(at.x, y0 - 0.3, at.z), g, s + Vector3.UP * (y1 - y0), Color(0.5, (20.0 + int(_al(i, j, 16) * 12.0) + 0.5) / 32.0, az, 1.0))
 				if z == 0:
-					solidos.append([Vector3(at.x, y0 - 0.3, at.z), g, s])
+					var pie := Vector3(at.x, y0 - 0.3, at.z)
+					var tam := s + Vector3.UP * (y1 - y0)
+					_frente(frentes, Transform3D(Basis(Vector3.UP, g), pie), tam, az)
+					solidos.append([pie, g, tam])
 				continue
 			var id: String
 			if ru.x < 27.0 and k < 0.30 and b.b > 0.25:
@@ -438,7 +452,7 @@ func _casas(r: Rect2, z: int, junto: bool, lejos: Dictionary, subs: Array, solid
 				var k := _al(i, j, 21)
 				var x := (i + 0.2 + 0.6 * _al(i, j, 22)) * 32.0
 				var zz := (j + 0.2 + 0.6 * _al(i, j, 23)) * 32.0
-				if k > 0.30 or not r.has_point(Vector2(x, zz)) or Pais.bioma(x, zz).g < 0.6 or Pais.ruta(x, zz).x < 14.0 or Pais.hay_agua(x, zz) or Pais.en_neon(x, zz) or junto and Pais.placa(x, zz, 9.0) != null or not Pais.seco(x, zz, 9.0):
+				if k > 0.30 or not Pais.libre(x, zz) or not r.has_point(Vector2(x, zz)) or Pais.bioma(x, zz).g < 0.6 or Pais.ruta(x, zz).x < 14.0 or Pais.hay_agua(x, zz) or Pais.en_neon(x, zz) or junto and Pais.placa(x, zz, 9.0) != null or not Pais.seco(x, zz, 9.0):
 					continue
 				var id: String = "kakashi" if k < 0.14 else "secado" if k < 0.24 else "invernadero"
 				var at := Vector3(x - o.x, Pais.height(x, zz) - (0.05 if id != "invernadero" else 0.25), zz - o.y)
@@ -625,7 +639,43 @@ func _mm(id: String, d: PackedFloat32Array, nd: Node3D, alcance := 0.0) -> void:
 	nd.add_child(n)
 
 
+## Un solo lote por sector para balcones, aleros y portales. Se conserva
+## el volumen de las maquetas lejanas y la fachada con sus luces nocturnas.
+func _frente(b: MeshBuffer, xf: Transform3D, tam: Vector3, azar: float) -> void:
+	var w := tam.x
+	var z := tam.z * 0.5
+	var h := tam.y
+	var metal := Color("36434c")
+	var losa := Color("b9b6ad")
+	var marco := Color("895338") if azar > 0.5 else Color("38576a")
+	var acceso := w * (0.22 if azar > 0.45 else -0.22)
+	b.box(xf.translated_local(Vector3(0, h, 0)), Vector3(w + 0.45, 0.28, tam.z + 0.45), metal, true)
+	b.box(xf.translated_local(Vector3(-w * 0.23, h + 0.85, z * 0.22)), Vector3(3.5, 1.6, 3.8), losa)
+	for lado: float in [-1.0, 1.0]:
+		var t := xf.rotated_local(Vector3.UP, PI if lado < 0 else 0.0)
+		b.box(t.translated_local(Vector3(acceso, 1.5, z+0.06)), Vector3(2.5, 3, 0.2), marco)
+		b.box(t.translated_local(Vector3(acceso, 1.3, z+0.18)), Vector3(2.05, 2.6, 0.09), Color("23303a"))
+		b.box(t.translated_local(Vector3(acceso, 1.3, z+0.24)), Vector3(0.07, 2.6, 0.07), losa)
+		b.box(t.translated_local(Vector3(acceso, 3.05, z+0.65)), Vector3(3.9, 0.22, 1.5), metal, true)
+		for i in range(1, floori((h + 0.15) / 3.1)):
+			var y := 0.73 + i * 3.1
+			var ancho := w * (0.90 if azar > 0.35 else 0.66)
+			b.box(t.translated_local(Vector3(0,y,z+0.47)), Vector3(ancho,0.18,1.12), losa, true)
+			b.box(t.translated_local(Vector3(0,y+0.46,z+0.98)), Vector3(ancho,0.82,0.12), marco)
+			b.box(t.translated_local(Vector3(0,y+1,z+0.98)), Vector3(ancho,0.07,0.08), metal)
+			for extremo: float in [-0.49,0.49]:
+				b.box(t.translated_local(Vector3(ancho*extremo,y+0.55,z+0.48)), Vector3(0.12,1.1,1.05), losa)
+
+
 func poner(e: Dictionary, nd: Node3D) -> void:
+	if e.has("frentes"):
+		var frente := MeshInstance3D.new()
+		frente.name = "Frentes"
+		frente.mesh = Models.mesh_from({_frentes: e.frentes})
+		frente.visibility_range_end = 175.0
+		frente.visibility_range_end_margin = 15.0
+		frente.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		nd.add_child(frente)
 	for id: String in e.get("lejos", {}):
 		_mm(id, e.lejos[id], nd)
 	for s: Dictionary in e.get("cerca", []):
