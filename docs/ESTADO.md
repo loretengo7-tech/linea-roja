@@ -257,3 +257,6 @@ Dibujar la mitad ayuda, pero **no dice cuántos FPS da un teléfono**. Para sabe
 - En estilo animé el taxi, el furgón, el camión y la moto siguen con su modelo anterior, pintado con el sombreado nuevo. Los 16 autos del garaje también conservan su modelo, a propósito.
 - Los sonidos de motor son sintetizados, no grabaciones.
 - La potencia y el agarre de los rivales se equilibran con tu auto para que haya pelea; no hay aceleración artificial durante la carrera.
+
+### Mundo real · materiales de Kioto
+Veta y sombras en las machiya, hojas con variación de luz en las enredaderas y piezas de primer plano en las expendedoras. Malla adicional compartida de la máquina fuera de Bajo y del estilo pintado. En shib.tscn, Kioto Q=3 a 1920×1080: la toma de la máquina pasa de 146 a 147 llamadas y suma 576 primitivas. Comparados la máquina y el muro con hiedra. check_scripts y variantes correctos. Pendientes dispositivos y estilos restantes.

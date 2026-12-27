@@ -122,6 +122,8 @@ func build(air: Pausa = null) -> void:
 		var at := _spot(v)
 		var yaw := atan2(cos(v[2]), sin(v[2]))
 		_box("jp_expendedora%d" % int(v[3]), at, yaw)
+		if not Estilo.mundo and not Models.lite:
+			field.add("marco_expendedora", _detalle_maquina(), Transform3D(Basis(Vector3.UP, yaw), at), 0, Color.TRANSPARENT, false)
 		machines.append([at, yaw, int(v[3])])
 	await _estaciona(ShibuyaPlan.data.get("autos", []), air)
 	for v: Array in ShibuyaPlan.data.get("plaza", []):      # placitas en los terrenos que quedaron vacios
@@ -407,3 +409,32 @@ func lamps(p: Vector3) -> Array:
 		if s[0].distance_squared_to(p) < 3600.0:
 			o.append([s[0], s[0] + Vector3(sin(s[1]), 2.2, cos(s[1]))])
 	return o
+
+
+## Una sola malla compartida por los tres colores, sólo para la vista cercana.
+func _detalle_maquina() -> Mesh:
+	const CLAVE := "marco_expendedora"
+	if _lit.has(CLAVE):
+		return _lit[CLAVE]
+	var b := MeshBuffer.new()
+	var goma := Color("1c2732")
+	var acero := Color("82949f")
+	for lado: float in [-1.0, 1.0]:
+		b.box(Transform3D(Basis.IDENTITY, Vector3(lado * 0.463, 1.26, 0.396)), Vector3(0.026, 0.98, 0.06), goma, true)
+		b.box(Transform3D(Basis.IDENTITY, Vector3(0, 1.26 + lado * 0.48, 0.395)), Vector3(0.95, 0.032, 0.06), acero, true)
+	for fila in 3:
+		var y := 0.794 + fila * 0.30
+		b.box(Transform3D(Basis.IDENTITY, Vector3(0, y, 0.418)), Vector3(0.90, 0.044, 0.012), goma, true)
+		for i in 11:
+			var x := -0.39 + i * 0.078
+			var color := Color("f2594e") if i % 4 == 0 else Color("6fcfff")
+			b.box(Transform3D(Basis.IDENTITY, Vector3(x, y, 0.428)), Vector3(0.052, 0.017, 0.01), color, true)
+	for i in 6:
+		b.box(Transform3D(Basis.IDENTITY, Vector3(0.35, 0.13 + i * 0.022, 0.364)), Vector3(0.18, 0.012, 0.01), goma, true)
+	b.box(Transform3D(Basis.IDENTITY, Vector3(-0.06, 0.30, 0.39)), Vector3(0.65, 0.03, 0.08), acero, true)
+	b.box(Transform3D(Basis.IDENTITY, Vector3(0.34, 0.58, 0.374)), Vector3(0.12, 0.019, 0.016), goma, true)
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b.arrays())
+	m.surface_set_material(0, WorldMaterials.get_role("gloss"))
+	_lit[CLAVE] = m
+	return m
