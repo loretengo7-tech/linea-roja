@@ -260,3 +260,54 @@ Los números conservan la lista original. Las fases son un orden sugerido para C
 ### Entrega por fase
 
 Comparar antes y después con igual cámara, semilla, hora y clima. Para hojas, colisiones y cambios temporales incluir secuencia o clip. Medir tiempos de cuadro y picos de memoria. Reservar la simulación individual para objetos próximos y conservar a distancia el estado de la zona. Registrar qué se comprobó, qué falló y qué sigue pendiente en cada plataforma.
+
+## Segunda selección de realismo para Claude
+
+23 pedidos aprobados para incorporar a las fases anteriores. Conservar estos identificadores al repartir tareas. Los efectos comparten el clima, el viento y la humedad de la partida.
+
+### Clima · fase 2
+
+- **61.** Unir gotas sobre los cristales y formar regueros que cambien al girar el vehículo o pasar el limpiaparabrisas.
+- **62.** Variar el tamaño de las gotas con la intensidad de la lluvia.
+- **63.** Mostrar vapor breve cuando empieza a llover sobre asfalto caliente.
+- **64.** Hacer que las canaletas desborden durante aguaceros intensos.
+- **65.** Iluminar edificios e interiores visibles por las ventanas al caer un relámpago. Respetar el ajuste de reducción de destellos.
+- **66.** Mostrar arcoíris cuando coincidan sol y lluvia, según la posición del observador respecto del sol.
+- **67.** Hacer rebotar el granizo en vehículos y tejados.
+- **68.** Formar tormentas a partir de nubes tridimensionales en evolución, sincronizadas con el radar.
+- **69.** Desprender nieve de los tejados cuando se acumule suficiente peso.
+- **70.** Canalizar el viento entre edificios altos y reforzar las ráfagas en esquinas expuestas.
+
+### Detalles del mundo · fase 3
+
+- **71.** Hacer girar los ventiladores exteriores de los aires acondicionados cuando estén funcionando.
+- **72.** Mover la ropa tendida en balcones con el viento y hacer que los vecinos la recojan cuando llueva.
+- **74.** Hacer oscilar ligeramente los cables eléctricos entre postes, manteniendo los anclajes y las gotas sobre el cable.
+- **77.** Permitir que las aves se posen en los cables y acompañen su movimiento.
+- **78.** Reflejar anuncios luminosos y semáforos en los charcos. Verificar el cambio de color y el apagado cuando corresponda.
+- **79.** Simular profundidad interior en ventanas lejanas mediante parallax mapping. Al acercarse, conservar la iluminación y la perspectiva del interior visible.
+
+### Interacción física · fases 1, 4 y 5
+
+- **91.** La estela de aire de los camiones mueve hierba, hojas y papeles según velocidad y distancia.
+- **92.** Al cruzar un charco, salpicar y mojar veredas y peatones dentro del alcance del agua.
+- **93.** Al acelerar sobre grava, despedir piedritas desde las ruedas.
+- **94.** Apartar ramas y hojas de los arbustos al atravesarlos y dejar que recuperen su forma.
+- **97.** Inclinar y deformar los paraguas con las ráfagas fuertes sin perder el contacto con la mano.
+- **98.** Mantener un goteo decreciente de ropa y pelo al entrar mojado en un edificio.
+- **100.** Hacer que botellas, latas, cajas y conos reaccionen al contacto, rueden o vuelquen y vuelvan al reposo.
+
+**Prueba conjunta sugerida.** Recorrer una esquina de Shibuya antes, durante y después de un chaparrón. Filmar desde la vereda y desde el auto mientras pasa un camión junto a un peatón con paraguas. Contrastar el viento de fondo con la estela, el alcance del agua, el reflejo del semáforo y el goteo al entrar. Repetir en seco como control. Probar nieve y granizo en escenas separadas.
+
+### Repositorios indicados por el dueño
+
+Usar estos seis recursos en sus fases correspondientes. Comprobar primero qué ofrece la versión de Godot del proyecto y qué está integrado. Registrar versión, licencia, avisos, compatibilidad de exportación y resultado de una prueba pequeña en PC y móvil. Si un recurso resulta incompatible o duplica una función, dejar el motivo y la alternativa utilizada en el informe de fase.
+
+| Recurso | Uso previsto |
+|---|---|
+| [Jolt Physics](https://github.com/jrouwe/JoltPhysics) | Fases 1 y 4. Comprobar el motor físico activo en Godot y probar contactos con NPC, vehículos y objetos sueltos. |
+| [Terrain3D](https://github.com/TokisanGames/Terrain3D) | Fase 2. Probar un sector de bosque con desniveles, materiales y vegetación. Verificar continuidad con calles y colisiones existentes. |
+| [Effekseer](https://github.com/effekseer/Effekseer) | Fases 2 y 4. Preparar salpicaduras, granizo y vapor. Validar el reproductor compatible con Godot y el coste de partículas superpuestas. |
+| [Material Maker](https://github.com/RodZill4/material-maker) | Fases 2 y 3. Crear materiales procedurales de asfalto mojado, roca, nieve y vidrio. Exportar mapas reutilizables durante la producción. |
+| [ozz-animation](https://github.com/guillaumeblanc/ozz-animation) | Fase 5. Evaluar compresión y reproducción de animaciones de NPC con un esqueleto de prueba. Comparar poses y consumo de memoria con el sistema actual. |
+| [meshoptimizer](https://github.com/zeux/meshoptimizer) | Todas las fases. Optimizar mallas y generar niveles de detalle durante la preparación de recursos. Verificar siluetas, UV y materiales a distintas distancias. |
