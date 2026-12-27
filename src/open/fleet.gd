@@ -268,6 +268,9 @@ func store_all() -> void:
 
 func _free(id: String) -> void:
 	if cars.has(id):
+		if cars[id] == driving and OS.has_environment("TRAZA_VOLANTE"):
+			print("Liberando el vehículo en uso ", id, " en ", driving.global_position)
+			print_stack()
 		cars[id].queue_free()
 		cars.erase(id)
 		_wake.erase(id)
@@ -359,6 +362,9 @@ func can_leave() -> bool: return driving != null and absf(driving.speed) < 2.5
 func leave(force := false) -> Vector3:
 	if driving == null or not (force or can_leave()):
 		return Vector3.INF
+	if OS.has_environment("TRAZA_VOLANTE"):
+		print("Bajar del auto en ", driving.global_position, " zona ", world.zone, " velocidad ", driving.speed, " forzado ", force)
+		print_stack()
 	var v := driving
 	v.throttle = 0.0
 	v.steer = 0.0
@@ -537,6 +543,8 @@ func _on_impact(s: float, _p: Vector3, _n: Vector3, v: Vehicle) -> void:
 		if float(rec().body) <= 9.0 and s > 5.0:
 			world.combat._light(v, Combat.FUSE)
 		if s > 8.5:
+			if OS.has_environment("TRAZA_VOLANTE"):
+				print("Impacto grave ", s, " en ", v.global_position)
 			Life.needs.hurt((s - 8.0) * 2.6, "Tuviste un accidente grave.")
 
 

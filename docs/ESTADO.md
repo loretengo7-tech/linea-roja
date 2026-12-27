@@ -257,3 +257,6 @@ Dibujar la mitad ayuda, pero **no dice cuántos FPS da un teléfono**. Para sabe
 - En estilo animé el taxi, el furgón, el camión y la moto siguen con su modelo anterior, pintado con el sombreado nuevo. Los 16 autos del garaje también conservan su modelo, a propósito.
 - Los sonidos de motor son sintetizados, no grabaciones.
 - La potencia y el agarre de los rivales se equilibran con tu auto para que haya pelea; no hay aceleración artificial durante la carrera.
+
+### Túnel · diagnóstico de la salida del vehículo
+Tres corridas de shibuya_test via0 y una con TRAZA_VOLANTE=1, las cuatro con 12 bien y 0 mal en Godot 4.7.2 sin pantalla a paso fijo. No se reprodujo el fallo de boca_out. La variable activa trazas en Fleet para impactos graves, salida y liberación del coche en uso. La prueba y la conducción quedan iguales. Sigue pendiente identificar el origen si reaparece. Al cerrar hubo avisos de objetos y recursos en uso.
