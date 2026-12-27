@@ -75,8 +75,10 @@ func build(air: Pausa = null) -> void:
 			match k:
 				"lamp":
 					if l[i + 3] < 1.5:
-						_put("lamp", at, yaw, 2, 1.0, false)
-						field.add("halo", _halo(), Transform3D(Basis(Vector3.UP, yaw), at), 2, Color(0, 0, 0, 0), false)
+						var altura := ShibuyaPlan.cur.escala_farol(l[i], l[i+1])
+						var xf := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(1, altura, 1)), at)
+						field.add("lamp", _mesh("lamp", Models.street("lamp")), xf, 2, Color(0, 0, 0, 0), false)
+						field.add("halo", _halo(), xf, 2, Color(0, 0, 0, 0), false)
 					else:
 						_furn("jp_farola", at, yaw, 1, false)
 					_solid(Vector3(0.22, 4, 0.22), at)

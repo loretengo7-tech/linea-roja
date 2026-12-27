@@ -180,7 +180,49 @@ static var _roles: Dictionary = {}
 static func furn_roles(m: Mesh) -> Array: return _roles.get(m.get_instance_id(), [])
 
 
-static func street(id: String) -> Mesh: return mesh("street", id)
+static var _vial: Mesh
+
+
+static func street(id: String) -> Mesh:
+	if id != "lamp":
+		return mesh("street", id)
+	if _vial == null:
+		_vial = _farol()
+	return _vial
+
+
+## Perfil octogonal en el plano YZ. Cada anillo sigue la tangente de la curva.
+static func _farol() -> Mesh:
+	var metal := MeshBuffer.new()
+	var luz := MeshBuffer.new()
+	var oscuro := Color("33414b")
+	var claro := Color("89979f")
+	var perfil := [
+		# altura, avance, radio, inclinación
+		[0, 0, 0.19, 0], [0.12, 0, 0.19, 0], [0.18, 0, 0.14, 0],
+		[0.93, 0, 0.13, 0], [0.98, 0, 0.14, 0], [1.06, 0, 0.09, 0],
+		[6.47, 0, 0.062, 0], [6.78, 0.07, 0.06, 25], [7.02, 0.27, 0.059, 52],
+		[7.19, 0.61, 0.056, 70], [7.42, 1.29, 0.052, 75], [7.51, 1.81, 0.05, 90]]
+	var previo := PackedVector3Array()
+	for i in perfil.size():
+		var r: Array = perfil[i]
+		var centro := Vector3(0, r[0], r[1])
+		var aro := PackedVector3Array()
+		for j in 8:
+			aro.append(centro + (Vector3.RIGHT * r[2]).rotated(Vector3.UP, j * TAU / 8).rotated(Vector3.RIGHT, deg_to_rad(r[3])))
+		if i > 0:
+			for j in 8:
+				metal.quad_pts(previo[j-1], previo[j], aro[j], aro[j-1], Vector2.ONE, claro if i in [2, 4, 7] else oscuro)
+		previo = aro
+	metal.box(Transform3D(Basis.IDENTITY, Vector3(0, 7.53, 2)), Vector3(0.36, 0.14, 0.78), oscuro, true)
+	metal.box(Transform3D(Basis.IDENTITY, Vector3(0, 7.47, 2)), Vector3(0.38, 0.04, 0.8), claro, true)
+	luz.box(Transform3D(Basis.IDENTITY, Vector3(0, 7.42, 2)), Vector3(0.31, 0.07, 0.71), Color("ffe3a8"), true)
+	var farol := ArrayMesh.new()
+	farol.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, metal.arrays())
+	farol.surface_set_material(0, WorldMaterials.get_role("gloss"))
+	farol.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, luz.arrays())
+	farol.surface_set_material(1, WorldMaterials.get_role("emit"))
+	return farol
 ## Producto: de los objetos propios o de los muebles y platos (cm_ jp_ ph_, y cp_ = los de tools/compras.py).
 static func item(id: String) -> Mesh: return furn(id) if not pack("items").has(id) and has_furn(id) else mesh("items", id)
 static func has_item(id: String) -> bool: return pack("items").has(id) or has_furn(id)
