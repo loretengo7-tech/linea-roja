@@ -58,6 +58,12 @@ void shib_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 #ifndef LITE
 		alb *= mix(1.0, 0.80, smoothstep(0.62, 0.64, texture(noise_tex, floor(p / vec2(4.1, 6.0)) * 0.137).g));
 #endif
+#if !defined(ANIME) && !defined(LITE)
+		// Reparaciones, árido y desgaste a dos escalas, sin lecturas de textura extra.
+		float parche = smoothstep(0.53, 0.59, mac.b * 0.75 + mid.g * 0.25);
+		alb *= mix(vec3(0.84, 0.91, 1.0), vec3(1.14, 1.09, 1.02), parche);
+		rough = clamp(rough + 0.16 * (mid.b - 0.5) - 0.12 * parche, 0.48, 0.95);
+#endif
 		if (k >= 7) { float worn = 0.62 + 0.38 * smoothstep(0.34, 0.55, mid.b + nh.b * 0.3); alb = mix(alb, k == 7 ? vec3(0.56) : vec3(0.62, 0.38, 0.07), worn); rough = 0.5; }
 		dip = 0.10;
 	} else if (k == 2) { alb = pave(p, vec2(0.60, 0.30), vec3(0.17, 0.167, 0.16), vec3(0.245, 0.235, 0.22), 0.012) * (0.62 + 0.6 * mac.r); rough = 0.78; dip = 0.04; }
@@ -77,6 +83,13 @@ void shib_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 	else if (k == 12) {      // canal: ondas chicas y el reflejo de las luces de las orillas
 		vec2 q = p * 0.23; vec2 u = vec2(TIME * 0.045, TIME * 0.03); vec2 r1 = texture(noise_tex, q + u).rg - 0.5; vec2 r2 = texture(noise_tex, q.yx * 1.9 - u * 1.4).rg - 0.5;
 		vec2 rp = (r1 + r2) * 0.42; n = normalize(wn + vec3(rp.x, 0.0, rp.y)); alb = vec3(0.012, 0.030, 0.030); rough = 0.06; puddle = 1.0;
+#if !defined(ANIME) && !defined(LITE)
+		// Ondas cortas cruzadas y color de fondo. Mantener el reflejo existente.
+		vec2 onda = texture(noise_tex, p * vec2(0.24, 0.86) + u.yx + rp * 0.09).gb - 0.5;
+		n = normalize(wn + vec3(rp.x * 0.65 + onda.x * 0.09, 0.0, rp.y * 0.72 + onda.y * 0.19));
+		alb = mix(vec3(0.008, 0.032, 0.042), vec3(0.03, 0.105, 0.10), mac.g);
+		rough = 0.07 + 0.06 * mid.r;
+#endif
 #ifdef ANIME
 		// pintado como el mar: dos azules y pinceladas claras, en dos escalas que no se repiten juntas
 		float a1 = texture(noise_tex, vec2(p.x * 0.013, p.y * 0.037) + TIME * vec2(0.004, 0.006)).r; float a2 = texture(noise_tex, vec2(p.x * 0.041 + p.y * 0.011, p.y * 0.107) - TIME * vec2(0.005, 0.008)).b;
@@ -123,6 +136,12 @@ void shib_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 		float c1 = texture(noise_tex, p * 0.0061 + wpos.y * 0.0021).g; float c2 = texture(noise_tex, p.yx * 0.031 + wpos.y * 0.013).r; vec3 bo = mix(vec3(0.045, 0.130, 0.060), vec3(0.13, 0.27, 0.075), smoothstep(0.30, 0.72, c1 * 0.55 + c2 * 0.5));
 		alb = bo * (0.75 + 0.5 * max(wn.y, 0.0)); float al = k == 21 ? 1.0 : nev + (nev > 0.001 ? (c2 - 0.5) * 0.55 + (wn.y - 0.8) * 0.35 : 0.0);
 		vec3 ro = mix(vec3(0.16, 0.19, 0.30), vec3(0.24, 0.25, 0.36), c2); alb = mix(alb, ro, smoothstep(0.02, 0.16, al)); alb = mix(alb, vec3(0.88, 0.92, 1.0), smoothstep(0.30, 0.42, al));
+#if !defined(ANIME) && !defined(LITE)
+		// Estratos en pendientes rocosas. La nieve se queda en las caras horizontales.
+		float roca = (1.0 - smoothstep(0.38, 0.76, wn.y)) * smoothstep(0.1, 0.6, al);
+		float estrato = texture(noise_tex, vec2(dot(p, vec2(0.021, 0.017)), wpos.y * 0.12 + c2 * 0.17)).g;
+		alb = mix(alb, vec3(0.28, 0.265, 0.25) * (0.35 + estrato * 1.20), roca);
+#endif
 		rough = 1.0; n *= 0.0;
 	}
 #ifndef ANIME
@@ -153,7 +172,13 @@ void shib_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 	if (shib_snow > 0.01 && k != 12) {      // nieve: tapa el pasto y los techos; la calle queda pisada
 		float pis = (k < 2 || k == 29 || k == 7 || k == 8 || k == 10) ? 0.42 : (k == 2 || k == 9 || k == 16 ? 0.62 : 1.0); vec2 pn = mat2(vec2(0.82, 0.57), vec2(-0.57, 0.82)) * p; float man = texture(noise_tex, pn * 0.0137).g * 0.45 + texture(noise_tex, pn.yx * 0.0512 + 0.3).b * 0.30 + mac.b * 0.25; if (k == 20 || k == 23) { man += 0.06; }      // manchas grandes giradas: sin cuadricula
 		float sn = smoothstep(0.66, 0.42, man + (1.0 - pis) * 0.42) * smoothstep(0.35, 0.75, wn.y) * shib_snow;
-		if (k == 20) { sn *= 0.60 * (1.0 - smoothstep(0.30, 0.42, nev)); } alb = mix(alb, vec3(0.74, 0.80, 0.92) * (0.88 + 0.16 * mac.r), clamp(sn, 0.0, 1.0)); rough = mix(rough, 0.95, sn);
+		if (k == 20) { sn *= 0.60 * (1.0 - smoothstep(0.30, 0.42, nev)); }
+#ifndef ANIME
+		vec3 nieve = vec3(0.47, 0.56, 0.69) * (0.65 + 0.49 * mac.r + 0.21 * mid.g);
+#else
+		vec3 nieve = vec3(0.74, 0.80, 0.92) * (0.88 + 0.16 * mac.r);
+#endif
+		alb = mix(alb, nieve, clamp(sn, 0.0, 1.0)); rough = mix(rough, 0.95, sn);
 	}
 	float w = max(wetness, (k == 0 || k == 1 || k == 29 || (k >= 7 && k < 13) ? 0.34 : 0.2) * night);
 	float h = nh.b * 0.35 + mac.g * 0.75 + mid.r * 0.3 - dip; puddle = smoothstep(0.62, 0.42, h + (1.0 - w) * 0.8) * w * step(0.9, wn.y);

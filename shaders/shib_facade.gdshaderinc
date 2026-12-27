@@ -79,6 +79,13 @@ void fragment() {
 		alb *= mix(1.0, 0.62, smoothstep(0.45, 0.8, texture(noise_tex, vec2(pm.x * 0.12, pm.y * 0.02)).b));
 	} else if (st == 15) {                                   // techo de paja: capas gruesas y borde cortado a mano
 		float n = texture(noise_tex, vec2(dot(wpos.xz, vec2(0.9, 0.43)) * 0.35, wpos.y * 0.09)).r; float ca = fract(wpos.y / 0.62 + n * 0.25); alb = mix(vec3(0.20, 0.145, 0.085), vec3(0.42, 0.32, 0.19), n) * (0.70 + 0.42 * smoothstep(0.0, 0.5, ca)); alb = mix(alb, vec3(0.13, 0.20, 0.07), 0.45 * smoothstep(0.60, 0.74, texture(noise_tex, wpos.xz * 0.11).g)); if (wn.y < 0.0) { alb *= 0.55; } rough = 0.95;
+#if !defined(ANIME) && !defined(FAR)
+		// Fibras siguiendo la caída del techo y sombra bajo cada hilera.
+		vec2 eje = vec2(wn.z, -wn.x);
+		float ancho = dot(wpos.xz, eje / max(length(eje), 0.01));
+		float fibra = texture(noise_tex, vec2(ancho * 1.8, wpos.y * 0.09)).g;
+		alb *= (0.55 + fibra * 0.90) * (0.65 + 0.35 * smoothstep(0.0, 0.2, ca));
+#endif
 	} else if (st == 13 || st == 14) {                       // casa de madera con reja (machiya) y deposito blanco (kura)
 		float k = seed.w; float pb = step(low, 2.85); float bw = dims.x / max(floor(dims.x / 1.82 + 0.5), 1.0); float bx = pm.x / bw; float bi = floor(bx); float fx = fract(bx); float mpp = max(fwidth(pm.x), 0.001); float lejos = clamp(mpp * 14.0 - 0.35, 0.0, 1.0);
 		float piso = max(floor((low - 2.85) / 2.75), 0.0) * (1.0 - pb); float tope = dims.y + low - pm.y; float hh = h3(vec3(bi, pb + piso * 1.7, seed.x * 91.0)); float hay = pb > 0.5 ? 1.0 : step(2.85 + piso * 2.75 + 2.2, tope); vec3 wood = k < 0.45 ? vec3(0.165, 0.088, 0.052) : (k < 0.78 ? vec3(0.27, 0.155, 0.085) : vec3(0.095, 0.070, 0.062)); vec3 yeso = k < 0.5 ? vec3(0.66, 0.60, 0.47) : vec3(0.76, 0.755, 0.72); float y = pb > 0.5 ? low : low - 2.85 - piso * 2.75; float on = step(0.42, hh); vec3 luz = vec3(1.0, 0.66, 0.34);
@@ -86,7 +93,9 @@ void fragment() {
 		if (st == 13) {
 			// Veta longitudinal en los postes y marcas de agua en el revoque.
 			float veta = texture(noise_tex, pm * vec2(1.7, 0.045) + seed.z).g;
-			wood *= mix(0.96, 0.56 + 0.82 * veta, 1.0 - lejos);
+			float anillo = sin(pm.x * 105.0 + 9.0 * veta + seed.x * 13.0);
+			float veta_fina = anillo * (1.0 - smoothstep(0.012, 0.032, mpp));
+			wood *= vec3(1.12, 0.95, 0.82) * mix(0.96, 0.40 + 1.12 * veta + 0.12 * veta_fina, 1.0 - lejos);
 			yeso *= 0.84 + 0.21 * texture(noise_tex, pm * 0.34).b;
 		}
 #endif
@@ -326,6 +335,12 @@ void fragment() {
 			float dl = step(0.68, f.y); vec3 sat = acc.rgb * acc.rgb; vec3 fas = h < 0.38 ? vec3(0.055) : (h < 0.80 ? sat * 0.42 + 0.02 : vec3(0.42)); wall = mix(wall * 0.9, fas, dl); emi += sat * dl * 0.16 * night * float(!shut) * smoothstep(1.0, 0.68, f.y);
 			float tol = step(0.5, fract(h * 9.0)) * step(0.58, f.y) * step(f.y, 0.68); vec3 tc = mix(sat * 0.5, vec3(0.55), step(0.5, fract(q.x * 1.6)) * step(0.5, h2)); wall = mix(wall, tc, tol); win *= 1.0 - tol; emi += tc * tol * 0.12 * night;
 		}
+#if !defined(ANIME) && !defined(FAR)
+		// Cada panel toma un tono de cielo distinto según su inclinación aparente.
+		float altura_cielo = smoothstep(-0.08, 0.65, -dot(VIEW, VIEW_MATRIX[1].xyz));
+		float tinte = mix(0.65, 1.0, h2) * (1.0 - night) * (1.0 - far);
+		glass += mix(vec3(0.008, 0.019, 0.024), vec3(0.085, 0.14, 0.18), altura_cielo) * tinte;
+#endif
 		alb = mix(wall, glass + room * (shop ? 0.34 : 0.10) * (1.0 - night), win);
 		rough = mix(mix(rough, 0.35, wetness * 0.6), 0.06, win * (1.0 - far)); sp = mix(sp, 0.9, win); metal = mix(metal, cur * 0.4, win);
 		#ifdef ANIME
@@ -343,7 +358,15 @@ void fragment() {
 		}
 		alb *= 0.72 + 0.28 * smoothstep(0.0, 6.0, low);
 	}
-	if (shib_snow > 0.01 && wn.y > 0.30) { float sn = shib_snow * smoothstep(0.30, 0.55, wn.y) * smoothstep(0.70, 0.45, texture(noise_tex, wpos.xz * 0.09).g); alb = mix(alb, vec3(0.78, 0.84, 0.95), sn); rough = 0.95; }
+	if (shib_snow > 0.01 && wn.y > 0.30) { float sn = shib_snow * smoothstep(0.30, 0.55, wn.y) * smoothstep(0.70, 0.45, texture(noise_tex, wpos.xz * 0.09).g);
+#ifndef ANIME
+		// La paja asoma en la pendiente. Evitar quemar los blancos al sol.
+		if (st == 15) { sn *= 0.48 + 0.44 * smoothstep(0.35, 0.75, wn.y); }
+		alb = mix(alb, vec3(0.50, 0.59, 0.71), sn);
+#else
+		alb = mix(alb, vec3(0.78, 0.84, 0.95), sn);
+#endif
+		 rough = 0.95; }
 	alb *= mix(1.0, 0.72, wetness * step(0.5, wn.y));
 	ALBEDO = alb; ROUGHNESS = rough; METALLIC = metal; SPECULAR = sp;
 	AO = facade_ao(wpos, wn, low, dims.y); AO_LIGHT_AFFECT = 0.0;
