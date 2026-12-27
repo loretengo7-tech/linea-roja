@@ -261,3 +261,6 @@ Dibujar la mitad ayuda, pero **no dice cuántos FPS da un teléfono**. Para sabe
 ### Fachadas · prueba desde el cruce de Shibuya
 Integrado el sombreador de 95d6265 sobre version-2, con luz difusa y variación de tono por cuarto. Se mantiene la decoración. El sombreador es compartido, por lo que hay que revisar los demás barrios antes de integrar.
 Godot 4.7.2 Mobile (llvmpipe), tests/dev/shib.tscn a 800×450 desde 0,0,2 hacia -36,-26,11, FOV 62. Antes y después, 183 llamadas a las 13 y 190 a las 21. Diferencia sutil desde el cruce. check_scripts revisó 154 sombreadores y 396 scripts sin error. variantes.py --ver al día. Faltan techos con fotos, otros estilos y teléfonos.
+
+### Prueba Full HD
+Persianas con lamas sombreadas, zócalo más oscuro y menos contraste a distancia. Vista combinada con astra/tokyo-calles, tests/dev/shib.tscn Q=3 y 1920×1080, desde la avenida y el cruce. 154 sombreadores y 396 scripts sin error en check_scripts. No se midió en teléfonos.

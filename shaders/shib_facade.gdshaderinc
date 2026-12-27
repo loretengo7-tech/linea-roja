@@ -294,7 +294,19 @@ void fragment() {
 		wall *= 1.0 - 0.16 * (1.0 - smoothstep(0.0, 1.8, low)) - 0.20 * smoothstep(2.6, 0.0, dims.y - pm.y) * texture(noise_tex, vec2(pm.x * 0.31, pm.y * 0.03) + seed.z).g;      // zocalo sucio y chorreaduras bajo la cornisa
 #endif
 		if (st == 0 && !real) { vec2 sp2 = smoothstep(vec2(0.02) + fw, vec2(0.0), min(f, 1.0 - f)); wall = mix(glass * 1.8, wall, max(max(sp2.x, sp2.y), 0.35)); metal = 0.35; rough = 0.3; }
-		if (shut) { inside = vec3(0.0); room = vec3(0.0); wall = mix(wall, vec3(0.36, 0.37, 0.38) * (0.65 + 0.4 * step(0.4, fract(q.y * 9.0))), win); win = 0.0; metal = 0.3; }
+		if (shut) {
+			inside = vec3(0.0);
+			room = vec3(0.0);
+			float lama = fract(q.y * 9.0);
+			float detalle = 1.0 - smoothstep(0.018, 0.064, fw.y * cs.y);
+			float pliegue = smoothstep(0.0, 0.17, lama) * (1.0 - smoothstep(0.74, 1.0, lama));
+			vec3 chapa = mix(vec3(0.19, 0.23, 0.27), vec3(0.34, 0.35, 0.35), seed.z);
+			chapa *= mix(0.84, 0.5 + 0.42 * pliegue + 0.18 * smoothstep(0.55, 0.74, lama), detalle);
+			chapa *= 0.62 + 0.38 * smoothstep(0.0, 0.4, low);
+			wall = mix(wall, chapa, win);
+			win = 0.0;
+			metal = 0.3;
+		}
 		if (shop) {      // dintel con toldo, cartelera y zocalo
 			float dl = step(0.68, f.y); vec3 sat = acc.rgb * acc.rgb; vec3 fas = h < 0.38 ? vec3(0.055) : (h < 0.80 ? sat * 0.42 + 0.02 : vec3(0.42)); wall = mix(wall * 0.9, fas, dl); emi += sat * dl * 0.16 * night * float(!shut) * smoothstep(1.0, 0.68, f.y);
 			float tol = step(0.5, fract(h * 9.0)) * step(0.58, f.y) * step(f.y, 0.68); vec3 tc = mix(sat * 0.5, vec3(0.55), step(0.5, fract(q.x * 1.6)) * step(0.5, h2)); wall = mix(wall, tc, tol); win *= 1.0 - tol; emi += tc * tol * 0.12 * night;
