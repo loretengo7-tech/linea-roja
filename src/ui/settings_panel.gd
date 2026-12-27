@@ -120,8 +120,8 @@ func _refresh() -> void:
 			_slider("Tamaño de los controles a pie", "touch_scale", 0.75, 1.3, "%d %%", 100.0)
 			_slider("Opacidad de los controles a pie", "touch_alpha", 0.2, 1.0, "%d %%", 100.0)
 			_toggle("Diagnóstico de rendimiento", "diag", "FPS, dibujos, memoria y entidades en pantalla")
-			if Centinela.informe() != "":
-				_btn(_line("Último cierre inesperado", Centinela.informe()), "Copiar", func() -> void: DisplayServer.clipboard_set(Centinela.informe()), true)
+			if OS.get_name() == "iOS" or Centinela.informe() != "":
+				_btn(_line("Diagnóstico de sesión" if Centinela.ultimo.is_empty() else "Último cierre inesperado", Centinela.diagnostico()), "Copiar", func() -> void: DisplayServer.clipboard_set(Centinela.diagnostico()), true)
 		4:
 			for q: Array in [["General", "vol_master"], ["Motor", "vol_engine"], ["Efectos", "vol_fx"], ["Ambiente", "vol_ambient"], ["Música", "vol_music"], ["Voces", "vol_voice"]]:
 				_slider(q[0], q[1], 0.0, 1.0, "%d %%", 100.0)
