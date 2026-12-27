@@ -320,3 +320,82 @@ El dueño pide usar Foot IK (cinemática inversa de los pies) para adaptar la pi
 - Ajustar suavemente la pelvis y la flexión de las rodillas cuando un pie quede más alto que el otro. Limitar el alcance para evitar piernas estiradas de más o rodillas invertidas.
 - Mantener el pie de apoyo fijo durante la pisada y liberar el que avanza. Reducir la influencia en el despegue y en el aire, recuperándola al aterrizar. Desactivar el ajuste al suelo al sentarse o viajar en un vehículo.
 - Probar quieto, caminando, corriendo y girando en pendientes laterales, escaleras de subida y bajada, cordones y senderos irregulares. Grabar de frente y de perfil con un pie a cada altura. Comprobar que las suelas no floten, atraviesen el piso ni patinen y que la cámara no dé saltos. Medir el coste con varios NPC cercanos.
+
+## Tercera selección y fallos visuales
+
+### Prioridad de diagnóstico antes de las mejoras
+
+El dueño informa estos fallos en muchos vehículos y zonas. Pendientes de reproducción. Los posibles orígenes son hipótesis para aislar con pruebas.
+
+- **Ruedas.** Registrar por modelo qué se ve mal en garaje, tráfico y conducción. Filmar de lado y de frente, detenido, girando, en marcha atrás y sobre un desnivel. Comparar centros, radios, ejes de giro, contacto con el suelo y posición de la malla frente a la rueda física. Repetir a distintas distancias antes de añadir deformación o suspensión nueva.
+- **Texturas de vehículos.** Hacer un inventario por modelo y pieza. Comparar el mismo vehículo cerca y lejos, de día y de noche, al aparecer y tras descargar y recargar la zona. Revisar asignación de materiales, UV, atlas, mipmaps y cambios de nivel de detalle por separado. Guardar una referencia de un modelo sin el defecto.
+- **Sombras que parpadean al caminar o mover la cámara en muchas zonas.** Fijar hora y clima. Grabar desde un punto quieto, girar la cámara sin caminar y después caminar con orientación fija. Repetir en varias zonas y calidades. Registrar posición, dispositivo, renderizador y distancia a la sombra. Comparar con sombras direccionales desactivadas solo como diagnóstico. Aislar transiciones entre cascadas, sesgo de profundidad, superficies superpuestas y cambios de geometría a distancia. Repetir el recorrido tras la corrección con sombras activas y comprobar que se mantienen los contactos sin destellos ni saltos. Conservar clips comparables antes y después.
+
+### Animación, ropa y pelo · fase 5
+
+- **101.** Hand IK para adaptar manos a volantes, puertas, barandillas, paraguas y objetos.
+- **102.** Full Body IK para coordinar columna, hombros y extremidades con el apoyo de pies ya pedido.
+- **103.** Motion Matching para elegir poses según velocidad, postura y dirección. Probar frenadas, giros y arranques.
+- **104.** Inercia corporal al acelerar, frenar y cambiar de dirección.
+- **105.** Recuperación de equilibrio en tropiezos y terreno irregular.
+- **106.** Apoyo de la mano al pasar junto a una pared al alcance.
+- **107.** Adaptación de las pisadas a cada peldaño al subir y bajar, coordinada con Foot IK.
+- **108.** Respiración de pecho y hombros según esfuerzo, temperatura y cansancio.
+- **109.** Mirada independiente que preceda al giro de cabeza.
+- **110.** Gestos contextuales como acomodarse el pelo, rascarse, estirarse, mirar la hora y ajustar la ropa.
+- **111.** Movimiento de abrigos, faldas, mangas y bufandas por viento e inercia.
+- **112.** Contacto entre cuerpo y prendas para evitar que se atraviesen.
+- **113.** Física por mechones según longitud, peso y humedad.
+- **114.** Variación de color, peso y movimiento de la ropa mojada.
+- **115.** Pliegues dinámicos en codos, rodillas y espalda.
+- **116.** Compresión y recuperación de sofás, colchones y almohadas.
+- **117.** Movimiento de mochilas, llaveros, pendientes y correas al acelerar.
+- **118.** Marcas temporales y recuperación gradual del pelo y la ropa al quitar casco o mochila.
+
+### Suelo y agua · fase 2
+
+- **124.** Mezclar terreno, césped, roca, barro y asfalto sin cortes visibles.
+- **130.** Parallax Occlusion Mapping para dar profundidad a adoquines, cortezas, ladrillos y piedras.
+- **131.** Desviar corrientes locales alrededor de piedras, pilares y troncos.
+- **132.** Generar espuma según velocidad y obstáculos.
+- **133.** Superponer ondas de peces, lluvia, pisadas y objetos.
+- **134.** Ajustar transparencia y color a profundidad y sedimentos.
+- **135.** Refractar la imagen de objetos sumergidos vistos desde la superficie.
+- **136.** Conducir agua hacia desagües y acumularla cuando se obstruyan.
+- **137.** Transportar hojas con la corriente hasta esquinas y rejillas.
+- **138.** Hacer que las gotas recorran las superficies por gravedad y caigan desde puntos bajos.
+
+### Ciudad · fase 3
+
+Los espejos convexos de calle (139) ya existen según el dueño. Conservarlos. Los retrovisores del punto 155 son independientes.
+
+- **140.** Sincronizar barreras, luces rojas y alarmas de pasos a nivel con el paso real de trenes.
+- **141.** Colocar pavimento táctil japonés de guía y advertencia en estaciones, cruces y veredas.
+- **142.** Diferenciar señales acústicas de semáforos peatonales según dirección del cruce.
+- **143.** Estacionamientos automáticos con plataformas, barreras y cobro.
+- **148.** Cableado con curvatura por gravedad, transformadores, cajas y conexiones domiciliarias.
+- **149.** Mejorar las expendedoras existentes con cristales, productos visibles, condensación y luz sobre el suelo.
+- **150.** Solo marcas japonesas pintadas sobre el asfalto. Comprobar orientación, escala y legibilidad desde el vehículo.
+
+### Vehículos · fase 4
+
+- **151.** Deformación de neumáticos según carga, presión y superficie.
+- **153.** Aquaplaning según velocidad y agua acumulada.
+- **154.** Suspensión independiente por rueda.
+- **155.** Retrovisores funcionales que reflejen el tráfico real.
+- **156.** Inercia de llaves, cinturones y objetos del tablero en curvas y frenadas.
+- **157.** Faros adaptativos según giro e inclinación.
+- **158.** Daños localizados según el impacto, incluidos rayones, abolladuras y cristales.
+- **160.** Vapor de escape en frío y variaciones según temperatura y aceleración.
+
+### Cámara e iluminación · fases 2 y 4
+
+- **162.** Evitar que la cámara atraviese paredes, techos, personajes y asientos. Incluir la cabina del avión en las pruebas.
+- **163.** Adaptación gradual de exposición al cambiar de iluminación.
+- **164.** Profundidad de campo dinámica en diálogos y escenas cinematográficas.
+- **165.** Cielo físico con dispersión atmosférica y posición solar.
+- **166.** Perspectiva aérea con pérdida gradual de contraste y cambio de tono en montañas y edificios lejanos.
+- **167.** Antialiasing temporal en renderizadores compatibles. Medir parpadeo y rastros en cables y follaje en movimiento.
+- **168.** Filtrado anisotrópico para calles y texturas en ángulo.
+- **169.** Sombras de contacto nítidas que se suavizan al alejarse del objeto que las proyecta. Validar la estabilidad en movimiento antes y después de este cambio.
+- **170.** Hora azul tras la puesta de sol, con transición gradual a iluminación nocturna.
