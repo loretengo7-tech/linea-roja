@@ -137,6 +137,7 @@ func _materials() -> void:
 	_shade.cull_mode = BaseMaterial3D.CULL_FRONT
 	ground = ShaderMaterial.new()
 	ground.shader = load("res://shaders/shib_ground.gdshader")
+	ground.set_shader_parameter("calle_shibuya", ward.id == "shibuya")
 	for k: Array in [["albedo_tex", "asphalt_albedo"], ["nh_tex", "asphalt_nh"], ["noise_tex", "noise"], ["grass_tex", "grass_albedo"]]:
 		ground.set_shader_parameter(k[0], load("res://assets/textures/%s.png" % k[1]))
 	sign_mat = ShaderMaterial.new()

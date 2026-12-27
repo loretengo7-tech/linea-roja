@@ -5,7 +5,8 @@ from shapely.geometry import Polygon, LineString, Point, box, MultiLineString
 from shapely.ops import unary_union, substring
 from scipy.spatial import cKDTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from zona import Z
+from zona import Z, ID
+from cordon import franjas, perfil
 W = sys.argv[1]
 d = pickle.load(open(f'{W}/vias.pkl', 'rb'))
 V, N, edges = d['V'], d['nodes'], d['edges']
@@ -33,8 +34,10 @@ def rect(c, u, a, b):
 def zebra(a, b, w, node, grp, end=True, pinta=True):
     a, b = np.array(a, float), np.array(b, float)
     L = np.linalg.norm(b - a); u = (b - a) / L
-    for k in range(int((L - 0.6) / 0.9) + 1 if pinta else 0):
-        white.append(rect(a + u * (0.55 + k * 0.9), u, 0.45, w))
+    if pinta:
+        centros = franjas(L) if ID == 'shibuya' else (0.55 + k * 0.9 for k in range(int((L - 0.6) / 0.9) + 1))
+        for distancia in centros:
+            white.append(rect(a + u * distancia, u, 0.45, w))
     for q, s in ((a, -1), (b, 1)) if pinta else ():
         tact.append(rect(q + u * s * 0.75, u, 0.6, w))
     cross.append([tuple(a), tuple(b), w, node, grp])
@@ -93,15 +96,24 @@ for e in edges:
         paint(0, 0, yellow if e['w'] < 20 and e['w'] > 11.5 else white, 0.15)
     for k in range(1, nl):
         for sg in (1, -1): paint(sg * k * lw, 5.0, white, 0.13)
-    for sg in (1, -1): paint(sg * (half - 0.45), 0, white, 0.13)
+    if ID == 'shibuya':
+        izq, der = perfil(e['l'], half), perfil(e['r'], half)
+        for borde in (izq, -der):
+            guia = LineString((p + nr * borde[:, None])[a:b])
+            white.append(guia.buffer(.065, cap_style='flat').difference(isl))
+    else:
+        for sg in (1, -1): paint(sg * (half - 0.45), 0, white, 0.13)
     # Flechas de avance antes de la detencion
     for end in (0, 1):
         if (e['ini'], e['fin'])[end] <= 0: continue
         q, tt, nn = (p, t, nr) if end == 0 else (p[::-1], -t[::-1], -nr[::-1])
         k = int((e['ini'], e['fin'])[end] / 2) + 5
         if k > len(q) - 8: continue
+        paso = lw
+        if ID == 'shibuya':
+            paso = (der[k] if end == 0 else izq[-1-k]) / nl
         for ln in range(nl):
-            c = q[k] - nn[k] * (ln + 0.5) * lw; u = -tt[k]; v = np.array([-u[1], u[0]])
+            c = q[k] - nn[k] * (ln + 0.5) * paso; u = -tt[k]; v = np.array([-u[1], u[0]])
             white.append(rect(c - u * 0.9, u, 2.6, 0.18)); white.append(Polygon([c + u * 1.7, c + u * 0.3 + v * 0.42, c + u * 0.3 - v * 0.42]))
 clip = lambda L: [g for g in shapely.intersection(np.array(L, object), asphalt) if not g.is_empty]
 d['mark'] = unary_union(clip(white)); d['markY'] = unary_union(clip(yellow)).difference(d['mark'])

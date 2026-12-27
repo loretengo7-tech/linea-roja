@@ -89,6 +89,8 @@ func build(air: Pausa = null) -> void:
 				"tree":
 					var id: String = trees[(i / 4) % trees.size()]
 					var sc := float(l[i + 3])
+					if ShibuyaPlan.cur.id == "shibuya":
+						sc = minf(sc * 1.36, 1.0)
 					_tree(id, at, sc, q)
 					field.add("lejos_" + id, Models.tree(id)[1], Transform3D(Basis(Vector3.UP, q).scaled(Vector3.ONE * sc), at), 2, Color(0, 0, 0, 0), false)
 					field.start_at("lejos_" + id, 86.0)

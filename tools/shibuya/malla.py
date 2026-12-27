@@ -570,6 +570,9 @@ elif not green.is_empty or not patio.is_empty:
 KIND = {'asphalt': 0, 'alley': 1, 'walk': 2, 'lots': 3, 'island': 4, 'kerb': 5, 'side': 6, 'white': 7, 'yellow': 8, 'tact': 9, 'pave': 10}
 ip_ = Point(0, 0).buffer(getattr(Z, 'ISLA_PISO', 0)) if getattr(Z, 'ISLA_PISO', 0) else Polygon()
 layers = [(asphalt.difference(alley), 0, 0.0), (alley.difference(pave), 1, 0.0), (pave, 10, 0.0), (walk.difference(d['tact']), 2, .14), (d['tact'], 9, .145), (lots, 3, .10), (d['island'].difference(ip_), 4, .20), (d['island'].intersection(ip_), 2, .20), (green, 14, .10), (d['mark'], 7, .012), (d['markY'], 8, .012)]
+if ID == 'shibuya':
+    from cordon import aproximaciones
+    layers.append((aproximaciones(d['edges']).intersection(layers[0][0]), 29, .006))
 if AUTO is not None:
     cp = d['capas']; ar_ = cp[17].difference(plots.buffer(.3)); alley = alley.difference(unary_union([cp[10], cp[18], cp[19]])); layers = [(asphalt.difference(unary_union([alley, cp[10], cp[18], cp[19]])), 0, 0.0), (alley, 1, 0.0), (cp[10], 10, 0.0), (cp[18], 16, 0.02), (cp[19], 17, 0.02), (ar_, 15, .06)] + layers[3:]; bq_ = d.get('bosque', Polygon()); layers = [y for (g, k, dy) in layers for y in ([(g.difference(bq_), 14, dy), (g.intersection(bq_), 23, dy)] if k == 14 else [(g, 22 if k == 3 and PUEBLO else k, dy)])]
 # Nada sin piso: lo que no es calle, vereda, agua ni edificio (por ejemplo donde se saco una construccion) lleva el suelo de los lotes
@@ -593,14 +596,14 @@ def resta(a, b):
     """Resta que no se cae con contornos que casi se tocan."""
     try: return a.difference(b)
     except shapely.errors.GEOSException: return shapely.difference(shapely.make_valid(a), shapely.make_valid(b), grid_size=.002)
-hueco = resta(resta(box(*V), unary_union([g for g, k, _ in layers if k not in (7, 8)])), ocup).buffer(-.06).buffer(.06, join_style='mitre'); hq = sorted(suelo.parts(hueco), key=lambda q: -q.area)
+hueco = resta(resta(box(*V), unary_union([g for g, k, _ in layers if k not in (7, 8, 29)])), ocup).buffer(-.06).buffer(.06, join_style='mitre'); hq = sorted(suelo.parts(hueco), key=lambda q: -q.area)
 print('huecos sin piso', len(hq), 'm2', round(hueco.area), [(round(q.area), round(q.centroid.x), round(-q.centroid.y)) for q in hq[:6]])
 layers.append((hueco, 22 if PUEBLO else 3, .10))
 # Rendijas entre dos pisos que no llegan a tocarse: abajo va una tira del mismo suelo, asi nunca se ve el cielo por el medio
-TODO = unary_union([g.buffer(0) for g, k, _ in layers if k not in (7, 8)]); shapely.prepare(TODO); shapely.prepare(ocup)
+TODO = unary_union([g.buffer(0) for g, k, _ in layers if k not in (7, 8, 29)]); shapely.prepare(TODO); shapely.prepare(ocup)
 rendija = resta(resta(box(*V), TODO), ocup.buffer(-.25)); rendija = unary_union([q.buffer(.07, join_style='mitre') for q in suelo.parts(rendija) if q.area > .0006]).intersection(box(*V)) if not rendija.is_empty else rendija
 print('rendijas', len(suelo.parts(rendija)), 'm2', round(rendija.area, 1)); layers.append((rendija, 22 if PUEBLO else 3, -.05))
-ALT_ = sorted({dy for g, k, dy in layers if k not in (7, 8)}); BAJO_ = {h: unary_union([g.buffer(0) for g, k, dy in layers if k not in (7, 8) and -.04 < dy < h - .015] or [Polygon()]) for h in ALT_}
+ALT_ = sorted({dy for g, k, dy in layers if k not in (7, 8, 29)}); BAJO_ = {h: unary_union([g.buffer(0) for g, k, dy in layers if k not in (7, 8, 29) and -.04 < dy < h - .015] or [Polygon()]) for h in ALT_}
 for g_ in BAJO_.values(): shapely.prepare(g_)
 def cantos(m, g, dy, cell):
     """Cara vertical donde este piso termina y al lado hay uno mas bajo, o nada. Se parte igual que el relieve: el canto sigue al piso en la pendiente."""
@@ -641,7 +644,7 @@ for cx in range(ncx):
                 if part.area > .001: suelo.drape(H, m, part, k, dy, a, b)
         # cordones y faldones
         for g, k, dy in layers:
-            if k not in (7, 8, 9) and dy > -.04: cantos(m, g, dy, cell)
+            if k not in (7, 8, 9, 29) and dy > -.04: cantos(m, g, dy, cell)
         if AUTO is not None:      # rios y canales siguen la pendiente del terreno
             for q in RIOS:
                 dp = hondo(q)
@@ -730,7 +733,7 @@ for (cx, cy), (v, k, n) in GC.items():
     idx = inv.reshape(-1, 3)[:, ::-1].astype('<i4')
     put(f'suelo_{cx}_{cy}', [pos, nor, k[a].astype('<f4'), idx], dict(t='suelo', v=len(a), i=int(idx.size)))
     bajito = (k.reshape(-1, 3)[:, 0] == 6) & (np.abs(n.reshape(-1, 3, 3)[:, 0, 2]) < .5) & (np.ptp(v.reshape(-1, 3, 3)[:, :, 2], axis=1) < .9)      # los escaloncitos se ven pero no chocan: un auto no se traba
-    keep = np.repeat(~np.isin(k.reshape(-1, 3)[:, 0], (7, 8)) & ~bajito, 3); w = v[keep]
+    keep = np.repeat(~np.isin(k.reshape(-1, 3)[:, 0], (7, 8, 29)) & ~bajito, 3); w = v[keep]
     solid.setdefault((cx, cy), []).append(np.column_stack((w[:, 0], w[:, 2], -w[:, 1])))
     if (cx, cy) in EXTRA: w = np.vstack(EXTRA[(cx, cy)]); solid[(cx, cy)].append(np.column_stack((w[:, 0], w[:, 2], -w[:, 1])))
 nv = 0

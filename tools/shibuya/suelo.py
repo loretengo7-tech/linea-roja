@@ -155,6 +155,13 @@ if __name__ == '__main__':
     tidy = lambda g: g.buffer(0.12, join_style='mitre').buffer(-0.24, join_style='mitre').buffer(0.12, join_style='mitre').simplify(0.12)
     asphalt = tidy(l3[('1000', '1020')].union(l2[('1000', '1020')]).intersection(big))
     walk = tidy(l3[('2000',)].union(l2[('2000',)]).intersection(big)).difference(asphalt)
+    if os.environ.get('ZONA', 'shibuya') == 'shibuya':
+        from cordon import separar
+        contorno = unary_union([poly(r, h) for lod, _, q in road if lod == 1 for r, h in q])
+        libre = contorno.intersection(big).difference(unary_union([known, asphalt, walk]))
+        extra, margen = separar(libre, Z)
+        asphalt = asphalt.union(extra)
+        walk = walk.union(margen)
     island = l3[('3000',)].intersection(big).simplify(0.1).buffer(0)
     asphalt = asphalt.difference(island); walk = walk.difference(island)
     walk = walk.intersection(big)

@@ -257,3 +257,12 @@ Dibujar la mitad ayuda, pero **no dice cuántos FPS da un teléfono**. Para sabe
 - En estilo animé el taxi, el furgón, el camión y la moto siguen con su modelo anterior, pintado con el sombreado nuevo. Los 16 autos del garaje también conservan su modelo, a propósito.
 - Los sonidos de motor son sintetizados, no grabaciones.
 - La potencia y el agarre de los rivales se equilibran con tu auto para que haya pelea; no hay aceleración artificial durante la carrera.
+
+### Shibuya · calles
+El generador completa contornos LOD1 cerca de ejes con ancho conocido, centra cebras y mide líneas laterales y flechas desde los bordes. Referencia [Procedural Tokyo](https://github.com/jeantimex/tokyo), MIT, Yong Su. Sin cambios en otros barrios ni en los recursos horneados.
+Desde tools/shibuya, python -m unittest test_cordon pasó 3 casos (seis sendas del cruce y perfiles sintéticos). Falta regenerar con los CityGML, revisar el mobiliario y comparar en el juego.
+
+Prueba parcial en juego: se recalcularon sólo las seis cebras de CRUCE con franjas() sobre los triángulos de piso 0, 1 y 10 de suelo_3_3 y suelo_4_3, 12 mm por encima. Se conservó el resto de la malla. En tests/dev/shib.tscn cruce,13,0,3,59,0,0,0,58 se ven completas, 145 llamadas antes y después y 425903 → 427633 primitivas. Falta hornear las calles restantes desde los originales. No se midieron teléfonos.
+
+### Shibuya · referencias de calle
+Se agregaron bandas rojas en los accesos de 9 a 20 m de ancho con detención, debajo de las marcas blancas. Se ajustaron el grano y color del asfalto y de la vereda y la escala de los árboles de calle. Sin moverlos ni alterar la circulación. Se recortaron las bandas sobre los triángulos originales de asfalto en 17 celdas. Cuatro pruebas de test_cordon correctas y variantes al día. Prueba combinada con astra/tokyo-fachadas en shib.tscn, Q=3, 1920×1080, avenida a las 13 desde 11,-29,1.65 hacia 21,-65,5 a 63°: 193 llamadas antes y después. Falta verificar todo el horneado desde datos originales y en teléfonos.
