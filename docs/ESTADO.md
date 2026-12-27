@@ -294,3 +294,6 @@ Fuente [Project PLATEAU, MLIT](https://www.mlit.go.jp/plateau/), CC BY 4.0. Sól
 
 ### Carteles · revisión sin borrado
 Con exportar_carteles.gd y revisar_carteles.py (NumPy, SciPy y embreex) sobre las mallas del juego, cinco rayos por lado detectaron 2214 placas candidatas en Shibuya y 3806 en Akihabara. De ellas, 1888 y 3072 parecen de doble cara. Quedan 304 y 658 sin indicio de apoyo, además de los casos de puntal o entrada. Son indicios, no permisos de borrado. Vistas de prueba en Shibuya 4663 y 5806 y Akihabara 14795 y 6686 sin flotación inequívoca. La vista 6153 quedó tapada. Falta revisión individual del resto.
+
+### Túnel · diagnóstico de la salida del vehículo
+Tres corridas de shibuya_test via0 y una con TRAZA_VOLANTE=1, las cuatro con 12 bien y 0 mal en Godot 4.7.2 sin pantalla a paso fijo. No se reprodujo el fallo de boca_out. La variable activa trazas en Fleet para impactos graves, salida y liberación del coche en uso. La prueba y la conducción quedan iguales. Sigue pendiente identificar el origen si reaparece. Al cerrar hubo avisos de objetos y recursos en uso.
