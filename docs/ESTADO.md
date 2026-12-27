@@ -300,3 +300,6 @@ Tres corridas de shibuya_test via0 y una con TRAZA_VOLANTE=1, las cuatro con 12 
 
 ### Cursos en librerías
 Se conservan los locales, su orden y sus compras. En 26 librerías hay cursos de 90 minutos en el mostrador. No inscriben al alumno en una escuela lejana ni lo trasladan a un pupitre inexistente. tests/dev/academias revisó 26 planos, shops libros revisó el acceso en Shibuya y action_test academia pasó 9 controles (diálogos, pago, tiempo, experiencia y matrícula). Vista de prueba del interior de Kamakura con las opciones del mostrador. Falta recorrer a pie cada sede y probar en teléfonos físicos.
+
+### Inicio de la computadora
+El inicio de phone con pc activo ahora muestra PagesPC. La prueba action_test akai pasó de 18 bien y 1 mal a 19 bien, 0 mal. action_test pc --pc dio 18 bien, 0 mal. Se compararon las vistas de inicio aisladas. La búsqueda de amigos no pudo abrir el socket en el entorno de pruebas.
