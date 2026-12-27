@@ -1,5 +1,8 @@
 # Estado real del proyecto
 
+## 2.1.6 · integración de Astra
+Ver [relevo para Claude](RELEVO_CLAUDE.md) y las mediciones al final de este archivo. Versión de actualización para la base 22. Mapa y Veneno llegan como estaban en version-2. Se corrieron pruebas del mapa, sin inspección visual del minimapa ni del Veneno en partida. Los resultados de instalación y publicación se consultan en Actions.
+
 ## Pausa del 26/12 (límite semanal)
 - **Mapa sin contorno** (en `version-2`, SIN publicar): `tools/pais/mapa.py` funde ciudades, campo y mar; revisado con capturas del mapa grande, faltan el minimapa, Ciudad Neón de cerca y correr las pruebas. Después: publicar.
 - **Fachadas nítidas** (rama `fachadas-nitidas`, SIN probar; la sigue Astra, tarea 3 de `AGENTS.md`): en el estilo realista la foto aérea se pegaba en la pared y salía borrosa; ahora da sólo el color y las ventanas se dibujan. Idea de https://github.com/jeantimex/tokyo (MIT, Yong Su; si se publica, sumarlo a LICENCIAS.md). Ver con `tests/dev/shib.tscn`.
