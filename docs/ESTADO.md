@@ -257,3 +257,6 @@ Dibujar la mitad ayuda, pero **no dice cuántos FPS da un teléfono**. Para sabe
 - En estilo animé el taxi, el furgón, el camión y la moto siguen con su modelo anterior, pintado con el sombreado nuevo. Los 16 autos del garaje también conservan su modelo, a propósito.
 - Los sonidos de motor son sintetizados, no grabaciones.
 - La potencia y el agarre de los rivales se equilibran con tu auto para que haya pelea; no hay aceleración artificial durante la carrera.
+
+### Visibilidad en Shibuya
+Se separó la actualización de visibilidad por baldosa del detalle por distancia. Godot 4.7.2 --headless res://tests/dev/visibilidad.tscn, 30 vueltas de 100 posiciones por proceso, tres procesos por versión en la misma máquina. Medianas en µs antes 8230/8849/9037, después 6036/7729/5319. Máximos antes 8953/12370/12524, después 6862/10661/7521. En shib.tscn desde el cruce de día se mantienen 183 llamadas y 647034 primitivas. check_scripts sin errores. Falta medir cambios de barrio, memoria y teléfonos.
