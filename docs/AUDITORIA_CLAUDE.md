@@ -153,3 +153,43 @@ Referencias de Godot para Claude · [rendimiento 3D](https://docs.godotengine.or
 Prueba A/B con Godot a 1600 × 900. Ejecutar res://tests/dev/menu.tscn con argumentos tras -- de tipo RUTA main 2 sinfondo. El cuarto argumento libera m.noche. En menu_sin_fondo.png falta el fondo deliberadamente, pero hubo 52 errores al invocar is_inside_tree sobre una instancia liberada en src/ui/menu_scene.gd:64 desde src/ui/hilo_menu.gd:108. Validar la referencia antes de consultarla y repetir hasta obtener cero errores.
 
 Control con RUTA main 2 sin cuarto argumento, menu_0.png. Sin ese error de script, 103 llamadas de dibujo, 389 MB de memoria estática y 383 MB de vídeo declarados por el motor. No sumar esas cifras como memoria física. Aviso de 41 instancias al salir. El fallo aislado corresponde a la herramienta, sin evidencia de que afecte al menú normal.
+
+## Pedidos de realismo para Claude
+
+Ampliación de diseño pendiente de implementación. Los pedidos del dueño están en negrita. Las reglas concretas y los ejemplos son propuestas ajustables. Mantener las partidas existentes y respetar las áreas reservadas.
+
+### Viajes y alojamiento
+
+- **Exigir compra anticipada de pasajes.** Publicar horarios por fecha y ruta. Mostrar hora local, precio, plazas y cierre de venta antes de cobrar. Probar inicialmente un cierre 30 minutos de juego antes de la salida. Si ya cerró, ofrecer el siguiente servicio. Distinguir cierre de venta y cierre de embarque. Conservar el pasaje si el jugador sale del aeropuerto. Resolver primero el problema de cobros descrito arriba.
+- **Elegir asiento.** Plano por fila con ventanilla, centro y pasillo, ala y orientación de vuelo. Diferenciar libre, ocupado y seleccionado también con símbolos. Confirmar asiento y pago juntos. La tarjeta, la posición física de la cámara y la distribución de pasajeros deben respetar la elección. Comprobar que ningún NPC ocupe esa plaza.
+- **Reservar hoteles.** Desde el teléfono elegir zona, noches y habitación. Mostrar total en yenes, horario de recepción y política de cancelación. Guardar confirmación, ubicación y llave al registrarse. Proponer hoteles de negocios cerca de estaciones, cápsulas y ryokan con genkan, tatami y futón. Permitir avisar de llegada tardía si el vuelo se demora.
+
+**Prueba de viaje.** Para un vuelo de las 16:00 con cierre a las 15:30, probar 15:29, 15:30 y 15:31. Repetir con doble toque, último asiento y saldo insuficiente. Guardar y cargar fuera de la terminal. Confirmar un solo débito por reserva, asiento correcto y habitación disponible al llegar después de medianoche. Si hay cancelación por temporal, ofrecer cambio o devolución y avisar al hotel con autorización del jugador.
+
+### Meteorología compartida por el mundo, la tele y el radar
+
+**Mostrar en el noticiero cuándo va a llover de verdad en cada zona y sumar un radar de lluvia.** Usar el tiempo de la partida. Generar por región frentes con posición, dirección, intensidad y duración. Guardar su evolución y el reloj. Consultar la misma simulación desde el mundo, la TV, el teléfono y los aeropuertos. Evitar que entrar a un edificio o cargar una partida vuelva a sortear el clima.
+
+Proponer un mapa animado con hora, ubicación, leyenda de intensidad y desplazamiento de las celdas. Separar observación pasada de proyección futura. Dar una franja estimada de inicio y fin por barrio. Incluir subtítulos y símbolos legibles sin depender del color.
+
+**Prueba de continuidad.** Preparar un frente que entre en Shibuya a las 17:10 y llegue más tarde a Haneda. Ver el boletín a las 16:40, guardar, dormir o viajar, y contrastar el radar con las primeras gotas y el fin de la lluvia en ambas zonas. Repetir al acelerar el reloj y al cruzar medianoche.
+
+### Lluvia y viento a nivel de calle
+
+- **Mejorar los gráficos de lluvia.** Variar de llovizna a chaparrón. Oscurecer el pavimento progresivamente, acumular agua en depresiones y secar primero las zonas soleadas. Añadir ondas, reflejos de carteles, salpicaduras de ruedas, huellas húmedas en entradas y agua que corre hacia rejillas. Evitar lluvia bajo techos y dentro de vehículos. Probar túneles, puentes y aleros.
+- **Mover las hojas con el viento.** Compartir dirección y ráfagas entre copas, ramas, hojas, lluvia inclinada, banderas y cortinas noren. Anclar troncos y variar la respuesta por especie. Ver la ráfaga recorrer una avenida en lugar de mover todos los árboles al unísono.
+- **Mostrar gotas sobre los cables y verlas caer.** Acumular gotas pequeñas bajo el cable, hacer que se junten y deslicen hacia puntos bajos. Al desprenderse, desviarlas con el viento y producir una onda, una salpicadura o un sonido según dónde caigan. Mantener goteo residual después del chaparrón. Revisar contraluz diurno y neón nocturno.
+- Dar identidad sonora a chapa, paraguas, follaje y cristal. Retrasar el trueno según distancia al relámpago. Resolver la atenuación interior ya diagnosticada. Hacer que peatones abran paraguas, esperen bajo marquesinas y eviten charcos grandes.
+
+### Fauna y fenómenos naturales
+
+**Incorporar animales.** Distribuir por hábitat, estación y hora. Probar gorriones en plazas, cuervos cerca de puntos de residuos, gatos en callejones, cigarras en verano, ranas tras la lluvia y ciervos en áreas rurales apropiadas. Darles refugios y rutas de escape. Comprobar que no aparezcan dentro de paredes, sobre vías activas o delante de la cámara. Interrumpir el canto cuando corresponda al clima.
+
+**Incorporar desastres naturales.** Empezar con tifones e inundaciones localizadas. Vincular alertas, refugios, cierres de calles y retrasos de trenes y vuelos al estado real de la simulación. Tratar sismos por separado, sin pronosticarlos en el boletín de lluvia. Considerar réplicas y avisos costeros cuando correspondan. Identificar las alertas como ficción del juego. Ofrecer frecuencia ajustable, desactivación, subtítulos y reducción de destellos y sacudidas. Garantizar una ruta segura y recuperación de servicios sin bloquear la historia ni perder la partida.
+
+### Orden y presupuesto de rendimiento sugeridos
+
+1. Resolver cobros y persistencia. Compartir reloj, itinerarios y clima entre sistemas.
+2. Probar una ruta completa con hotel, asiento, boletín y tormenta en Shibuya y Haneda. Registrar capturas comparables de día, de noche y después de la lluvia.
+3. Añadir fauna y eventos regionales una vez comprobada la recuperación tras guardar y cargar.
+4. El dueño acepta una descarga mayor para ganar detalle. Medir por separado almacenamiento, memoria y tiempo por cuadro. Reservar gotas individuales y colisiones para cables cercanos, usar brillo animado a distancia y reutilizar partículas. Simular fauna lejana por horarios. Reducir frecuencia de actualización del radar fuera de pantalla sin alterar el pronóstico. Comparar lluvia máxima, tráfico, fauna y terminal llena juntos con la misma escena seca en teléfono y PC. Conservar horarios, reservas y alertas en todas las calidades.
