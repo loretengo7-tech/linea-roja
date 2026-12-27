@@ -9,7 +9,7 @@ on:
         options: [macos-26, macos-15, macos-15-intel]
         default: macos-26
   push:
-    branches: [main]
+    branches: [astra/iphone-estabilidad]
     paths-ignore: ["**.md", "docs/**"]
 
 concurrency:
@@ -102,8 +102,8 @@ jobs:
           set -euo pipefail
           mkdir -p build/ios && touch build/.gdignore
           sed -i '' 's/com.linearoja.juego/com.linearoja.optprueba/g' export_presets.cfg
-          sed -i '' 's/config\/name="Akai Yoru"/config\/name="Akai Yoru Opt"/;s/^base=22$/base=92022/' project.godot
-          bash tools/ci/version.sh 2.1.6-opt
+          sed -i '' 's/config\/name="Akai Yoru"/config\/name="Akai Yoru Opt"/;s/^base=22$/base=92022/;s/2.1.6"/2.1.6-opt2"/' project.godot
+          bash tools/ci/version.sh 2.1.6-opt2
           GODOT=~/godot/Godot.app/Contents/MacOS/Godot LIMITE=7200 ESTRICTO=1 bash tools/ci/exportar.sh --export-release iOS "build/ios/$APP.xcodeproj"
           test -s "build/ios/$APP.pck"
           N=$(python3 -I -c "import sys; sys.path.insert(0, 'tools'); from pck import indice; print(sum('shader_cache' in k for k in indice(sys.argv[1])))" "build/ios/$APP.pck")
@@ -150,7 +150,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "prueba-opt-${{ github.run_id }}" "build/$IPA" --target "$GITHUB_SHA" --draft --title "iPhone · prueba de rendimiento" --notes "IPA sin firmar con identificador independiente. No publicar como actualización general."
+          gh release create "prueba-opt-${{ github.run_id }}" "build/$IPA" --target "$GITHUB_SHA" --draft --title "iPhone · prueba de estabilidad 2" --notes "IPA sin firmar con identificador independiente. No publicar como actualización general."
       - uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
