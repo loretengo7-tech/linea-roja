@@ -306,3 +306,6 @@ Se conservan los locales, su orden y sus compras. En 26 librerías hay cursos de
 
 ### Inicio de la computadora
 El inicio de phone con pc activo ahora muestra PagesPC. La prueba action_test akai pasó de 18 bien y 1 mal a 19 bien, 0 mal. action_test pc --pc dio 18 bien, 0 mal. Se compararon las vistas de inicio aisladas. La búsqueda de amigos no pudo abrir el socket en el entorno de pruebas.
+
+## iPhone opt3 · nieve, edificios y salto
+Base de prueba opt2. En tests/dev/nieve.gd se comprobaron 615.952 puntos de calzada y terreno de detalle 0 en 5.543 tramos con nieve. Se aplicaron rebajes locales a la grilla compartida sin mover las rutas. De 44 tramos con muestras positivas a cero. tests/dev/retiro.gd revisa las representaciones de edificios de Sapporo y Shin-Chitose. El barrido de 5.168 volúmenes pasó de ocho invasiones a cero. La fachada conserva su shader y suma geometría cercana por sector. El salto gana impulso si detecta un obstáculo con espacio superior. A 60 Hz en carrera superó 1,40 m y siguió bloqueado por 1,60 m. Pendientes validación en iPhone y recorrido exacto del dueño. No mezclar el workflow temporal de empaquetado con producción.
