@@ -532,6 +532,8 @@ func _physics_process(dt: float) -> void:
 func _on_impact(s: float, _p: Vector3, _n: Vector3, v: Vehicle) -> void:
 	if v != driving or world.safe_t > 0.0:
 		return
+	if is_instance_valid(rider):
+		rider.impacto(_n, s)
 	if s > 2.0:
 		Haptics.pulse(int(clampf(s * 9.0, 15, 90)), clampf(s / 9.0, 0.3, 1.0), 120)
 	if s > 2.6:

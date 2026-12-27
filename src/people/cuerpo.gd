@@ -37,6 +37,7 @@ class Cuidado extends SkeletonModifier3D:
 	var h := {}
 	var k := 1.0                 ## tamaño del cuerpo
 	var perfil: Array = []
+	var caminante: Human
 	static var _perfiles := {}
 	var _cab := Transform3D.IDENTITY
 	var _pecho := Transform3D.IDENTITY
@@ -67,6 +68,8 @@ class Cuidado extends SkeletonModifier3D:
 		return Vector3(lerpf(a[0], b[0], t), (z1 + z2) * 0.5, (z1 - z2) * 0.5) * k
 
 	func _process_modification() -> void:
+		if caminante and (caminante.carry or caminante.prop_id != "" or caminante.current not in ["idle", "stroll", "u_walk", "u_jog", "a_run", "u_sprint", "a_sprint"]):
+			return
 		var sk := get_skeleton()
 		if sk == null:
 			return
