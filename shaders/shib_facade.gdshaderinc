@@ -82,6 +82,14 @@ void fragment() {
 	} else if (st == 13 || st == 14) {                       // casa de madera con reja (machiya) y deposito blanco (kura)
 		float k = seed.w; float pb = step(low, 2.85); float bw = dims.x / max(floor(dims.x / 1.82 + 0.5), 1.0); float bx = pm.x / bw; float bi = floor(bx); float fx = fract(bx); float mpp = max(fwidth(pm.x), 0.001); float lejos = clamp(mpp * 14.0 - 0.35, 0.0, 1.0);
 		float piso = max(floor((low - 2.85) / 2.75), 0.0) * (1.0 - pb); float tope = dims.y + low - pm.y; float hh = h3(vec3(bi, pb + piso * 1.7, seed.x * 91.0)); float hay = pb > 0.5 ? 1.0 : step(2.85 + piso * 2.75 + 2.2, tope); vec3 wood = k < 0.45 ? vec3(0.165, 0.088, 0.052) : (k < 0.78 ? vec3(0.27, 0.155, 0.085) : vec3(0.095, 0.070, 0.062)); vec3 yeso = k < 0.5 ? vec3(0.66, 0.60, 0.47) : vec3(0.76, 0.755, 0.72); float y = pb > 0.5 ? low : low - 2.85 - piso * 2.75; float on = step(0.42, hh); vec3 luz = vec3(1.0, 0.66, 0.34);
+#if !defined(ANIME) && !defined(FAR)
+		if (st == 13) {
+			// Veta longitudinal en los postes y marcas de agua en el revoque.
+			float veta = texture(noise_tex, pm * vec2(1.7, 0.045) + seed.z).g;
+			wood *= mix(0.96, 0.56 + 0.82 * veta, 1.0 - lejos);
+			yeso *= 0.84 + 0.21 * texture(noise_tex, pm * 0.34).b;
+		}
+#endif
 		float poste = max(ln(fx * bw, 0.0, 0.07), ln(fx * bw, bw, 0.07)); float viga = max(pb > 0.5 ? 0.0 : ln(y, 0.0, 0.10), ln(pm.y, dims.y - 0.12, 0.12));
 		if (dims.x < 1.7) { alb = mix(st == 14 ? vec3(0.80, 0.79, 0.76) : yeso, wood, poste * float(st == 13)); }
 		else if (st == 14) {
@@ -97,6 +105,13 @@ void fragment() {
 			vec2 sh = abs(fract(vec2(fx * 4.0, y * 3.0)) - 0.5); float pap = step(max(sh.x, sh.y), 0.44); alb = mix(alb, mix(wood, vec3(0.74, 0.70, 0.60), pap), pue * mar); emi += luz * pap * pue * mar * night * 0.6; alb = mix(alb, wood, max(poste, viga));
 			if (pb < 0.5 && hay > 0.5) { float hor = ln(y, 0.70, 0.05) + ln(y, 2.0, 0.05); alb = mix(alb, wood, clamp(hor, 0.0, 1.0)); }
 		}
+#ifndef ANIME
+		if (st == 13) {
+			float sombra = 1.0 - smoothstep(0.0, 0.22, min(fx, 1.0 - fx) * bw);
+			alb *= 1.0 - 0.34 * sombra * (1.0 - poste) * (1.0 - lejos);
+			alb *= 0.59 + 0.41 * smoothstep(0.0, 0.54, min(low, 2.76 - y));
+		}
+#endif
 		alb *= 0.80 + 0.20 * smoothstep(0.0, 2.5, low); rough = 0.85; sp = 0.2;
 #ifdef ANIME
 #ifndef FAR

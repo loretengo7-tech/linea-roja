@@ -282,3 +282,6 @@ En perfiles de cena_kiku se abre el campo visual a 48° para aspecto menor que 1
 
 ### Kamakura · canal del Enoden
 Canal ornamental de 36 m junto al tren, con muros de piedra y puente arqueado. El mar queda al fondo. No hay conexión hidráulica ni modificación del relieve. Godot 4.7.2, pais_test sitios:24:25 sin fallos, check_scripts sin errores y 65/65 rayos verticales sobre el tablero. Visto en pais.tscn. Pendiente cruzarlo con personajes y revisar en teléfono.
+
+### Mundo real · materiales de Kioto
+Veta y sombras en las machiya, hojas con variación de luz en las enredaderas y piezas de primer plano en las expendedoras. Malla adicional compartida de la máquina fuera de Bajo y del estilo pintado. En shib.tscn, Kioto Q=3 a 1920×1080: la toma de la máquina pasa de 146 a 147 llamadas y suma 576 primitivas. Comparados la máquina y el muro con hiedra. check_scripts y variantes correctos. Pendientes dispositivos y estilos restantes.

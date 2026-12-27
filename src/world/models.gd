@@ -534,6 +534,7 @@ static func roji(id: String) -> Mesh:
 		s.set_shader_parameter("mat_c", load("res://assets/textures/interior_c.webp"))
 		var h := ShaderMaterial.new()      # cercos, enredaderas y canteros: hojas pintadas en verde.webp
 		h.shader = load("res://shaders/bosque.gdshader")
+		h.set_shader_parameter("jardin", true)
 		h.set_shader_parameter("tex", load("res://assets/anime/roji/verde.webp"))
 		h.set_shader_parameter("real", 0.0 if Estilo.mundo else 1.0)
 		for g: String in ["roji", "barrio", "verde"]:
