@@ -297,3 +297,6 @@ Con exportar_carteles.gd y revisar_carteles.py (NumPy, SciPy y embreex) sobre la
 
 ### Túnel · diagnóstico de la salida del vehículo
 Tres corridas de shibuya_test via0 y una con TRAZA_VOLANTE=1, las cuatro con 12 bien y 0 mal en Godot 4.7.2 sin pantalla a paso fijo. No se reprodujo el fallo de boca_out. La variable activa trazas en Fleet para impactos graves, salida y liberación del coche en uso. La prueba y la conducción quedan iguales. Sigue pendiente identificar el origen si reaparece. Al cerrar hubo avisos de objetos y recursos en uso.
+
+### Cursos en librerías
+Se conservan los locales, su orden y sus compras. En 26 librerías hay cursos de 90 minutos en el mostrador. No inscriben al alumno en una escuela lejana ni lo trasladan a un pupitre inexistente. tests/dev/academias revisó 26 planos, shops libros revisó el acceso en Shibuya y action_test academia pasó 9 controles (diálogos, pago, tiempo, experiencia y matrícula). Vista de prueba del interior de Kamakura con las opciones del mostrador. Falta recorrer a pie cada sede y probar en teléfonos físicos.

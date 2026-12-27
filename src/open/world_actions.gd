@@ -162,6 +162,7 @@ func run(act: String, d: Dictionary, pos := Vector3.ZERO) -> void:
 							Life.s.needs.health = 100.0
 							Life.notify("Alta médica", "Salud completa.", "good"))]])
 		"lift", "leave": _lift(at)
+		"academy": _study(false, d.sede)
 		"study": w.campus.use({"do": "desk"})
 		"study_seat": w.campus.use({"do": "class"})
 		"campus": w.campus.use(d)
@@ -248,7 +249,7 @@ func _talk(d: Dictionary) -> void:
 # --------------------------------------------------- viajar en ascensor
 
 ## Cursos del instituto: clase con preguntas de verdad; cuantas mas aciertos, mas experiencia.
-func _study(seated: bool) -> void:
+func _study(seated: bool, sede := "") -> void:
 	var o := []
 	for k: String in Life.data.school:
 		var c: Dictionary = Life.data.school[k]
@@ -256,16 +257,16 @@ func _study(seated: bool) -> void:
 			if Life.needs.on() and Life.needs.v("energy") < 12.0:
 				Life.notify("Estás sin energía", "Descansá antes de estudiar.", "warn")
 			elif Life.bank.pay(c.price, "Curso: " + c.name):
-				_lesson(k, seated)])
-	world.ui.choose("Instituto Neón", "Cada clase dura una hora y media.", o)
+				_lesson(k, seated, sede.is_empty())])
+	world.ui.choose("Instituto Neón" if sede.is_empty() else "Academia · " + sede, "Cada clase dura una hora y media.", o)
 
 
-func _lesson(k: String, seated: bool) -> void:
+func _lesson(k: String, seated: bool, aula: bool) -> void:
 	var c: Dictionary = Life.data.school[k]
 	var it := world.insides.current()
 	var back := world.walker.global_position
 	busy = true
-	if it:
+	if aula and it and it.plan.get("class", false):
 		var s := InteriorPlans.seat(2, 1 if not seated or back.distance_to(it.global_transform * InteriorPlans.seat(2, 1)) < 1.3 else 2)
 		await world.ui.fade(func() -> void:
 			world.walker.pose("sit_table", it.global_transform * s, it.global_rotation.y + PI)
