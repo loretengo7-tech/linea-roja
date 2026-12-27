@@ -1182,7 +1182,8 @@ func _plano(que: String, w: String, secs := 7.0) -> void:
 				for q: float in [lado * 0.45, -lado * 0.45, 0.0]:
 					pone.append([a + d.rotated(Vector3.UP, q) * 1.5 - Vector3.UP * 0.95, a])
 			"perfil", "dos":
-				fov = 36.0
+				# En la cena, las tres sillas tienen que entrar aun en pantallas angostas.
+				fov = 48.0 if step.get("puesta", "") == "cena_kiku" and run.shot.get_viewport().get_visible_rect().size.aspect() < 1.4 else 36.0
 				var b := cabeza(otro) if otro != "" else a + d * 1.2
 				var m := (a + b) * 0.5
 				var r := maxf(a.distance_to(b) * 1.15, 1.2) + 0.9

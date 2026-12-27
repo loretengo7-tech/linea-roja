@@ -257,3 +257,6 @@ Dibujar la mitad ayuda, pero **no dice cuántos FPS da un teléfono**. Para sabe
 - En estilo animé el taxi, el furgón, el camión y la moto siguen con su modelo anterior, pintado con el sombreado nuevo. Los 16 autos del garaje también conservan su modelo, a propósito.
 - Los sonidos de motor son sintetizados, no grabaciones.
 - La potencia y el agarre de los rivales se equilibran con tu auto para que haya pelea; no hay aceleración artificial durante la carrera.
+
+### Historia · cena y atardecer
+En perfiles de cena_kiku se abre el campo visual a 48° para aspecto menor que 1,4. Pulóver índigo de Akari sólo en mar_sola. Sin tocar voces ni texto. story_test a01:7 pasó de 8/10 a 10/10 frases en cuadro. Con a31:5, 25 bien y 0 mal. Hubo avisos de recursos al cerrar y errores de RID en una corrida auxiliar. El mundo completo con dibujo excedió la memoria. Se revisaron poses y cámara en Godot en estudio aislado, sin luz de atardecer ni escenario.
