@@ -423,3 +423,55 @@ src/pais/pais_detalle.gd, _casas y _casa. La distancia de detalle en Bajo es 62 
 ### Obstáculos a pie
 
 Walker real a 60 Hz, carrera recta tras 70 cuadros, obstáculo estático de 4 m de ancho y 15 cm de espesor, 50 cm delante al pulsar salto. Pasó alturas de 0,45 a 1,20 m en las muestras y avanzó solo 15 cm con obstáculos de 1,40 y 1,60 m. Sin obstáculo alcanzó unos 0,89 m, la ayuda de escalón puede contribuir al superar el borde. Probar también desde reposo y en diagonal contra el objeto real. Comparar su forma de colisión con la silueta antes de modificar impulso o animación.
+
+## Cuarta selección y fallos de transporte
+
+### Prioridad alta · aviones y montañas
+
+El dueño informa que en ocasiones los aviones atraviesan montañas sin que se detecte el contacto. Pendiente de reproducción. Revisar por separado la trayectoria y las colisiones con el relieve. Incluir vuelos con el jugador y aviones que se observan desde tierra.
+
+En tests/viajes_test.gd, la comprobación de altura libre de _avion toma la posición de la nave durante parte del crucero. Las cinco rutas aprobadas anteriormente no descartan roces de alas ni cruces durante el ascenso o la aproximación. Revisar src/open/air_ride.gd y src/pais/aeropuerto.gd.
+
+- Recorrer cada ruta en ambos sentidos, desde el despegue hasta el aterrizaje. Registrar ruta, tiempo, coordenadas, altura del terreno y separación mínima bajo fuselaje, alas y cola, también con la nave inclinada.
+- Anticipar el relieve para ajustar suavemente la trayectoria. Comprobar el volumen recorrido entre cuadros, incluso al cargar sectores y con baja frecuencia de cuadros. Distinguir el contacto normal del tren con la pista de una penetración del terreno.
+- Repetir en cámara exterior y desde ambas ventanillas. Guardar un clip del punto más cercano. Verificar que la montaña visible y su superficie física coincidan al cambiar el nivel de detalle.
+
+### Vehículos · fases 4 y 5
+
+Reportes del dueño por reproducir en cada modelo afectado. Comparar el mismo auto detenido y en movimiento, en primera y tercera persona.
+
+- **Bajos transparentes.** Mirar desde una cámara baja y desde una rampa. Comprobar si faltan caras, si las normales están invertidas o si el material deja ver el interior. Revisar los distintos niveles de detalle.
+- **Falta la animación de entrada.** Coordinar acercamiento a la puerta, apertura, manos, flexión, piernas, asiento y cierre. Pasar el control a conducción al quedar sentado. Probar junto a una pared y en pendiente.
+- **Volante inmóvil en primera persona.** Vincular su giro con la dirección efectiva y acompañarlo con las manos. Probar ambos topes, retorno al centro y marcha atrás.
+- **Vista de conducción defectuosa.** El síntoma exacto queda por precisar. Verificar posición de los ojos por modelo, visibilidad de la calle, tablero y espejos, recortes al mirar alrededor y retorno a primera persona después de cambiar de cámara. Registrar qué se ve desde el asiento en iPhone.
+
+### Detalles ambientales aprobados
+
+**Lluvia y vegetación · fases 2 y 4**
+
+- **177.** Gotas que se deslizan sobre los retrovisores.
+- **178.** Burbujas pequeñas y breves donde las gotas golpean un charco.
+- **183.** Hojas atrapadas entre el parabrisas y los limpiaparabrisas. Al ponerse en marcha el auto, las hojas deben vibrar, desplazarse o desprenderse con el aire. Las escobillas deben arrastrarlas al barrer. Probar estacionado, al acelerar y al activar el limpiaparabrisas, con hojas secas y húmedas.
+- **190.** Pétalos de sakura que se depositan en bancos, hombros y vehículos.
+- **193.** Hierba que se inclina al paso del tren y recupera su posición tras la estela.
+
+**Calles y viviendas · fase 3**
+
+- **197.** Cables secundarios desde los postes hasta las conexiones de cada vivienda.
+- **201.** Goteo de los desagües de aires acondicionados en funcionamiento durante el verano.
+- **204.** Cortinas interiores que se mueven con la brisa al abrir una ventana y se aquietan al cerrarla.
+
+**Frío y costa · fases 2 y 5**
+
+- **227.** Escarcha de madrugada en los cristales de vehículos estacionados.
+- **230.** Copos que permanecen brevemente sobre la ropa y se derriten poco a poco.
+- **239.** Huellas en la arena que desaparecen a medida que una ola alcanza cada pisada.
+
+**Noche · fases 2, 3 y 4**
+
+- **241.** Polillas e insectos que vuelan alrededor de los faroles encendidos.
+- **244.** Siluetas ocasionales detrás de cortinas iluminadas.
+- **245.** Luces que los vecinos apagan de forma escalonada al irse a dormir.
+- **246.** Reflejo de la luna que se deforma con las ondas del agua.
+- **247.** Luces de navegación y destellos intermitentes en aviones lejanos.
+- **248.** Luces rojas de señalización aérea sobre antenas y edificios altos.
