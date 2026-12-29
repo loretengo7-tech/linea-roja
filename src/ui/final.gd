@@ -59,9 +59,9 @@ func _lugares() -> void:
 	_otra.rotation.y = 0.0
 	_yo.position = _peld(ARRIBA, 1.62)
 	_hilo("par", _set.escalera, 0.0042, func() -> PackedVector3Array:
-		var a := _mano_de(_yo)
+		var a := _nudo_de(_yo, Vector3(-0.4, -0.6, -0.6))
 		var z := _mano_de(_otra)
-		return PackedVector3Array([a + Vector3(0.013, 0.004, 0.0), a + Vector3(-0.16, -0.09, 0.02), a.lerp(z, 0.5) + Vector3(0.0, -0.32, 0.22), z + Vector3(0.04, -0.12, 0.20), z]))
+		return PackedVector3Array([a, a + Vector3(-0.16, -0.09, 0.02), a.lerp(z, 0.5) + Vector3(0.0, -0.32, 0.22), z + Vector3(0.04, -0.12, 0.20), z]))
 
 
 func _interfaz() -> void:
@@ -335,7 +335,7 @@ func _encuadre(n: String, que: String, x: float, d: float) -> void:
 			_mira(Vector3(MenuStage.EJE - 0.115 * (3.6 - 1.4 * _su(u)), 1.70 - 0.30 * _su(u), 3.6 - 1.4 * _su(u)), luna, 46.0 - 3.0 * u)
 			_corre("muelle", 1.0, 0.05)
 		"muneca":
-			if x < 0.12: _tender("muelle")
+			_tender("muelle")
 			var m := _mano_de(_aka)
 			_mira(m + Vector3(0.66 - 0.12 * u, 0.34, 0.62 - 0.1 * u), m + Vector3(-0.10, 0.10, -0.22), 40.0)
 			_corre("muelle", 1.0, 0.015)

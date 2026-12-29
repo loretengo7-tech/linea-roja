@@ -237,17 +237,17 @@ func _escalera() -> void:
 	_viento(otra, Vector3(1.9, 0.1, 0.4), 1.5)
 	Rostro.en(otra).poner("dulce", 1.0, 0.01)
 	_hilo("escalera", g, 0.0042, func() -> PackedVector3Array:
-		var a := _mano_de(_yo)
+		var a := _nudo_de(_yo, SALE)
 		var z := _mano_de(otra)
-		return PackedVector3Array([a, a + Vector3(-0.22, 0.10, -0.16), a.lerp(z, 0.2) + Vector3(-0.55, 0.25, 0), a.lerp(z, 0.45) + Vector3(0.35, 0.10, 0), a.lerp(z, 0.72) + Vector3(-0.30, 0.35, 0), z + Vector3(0.12, -0.1, 0.35), z]))
+		return PackedVector3Array([a, a + SALE * 0.10, a + Vector3(-0.32, 0.17, -0.02), a + Vector3(-0.55, 0.45, -0.75), a.lerp(z, 0.2) + Vector3(-0.55, 0.25, 0), a.lerp(z, 0.45) + Vector3(0.35, 0.10, 0), a.lerp(z, 0.72) + Vector3(-0.30, 0.35, 0), z + Vector3(0.12, -0.1, 0.35), z]))
 	_mota(g, Vector3(0, 5, -8), Vector3(5, 5, 9), Color(1.0, 0.72, 0.62, 0.95), 70, Vector2(0.05, 0.036))
 	# la misma escalera, vacia, con la primera luz del dia
 	var h := _escenario("alba", {"arriba": Color("6f8fd0"), "medio": Color("b9c8f0"), "abajo": Color("ffe3cf"), "nube": Color("ffd0c8"), "sol": Vector3(0.5, 0.30, -1.0), "csol": Color("fff0d0")},
 		[[Vector3(0.75, 0.75, -0.4), Color(1.0, 0.90, 0.80), 1.35, 1], [Vector3(-0.6, 0.5, 1.0), Color(0.72, 0.82, 1.0), 0.50]], Color(0.66, 0.72, 0.92), 0.70, Color(0.80, 0.85, 1.0), 0.006)
 	_calle_escalera(h)
 	_hilo("alba", h, 0.0030, func() -> PackedVector3Array:
-		var a := _mano_de(_yo)
-		return PackedVector3Array([a, a + Vector3(-0.24, 0.08, -0.12), a + Vector3(-1.15, 0.75, -1.0), a + Vector3(-0.25, 1.9, -5.4), a + Vector3(-0.9, 3.7, -9.0), a + Vector3(-1.1, 6.2, -14.5)]))
+		var a := _nudo_de(_yo, SALE)
+		return PackedVector3Array([a, a + SALE * 0.10, a + Vector3(-0.32, 0.17, -0.02), a + Vector3(-1.15, 0.75, -1.0), a + Vector3(-0.25, 1.9, -5.4), a + Vector3(-0.9, 3.7, -9.0), a + Vector3(-1.1, 6.2, -14.5)]))
 
 
 static func _peld(i: float, x := 0.0) -> Vector3: return Vector3(x, i * AL, -i * HU)
@@ -569,8 +569,8 @@ func _orilla() -> void:
 	_aka.rotation.y = 0.0
 	_aka.play("idle", 1.0, 0.0)
 	_hilo("muelle", _muelle, 0.0065, func() -> PackedVector3Array:
-		var a := _mano_de(_aka)
-		return PackedVector3Array([a + Vector3(-9.0, 5.0, -16.0), a + Vector3(-4.0, 1.5, -7.0), a + Vector3(-1.1, 0.55, -1.6), a + Vector3(-0.28, 0.12, -0.36), a]))
+		var a := _nudo_de(_aka, Vector3(0.45, 0.60, 0.20))
+		return PackedVector3Array([a + Vector3(-9.0, 5.0, -16.0), a + Vector3(-4.0, 1.5, -7.0), a + Vector3(-0.35, 0.60, -1.7), a + Vector3(0.24, 0.20, -0.34), a + Vector3(0.05, 0.06, 0.0), a]))
 	_hilo("suelto", _muelle, 0.0065, func() -> PackedVector3Array: return PackedVector3Array([Vector3(1.02, 0.012, -5.28), Vector3(1.18, 0.012, -5.40), Vector3(1.34, 0.012, -5.30), Vector3(1.42, 0.012, -5.52), Vector3(1.22, 0.012, -5.66), Vector3(1.12, 0.012, -5.92), Vector3(1.40, 0.012, -6.25), Vector3(1.26, 0.03, -6.70), Vector3(1.1, -0.2, -7.1), Vector3(0.4, -0.50, -8.6), Vector3(-1.6, -0.50, -12.0), Vector3(-1.0, -0.50, -20.0)]))
 	var q := QuadMesh.new()
 	q.size = Vector2.ONE
@@ -669,15 +669,34 @@ static func _cuerpo(h: Human, gesto: String) -> void:
 	if c: c.poner(gesto)
 
 
+static func _corte(h: Human) -> void:
+	var c := Cuerpo.en(h)
+	if c: c.corte()
+
+
 ## Donde va atado el hilo: la muneca izquierda.
 static func _mano_de(h: Human) -> Vector3:
 	var n := h.skeleton.find_child("Hilo", true, false) as Node3D
 	if n == null:
 		n = h.attach("Bip01 L Hand")
+		n.name = "Hilo"
 	var sk := h.skeleton
 	var m: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Bip01 L Hand")).origin
 	var p := n.global_position
 	return p + (m - p).limit_length(0.055)
+
+
+## Hacia donde sale el hilo de la mano de quien juega: para arriba y al costado, lejos de la camara que mira la muneca de frente.
+const SALE := Vector3(-0.60, 0.75, -0.25)
+
+## Punto de la pulsera de donde sale el hilo: en la superficie, del lado de `hacia`. Desde el hueso iba por adentro de la manga y asomaba a mitad del brazo.
+static func _nudo_de(h: Human, hacia: Vector3) -> Vector3:
+	var n := h.skeleton.find_child("Hilo", true, false) as MeshInstance3D
+	if n == null:
+		return _mano_de(h)
+	var eje := n.global_basis.y.normalized()
+	var d := (hacia - eje * hacia.dot(eje)).normalized()
+	return n.global_position + d * 0.0245 * n.global_basis.x.length()
 
 
 # ---------------------------------------------------------------- el hilo
@@ -732,15 +751,16 @@ func _tender(n: String) -> void:
 	for i in pasos + 1:
 		var u := float(i) / pasos
 		if l < 24.0:
-			u = pow(u, 1.9)      # mas puntos cerca de la mano, que es lo que se ve de cerca
+			u = pow(u, 1.9) if n != "muelle" else 1.0 - pow(1.0 - u, 1.9)      # mas puntos cerca de la mano, que es lo que se ve de cerca
 		var p := c.sample_baked(u * l, true)
 		var d := (c.sample_baked(minf(u * l + 0.05, l), true) - c.sample_baked(maxf(u * l - 0.05, 0.0), true)).normalized()
 		lado = (lado - d * lado.dot(d)).normalized()
 		var alto := d.cross(lado)
+		var r: float = h.r if l >= 24.0 else h.r * lerpf(0.42, 1.0, smoothstep(0.2, 1.6, minf(u * l if n != "muelle" else l - u * l, 1.6)))      # fino donde se lo mira de cerca
 		for k in LADOS:
 			var a := TAU * k / LADOS
 			var n2 := lado * cos(a) + alto * sin(a)
-			b.vert(p + n2 * h.r, n2, Vector2(u, 0))
+			b.vert(p + n2 * r, n2, Vector2(u, 0))
 	for i in pasos:
 		for k in LADOS:
 			var a := i * LADOS + k
@@ -822,6 +842,7 @@ func _empieza(n: String, que: String) -> void:
 			_ojos(_yo, _set.escalera.get_node("Arriba"))
 		"escalera/muneca", "alba/muneca":
 			_yo.play("mira_muneca", 1.0, 0.0)
+			_corte(_yo)
 			_ojos(_yo, null)
 			_cara(_yo, "melancolia" if n == "alba" else "sorpresa", 0.7, 0.01)
 			_cuerpo(_yo, "sereno")
@@ -835,6 +856,7 @@ func _empieza(n: String, que: String) -> void:
 			_aka.visible = true
 			_aka.rotation.y = 0.0
 			_aka.play("mira_muneca", 1.0, 0.0)
+			_corte(_aka)
 			_ojos(_aka, null)
 			_cara(_aka, "dulce", 1.0, 0.01)
 		"muelle/luna":
@@ -913,7 +935,7 @@ func _encuadre(n: String, que: String, x: float, d: float) -> void:
 			_tender("escalera")
 			var m := _mano_de(_yo)
 			_mira(m + Vector3(-0.34 + 0.06 * u, 0.10, -0.46), m + Vector3(0.05, 0.07, 0.10), 40.0)
-			_corre("escalera", 0.004 + 0.16 * _su(u, 0.12, 0.8), 0.012)
+			_corre("escalera", 0.164 * _su(u, 0.12, 0.8), 0.012)
 		"escalera/sube":
 			if x < 0.5:
 				_tender("escalera")
@@ -936,8 +958,7 @@ func _encuadre(n: String, que: String, x: float, d: float) -> void:
 			_mira(Vector3(0.6 * sin(x * 1.1), 1.7 + 2.8 * _su(u), 11.0 - 42.0 * u - 8.0 * u * u), Vector3(0.0, 4.6 + 4.0 * u, -22.0 - 52.0 * u), 70.0, sin(x * 1.5) * 0.06)
 			_corre("neon", 0.18 + 0.60 * u, 0.20)
 		"muelle/mano":
-			if x < 0.12:
-				_tender("muelle")
+			_tender("muelle")
 			var m := _mano_de(_aka)
 			_mira(m + Vector3(0.66 - 0.12 * u, 0.34, 0.62 - 0.1 * u), m + Vector3(-0.10, 0.10, -0.22), 40.0)
 			_corre("muelle", lerpf(0.72, 1.0, _su(u, 0.05, 0.55)), 0.015)

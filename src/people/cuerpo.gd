@@ -254,6 +254,10 @@ func _process_modification_with_delta(dt: float) -> void:
 	gira_cuello(sk, _hueso.Neck, Basis.from_euler(Vector3(nuca - pecho * 0.8, -gira * 0.6, -lado * 0.35)))
 
 
+## Corte de camara: la pose que sigue entra de golpe, sin el envion desde la anterior.
+func corte() -> void: _giro.clear()
+
+
 ## Cada articulacion persigue a la animacion con inercia y sin pasar la velocidad de un brazo: el cambio de gesto arranca y frena
 ## suave, y si dos poses quedan en lados opuestos el codo da la vuelta en vez de saltar.
 func _suaviza(sk: Skeleton3D, dt: float) -> void:
