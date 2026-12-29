@@ -1,5 +1,14 @@
 # Estado real del proyecto
 
+## 29/12 · cuatro arreglos de la auditoría (rama `claude/amazing-feynman-vlqsjo`, SIN publicar)
+- **Hilo de la apertura y del final** (`apertura.gd`, `final.gd`, `cuerpo.gd`): salía del centro del hueso y corría por dentro de la manga, así que asomaba a mitad del antebrazo. Ahora nace en la pulsera, y al cambiar de plano la pose no llega atrasada (`Cuerpo.corte`). `apertura_test`: 10 personajes, 0 mal; mirado en capturas.
+- **Pasajes de avión** (`air_ride.gd`, `pages_city.gd`): el pasaje se guarda en la partida (`Life.s.vuelo`) y no vence hasta usarlo; cambiar de destino cobra o devuelve solo la diferencia. `viajes_test -- pasajes` (nueva) y `-- avion`: 0 mal.
+- **a09, Akari y Sayo encimadas** (`escena.gd`, `_junto_a`): quien entrega algo busca un lugar libre al lado del otro. 0 mal en a09 (4 veces) y en a01, a02, a03, a04, a06, a08, a10, a11, a22, a23, a27, a28, a30, c01 y c09.
+- **Lluvia bajo techo** (`audio_manager.gd`): el volumen cambia sin cortar el sonido. `musica_test`: 0 mal. Esa prueba va SIN `--fixed-fps`, porque mide el reloj del audio.
+- **Sin comprobar**: nada en un teléfono; las pruebas `avion2` y `avion3`; el resto de los episodios; las 10 pasadas de a09 que pide la auditoría.
+- **Visto y sin tocar**: `train_ride.gd` puede cobrar dos veces el boleto de tren de la misma forma.
+- **Akari nueva** (`assets/heroes/akari.*`, modelo del dueño, `tools/build_hero.py akari`): prototipo SIN conectar al juego. Tiene el esqueleto, pero no la cara (gestos, labios, parpadeo) ni la física de pelo y ropa. Antes de cambiarla hay que resolver eso: `menu_stage.gd` usa `Rostro.en(akari)` sin comprobar que exista, y se caería.
+
 ## 2.1.6 · integración de Astra
 Ver [relevo para Claude](RELEVO_CLAUDE.md) y las mediciones al final de este archivo. Versión de actualización para la base 22. Mapa y Veneno llegan como estaban en version-2. Se corrieron pruebas del mapa, sin inspección visual del minimapa ni del Veneno en partida. Los resultados de instalación y publicación se consultan en Actions.
 
