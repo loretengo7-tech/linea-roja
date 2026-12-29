@@ -13,6 +13,7 @@ var _clave := ""
 var _cache := {}
 var _music_name := ""
 var _tw := {}
+var _quiere := {}                 ## por reproductor: [sonido, volumen] al que va
 
 
 func _ready() -> void:
@@ -190,13 +191,24 @@ func set_tunnel(amount: float) -> void:
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Ambient"), linear_to_db(maxf(pow(SaveSystem.setting("vol_ambient"), 2.0), 0.0001)) - amount * 14.0)
 
 
+## Lleva `p` al sonido `s` a `db`. Se puede llamar en cada cuadro: si ya va para ahi no hace nada, y si solo cambia el volumen
+## (entrar a una casa con lluvia) lo corre sin reiniciar el bucle.
 func _swap(p: AudioStreamPlayer, s: AudioStream, db: float) -> void:
-	if p.stream == s and p.playing:
+	var va: Array = _quiere.get(p, [null, 0.0])
+	var en_eso: bool = _tw.has(p) and _tw[p].is_valid()
+	if va[0] == s and (en_eso or p.playing == (s != null)) and (s == null or absf(va[1] - db) < 0.1):
 		return
-	if _tw.has(p) and _tw[p].is_valid():
+	var cambia: bool = en_eso and p.stream != s      # el anterior todavia se esta yendo
+	_quiere[p] = [s, db]
+	if va[0] == s and cambia:
+		return      # al entrar toma el volumen nuevo
+	if en_eso:
 		_tw[p].kill()
 	var tw := create_tween()
 	_tw[p] = tw
+	if s and p.stream == s and p.playing:
+		tw.tween_property(p, "volume_db", db, 0.6)
+		return
 	if p.playing:
 		tw.tween_property(p, "volume_db", -50.0, 0.5)
 	tw.tween_callback(func() -> void:
@@ -204,9 +216,9 @@ func _swap(p: AudioStreamPlayer, s: AudioStream, db: float) -> void:
 		p.stream = s
 		if s:
 			p.volume_db = -30.0
-			p.play())
-	if s:
-		tw.tween_property(p, "volume_db", db, 0.9)
+			p.play()
+			_tw[p] = create_tween()
+			_tw[p].tween_property(p, "volume_db", _quiere[p][1], 0.9))
 
 
 ## Sonido puntual en el mundo; se libera solo.
