@@ -333,11 +333,19 @@ func vuelos(a: Dictionary) -> void:
 
 
 func _vuelos(b: VBoxContainer, de: String) -> void:
+	var v := AirRide.pasaje()
+	if not v.is_empty():
+		ui.note(b, "Ya tenés un pasaje sin usar: %s a %s. No vence. Si lo cambiás por otro, pagás o te devuelven solo la diferencia." % [AirRide.nombre(v.from), AirRide.nombre(v.to)])
 	for id: String in ([""] if de != "" else []) + Aeropuerto.lista().map(func(s: Dictionary) -> String: return s.id):
 		if id == de and id != "":
 			continue
 		var s := Aeropuerto.de(id)
-		ui.row(b, AirRide.nombre(id) + ("  " + String(s.jp) if id != "" else "  ネオン空港"), String(s.get("t", "El aeropuerto de la isla.")), [["Volar · " + Life.money(AirRide.fare(de, id)), func() -> void: world.ride.air.buy(de, id), true]])
+		var x := AirRide.falta(de, id)
+		var mio: bool = not v.is_empty() and v.from == de and v.to == id
+		var que := "Volar · " + Life.money(x)
+		if mio: que = "Volar" if de == "" else "Pasaje comprado"
+		elif not v.is_empty(): que = "Cambiar" if is_zero_approx(x) else "Cambiar · pagás " + Life.money(x) if x > 0.0 else "Cambiar · te devuelven " + Life.money(-x)
+		ui.row(b, AirRide.nombre(id) + ("  " + String(s.jp) if id != "" else "  ネオン空港"), String(s.get("t", "El aeropuerto de la isla.")), [[que, func() -> void: world.ride.air.buy(de, id), true, mio and de != ""]])
 
 
 func airport(_a: Dictionary) -> void:

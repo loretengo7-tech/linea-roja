@@ -60,13 +60,36 @@ static func fare(a: String, b: String) -> float:
 
 # --------------------------------------------------------------- pasaje
 
+## El pasaje comprado y todavia sin volar, {} si no hay. Va con la partida: ni alejarse del aeropuerto ni cerrar el juego lo pierden.
+static func pasaje() -> Dictionary:
+	var v: Dictionary = Life.s.get("vuelo", {})
+	if v.is_empty():
+		return {}
+	for id: String in [v.get("from", ""), v.get("to", "")]:
+		if id != "" and not Aeropuerto.lista().any(func(s: Dictionary) -> bool: return s.id == id):
+			return {}
+	return v
+
+
+## Lo que falta pagar para volar de `a` a `b`: el pasaje sin usar se toma entero en parte de pago. Negativo = sobra y se devuelve.
+static func falta(a: String, b: String) -> float:
+	var v := pasaje()
+	return fare(a, b) - (0.0 if v.is_empty() else fare(v.from, v.to))
+
+
 func buy(a: String, b: String) -> void:
 	if world.fleet.driving or world.jobs.active() or _busy or ride.on:
 		Life.notify("Ahora no podés volar", "Bajá del vehículo o terminá el turno.", "warn")
 		return
-	if not Life.bank.pay(fare(a, b), "Vuelo a " + nombre(b)):
+	var x := falta(a, b)
+	if x > 0.0 and not Life.bank.pay(x, ("Vuelo a " if pasaje().is_empty() else "Cambio de vuelo a ") + nombre(b)):
 		return
+	if x < 0.0:
+		Life.s.bank += Life.whole(-x)
+		Life.bank.log_move(-x, "Diferencia por cambio de vuelo", "bank")
 	ticket = {"from": a, "to": b}
+	Life.s["vuelo"] = ticket.duplicate()
+	Life.touch()
 	world.ui.close()
 	if a == "":
 		_despega()
@@ -76,14 +99,19 @@ func buy(a: String, b: String) -> void:
 
 
 func prompts(o: Array, p: Vector3) -> void:
-	if step != "wait" or _busy:
+	if _busy:
+		return
+	if step == "":
+		ticket = pasaje().duplicate()
+		if ticket.is_empty():
+			return
+		step = "wait"
+	if step != "wait" or ticket.from == "":      # en Ciudad Neon no hay puerta: se sale desde el mostrador
 		return
 	var s := Aeropuerto.de(ticket.from)
 	var q := Aeropuerto.embarque(s)
 	if p.distance_to(q) < 5.0:
 		o.append({"text": "Embarcar a " + nombre(ticket.to), "act": "ride", "data": {"do": "air"}, "pos": q, "d": 0.0, "pri": 0})
-	elif p.distance_to(q) > 700.0:      # se fue del aeropuerto: el pasaje queda sin usar
-		step = ""
 
 
 func riding_prompts(o: Array) -> void:
@@ -441,6 +469,7 @@ func _llegar() -> void:
 	await world.ui.fade(func() -> void:
 		var z: String = ticket.to
 		var km: float = _vuelo.largo
+		Life.s.erase("vuelo")      # recien ahora queda usado: si el viaje se corta, el pasaje sigue valiendo
 		_clear()
 		ride.state = ""
 		var p := baja_en(z)

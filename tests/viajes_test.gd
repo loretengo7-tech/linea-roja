@@ -43,6 +43,7 @@ func _ready() -> void:
 			await _avion("", "kansai")
 			await _avion("kansai", "fukuokaap")
 		"avion3": await _avion("sendai", "haneda")
+		"pasajes": await _pasajes()
 		_: await _saltos()
 	print("RESULTADO viajes: %d mal" % bad)
 	get_tree().quit(bad)
@@ -185,6 +186,49 @@ func _avion(a: String, b: String) -> void:
 	t("avion %s: llego a pie" % n, not w.ride.on and w.walker.mode == Walker.Mode.FOOT and w.walker.global_position.distance_to(meta) < 12.0 and w.walker.is_on_floor())
 	t("avion %s: la camara queda derecha" % n, w.cam.nave == Basis.IDENTITY and absf(w.cam.global_basis.x.y) < 0.02)
 	print("    en ", w.walker.global_position, " pedido ", meta, " antes ", antes)
+
+
+## Un pasaje sin usar no se cobra dos veces: se cambia pagando la diferencia, y sigue valiendo lejos del aeropuerto y al recargar.
+func _pasajes() -> void:
+	var r := w.ride.air
+	var hay := func() -> float: return Life.bank.total()
+	Life.bank.earn(9000.0, "prueba")
+	w.teleport(Aeropuerto.llegada(Aeropuerto.de("haneda")))
+	await _sec(4.0)
+	var m0: float = hay.call()
+	r.buy("haneda", "chitose")
+	t("pasajes: cobra el primero", absf(m0 - hay.call() - AirRide.fare("haneda", "chitose")) < 0.01)
+	r.buy("haneda", "chitose")
+	t("pasajes: el mismo otra vez no cobra", absf(m0 - hay.call() - AirRide.fare("haneda", "chitose")) < 0.01)
+	r.buy("haneda", "kansai")
+	t("pasajes: cambiar deja pagado uno solo", absf(m0 - hay.call() - AirRide.fare("haneda", "kansai")) < 0.01 and r.ticket.to == "kansai")
+	var plata := [Life.s.cash, Life.s.bank]
+	Life.s.cash = 0.0
+	Life.s.bank = 0.0
+	r.buy("haneda", "chitose")      # sale mas caro: sin plata queda el que habia
+	t("pasajes: sin fondos conserva el anterior", r.ticket.to == "kansai" and AirRide.pasaje().to == "kansai" and Life.bank.total() == 0.0)
+	Life.s.cash = plata[0]
+	Life.s.bank = plata[1]
+	w.teleport(Vector3(60, 0.2, 13))
+	await _sec(2.0)
+	Life.save_game()
+	Life.load_game(0)      # como al volver a entrar
+	r.step = ""
+	r.ticket = {}
+	w.teleport(Aeropuerto.llegada(Aeropuerto.de("haneda")))
+	await _sec(4.0)
+	w.walker.place(Aeropuerto.embarque(Aeropuerto.de("haneda")) + Vector3.UP * 0.3, 0.0)
+	await _sec(1.0)
+	var i := _prompt("Embarcar a " + AirRide.nombre("kansai"))
+	t("pasajes: lejos y recargado, sigue valiendo", i >= 0)
+	if i < 0:
+		return
+	w.use_prompt(i)
+	await _sec(2.5)
+	t("pasajes: vuela", r.volando())
+	r.skip()
+	await _sec(3.0)
+	t("pasajes: al llegar queda usado", AirRide.pasaje().is_empty() and r.ticket.is_empty() and r.step == "")
 
 
 func _tren(z: String) -> void:

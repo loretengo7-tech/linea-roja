@@ -64,7 +64,7 @@ jobs:
           done
       - name: Taxi, trenes y puertas de los locales
         run: |
-          for p in taxi taxi2 tren tren2 tren3 saltos avion avion2 avion3; do
+          for p in taxi taxi2 tren tren2 tren3 saltos avion avion2 avion3 pasajes; do
             timeout 400 godot --headless --path . --fixed-fps 60 res://tests/viajes_test.tscn -- $p > viajes.log 2>&1 || true
             grep -E "FALLA|RESULTADO|SCRIPT ERROR" viajes.log
             grep -qE "RESULTADO viajes: 0 mal" viajes.log
