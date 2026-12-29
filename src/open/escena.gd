@@ -702,6 +702,36 @@ func _toma(a: Actor, que: String) -> void:
 		a.h.hold_mesh(StoryProps.mesh(que), StoryProps.agarre(que))
 
 
+## Donde se para `va` para quedar a `lejos` de `con`: derecho, o rodeando si en el camino o en ese lugar hay otra persona, agua o una pared.
+func _junto_a(va: Actor, con: Actor, lejos: float) -> Vector3:
+	var o := con.n.global_position
+	var de := va.n.global_position
+	var u := ((de - o) * Vector3(1, 0, 1)).normalized()
+	var mejor := run._floor(o + u * lejos)
+	var nota := -INF
+	for q: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.0, -2.0]:
+		var d := u.rotated(Vector3.UP, q)
+		var p := run._floor(o + d * lejos)
+		var aire := 0.65      # lo mas cerca que pasa de los demas, caminando o ya parado
+		for w: String in gente:
+			var x: Actor = gente[w]
+			if x == va or x == con or not x.n.visible:
+				continue
+			var c := Vector2(x.n.global_position.x, x.n.global_position.z)
+			aire = minf(aire, c.distance_to(Geometry2D.get_closest_point_to_segment(c, Vector2(de.x, de.z), Vector2(p.x, p.z))))
+		var mal := 0.0
+		if absf(p.y - o.y) > 0.32 and con.asiento.is_empty() or absf(p.y - de.y) > 0.6: mal += 1.0
+		if world.water_at(p) > p.y: mal += 1.0
+		if not run._ray(o + Vector3.UP, o + Vector3.UP + d * (lejos + 0.3)).is_empty(): mal += 1.0
+		var va_ := aire * 4.0 - mal * 2.0 - absf(q) * 0.2
+		if va_ > nota:
+			nota = va_
+			mejor = p
+		if q == 0.0 and aire >= 0.65 and mal == 0.0:
+			break
+	return mejor
+
+
 ## De una mano a la otra: quien da la estira, quien recibe la agarra y la mira.
 func _da(de: String, para: String, que: String) -> void:
 	var a: Actor = gente.get(de)
@@ -713,8 +743,7 @@ func _da(de: String, para: String, que: String) -> void:
 		var va := a if a.asiento.is_empty() else b
 		var a_quien := b if va == a else a
 		if va.asiento.is_empty():
-			var u := (va.n.global_position - a_quien.n.global_position) * Vector3(1, 0, 1)
-			va.meta = run._floor(a_quien.n.global_position + u.normalized() * 0.92)
+			va.meta = _junto_a(va, a_quien, 0.92)
 			va.vel = PASO
 			va.gesto = ""
 			await _llega(va)
