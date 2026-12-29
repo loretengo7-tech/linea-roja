@@ -16,6 +16,8 @@ HEROES = {
                 mats={'material3': TOP, 'material4': BOTTOM, 'material5': SHOES, 'material2': HAIR, 'Material1': SKIN, 'Material_1': NONE}, hair='zone'),
  'gura': dict(sex='f', h=1.55, tris=12000, pel=.52, neck=.755, head=.785, sh=(.075, .74), el=(.235, .738), wr=(.36, .737), hip=(.045, .50), kn=(.058, .26), an=(.065, .05),
               mats={'BodyMat': TOP, 'BagMat': NONE, 'HairMat': HAIR, 'HeadMat': NONE, 'EyesMat': NONE}, hue=(0.50, 0.70), hair='zone', extra=['BagMat'], tex={'BodyMat': 'Texture_BodyMat.png', 'BagMat': 'Texture_BagMat.png', 'HairMat': 'Texture_HairMat.png', 'HeadMat': 'Texture_HeadMat.png', 'EyesMat': 'Texture_EyesMat.png'}),
+ 'akari': dict(sex='f', h=1.62, tris=60000, prep=True, slope=True, suelto=.075, pel=.545, neck=.835, head=.865, sh=(.080, .795), el=(.142, .668), wr=(.203, .545), hip=(.048, .53), kn=(.066, .315), an=(.080, .075),
+              mats={'*': None}, hair='zone', low={'Body': 7000}),
  'toji': dict(sex='m', h=1.86, tris=26000, rig=True, skip=['OH_Outline_Material'],
               mats={'Hair': HAIR, 'eyebrows': HAIR, 'shirt.001': TOP, 'shirt.002': TOP, 'pants.001': BOTTOM, 'pants.002': BOTTOM, 'belts.001': NONE, 'belts.002': NONE, 'shoes.001': SHOES, 'shoes.002': SHOES, 'shoes.003': SHOES},
               hair='zone', extra=['sword.']),
@@ -115,6 +117,20 @@ def pajama_tex(path):
     im.save(path)
 
 
+def prep_akari(texdir):
+    """Modelo del duenio del juego: una sola malla de 2,6 millones de triangulos, sin esqueleto."""
+    for o in [o for o in bpy.data.objects if o.type == 'MESH']:
+        bpy.context.view_layer.objects.active = o; o.select_set(True)
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=.00002); bpy.ops.object.mode_set(mode='OBJECT')
+        # la cara casi no se reduce: es lo que se mira de cerca en las escenas
+        co = np.array([v.co for v in o.data.vertices]) @ np.array(o.matrix_world)[:3, :3].T; z0, alto = co[:, 2].min(), np.ptp(co[:, 2]); r = (co[:, 2] - z0) / alto
+        cara = (r > .855) & (r < .945) & (np.abs(co[:, 0]) < .042 * alto) & (co[:, 1] < np.percentile(co[r > .86, 1], 45))
+        g = o.vertex_groups.new(name='cara'); g.add(np.nonzero(~cara)[0].tolist(), 1.0, 'REPLACE'); g.add(np.nonzero(cara)[0].tolist(), .3, 'REPLACE')
+        n = sum(len(p.vertices) - 2 for p in o.data.polygons)
+        md = o.modifiers.new('d', 'DECIMATE'); md.ratio = HEROES['akari']['tris'] / n; md.vertex_group = 'cara'; md.vertex_group_factor = .3; bpy.ops.object.modifier_apply(modifier='d')
+        co = np.array([v.co for v in o.data.vertices]); print('  cara', int(((co[:, 2] - z0) / alto > .855).sum()), 'de', len(co))
+
+
 def prep_frieren(texdir):
     """El archivo trae dos copias: se usa solo la vestida. Del cuerpo quedan cabeza y manos; lo tapado por la ropa se descarta."""
     ob = bpy.data.objects
@@ -176,7 +192,7 @@ def gltf_colors(path):
     b = open(path, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]
     for m in json.loads(b[20:20 + n]).get('materials', []):
         c = m.get('emissiveFactor') or m.get('pbrMetallicRoughness', {}).get('baseColorFactor', [.8] * 3)
-        GLTF_COL[m['name']] = tuple(c[:3])
+        GLTF_COL[m.get('name', '')] = tuple(c[:3])
 
 
 def main():
@@ -400,6 +416,17 @@ def main():
             sk = (V[:, 2] > .36 * h) & (V[:, 2] < .56 * h) & ~tail & (zone_v == TOP)
             pel = np.zeros(len(order)); pel[bi['Pelvis']] = 1
             W[sk] = W[sk] * .55 + pel * .45
+    if H.get('suelto'):      # pelo largo suelto pegado a la ropa en una sola malla: lo que queda lejos del brazo no lo sigue; de la nuca para arriba va con la cabeza
+        lejos = np.ones(n, bool)
+        for a in 'LR':
+            for p0, p1 in ((J[a + ' UpperArm'], J[a + ' Forearm']), (J[a + ' Forearm'], J[a + ' Hand'] + (J[a + ' Hand'] - J[a + ' Forearm']) * .5)):
+                q = p1 - p0; u = np.clip(((V - p0) @ q) / (q @ q), 0, 1)[:, None]
+                lejos &= np.linalg.norm(V - p0 - u * q, axis=1) > H['suelto'] * h
+        cuello = np.linalg.norm(V[:, :2] - J['Neck'][:2], axis=1) > .045 * h
+        m = lejos & cuello & (V[:, 2] > H['pel'] * h) & ((V[:, 1] > J['Neck'][1] + .035 * h) | (V[:, 2] > (H['neck'] - .02) * h))
+        u = np.clip((V[:, 2] / h - (H['neck'] - .10)) / .13, 0, 1)[:, None]; u = u * u * (3 - 2 * u)
+        w = np.zeros_like(W); w[:, bi['Head']] = u[:, 0]; w[:, bi['Spine2']] = 1 - u[:, 0]
+        W = np.where(m[:, None], w, W)
     if name == 'frieren':
         part = np.zeros(n, int); nm = [m.name for m in mats]
         for t, m in zip(T, M): part[t] = m
