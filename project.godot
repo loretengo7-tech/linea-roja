@@ -135,6 +135,10 @@ helada={
 "type": "float",
 "value": 0.0
 }
+riada={
+"type": "float",
+"value": 0.0
+}
 sin_luz={
 "type": "vec2",
 "value": Vector2(0, 0)

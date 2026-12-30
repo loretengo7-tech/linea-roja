@@ -51,6 +51,10 @@ static func fare(a: String, b: String) -> float:
 	return Transit.TRAIN_FARE if a == "" or b == "" else 3.0
 
 
+## Minutos de mas que tarda un tren con el tifon encima.
+static func demora() -> float: return roundf(Life.tifon() * 8.0) * 10.0
+
+
 func on_platform() -> bool:
 	var l := here()
 	if l == null or l.mine < 0:
@@ -131,7 +135,7 @@ func _express(z: String) -> void:
 		step = "dark", 0.3)
 	_busy = false
 	var w: Dictionary = ShibuyaPlan.infos.get(z, {"name": "Ciudad Neón", "jp": "中央駅"})
-	Life.notify("Shinkansen a " + w.name, "%s  ·  Mirá por la ventanilla: hoy se ve el Fuji." % w.jp, "good")
+	Life.notify("Shinkansen a " + w.name, "%s  ·  %s" % [w.jp, "Mirá por la ventanilla: hoy se ve el Fuji." if demora() < 1.0 else "Demora de %d minutos por el tifón." % int(demora())], "good")
 
 
 func _end_express() -> void:
@@ -142,7 +146,7 @@ func _end_express() -> void:
 		ride.state = ""
 		ride._leave(_land(z), _face(z))
 		world.teleport(_land(z), _face(z))
-		Life.advance(95.0)
+		Life.advance(95.0 + demora())
 		world.sky.snap(Life.hour(), Life.weather())
 		ride.to_name = name_of(z)
 		ride._arrived(), 0.6, _land(ticket.to), "Llegando a %s…" % name_of(ticket.to))
@@ -343,7 +347,7 @@ func _come_out() -> void:
 		_tube = null
 		world.traffic.prime(line.stand)
 		world.crowd.prime(line.stand)
-		Life.advance(maxf(0.0, (Transit.TRAIN_MIN if z == "" else 9.0) - 3.0))
+		Life.advance(maxf(0.0, (Transit.TRAIN_MIN if z == "" else 9.0) - 3.0) + demora())
 		world.sky.snap(Life.hour(), Life.weather())
 		_turn_cam()
 		Life.notify("Próxima estación: " + s.name, String(s.jp)), 0.15)

@@ -3,6 +3,8 @@ extends CanvasLayer
 ## Interfaz del modo vida: HUD, controles, pantallas, dialogos y minijuegos.
 ## Cada pantalla es una funcion de uno de los modulos de `_mods`; `open("banco")` busca la funcion por nombre.
 
+## El clima de ahora, con el tifon por su nombre.
+static func clima() -> String: return "Tifón" if Life.tifon() > 0.15 else WEATHER_NAMES[Life.weather()]
 const WEATHER_NAMES := {"clear": "Despejado", "partly": "Algo nublado", "cloudy": "Nublado", "drizzle": "Llovizna", "rain": "Lluvia fuerte", "storm": "Tormenta", "fog": "Niebla", "wind": "Ventoso", "snow": "Nieve"}
 
 var world: OpenWorld

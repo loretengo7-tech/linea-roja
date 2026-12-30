@@ -783,7 +783,12 @@ func sandbox(_a: Dictionary) -> void:
 	ui.title(b, "Clima")
 	var ws := [["Automático", act(func() -> void: Life.s.weather = ""), Life.s.weather == ""]]
 	for k: String in LifeUI.WEATHER_NAMES:
-		ws.append([LifeUI.WEATHER_NAMES[k], act(func() -> void: Life.s.weather = k), Life.s.weather == k])
+		ws.append([LifeUI.WEATHER_NAMES[k], act(func() -> void:
+			Life.s.weather = k
+			Life.tifon_ya = false), Life.s.weather == k and not Life.tifon_ya])
+	ws.append(["Tifón", act(func() -> void:
+		Life.s.weather = "storm"
+		Life.tifon_ya = true), Life.s.weather == "storm" and Life.tifon_ya])
 	ui.buttons(b, ws)
 	ui.buttons(b, [["Necesidades: " + ("activadas" if Life.s.needs_on else "apagadas"), act(func() -> void: Life.s.needs_on = not Life.s.needs_on), Life.s.needs_on]])
 	ui.title(b, "Crear vehículo")

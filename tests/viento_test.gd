@@ -100,5 +100,34 @@ func _ready() -> void:
 	var cerca := WorldSky.trueno(0.34)
 	var lejos := WorldSky.trueno(5.0)
 	ver("el trueno tarda segun la distancia y llega mas bajo y grave", absf(cerca.x - 1.0) < 0.01 and lejos.x > 14.0 and lejos.y < cerca.y and lejos.z < cerca.z, [cerca, lejos])
+	# tifones: salen de la semilla, avisan antes, tienen ojo, y se pueden apagar
+	var hay := 0
+	var uno_ := -1.0
+	for k in 27:
+		var de := Life._tifon_de(k)
+		if de >= 0.0:
+			hay += 1
+			if uno_ < 0.0: uno_ = de
+	ver("en nueve meses hay varios tifones, no uno por tanda", hay >= 8 and hay <= 26, hay)
+	ver("ninguno en los primeros tres dias", Life.tifon(3.0 * 1440.0 - 1.0) == 0.0 and uno_ >= 3.0 * 1440.0, uno_ / 1440.0)
+	ver("crece, afloja en el ojo y se va", Life.tifon(uno_ + 60.0) < 0.3 and Life.tifon(uno_ + 4.4 * 60.0) > 0.95 and Life.tifon(uno_ + 5.5 * 60.0) < 0.15 and Life.tifon(uno_ + 7.0 * 60.0) > 0.95 and Life.tifon(uno_ + 11.5 * 60.0) == 0.0)
+	ver("el pronostico lo acompaña", Life.tiempo_en(uno_ + 240.0) == "storm" and Life.tiempo_en(uno_ + 330.0) == "cloudy")
+	ver("se anuncia un dia antes", is_equal_approx(Life.proximo_tifon(1500.0, uno_ - 1440.0), uno_))
+	ver("el agua sube despues y tarda en irse", Life.riada(uno_ + 60.0) == 0.0 and Life.riada(uno_ + 7.0 * 60.0) > 0.9 and Life.riada(uno_ + 13.0 * 60.0) > 0.1 and Life.riada(uno_ + 18.0 * 60.0) == 0.0)
+	var sale := uno_ + 5.0 * 60.0
+	var otro: float = AirRide.reprograma("tokio", "osaka", sale)
+	ver("con tifon el vuelo pasa a despues, dentro de un dia y medio", otro >= uno_ + 11.0 * 60.0 and otro < sale + 2160.0 and AirRide.reprograma("tokio", "osaka", uno_ - 600.0) == uno_ - 600.0, (otro - sale) / 60.0)
+	var antes_: Variant = SaveSystem.data.settings.get("tifones", 1)
+	SaveSystem.data.settings["tifones"] = 0
+	ver("con Nunca no hay ninguno", range(36).all(func(k: int) -> bool: return Life._tifon_de(k) < 0.0))
+	SaveSystem.data.settings["tifones"] = antes_
+	# calles anegadas: parte de la ciudad, solo en lo llano
+	Riada.poner(0.9)
+	var mojadas := 0
+	for i in 900: mojadas += int(Riada.hondo(Vector3((i % 30) * 23.0, 0, (i / 30) * 23.0)) > 0.3)
+	ver("se anega una parte y no todo", mojadas > 90 and mojadas < 500, mojadas / 900.0)
+	ver("en una cuesta no se junta", range(200).all(func(i: int) -> bool: return Riada.hondo(Vector3(i * 9.0, 0, i * 5.0), 0.995) == 0.0))
+	Riada.poner(0.0)
+	ver("sin tifon no hay agua", Riada.hondo(Vector3(100, 0, 100)) == 0.0)
 	print("RESULTADO viento: %d bien, %d mal" % [bien, mal])
 	get_tree().quit(mal)

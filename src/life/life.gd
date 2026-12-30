@@ -390,11 +390,69 @@ func proxima_lluvia() -> Dictionary:
 
 ## Que tiempo va a hacer en un minuto de la partida, con las alertas de tormenta incluidas. Lo usan el cielo, la tele y el telefono.
 func tiempo_en(m: float) -> String:
+	var u := _en_tifon(m)
+	if u >= 0.0 and u <= TIFON_DURA:
+		return "cloudy" if absf(u - TIFON_OJO) < 0.42 else "rain" if u < 1.5 or u > TIFON_DURA - 1.0 else "storm"
 	var d := int(m / 1440.0)
 	var h := fposmod(m, 1440.0) / 60.0
 	if h >= LifeEvents.KINDS.storm[2] and h < LifeEvents.KINDS.storm[3] and "storm" in events.today(d):
 		return "storm"
 	return forecast(d, int(h / 3.0))
+
+
+const TIFON_DURA := 11.0         ## horas
+const TIFON_OJO := 5.5           ## a esta hora de haber empezado pasa el ojo: afloja un rato y vuelve
+## El tifon de una tanda de diez dias: el minuto en que empieza, o -1 si no hay. Sale de la semilla: se puede anunciar, y al cargar es el mismo.
+## No sigue la temporada real (la partida arranca en marzo y un año son muchas horas), pero en verano y otoño es mas probable y en invierno no hay.
+func _tifon_de(tanda: int) -> float:
+	var cuanto := int(SaveSystem.setting("tifones"))
+	if tanda < 0 or cuanto == 0: return -1.0
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([s.seed, tanda, "tifon"])
+	var tira := r.randf()
+	var d := tanda * 10 + r.randi_range(3, 8)
+	var h := r.randi_range(8, 15)
+	var mes: int = date(d).month
+	var chance: float = 0.0 if mes in [11, 0, 1] else 0.9 if mes in [6, 7, 8, 9] else 0.55
+	return d * 1440.0 + h * 60.0 if tira < (1.0 if cuanto == 2 and chance > 0.0 else chance) else -1.0
+
+
+## Horas desde que empezo el tifon de esos dias; -1 si no hay ninguno cerca.
+func _en_tifon(m: float) -> float:
+	for k in 2:
+		var de := _tifon_de(int(m / 14400.0) - k)
+		if de >= 0.0 and m >= de and m < de + 1440.0: return (m - de) / 60.0
+	return -1.0
+
+
+## El proximo tifon que empieza dentro de esos minutos, o -1.
+func proximo_tifon(dentro: float, m := -1.0) -> float:
+	if m < 0.0: m = s.minutes
+	for k in int(dentro / 14400.0) + 2:
+		var de := _tifon_de(int(m / 14400.0) + k)
+		if de > m and de <= m + dentro: return de
+	return -1.0
+
+
+var tifon_ya := false             ## modo libre: el que se elige a mano en la pantalla de clima
+func _manda() -> bool: return shared_weather != "" or s.weather != ""
+## Fuerza del tifon, 0 a 1. Crece, afloja en el ojo y se va.
+func tifon(m := -1.0) -> float:
+	if m < 0.0:
+		if _manda(): return 0.95 if tifon_ya and shared_weather == "" and s.weather == "storm" else 0.0
+		m = s.minutes
+	var u := _en_tifon(m)
+	if u < 0.0: return 0.0
+	return smoothstep(0.3, 4.2, u) * smoothstep(TIFON_DURA, 7.6, u) * (1.0 - 0.9 * smoothstep(0.60, 0.30, absf(u - TIFON_OJO)))
+
+
+## Agua en las calles: sube despues de unas horas de lluvia y tarda en irse.
+func riada(m := -1.0) -> float:
+	if m < 0.0:
+		if _manda(): return 0.9 if tifon() > 0.0 else 0.0
+		m = s.minutes
+	var u := _en_tifon(m)
+	return smoothstep(2.4, 6.0, u) * smoothstep(17.0, 10.5, u) if u > 0.0 else 0.0
 
 
 ## Corte de luz de este lugar a esta hora: (parte a oscuras, semilla). Se decide una vez por tormenta y por zona, con la semilla de la partida:
@@ -406,17 +464,21 @@ func corte(zona: String, m := -1.0) -> Vector2:
 		if tramo < 0: break
 		var r := RandomNumberGenerator.new()
 		r.seed = hash([s.seed, tramo, zona, "corte"])
-		if r.randf() > CORTES: continue
+		var tira := r.randf()
 		var de := tramo * 360.0 + r.randf_range(15.0, 300.0)
 		var dura := r.randf_range(50.0, 130.0)
 		var parte := r.randf_range(0.45, 0.9)
 		var semilla := r.randf_range(0.0, 60.0)
+		if tira > (0.85 if tifon(de) > 0.3 else CORTES): continue
 		if m < de or m > de + dura or tiempo_en(de) != "storm": continue
 		return Vector2(parte * (1.0 - smoothstep(0.45, 1.0, (m - de) / dura)), semilla)
 	return Vector2.ZERO
 
 
 func aviso_lluvia() -> String:
+	var tf := proximo_tifon(2880.0)
+	if tifon() > 0.05: return "Tifón sobre la zona. No salgas si no hace falta: hay calles anegadas."
+	if tf >= 0.0: return "Aviso de tifón: llega %s a las %s." % ["hoy" if int(tf / 1440.0) == day() else "mañana" if int(tf / 1440.0) == day() + 1 else "pasado mañana", time_text(tf)]
 	var r := proxima_lluvia()
 	if r.is_empty():
 		return "Sin lluvia a la vista en los próximos dos días."

@@ -301,7 +301,7 @@ func _process(dt: float) -> void:
 	if _t > 0.0:
 		return
 	_t = 0.2
-	_clock.text = Life.time_text() + "  " + LifeUI.WEATHER_NAMES[Life.weather()]
+	_clock.text = Life.time_text() + "  " + LifeUI.clima()
 	_money.text = "Efectivo " + Life.money(Life.s.cash) + "    Banco " + Life.money(Life.s.bank)
 	_need_box.visible = Life.needs.on()
 	_stam.visible = Life.needs.on() and world.fleet.driving == null and Life.needs.v("stamina") < 99.0

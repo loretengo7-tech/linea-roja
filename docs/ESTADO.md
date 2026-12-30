@@ -1,5 +1,22 @@
 # Estado real del proyecto
 
+## 31/12 · Clima, segunda tanda: tifones, calles anegadas, gente que busca reparo, ramas con peso y barro (rama `claude/amazing-feynman-vlqsjo`, SIN publicar)
+
+Puntos de la auditoría: 188 (tifones e inundaciones; los sismos no), 220, 225 y parte de la ropa según el tiempo.
+
+- **Tifones** (`Life.tifon`, `Life.proximo_tifon`, `LifeEvents._tifon`): salen de la semilla de la partida, a lo sumo uno cada diez días, nunca antes del día 3 ni en invierno. Duran 11 horas, con ojo en el medio. Avisan 24, 12 y 3 horas antes, en el teléfono, la tele y el mapa de lluvia. Ajuste nuevo **Tifones: Nunca / A veces / Seguido**, que aclara que las alertas son del juego. En modo libre se elige a mano en la pantalla de clima. **No siguen la temporada real**: la partida arranca en marzo y nadie llegaría a verlos.
+- **Calles anegadas** (`src/world/riada.gd`, `shaders/riada.gdshaderinc`): agua marrón en los tramos llanos de barrios y de Ciudad Neón. Frena al auto y las ruedas levantan agua sucia. No tapa las rutas del país (`pais_ruta`, `pais`), que son de Astra.
+- **Viajes**: con tifón se cancelan los vuelos y te pasan al primero que sale después, sin pagar de nuevo; los trenes tienen hasta 80 minutos de demora.
+- **Gente**: sin paraguas, corre; si hay un alero cerca, espera ahí. Con viento de tifón cierran el paraguas y la calle se vacía. En Kioto hay pocos aleros al alcance de las veredas y se refugian pocos.
+- **Ropa según el tiempo** (`ShibFolk._incomodo`): con frío hay menos manga corta y con calor menos camperas. Elige entre los modelos que hay; no hay ropa nueva.
+- **Ramas** (`al_viento`, parámetro `carga`): bajan con nieve y un poco con agua, y se mecen menos.
+- **Barro** (`huellas.gd`, `vehicle_fx.gd`): con el piso mojado la rueda levanta barro en tierra y pasto, y deja una marca en el asfalto que se va borrando. También las suelas.
+- **Escarcha** también en marzo.
+- **Corrección**: la nieve que cae de los techos ya estaba hecha (`aleros.gd`).
+- **Para verlo**: `tests/dev/shib.tscn` acepta al final `,parte a oscuras,semilla,tifon`; `NIEVE=1` en `tests/dev/viento.tscn`.
+- **Comprobado**: `check_scripts` 468 sin errores; `viento` 32 (once nuevas: calendario, ojo, aviso, ajuste en Nunca, zonas anegadas, cambio de vuelo), `golpes` 9, `caida` 13, `borde` 20, `shibuya_test manejo` 7 y `via0` 12, `viajes_test avion` y `tren` 0 mal, `story_test a01` 55, `life_test` 59. Gente medida sin dibujar: en Shibuya pasa de 320 a 55 con el tifón y vuelve después. Capturas miradas: Shibuya con tifón (realista y animé), árbol con nieve y marcas de barro.
+- **Sin comprobar**: en un teléfono; los sonidos; las salpicaduras de barro y de agua sucia no se vieron dibujadas; en animé el cielo de tifón queda claro, con nubes blancas; los negocios no cierran y no hay refugios.
+
 ## 30/12 (noche) · Clima: viento de verdad, cortes de luz, charcos, truenos, escarcha y cielo de tormenta (rama `claude/amazing-feynman-vlqsjo`, SIN publicar)
 
 Puntos de la auditoría: 48, 68, 70, 72, 92, 178, 180, 182, 205, 227.

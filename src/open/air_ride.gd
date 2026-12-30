@@ -96,6 +96,15 @@ static func salidas(a: String, b: String, ahora: float, cuantas := 3) -> Array:
 	return r
 
 
+## Con tifon no sale nadie: el primer vuelo despues de que pasa. Si a esa hora no hay tifon, el mismo.
+static func reprograma(a: String, b: String, sale: float) -> float:
+	var malo := func(m: float) -> bool: return maxf(Life.tifon(m), Life.tifon(m + 60.0)) > 0.2 or Life._en_tifon(m) >= 0.0 and Life._en_tifon(m) < Life.TIFON_DURA
+	if not malo.call(sale): return sale
+	for v: float in salidas(a, b, sale, 14):
+		if not malo.call(v): return v
+	return sale
+
+
 ## Asientos ya vendidos de ese vuelo: siempre los mismos, y nunca todos.
 static func ocupado(a: String, b: String, sale: float, fila: int, letra: int) -> bool: return absi(hash([a, b, int(sale), fila, letra])) % 100 < 46
 
@@ -137,7 +146,11 @@ func _espera() -> String:
 	if sale < Life.s.minutes:
 		sale = float(salidas(ticket.from, ticket.to, Life.s.minutes - CIERRA, 1)[0])
 		dice = "Perdiste tu vuelo: te pasaron al de las %s." % Life.time_text(sale)
-	if Life.forecast(int(sale / 1440.0), int(fmod(sale, 1440.0) / 180.0)) == "storm":
+	var otro := reprograma(ticket.from, ticket.to, sale)
+	if otro != sale:
+		sale = otro
+		dice = "Vuelo cancelado por el tifón: te pasaron al de las %s." % Life.time_text(sale)
+	elif Life.tiempo_en(sale) == "storm":
 		sale += 60.0
 		dice = "Salida demorada una hora por tormenta."
 	Life.advance(clampf(sale - Life.s.minutes, 0.0, 1440.0), "trip")

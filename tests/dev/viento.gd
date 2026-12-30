@@ -8,6 +8,7 @@ func _ready() -> void:
 	var sky := WorldSky.new()
 	add_child(sky)
 	sky.snap(15.5, a[1])
+	if OS.has_environment("NIEVE"): RenderingServer.global_shader_parameter_set("shib_snow", float(OS.get_environment("NIEVE")))
 	var cam := Camera3D.new()
 	cam.fov = 58.0
 	add_child(cam)

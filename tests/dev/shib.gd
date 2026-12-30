@@ -54,6 +54,11 @@ func _ready() -> void:
 		s.spot = cam.position
 		if p.size() > 11:      # ,parte a oscuras,semilla: corte de luz
 			Corriente.poner(Vector2(float(p[10]), float(p[11])))
+		if p.size() > 12:      # ,tifon 0 a 1: gente, viento y calles anegadas
+			s.tifon = float(p[12])
+			z.folk.tifon = s.tifon
+			Riada.poner(float(p[12]))
+			Viento.fuerza = 1.45 * s.tifon
 		z.wet(s.wetness)
 		z.world_hour(float(p[1]))
 		z.noche = s.night

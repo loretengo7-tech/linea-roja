@@ -1,5 +1,7 @@
 // Calzada y veredas de la ciudad dibujadas por formula en coordenadas de mundo: carriles, sendas, flechas, tapas, charcos.
 #include "res://shaders/city.gdshaderinc"
+#include "res://shaders/viento.gdshaderinc"
+#include "res://shaders/riada.gdshaderinc"
 #ifndef ANIME
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 #endif
@@ -156,6 +158,11 @@ void city_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 	alb *= mix(1.0, 0.42, w);
 	rough = mix(mix(rough, 0.32, w), 0.04, puddle);
 	n *= mix(1.0, 0.4, w) * (1.0 - puddle);
+	if (riada > 0.01 && true) {      // tifon: agua marron con olitas que empuja el viento; en la vereda solo donde es mas hondo
+		float ag = anegado(p, wn.y); ag = smoothstep(walk ? 0.52 : 0.20, 0.62, ag + (h - 0.7) * 0.25); 
+		vec2 co = aire.xy * TIME; vec2 o1 = texture(noise_tex, p * 0.23 - co * 0.11).rg - 0.5; vec2 o2 = texture(noise_tex, p.yx * 0.61 - co.yx * 0.23).gb - 0.5;
+		alb = mix(alb, vec3(0.070, 0.058, 0.040) * (0.85 + 0.5 * mid.g), ag * 0.90); rough = mix(rough, 0.07, ag); puddle = max(puddle, ag * 0.80); n = mix(n, vec3(o1.x + o2.x * 0.6, 0.0, o1.y + o2.y * 0.6) * (0.10 + 0.22 * viento), ag);
+	}
 	if (rain_amount > 0.01 && puddle > 0.05) {
 		vec2 g = p * 2.3; vec2 c = floor(g); float r0 = chash(c); float tt = fract(TIME * 1.4 + r0);
 		vec2 dd = fract(g) - 0.5 - (vec2(r0, fract(r0 * 7.31)) - 0.5) * 0.5; float r = length(dd);

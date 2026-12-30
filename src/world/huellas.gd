@@ -12,6 +12,8 @@ var _t := 0.0
 var _edad := 0.0
 var _pie := 1.0
 var _ultima := {}
+var _barro := {}       ## barro que trae cada rueda (0 a 3) y las suelas (9)
+var mojado := 0.0      ## cuanto esta mojado el piso: en seco la tierra no se pega
 var _gotas := 0.0      ## agua que todavia traen las suelas
 
 
@@ -63,7 +65,13 @@ func pisada(p: Vector3, yaw: float, normal: Vector3, surf: String, frio: float, 
 		if _gotas < 0.06: return
 		k = _gotas
 		_gotas *= 0.84
-	elif que < 0: return
+	else:
+		if que == 2 and mojado > 0.35: _barro[9] = 1.0
+		elif que < 0:
+			k = _barro.get(9, 0.0)
+			if k < 0.08: return
+			_barro[9] = k * 0.86
+			que = 10
 	var b := Basis(Vector3.UP, yaw)
 	var q := p + b.x * _pie * 0.095 - b.z * (0.06 + rapido * 0.03)
 	_pon(q, b.rotated(Vector3.UP, -_pie * 0.12), normal, Vector2(0.115, 0.29), que, k * _pie)
@@ -73,6 +81,11 @@ func ruedas(v: Vehicle, frio: float) -> void:
 	for k in 4:
 		var w := v.wheels[k]
 		var que := suelo(w.surface, w.contact, frio) if w.grounded else -1
+		var k_ := 1.0
+		if que == 2 and mojado > 0.35: _barro[k] = 1.0
+		elif que < 0 and w.grounded and float(_barro.get(k, 0.0)) > 0.05:      # vuelve al asfalto: deja una marca cada vez mas floja
+			k_ = _barro[k]
+			que = 10
 		if que < 0 or absf(v.speed) < 0.3:
 			_ultima.erase(k)
 			continue
@@ -83,11 +96,14 @@ func ruedas(v: Vehicle, frio: float) -> void:
 		var l := d.length()
 		if l < PASO: continue
 		if l < 4.0:
-			_pon(_ultima[k] + d * 0.5, Basis(Vector3.UP, atan2(d.x, d.z)), w.normal, Vector2(0.20, l * 1.04), que + 4, clampf(0.75 + w.slip * 0.5, 0.0, 1.0))
+			_pon(_ultima[k] + d * 0.5, Basis(Vector3.UP, atan2(d.x, d.z)), w.normal, Vector2(0.20, l * 1.04), que + 4, clampf(0.75 + w.slip * 0.5, 0.0, 1.0) * k_)
+			if k_ < 1.0 or suelo(w.surface, w.contact, frio) < 0: _barro[k] = k_ * exp(-l / 9.0)
 		_ultima[k] = w.contact
 
 
-func suelta_ruedas() -> void: _ultima.clear()
+func suelta_ruedas() -> void:
+	_ultima.clear()
+	for k in 4: _barro.erase(k)
 
 
 func _pon(p: Vector3, b: Basis, n: Vector3, tam: Vector2, que: int, k: float) -> void:

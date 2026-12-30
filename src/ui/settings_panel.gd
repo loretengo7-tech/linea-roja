@@ -84,6 +84,7 @@ func _refresh() -> void:
 			_toggle("Sombra en los rincones", "ao", "Oscurece juntas, esquinas y el pie de las cosas. Solo en calidad Ultra")
 			_toggle("Desenfoque de movimiento", "motion_blur", "Solo en calidad Alto y Ultra")
 			_toggle("Menos destellos", "menos_destellos", "Relámpagos, disparos y técnicas sin fogonazos ni parpadeos")
+			_choice("Tifones", "tifones", [["Nunca", 0], ["A veces", 1], ["Seguido", 2]], "Medio día de temporal, con aviso previo en el teléfono y la tele. Las alertas son del juego, no reales")
 			_toggle("Resplandor", "bloom", "Desde calidad Medio")
 			_toggle("Mostrar FPS", "show_fps", "Abajo a la izquierda: cuadros, calidad, definición y cuánto tardan el procesador y la gráfica")
 			_choice("Velocidad en", "units", [["km/h", "kmh"], ["mph", "mph"]], "")

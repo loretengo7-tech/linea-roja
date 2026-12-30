@@ -44,6 +44,7 @@ func discount(kind: String) -> float:
 
 
 func on_hour(h: int) -> void:
+	_tifon()
 	for id: String in today():
 		if h == KINDS[id][2]:
 			Life.message("Ciudad Neón", "%s · hasta las %02d h. %s" % [KINDS[id][0], int(KINDS[id][3]) % 24, KINDS[id][4]], {"go": id})
@@ -51,6 +52,22 @@ func on_hour(h: int) -> void:
 		var o := unlocked()
 		var r: String = o[Life.day() % o.size()]
 		Life.message("Club Akai Yoru", "Esta noche corre %s. Inscripción %s, primer premio %s." % [Life.data.races[r].name, Life.money(Life.data.races[r].fee), Life.money(prize(r)[0])], {"race": r})
+
+
+## Avisos del tifon: el dia antes, tres horas antes, al empezar y cuando paso.
+func _tifon() -> void:
+	if Life._manda(): return
+	var m: float = floorf(Life.s.minutes / 60.0) * 60.0
+	var de := Life.proximo_tifon(1500.0, m - 1.0)
+	var faltan := int(round((de - m) / 60.0)) if de >= 0.0 else -1
+	if faltan == 24 or faltan == 12:
+		Life.message("Servicio Meteorológico", "Aviso de tifón: llega el %s a las %s y dura unas once horas. Puede haber calles anegadas, cortes de luz y vuelos cancelados." % [Life.date_text(int(de / 1440.0)), Life.time_text(de)])
+	elif faltan == 3:
+		Life.notify("Tifón en 3 horas", "Guardá el auto y buscá dónde pasarlo. Los trenes van a andar con demora.", "warn")
+	var u := Life._en_tifon(m)
+	if u == 0.0: Life.notify("Llegó el tifón", "Lo peor empieza en unas cuatro horas.", "bad")
+	elif u == 5.0: Life.notify("Se acerca el ojo del tifón", "Va a aflojar un rato. Después vuelve con la misma fuerza.", "warn")
+	elif u == Life.TIFON_DURA: Life.notify("Pasó el tifón", "El agua de las calles tarda unas horas en irse.", "good")
 
 
 # -------------------------------------------------- carreras

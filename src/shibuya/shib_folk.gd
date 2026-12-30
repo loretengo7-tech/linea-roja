@@ -32,6 +32,8 @@ class One:
 	var mm: MultiMesh
 	var slot := -1
 	var pie := -1                ## su lugar entre las sombras de contacto
+	var techo := 0.0             ## hasta cuando no vuelve a buscar reparo
+	var bajo := false            ## va hacia un alero, o ya esta debajo
 	var seco := 0.0              ## hasta cuando no lo vuelven a salpicar
 	var down := 0                ## 1 en el piso, 2 se levanta, 3 huye
 	var hurt := 0.0
@@ -60,6 +62,8 @@ var _t := 0.0
 var _k := 0
 var _dir := Vector3.FORWARD
 var _rain := false
+var _llueve := 0.0
+var tifon := 0.0                 ## 0 a 1: casi nadie en la calle, y los paraguas no aguantan
 var _push := PackedVector4Array([Vector4(0, 0, -1, 0), Vector4(0, 0, -1, 0), Vector4(0, 0, -1, 0), Vector4(0, 0, -1, 0)])
 var _was := PackedVector4Array()
 
@@ -170,7 +174,7 @@ func apply_quality() -> void:
 func wanted(rain: float) -> int:
 	var h := Life.hour() if Life.active and _off.is_empty() else 21.0      # una carrera junta publico a cualquier hora
 	var k := 0.22 if h < 5.0 else 0.6 if h < 7.5 else 1.0 if h < 23.5 else 0.6
-	return int(most() * k * (0.75 if rain > 0.3 else 1.0) * density)
+	return int(most() * k * (0.75 if rain > 0.3 else 1.0) * (1.0 - 0.88 * tifon) * density)
 
 
 ## Reparte a todos de una vez alrededor de un punto.
@@ -179,6 +183,8 @@ func prime(p: Vector3, rain := 0.0) -> void:
 		_drop(o)
 	folk.clear()
 	_rain = rain > 0.2
+	_llueve = rain
+	if Life.active: fresco = [1.0, 0.65, 0.0, 0.6][Life.season()]
 	for i in wanted(rain):
 		var o := _born()
 		_place(o, p, false)
@@ -186,9 +192,20 @@ func prime(p: Vector3, rain := 0.0) -> void:
 	_t = 0.0
 
 
+const LIGEROS := [0, 2, 6, 10]          ## de manga corta o pantalon corto, en la gente realista
+const ABRIGADOS := [1, 4, 5, 7, 8]      ## con campera
+var fresco := 0.5                       ## 0 calor, 1 frio
+func _incomodo(v: int) -> float:
+	if Estilo.anime: return fresco * 0.9 if v == 15 or v >= 16 and _pool.size() - _pool.count(16) > 4 else 0.0
+	return clampf(fresco * 2.0 - 1.0, 0.0, 0.95) if v in LIGEROS else clampf(1.0 - fresco * 2.0, 0.0, 0.9) if v in ABRIGADOS else 0.0
+
+
 func _born() -> One:
 	var o := One.new()
 	o.v = _pool[_rng.randi() % _pool.size()]
+	for i in 3:      # segun el tiempo: con frio casi nadie sale de manga corta, y con calor casi nadie de campera
+		if _rng.randf() > _incomodo(o.v): break
+		o.v = _pool[_rng.randi() % _pool.size()]
 	o.seed = _rng.randf() * 0.98
 	o.sc = _rng.randf_range(0.93, 1.05) * (0.95 if _info[o.v].get("sex", "f" if o.v >= 6 else "m") == "f" else 1.0)
 	var a := _rng.randf() * TAU
@@ -206,6 +223,7 @@ func _place(o: One, p: Vector3, far_only: bool) -> void:
 	o.down = 0
 	o.hurt = 0.0
 	o.dead = false
+	o.bajo = false
 	o.slide = 0.0
 	var q := graph.loc(p)
 	var r := reach()
@@ -265,7 +283,45 @@ func at(o: One) -> Vector3:
 
 # --------------------------------------------------------------- decisiones
 
+## Sin paraguas y con lluvia fuerte corre al alero mas cercano y espera ahi. Falso si no hay ninguno a mano.
+func _reparo(o: One) -> bool:
+	if clock < o.techo: return false
+	o.techo = clock + 6.0
+	var mejor := 9.0
+	var va := Vector3.INF
+	for v: Array in Cables.cerca(o.a, 9.0):
+		if not v[4] or float(v[3]) < 2.0 or float(v[3]) > 8.0: continue
+		var q := Geometry3D.get_closest_point_to_segment(o.a, v[0], v[1])
+		var d := Vector2(q.x - o.a.x, q.z - o.a.z).length()
+		if d < mejor and absf(q.y - float(v[3]) - o.a.y) < 1.2:
+			mejor = d
+			va = Vector3(q.x, o.a.y, q.z)
+	if not va.is_finite(): return false
+	var r := PhysicsRayQueryParameters3D.create(o.a + Vector3.UP, va + Vector3.UP, 1)
+	if is_inside_tree() and not get_world_3d().direct_space_state.intersect_ray(r).is_empty(): return false
+	o.techo = clock + _rng.randf_range(25.0, 60.0)
+	o.next = o.i
+	o.cr = -1
+	o.bajo = true
+	_go(o, 2.9)
+	o.b = va
+	o.t1 = clock + maxf(0.2, Vector2(va.x - o.a.x, va.z - o.a.z).length() / o.speed)
+	var d := va - o.a
+	if d.length() > 0.05: _face(o, atan2(-d.x, -d.z))
+	o.clip = 10
+	return true
+
+
 func _choose(o: One) -> void:
+	if o.bajo:      # ya esta debajo del alero: espera a que afloje
+		o.bajo = false
+		if _llueve > 0.45: o.bajo = clock < o.techo
+		if o.bajo:
+			_stand(o, _rng.randf_range(6.0, 14.0), 2 if o.seed < 0.5 else 5)
+			return
+		o.techo = clock + 40.0
+	if _llueve > 0.55 and not _lleva(o):
+		if _off.is_empty() and _reparo(o): return
 	if not _rain and _rng.randf() < 0.035:
 		_stand(o, _rng.randf_range(6.0, 20.0), 5 if _rng.randf() < 0.2 else 7 if _rng.randf() < 0.3 else 3)
 		return
@@ -281,7 +337,12 @@ func _choose(o: One) -> void:
 	if o.cr >= 0:
 		_curb(o)
 	else:
-		_go(o, o.gait)
+		_go(o, o.gait if _llueve < 0.55 or _lleva(o) else 2.7 + o.seed * 0.7)
+		if _llueve > 0.55 and not _lleva(o): o.clip = 10      # sin paraguas, al trote
+
+
+## Con viento de tifon el paraguas se da vuelta: lo cierran.
+func _lleva(o: One) -> bool: return o.brolly and tifon < 0.45
 
 
 ## En el cordon: cruza si alcanza el tiempo, y si no espera.
@@ -312,7 +373,7 @@ func _go(o: One, speed: float, extra := Vector2.ZERO) -> void:
 	o.t0 = clock
 	o.t1 = clock + l / o.speed
 	_face(o, atan2(-d.x, -d.z) if l > 0.05 else o.yaw)
-	o.clip = 4 if _rain and o.brolly else 1 if o.speed > 1.42 else 0
+	o.clip = 4 if _rain and _lleva(o) else 1 if o.speed > 1.42 else 0
 
 
 func _run(o: One) -> void:
@@ -490,7 +551,7 @@ func _stand(o: One, secs: float, clip: int, yaw := INF) -> void:
 	o.t0 = clock
 	o.t1 = clock + maxf(secs, 0.3)
 	_face(o, yaw if yaw < INF else o.yaw + _rng.randf_range(-1.6, 1.6))
-	o.clip = 6 if _rain and o.brolly else clip
+	o.clip = 6 if _rain and _lleva(o) else clip
 
 
 func _face(o: One, y: float) -> void:
@@ -581,6 +642,7 @@ func tick(dt: float, now: float, p: Vector3, rain: float) -> void:
 	clock = now
 	if graph == null:
 		return
+	_llueve = rain
 	if (rain > 0.2) != _rain:
 		_rain = rain > 0.2
 	_sigue_dobles()
@@ -589,8 +651,18 @@ func tick(dt: float, now: float, p: Vector3, rain: float) -> void:
 		var o := _born()
 		_place(o, p, true)
 		folk.append(o)
-	elif folk.size() > want + 6 and at(folk[-1]).distance_to(p) > reach() * 0.6:
-		_drop(folk.pop_back())
+	elif folk.size() > want + 6:
+		if at(folk[-1]).distance_to(p) > reach() * 0.6:
+			_drop(folk.pop_back())
+		else:      # se van yendo los que nadie mira: lejos, o detras de la camara
+			var cam_ := get_viewport().get_camera_3d()
+			for q in 6:
+				var j := _rng.randi() % folk.size()
+				var d := at(folk[j]).distance_to(p)
+				if d > reach() * 0.6 or d > 14.0 and cam_ and not cam_.is_position_in_frustum(at(folk[j]) + Vector3.UP) or cam_ == null and d > 14.0:
+					_drop(folk[j])
+					folk.remove_at(j)
+					break
 	for o in folk:
 		if clock >= o.t1:
 			_step(o, p)
@@ -645,7 +717,7 @@ func _rebuild(eye: Vector3, f: Vector3) -> void:
 			continue
 		lists[o.v * 2 + (0 if d < split else 1)].append(o)
 		if d < 52.0: pies.append(o)
-		if _rain and o.brolly:
+		if _rain and _lleva(o):
 			wet.append(o)
 	for i in _info.size():
 		_fill(_near[i], lists[i * 2], true)

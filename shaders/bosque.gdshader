@@ -12,7 +12,7 @@ uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_disable;
 varying vec3 street; varying vec3 wn; varying float var; varying vec3 op; varying float nieve_;
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz; op = VERTEX; nieve_ = INSTANCE_CUSTOM.w > 2.0 ? INSTANCE_CUSTOM.x : 0.0; var = fract(sin(dot(o.xz, vec2(12.99, 78.23))) * 4375.85);
-	VERTEX = al_viento(VERTEX, COLOR.a, 1.1, jardin ? 0.0 : 1.0, MODEL_MATRIX);
+	VERTEX = al_viento(VERTEX, COLOR.a, 1.1, jardin ? 0.0 : 1.0, MODEL_MATRIX, max(shib_snow, wetness * 0.30));
 	VERTEX *= grow(INSTANCE_CUSTOM.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX);
 	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); street = vec3(0.0);
 	if (night * city_k > 0.02) { vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; street = min(city_light(w, wn) * 0.75 + city_light(w, vec3(0.0, 1.0, 0.0)) * 0.35, vec3(2.0)); }

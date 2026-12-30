@@ -324,7 +324,7 @@ func _widget(r: Rect2) -> void:
 		p.add_child(l)
 	put.call(Life.time_text(), 46, 8, false, true)
 	put.call(Life.date_text(), 18, r.size.y - 34, false, false, Color(1, 1, 1, 0.85))
-	put.call(LifeUI.WEATHER_NAMES[Life.weather()], 19, 16, true, false)
+	put.call(LifeUI.clima(), 19, 16, true, false)
 	put.call(Life.money(Life.s.bank), 21, r.size.y - 38, true, false, UITheme.GOOD)
 
 

@@ -16,7 +16,7 @@ varying float var; varying vec3 street; varying vec3 wn; varying vec2 cp;
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz; var = fract(sin(dot(o.xz, vec2(12.99, 78.23))) * 4375.85); cp = COLOR.rg;
 	float k = sway * clamp(VERTEX.y * 0.15, 0.0, 1.2);
-	VERTEX = al_viento(VERTEX, k * 14.0, 0.8 + 0.4 * var, 1.0, MODEL_MATRIX);
+	VERTEX = al_viento(VERTEX, k * 14.0, 0.8 + 0.4 * var, 1.0, MODEL_MATRIX, max(shib_snow, wetness * 0.30));
 	if (UV.x < 1.5) { VERTEX.y += sin(TIME * 2.3 + VERTEX.x * 1.7 + VERTEX.z * 1.3) * k * 0.5; }      // las hojas se hamacan un poco
 	VERTEX *= grow(INSTANCE_CUSTOM.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX);
 	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); street = vec3(0.0);

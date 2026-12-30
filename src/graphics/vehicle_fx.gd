@@ -175,7 +175,7 @@ static func _lluvia_de(amount: int, life: float, c: Color, tam: Vector2, estira:
 ## Donde se junta agua: manchones fijos de unos metros, para que el chapuzon salga siempre en el mismo lugar.
 static func hay_charco(p: Vector3) -> bool:
 	var a := sin(p.x * 0.31 + sin(p.z * 0.17) * 2.0) * sin(p.z * 0.27 + sin(p.x * 0.13) * 2.0)
-	return a > 0.45
+	return a > 0.45 or Riada.nivel > 0.01 and Riada.hondo(p) > 0.3
 
 
 static func _make_sparks(amount: int) -> GPUParticles3D:
@@ -241,7 +241,9 @@ func _process(dt: float) -> void:
 	for i in _chapuzon.size():
 		var w := v.wheels[i]
 		var c := _chapuzon[i]
-		c.emitting = v.wetness > 0.45 and sp > 4.5 and w.grounded and w.surface in ["asphalt", "curb", "dirt"] and hay_charco(w.contact)
+		var barro := v.wetness > 0.35 and sp > 3.0 and w.grounded and w.surface in ["dirt", "grass", "gravel"]      # la rueda levanta barro
+		c.emitting = near and (barro or v.wetness > 0.45 and sp > 4.5 and w.grounded and w.surface in ["asphalt", "curb"] and hay_charco(w.contact))
+		if c.emitting: ((c.draw_pass_1 as QuadMesh).material as StandardMaterial3D).albedo_color = Color(0.13, 0.085, 0.05, 0.85) if barro else Color(0.36, 0.30, 0.22, 0.6) if Riada.nivel > 0.01 and Riada.hondo(w.contact) > 0.3 else Color(0.80, 0.86, 0.92, 0.55)
 		if c.emitting:
 			c.amount_ratio = clampf(sp / 22.0, 0.25, 1.0)
 			c.speed_scale = 1.0

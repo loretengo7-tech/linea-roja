@@ -33,7 +33,7 @@ static func headlines() -> Array:
 	var o := []
 	var now := Life.weather()
 	var nx := Life.tiempo_en((Life.day() + 1) * 1440.0 + 870.0)
-	o.append(["EL CLIMA", "%s en la ciudad. Mañana: %s" % [LifeUI.WEATHER_NAMES[now], String(LifeUI.WEATHER_NAMES[nx]).to_lower()]])
+	o.append(["EL CLIMA", "%s en la ciudad. Mañana: %s" % [LifeUI.clima(), String(LifeUI.WEATHER_NAMES[nx]).to_lower()]])
 	o.append(["EL TIEMPO", Life.aviso_lluvia()])
 	for id: String in Life.events.today():
 		o.append(["HOY EN LA CIUDAD", LifeEvents.KINDS[id][0]])

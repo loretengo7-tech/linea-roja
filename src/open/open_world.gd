@@ -906,6 +906,7 @@ func _process(dt: float) -> void:
 		bichos.tick(dt, c.global_position, p, sky, zone == "pais" and insides.at == "", _lamp_at)
 		huellas.tick(dt, maxf(float(sky.state.get("rain", 0.0)), sky.nevando) if not ins else 0.0)
 		if not ins and not tunnel: huellas.moja(sky.wetness)
+		huellas.mojado = sky.wetness * (1.0 - sky.frio)
 		if fleet.driving: huellas.ruedas(fleet.driving, sky.frio)
 		else: huellas.suelta_ruedas()
 		hojarasca.tick(dt, c.global_position, walker.global_position if walker.mode == Walker.Mode.FOOT and fleet.driving == null else Vector3.INF, fleet.driving, not ins and not tunnel, sky.wetness, false, traffic.list)
@@ -995,6 +996,10 @@ func _environment(p: Vector3) -> void:
 	sky.days = Life.s.minutes / 1440.0
 	sky.kind = Life.weather()
 	sky.frio = float(shib.ward.info.get("nieve", 0.0)) if in_tokyo() and shib else 0.0
+	var tf := Life.tifon() if sky.kind in ["storm", "rain", "cloudy"] and sky.frio < 0.3 else 0.0
+	sky.tifon = move_toward(sky.tifon, tf, 0.05)
+	if not Riada.fijo: Riada.poner(Life.riada() if sky.frio < 0.3 else 0.0)
+	if shib and shib.folk: shib.folk.tifon = sky.tifon
 	var rain: float = sky.state.get("rain", 0.0)
 	var inside := insides.at != "" or fleet.driving != null
 	AudioManager.set_pared(0.0 if not inside else 1.0 if insides.at != "" else 0.35)

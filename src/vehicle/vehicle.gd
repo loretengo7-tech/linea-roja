@@ -258,6 +258,8 @@ func _physics_process(dt: float) -> void:
 			brake_f += mass * 4.2
 			lat_scale = 0.58
 			use_abs = false
+		if Riada.nivel > 0.01 and not track:      # calle anegada: el agua frena
+			brake_f += Riada.hondo(w.contact, w.normal.y) * mass * 0.25 * minf(0.4 + absf(speed) * 0.16, 4.0)
 		brake_f += SURFACE_DRAG[w.surface] * mass * 0.25 * clampf(absf(speed) / 12.0, 0.2, 1.6) + w.load * 0.012
 		var f := w.tyre_force(dt, heading, velocity_at(w.contact), mu, fx * share, brake_f, lat_scale, assist_tc, use_abs)
 		# Aplicada algo por encima del piso: conserva cabeceo y balanceo sin que el auto vuelque.

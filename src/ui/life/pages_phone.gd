@@ -365,7 +365,7 @@ func _races(b: VBoxContainer, _a: Dictionary) -> void:
 
 
 func _weather(b: VBoxContainer, _a: Dictionary) -> void:
-	ui.note(b, "Ahora: %s · %s" % [LifeUI.WEATHER_NAMES[Life.weather()], Life.SEASONS[Life.season()]], UITheme.TEXT, 28)
+	ui.note(b, "Ahora: %s · %s" % [LifeUI.clima(), Life.SEASONS[Life.season()]], UITheme.TEXT, 28)
 	ui.note(b, Life.aviso_lluvia(), UITheme.TEXT)
 	b.add_child(Radar.new())
 	for d in 4:

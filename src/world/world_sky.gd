@@ -47,6 +47,7 @@ var indoor := false                  ## bajo techo: no llueve sobre la camara
 var sun_inside := true          ## la casa donde se esta deja entrar el sol
 var indoor_light := 0.0
 var _mat: ShaderMaterial
+var tifon := 0.0                     ## 0 a 1, lo pone quien maneja el mundo (Life.tifon)
 var frio := 0.0                      ## 0 a 1: nieve del lugar donde esta el jugador
 var nevando := 0.0
 var _copos: GPUParticles3D
@@ -170,6 +171,10 @@ func _process(dt: float) -> void:
 		g = g.duplicate()
 		g.rain = 0.0
 		g.wet = 0.0
+	if tifon > 0.01:
+		g = g.duplicate()
+		g.wind = lerpf(g.wind, 1.45, tifon)
+		g.fog = lerpf(g.fog, 0.0060, tifon)
 	for k in ["cover", "cirrus", "sun", "grey", "fog", "rain", "wind"]:
 		state[k] = lerpf(state[k], g[k], 1.0 - exp(-dt * 0.12))
 	# El piso se moja en un minuto y tarda varios en secarse
@@ -444,7 +449,7 @@ func refresh() -> void:
 ## Escarcha: las madrugadas despejadas de invierno (y las de cualquier dia frio donde hay nieve). Se derrite a media mañana.
 func helada() -> float:
 	if not Life.s.has("minutes"): return 0.0      # sin partida no hay fecha
-	var invierno := maxf(1.0 if Life.season() == 0 else 0.35 if Life.season() == 3 and Life.date().month == 10 else 0.0, frio)
+	var invierno := maxf(1.0 if Life.season() == 0 else 0.35 if Life.date().month == 10 else 0.6 if Life.date().month == 2 else 0.0, frio)
 	var h := smoothstep(1.5, 4.5, hour) * smoothstep(9.3, 7.4, hour)
 	return invierno * h * smoothstep(0.75, 0.40, float(state.get("grey", 0.0))) * smoothstep(0.3, 0.05, wetness)
 

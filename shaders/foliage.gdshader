@@ -20,7 +20,7 @@ void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz;
 	var = fract(sin(dot(o.xz, vec2(12.99, 78.23))) * 4375.85);
 	float k = sway * clamp(VERTEX.y * 0.12, 0.0, 1.0) * (0.4 + UV.y);
-	VERTEX = al_viento(VERTEX, k * 14.0, 1.0, 1.0, MODEL_MATRIX);
+	VERTEX = al_viento(VERTEX, k * 14.0, 1.0, 1.0, MODEL_MATRIX, max(shib_snow, wetness * 0.30));
 	VERTEX *= grow(INSTANCE_CUSTOM.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX);
 #ifdef ANIME
 	redondo = ((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - vec3(o.x, o.y + 3.9 * length(MODEL_MATRIX[1].xyz), o.z)) * vec3(1.0, 1.25, 1.0);
