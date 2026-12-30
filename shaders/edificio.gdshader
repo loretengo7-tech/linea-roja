@@ -6,7 +6,9 @@ uniform vec3 pared[32] : source_color;
 uniform sampler2DArray mat_c : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D letras : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
+#ifndef ANIME
 global uniform float mundo_real;
+#endif
 #include "res://shaders/vidriera.gdshaderinc"
 varying flat vec3 base; varying flat vec3 cu; varying vec3 lp; varying vec3 ln; varying vec3 wp; varying vec3 vista;
 void vertex() {
