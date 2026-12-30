@@ -3,7 +3,7 @@ shader_type spatial;
 // pasto que pinta el suelo (pais.gdshader), asi la punta se despega y el pie se funde.
 render_mode cull_disabled, specular_schlick_ggx, skip_vertex_transform;
 #include "res://shaders/nubes.gdshaderinc"
-global uniform float wetness; global uniform float night;
+global uniform float wetness; global uniform float night; global uniform float shib_snow;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 season = vec3(1.0); uniform float radio = 30.0; uniform float anime = 0.0; uniform float viento = 1.0;
@@ -27,7 +27,7 @@ void vertex() {
 	base = mix(real_, pint, anime) * season; base = mix(base, base * vec3(1.7, 1.25, 0.8), INSTANCE_CUSTOM.y); base *= bajo_nube(noise_tex, p);
 }
 void fragment() {
-	vec3 c = base * mix(1.0, 2.0, h) * (0.85 + 0.3 * az); ALBEDO = c * mix(1.0, 0.7, wetness); ROUGHNESS = mix(0.8, 0.45, wetness); SPECULAR = 0.25; BACKLIGHT = c * 0.7 * h;
+	vec3 c = mix(base * mix(1.0, 2.0, h) * (0.85 + 0.3 * az), vec3(0.70, 0.76, 0.86), shib_snow * smoothstep(0.2, 0.8, h)); ALBEDO = c * mix(1.0, 0.7, wetness); ROUGHNESS = mix(0.8, 0.45, wetness); SPECULAR = 0.25; BACKLIGHT = c * 0.7 * h;
 	NORMAL = FRONT_FACING ? NORMAL : -NORMAL; EMISSION = c * vec3(0.05, 0.06, 0.12) * night;
 	if (rocio > 0.01) {      // cada gota brilla solo desde algunos angulos: titila al moverse la camara
 		float m = pow(0.5 + 0.5 * sin(dot(VIEW, vec3(37.0, 51.0, 29.0)) + az * 240.0), 8.0);

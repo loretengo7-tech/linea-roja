@@ -782,6 +782,8 @@ static var _shore_mesh := {}
 
 
 static func shore(id: String) -> Mesh:
+	if id == "sauce" and Estilo.arboles and Models._real(id) != null:
+		return Models._real(id)
 	if not _shore_mesh.has(id):
 		var o := JapanMarks.new()
 		o._b = MeshBuffer.new()

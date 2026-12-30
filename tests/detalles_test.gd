@@ -69,6 +69,7 @@ func _ready() -> void:
 	ok(ocup > 5 and ocup < 43, "asientos vendidos: %d de 48" % ocup)
 	ok(AirRide.letra_de(-1.0, 0) == "A" and AirRide.letra_de(-1.0, 2) == "C" and AirRide.letra_de(1.0, 2) == "D" and AirRide.letra_de(1.0, 0) == "F", "letras de los asientos")
 	await _vuelca()
+	await _cesped()
 	_viaje()
 	ok(SaveSystem.setting("menos_destellos") == false, "menos destellos arranca apagado")
 	print("RESULTADO detalles: %d bien, %d mal" % [bien, mal])
@@ -148,3 +149,31 @@ func _vuelca() -> void:
 	ok(hay.call("roji_basura") == 1 and hay.call("jp_bici") == 1 and v._sueltos.is_empty() and calle.solids.values().any(func(l: Array) -> bool: return l.size() == 1), "al alejarse vuelve todo a su lugar")
 	v.queue_free()
 	calle.queue_free()
+
+
+## El cesped de los barrios: crece cerca de la camara, nunca en la calzada, y al salir al campo se suelta.
+func _cesped() -> void:
+	var antes: String = ShibuyaPlan.cur.id if ShibuyaPlan.cur else ""
+	var look: int = GraphicsSettings.look
+	GraphicsSettings.look = 2
+	var h := Hierba.new()
+	add_child(h)
+	for id: String in ["kioto", "takayama"]:
+		ShibuyaPlan.use(id)
+		var w: Ward = ShibuyaPlan.cur
+		h.lugar(id, w.origin)
+		h._recoge(true)
+		h.tick(w.origin + Vector3(-40, 0, 20), true, true)
+		var n := 0
+		var calle := 0
+		for c: MultiMeshInstance3D in h._c.values():
+			for i in c.multimesh.visible_instance_count:
+				n += 1
+				if w.surface(c.position + c.multimesh.get_instance_transform(i).origin) in ["asphalt", "road", "calle"]: calle += 1
+		ok(n > 500 and calle < n * 0.04,      # `surface` va de a 2 m: el margen es el cordon
+			 "cesped en %s: %d matas, %d en la calzada" % [id, n, calle])
+	h.lugar("")
+	ok(h._prados.is_empty() and h._nivel == -1, "al salir al campo suelta el cesped del barrio")
+	h.queue_free()
+	GraphicsSettings.look = look
+	if antes != "": ShibuyaPlan.use(antes)

@@ -244,7 +244,7 @@ static func tree(id: String) -> Array:
 ## Arbol muy lejano: un cuadro que mira a la camara con el arbol ya pintado (tools/estilo/lejos.gd). Lado de cada celda, en metros.
 const LEJOS := {"broad_a": 12.1, "broad_b": 10.53, "sakura": 10.53, "ginkgo": 12.1, "momiji": 10.53, "bush_a": 4.16, "pine_a": 16.07, "pine_b": 21.42}
 const LEJOS_B := {"sugi": 19.76, "sugi_b": 26.0, "cipres": 14.56, "haya": 15.08, "zelkova": 12.0, "arbolito": 5.82, "kaki": 6.45, "karamatsu": 13.52, "pino_rojo": 13.52, "pino_joven": 7.28, "abeto": 9.36, "abedul": 11.44, "abedul_b": 8.32, "abedul_o": 10.4, "roble_o": 8.84, "seco": 7.28}
-const REAL_LEJOS := {"broad_a": 11.45, "broad_b": 8.95, "haya": 15.1, "zelkova": 11.45, "arbolito": 5.83, "kaki": 6.46, "sakura": 10.12, "momiji": 7.71, "ginkgo": 12.49, "abedul": 11.45, "abedul_b": 8.33, "abedul_o": 10.41, "roble_o": 8.85, "bush_a": 3.06, "pine_a": 13.52, "pine_b": 18.72, "sugi": 19.76, "sugi_b": 26.0, "cipres": 14.56, "karamatsu": 13.52, "pino_rojo": 13.52, "pino_joven": 7.28, "abeto": 9.36}
+const REAL_LEJOS := {"broad_a": 11.45, "broad_b": 8.95, "haya": 15.1, "zelkova": 11.45, "arbolito": 5.83, "kaki": 6.46, "sakura": 9.07, "momiji": 7.93, "ginkgo": 12.49, "abedul": 11.45, "abedul_b": 8.33, "abedul_o": 10.41, "roble_o": 8.85, "bush_a": 3.06, "pine_a": 13.52, "pine_b": 18.72, "sugi": 19.76, "sugi_b": 26.0, "cipres": 14.56, "karamatsu": 13.52, "pino_rojo": 13.52, "pino_joven": 7.28, "abeto": 9.36}
 static var _lejos: Dictionary = {}
 static func lejano(id: String) -> Mesh:
 	var real: bool = Estilo.arboles and REAL_LEJOS.has(id)

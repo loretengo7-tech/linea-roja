@@ -12,6 +12,41 @@ var _libres: Array[MultiMeshInstance3D] = []
 var _m := ShaderMaterial.new()
 var _malla: Array[ArrayMesh] = []
 var _nivel := -1
+var _barrio := ""                      ## "" = campo; si no, el cesped de ese barrio (tools/shibuya/pasto.gd)
+var _prados: Dictionary = {}
+var _origen := Vector3.ZERO
+var _tarea := -1
+var _leido: Dictionary = {}
+
+
+## Campo abierto (""), o el cesped de un barrio: plazas, jardines y riberas.
+func lugar(id: String, origen := Vector3.ZERO) -> void:
+	if id == _barrio:
+		return
+	_barrio = id
+	_origen = origen
+	_recoge(true)
+	_prados = {}
+	_nivel = -1      # las mantas del barrio llevan mas matas: se arman de nuevo
+	var r := "res://assets/%s/pasto.bin" % id
+	if id != "" and FileAccess.file_exists(r):
+		_tarea = WorkerThreadPool.add_task(_lee.bind(r))      # son varios megas: en otro hilo, para que entrar al barrio no se trabe
+	_m.set_shader_parameter("season", Vector3.ONE if id == "" else Vector3(1.02, 1.32, 0.78))
+
+
+func _lee(r: String) -> void:
+	_leido = FileAccess.open_compressed(r, FileAccess.READ, FileAccess.COMPRESSION_ZSTD).get_var()
+
+
+func _recoge(ya := false) -> void:
+	if _tarea >= 0 and (ya or WorkerThreadPool.is_task_completed(_tarea)):
+		WorkerThreadPool.wait_for_task_completion(_tarea)
+		_tarea = -1
+		_prados = _leido
+		_leido = {}
+
+
+func _exit_tree() -> void: _recoge(true)
 
 
 func _init() -> void:
@@ -67,8 +102,9 @@ func rocio(k: float) -> void: _m.set_shader_parameter("rocio", k)
 
 ## Llamar en cada cuadro. `todo`: siembra lo que falte de una vez (capturas y llegadas).
 func tick(at: Vector3, hay: bool, todo := false) -> void:
+	_recoge()
 	var q := clampi(GraphicsSettings.look, 0, 3)
-	visible = hay and q > 0
+	visible = hay and q > 0 and (_barrio == "" or not _prados.is_empty())
 	if not visible:
 		return
 	if q != _nivel:
@@ -83,7 +119,8 @@ func tick(at: Vector3, hay: bool, todo := false) -> void:
 		_m.set_shader_parameter("radio", (ANILLO[q] + 0.35) * LADO)
 	_m.set_shader_parameter("anime", 1.0 if Estilo.mundo else 0.0)
 	var r: int = ANILLO[q]
-	var c := Vector2i(floori((at.x - Pais.x0) / LADO), floori((at.z - Pais.z0) / LADO))
+	var o := Vector3(Pais.x0, 0, Pais.z0) if _barrio == "" else _origen
+	var c := Vector2i(floori((at.x - o.x) / LADO), floori((at.z - o.z) / LADO))
 	for k: Vector2i in _c.keys():
 		if maxi(absi(k.x - c.x), absi(k.y - c.y)) > r:
 			_libres.append(_c[k])
@@ -92,14 +129,13 @@ func tick(at: Vector3, hay: bool, todo := false) -> void:
 	for d in r + 1:      # de adentro hacia afuera
 		for j in range(-d, d + 1):
 			for i in range(-d, d + 1):
-				if maxi(absi(i), absi(j)) == d and not _c.has(c + Vector2i(i, j)):
+				if maxi(absi(i), absi(j)) == d and not _c.has(c + Vector2i(i, j)) and (_barrio == "" or _prados.has(c + Vector2i(i, j))):
 					_sembrar(c + Vector2i(i, j), MATAS[q])
 					if not todo:
 						return
 
 
-func _sembrar(k: Vector2i, cuantas: int) -> void:
-	var o := Vector3(Pais.x0 + k.x * LADO, 0, Pais.z0 + k.y * LADO)
+func _manta(cuantas: int) -> MultiMeshInstance3D:
 	var n: MultiMeshInstance3D
 	if _libres.is_empty():
 		n = MultiMeshInstance3D.new()
@@ -114,6 +150,65 @@ func _sembrar(k: Vector2i, cuantas: int) -> void:
 		add_child(n)
 	else:
 		n = _libres.pop_back()
+	return n
+
+
+## Cuanto pasto hay en un jardin de grava: la misma cuenta que pinta el suelo (tipo 22 de shib_ground.gdshaderinc).
+static var _ruido: Image
+static func _verde(x: float, z: float) -> float:
+	if _ruido == null:
+		_ruido = (load("res://assets/textures/noise.png") as Texture2D).get_image()
+		if _ruido.is_compressed():
+			_ruido.decompress()
+	var w := _ruido.get_width()
+	var h := _ruido.get_height()
+	return _ruido.get_pixel(posmod(floori(x * 0.017 * w), w), posmod(floori(z * 0.017 * h), h)).g * 0.6 + _ruido.get_pixel(posmod(floori((z * 0.071 + 0.4) * w), w), posmod(floori((x * 0.071 + 0.4) * h), h)).r * 0.4
+
+
+## Cesped de barrio: matas mas cortas y parejas que las del campo.
+func _sembrar_prado(k: Vector2i, cuantas: int) -> void:
+	cuantas = cuantas * 5 / 2
+	var n := _manta(cuantas)
+	_c[k] = n
+	var o := Vector3(k.x * LADO, 0, k.y * LADO)
+	n.position = _origen + o
+	var az := RandomNumberGenerator.new()
+	az.seed = hash(k)
+	var lo := INF
+	var hi := -INF
+	var puestas := 0
+	var g: PackedByteArray = _prados[k]
+	for i in cuantas:
+		var x := az.randf() * LADO
+		var z := az.randf() * LADO
+		var giro := az.randf() * TAU
+		var s := az.randf_range(0.65, 1.1)
+		var y := g.decode_s16((int(z * 2.0) * 16 + int(x * 2.0)) * 2)
+		if y == 0:
+			continue
+		if y < 0:
+			var verde := _verde(n.position.x + x, n.position.z + z)
+			if verde < 0.50:
+				continue
+			s *= lerpf(0.55, 1.0, smoothstep(0.50, 0.60, verde))
+		var alto := (absi(y) - 8001) / 50.0
+		n.multimesh.set_instance_transform(puestas, Transform3D(Basis(Vector3.UP, giro).scaled(Vector3(s, s * lerpf(0.35, 0.70, fposmod(giro * 3.1, 1.0)), s)), Vector3(x, alto - 0.03, z)))
+		n.multimesh.set_instance_custom_data(puestas, Color(fposmod(giro * 7.7, 1.0), 1.0 if fposmod(giro * 13.3, 1.0) > 0.97 else 0.0, 0, 0))
+		lo = minf(lo, alto)
+		hi = maxf(hi, alto)
+		puestas += 1
+	n.multimesh.visible_instance_count = puestas
+	n.visible = puestas > 0
+	if puestas > 0:
+		n.custom_aabb = AABB(Vector3(-1, lo - 0.5, -1), Vector3(LADO + 2, hi - lo + 1.5, LADO + 2))
+
+
+func _sembrar(k: Vector2i, cuantas: int) -> void:
+	if _barrio != "":
+		_sembrar_prado(k, cuantas)
+		return
+	var o := Vector3(Pais.x0 + k.x * LADO, 0, Pais.z0 + k.y * LADO)
+	var n := _manta(cuantas)
 	_c[k] = n
 	n.position = o
 	var h := PackedFloat32Array()      # los mismos puntos que la malla del suelo, cada 4 m

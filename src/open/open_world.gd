@@ -862,7 +862,7 @@ func _process(dt: float) -> void:
 	if c:
 		var vel := fleet.driving.linear_velocity if fleet.driving else craft.velocity() if craft.piloting else Vector3.ZERO
 		sky.follow(c.global_transform, vel, Vector3(p.x, (minf(p.y, ShibuyaPlan.height(p.x, p.z)) if p.y < ShibuyaPlan.height(p.x, p.z) + 3.0 else p.y) if in_tokyo() else p.y if p.y > 2.0 else 0.0, p.z))
-		aire.tick(dt, c.global_transform, sky, zone == "pais" and insides.at == "", walker.global_position, Vector4(p.x, p.y, p.z, clampf(1.6 + vel.length() * 0.07, 1.6, 4.0) if fleet.driving else 0.0))
+		aire.tick(dt, c.global_transform, sky, zone == "pais" and insides.at == "", walker.global_position, Vector4(p.x, p.y, p.z, clampf(1.6 + vel.length() * 0.07, 1.6, 4.0) if fleet.driving else 0.0), ShibuyaPlan.cur if in_town() and insides.at == "" else null)
 		cables.tick(dt, c.global_position, sky)
 		bichos.tick(dt, c.global_position, p, sky, zone == "pais" and insides.at == "", _lamp_at)
 		huellas.tick(dt, maxf(float(sky.state.get("rain", 0.0)), sky.nevando) if not ins else 0.0)

@@ -77,6 +77,14 @@ void shib_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 	else if (k == 12) {      // canal: ondas chicas y el reflejo de las luces de las orillas
 		vec2 q = p * 0.23; vec2 u = vec2(TIME * 0.045, TIME * 0.03); vec2 r1 = texture(noise_tex, q + u).rg - 0.5; vec2 r2 = texture(noise_tex, q.yx * 1.9 - u * 1.4).rg - 0.5;
 		vec2 rp = (r1 + r2) * 0.42; n = normalize(wn + vec3(rp.x, 0.0, rp.y)); alb = vec3(0.012, 0.030, 0.030); rough = 0.06; puddle = 1.0;
+#ifndef ANIME
+		// Agua de canal: rizos finos que corren, calmos en unas zonas y peinados por el viento en otras, y el fondo de piedra verdosa que se adivina
+		float fz = fwidth(p.x) + fwidth(p.y); vec2 co = TIME * vec2(0.055, 0.038); float br = 0.35 + 0.9 * smoothstep(0.38, 0.66, texture(noise_tex, p * 0.019 + co * 0.10).r);
+		vec2 w1 = texture(noise_tex, vec2(p.x * 0.34, p.y * 0.62) + co).rg - 0.5; vec2 w2 = texture(noise_tex, vec2(p.y * 1.10, p.x * 0.74) - co * 1.7).rg - 0.5; vec2 w3 = texture(noise_tex, p * 0.075 - co * 0.35).rg - 0.5;
+		rp = w1 * 0.085 * br * (1.0 - smoothstep(0.25, 1.2, fz)) + w2 * 0.075 * br * (1.0 - smoothstep(0.08, 0.5, fz)) + w3 * 0.045; n = normalize(wn + vec3(rp.x, 0.0, rp.y));
+		vec2 ho = p + rp * 6.0; float pi = texture(noise_tex, ho * 0.46).b; alb = mix(vec3(0.012, 0.034, 0.028), vec3(0.050, 0.066, 0.038), smoothstep(0.42, 0.70, pi) * 0.8 + 0.25 * texture(noise_tex, ho * 0.05).g);
+		rough = 0.05 + 0.10 * br * smoothstep(0.1, 1.0, fz);
+#endif
 #ifdef ANIME
 		// pintado como el mar: dos azules y pinceladas claras, en dos escalas que no se repiten juntas
 		float a1 = texture(noise_tex, vec2(p.x * 0.013, p.y * 0.037) + TIME * vec2(0.004, 0.006)).r; float a2 = texture(noise_tex, vec2(p.x * 0.041 + p.y * 0.011, p.y * 0.107) - TIME * vec2(0.005, 0.008)).b;

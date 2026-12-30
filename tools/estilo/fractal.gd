@@ -9,6 +9,9 @@ const IDS := {
 	"invierno_a": [3.0, 0.21, 6, 3, 0.74, 0.62, 0.20, 0, null, 0.0, Color(0.62, 0.58, 0.56)],
 	"invierno_b": [2.2, 0.13, 6, 3, 0.70, 0.46, 0.34, 0, null, 0.0, Color(0.80, 0.77, 0.74)],
 	"cerezo_f": [1.9, 0.24, 5, 3, 0.80, 0.88, 0.05, 2, Vector3(1024, 0, 512), 1.15, Color.WHITE],
+	"sakura": [2.0, 0.17, 5, 3, 0.80, 0.80, 0.10, 2, Vector3(1024, 0, 512), 1.30, Color.WHITE],      # pisan a los de arboles.scn, que quedaban aplastados
+	"momiji": [1.7, 0.13, 5, 3, 0.79, 0.74, 0.16, 2, Vector3(1536, 0, 512), 1.25, Color.WHITE],
+	"sauce": [2.1, 0.20, 4, 4, 0.60, 0.66, 0.34, 0, Vector3(1536, 1024, -1), 0.62, Color.WHITE],      # -1: tiras que cuelgan (tools/estilo/sauce.py)
 	"zelkova_f": [3.2, 0.26, 5, 3, 0.78, 0.60, 0.22, 0, Vector3(1024, 512, 512), 1.35, Color(0.50, 0.62, 0.32)]}
 
 var v: PackedVector3Array
@@ -33,7 +36,9 @@ func _init() -> void:
 			ix = []
 			puntas = []
 			_rama(Vector3(0, -0.25, 0), Vector3(0.04, 1, 0.02).normalized(), d[0], d[1], int(d[2]) - (1 if lejos else 0), 0, d, lejos)
-			if d[8] != null:
+			if d[8] != null and d[8].z < 0.0:
+				_cae(d, lejos)
+			elif d[8] != null:
 				_hojas(d, lejos)
 			var arr := []
 			arr.resize(Mesh.ARRAY_MAX)
@@ -114,9 +119,9 @@ func _hojas(d: Array, lejos: bool) -> void:
 	var me := (hi - lo) * 0.5 + Vector3.ONE * 0.8
 	var cel: Vector3 = d[8]
 	for p: Array in puntas:
-		for k in 1 if lejos else 2:
+		for k in 1 if lejos else 3:
 			var s := float(d[9]) * az.randf_range(0.8, 1.2) * (1.35 if lejos else 1.0)
-			var at: Vector3 = p[0]
+			var at: Vector3 = p[0] - (p[1] as Vector3) * k * 0.38 + Vector3(az.randf_range(-1, 1), az.randf_range(-0.6, 0.6), az.randf_range(-1, 1)) * 0.16 * k
 			var x := Vector3(az.randf_range(-1, 1), az.randf_range(-0.35, 0.35), az.randf_range(-1, 1)).normalized()
 			var y := ((p[1] as Vector3) + Vector3(az.randf_range(-0.6, 0.6), az.randf_range(-0.3, 0.5), az.randf_range(-0.6, 0.6))).normalized()
 			x = (x - y * x.dot(y)).normalized()
@@ -130,3 +135,33 @@ func _hojas(d: Array, lejos: bool) -> void:
 				u.append(Vector2(cel.x + (e.x + 0.5) * (cel.z - 8) + 4, cel.y + (0.65 - e.y) * (cel.z - 8) + 4) / HOJA)
 				c.append(Color((d[10] as Color).r * som, (d[10] as Color).g * som, (d[10] as Color).b * som, clampf(q.y / 12.0 + 0.35, 0.1, 1.0)))
 			ix.append_array([i, i + 1, i + 2, i, i + 2, i + 3])
+
+
+## Sauce lloron: de cada ramita caen tiras largas que se curvan hacia afuera arriba y quedan a plomo abajo, hasta casi tocar el suelo.
+func _cae(d: Array, lejos: bool) -> void:
+	var cel: Vector3 = d[8]
+	var alto := 0.0
+	for p: Array in puntas: alto = maxf(alto, p[0].y)
+	for p: Array in puntas:
+		for k in 2 if lejos else 4:
+			var at: Vector3 = p[0] - (p[1] as Vector3) * az.randf_range(0.0, 0.5)
+			var f := Vector3(at.x, 0, at.z).normalized().rotated(Vector3.UP, az.randf_range(-0.9, 0.9))
+			var w := float(d[9]) * az.randf_range(0.8, 1.2) * (1.9 if lejos else 1.0) * 0.5
+			var x := Vector3(-f.z, 0, f.x).rotated(Vector3.UP, az.randf_range(-0.8, 0.8)) * w
+			var largo := minf(az.randf_range(1.3, 3.1), at.y - 0.75)
+			var tira := az.randi() % 4
+			var pasos := 2 if lejos else 4
+			var ini := v.size()
+			var luz := az.randf_range(0.80, 1.12)
+			for t in pasos + 1:
+				var h := float(t) / pasos
+				var q := at + f * (0.55 * (1.0 - pow(1.0 - h, 2.6))) + Vector3.DOWN * largo * pow(h, 1.35)
+				var som := clampf((0.50 + 0.30 * Vector2(q.x, q.z).length() / 2.2 + 0.24 * (1.0 - h)) * luz, 0.40, 1.0)
+				for e: float in [-1.0, 1.0]:
+					v.append(q + x * e * (1.0 - 0.25 * h))
+					n.append((Vector3(q.x, 0, q.z).normalized() + Vector3.UP * lerpf(1.1, 0.25, h)).normalized())
+					u.append(Vector2(cel.x + tira * 128 + 4 + (e + 1.0) * 60.0, cel.y + 4 + h * 504) / HOJA)
+					c.append(Color(som, som, som * 0.92, clampf(h * 1.1, 0.05, 1.0)))
+			for t in pasos:
+				var i := ini + t * 2
+				ix.append_array([i, i + 1, i + 3, i, i + 3, i + 2])

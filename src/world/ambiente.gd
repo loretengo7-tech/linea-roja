@@ -119,9 +119,10 @@ static func _az(i: int, j: int, k: int) -> float:
 
 
 ## Llamar en cada cuadro. `campo` = la camara esta al aire libre en el pais.
-func tick(dt: float, cam: Transform3D, sky: WorldSky, campo: bool, quien := Vector3.INF, auto := Vector4.ZERO) -> void:
+func tick(dt: float, cam: Transform3D, sky: WorldSky, campo: bool, quien := Vector3.INF, auto := Vector4.ZERO, barrio: Ward = null) -> void:
 	var hay: bool = campo and GraphicsSettings.look > 0 and not sky.indoor
-	_pasto.tick(cam.origin, hay, todo)
+	if hay or barrio: _pasto.lugar(barrio.id if barrio else "", barrio.origin if barrio else Vector3.ZERO)
+	_pasto.tick(cam.origin, hay or barrio != null and not sky.indoor, todo)
 	if _pasto.visible:
 		_pasto.pisa(Vector4(quien.x, quien.y, quien.z, 0.55) if quien.is_finite() and auto.w == 0.0 else Vector4.ZERO, auto)
 		_pasto.rocio(smoothstep(4.6, 5.6, sky.hour) * smoothstep(8.6, 6.8, sky.hour) * float(float(sky.state.get("rain", 0.0)) < 0.1))

@@ -30,6 +30,8 @@ func _ready() -> void:
 	RenderingServer.global_shader_parameter_set("city_k", 1.0)
 	var cables := Cables.new()
 	var aleros := Aleros.new()
+	var pasto := Hierba.new()
+	add_child(pasto)
 	add_child(aleros)
 	add_child(cables)
 	var bichos := Bichos.new()
@@ -58,6 +60,9 @@ func _ready() -> void:
 			z.tick(0.05, clock, cam.position, float(s.state.rain))
 			hojas.tick(0.05, cam.position, Vector3.INF, null, true, s.wetness, true)
 			cables.tick(4.0, cam.position, s)
+			pasto.lugar(ShibuyaPlan.cur.id, ShibuyaPlan.cur.origin)
+			pasto.tick(cam.position, true, true)
+
 			aleros.tick(9.0, cam.position, s, true)
 			bichos.tick(0.6, cam.position, Vector3.ZERO, s, false, z.street.lamps(cam.position).map(func(x: Array) -> Array: return [x[1], 5.0]))
 			s.follow(cam.global_transform, Vector3.ZERO, Vector3(cam.position.x, ShibuyaPlan.height(cam.position.x, cam.position.z), cam.position.z))
