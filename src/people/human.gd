@@ -441,6 +441,7 @@ func _apply_anime(l: Dictionary) -> void:
 		var br := Separa.new()
 		br.human = self
 		br.grados = abre
+		br.cierra = Look.ROPA.get(a.body, {}).get("cierra", 0.0)
 		skeleton.add_child(br)
 	if not npc:
 		Dedos.en(self)

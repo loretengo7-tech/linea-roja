@@ -52,8 +52,8 @@ func _ready() -> void:
 		for f in 620:
 			await get_tree().process_frame
 			h.position.z -= v / 60.0
-			if cam.is_inside_tree(): cam.global_position = h.global_position + [Vector3(0, 1.35, 1.9), Vector3(1.9, 1.35, 0.1), Vector3(-1.3, 1.45, 1.4)][int(OS.get_environment("VISTA"))]
-			if cam.is_inside_tree(): cam.look_at(h.global_position + Vector3(0, 1.15, 0.05))
+			if cam.is_inside_tree(): cam.global_position = h.global_position + [Vector3(0, 1.35, 1.9), Vector3(1.9, 1.35, 0.1), Vector3(-1.3, 1.45, 1.4), Vector3(0, 1.5, 3.6), Vector3(3.6, 1.1, 0)][int(OS.get_environment("VISTA"))]
+			if cam.is_inside_tree(): cam.look_at(h.global_position + Vector3(0, 1.15 if OS.get_environment("VISTA") < "3" else 0.8, 0.05))
 			if fotos != "" and f >= 239 and f < 239 + 16 * PASO and (f - 239) % PASO == 0:
 				RenderingServer.render_loop_enabled = true
 				await RenderingServer.frame_post_draw

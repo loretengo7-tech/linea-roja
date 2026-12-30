@@ -35,7 +35,7 @@ const ROPA := {
 	"f_elfa": {"sex": "f", "base": "f_toalla_blanco", "name": "Vestido blanco del corazón", "color": true},
 	"f_akari": {"sex": "f", "base": "f_toalla_blanco", "name": "Campera de Akari", "color": true},      # prototipo: el modelo del dueño con la cabeza del juego
 	"f_silueta": {"sex": "f", "base": "f_marina", "name": "Conjunto de Akari", "color": true, "separa": 10.0},      # tools/estilo/cuerpo_akari.py
-	"f_tejido": {"sex": "f", "base": "f_akai", "name": "Suéter grande y pollera a cuadros", "color": true, "separa": 16.0},      # tools/estilo/tejido_akari.py
+	"f_tejido": {"sex": "f", "base": "f_akai", "name": "Suéter grande y pollera a cuadros", "color": true, "separa": 11.0, "cierra": 8.0},      # tools/estilo/tejido_akari.py
 	"m_campera": {"sex": "m", "base": "m_toalla_buzo", "name": "Campera, camisa y jean"}, "m_traje": {"sex": "m", "base": "m_toalla_buzo", "name": "Traje oscuro"},
 	"m_chomba": {"sex": "m", "base": "m_toalla_buzo", "name": "Chomba y jean"}, "m_sueter": {"sex": "m", "base": "m_toalla_buzo", "name": "Suéter tejido y pantalón"},
 }
