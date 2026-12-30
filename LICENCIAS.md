@@ -316,6 +316,7 @@ Prendas de la [comunidad de MakeHuman](https://static.makehumancommunity.org/ass
 | Male polo shirt | Namuhekam | [shirts01](https://static.makehumancommunity.org/assets/assetpacks/shirts01.html) | CC0 |
 | Male casualsuit 05 y cuerpo base de las medias | MakeHuman | [makehuman_system_assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html) | CC0 |
 | A pose elf heart outfit (`f_elfa`: vestido, mangas, medias y zapatos; escote cerrado, pollera más larga, piel sacada; prototipo, todavía no está en la tienda) | VerdantTakin7521 | [Sketchfab](https://sketchfab.com/3d-models/a-pose-elf-heart-outfit-ef060fd74f144b62bc19adf3ba48c31c) | CC BY 4.0 |
+| Campera de Akari (`f_akari`, prototipo) | hecho por el dueño del proyecto (con ayuda de IA) | modelo propio, `assets/heroes/akari.glb` | propio |
 
 El movimiento de la tela se calculó una sola vez con [nedo-blender](https://github.com/Ni-zav/nedo-blender) (GPL-3.0). El programa no está en este repositorio ni viaja con el juego: solo el resultado.
 

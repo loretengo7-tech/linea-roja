@@ -8,7 +8,7 @@ const FACES_F := ["Female_Adult_01", "Female_Adult_07", "Female_Adult_08", "Fema
 const SKINS := [Color(0.72, 0.42, 0.29), Color(0.62, 0.33, 0.21), Color(0.54, 0.27, 0.16), Color(0.43, 0.20, 0.105), Color(0.31, 0.135, 0.065), Color(0.20, 0.083, 0.040), Color(0.12, 0.048, 0.024)]
 const HAIRS := [Color(0.008, 0.007, 0.007), Color(0.030, 0.014, 0.008), Color(0.075, 0.032, 0.014), Color(0.17, 0.080, 0.030), Color(0.48, 0.30, 0.13), Color(0.62, 0.55, 0.42), Color(0.23, 0.045, 0.012), Color(0.28, 0.28, 0.29), Color(0.55, 0.02, 0.20), Color(0.02, 0.28, 0.50), Color(0.20, 0.05, 0.45), Color(0.02, 0.38, 0.20),
 	Color(0.80, 0.34, 0.45), Color(0.28, 0.58, 0.85), Color(0.86, 0.87, 0.93), Color(0.48, 0.36, 0.80), Color(0.18, 0.62, 0.50), Color(0.55, 0.025, 0.025), Color(0.92, 0.47, 0.27)]
-const EYES := [Color(0.10, 0.045, 0.018), Color(0.23, 0.12, 0.04), Color(0.12, 0.26, 0.48), Color(0.10, 0.28, 0.12), Color(0.26, 0.30, 0.33), Color(0.55, 0.30, 0.03), Color(0.0, 0.62, 0.60), Color(0.60, 0.02, 0.20), Color(0.30, 0.12, 0.62), Color(0.55, 0.035, 0.03), Color(0.72, 0.20, 0.36), Color(0.20, 0.55, 0.62), Color(0.72, 0.42, 0.05)]
+const EYES := [Color(0.10, 0.045, 0.018), Color(0.23, 0.12, 0.04), Color(0.12, 0.26, 0.48), Color(0.10, 0.28, 0.12), Color(0.26, 0.30, 0.33), Color(0.55, 0.30, 0.03), Color(0.0, 0.62, 0.60), Color(0.60, 0.02, 0.20), Color(0.30, 0.12, 0.62), Color(0.55, 0.035, 0.03), Color(0.72, 0.20, 0.36), Color(0.20, 0.55, 0.62), Color(0.72, 0.42, 0.05), Color(0.27, 0.05, 0.05)]
 const HAIR_STYLES := ["Natural", "Corto", "Rapado", "Calvo", "Con volumen", "Cresta", "Rodete", "Coleta"]
 const FACE_NAMES := ["Rasgos 1", "Rasgos 2", "Rasgos 3", "Rasgos 4", "Rasgos 5", "Rasgos 6", "Rasgos 7", "Rasgos 8", "Rasgos 9", "Rasgos 10", "Rasgos 11"]
 
@@ -33,6 +33,7 @@ const ROPA := {
 	"f_abrigo": {"sex": "f", "base": "f_toalla_blanco", "name": "Tapado de invierno"}, "f_verano": {"sex": "f", "base": "f_toalla_blanco", "name": "Vestido de verano"},
 	"f_sueter": {"sex": "f", "base": "f_toalla_blanco", "name": "Suéter y pollera larga"}, "f_cuadros": {"sex": "f", "base": "f_toalla_blanco", "name": "Vestido a cuadros"},
 	"f_elfa": {"sex": "f", "base": "f_toalla_blanco", "name": "Vestido blanco del corazón", "color": true},
+	"f_akari": {"sex": "f", "base": "f_toalla_blanco", "name": "Campera de Akari", "color": true},      # prototipo: el modelo del dueño con la cabeza del juego
 	"m_campera": {"sex": "m", "base": "m_toalla_buzo", "name": "Campera, camisa y jean"}, "m_traje": {"sex": "m", "base": "m_toalla_buzo", "name": "Traje oscuro"},
 	"m_chomba": {"sex": "m", "base": "m_toalla_buzo", "name": "Chomba y jean"}, "m_sueter": {"sex": "m", "base": "m_toalla_buzo", "name": "Suéter tejido y pantalón"},
 }

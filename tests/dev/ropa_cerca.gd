@@ -26,6 +26,8 @@ func _ready() -> void:
 			if a.size() > 3 and a[3] == "akari":
 				l = StoryRun.look_of("akari").duplicate(true)
 				l.merge({"a_body": b, "a_de": l.outfit}, true)
+				if b == "f_akari":
+					l.merge({"hair": 0, "eyes": 13, "skin": 0, "a_hair": a[4] if a.size() > 4 else "shino", "acc": []}, true)
 			if Look.HEROES.has(b): l = Look.hero_look(b)
 			var h := Human.create(l)
 			add_child(h)

@@ -1,5 +1,13 @@
 # Estado real del proyecto
 
+## 30/12 (noche) · prototipo de Akari con el modelo del dueño
+
+- El dueño descartó el vestido blanco (`f_elfa`), el pelo rubio y el pelo de su propio modelo. Quiere a Akari como en su dibujo, de estilo animé detallado. `f_elfa` queda como prototipo sin usar.
+- `tools/estilo/ropa_propia.py` arma `f_akari`: cuerpo y ropa de `assets/heroes/akari.glb`, sin su pelo ni su cabeza, con la cabeza del juego (parpadea y tiene gestos) y un pelo largo del juego. Rehace el escote y la espalda de la campera, que el modelo no tenía, y suma gargantilla, hebilla en X y lunar.
+- **No está conectado**: no aparece en la tienda ni en la historia. Se agregó un color de ojos al final de `Look.EYES`, que sí sale en el creador.
+- Comprobado con capturas: quieta y caminando. **Mal:** al correr, la espalda de la campera se estira hacia el brazo, porque las mangas vienen soldadas al cuerpo. **Sin hacer:** tela de nedo en esta ropa, flequillo como el del dibujo. **Sin comprobar:** peleas, moto, teléfono.
+- Lo que lo arregla de raíz: el modelo por partes (cuerpo con top y pollera, campera sola, pelo solo).
+
 ## 30/12 (tarde) · ropa con modelo propio y tela de nedo (rama `claude/amazing-feynman-vlqsjo`, SIN publicar)
 Visto en capturas de computadora, en estilo animé. **Nada medido en un teléfono.**
 - **Ocho conjuntos nuevos** en la tienda (cuatro de mujer, cuatro de hombre), con prendas de la comunidad de MakeHuman (`tools/estilo/ropa.py`, créditos en `LICENCIAS.md`). Se ven solo en estilo animé.
