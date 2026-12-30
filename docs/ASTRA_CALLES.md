@@ -2,6 +2,17 @@
 
 El dueño repartió el trabajo así: **Astra arregla calles, rutas y lo que las tapa. Claude revisa cada entrega, le muestra imágenes al dueño y la suma.** Claude sigue con el resto de la auditoría (clima, naturaleza, vehículos, personas, sonido).
 
+## Alcance
+
+**Todo el mapa, no solo la lista de pendientes.** La lista es lo que ya se midió; seguro hay más. Recorrer los 30 lugares y las rutas entre ellos, con el proyecto abierto, y arreglar lo que aparezca:
+
+- **Calles mal trazadas**: cortadas, torcidas, con quiebres, que no empalman, con escalones, demasiado angostas o empinadas, o que no siguen el dibujo real de OpenStreetMap.
+- **Líneas mal pintadas**: en zigzag, sobre el pasto o la vereda, cortadas, o que no coinciden entre barrio y ruta.
+- **Casas, edificios y bloques atravesados** en la calzada, enteros o con una esquina, y también paredes invisibles: lo que se ve y lo que choca tienen que coincidir.
+- **Objetos en el medio**: pilares, postes, árboles, máquinas, pasto o terreno encima del asfalto.
+
+Anotar en el pull request lo que se vea y no se arregle.
+
 ## Cómo trabajamos
 
 - Salir de `claude/amazing-feynman-vlqsjo`, **no** de `version-2`: ahí están los empalmes, las líneas nuevas y las herramientas de abajo.
