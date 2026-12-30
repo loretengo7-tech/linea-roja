@@ -15,7 +15,7 @@ logo = caja(200, 100, 314, 142) | (caja(200, 66, 314, 100) & (a[..., 2] > a[...,
 from scipy.ndimage import binary_closing, binary_dilation, gaussian_filter
 zona = (caja(0, 0, 512, 184) & ~caja(222, 0, 300, 62)); piel = (a[..., 0] > 150) & (a[..., 0] - a[..., 2] > 38) & (a[..., 1] >= a[..., 2] - 4) & ~logo; tela = binary_closing(tela, np.ones((7, 7))) & zona & ~piel | caja(214, 86, 238, 97); tela |= binary_dilation(tela, iterations=2) & zona & (L < 165) & ~piel; L2 = gaussian_filter(np.where(L2 < 80, L2, 45.), 1.5)
 pon(tela, (226, 220, 226), .80 + (np.clip(L2, 15, 75) - 15) / 60 * .24)
-est = caja(264, 62, 290, 87) & (Y < 87) & ~tela; o[est] = np.stack([gaussian_filter(np.where(est, 0, a[..., k]) * 1., 7) / (gaussian_filter((~est) * 1., 7) + 1e-6) for k in range(3)], 2)[est]      # la estrellita de la piel
+est = caja(262, 60, 292, 88) & ~tela; o[est] = np.median(a[62:80, 246:260].reshape(-1, 3), axis=0)      # la estrellita de la piel
 gar = binary_dilation((L < 95) & (sat < 30) & caja(224, 30, 292, 52), iterations=2) & (Y > 32); gar &= ~((L > 95) & (sat < 20)); o[gar] = (22, 21, 25)
 # mangas: negras con una raya clara
 mg = caja(512, 0, 716, 162) | caja(836, 0, 1024, 162); pon(mg, (31, 30, 36), .55 + L / 215 * .85); raya = mg & caja(536, 58, 1000, 78) & (np.abs(Y - 68) < 7.5); pon(raya, (222, 216, 224), .82 + np.clip(L, 0, 80) / 80 * .2)
@@ -27,7 +27,7 @@ po = caja(512, 512, 768, 768); pon(po, (33, 31, 37), .40 + np.clip(L - 110, 0, 1
 for y in (733, 742): pon(po & (np.abs(Y - y) < 1.8), ROJO, .55 + L / 255 * .6)
 pon(po & ((np.abs(X - 640) < 2.2) | (np.abs(X - 648) < 2.2)) & (Y > 541), ROJO, .55 + L / 255 * .6)
 # medias con su banda, y los pies
-for x0, x1 in ((0, 122), (390, 512)):
+for x0, x1 in ((0, 125), (387, 512)):
     pon(caja(x0, 338, x1, 512), (50, 40, 43), np.where(Y < 480, .62 + np.clip(L, 120, 190) / 190 * .5, .62 + 165 / 190 * .5)); pon(caja(x0, 334, x1, 349), (24, 23, 27), np.ones_like(L))
 pon(caja(120, 296, 392, 404) & (L > 165) & (sat < 34), (52, 42, 45), np.ones_like(L))
 # zapatillas: rojo en vez de celeste y sin letras
@@ -43,5 +43,5 @@ d.line([(244, 70), (257, 112)], fill=(150, 150, 160), width=1); d.line([(270, 70
 t = Image.new('L', (4 * 30, 4 * 92)); dt = ImageDraw.Draw(t); fu = ImageFont.truetype('/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf', 4 * 27)
 for i, ch in enumerate('赤い夜'): dt.text((60, 4 * (15 + 31 * i)), ch, font=fu, fill=255, anchor='mm', stroke_width=3)
 t = t.rotate(-90, expand=True).resize((92, 30), Image.LANCZOS); f.paste((224, 218, 226), (572, 84), t)
-al = np.asarray(alfa).copy(); al[tela | gar | caja(0, 334, 122, 512) | caja(390, 334, 512, 512)] = 0; al[est] = 255      # alfa = cuanto se tiñe de piel
+al = np.asarray(alfa).copy(); al[tela | gar | caja(0, 334, 125, 512) | caja(387, 334, 512, 512)] = 0; al[est] = 255      # alfa = cuanto se tiñe de piel
 f = f.convert('RGBA'); f.putalpha(Image.fromarray(al)); f.save(R / 'f_marina_akari.png', optimize=True)

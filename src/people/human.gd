@@ -415,6 +415,8 @@ func _apply_anime(l: Dictionary) -> void:
 				n.material_overlay = ink
 			if k == 0:
 				n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if _infos["anime_pelo_" + a.hair].has("cadenas") and not npc:
+			Melena.en(self, att, _infos["anime_pelo_" + a.hair].cadenas)
 	var lib := _library(sex)
 	gait = _gaits[sex]
 	skeleton.motion_scale = skeleton.get_bone_global_rest(skeleton.find_bone("Bip01 Pelvis")).origin.y / _pelvis("Male_Adult_09" if sex == "m" else "Female_Adult_08")
@@ -575,7 +577,16 @@ func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 		var bo := BoxMesh.new()
 		bo.size = Vector3(0.0082, 0.041, 0.005)
 		for g: float in [0.75, -0.75]:
-			st.append_from(bo, 0, Transform3D(Basis(Vector3.UP, 0.75) * Basis(Vector3.BACK, g), Vector3.ZERO))
+			st.append_from(bo, 0, Transform3D(Basis(Vector3.UP, 0.85) * Basis(Vector3.BACK, g), Vector3.ZERO))
+		_acc[id] = st.commit()
+	if id == "gargantilla" and not _acc.has(id):      # cinta negra con hebilla y estrella
+		var st := SurfaceTool.new()
+		var to := TorusMesh.new()
+		to.inner_radius = 0.0325
+		to.outer_radius = 0.0365
+		to.rings = 24
+		to.ring_segments = 6
+		st.append_from(to, 0, Transform3D(Basis.from_scale(Vector3(1.0, 2.6, 1.12)), Vector3.ZERO))
 		_acc[id] = st.commit()
 	if not _acc.has(id):
 		return
@@ -589,6 +600,9 @@ func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 		"corbata":
 			bone = "Bip01 Spine2"
 			at = Vector3.ZERO
+		"gargantilla":
+			bone = "Bip01 Neck"
+			at = Vector3(0, 1.329, -0.0295)
 		"watch", "hilo":
 			bone = "Bip01 L Forearm"
 			at = skeleton.get_bone_global_rest(skeleton.find_bone("Bip01 L Hand")).origin
@@ -612,12 +626,12 @@ func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 		at += k[1]
 	if id == "hebilla":      # apoyada sobre el pelo largo, que crece con la cabeza de cada cuerpo
 		var k: float = float(_infos.get("anime_" + String(look.get("a_body", "")), {}).get("k", 0.96))
-		at = rest.origin + Vector3(0.071, 1.492 - rest.origin.y, 0.058 - rest.origin.z) * (k / 0.96)
+		at = rest.origin + Vector3(0.080, 1.490 - rest.origin.y, 0.066 - rest.origin.z) * (k / 0.96)
 	mi.transform = rest.affine_inverse() * Transform3D(basis_at, at)
 	att.add_child(mi)
-	if id == "hebilla":
+	if id in ["hebilla", "gargantilla"]:
 		var c := StandardMaterial3D.new()
-		c.albedo_color = Color("b01c2c")
+		c.albedo_color = Color("b01c2c") if id == "hebilla" else Color("18171b")
 		c.roughness = 0.6
 		mi.material_override = c
 		return
