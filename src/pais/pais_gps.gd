@@ -5,6 +5,7 @@ extends RefCounted
 
 const CALLE := 1.35                      ## cuanto mas largo se hace un tramo por calles que en linea recta
 static var _red: Array = []              ## por nodo: [[otro, metros, clase, dato], ...]; clases: ruta, lugar, via
+static var _sector := PackedInt32Array()      ## componente de calles de cada salida
 static var _hub := -1
 static var _hacia := Vector3.INF
 static var _d := PackedFloat32Array()
@@ -17,6 +18,7 @@ static func _armar() -> void:
 	Pais.ensure()
 	ViaPlan.ensure()
 	_hub = Pais.nodos.size()
+	_sector.resize(_hub)
 	for i in _hub + 1:
 		_red.append([])
 	for i in Pais.tramos.size():
@@ -33,13 +35,14 @@ static func _armar() -> void:
 			_red[_hub].append([i, ViaPlan.roads[l + "_in"].len, "via", l + "_in"])
 			continue
 		var g := grupo(l)
+		_sector[i] = PaisCalles.sector(g, _punto(i))
 		if not by.has(g):
 			by[g] = []
 		by[g].append(i)
 	for g: String in by:
 		for i: int in by[g]:
 			for j: int in by[g]:
-				if i != j:
+				if i != j and _sector[i] == _sector[j]:
 					_red[i].append([j, _punto(i).distance_to(_punto(j)) * CALLE, "lugar", g])
 
 
@@ -67,8 +70,10 @@ static func _entradas(p: Vector3, z: String) -> Array:
 		var u := _avance(t, s[1])
 		return [[t.a, u + s[2]], [t.b, Pais.largo[t.i1] - u + s[2]]]
 	var o := []
+	var g := grupo(z)
+	var sector := PaisCalles.sector(g, p)
 	for i in _hub:
-		if _lugar(i) != "" and grupo(_lugar(i)) == grupo(z):
+		if _lugar(i) != "" and grupo(_lugar(i)) == g and _sector[i] == sector:
 			o.append([i, _punto(i).distance_to(p) * CALLE])
 	return o
 

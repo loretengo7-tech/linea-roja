@@ -3,6 +3,7 @@ extends RefCounted
 ## Calles de los lugares que no estan en memoria (tools/pais/calles.py): alcanzan para que el GPS los cruce como corresponde.
 
 static var _d: Dictionary = {}
+static var _sectores: Dictionary = {}
 static var _red: Dictionary = {}      ## lugar -> AStar3D
 
 
@@ -33,6 +34,27 @@ static func _de(g: String) -> AStar3D:
 		a.connect_points(last, int(c[1]))
 	_red[g] = a
 	return a
+
+
+## Dos salidas del mismo lugar pueden estar en calles aisladas (e_31 de Onomichi).
+## Numerar una sola vez las componentes del mismo grafo que recorre el GPS.
+static func sector(g: String, p: Vector3) -> int:
+	var r := _de(g)
+	if not _sectores.has(g):
+		var ids := PackedInt32Array()
+		ids.resize(r.get_point_count())
+		ids.fill(-1)
+		for i in ids.size():
+			if ids[i] >= 0: continue
+			ids[i] = i
+			var pila: Array[int] = [i]
+			while not pila.is_empty():
+				for j in r.get_point_connections(pila.pop_back()):
+					if ids[j] < 0:
+						ids[j] = i
+						pila.append(j)
+		_sectores[g] = ids
+	return _sectores[g][r.get_closest_point(r.get_closest_position_in_segment(p))]
 
 
 static func route(g: String, a: Vector3, b: Vector3) -> PackedVector3Array:
