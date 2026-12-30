@@ -1166,6 +1166,9 @@ func _plano(que: String, w: String, secs := 7.0) -> void:
 	if gente.has(w) and gente[w].meta != Vector3.INF and not gente[w].se_va and not que in ["lejos", "alto", "grupo", "paisaje", "espalda", "cielo"]:      # viene caminando: se lo espera donde llega
 		var va: Vector3 = (gente[w].meta - gente[w].n.global_position) * Vector3(1, 0, 1)
 		a += va
+	var suelo: bool = gente.has(w) and gente[w].gesto in SUELO and que in ["cara", "ojos", "hombro", "medio", "perfil"]
+	if suelo:      # puede estar bajando todavia: se la encuadra donde va a quedar
+		a = gente[w].n.global_position + Vector3.UP * 0.72
 	var frente := -(gente[w].n as Node3D).global_basis.z if gente.has(w) else _f
 	if gente.has(w):
 		frente = Vector3(-sin(gente[w].rumbo), 0, -cos(gente[w].rumbo))
@@ -1195,6 +1198,10 @@ func _plano(que: String, w: String, secs := 7.0) -> void:
 		fov = 32.0
 		for q: float in [0.5, -0.5, 1.0, -1.0, 0.0]:
 			pone.append([a + d.rotated(Vector3.UP, q) * 1.25 + Vector3.UP * 0.16, a - Vector3.UP * 0.04])
+	elif suelo:      # en el piso habla el cuerpo entero: de cerca se ve solo la nuca o las manos
+		fov = 34.0
+		for q: float in [lado * 0.75, -lado * 0.75, lado * 1.15, -lado * 1.15, lado * 0.35]:
+			pone.append([a + d.rotated(Vector3.UP, q) * 2.3 - Vector3.UP * 0.12, a - Vector3.UP * 0.24])
 	else:
 		match que:
 			"ojos":

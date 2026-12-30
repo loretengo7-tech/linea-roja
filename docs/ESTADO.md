@@ -8,7 +8,7 @@
 - **Akari en la historia**: `cast.akari` usa su modelo. No se tocó ningún diálogo con voz. En la crónica «La lista nueva» el relato dice «vestido blanco», así que ahí lleva el vestido claro (`viste` en `story.json`).
 - **Cambio de ropa**: `a_cara` le pone la cabeza propia a cualquier conjunto (`src/people/cabeza.gd`), con el cuerpo en el tono de su piel. Se elige en el teléfono, Historia, «Ropa de Akari»; se guarda en `story.ropa` y las partidas viejas siguen igual.
 - **Yukata**: de la rodilla para abajo la tela sigue a cada pantorrilla; antes, arrodillada, quedaba como un tubo con el pie afuera. Los GLB se corrigieron en el lugar y `build_vroid.py` quedó con la misma cuenta.
-- Actuación nueva: a30 (cae de rodillas) y a32 (tiembla).
+- Actuación nueva: a30 (cae de rodillas; el plano se abre porque de cerca se veía solo la nuca; vista en el juego) y a32 (tiembla; vista solo en estudio).
 - Comprobado: `check_scripts` 437 guiones y 176 sombreadores sin error, `estilo` 88/0, `save` 7/0; vistos seis conjuntos parados, caminando y de rodillas, y el cuello de cerca en tres.
 - **Sin comprobar**: FPS en teléfono, pelea y bici con la ropa nueva, los otros conjuntos de cerca, animaciones nuevas en varones y los otros estilos de mundo.
 
