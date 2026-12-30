@@ -39,6 +39,8 @@ static func malla(clave: String, m: Mesh, sk: Skeleton3D, piel: Skin, sola: bool
 				if cab.has(b[i * paso + q]):
 					k += w[i * paso + q]
 			var ropa := zona >= 1 and zona <= 3
+			if not sola and not c.is_empty():      # cuello y escote: que no se note la union
+				c[i].g = smoothstep(-0.17, -0.09, v[i].y - y) * (1.0 - smoothstep(0.10, 0.19, absf(v[i].x))) if zona == 5 else 0.0
 			es[i] = 1 if not ropa and (k > 0.5 and v[i].y > y or zona == 5 and v[i].y > y - (0.016 if sola else 0.0) and absf(v[i].x) < 0.13) else 0
 		var n := PackedInt32Array()
 		for i in range(0, ix.size(), 3):
@@ -48,6 +50,7 @@ static func malla(clave: String, m: Mesh, sk: Skeleton3D, piel: Skin, sola: bool
 		if n.is_empty():
 			continue
 		a[Mesh.ARRAY_INDEX] = n
+		a[Mesh.ARRAY_COLOR] = c if not c.is_empty() else a[Mesh.ARRAY_COLOR]
 		o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	o.custom_aabb = m.get_aabb()
 	_mallas[clave] = o

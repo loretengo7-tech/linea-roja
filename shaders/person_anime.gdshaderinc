@@ -33,7 +33,8 @@ uniform float cuero = 0.0;          // el cuero cabelludo toma el color del pelo
 uniform vec3 ojo_en = vec3(0.034, 0.045, 0.09);      // centro del ojo derecho del dibujo, desde la articulacion de la cabeza
 varying vec3 lp;
 #endif
-varying float dos; varying vec3 wp; varying flat float zone; varying float cara; varying vec3 sombra;
+uniform float empareja = 0.0;      // cabeza de otro modelo: el cuello y el escote toman el tono parejo de esa piel (cuanto, en COLOR.g; lo pone cabeza.gd)
+varying float parejo; varying float dos; varying vec3 wp; varying flat float zone; varying float cara; varying vec3 sombra;
 void vertex() {
 #ifdef ROSTRO
 	lp = VERTEX;
@@ -49,7 +50,7 @@ void vertex() {
 #ifndef ROSTRO
 	VERTEX = volar(VERTEX, COLOR.r * 8.0);
 #endif
-	zone = pelo ? 4.0 : COLOR.r * 8.0; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+	parejo = empareja * COLOR.g; zone = pelo ? 4.0 : COLOR.r * 8.0; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 vec3 paint(vec3 c, vec4 t, vec3 r, float k, float f) {
 	float l = dot(c, vec3(0.3, 0.5, 0.2)) / max(dot(r, vec3(0.3, 0.5, 0.2)), 0.02);
 	return mix(c, t.rgb * clamp(mix(1.0, l, f), 0.12, 2.2), t.a * k);
@@ -70,7 +71,7 @@ void fragment() {
 	else if (z == 2) { c = paint(c, bottom, bottom_ref, t.a, 0.6); }
 	else if (z == 3) { c = paint(c, shoes, shoes_ref, t.a, 0.6); }
 	else if (z == 4) { c = mix(paint(c, hair, hair_ref, t.a, 0.8), paint(c, vec4(mechon.rgb, 1.0), hair_ref, t.a, 0.8), pelo ? dos : 0.0); }
-	else if (z == 5) { c = mix(c, clamp(c / skin_ref, vec3(0.0), vec3(1.25)) * skin.rgb, skin.a * t.a); }
+	else if (z == 5) { c = mix(c, clamp(c / skin_ref, vec3(0.0), vec3(1.25)) * skin.rgb, skin.a * t.a); if (parejo > 0.0) { c = mix(c, skin.rgb * clamp(dot(t.rgb / skin_ref, vec3(0.33)), 0.94, 1.03), parejo * smoothstep(0.16, 0.30, t.r) * smoothstep(1.12, 1.30, t.r / max(t.b, 0.01))); } }
 	else if (z == 7) { c = paint(c, iris, iris_ref, 1.0, 0.9); }
 	else if (z == 8) { c = mix(c * 0.25, hair.rgb * 0.35, hair.a * 0.7); }
 	if (pelo && laca.a > 0.0) { c = mix(c, laca.rgb * 0.55 + c, (1.0 - t.a) * 0.8); }

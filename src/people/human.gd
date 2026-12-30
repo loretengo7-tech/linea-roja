@@ -354,6 +354,9 @@ func _otra_cabeza(cuerpo: String, cara: String, m: ShaderMaterial, suya: Diction
 		for z: String in ["skin", "iris", "hair", "shoes", "top", "bottom"]:
 			h.set_shader_parameter(z, Color(0, 0, 0, 0))
 		m.set_shader_parameter("skin", Color(Color(suya.ref["5"][0], suya.ref["5"][1], suya.ref["5"][2]).linear_to_srgb(), 1.0))
+		m.set_shader_parameter("empareja", 1.0)
+	if (m.get_shader_parameter("skin_ref") as Vector3).x < 0.8:      # conjunto con medias pintadas: su tono medio no es el de la piel y el cuello saldria naranja
+		m.set_shader_parameter("skin_ref", Vector3(0.89, 0.59, 0.46))
 	for n in skeleton.get_children():
 		if n is MeshInstance3D and String(n.name).begins_with("Body"):
 			n.mesh = Cabeza.malla(cuerpo + n.name, n.mesh, skeleton, n.skin, false)
