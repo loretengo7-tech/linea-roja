@@ -20,6 +20,14 @@ func book() -> Dictionary: return Life.data.story
 func chapters() -> Array: return book().chapters
 func side() -> Array: return book().side
 func cast(who: String) -> Dictionary: return book().cast.get(who, {})
+## Conjunto que se le eligio a alguien de la historia desde el telefono; vacio = el suyo.
+func ropa(who: String) -> Dictionary: return rec().get("ropa", {}).get(who, {})
+func vestir(who: String, cuerpo: String) -> void:
+	var r: Dictionary = rec().get_or_add("ropa", {})
+	if cuerpo == "" or cuerpo == cast(who).get("a_body", ""):
+		r.erase(who)
+	else:
+		r[who] = {"a_body": cuerpo}
 func done(id: String) -> bool: return id in rec().done
 func marca(m: String) -> bool: return Look.years(Life.s.look) >= 18 if m == "adulto" else m in rec().marcas
 

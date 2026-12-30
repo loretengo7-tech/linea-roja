@@ -1,6 +1,7 @@
 extends Node
 ## Pasa las animaciones libres de Quaternius (Universal Animation Library 1 y 2, CC0) al esqueleto de los personajes.
 ## Uso: godot --headless --path . res://tools/anim/universal.tscn -- CARPETA   (CARPETA/u1.glb y u2.glb)
+## Con `expresiones` despues de la carpeta pasa las de Mesh2Motion (CC0, un .glb por animacion: static/assets/human/animations) y deja expresiones_m.res, expresiones_f.res y expresiones.json.
 ## Deja assets/people/libre_m.res y libre_f.res (AnimationLibrary) y libre.json (metros por segundo de cada marcha).
 const FPS := 24.0
 ## nombre en el juego -> [archivo, animacion, en bucle, desde, hasta (0 = todo)]
@@ -14,6 +15,18 @@ const L := {
 	"u_sword_idle": ["u1", "Sword_Idle", true], "u_sword": ["u1", "Sword_Attack", false], "u_slash_a": ["u2", "Sword_Regular_A", false], "u_slash_b": ["u2", "Sword_Regular_B", false], "u_slash_c": ["u2", "Sword_Regular_C", false], "u_block": ["u2", "Sword_Block", false], "u_dash": ["u2", "Sword_Dash_RM", false],
 	"u_cast_in": ["u1", "Spell_Simple_Enter", false], "u_cast": ["u1", "Spell_Simple_Idle_Loop", true], "u_cast_go": ["u1", "Spell_Simple_Shoot", false], "u_cast_out": ["u1", "Spell_Simple_Exit", false], "u_throw": ["u2", "OverhandThrow", false],
 	"u_talk": ["u1", "Idle_Talking_Loop", true], "u_phone": ["u2", "Idle_TalkingPhone_Loop", true], "u_arms": ["u2", "Idle_FoldArms_Loop", true], "u_no": ["u2", "Idle_No_Loop", true], "u_yes": ["u2", "Yes", true], "u_push": ["u1", "Push_Loop", true], "u_fix": ["u1", "Fixing_Kneeling", false], "u_pick": ["u1", "PickUp_Table", false], "u_touch": ["u1", "Interact", false], "u_rail": ["u2", "Idle_Rail_Loop", true],
+}
+## Lo que dice el cuerpo cuando la persona siente algo (y maneras de caminar): nombre en el juego -> [archivo, "", en bucle]
+const E := {
+	"e_llora_piso": ["sit-ground-crying", "", true], "e_piso": ["sit-ground-idle", "", true], "e_arrodilla": ["kneel", "", true], "e_agotada_piso": ["tired-kneeling", "", true], "e_agotada": ["tired-hunched", "", true],
+	"e_tiembla": ["shiver", "", true], "e_enojo": ["angry", "", true], "e_confunde": ["confused", "", true], "e_saluda": ["greeting", "", false], "e_rechaza": ["reject", "", false], "e_insulta": ["insult", "", false],
+	"e_asiente": ["head-nod", "", true], "e_escucha": ["idle-listening", "", true], "e_herida": ["idle-hurt", "", true], "e_quieta": ["idle-a", "", true], "e_quieta2": ["idle-subtle", "", true], "e_mareo": ["dizzy", "", true],
+	"e_reza": ["pray", "", true], "e_ayuda": ["help-two-arms", "", true], "e_sacude": ["idle-shakeoff", "", true], "e_medita": ["meditate", "", true], "e_firme": ["salute", "", false],
+	"e_festeja": ["cheer-one-arms", "", true], "e_festeja2": ["cheer-two-arms", "", true], "e_victoria": ["victory-fist-pump", "", false], "e_canta": ["singing", "", true], "e_guitarra": ["guitar-playing", "", true],
+	"sit_habla": ["sitting-talking", "", true], "sit_escribe": ["sitting-writing", "", true], "e_baranda": ["idle-rail", "", true], "e_baranda2": ["idle-rail-call", "", true],
+	"e_camina_feliz": ["walk-happy", "", true], "e_camina_herida": ["walk-injured", "", true], "e_camina_cuidado": ["walk-cautious", "", true], "e_camina_suelta": ["walk-relaxed", "", true], "e_camina_f": ["walk-female", "", true],
+	"e_camina_mensaje": ["texting-walk", "", true], "e_tambalea": ["drunk-walk", "", true], "e_corre_f": ["run-female", "", true], "e_corre_anime": ["run-anime", "", true],
+	"e_baila_a": ["dance-body-roll", "", true], "e_baila_b": ["dance-charleston", "", true], "e_baila_c": ["dance-reach-hip", "", true], "e_baila_d": ["dance-simple", "", true], "e_baila_e": ["dance-arm-pump", "", true], "e_luna": ["moonwalk", "", true]
 }
 ## hueso del juego -> [en u1, en u2]
 var pairs := {}
@@ -31,7 +44,12 @@ func _ready() -> void:
 			var q: String = ["thumb", "index", "middle", "ring", "pinky"][f]
 			for j in 2:
 				pairs["%s Finger%d%s" % [s, f, "" if j == 0 else "1"]] = ["DEF-%s%s.0%d.%s" % ["" if f == 0 else "f_", q, j + 1 + (1 if f == 0 else 0), s], "%s_0%d_%s" % [q, j + 1 + (1 if f == 0 else 0), l]]
-	for f in ["u1", "u2"]:
+	var expr := OS.get_cmdline_user_args().size() > 1 and OS.get_cmdline_user_args()[1] == "expresiones"
+	var lista: Dictionary = E if expr else L
+	var salida := "expresiones" if expr else "libre"
+	if expr:
+		pairs.Head = ["", "head"]
+	for f: String in (E.values().map(func(e: Array) -> String: return e[0]) if expr else ["u1", "u2"]):
 		var d := GLTFDocument.new()
 		var st := GLTFState.new()
 		d.append_from_file(dir + "/" + f + ".glb", st)
@@ -43,12 +61,12 @@ func _ready() -> void:
 		var sk: Skeleton3D = m.find_children("*", "Skeleton3D", true, false)[0]
 		var lib := AnimationLibrary.new()
 		out[sex] = {}
-		for n: String in L:
-			lib.add_animation(n, _convert(L[n], sk, out[sex], n))
+		for n: String in lista:
+			lib.add_animation(n, _convert(lista[n], sk, out[sex], n))
 		print(sex, " ", lib.get_animation_list().size(), " ", out[sex])
-		ResourceSaver.save(lib, "res://assets/people/libre_%s.res" % sex, ResourceSaver.FLAG_COMPRESS)
+		ResourceSaver.save(lib, "res://assets/people/%s_%s.res" % [salida, sex], ResourceSaver.FLAG_COMPRESS)
 		m.free()
-	var fa := FileAccess.open("res://assets/people/libre.json", FileAccess.WRITE)
+	var fa := FileAccess.open("res://assets/people/%s.json" % salida, FileAccess.WRITE)
 	fa.store_string(JSON.stringify(out))
 	fa.close()
 	get_tree().quit()
@@ -92,7 +110,7 @@ func _next(n: String) -> String:
 func _convert(e: Array, sk: Skeleton3D, gaits: Dictionary, name: String) -> Animation:
 	var d: Dictionary = src[e[0]]
 	var ss: Skeleton3D = d.sk
-	var a: Animation = (d.ap as AnimationPlayer).get_animation(e[1])
+	var a: Animation = (d.ap as AnimationPlayer).get_animation(e[1] if e[1] != "" else (d.ap as AnimationPlayer).get_animation_list()[0])
 	var col := 0 if e[0] == "u1" else 1
 	var sb := {}
 	var tb := {}

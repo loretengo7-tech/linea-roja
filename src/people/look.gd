@@ -35,7 +35,7 @@ const ROPA := {
 	"f_elfa": {"sex": "f", "base": "f_toalla_blanco", "name": "Vestido blanco del corazón", "color": true},
 	"f_akari": {"sex": "f", "base": "f_toalla_blanco", "name": "Campera de Akari", "color": true},      # prototipo: el modelo del dueño con la cabeza del juego
 	"f_silueta": {"sex": "f", "base": "f_marina", "name": "Conjunto de Akari", "color": true, "separa": 10.0},      # tools/estilo/cuerpo_akari.py
-	"f_tejido": {"sex": "f", "base": "f_akai", "name": "Suéter grande y pollera a cuadros", "color": true, "separa": 13.0},      # tools/estilo/tejido_akari.py
+	"f_tejido": {"sex": "f", "base": "f_akai", "name": "Suéter grande y pollera a cuadros", "color": true, "separa": 16.0},      # tools/estilo/tejido_akari.py
 	"m_campera": {"sex": "m", "base": "m_toalla_buzo", "name": "Campera, camisa y jean"}, "m_traje": {"sex": "m", "base": "m_toalla_buzo", "name": "Traje oscuro"},
 	"m_chomba": {"sex": "m", "base": "m_toalla_buzo", "name": "Chomba y jean"}, "m_sueter": {"sex": "m", "base": "m_toalla_buzo", "name": "Suéter tejido y pantalón"},
 }
@@ -100,7 +100,9 @@ static func anime(l: Dictionary) -> Dictionary:
 		h = {1: "bob", 2: "corto", 3: "corto", 4: "melena", 5: "corto", 6: "rodetes", 7: "coleta"}.get(int(l.get("hair_style", 0)), h)
 	else:
 		h = {4: "melena"}.get(int(l.get("hair_style", 0)), "corto")
-	return {"body": l.get("a_toalla", c), "tex": l.get("a_tex", ""), "hair": l.a_hair if l.get("a_hair", "") in ANIME_HAIR else h}
+	var b: String = l.get("a_toalla", c)
+	var cara: String = l.get("a_cara", "")      # personaje con cabeza propia: va con cualquier conjunto
+	return {"body": b, "cara": cara if cara != "" and cara != (ROPA[b].base if ROPA.has(b) else b) else "", "tex": l.get("a_tex", ""), "hair": l.a_hair if l.get("a_hair", "") in ANIME_HAIR else h}
 
 
 static func anime_top(l: Dictionary) -> String:

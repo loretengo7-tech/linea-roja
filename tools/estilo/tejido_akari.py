@@ -12,7 +12,7 @@ import numpy as np
 import fast_simplification as fq
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from scipy.interpolate import griddata
-from scipy.spatial import cKDTree
+from scipy.spatial import ConvexHull, cKDTree
 import ropa as r, cuerpo_akari as c
 R = c.R; sua = c.sua; HO, CO, MA = np.array([.1089, 1.2554, -.0488]), np.array([.2729, 1.1059, -.0508]), np.array([.4215, .9741, .0330]); N = 1536; YC = .973; AL = 1.03
 Y0, Y1 = .990, .700; AT = .60      # talle y ruedo de la pollera, alto del renglon del torso
@@ -63,11 +63,11 @@ def pollera(per, filas):
         malla(L, X, len(a), 3)
     a = np.linspace(0, 2 * np.pi, 7); malla(np.array([[C + A * (e * .008) + S * .008 * np.cos(g) + O * .012 * np.sin(g) for g in a] for e in (1, 0, -1)]), np.array([[(.3 + g * .004, .40 + e * .02) for g in a] for e in (1, 0, -1)]), 3, 7)      # el nudo
     for l, largo, ancho, tela in ((1, .125, .013, 0), (-1, .105, .013, 0), (.5, .25, .008, 1), (-.4, .21, .008, 1)):      # puntas a cuadros y cintas oscuras
-        h = np.linspace(0, 1, 2 * m); L = np.zeros((len(h), 2, 3)); X = np.zeros((len(h), 2, 2))
+        h = np.linspace(0, 1, 2 * m); L = np.zeros((len(h), 3, 3)); X = np.zeros((len(h), 3, 2))      # con un pliegue al medio: de canto tambien se ven
         for i, z in enumerate(h):
             y = ym - largo * z; qq = qm + l * (.03 + .15 * z) + .02 * np.sin(z * 7 + l); r_ = vuelo(per, np.array([max(y, Y1)]), np.array([qq]))[0] + .013 + .004 * tela * (l > 0) + .003 * np.sin(z * 9)
-            for k, e in enumerate((-1, 1)): w = qq + e * ancho * (.55 + .45 * z ** .5) / r_; L[i, k] = [np.sin(w) * r_, y + e * .006 * (z == 1), np.cos(w) * r_]; X[i, k] = (.2 + e * ancho, .2 + largo * z / .36) if not tela else (.1 + .1 * z, .95 + e * .025)
-        malla(L, X, len(h), 2)
+            for k, e in enumerate((-1, 0, 1)): w = qq + e * ancho * (.55 + .45 * z ** .5) / r_; rr = r_ + .007 * (e == 0) * min(1, z * 5); L[i, k] = [np.sin(w) * rr, y + e * .006 * (z == 1), np.cos(w) * rr]; X[i, k] = (.2 + e * ancho, .2 + largo * z / .36) if not tela else (.1 + .1 * z, .95 + e * .025)
+        malla(L, X, len(h), 3)
     return np.array(V), np.array(U), np.array(F)
 
 
@@ -141,6 +141,28 @@ def asienta(C, V, W, F, sims, body, bw, bf):
     return sal
 
 
+SENTADA = ['crouch', 'drive', 'e_agotada', 'e_agotada_piso', 'e_arrodilla', 'e_ayuda', 'e_baranda', 'e_camina_cuidado', 'e_camina_f', 'e_camina_feliz', 'e_camina_herida', 'e_camina_mensaje', 'e_camina_suelta', 'e_corre_anime', 'e_corre_f', 'e_herida', 'e_llora_piso', 'e_medita', 'e_piso', 'e_reza', 'e_tambalea', 'e_tiembla', 'floor', 'kneel', 'llora_rodillas', 'ride', 'sit', 'sit_down', 'sit_escribe', 'sit_habla', 'sit_relax', 'sit_table', 'squat', 'stand_up', 'swing', 'u_crouch', 'u_crouch_walk', 'warm']      # en el orden de MARCHAS (src/people/prenda.gd), desde la 5
+
+
+def apoya(C, V, W, body, bw, bf, n=60):
+    """Sentada, la tela no se hunde entre las piernas: cada vuelta de la funda es la tira tensa que rodea a los dos muslos en un plano que va girando de la cintura al ruedo."""
+    Ri = np.linalg.inv(np.concatenate([C.R, np.tile([[[0, 0, 0, 1]]], (len(C.R), 1, 1))], 1)); LF = np.where(V[:, 1] < YC)[0]; hu = lambda q, b: q[C.nom.index('Bip01 ' + b)][:, 3]; bf = bf[(body[bf][..., 1] > .58).all(1)]; m = len(V) // n; ar = np.concatenate([bf[:, [0, 1]], bf[:, [1, 2]], bf[:, [2, 0]]]); sal = []
+    def anda(P, d): P = np.array(P); l = np.linalg.norm(np.diff(P, axis=0), axis=1); a = np.concatenate([[0], np.cumsum(l)]); return np.array([np.interp(d, a, P[:, k]) for k in range(3)])
+    for mar in SENTADA:
+        Q = np.array(C.h['anims'][mar]['cuadros']); Q = Q.reshape(len(Q), -1, 3, 4); G = []
+        for q in Q:
+            L = r_pose(q, Ri, V, W); cu = r_pose(q, Ri, body, bw); ca = (hu(q, 'L Thigh') + hu(q, 'R Thigh')) / 2; t = (hu(q, 'L Calf') + hu(q, 'R Calf')) / 2 - ca; t[0] = 0; t /= np.linalg.norm(t); al = np.degrees(np.arccos(np.clip(-t[1], -1, 1))); mu = [hu(q, l + ' Calf') - hu(q, l + ' Thigh') for l in 'LR']; ab = np.degrees(np.arccos(np.clip(mu[0] @ mu[1] / np.linalg.norm(mu[0]) / np.linalg.norm(mu[1]), -1, 1))); k = max(sua(al, 12, 50), sua(ab, 18, 50)); O = L.copy(); f0 = int(np.argmax(V[::n, 1] < YC)); arr = np.array([t[1] * 0, 0, 0]); no = np.array([0, t[2], -t[1]])      # `no`: hacia arriba del muslo
+            if k > 0:
+                Wf, Wb = L[(f0 - 1) * n], L[(f0 - 1) * n + n // 2]; pl = ca + no * .085; ad = [Wf, [0, max(pl[1], ca[1] + .085) + .02, Wf[2]], pl + t * .36]; at = [Wb, [0, ca[1] + .02, Wb[2] - .02], [0, ca[1] - .10, Wb[2] + .05], ca - no * .09 + t * .40]
+                for i in range(f0, m):
+                    d = V[(f0 - 1) * n, 1] - V[i * n, 1]; do = sua(al, 95, 122); a, b = anda(ad, d * (1.18 - .68 * do)), anda(at, d * (1.30 + .75 * do)); e = a - b; e[0] = 0; an = np.linalg.norm(e); e /= an; nn = np.cross([1., 0, 0], e); h = (cu - b) @ nn; c_ = h[ar[:, 0]] * h[ar[:, 1]] < 0; x = ar[c_]; u = (h[x[:, 0]] / (h[x[:, 0]] - h[x[:, 1]]))[:, None]; p = cu[x[:, 0]] * (1 - u) + cu[x[:, 1]] * u; p = np.stack([p[:, 0], (p - b) @ e], 1); p = p[(p[:, 1] < an + .05 - .03 * do) & (p[:, 1] > -.05)]
+                    if len(p) < 6: O[i * n:(i + 1) * n] = O[(i - 1) * n:i * n]; continue
+                    g = np.arange(12) * np.pi / 6; p = (p[:, None] + .013 * np.stack([np.cos(g), np.sin(g)], 1)[None]).reshape(-1, 2); H = ConvexHull(p); ce = (p.min(0) + p.max(0)) / 2; w = np.arange(n) * 2 * np.pi / n; D = np.stack([np.sin(w), np.cos(w)], 1); den = D @ H.equations[:, :2].T; nu = -(H.equations[:, :2] @ ce + H.equations[:, 2]); r_ = np.where(den > 1e-6, nu / np.maximum(den, 1e-6), 9).min(1); r_ = np.convolve(np.concatenate([r_[-2:], r_, r_[:2]]), [.1, .2, .4, .2, .1], 'valid'); z = ce + D * r_[:, None]; cae = (1 - do) * np.where(D[:, 1] > 0, .075 * sua(d, .12, .27) * np.exp(-(z[:, 0] - (hu(q, 'L Calf') + hu(q, 'R Calf'))[0] * .3) ** 2 / .055 ** 2), 0); de_ = np.abs(z[:, None, 0] - p[None, :, 0]) < .014; piso = np.where(de_, p[None, :, 1], -9).max(1); z[:, 1] = np.where(cae > 0, np.minimum(z[:, 1], np.maximum(z[:, 1] - cae, piso + .004)), z[:, 1]); T = b + z[:, :1] * np.array([1., 0, 0]) + z[:, 1:] * e; j = k * sua(d, 0, .06); O[i * n:(i + 1) * n] = L[i * n:(i + 1) * n] * (1 - j) + T * j
+            G.append((O - L)[LF])
+        sal.append((len(Q), np.array(G), None)); print(f'    {mar}: muslo a {al:.0f} grados, corre hasta {np.abs(G).max():.2f}')
+    return sal
+
+
 class Cuerpo:
     def __init__(s, m, nom, W): s.x = 'f'; s.h = r.H['f']; s.nom = s.h['huesos']; s.R = np.array(s.h['reposo']).reshape(-1, 3, 4); i = [nom.index(n) for n in s.nom]; s.orden = i; s.v = m['v']; s.W = W[:, i]
 
@@ -174,8 +196,8 @@ def main(molde, tela=None):
             C = Cuerpo(m, nom, W0); o = C.orden; pierna = ~((np.isin(m['z'], (2, 3)) & (m['v'][:, 1] > .5)) | (m['br'] > .3)); Fc = m['f'][pierna[m['f']].all(1)]; C.choque = (m['v'], W0[:, o], Fc); C.fuerza = (1, 1, 1, 1, 1); P = [dict(n='cuerpo', v=m['v'], W=W0[:, o], f=Fc[(m['v'][Fc][..., 1] < 1.0).all(1)][..., None]), dict(n='funda', v=fv, W=fw[:, o], f=ff[..., None])]
             if tela: r.os.environ['REUSAR'] = str(Path(tela).parent); sims = (0, r.guardado(Path(tela).stem)[1])
             else: sims = r.simular(C, P[1], P, YC, 'f'); r.guarda(sims, Path(molde).with_name('tela_cruda.bin'))
-            sim = asienta(C, fv, fw[:, o], ff, sims[1], m['v'], W0[:, o], P[0]['f'][..., 0]); LF = np.where(fv[:, 1] < YC)[0]; de = np.concatenate([np.zeros(len(pv), bool), tor[i[:, 0]][vi]]); L = np.where((VV[:, 1] < YC) & np.concatenate([np.ones(len(pv), bool), de[len(pv):]]))[0]; EI, EW = en_funda(VV[L]); Ri = np.linalg.inv(np.concatenate([C.R, np.tile([[[0, 0, 0, 1]]], (len(C.R), 1, 1))], 1)); res = []; VC = np.concatenate([pv, sv]); FC = np.concatenate([pf, sf + len(pv)]); VI = np.concatenate([np.arange(len(pv)), vi + len(pv)])
-            for mar, (kn, D, _) in zip(['idle', 'stroll', 'u_walk_f', 'u_jog', 'u_sprint'], sim):
+            sim = asienta(C, fv, fw[:, o], ff, sims[1], m['v'], W0[:, o], P[0]['f'][..., 0]) + apoya(C, fv, fw[:, o], m['v'], W0[:, o], Fc); LF = np.where(fv[:, 1] < YC)[0]; de = np.concatenate([np.zeros(len(pv), bool), tor[i[:, 0]][vi]]); L = np.where((VV[:, 1] < YC) & np.concatenate([np.ones(len(pv), bool), de[len(pv):]]))[0]; EI, EW = en_funda(VV[L]); Ri = np.linalg.inv(np.concatenate([C.R, np.tile([[[0, 0, 0, 1]]], (len(C.R), 1, 1))], 1)); res = []; VC = np.concatenate([pv, sv]); FC = np.concatenate([pf, sf + len(pv)]); VI = np.concatenate([np.arange(len(pv)), vi + len(pv)])
+            for mar, (kn, D, _) in zip(['idle', 'stroll', 'u_walk_f', 'u_jog', 'u_sprint'] + SENTADA, sim):
                 Q = np.array(C.h['anims'][mar]['cuadros']).reshape(len(C.h['anims'][mar]['cuadros']), -1, 3, 4); G = np.zeros((kn, len(fv), 3)); G[:, LF] = D; dd = (G[:, EI] * EW[None, ..., None]).sum(2); nn = []
                 for q_, d_ in zip(Q, dd): full = r_pose(q_, Ri, VV, WW[:, o]); full[L] += d_; w_ = np.zeros((len(VC), 3)); w_[VI] = full; nn.append(r.normales(w_, FC)[VI][L])
                 res.append((kn, dd, np.array(nn)))

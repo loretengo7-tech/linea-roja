@@ -124,6 +124,7 @@ El juego muestra estas atribuciones en **Ajustes → Créditos**.
 | Katana | ["No Name - Katana"](https://sketchfab.com/3d-models/80d9caaa1fa04502af666135196456e1), Wawann | CC BY 4.0 |
 | Placares | ["Low-Poly PSX Style Wardrobe with Clothes"](https://sketchfab.com/3d-models/ecd06988e0de4b0dbfd96045be2c18a9), vanillao03 | CC BY 4.0 |
 | Inodoro, bañera, cama y silla | [inodoro](https://sketchfab.com/3d-models/646d83cec8fe4b77abfb5ba885a085ca), [baño](https://sketchfab.com/3d-models/3009212ea2fd464dbf8dfffa1051798d), [cama](https://sketchfab.com/3d-models/3140404d59d34f3791e491f588d939de), [silla](https://sketchfab.com/3d-models/42393cbcaedc4eb38c1c3af2d83b1ad4), yuuuusukeeee | CC BY 4.0 |
+| Animaciones de llanto, piso, miedo, charla y bailes (`assets/people/expresiones_*`) | [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) (animaciones), convertidas al esqueleto del juego con `tools/anim/universal.gd` | CC0 |
 | Animaciones de movimiento y pelea | [Universal Animation Library](https://quaternius.com) 1 y 2, Quaternius | CC0 |
 | Cielos y texturas pintadas a mano | [FreeStylized](https://freestylized.com) | Licencia propia: uso libre, sin revender los archivos |
 

@@ -47,6 +47,17 @@ func _debe() -> bool:
 	return Life.story.rec().get("llamada", false) and Life.story.over() and world.insides.at == "" 
 
 
+## Se cambio de ropa: vuelve a aparecer en el mismo lugar con lo nuevo.
+func cambiarse() -> void:
+	if _prestada or not is_instance_valid(h):
+		return
+	if _auto:
+		_baja()
+	desde = h.global_position
+	h.queue_free()
+	h = null
+
+
 func _process(dt: float) -> void:
 	if world == null or not world.ready_ok:
 		return

@@ -489,6 +489,9 @@ func _story(b: VBoxContainer, a: Dictionary) -> void:
 	if a.get("album", false):
 		_album(b)
 		return
+	if a.get("ropa", "") != "":
+		_ropa(b, a.ropa)
+		return
 	ui.row(b, "Cuaderno de misiones", "Todos los episodios y las crónicas, paso por paso, con guías de cómo se hace y cómo llegar.", [["Abrir", func() -> void:
 		ui.close()
 		ui.open("cuaderno"), true]])
@@ -506,6 +509,8 @@ func _story(b: VBoxContainer, a: Dictionary) -> void:
 		ui.row(b, "La escena final", "Volver a verla, con los créditos." if Life.s.get("final", false) else "Lo que Akari nunca contó, y los créditos.", [["Ver", func() -> void:
 			ui.close()
 			Game.change_scene("res://scenes/final.tscn"), not Life.s.get("final", false)]])
+	if Estilo.anime:
+		ui.row(b, "Ropa de Akari", "Elegí qué se pone. Vale para los episodios y para cuando te acompaña.", [["Elegir", func() -> void: ui.open("phone", {"app": "story", "ropa": "akari"}), true]])
 	if not r.fotos.is_empty():
 		ui.row(b, "Álbum de Akari", "%d de %d lugares" % [r.fotos.size(), Life.story.chapters().size()], [["Ver", func() -> void: ui.open("phone", {"app": "story", "album": true}), true]])
 	var f := run.mate_ready()
@@ -536,6 +541,27 @@ func _story(b: VBoxContainer, a: Dictionary) -> void:
 
 
 const ACTOS := [[1, "Acto 1 · La chica que nadie ve"], [7, "Acto 2 · Lo que guardan las montañas"], [16, "Acto 3 · Mil puertas rojas"], [22, "Acto 4 · El mar en silencio"], [26, "Acto 5 · La nieve no hace ruido"], [31, "Acto 6 · La segunda noche roja"]]
+
+
+## El guardarropa de alguien de la historia: lo suyo, los conjuntos del juego y las prendas compradas.
+func _ropa(b: VBoxContainer, who: String) -> void:
+	var c := Life.story.cast(who)
+	ui.title(b, "Ropa de " + String(c.name))
+	var suyo: String = c.get("a_body", "")
+	var l: Array = [suyo]
+	l.append_array((Look.ANIME_F if c.sex == "f" else Look.ANIME_M).filter(func(k: String) -> bool: return k != suyo))
+	for id: String in Life.data.clothes:
+		var p: Dictionary = Life.data.clothes[id]
+		if p.has("cuerpo") and p.get("sex", c.sex) == c.sex and p.cuerpo != suyo and Life.bag.owns_clothes(id):
+			l.append(p.cuerpo)
+	var hoy: String = Life.story.ropa(who).get("a_body", suyo)
+	for k: String in l:
+		ui.row(b, Look.ROPA[k].name if Look.ROPA.has(k) else Look.ANIME_BODY_NAMES[k], "Lo suyo" if k == suyo else "", [["Puesto" if k == hoy else "Usar", act(func() -> void:
+			Life.story.vestir(who, k)
+			if who == "akari":
+				world.story.comp.cambiarse()
+			Life.touch()), k == hoy]])
+	ui.note(b, "En algún episodio lleva puesto lo que cuenta el relato.")
 
 
 ## Las fotos que se sacaron en cada lugar. Con el correr de la historia, algunas se van borrando.

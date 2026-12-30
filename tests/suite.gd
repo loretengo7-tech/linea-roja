@@ -539,7 +539,9 @@ func _test_estilo() -> void:
 		ok(p.has_node("Prenda") == con and (not con or (paso is Vector4 and paso.w > 0.5 and paso.x >= Prenda.tela(ropa).desde[1])), "%s: la tela sigue la marcha" % ropa)
 		p.play("sit" if p.knows("sit") else "sleep")
 		await frames(30)
-		ok(not con or (r.get_instance_shader_parameter("paso") as Vector4).w < 0.01, "%s: sentado, la tela queda quieta" % ropa)
+		var apoyada: bool = con and Prenda.tela(ropa).cuadros.size() > Prenda.MARCHAS.sit      # la pollera de Akari trae como se apoya en los muslos; las demas prendas van pegadas al cuerpo
+		paso = r.get_instance_shader_parameter("paso")
+		ok(not con or (paso.w > 0.9 and int(paso.x) == Prenda.tela(ropa).desde[Prenda.MARCHAS.sit] and paso.x == paso.y if apoyada else paso.w < 0.01), "%s: sentado, la tela queda quieta" % ropa)
 		p.free()
 	Estilo.poner(true, false)
 	# El telefono cerro el juego de golpe: la vez siguiente arranca mas liviano

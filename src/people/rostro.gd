@@ -83,7 +83,8 @@ static func en(h: Human) -> Rostro:
 		return h.rostro
 	if h._face == null or h.look.has("kid") or Look.hero(h.look) != "":
 		return null
-	var body: String = Look.anime(h.look).body
+	var a := Look.anime(h.look)
+	var body: String = a.cara if a.get("cara", "") != "" else a.body
 	if not hay(body):
 		return null
 	var r := Rostro.new()
@@ -110,7 +111,7 @@ func _armar(body: String) -> void:
 	_mat = human._face.duplicate()
 	_mat.shader = preload("res://shaders/person_rostro.gdshader")
 	var info := Human._anime_part(body)
-	_mat.set_shader_parameter("ojo_en", Vector3(0.034 * float(info.k) / 0.92, float(info.eye_z) - rest.origin.y, 0.0))
+	_mat.set_shader_parameter("ojo_en", Vector3(0.034 * float(info.k) / 0.92, human._eye.x - rest.origin.y, 0.0))
 	_mat.set_shader_parameter("edad", clampf((Look.years(human.look) - 50) / 18.0, 0.0, 1.0) if not human.look.has("kid") else 0.0)
 	_mat.set_shader_parameter("cuero", 0.0 if int(human.look.get("hair_style", 0)) == 3 or info.has("propio") else 1.0)
 	cara.material_override = _mat

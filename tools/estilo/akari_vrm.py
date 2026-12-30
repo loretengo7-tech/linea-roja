@@ -40,7 +40,10 @@ class Glb:
 
 def cuello():
     """VRoid pinta una sombra naranja en el cuello que en el juego se suma a la de verdad: se aclara a la mitad. El top y el short oscuros quedan opacos: con transparencia, Godot les cambia el color por el de la piel de al lado."""
-    p = R / 'f_akai.png'; o = np.asarray(Image.open(p)).copy(); z = o[:82, 122:391, :3] / 255.; k = ((z[..., 0] > .75) & (z[..., 2] < z[..., 0] - .06))[..., None] * np.clip((82 - np.arange(82)) / 16, 0, 1)[:, None, None] * .62; o[:82, 122:391, :3] = np.round((z * (1 - k) + np.array([.965, .880, .815]) * k) * 255); o[:768, :, 3] = 255; o[:, :512, 3] = 255; o[495:508, 48:80, :3] = o[501, 30, :3]; o[495:508, 435:465, :3] = o[501, 415, :3];      # sin el logo de las medias
+    p = R / 'f_akai.png'; o = np.asarray(Image.open(p)).copy(); z = o[:82, 122:391, :3] / 255.; k = ((z[..., 0] > .75) & (z[..., 2] < z[..., 0] - .06))[..., None] * np.clip((82 - np.arange(82)) / 16, 0, 1)[:, None, None] * .62; o[:82, 122:391, :3] = np.round((z * (1 - k) + np.array([.965, .880, .815]) * k) * 255); 
+    for x0, x1, da in ((350, 392, 1), (120, 162, -1)):      # los dedos arrancan con el color del dorso: se notaba el corte en los nudillos
+        q = o[370:512, x0:x1, :3] / 255.; k = np.linspace(.15, .72, x1 - x0)[::da][None, :, None]; o[370:512, x0:x1, :3] = np.round((q * (1 - k) + np.array([.958, .838, .768]) * k) * 255)
+    o[:768, :, 3] = 255; o[:, :512, 3] = 255; o[495:508, 48:80, :3] = o[501, 30, :3]; o[495:508, 435:465, :3] = o[501, 415, :3];      # sin el logo de las medias
     Image.fromarray(o).save(p, optimize=True)
 
 

@@ -88,10 +88,14 @@ static func _library(sex: String) -> AnimationLibrary:
 	var libre: AnimationLibrary = load(DIR + "libre_%s.res" % sex)      # Universal Animation Library (Quaternius, CC0): tools/anim/universal.gd
 	for n in libre.get_animation_list():
 		lib.add_animation(n, libre.get_animation(n))
+	var ex: AnimationLibrary = load(DIR + "expresiones_%s.res" % sex)      # Mesh2Motion (CC0): llorar en el piso, arrodillarse, temblar, caminar feliz o herida...
+	for n in ex.get_animation_list():
+		lib.add_animation(n, ex.get_animation(n))
 	_make_extra(lib, sex)
 	_libs[sex] = lib
 	_gaits[sex] = JSON.parse_string(FileAccess.get_file_as_string(DIR + "anims_%s.json" % sex))
 	_gaits[sex].merge(JSON.parse_string(FileAccess.get_file_as_string(DIR + "libre.json"))[sex])
+	_gaits[sex].merge(JSON.parse_string(FileAccess.get_file_as_string(DIR + "expresiones.json"))[sex])
 	return lib
 
 
@@ -342,10 +346,38 @@ static func _anime_hair(n: String) -> Dictionary:
 	return _hairs[n]
 
 
+## Cambia la cabeza del conjunto por la de `cara`. Devuelve el material de la cabeza; el cuerpo toma el tono de esa piel.
+func _otra_cabeza(cuerpo: String, cara: String, m: ShaderMaterial, suya: Dictionary) -> ShaderMaterial:
+	var h: ShaderMaterial = m.duplicate()
+	h.set_shader_parameter("tex", load(ANIME_DIR + cara + ".png"))
+	if suya.has("propio"):
+		for z: String in ["skin", "iris", "hair", "shoes", "top", "bottom"]:
+			h.set_shader_parameter(z, Color(0, 0, 0, 0))
+		m.set_shader_parameter("skin", Color(Color(suya.ref["5"][0], suya.ref["5"][1], suya.ref["5"][2]).linear_to_srgb(), 1.0))
+	for n in skeleton.get_children():
+		if n is MeshInstance3D and String(n.name).begins_with("Body"):
+			n.mesh = Cabeza.malla(cuerpo + n.name, n.mesh, skeleton, n.skin, false)
+	var otro: Node = _scenes["anime_" + cara].instantiate()
+	var sk: Skeleton3D = otro.find_children("*", "Skeleton3D", true, false)[0]
+	for n in sk.get_children():
+		if n is MeshInstance3D and String(n.name).begins_with("Body"):
+			var c := MeshInstance3D.new()
+			c.name = String(n.name).replace("Body", "Cabeza")
+			c.mesh = Cabeza.malla(cara + n.name, n.mesh, sk, n.skin, true)
+			c.skin = Cabeza.por_nombre(sk, n.skin, skeleton)
+			skeleton.add_child(c)
+			c.skeleton = NodePath("..")
+			c.set_meta("cabeza", h)
+	_eye.x += skeleton.get_bone_global_rest(skeleton.find_bone("Bip01 Head")).origin.y - sk.get_bone_global_rest(sk.find_bone("Bip01 Head")).origin.y
+	otro.free()
+	return h
+
+
 const HOLGURA := {"akai": 1.075, "rodetes": 1.045, "corto_c": 1.09, "lacio": 1.065, "largo_a": 1.09, "largo_b": 1.125, "f_miko": 1.10, "f_rosa": 1.02, "f_blusa": 1.01}      # peinados que dejaban ver la coronilla y cuerpos de cabeza mas grande (medido cuero cabelludo contra pelo en las 420 combinaciones)
 func _apply_anime(l: Dictionary) -> void:
 	var a := Look.anime(l)
 	var info := _anime_part(a.body)
+	var suya := _anime_part(a.cara) if a.get("cara", "") != "" else info      # datos de la cabeza que se ve
 	var sex: String = l.get("sex", "m")
 	var model: Node = _scenes["anime_" + a.body].instantiate()
 	skeleton = model.find_children("*", "Skeleton3D", true, false)[0]
@@ -378,26 +410,30 @@ func _apply_anime(l: Dictionary) -> void:
 			m.set_shader_parameter(z, Color(0, 0, 0, 0))
 	m.set_shader_parameter("semilla", randf())
 	_face = m
+	_eye = Vector2(suya.eye_z, suya.eye_y)
+	if a.get("cara", "") != "":
+		_face = _otra_cabeza(a.body, a.cara, m, suya)
 	var ink := _outline()
 	var prendas: Array[GeometryInstance3D] = []
 	var pm: ShaderMaterial = Prenda.material(a.body, String(l.get("top", ""))) if Look.ROPA.has(a.body) else null
 	for n in skeleton.get_children():
 		if n is MeshInstance3D:
 			var p := String(n.name).begins_with("Ropa")
-			_dress(n, pm if p else m)
+			_dress(n, pm if p else n.get_meta("cabeza", m))
 			if p:
 				prendas.append(n)
 			elif ink and String(n.name).ends_with("LOD0"):
 				n.material_overlay = ink
 	if not prendas.is_empty() and not npc:
 		Prenda.en.call_deferred(self, a.body, prendas)
-	if Look.ROPA.get(a.body, {}).has("separa"):
+	var abre: float = Look.ROPA.get(a.body, {}).get("separa", 14.0 if not npc and a.body in Look.ANIME_FALDA else 0.0)
+	if abre > 0.0:
 		var br := Separa.new()
-		br.grados = Look.ROPA[a.body].separa
+		br.human = self
+		br.grados = abre
 		skeleton.add_child(br)
 	if not npc:
 		Dedos.en(self)
-	_eye = Vector2(info.eye_z, info.eye_y)
 	_sex = sex
 	var bald: bool = int(l.get("hair_style", 0)) == 3 and not l.has("kid")
 	if not bald:
@@ -421,7 +457,7 @@ func _apply_anime(l: Dictionary) -> void:
 			var n := MeshInstance3D.new()
 			n.name = "Hair_LOD%d" % k
 			n.mesh = parts[k]
-			n.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * float(info.k) * (1.0 if a.hair == "akai" and info.has("propio") else HOLGURA.get(a.hair, 1.0)) * HOLGURA.get(a.body, 1.0)), rest.origin)
+			n.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * float(suya.k) * (1.0 if a.hair == "akai" and suya.has("propio") else HOLGURA.get(a.hair, 1.0)) * (HOLGURA.get(a.body, 1.0) if suya == info else 1.0)), rest.origin)
 			att.add_child(n)
 			_dress(n, hm)
 			if ink and k == 0:
@@ -548,7 +584,7 @@ func _dress(n: MeshInstance3D, m: Material) -> void:
 const ANIME_ACC := {"cap": [Vector3(1.46, 1.55, 1.56), Vector3(0, 0.030, -0.030)], "beanie": [Vector3(1.42, 1.42, 1.46), Vector3(0, 0.020, 0.0)], "headphones": [Vector3(1.30, 1.12, 1.2), Vector3(0, 0.0, 0.0)], "visor": [Vector3(1.12, 1.05, 1.08), Vector3(0, 0, -0.006)],
 	"backpack": [Vector3(0.74, 0.88, 0.82), Vector3(0, 0, 0.0)]}
 static var _hilo: StandardMaterial3D
-const PUNO_LARGO := ["f_blanco", "f_urbana", "f_buzo", "m_urbano", "m_buzo"]      ## la manga tapa la muneca
+const PUNO_LARGO := ["f_blanco", "f_urbana", "f_buzo", "m_urbano", "m_buzo", "f_tejido"]      ## la manga tapa la muneca
 func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 	if _acc.is_empty():
 		var root := (load("res://assets/models/accessories.glb") as PackedScene).instantiate() if ResourceLoader.exists("res://assets/models/accessories.glb") else null
@@ -638,7 +674,7 @@ func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 		basis_at = basis_at.scaled(k[0])
 		at += k[1]
 	if id == "hebilla":      # apoyada sobre el pelo largo, que crece con la cabeza de cada cuerpo
-		var k: float = float(_infos.get("anime_" + String(look.get("a_body", "")), {}).get("k", 0.96))
+		var k: float = float(_infos.get("anime_" + String(look.get("a_cara", look.get("a_body", ""))), {}).get("k", 0.96))
 		at = rest.origin + Vector3(0.080, 1.490 - rest.origin.y, 0.066 - rest.origin.z) * (k / 0.96)
 		if look.get("a_hair", "") == "akai":      # peinado mas pegado a la cabeza
 			at += Vector3(-0.004, 0.0, -0.016)

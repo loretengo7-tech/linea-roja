@@ -184,6 +184,8 @@ func _grip() -> void:
 			c = 0.35 if n.length() == 1 else 0.9
 		elif n.begins_with("1") and not _blade:
 			c = 0.55 if n.length() == 1 else 0.8
+		if n.length() == 2 and n.ends_with("2"):      # la punta, en los cuerpos que la tienen
+			c *= 0.5
 		sk.set_bone_pose_rotation(i, sk.get_bone_rest(i).basis.get_rotation_quaternion() * Quaternion(Vector3.BACK, c))
 
 

@@ -6,7 +6,8 @@ extends Node
 const DIR := "res://assets/anime/ropa/"
 ## Marchas que trae cada .bin, en orden. Las que no estan usan una parecida.
 const MARCHAS := {"idle": 0, "idle2": 0, "u_idle": 0, "idle_L": 0, "idle_R": 0, "talk": 0, "talk2": 0, "listen": 0, "think": 0, "phone": 0, "u_phone": 0, "wave": 0, "call": 0,
-	"stroll": 1, "walk_L": 1, "walk_R": 1, "u_walk": 2, "u_walk_f": 2, "walk": 2, "u_jog": 3, "u_sprint": 4}
+	"stroll": 1, "walk_L": 1, "walk_R": 1, "u_walk": 2, "u_walk_f": 2, "walk": 2, "u_jog": 3, "u_sprint": 4,
+	"crouch": 5, "drive": 6, "e_agotada": 7, "e_agotada_piso": 8, "e_arrodilla": 9, "e_ayuda": 10, "e_baranda": 11, "e_camina_cuidado": 12, "e_camina_f": 13, "e_camina_feliz": 14, "e_camina_herida": 15, "e_camina_mensaje": 16, "e_camina_suelta": 17, "e_corre_anime": 18, "e_corre_f": 19, "e_herida": 20, "e_llora_piso": 21, "e_medita": 22, "e_piso": 23, "e_reza": 24, "e_tambalea": 25, "e_tiembla": 26, "floor": 27, "kneel": 28, "llora_rodillas": 29, "ride": 30, "sit": 31, "sit_down": 32, "sit_escribe": 33, "sit_habla": 34, "sit_relax": 35, "sit_table": 36, "squat": 37, "stand_up": 38, "swing": 39, "u_crouch": 40, "u_crouch_walk": 41, "warm": 42}      # las apoyadas, solo en las prendas que las traen
 static var _telas := {}      ## cuerpo -> {corre, normales, cuadros, desde}
 
 var human: Human
@@ -70,7 +71,7 @@ static func en(h: Human, cuerpo: String, m: Array[GeometryInstance3D]) -> void:
 
 func _renglon(i: int, fase: float) -> Vector3:
 	var n: int = _t.cuadros[i]
-	var x := fposmod(fase, 1.0) * n
+	var x := minf(fase, 0.999) * (n - 1) if human.anim.current_animation != "" and human.anim.get_animation(human.anim.current_animation).loop_mode == Animation.LOOP_NONE else fposmod(fase, 1.0) * n      # sentarse y pararse no dan la vuelta
 	return Vector3(int(_t.desde[i]) + int(x) % n, int(_t.desde[i]) + (int(x) + 1) % n, fposmod(x, 1.0))
 
 
@@ -78,6 +79,8 @@ func _process(dt: float) -> void:
 	if human == null or human.anim == null or not mallas[0].is_visible_in_tree():
 		return
 	var i: int = MARCHAS.get(human.current, -1)
+	if i >= _t.cuadros.size():
+		i = -1
 	if i >= 0 and i != _de:
 		_va = _de
 		_q_va = _q

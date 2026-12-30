@@ -4,9 +4,10 @@ extends Node3D
 ## El guion llega en renglones: [quien, texto, animo, gesto, plano], acciones {"do": [...]}, opciones {"op": [...]} y renglones que
 ## dependen de lo que se eligio antes {"si": marca, "l": renglon}.
 
-const FIJOS := ["manos_atras", "cruza_brazos", "llora", "llora_rodillas", "abraza_a", "abraza_b", "frio", "cabeza_baja", "mira_cielo", "estira_mano", "mano_hombro", "mira_muneca", "farol", "susurra", "mano_pecho", "sit", "floor", "warm", "pray", "hold", "swing", "sleep"]      ## quedan hasta el gesto siguiente
-const QUIETO := ["abraza_a", "abraza_b", "mira_cielo", "sit", "floor", "warm", "swing", "sleep", "llora_rodillas"]      ## no gira el cuerpo con esto
+const FIJOS := ["manos_atras", "cruza_brazos", "llora", "llora_rodillas", "abraza_a", "abraza_b", "frio", "cabeza_baja", "mira_cielo", "estira_mano", "mano_hombro", "mira_muneca", "farol", "susurra", "mano_pecho", "sit", "floor", "warm", "pray", "hold", "swing", "sleep", "e_tiembla", "e_llora_piso", "e_piso", "e_arrodilla", "e_reza"]      ## quedan hasta el gesto siguiente
+const QUIETO := ["abraza_a", "abraza_b", "mira_cielo", "sit", "floor", "warm", "swing", "sleep", "llora_rodillas", "e_llora_piso", "e_piso", "e_arrodilla", "e_reza"]      ## no gira el cuerpo con esto
 const MOMENTO := ["llora", "cabeza_baja", "mira_cielo", "mira_muneca", "susurra", "estira_mano", "mano_hombro"]      ## duran ese renglon: en el proximo renglon propio se sueltan
+const SUELO := ["llora_rodillas", "e_llora_piso", "e_piso", "e_arrodilla", "e_reza"]
 const INTENSO := ["llanto", "llanto_cerrado", "sonrisa_llorosa", "vidriosos", "miedo", "dolor", "vacio", "ausente", "verguenza", "sorpresa"]
 ## Lo que hacen las manos cuando el guion no pide nada especial. Vacio = habla con el movimiento comun.
 const MANOS := {
@@ -20,7 +21,7 @@ const MANOS := {
 const JOVEN := ["se_inclina", "mano_nuca", "mano_mejilla", "manos_boca"]      ## no van con la gente mayor
 const BRAZOS := ["cheer", "victory", "saluda", "saluda_dos", "wave", "abre_manos", "point", "salute"]
 const TOCA := ["abraza_a", "abraza_b", "mano_hombro", "hold", "llora_rodillas", "farol", "photo"]      ## la mano esta apoyada en algo: el cuerpo se mueve apenas
-const APOYA := ["mano_pecho", "tapa_boca", "manos_boca", "mano_mejilla", "mano_nuca", "cruza_brazos", "manos_atras", "se_inclina", "abraza_sola", "frio", "susurra", "seca_lagrima", "llora", "pray", "think", "cabeza_baja", "aprieta_manos", "mano_cintura", "sit", "floor", "warm"]      ## las manos se quedan quietas; hablan la cabeza y el torso
+const APOYA := ["mano_pecho", "tapa_boca", "manos_boca", "mano_mejilla", "mano_nuca", "cruza_brazos", "manos_atras", "se_inclina", "abraza_sola", "frio", "susurra", "seca_lagrima", "llora", "pray", "think", "cabeza_baja", "aprieta_manos", "mano_cintura", "sit", "floor", "warm", "e_tiembla", "e_llora_piso", "e_piso", "e_arrodilla", "e_reza"]      ## las manos se quedan quietas; hablan la cabeza y el torso
 const PASO := 1.45
 const CORRE := 4.4
 
@@ -883,6 +884,8 @@ func gesto(a: Actor, g: String, fade := 0.45) -> void:
 		g = "sostiene"
 	if not a.asiento.is_empty() and g in ["idle", "talk", "talk2", "listen", "sit", "floor", ""]:
 		g = a.asiento[2]
+	if g != a.gesto and (g in SUELO or a.gesto in SUELO):      # bajar al piso y levantarse lleva su tiempo
+		fade = maxf(fade, 0.9)
 	a.gesto = g
 	a.desde = 0.0
 	if a.h:
@@ -1077,7 +1080,7 @@ func _otra_frase(a: Actor, dice: String) -> void:
 
 
 func _donde_mira(a: Actor) -> Variant:
-	if a.gesto in ["cabeza_baja", "llora", "llora_rodillas", "abraza_a", "abraza_b", "mira_cielo", "mira_muneca", "pray"] or a.animo in ["cerrados", "ausente", "vacio"]:
+	if a.gesto in ["cabeza_baja", "llora", "llora_rodillas", "abraza_a", "abraza_b", "mira_cielo", "mira_muneca", "pray", "e_llora_piso", "e_reza"] or a.animo in ["cerrados", "ausente", "vacio"]:
 		return null
 	match a.mira:
 		"vista": return a.n.global_position + _vista * 20.0 + Vector3.UP * 3.0

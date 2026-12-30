@@ -26,6 +26,6 @@ for n in TOMAS:
         q = an['samplers'][c['sampler']]; assert c['target']['path'] == 'rotation' and q.get('interpolation', 'LINEAR') == 'LINEAR'; t = lee(q['input'])[:, 0]; v = lee(q['output']).copy(); v *= np.sign((v * np.roll(v, 1, 0)).sum(1, keepdims=True)).cumprod(0) if len(v) > 1 else 1; T = np.arange(0, t[-1], 1 / FPS); T = T if len(T) > 1 else np.array([0, t[-1]]); rot[g['nodes'][c['target']['node']]['name'][:-2]] = Ro.from_quat(np.stack([np.interp(T, t, v[:, i]) for i in range(4)], 1))
     o = []
     for d in DEDOS:
-        r1 = rot[d + '_01']; r2 = r1 * rot[d + '_02']; r3 = r2 * rot[d + '_03']; a, e = pos(d + '_02'), pos(d + '_03'); o += [uni(r1.apply(a)), uni(uni(r2.apply(e)) + .8 * uni(r3.apply(e)))]
-    o = np.stack(o, 1) @ M.T; sal[n] = {'n': len(o), 'd': np.round(o * 100).astype(int).reshape(-1).tolist()}; print(n, len(o), 'indice', o[0, 2].round(2), o[0, 3].round(2), 'pulgar', o[0, 0].round(2))
+        r1 = rot[d + '_01']; r2 = r1 * rot[d + '_02']; r3 = r2 * rot[d + '_03']; a, e = pos(d + '_02'), pos(d + '_03'); o += [uni(r1.apply(a)), uni(r2.apply(e)), uni(r3.apply(e))]
+    o = np.stack(o, 1) @ M.T; sal[n] = {'n': len(o), 'd': np.round(o * 100).astype(int).reshape(-1).tolist()}; print(n, len(o), 'indice', o[0, 3].round(2), o[0, 5].round(2), 'pulgar', o[0, 0].round(2))
 f_ = Path(__file__).resolve().parents[2] / 'assets/anime/manos.json'; f_.write_text(json.dumps({'fps': FPS, 'tomas': sal}, separators=(',', ':'))); print(f_.stat().st_size // 1024, 'KB')

@@ -1,5 +1,17 @@
 # Estado real del proyecto
 
+## 30/12 (noche) · Akari nueva en la historia, manos de tres falanges, llanto y ropa que se cambia
+
+- **Manos**: el modelo de Akari tiene las tres falanges de cada dedo (52 huesos) y `src/people/dedos.gd` las cierra una por una según lo que hace el cuerpo, con la muñeca suelta. Las manos ya no se meten en las polleras anchas (`separa.gd`).
+- **Animaciones nuevas** (46, Mesh2Motion, CC0): llorar en el piso, arrodillarse, temblar, estar agotada, discutir, escuchar, rezar, bailar, caminar herida o contenta. `assets/people/expresiones_*`; se rehacen con `tools/anim/universal.gd` y el argumento `expresiones`.
+- **La tela se apoya al sentarse**: el suéter y la pollera traen 38 posturas (sentada, de rodillas, en el piso, manejando).
+- **Akari en la historia**: `cast.akari` usa su modelo. No se tocó ningún diálogo con voz. En la crónica «La lista nueva» el relato dice «vestido blanco», así que ahí lleva el vestido claro (`viste` en `story.json`).
+- **Cambio de ropa**: `a_cara` le pone la cabeza propia a cualquier conjunto (`src/people/cabeza.gd`), con el cuerpo en el tono de su piel. Se elige en el teléfono, Historia, «Ropa de Akari»; se guarda en `story.ropa` y las partidas viejas siguen igual.
+- **Yukata**: de la rodilla para abajo la tela sigue a cada pantorrilla; antes, arrodillada, quedaba como un tubo con el pie afuera. Los GLB se corrigieron en el lugar y `build_vroid.py` quedó con la misma cuenta.
+- Actuación nueva: a30 (cae de rodillas) y a32 (tiembla).
+- Comprobado: `check_scripts` 437 guiones y 176 sombreadores sin error, `estilo` 88/0, `save` 7/0; vistos seis conjuntos parados, caminando y de rodillas, y el cuello de cerca en tres.
+- **Sin comprobar**: FPS en teléfono, pelea y bici con la ropa nueva, los otros conjuntos de cerca, animaciones nuevas en varones y los otros estilos de mundo.
+
 ## 30/12 (noche) · Akari con el modelo propio del dueño y manos vivas (sin conectar a la historia)
 
 - **Modelo:** el VRM del dueño entero (cuerpo, cara con sus gestos y pelo con sus colores): `tools/build_vroid.py` → `f_akai`, `cara_f_akai`; `tools/estilo/akari_vrm.py` → `pelo_akai`. El VRM original no se guarda acá. La marca `propio` en el `.json` evita que el juego le tiña piel, ojos y pelo. Cambios mínimos: cuello menos naranja, calza negra hasta medio muslo y medias sin logo.

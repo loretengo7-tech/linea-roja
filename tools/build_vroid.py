@@ -446,10 +446,15 @@ def cuerpo(id, cara=False):
     ref = {k: [float(x) for x in sum(v * w for v, w in l) / sum(w for _, w in l)] for k, l in ref.items()}
     os.makedirs(OUT, exist_ok=True); Image.fromarray(A, 'RGBA').save(f'{OUT}/{id}.png', optimize=True)
     # --- pesos y pose de reposo del esqueleto comun, con los largos propios
+    if id == 'f_akai':      # la punta de cada dedo tiene su articulacion, como en el modelo
+        bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT'); eb = arm.data.edit_bones; iv = arm.matrix_world.inverted()
+        for b in [f'{a} Finger{f}' for a in 'LR' for f in range(5)]:
+            m = eb['Bip01 ' + b + '1']; n = eb.new('Bip01 ' + b + '2'); P[b + '2'] = P[b + '1'] + (P[b + '1'] - P[b]) * .7; n.length = m.length; q = m.matrix.copy(); q.translation = iv @ Vector(P[b + '2']); n.matrix = q; n.parent = m; n.use_deform = True; par[b + '2'] = b + '1'; order.append(b + '2')
+        bpy.ops.object.mode_set(mode='OBJECT'); bi = {b: i for i, b in enumerate(order)}
     MAIN = {'Pelvis': 'Spine', 'Spine': 'Spine1', 'Spine1': 'Spine2', 'Spine2': 'Neck', 'Neck': 'Head'}
     for a in 'LR':
         MAIN.update({f'{a} Clavicle': f'{a} UpperArm', f'{a} UpperArm': f'{a} Forearm', f'{a} Forearm': f'{a} Hand', f'{a} Hand': f'{a} Finger2', f'{a} Thigh': f'{a} Calf', f'{a} Calf': f'{a} Foot'})
-        for f in range(5): MAIN[f'{a} Finger{f}'] = f'{a} Finger{f}1'
+        for f in range(5): MAIN[f'{a} Finger{f}'] = f'{a} Finger{f}1'; MAIN[f'{a} Finger{f}1'] = f'{a} Finger{f}2'
     R = {}
     for b in order:
         if b in MAIN and b in J and MAIN[b] in J and MAIN[b] in P: R[b] = np.array(Vector(P[MAIN[b]] - P[b]).rotation_difference(Vector(J[MAIN[b]] - J[b])).to_matrix())
@@ -472,7 +477,7 @@ def cuerpo(id, cara=False):
             low = v[sk][:, 2].min() if sk.any() else 0; dn = np.clip((hip + .02 - v[:, 2]) / max(hip + .02 - low, .05), 0, 1); lr = np.clip(.5 + v[:, 0] / .20, 0, 1); g = (dn * .72)[:, None]
             one = lambda b: np.eye(len(order))[bi[b]]; W = np.where(sk[:, None], one('Pelvis') * (1 - g) + g * (lr[:, None] * one('L Thigh') + (1 - lr[:, None]) * one('R Thigh')), W)
         if p['kind'] == 'Falda':      # hasta el tobillo: arriba la cadera, despues cada muslo y abajo la pantorrilla
-            v = p['V']; hip, kn = J['Pelvis'][2], J['L Calf'][2]; one = lambda b: np.eye(len(order))[bi[b]]; lr = np.clip(.5 + v[:, 0] / .22, 0, 1)[:, None]; g = (np.clip((hip + .02 - v[:, 2]) / (hip - kn), 0, 1) * .85)[:, None]; c = np.clip((kn + .05 - v[:, 2]) / .25, 0, 1)[:, None] * .6
+            v = p['V']; hip, kn = J['Pelvis'][2], J['L Calf'][2]; one = lambda b: np.eye(len(order))[bi[b]]; q = np.clip((kn + .06 - v[:, 2]) / .14, 0, 1)[:, None]; lr = np.clip(.5 + v[:, 0] / .22, 0, 1)[:, None]; g = (np.clip((hip + .02 - v[:, 2]) / (hip - kn), 0, 1) * .85)[:, None]; g += (1 - g) * q; c = q      # de la rodilla para abajo manda la pantorrilla: arrodillada, la tela se dobla con la pierna
             leg = lambda a: one(f'{a} Thigh') * (1 - c) + one(f'{a} Calf') * c
             W = one('Pelvis') * (1 - g) + g * (lr * leg('L') + (1 - lr) * leg('R'))
         ix = np.argsort(-W, 1)[:, 4:]; np.put_along_axis(W, ix, 0, 1); W[W < .02] = 0; W /= np.maximum(W.sum(1, keepdims=True), 1e-6); p['Wm'] = W; p['X'] = rest(p['V'], W)

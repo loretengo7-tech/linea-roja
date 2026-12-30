@@ -160,9 +160,10 @@ static func look_of(who: String) -> Dictionary:
 	for k: String in ["face", "skin", "hair", "hair_style", "eyes", "mecha"]:
 		if c.has(k):
 			l[k] = int(c[k])
-	for k: String in ["beard", "build", "height", "top", "bottom", "shoes", "acc", "outfit", "age", "a_body", "a_de", "a_hair", "a_tex", "mechon"]:
+	for k: String in ["beard", "build", "height", "top", "bottom", "shoes", "acc", "outfit", "age", "a_body", "a_de", "a_hair", "a_cara", "a_tex", "mechon"]:
 		if c.has(k):
 			l[k] = c[k]
+	l.merge(Life.story.ropa(who), true)      # la que se le eligio en el telefono
 	l.a_de = l.outfit      # la ropa del reparto manda sobre la que daria el conjunto
 	return l
 
@@ -563,6 +564,8 @@ func crear(who: String) -> Node3D:
 		n = Yoru.new()
 	else:
 		var aspecto := look_of(who)
+		if on:      # la ropa que cuenta el relato de ese episodio
+			aspecto.merge(ch.get("viste", {}).get(who, {}), true)
 		if who == "akari" and step.get("puesta", "") == "mar_sola":
 			aspecto.top = "465498"      # índigo para separarlo de la piel al atardecer
 		n = Human.create(aspecto, true)
