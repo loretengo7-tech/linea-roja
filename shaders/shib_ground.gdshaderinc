@@ -22,7 +22,7 @@ varying flat float kind;
 varying float nev;      // cuanta nieve por altura (solo el horizonte)
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; kind = UV.x; nev = UV.y; }
 vec3 pave(vec2 p, vec2 s, vec3 a, vec3 b, float j) {      // baldosas trabadas
-	vec2 t = p / s; t.x += 0.5 * step(1.0, mod(t.y, 2.0)); vec2 f = fract(t); vec2 w = fwidth(t); float jn = max(1.0 - smoothstep(0.0, j / s.x + w.x, min(f.x, 1.0 - f.x)), 1.0 - smoothstep(0.0, j / s.y + w.y, min(f.y, 1.0 - f.y)));
+	vec2 t = p / s; t.x += 0.5 * step(1.0, mod(t.y, 2.0)); vec2 f = fract(t); vec2 w = fwidth(p / s); float jn = max(1.0 - smoothstep(0.0, j / s.x + w.x, min(f.x, 1.0 - f.x)), 1.0 - smoothstep(0.0, j / s.y + w.y, min(f.y, 1.0 - f.y)));
 	float fade = 1.0 - clamp(max(w.x, w.y) * 1.5, 0.0, 1.0);
 #ifdef ANIME
 	vec2 mm = f * s; float h1 = chash(floor(t)); float h2 = chash(floor(t) + 17.3); vec3 c = mix(a, b, mix(0.5, h1, fade)); c *= mix(vec3(1.0), mix(vec3(1.18, 0.98, 0.84), vec3(0.84, 0.95, 1.20), h2) * (0.90 + 0.20 * h1), fade);

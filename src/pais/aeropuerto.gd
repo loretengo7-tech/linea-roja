@@ -104,6 +104,19 @@ func _caja_solida(t: Transform3D, s: Vector3) -> void:
 
 const VUELTA := 95.0
 
+## Lo menos que le sobra a un avion sobre el terreno al pasar por esa punta de la pista (`lado` 1 = hacia +u). Negativo = hay un cerro.
+static func despeje(m: Transform3D, lado: float) -> float:
+	var peor := 99.0
+	for x in range(360, 1300, 20):
+		for w: float in [-18.0, 0.0, 18.0]:
+			var q := m * Vector3(x * lado, 0, -PISTA_V + w)
+			if ShibuyaPlan.here(q): peor = minf(peor, m.origin.y + (x - 285.0) * 0.12 - maxf(Pais.height(q.x, q.z), 0.0))
+	return peor
+
+
+var _lados := Vector2.ZERO       ## hacia donde despega y desde donde llega: el lado sin cerros
+
+
 func _process(dt: float) -> void:
 	super(dt)
 	if not listo:
@@ -116,6 +129,11 @@ func _process(dt: float) -> void:
 	var llega := t > 50.0 and t < 84.0
 	_avion.visible = (sale or llega) and d < 1700.0
 	if _avion.visible:
+		if _lados == Vector2.ZERO:
+			var mas := despeje(_here, 1.0)
+			var menos := despeje(_here, -1.0)
+			_lados = Vector2(-1.0 if mas < 5.0 and menos > mas else 1.0, 1.0 if menos < 5.0 and mas > menos else -1.0)
+		var gira := (_lados.x if sale else -_lados.y) < 0.0
 		var x := -LARGO + 30.0
 		var y := 0.0
 		var cab := 0.0
@@ -136,7 +154,7 @@ func _process(dt: float) -> void:
 				var q := minf(k - fr, 12.0)
 				x = -LARGO + 70.0 + 62.0 * q - 2.45 * q * q
 				cab = 0.07 * (1.0 - smoothstep(0.0, 1.6, q))
-		_avion.global_transform = _here * Transform3D(Basis(Vector3.UP, -PI * 0.5) * Basis(Vector3.RIGHT, cab), Vector3(x, y + 0.10, -PISTA_V))
+		_avion.global_transform = _here * Transform3D(Basis(Vector3.UP, PI * 0.5 if gira else -PI * 0.5) * Basis(Vector3.RIGHT, cab), Vector3(-x if gira else x, y + 0.10, -PISTA_V))
 		if not _ruido.playing:
 			_ruido.play()
 		_ruido.volume_db = lerpf(-20.0, 4.0, clampf((t / 8.0) if sale else 1.0 - (t - 74.0) / 10.0, 0.0, 1.0))

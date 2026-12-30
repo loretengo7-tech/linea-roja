@@ -964,6 +964,7 @@ func _environment(p: Vector3) -> void:
 	if not in_tokyo():
 		show.refresh(sky.hour, sky.state, 0.25)
 	town().wet(sky.wetness)
+	if in_tokyo(): shib.noche = sky.night
 	post.sun_power = clampf(sky.sun.light_energy / 3.0, 0.0, 1.0) * (1.0 - sky.night) * float(sky.sun.shadow_enabled)
 	sky.open = move_toward(sky.open, 1.0 if zone == "pais" else 0.15 if in_tokyo() else 1.0 if not CityPlan.in_city(p) or p.z > 375.0 else 0.75 if low else 0.0, 0.05 if ready_t > 1.0 else 1.0)
 	_street_lights(p)

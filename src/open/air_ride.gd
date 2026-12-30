@@ -240,6 +240,8 @@ static func _pista(id: String, hacia: Vector3, sale: bool) -> Array:
 	var x := m.basis.x
 	var o := m * Vector3(0, 0, -Aeropuerto.PISTA_V)
 	var d := x if x.dot(hacia - o) * (1.0 if sale else -1.0) > 0.0 else -x
+	var l := signf(d.dot(x)) * (1.0 if sale else -1.0)      # la punta de la pista por la que pasa el avion
+	if Aeropuerto.despeje(m, l) < 5.0 and Aeropuerto.despeje(m, -l) > Aeropuerto.despeje(m, l): d = -d      # hay un cerro: se usa la otra
 	return [o - d * 285.0 if sale else o + d * 210.0, d, m.origin.y + 0.10]
 
 

@@ -31,6 +31,7 @@ class One:
 	var brolly := false
 	var mm: MultiMesh
 	var slot := -1
+	var pie := -1                ## su lugar entre las sombras de contacto
 	var down := 0                ## 1 en el piso, 2 se levanta, 3 huye
 	var hurt := 0.0
 	var dead := false            ## no se levanta: cuando termina de estar en el piso aparece otro lejos
@@ -52,6 +53,7 @@ var _far: Array[MultiMeshInstance3D] = []
 var _mats: Array[ShaderMaterial] = []
 var _umb: MultiMeshInstance3D
 var _umat: ShaderMaterial
+var _pies: MultiMeshInstance3D   ## sombra de contacto de cada uno
 var _t := 0.0
 var _k := 0
 var _dir := Vector3.FORWARD
@@ -100,6 +102,12 @@ func setup(g: ShibGraph, air: Pausa = null) -> void:
 	_umat = ShaderMaterial.new()
 	_umat.shader = load("res://shaders/shib_umbrella.gdshader")
 	_umb = _multi(_umbrella(), _umat)
+	var pm := ShaderMaterial.new()
+	pm.shader = load("res://shaders/pie.gdshader")
+	pm.render_priority = 1      # encima de los reflejos del piso
+	var pl := PlaneMesh.new()
+	pl.size = Vector2(0.95, 0.80)
+	_pies = _multi(pl, pm)
 	apply_quality()
 	if not GraphicsSettings.profile_changed.is_connected(apply_quality):
 		GraphicsSettings.profile_changed.connect(apply_quality)
@@ -447,6 +455,9 @@ func _write(o: One) -> void:
 	if o.slot >= 0 and o.mm:
 		o.mm.set_instance_transform(o.slot, _xf(o))
 		o.mm.set_instance_custom_data(o.slot, _custom(o))
+	if o.pie >= 0:
+		_pies.multimesh.set_instance_transform(o.pie, _xf(o))
+		_pies.multimesh.set_instance_custom_data(o.pie, _custom(o))
 
 
 func tick(dt: float, now: float, p: Vector3, rain: float) -> void:
@@ -483,7 +494,9 @@ func tick(dt: float, now: float, p: Vector3, rain: float) -> void:
 		if _push != _was:
 			m.set_shader_parameter("push", _push)
 	_umat.set_shader_parameter("clock", clock)
+	_pies.material_override.set_shader_parameter("clock", clock)
 	if _push != _was:
+		_pies.material_override.set_shader_parameter("push", _push)
 		_umat.set_shader_parameter("push", _push)
 		_was = _push.duplicate()
 
@@ -502,21 +515,26 @@ func _rebuild(eye: Vector3, f: Vector3) -> void:
 	for i in _info.size() * 2:
 		lists.append([])
 	var wet: Array = []
+	var pies: Array = []
 	var split: float = [14.0, 20.0, 27.0, 38.0][GraphicsSettings.level]
 	var r := reach()
 	for o in folk:
 		o.slot = -1
+		o.pie = -1
 		var v := at(o) - eye
 		var d := v.length()
 		if d > r + 3.0 or d > 7.0 and v.dot(f) < d * 0.2 or o.i < 0 or _estorba(o):
 			continue
 		lists[o.v * 2 + (0 if d < split else 1)].append(o)
+		if d < 52.0: pies.append(o)
 		if _rain and o.brolly:
 			wet.append(o)
 	for i in _info.size():
 		_fill(_near[i], lists[i * 2], true)
 		_fill(_far[i], lists[i * 2 + 1], true)
 	_fill(_umb, wet, false)
+	for i in pies.size(): (pies[i] as One).pie = i
+	_fill(_pies, pies, false)
 
 
 func _fill(n: MultiMeshInstance3D, l: Array, own: bool) -> void:
@@ -545,7 +563,7 @@ func _fill(n: MultiMeshInstance3D, l: Array, own: bool) -> void:
 			var h: Array = _info[o.v].hand
 			buf[k + 12] = h[0]; buf[k + 13] = h[1]; buf[k + 14] = h[2]; buf[k + 15] = fposmod(o.seed * 7.0, 1.0)
 		buf[k + 16] = o.t0
-		buf[k + 17] = o.speed if o.walking else 0.0
+		buf[k + 17] = o.speed if o.walking else o.slide if o.down == 1 and n == _pies else 0.0
 		buf[k + 18] = o.turn
 		buf[k + 19] = o.clip + o.seed
 		box = box.expand(o.a)

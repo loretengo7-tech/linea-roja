@@ -47,6 +47,7 @@ func _ready() -> void:
 		s.spot = cam.position
 		z.wet(s.wetness)
 		z.world_hour(float(p[1]))
+		z.noche = s.night
 		z.load_around(cam.position)
 		z.folk.prime(cam.position)
 		for i in 6 if p.size() < 10 or p[9] == "clear" else 16:

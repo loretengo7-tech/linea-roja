@@ -193,6 +193,8 @@ func set_aside() -> void:
 
 # --------------------------------------------------------------- semaforos
 
+var _cabezales: Array = []       ## [lugar de las luces, ciclo], para los reflejos en el piso
+
 func _signals() -> void:
 	var by: Array = [[[], []], [[], []]]
 	var walk: Array = [[], []]
@@ -204,6 +206,7 @@ func _signals() -> void:
 		var wide := int(float(s[5]) > 6.3)
 		by[wide][0].append(Transform3D(Basis(r, Vector3.UP, -f), at))
 		by[wide][1].append(graph.lamp(int(s[3]), int(s[4])))
+		_cabezales.append([at + r * (7.5 if wide else 3.6) + Vector3(0, ShibKit.ARM_Y, 0), by[wide][1].back(), -f])
 	# Un poste en cada punta de las sendas de los cruces con semaforo, mirando a quien viene de enfrente
 	for c: Array in ShibuyaPlan.data.cross:
 		if not graph.lit.has(int(c[5])):
@@ -352,6 +355,7 @@ func murmur(p: Vector3, outside: bool) -> void:
 
 func tower_solid(_b: int, on: bool) -> void: map.set_solid(on)
 func wet(w: float) -> void:
+	_moja = w
 	map.wet(w)
 	if street and street.field:      # cuando llueve entran la ropa, y la sacan de nuevo cuando la calle se seca
 		if w > 0.3: street.field.guardar("roji_ropa", true)
@@ -359,6 +363,31 @@ func wet(w: float) -> void:
 
 
 # --------------------------------------------------------------- bucle
+
+var noche := 0.0                 ## la pone quien maneja el cielo
+var _moja := 0.0
+var _reflejo: ReflejoPiso
+
+## Luces sueltas que se reflejan en la calle: [lugar, color, tamaño].
+func _brillos(ojo: Vector3, t: float) -> Array:
+	var o: Array = []
+	for s: Array in _cabezales:
+		if (s[0] as Vector3).distance_squared_to(ojo) < 3600.0 and (ojo - s[0]).dot(s[2]) > 0.0:
+			var c: Color = s[1]
+			var u := fposmod(t + c.g, maxf(c.r, 1.0))
+			o.append([s[0], Color(0.05, 1.6, 1.0) if u < c.b else Color(1.8, 0.8, 0.05) if u < c.b + 1.6 else Color(1.9, 0.08, 0.05), 0.30])
+	if noche > 0.25:
+		if street:
+			for l: Array in street.lamps(ojo): o.append([l[1], Color(1.5, 1.05, 0.65) * noche, 0.42])
+		if traffic:
+			for c: Dictionary in traffic.cars:
+				if not c.has("xf") or (c.xf as Transform3D).origin.distance_squared_to(ojo) > 3600.0: continue
+				var x: Transform3D = c.xf
+				var va := (ojo - x.origin).dot(-x.basis.z) > 0.0
+				for l: float in [-0.62, 0.62]:
+					o.append([x * Vector3(l, 0.68, (-0.5 if va else 0.5) * float(c.len)), (Color(1.7, 1.6, 1.4) if va else Color(1.4, 0.05, 0.03)) * noche, 0.24])
+	return o
+
 
 func load_around(p: Vector3) -> void:
 	street.build_now(p)
@@ -372,3 +401,9 @@ func tick(dt: float, t: float, p: Vector3, rain: float) -> void:
 	if rail:
 		rail.move(t, p)
 	ShibKit.signal_material().set_shader_parameter("clock", t)
+	if _reflejo == null:
+		_reflejo = ReflejoPiso.new()
+		_reflejo.setup(map)
+		add_child(_reflejo)
+	var ojo := cam.global_position if cam else p
+	_reflejo.tick(dt, ojo, _moja, noche, _brillos.bind(ojo, t))

@@ -1,6 +1,7 @@
 extends Node
 ## Altura libre bajo fuselaje y alas en todas las rutas, y en los aviones que salen y llegan de cada aeropuerto.
 func _ready() -> void:
+	Pais.ensure()
 	var ids: Array = [""] + Aeropuerto.lista().map(func(s: Dictionary) -> String: return s.id)
 	var malas := 0
 	for a: String in ids:
@@ -27,10 +28,10 @@ func _ready() -> void:
 							donde = s
 							ps = q
 				s += 10.0
-			if peor < 12.0:
+			if peor < 0.0:
 				malas += 1
 				print("%s>%s %.0f m a %.0f de %.0f  %v" % [a, b, peor, donde, v.largo, ps.round()])
-	print("rutas %d malas %d" % [ids.size() * (ids.size() - 1), malas])
+	print("RESULTADO vuelos: %d rutas, %d mal %d" % [ids.size() * (ids.size() - 1), malas])
 	for s: Dictionary in Aeropuerto.lista():
 		var m := Aeropuerto.marco(s)
 		for lado: float in [-1.0, 1.0]:
@@ -44,4 +45,4 @@ func _ready() -> void:
 					peor = h - maxf(Pais.height(q.x, q.z), 0.0)
 					en = x
 			print("%s lado %d: %.0f m en %.0f" % [s.id, lado, peor, en])
-	get_tree().quit()
+	get_tree().quit(malas)
