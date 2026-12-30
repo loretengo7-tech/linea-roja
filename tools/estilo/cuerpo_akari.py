@@ -101,23 +101,19 @@ def telas():
     a = np.zeros((h, n)); a[:k] = np.sin((x + y) * np.pi / 3) * .35; a[k:int(h * .88)] = np.asarray(Image.fromarray(((g * 40 + 128).clip(0, 255)).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2)), float)[:int(h * .88) - k] / 128 * 2; gy, gx = np.gradient(a); z = np.stack([-gx, gy, np.ones_like(a) * 2.2], 2); z /= np.linalg.norm(z, axis=2, keepdims=True); Image.fromarray(((z * .5 + .5) * 255).astype(np.uint8)).resize((1024, 512), Image.LANCZOS).save(R / 'ropa/f_silueta_n.png', optimize=True)
 
 
-def leer(n='f_marina'):
+def leer(n='f_akai'):
     """Las dos mallas del cuerpo ya con su forma: puntos, normales, huesos y pesos, zona y triangulos."""
     b = (R / f'{n}.glb').read_bytes(); k = struct.unpack('<I', b[12:16])[0]; g = json.loads(b[20:20 + k]); B = b[28 + k:]; nom = [g['nodes'][i]['name'] for i in g['skins'][0]['joints']]; bz = np.array([any(t in n for t in ('UpperArm', 'Forearm', 'Hand', 'Finger')) for n in nom]); cl = np.array(['Clavicle' in n for n in nom]); sal = []
     def ver(i):
         a = g['accessors'][i]; v = g['bufferViews'][a['bufferView']]; t = {5121: 'u1', 5123: '<u2', 5125: '<u4', 5126: '<f4'}[a['componentType']]; c = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]; return np.frombuffer(B, t, a['count'] * c, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, c)
     for m in g['meshes']:
-        pr = m['primitives'][0]; A = pr['attributes']; J, W = ver(A['JOINTS_0']), ver(A['WEIGHTS_0']).astype(float); W = W / W.sum(1, keepdims=True); br = (W * bz[J]).sum(1) + .3 * (W * cl[J]).sum(1); sal.append(dict(v=campo(ver(A['POSITION']).astype(float), br), J=J, W=W, br=br, z=np.round(ver(A['COLOR_0'])[:, 0] / 65535 * 8).astype(int), f=ver(pr['indices']).reshape(-1, 3).astype(int)))
+        pr = m['primitives'][0]; A = pr['attributes']; J, W = ver(A['JOINTS_0']), ver(A['WEIGHTS_0']).astype(float); W = W / W.sum(1, keepdims=True); br = (W * bz[J]).sum(1) + .3 * (W * cl[J]).sum(1); p = ver(A['POSITION']).astype(float); sal.append(dict(u=ver(A['TEXCOORD_0']).astype(float), v=p if n == 'f_akai' else campo(p, br), J=J, W=W, br=br, z=np.round(ver(A['COLOR_0'])[:, 0] / 65535 * 8).astype(int), f=ver(pr['indices']).reshape(-1, 3).astype(int)))
     return sal, nom
 
 
 def maniqui():
-    """El cuerpo sin campera ni pollera, con los brazos completos: contra esto cae la tela."""
-    m = leer()[0][0]; F = m['f'][~(np.isin(m['z'], (2, 3)) & (m['v'][:, 1] > .5))[m['f']].any(1)]; V = [m['v']]; o = len(m['v']); F = [F]
-    for l in (1, -1):
-        a, b = np.array([.0831 * l, 1.2533, -.0426]), np.array([.2617 * l, 1.0905, -.0448]); d = (b - a) / np.linalg.norm(b - a); u = np.cross(d, [0, 0, 1]); u /= np.linalg.norm(u); w = np.cross(d, u); q = np.linspace(0, 2 * np.pi, 13)[:-1]; t = np.linspace(-.05, 1.1, 10)
-        V.append(np.concatenate([a + (b - a) * k + np.interp(k, [-.05, .1, 1.1], [.020, .037, .029]) * (np.cos(q)[:, None] * u + np.sin(q)[:, None] * w) for k in t])); F.append(np.array([x for i in range(9) for j in range(12) for A in [o + i * 12 + j] for C in [o + i * 12 + (j + 1) % 12] for x in ((A, C, A + 12), (C, C + 12, A + 12))])); o += 120
-    return np.concatenate(V), np.concatenate(F)
+    """El cuerpo entero, sin ropa puesta encima: contra esto cae la tela."""
+    m = leer()[0][0]; return m['v'], m['f']
 
 
 def main(sale='ropa/f_silueta.glb'):

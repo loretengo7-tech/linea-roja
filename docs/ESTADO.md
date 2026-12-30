@@ -1,5 +1,14 @@
 # Estado real del proyecto
 
+## 30/12 (noche) · Akari con el modelo propio del dueño y manos vivas (sin conectar a la historia)
+
+- **Modelo:** el VRM del dueño entero (cuerpo, cara con sus gestos y pelo con sus colores): `tools/build_vroid.py` → `f_akai`, `cara_f_akai`; `tools/estilo/akari_vrm.py` → `pelo_akai`. El VRM original no se guarda acá. La marca `propio` en el `.json` evita que el juego le tiña piel, ojos y pelo. Cambios mínimos: cuello menos naranja, calza negra hasta medio muslo y medias sin logo.
+- **Ropa** (`f_tejido`, rehecha): suéter acanalado con ruedo en diagonal, hombro caído y un conejo remendado dibujado a mano, y pollera cruzada a cuadros con moño y cintas. Diseño propio; reemplaza al suéter del gato y la pollera roja.
+- **Tela:** nedo, cinco marchas: 0 puntos de la pollera y el ruedo dentro del cuerpo.
+- **Manos** (`src/people/dedos.gd`, datos de Handcraft, MIT, con `tools/estilo/manos.py`): con las manos libres los dedos se mueven solos. Vale para todas las personas de estilo animé que no son de relleno. Con objetos, armas, volante u otras animaciones no actúa. Hay 14 gestos; se piden con `gesto` («Two», «Point», «Circle»…).
+- Comprobado: capturas y video quieta, caminando, trotando, corriendo, saludando y con gestos; `run.sh estilo` 88/0, `save` 7/0, `check_scripts` sin errores, variantes al día.
+- **Falta:** sentada, manejando, peleando, las manos en los otros personajes de cerca, poses con las manos (cintura, V arriba) y FPS en el teléfono.
+
 ## 30/12 (noche) · Akari: suéter tejido, cara nueva y tela con nedo (sin conectar a la historia)
 
 - **Conjunto `f_tejido`** (geometría y dibujos propios): suéter grande acanalado que Blender deja caer sobre el cuerpo (`tools/estilo/sueter_akari.py`) y pollera tableada (`tejido_akari.py`). Lo que tapa el suéter se saca del cuerpo.

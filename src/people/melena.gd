@@ -62,7 +62,7 @@ static func en(h: Human, att: Node3D, cadenas: Array) -> Melena:
 		m.sim.set_stiffness(c, 2.2 if corta else 0.7)
 		m.sim.set_drag(c, 0.30 if corta else 0.28)
 		m.sim.set_gravity(c, 0.15 if corta else 0.9)
-		m.sim.set_enable_all_child_collisions(c, true)
+		m.sim.set_enable_all_child_collisions(c, not corta)      # los topes de los hombros empujarian los mechones cortos hacia adelante
 	for t: Array in TOPES:
 		var s: SpringBoneCollision3D
 		if t[2] == "":

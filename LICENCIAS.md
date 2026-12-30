@@ -318,7 +318,9 @@ Prendas de la [comunidad de MakeHuman](https://static.makehumancommunity.org/ass
 | A pose elf heart outfit (`f_elfa`: vestido, mangas, medias y zapatos; escote cerrado, pollera más larga, piel sacada; prototipo, todavía no está en la tienda) | VerdantTakin7521 | [Sketchfab](https://sketchfab.com/3d-models/a-pose-elf-heart-outfit-ef060fd74f144b62bc19adf3ba48c31c) | CC BY 4.0 |
 | Campera de Akari (`f_akari`, prototipo) | hecho por el dueño del proyecto (con ayuda de IA) | modelo propio, `assets/heroes/akari.glb` | propio |
 | Textura de Akari (`f_marina_akari.png`, `f_akari_piel.png`) | repintada para este juego con `tools/estilo/akari_tela.py` y `akari_cara.py` sobre `f_marina` (muestra de VRoid) | ver «ropa urbana y marinera» | condiciones de las muestras de VRoid |
-| Suéter y pollera de Akari (`ropa/f_tejido`) | geometría, tejido y dibujo propios (`tools/estilo/sueter_akari.py`, `tejido_akari.py`); el cuerpo es `f_marina` | ver «ropa urbana y marinera» | condiciones de las muestras de VRoid |
+| Suéter y pollera de Akari (`ropa/f_tejido`) | geometría, tejido y dibujo propios (`tools/estilo/sueter_akari.py`, `tejido_akari.py`); el cuerpo es `f_akai` | propio | propio |
+| Modelo de Akari (`f_akai`, `cara_f_akai`, `pelo_akai`) | hecho por el dueño del proyecto con VRoid Studio | modelo propio; el VRM original no se incluye | propio, usado con su permiso |
+| Movimiento de los dedos (`assets/anime/manos.json`) | Kevin Ngo, «Handcraft» | https://github.com/kevintngo/handcraft | MIT, © 2026 Kevin Ngo |
 
 El movimiento de la tela se calculó una sola vez con [nedo-blender](https://github.com/Ni-zav/nedo-blender) (GPL-3.0). El programa no está en este repositorio ni viaja con el juego: solo el resultado.
 

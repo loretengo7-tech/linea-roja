@@ -342,7 +342,7 @@ static func _anime_hair(n: String) -> Dictionary:
 	return _hairs[n]
 
 
-const HOLGURA := {"rodetes": 1.045, "corto_c": 1.09, "lacio": 1.065, "largo_a": 1.09, "largo_b": 1.125, "f_miko": 1.10, "f_rosa": 1.02, "f_blusa": 1.01}      # peinados que dejaban ver la coronilla y cuerpos de cabeza mas grande (medido cuero cabelludo contra pelo en las 420 combinaciones)
+const HOLGURA := {"akai": 1.075, "rodetes": 1.045, "corto_c": 1.09, "lacio": 1.065, "largo_a": 1.09, "largo_b": 1.125, "f_miko": 1.10, "f_rosa": 1.02, "f_blusa": 1.01}      # peinados que dejaban ver la coronilla y cuerpos de cabeza mas grande (medido cuero cabelludo contra pelo en las 420 combinaciones)
 func _apply_anime(l: Dictionary) -> void:
 	var a := Look.anime(l)
 	var info := _anime_part(a.body)
@@ -373,6 +373,9 @@ func _apply_anime(l: Dictionary) -> void:
 			c = Look.anime_top(l)
 		m.set_shader_parameter(z[0], Color((col[z[0]] as Color).linear_to_srgb(), 1.0) if col.has(z[0]) else Color(Color(c), 1.0) if c != "" else Color(0, 0, 0, 0))
 	m.set_shader_parameter("hair", Color(hc.linear_to_srgb(), 1.0))
+	if info.has("propio"):      # modelo con sus propios colores: no se tiñe nada
+		for z: String in ["skin", "iris", "hair", "shoes"]:
+			m.set_shader_parameter(z, Color(0, 0, 0, 0))
 	m.set_shader_parameter("semilla", randf())
 	_face = m
 	var ink := _outline()
@@ -392,6 +395,8 @@ func _apply_anime(l: Dictionary) -> void:
 		var br := Separa.new()
 		br.grados = Look.ROPA[a.body].separa
 		skeleton.add_child(br)
+	if not npc:
+		Dedos.en(self)
 	_eye = Vector2(info.eye_z, info.eye_y)
 	_sex = sex
 	var bald: bool = int(l.get("hair_style", 0)) == 3 and not l.has("kid")
@@ -406,6 +411,8 @@ func _apply_anime(l: Dictionary) -> void:
 			hm.set_shader_parameter("mecha", int(l.get("mecha", 1)))
 		var parts := _anime_hair(a.hair)
 		hm.set_shader_parameter("hair_ref", _v(_infos["anime_pelo_" + a.hair].ref))
+		if _infos["anime_pelo_" + a.hair].has("propio"):
+			hm.set_shader_parameter("hair", Color(0, 0, 0, 0))
 		if _infos["anime_pelo_" + a.hair].has("laca"):
 			hm.set_shader_parameter("laca", Color(_v(_infos["anime_pelo_" + a.hair].laca).x, _v(_infos["anime_pelo_" + a.hair].laca).y, _v(_infos["anime_pelo_" + a.hair].laca).z, 1.0))
 		var rest := skeleton.get_bone_global_rest(skeleton.find_bone("Bip01 Head"))
@@ -414,7 +421,7 @@ func _apply_anime(l: Dictionary) -> void:
 			var n := MeshInstance3D.new()
 			n.name = "Hair_LOD%d" % k
 			n.mesh = parts[k]
-			n.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * float(info.k) * HOLGURA.get(a.hair, 1.0) * HOLGURA.get(a.body, 1.0)), rest.origin)
+			n.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * float(info.k) * (1.0 if a.hair == "akai" and info.has("propio") else HOLGURA.get(a.hair, 1.0)) * HOLGURA.get(a.body, 1.0)), rest.origin)
 			att.add_child(n)
 			_dress(n, hm)
 			if ink and k == 0:
@@ -633,6 +640,8 @@ func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 	if id == "hebilla":      # apoyada sobre el pelo largo, que crece con la cabeza de cada cuerpo
 		var k: float = float(_infos.get("anime_" + String(look.get("a_body", "")), {}).get("k", 0.96))
 		at = rest.origin + Vector3(0.080, 1.490 - rest.origin.y, 0.066 - rest.origin.z) * (k / 0.96)
+		if look.get("a_hair", "") == "akai":      # peinado mas pegado a la cabeza
+			at += Vector3(-0.004, 0.0, -0.016)
 	mi.transform = rest.affine_inverse() * Transform3D(basis_at, at)
 	att.add_child(mi)
 	if id in ["hebilla", "gargantilla"]:

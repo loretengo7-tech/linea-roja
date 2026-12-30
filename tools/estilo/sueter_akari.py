@@ -8,7 +8,7 @@ import numpy as np, bpy
 from scipy.spatial import cKDTree
 from skimage.measure import marching_cubes
 import cuerpo_akari as c
-sua = c.sua; HO, CO, MA = np.array([.0831, 1.2533, -.0426]), np.array([.2617, 1.0905, -.0448]), np.array([.4239, .9467, .0467])
+sua = c.sua; HO, CO, MA = np.array([.1089, 1.2554, -.0488]), np.array([.2729, 1.1059, -.0508]), np.array([.4215, .9741, .0330])      # hombro, codo y muñeca de f_akai
 
 
 def brazo(p, lado):
@@ -18,16 +18,21 @@ def brazo(p, lado):
     return D, T
 
 
+def ruedo(p):
+    """Altura contada desde un ruedo en diagonal: mas largo del lado derecho, mas corto del izquierdo."""
+    return p[:, 1] - .28 * np.clip(p[:, 0], -.2, .2) * sua(-p[:, 1], -1.10, -.88)
+
+
 def campo(p):
-    y = p[:, 1]; rx = np.interp(y, [.86, .89, .95, 1.05, 1.15, 1.22, 1.27, 1.30], [.190, .200, .202, .180, .172, .158, .115, .055]); rz = np.interp(y, [.86, .89, .95, 1.05, 1.15, 1.22, 1.27, 1.30], [.168, .172, .160, .132, .136, .108, .080, .045]); cz = np.interp(y, [.85, 1.1, 1.25], [-.004, .006, -.030])
+    y = ruedo(p) + .040 * (1 - sua(p[:, 1], .92, 1.18)); rx = np.interp(y, [.86, .89, .95, 1.05, 1.15, 1.22, 1.27, 1.30], [.190, .200, .202, .180, .172, .158, .115, .055]); rz = np.interp(y, [.86, .89, .95, 1.05, 1.15, 1.22, 1.27, 1.30], [.168, .172, .160, .132, .136, .108, .080, .045]); cz = np.interp(y, [.85, 1.1, 1.25], [-.004, .006, -.030])
     f = [(np.hypot(p[:, 0] / rx, (p[:, 2] - cz) / rz) - 1) * np.minimum(rx, rz)]
     for l in (1, -1): d, t = brazo(p, l); f.append(d - np.interp(t, [0, .5, 1, 1.6, 1.85, 2.3], [.062, .057, .053, .056, .044, .040]))
     k = .030; a = np.array(f); return -k * np.log(np.exp(-a / k).sum(0))
 
 
 def molde(h=.0105):
-    ej = [np.arange(-.52, .52, h), np.arange(.80, 1.34, h), np.arange(-.23, .23, h)]; G = np.stack(np.meshgrid(*ej, indexing='ij'), -1); v, f, _, _ = marching_cubes(campo(G.reshape(-1, 3)).reshape(G.shape[:3]), 0.); v = v * h + [e[0] for e in ej]
-    t = np.maximum(*[np.where(brazo(v, l)[0] < .13, brazo(v, l)[1], 0) * (v[:, 0] * l > .17) for l in (1, -1)]); cuello = (((v[:, 0] - .030) / .122) ** 2 + ((v[:, 2] + .022) / .098) ** 2 < 1) & (v[:, 1] > 1.19); q = (v[:, 1] > .872) & (t < 1.98) & ~cuello; f = f[q[f].all(1)]; u, i = np.unique(f, return_inverse=True); v, f = v[u], i.reshape(-1, 3); e = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1); e, k = np.unique(e, axis=0, return_counts=True); e = e[k == 1]
+    ej = [np.arange(-.52, .52, h), np.arange(.74, 1.34, h), np.arange(-.23, .23, h)]; G = np.stack(np.meshgrid(*ej, indexing='ij'), -1); v, f, _, _ = marching_cubes(campo(G.reshape(-1, 3)).reshape(G.shape[:3]), 0.); v = v * h + [e[0] for e in ej]
+    t = np.maximum(*[np.where(brazo(v, l)[0] < .13, brazo(v, l)[1], 0) * (v[:, 0] * l > .17) for l in (1, -1)]); cuello = (((v[:, 0] - .034) / .130) ** 2 + ((v[:, 2] + .022) / .098) ** 2 < 1) & (v[:, 1] > 1.19); q = (ruedo(v) > .834) & (t < 1.98) & ~cuello; f = f[q[f].all(1)]; u, i = np.unique(f, return_inverse=True); v, f = v[u], i.reshape(-1, 3); e = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1); e, k = np.unique(e, axis=0, return_counts=True); e = e[k == 1]
     for z in range(30):      # los bordes salen en escalera: se alisan a lo largo del ruedo
         s, m = np.zeros_like(v), np.zeros(len(v)); np.add.at(s, e[:, 0], v[e[:, 1]]); np.add.at(s, e[:, 1], v[e[:, 0]]); np.add.at(m, e.reshape(-1), 1); b = m > 0; v[b] = v[b] * .5 + .5 * s[b] / m[b][:, None]
         if z % 6 == 5: s, m = np.zeros_like(v), np.zeros(len(v)); [(np.add.at(s, f[:, a], v[f[:, c_]]), np.add.at(m, f[:, a], 1)) for a in range(3) for c_ in range(3) if a != c_]; v[~b] = v[~b] * .6 + .4 * s[~b] / m[~b][:, None]
@@ -43,7 +48,7 @@ def main(sale):
     B, BT = c.maniqui(); bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene
     def objeto(n, V, F): m = bpy.data.meshes.new(n); m.from_pydata(al(V).tolist(), [], F.tolist()); m.update(); o = bpy.data.objects.new(n, m); s.collection.objects.link(o); return o
     mu = objeto('cuerpo', B, BT); mu.modifiers.new('c', 'COLLISION'); mu.collision.thickness_outer = .006; mu.collision.cloth_friction = 12
-    o = objeto('sueter', v, f); t = np.maximum(brazo(v, 1)[1] * (v[:, 0] > .17), brazo(v, -1)[1] * (v[:, 0] < -.17)); puno = np.maximum(sua(t, 1.74, 1.82), sua(-v[:, 1], -.915, -.895)); d = cKDTree(v[cu]).query(v)[0]
+    o = objeto('sueter', v, f); t = np.maximum(brazo(v, 1)[1] * (v[:, 0] > .17), brazo(v, -1)[1] * (v[:, 0] < -.17)); puno = np.maximum(sua(t, 1.74, 1.82), sua(-ruedo(v), -.876, -.856)); d = cKDTree(v[cu]).query(v)[0]
     for n, w in (('fijo', np.clip(1 - d / .012, 0, 1)), ('puno', puno)):
         g = o.vertex_groups.new(name=n)
         for i in np.where(w > .01)[0]: g.add([int(i)], float(w[i]), 'REPLACE')

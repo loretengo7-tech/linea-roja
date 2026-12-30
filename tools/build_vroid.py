@@ -17,6 +17,7 @@ CUERPOS = {   # vrm del cuerpo, vrm de la cara, sexo, altura
  'f_buzo': ('hairsample_male', 'hairsample_female', 'f', 1.64),
  'f_colegio': ('arisa', 'arisa', 'f', 1.62), 'f_blusa': ('megumi', 'megumi', 'f', 1.60), 'f_yukata': ('base_female', 'janna', 'f', 1.61), 'm_colegio': ('souta', 'souta', 'm', 1.75), 'm_cardigan': ('yong', 'yong', 'm', 1.77), 'm_yukata': ('base_male', 'muestra_c', 'm', 1.76),
  'm_abrigo': ('fumiriya', 'fumiriya', 'm', 1.78), 'm_urbano': ('muestra_c', 'muestra_c', 'm', 1.75), 'f_capa': ('shino', 'shino', 'f', 1.60), 'f_urbana': ('muestra_a', 'muestra_a', 'f', 1.61), 'f_marina': ('muestra_b', 'muestra_b', 'f', 1.63),
+ 'f_akai': ('akai', 'akai', 'f', 1.66),      # modelo del dueño: cuerpo, cara y pelo tal cual; la ropa la hace tools/estilo/tejido_akari.py
  'f_noche': ('oscura', 'oscura', 'f', 1.62), 'f_miko': ('youko', 'youko', 'f', 1.61)}
 # recien baniado: sin ropa que se vea, con una toalla larga hecha sobre el cuerpo (lo que queda debajo no se dibuja). <sexo>_toalla_<cuerpo de la misma cara>
 CUERPOS.update({f'{k[0]}_toalla_{k[2:]}': ('base_female' if k[0] == 'f' else 'base_male', *CUERPOS[k][1:]) for k in ('f_uni', 'f_verde', 'f_rosa', 'f_blanco', 'm_uni', 'm_buzo', 'f_colegio', 'f_blusa', 'f_yukata', 'm_colegio', 'm_cardigan', 'm_yukata')})
@@ -119,11 +120,24 @@ class Sk(Vrm):
         return out
 
 
-def abre(n): return (Vrm if b'J_Bip_C_Hips' in open(f'{SRC}/{n}/m.glb', 'rb').read(3000000) else Sk)(n)
+class Viejo(Vrm):
+    """VRM de un VRoid viejo: las mallas se llaman con un codigo y las orejas van aparte. Se separa por material."""
+    def parts(s, mesh):
+        o = {}; s.orejas = 0
+        for me in dict.fromkeys(m['name'] for m in s.j['meshes']):
+            for k, m, V, N, U, W, sp, T in Vrm.parts(s, me):
+                de = 'Face' if any(c in k for c in ('_FACE', '_EYE', 'Face_00')) else 'Hair' if '_HAIR' in k and 'HairBack' not in k else 'Body'
+                if de != mesh: continue
+                if k not in o: o[k] = (k, m, V, N, U, W, sp, T); continue
+                q = o[k]; n, a = len(q[2]), len(V); s.orejas += a * ('Face_00' in k); o[k] = (k, m, np.concatenate([q[2], V]), np.concatenate([q[3], N]), np.concatenate([q[4], U]), {b: np.concatenate([q[5].get(b, np.zeros(n)), W.get(b, np.zeros(a))]) for b in {*q[5], *W}}, np.concatenate([q[6], sp]), np.concatenate([q[7], T + n]))
+        return list(o.values())
+
+
+def abre(n): return (Viejo if n == 'akai' else Vrm if b'J_Bip_C_Hips' in open(f'{SRC}/{n}/m.glb', 'rb').read(3000000) else Sk)(n)
 def ojo(v): return v.fix(v.world[next(i for i, n in enumerate(v.name) if n == 'J_Adj_L_FaceEye')]) - v.J['Head']
 def uni(v):
     """Tamanio de cabeza de un avatar de Sketchfab en medidas de los de VRoid (vienen en escalas distintas)."""
-    return 1. if type(v) is Vrm else float(np.linalg.norm(ojo(v)) / np.linalg.norm(ojo(abre('base_female'))))
+    return 1. if isinstance(v, Vrm) and type(v) is not Sk else float(np.linalg.norm(ojo(v)) / np.linalg.norm(ojo(abre('base_female'))))
 
 
 # gestos: nombre en el juego -> forma de VRoid
@@ -139,8 +153,11 @@ def gestos(v):
         for q in me['primitives']:
             if not q.get('targets'): continue
             nm = [n.split('Fcl_')[-1].lower() for n in (q.get('extras') or me.get('extras'))['targetNames']]; k = v.j['materials'][q['material']]['name']
-            if k in o: continue
+            if k in o or 'brw_angry' not in nm: continue
             o[k] = (v.fix(v.acc(q['attributes']['POSITION'])), v.acc(q['attributes']['TEXCOORD_0']).astype(float), {g: v.fix(v.acc(q['targets'][nm.index(s.lower())]['POSITION'])) for g, s in GESTOS.items()})
+    if getattr(v, 'orejas', 0):      # las orejas no tienen gestos
+        for k in o:
+            if 'Face_00' in k: o[k] = (*o[k][:2], {g: np.concatenate([d, np.zeros((v.orejas, 3))]) for g, d in o[k][2].items()})
     return o
 
 
@@ -332,7 +349,7 @@ def cuerpo(id, cara=False):
     face = [(k, m, (V - vf.J['Head']) * kf + vb.J['Head'], N, U, W, sp, T) for k, m, V, N, U, W, sp, T in vf.parts('Face') if 'EyeExtra' not in k]
     M = {}
     if cara:
-        g = gestos(vf) if type(vf) is Vrm else None; M = {k: {n: d * kf for n, d in g[k][2].items()} for k in g} if g else {k: {n: d * kf for n, d in x.items()} for k, x in prestar(vf, vf.parts('Face'), sex).items()}
+        g = gestos(vf) if type(vf) is not Sk else None; M = {k: {n: d * kf for n, d in g[k][2].items()} for k in g} if g else {k: {n: d * kf for n, d in x.items()} for k, x in prestar(vf, vf.parts('Face'), sex).items()}
     top = max(p[2][np.unique(p[7])][:, 2].max() for p in face); z0 = min(p[2][:, 2].min() for p in raw); s = h * .955 / (top - z0)
     J = {b: (p - [0, 0, z0]) * s for b, p in vb.J.items()}
     # --- piezas y zonas
@@ -341,6 +358,7 @@ def cuerpo(id, cara=False):
         kind = next((c for c in ('FaceMouth', 'EyeWhite', 'FaceEyeline', 'FaceEyelash', 'FaceBrow', 'EyeIris', 'EyeHighlight', 'Face_00', 'HairBack', 'Body', 'Tops', 'Onepice', 'Bottoms', 'Shoes', 'Accessory') if c in k), k)
         P2.append(dict(kind=kind, V=(V - [0, 0, z0]) * s, N=N, U=U, W=W, sp=sp, T=T, M=M.get(k), im=vb.img(m) if (k, m) in [(r[0], r[1]) for r in raw] else vf.img(m)))
     P2 = [p for p in P2 if p['kind'] != 'HairBack']; YU = id.endswith('_yukata') and '_toalla' not in id
+    if id == 'f_akai': P2 = [p for p in P2 if p['kind'] not in ('Tops', 'Onepice', 'Bottoms', 'Accessory')]
     if id in ('f_colegio', 'f_blusa', 'f_marina', 'f_capa', 'f_noche', 'f_gala', 'f_miko'): P2.append(calza(next(p for p in P2 if p['kind'] == 'Body'), (top - z0) * s))
     if YU:
         P2 = [p for p in P2 if p['kind'] not in ('Tops', 'Onepice', 'Bottoms', 'Shoes', 'Accessory')]; piel_lisa(next(p for p in P2 if p['kind'] == 'Body')); P2 += yukata(next(p for p in P2 if p['kind'] == 'Body'), (top - z0) * s, sex, J)
@@ -468,7 +486,7 @@ def cuerpo(id, cara=False):
     for b in arm.data.edit_bones: m = mt4[b.name]; m.translation = inv @ Vector(Q[b.name[6:]]); b.matrix = m
     bpy.ops.object.mode_set(mode='OBJECT')
     objs = []
-    L0 = {'Body': .55, 'Tops': .75, 'Onepice': .85, 'Bottoms': .6, 'Shoes': .55, 'Face_00': .85, 'FaceMouth': .25, 'Accessory': .5}; L1 = {'Body': .14, 'Tops': .24, 'Onepice': .28, 'Bottoms': .24, 'Shoes': .16, 'Tops_borde': .5, 'Onepice_borde': .5, 'Bottoms_borde': .5, 'Face_00': .22, 'FaceEyeline': .3, 'FaceEyelash': .3, 'FaceBrow': .3, 'EyeIris': .3, 'EyeWhite': 1., 'Accessory': .2, 'Falda': .35, 'Calza': .5}
+    L0 = {'Body': 1., 'Shoes': 1., 'Face_00': 1., 'FaceMouth': .4} if id == 'f_akai' else {'Body': .55, 'Tops': .75, 'Onepice': .85, 'Bottoms': .6, 'Shoes': .55, 'Face_00': .85, 'FaceMouth': .25, 'Accessory': .5}; L1 = {'Body': .14 if id != 'f_akai' else .2, 'Tops': .24, 'Onepice': .28, 'Bottoms': .24, 'Shoes': .16, 'Tops_borde': .5, 'Onepice_borde': .5, 'Bottoms_borde': .5, 'Face_00': .22, 'FaceEyeline': .3, 'FaceEyelash': .3, 'FaceBrow': .3, 'EyeIris': .3, 'EyeWhite': 1., 'Accessory': .2, 'Falda': .35, 'Calza': .5}
     for lod, K in ((0, L0), (1, L1)):
         part = []
         for p in P2:
@@ -477,12 +495,12 @@ def cuerpo(id, cara=False):
         objs.append(join(f'Body_LOD{lod}', part, arm))
     arm.name = 'Skel'; export(f'{OUT}/{id}.glb', objs, arm)
     f = next(p for p in P2 if p['kind'] == 'Face_00')['X']; eye = Q['Head'][2] + ojo(vf)[2] * kf * s
-    json.dump({'sex': sex, 'ref': ref, 'eye_z': float(eye), 'eye_y': float(f[np.abs(f[:, 2] - eye) < .02][:, 1].min()), 'extra': False, 'height': h, 'k': s * uni(vb), 'top': float(max(p['X'][:, 2].max() for p in P2))}, open(f'{OUT}/{id}.json', 'w')); print('OK', id, {k: [round(x, 3) for x in v] for k, v in ref.items()})
+    json.dump({'sex': sex, **({'propio': True} if id == 'f_akai' else {}), 'ref': ref, 'eye_z': float(eye), 'eye_y': float(f[np.abs(f[:, 2] - eye) < .02][:, 1].min()), 'extra': False, 'height': h, 'k': s * uni(vb), 'top': float(max(p['X'][:, 2].max() for p in P2))}, open(f'{OUT}/{id}.json', 'w')); print('OK', id, {k: [round(x, 3) for x in v] for k, v in ref.items()})
 
 
 def pelo(id):
     v = abre(PELOS[id]); bpy.ops.wm.read_factory_settings(use_empty=True); ps = [(v, *p) for p in v.parts('Hair') + [p for p in v.parts('Body') if 'HairBack' in p[0]]]
-    if type(v) is not Vrm:
+    if type(v) is Sk:
         if not any('HairBack' in p[1] for p in ps):      # sin casquete propio se veria la cabeza entre los mechones
             w = abre('arisa'); ps += [(w, q[0], q[1], (q[2] - w.J['Head']) * uni(v) / uni(w) * 1.01 + v.J['Head'], *q[3:]) for q in w.parts('Body') if 'HairBack' in q[0]]
     n = len(ps); g = 1 if n == 1 else 2; c = 512 // g; A = np.zeros((512, 512, 4), np.uint8)
