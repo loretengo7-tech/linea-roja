@@ -1,5 +1,15 @@
 # Estado real del proyecto
 
+## 30/12 (tarde) · ropa con modelo propio y tela de nedo (rama `claude/amazing-feynman-vlqsjo`, SIN publicar)
+Visto en capturas de computadora, en estilo animé. **Nada medido en un teléfono.**
+- **Ocho conjuntos nuevos** en la tienda (cuatro de mujer, cuatro de hombre), con prendas de la comunidad de MakeHuman (`tools/estilo/ropa.py`, créditos en `LICENCIAS.md`). Se ven solo en estilo animé.
+- **Tela suelta calculada con nedo-blender** en los cuatro de mujer: quieta, paseando, caminando, trotando y corriendo. Se calcula fuera del juego y se guarda en `assets/anime/ropa/*.bin`; nedo (GPL-3) no está en el repositorio. La usan `prenda.gd` y `person_ropa.gdshader`. Sentada, manejando o peleando la tela va pegada al cuerpo.
+- **Que la pierna no atraviese la tela**: `asienta` repasa cada cuadro. Medido como la parte de la pierna que asoma, en el peor cuadro: corriendo con el vestido de verano bajó de 26 % a menos de 3 %; en los otros queda entre 0 y 8 %, y casi todo lo tapa el sombreador. La simulación de ese vestido corriendo se había disparado: esa marcha va pegada al cuerpo.
+- **Prototipo, NO está en la tienda**: `f_elfa`, vestido blanco del corazón que pidió el dueño para Akari (`tools/estilo/ropa_akari.py`). Escote cerrado y pollera más larga que en el original. Espera su visto bueno. Es de una sola pieza ajustada: no lleva nedo.
+- El modelo nuevo de Akari (`assets/heroes/akari.*`) sigue sin conectar. Se probó ponerle ese vestido y no quedó bien: el pelo viene pegado a la campera y al separarlo se rompe. Haría falta el modelo con pelo, cuerpo y ropa por separado.
+- Pruebas, 0 fallas: `check_scripts` (433), los 8 casos de `run.sh` y `story_test a01` (55).
+- **Sin comprobar**: rendimiento y memoria en teléfono, estos conjuntos en todas las poses (peleas, bailes, duchas) y sobre moto, y que los conjuntos animé anteriores no se atraviesen.
+
 ## 31/12 (mañana) · gráficos de cerca, clima que se nota y hotel (rama `claude/amazing-feynman-vlqsjo`, SIN publicar)
 Visto en capturas de computadora, salvo lo que se aclara. **Nada medido en un teléfono y ningún sonido escuchado.**
 - **Cerezos, arces y sauces nuevos** (`tools/estilo/fractal.gd`, `sauce.py`): eran planchas aplastadas y cintas de un solo verde. Reemplazan a los de `arboles.scn` con el mismo nombre; los lejanos se volvieron a hornear. Solo en «Mundo real» y mixto; el estilo pintado sigue igual.

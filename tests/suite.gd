@@ -524,6 +524,23 @@ func _test_estilo() -> void:
 			await frames(2)
 			ok(p.skeleton != null and p.find_children("*", "MeshInstance3D", true, false).size() >= 4, "%s se viste con %s" % [sexo, ropa])
 			p.free()
+	for ropa: String in Look.ROPA:      # con modelo propio: tapa el cuerpo y la tela suelta se mueve al caminar
+		var l := Look.default_look(Look.ROPA[ropa].sex)
+		l.merge({"a_body": ropa, "a_de": l.get("outfit", "")}, true)
+		ok(Look.anime(l).body == ropa and Look.ROPA.has(Look.anime(l).body) and not Look.ROPA.has(Look.towel(l).a_toalla), "%s vale como conjunto y se saca para la ducha" % ropa)
+		var p := Human.create(l)
+		add_child(p)
+		p.locomote(1.4)
+		await frames(20)
+		var r := p.skeleton.get_node_or_null("Ropa_LOD0") as MeshInstance3D
+		ok(r != null and p.skeleton.has_node("Ropa_LOD1") and p.skeleton.has_node("Body_LOD0"), "%s trae la prenda, de cerca y de lejos" % ropa)
+		var con := FileAccess.file_exists(Prenda.DIR + ropa + ".bin")
+		var paso: Variant = r.get_instance_shader_parameter("paso")
+		ok(p.has_node("Prenda") == con and (not con or (paso is Vector4 and paso.w > 0.5 and paso.x >= Prenda.tela(ropa).desde[1])), "%s: la tela sigue la marcha" % ropa)
+		p.play("sit" if p.knows("sit") else "sleep")
+		await frames(30)
+		ok(not con or (r.get_instance_shader_parameter("paso") as Vector4).w < 0.01, "%s: sentado, la tela queda quieta" % ropa)
+		p.free()
 	Estilo.poner(true, false)
 	# El telefono cerro el juego de golpe: la vez siguiente arranca mas liviano
 	Centinela.archivo = "user://test_centinela.json"

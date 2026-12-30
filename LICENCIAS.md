@@ -303,6 +303,22 @@ Todos reducidos y repintados con `tools/objetos_japon.py`. El sonido del avión 
 | Yoru, la gata | "Toon Cat FREE", omabuarts, https://sketchfab.com/3d-models/b2bd1ee7858444bda366110a2d960386, reducida y con los colores cambiados | CC BY 4.0 |
 | Voces en japonés (`assets/voces/`) | Generadas con ElevenLabs a partir del guion original del juego, con voces de su biblioteca pública (`tools/voces/`). No imitan a ninguna persona real ni a personajes de otras obras | Uso según los términos de ElevenLabs, con un plan pago |
 
+### Ropa de los personajes (`assets/anime/ropa/`)
+
+Prendas de la [comunidad de MakeHuman](https://static.makehumancommunity.org/assets/assetpacks.html), adaptadas al esqueleto del juego con `tools/estilo/ropa.py`: forma y tamaño, menos triángulos, texturas juntas en una sola imagen, algunos colores cambiados y el movimiento de la tela agregado. Ninguna prenda lleva marca.
+
+| Prenda | Autor | Paquete | Licencia |
+|---|---|---|---|
+| Winter coat, Female tight jeans, Running shoes 01 | punkduck | [dress03](https://static.makehumancommunity.org/assets/assetpacks/dress03.html), [pants02](https://static.makehumancommunity.org/assets/assetpacks/pants02.html), [shoes02](https://static.makehumancommunity.org/assets/assetpacks/shoes02.html) | CC BY 3.0 |
+| Male classic jeans | punkduck | [pants02](https://static.makehumancommunity.org/assets/assetpacks/pants02.html) | CC BY 4.0 |
+| M suit 01, F dress 11, Male trousers 1, Shoes oxford (hombre y mujer) | Mindfront | [suits03](https://static.makehumancommunity.org/assets/assetpacks/suits03.html), [dress03](https://static.makehumancommunity.org/assets/assetpacks/dress03.html), [pants02](https://static.makehumancommunity.org/assets/assetpacks/pants02.html), [shoes02](https://static.makehumancommunity.org/assets/assetpacks/shoes02.html) | CC BY 4.0 |
+| Fisherman sweater, Long full skirt, Camisole dress with full skirt | MargaretToigo | [shirts01](https://static.makehumancommunity.org/assets/assetpacks/shirts01.html), [skirts01](https://static.makehumancommunity.org/assets/assetpacks/skirts01.html), [dress01](https://static.makehumancommunity.org/assets/assetpacks/dress01.html) | CC0 |
+| Male polo shirt | Namuhekam | [shirts01](https://static.makehumancommunity.org/assets/assetpacks/shirts01.html) | CC0 |
+| Male casualsuit 05 y cuerpo base de las medias | MakeHuman | [makehuman_system_assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html) | CC0 |
+| A pose elf heart outfit (`f_elfa`: vestido, mangas, medias y zapatos; escote cerrado, pollera más larga, piel sacada; prototipo, todavía no está en la tienda) | VerdantTakin7521 | [Sketchfab](https://sketchfab.com/3d-models/a-pose-elf-heart-outfit-ef060fd74f144b62bc19adf3ba48c31c) | CC BY 4.0 |
+
+El movimiento de la tela se calculó una sola vez con [nedo-blender](https://github.com/Ni-zav/nedo-blender) (GPL-3.0). El programa no está en este repositorio ni viaja con el juego: solo el resultado.
+
 El guion, los personajes y la traducción al japonés son originales de este proyecto.
 
 ## Procedural Tokyo

@@ -382,5 +382,85 @@
   "slot": "acc",
   "price": 240,
   "acc": "watch"
+ },
+ "ropa_f_abrigo": {
+  "name": "Tapado de invierno",
+  "slot": "outfit",
+  "price": 210,
+  "sex": "f",
+  "outfit": "Female_Adult_15",
+  "cuerpo": "f_abrigo",
+  "sport": false,
+  "formal": false
+ },
+ "ropa_f_verano": {
+  "name": "Vestido de verano",
+  "slot": "outfit",
+  "price": 120,
+  "sex": "f",
+  "outfit": "Female_Party_02",
+  "cuerpo": "f_verano",
+  "sport": false,
+  "formal": false
+ },
+ "ropa_f_sueter": {
+  "name": "Suéter y pollera larga",
+  "slot": "outfit",
+  "price": 140,
+  "sex": "f",
+  "outfit": "Female_Adult_17",
+  "cuerpo": "f_sueter",
+  "sport": false,
+  "formal": false
+ },
+ "ropa_f_cuadros": {
+  "name": "Vestido a cuadros",
+  "slot": "outfit",
+  "price": 165,
+  "sex": "f",
+  "outfit": "Business_Female_01",
+  "cuerpo": "f_cuadros",
+  "sport": false,
+  "formal": true
+ },
+ "ropa_m_campera": {
+  "name": "Campera, camisa y jean",
+  "slot": "outfit",
+  "price": 180,
+  "sex": "m",
+  "outfit": "Male_Adult_06",
+  "cuerpo": "m_campera",
+  "sport": false,
+  "formal": false
+ },
+ "ropa_m_traje": {
+  "name": "Traje oscuro a medida",
+  "slot": "outfit",
+  "price": 360,
+  "sex": "m",
+  "outfit": "Business_Male_01",
+  "cuerpo": "m_traje",
+  "sport": false,
+  "formal": true
+ },
+ "ropa_m_chomba": {
+  "name": "Chomba y jean",
+  "slot": "outfit",
+  "price": 95,
+  "sex": "m",
+  "outfit": "Male_Adult_04",
+  "cuerpo": "m_chomba",
+  "sport": false,
+  "formal": false
+ },
+ "ropa_m_sueter": {
+  "name": "Suéter tejido y pantalón",
+  "slot": "outfit",
+  "price": 130,
+  "sex": "m",
+  "outfit": "Male_Adult_08",
+  "cuerpo": "m_sueter",
+  "sport": false,
+  "formal": false
  }
 }

@@ -305,7 +305,7 @@ func buy_clothes(id: String) -> bool:
 func wearing(id: String) -> bool:
 	var c: Dictionary = Life.data.clothes[id]
 	match String(c.slot):
-		"outfit": return Life.s.look.outfit == c.outfit
+		"outfit": return Life.s.look.outfit == c.outfit and (Life.s.look.get("a_body", "") == c.cuerpo and Life.s.look.get("a_de", "") == c.outfit if c.has("cuerpo") else not Look.ROPA.has(Look.anime(Life.s.look).body))
 		"acc": return c.acc in Life.s.look.acc
 	return String(Life.s.look.get(c.slot, "")).trim_prefix("#") == String(c.color).trim_prefix("#")
 
@@ -316,6 +316,9 @@ func wear(id: String) -> void:
 		"outfit":
 			Life.s.look.outfit = c.outfit
 			Life.s.look.erase("a_de")
+			if c.has("cuerpo"):      # con modelo propio: el resto del aspecto no cambia
+				Life.s.look.a_body = c.cuerpo
+				Life.s.look.a_de = c.outfit
 			for k in ["top", "bottom", "shoes"]:
 				Life.s.look[k] = ""
 		"acc":

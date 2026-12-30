@@ -325,8 +325,8 @@ static var _hairs: Dictionary = {}
 
 static func _anime_part(n: String) -> Dictionary:
 	if not _infos.has("anime_" + n):
-		_infos["anime_" + n] = JSON.parse_string(FileAccess.get_file_as_string(ANIME_DIR + n + ".json"))
-		_scenes["anime_" + n] = _neutral(load(ANIME_DIR + n + ".glb"))
+		_infos["anime_" + n] = JSON.parse_string(FileAccess.get_file_as_string(ANIME_DIR + (Look.ROPA[n].base if Look.ROPA.has(n) else n) + ".json"))
+		_scenes["anime_" + n] = _neutral(load(ANIME_DIR + ("ropa/" if Look.ROPA.has(n) else "") + n + ".glb"))
 	return _infos["anime_" + n]
 
 
@@ -364,7 +364,7 @@ func _apply_anime(l: Dictionary) -> void:
 	var col := {"skin": Look.ANIME_SKINS[clampi(int(l.get("skin", 1)), 0, Look.ANIME_SKINS.size() - 1)], "hair": hc, "iris": iris * 1.4}
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/person_anime.gdshader")
-	m.set_shader_parameter("tex", load(ANIME_DIR + (a.tex if a.get("tex", "") != "" else a.body) + ".png"))
+	m.set_shader_parameter("tex", load(ANIME_DIR + (a.tex if a.get("tex", "") != "" else Look.ROPA[a.body].base if Look.ROPA.has(a.body) else a.body) + ".png"))
 	for z: Array in [["top", "1"], ["bottom", "2"], ["shoes", "3"], ["skin", "5"], ["iris", "7"]]:
 		if info.ref.has(z[1]):
 			m.set_shader_parameter(z[0] + "_ref", _v(info.ref[z[1]]))
@@ -376,11 +376,18 @@ func _apply_anime(l: Dictionary) -> void:
 	m.set_shader_parameter("semilla", randf())
 	_face = m
 	var ink := _outline()
+	var prendas: Array[GeometryInstance3D] = []
+	var pm: ShaderMaterial = Prenda.material(a.body, String(l.get("top", ""))) if Look.ROPA.has(a.body) else null
 	for n in skeleton.get_children():
 		if n is MeshInstance3D:
-			_dress(n, m)
-			if ink and String(n.name).ends_with("LOD0"):
+			var p := String(n.name).begins_with("Ropa")
+			_dress(n, pm if p else m)
+			if p:
+				prendas.append(n)
+			elif ink and String(n.name).ends_with("LOD0"):
 				n.material_overlay = ink
+	if not prendas.is_empty() and not npc:
+		Prenda.en.call_deferred(self, a.body, prendas)
 	_eye = Vector2(info.eye_z, info.eye_y)
 	_sex = sex
 	var bald: bool = int(l.get("hair_style", 0)) == 3 and not l.has("kid")

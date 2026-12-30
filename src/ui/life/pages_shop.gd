@@ -270,7 +270,7 @@ func _wear(a: Dictionary, buying: bool) -> void:
 				Life.touch()), k == now]])
 	for id: String in Life.data.clothes:
 		var c: Dictionary = Life.data.clothes[id]
-		if c.slot != cat or (c.has("sex") and c.sex != Life.s.look.sex):
+		if c.slot != cat or (c.has("sex") and c.sex != Life.s.look.sex) or (c.has("cuerpo") and not Estilo.anime):
 			continue
 		var mine := Life.bag.owns_clothes(id)
 		if not buying and not mine:
@@ -284,7 +284,7 @@ func _wear(a: Dictionary, buying: bool) -> void:
 			ic = r
 		elif c.has("acc"):
 			ic = ui.icons.rect("item", {"cap": "cap", "beanie": "beanie", "glasses": "glasses", "visor": "visor", "headphones": "headphones", "backpack": "backpack", "watch": "watch"}[c.acc], 52)
-		var on: bool = Life.bag.wearing(id) and not (cat == "outfit" and Estilo.anime and Life.s.look.get("a_de", "") == c.outfit)
+		var on: bool = Life.bag.wearing(id) and (c.has("cuerpo") or not (cat == "outfit" and Estilo.anime and Life.s.look.get("a_de", "") == c.outfit))
 		ui.row(b, c.name, ("Puesto" if on else "Tuyo") if mine else "", [["Quitar" if on and c.slot != "outfit" else "Puesto" if on else "Usar", act(func() -> void: Life.bag.wear(id)), on] if mine else ["Comprar", act(func() -> void: Life.bag.buy_clothes(id)), true]], ic, "" if mine else Life.money(c.price))
 	if n == 0:
 		ui.note(b, "Todavía no tenés prendas de este tipo. Se compran en las tiendas de ropa.")

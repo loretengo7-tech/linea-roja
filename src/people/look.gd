@@ -28,6 +28,14 @@ const ANIME_F := ["f_uni", "f_verde", "f_rosa", "f_blanco", "f_buzo", "f_colegio
 const ANIME_M := ["m_buzo", "m_uni", "m_colegio", "m_cardigan", "m_yukata", "m_abrigo", "m_urbano"]
 const ANIME_BODY_NAMES := {"f_uni": "Uniforme", "f_verde": "Conjunto verde", "f_rosa": "Conjunto rosa", "f_blanco": "Vestido claro", "f_buzo": "Buzo y pantalón", "m_buzo": "Buzo y pantalón", "m_uni": "Uniforme",
 	"f_colegio": "Uniforme con chaleco", "f_blusa": "Blusa y saquito", "f_yukata": "Yukata de flores", "m_colegio": "Uniforme con chaleco", "m_cardigan": "Cárdigan", "m_yukata": "Yukata a rayas", "f_capa": "Colegio de verano", "f_urbana": "Cárdigan con cintas", "f_marina": "Campera universitaria", "f_noche": "Vestido de noche", "f_miko": "Santuario", "m_abrigo": "Colegio de verano", "m_urbano": "Campera técnica"}
+## Ropa con modelo propio, hecha por gente de MakeHuman (tools/estilo/ropa.py, creditos en LICENCIAS.md). Se compra en las tiendas.
+const ROPA := {
+	"f_abrigo": {"sex": "f", "base": "f_toalla_blanco", "name": "Tapado de invierno"}, "f_verano": {"sex": "f", "base": "f_toalla_blanco", "name": "Vestido de verano"},
+	"f_sueter": {"sex": "f", "base": "f_toalla_blanco", "name": "Suéter y pollera larga"}, "f_cuadros": {"sex": "f", "base": "f_toalla_blanco", "name": "Vestido a cuadros"},
+	"f_elfa": {"sex": "f", "base": "f_toalla_blanco", "name": "Vestido blanco del corazón", "color": true},
+	"m_campera": {"sex": "m", "base": "m_toalla_buzo", "name": "Campera, camisa y jean"}, "m_traje": {"sex": "m", "base": "m_toalla_buzo", "name": "Traje oscuro"},
+	"m_chomba": {"sex": "m", "base": "m_toalla_buzo", "name": "Chomba y jean"}, "m_sueter": {"sex": "m", "base": "m_toalla_buzo", "name": "Suéter tejido y pantalón"},
+}
 const ANIME_HAIR_NAMES := {"corto": "Corto", "bob": "Carré", "rodetes": "Rodetes", "melena": "Melena", "coleta": "Coleta", "colitas": "Dos colitas", "lacio": "Largo y lacio", "hongo": "Redondo", "alta": "Cola alta", "mechon": "Mechón al costado", "revuelto": "Revuelto", "lado": "Peinado de lado", "capas": "En capas", "ondas": "Con ondas", "shino": "Largo con hebilla", "largo_a": "Carré brillante", "largo_b": "Coletas muy largas", "corto_c": "Corto prolijo", "oscuro": "Mechón en el ojo", "maya": "Coletas cortas", "gala": "Flequillo recto"}
 const ANIME_HAIR := ["corto", "bob", "rodetes", "melena", "coleta", "colitas", "lacio", "hongo", "alta", "mechon", "revuelto", "lado", "capas", "ondas", "shino", "largo_a", "largo_b", "corto_c", "oscuro", "maya", "gala"]
 const ANIME_SKINS := [Color(0.95, 0.68, 0.54), Color(0.88, 0.57, 0.42), Color(0.76, 0.45, 0.31), Color(0.60, 0.33, 0.21), Color(0.43, 0.22, 0.13), Color(0.29, 0.14, 0.08), Color(0.19, 0.09, 0.05)]
@@ -63,6 +71,8 @@ static func towel(l: Dictionary) -> Dictionary:
 		return l
 	var o := l.duplicate()
 	var b: String = anime(l).body
+	if ROPA.has(b):
+		b = "f_blanco" if b.begins_with("f") else "m_buzo"
 	o["a_toalla"] = {"f_buzo": "f_toalla_blanco"}.get(b, b.left(2) + "toalla_" + b.substr(2))
 	o["top"] = (ANIME_SKINS[clampi(int(l.get("skin", 1)), 0, ANIME_SKINS.size() - 1)] as Color).to_html(false)
 	o["acc"] = []
@@ -78,7 +88,7 @@ static func anime(l: Dictionary) -> Dictionary:
 		f = l.get("kid_sex", "m") == "f"
 		var hs: String = ["bob", "colitas", "rodetes", "coleta", "melena", "bob"][int(l.get("hair_style", 0)) % 6] if f else "corto"
 		return {"body": "f_buzo" if f else "m_buzo", "hair": hs}
-	if l.get("a_de", "") == out and l.get("a_body", "") in (ANIME_F if f else ANIME_M):      # el conjunto elegido vale hasta que se ponga otro
+	if l.get("a_de", "") == out and (l.get("a_body", "") in (ANIME_F if f else ANIME_M) or ROPA.get(l.get("a_body", ""), {}).get("sex", "") == ("f" if f else "m")):      # el conjunto elegido vale hasta que se ponga otro
 		c = l.a_body
 	var n := int(l.get("face", 0))
 	var h: String = "corto"

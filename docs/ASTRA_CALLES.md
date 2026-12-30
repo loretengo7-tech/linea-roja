@@ -53,17 +53,65 @@ godot --headless --path . -s tools/shibuya/despejar.gd -- shibuya akihabara toki
 ## Pendientes, por orden
 
 1. **Paredes dentro de la calzada** en salidas de barrios (medidas con `enganchar.gd -- medir`; los metros son lo que la pared entra):
-   - Akihabara `e_nn` (Shōwa-dōri): 5,4 m, en (2981, −9802). Antes eran 14; falta achicar el ancho o correrla más.
+   - Akihabara `e_nn` (Shōwa-dōri): **hecho** en el PR 18, junto con el tramo 653 y los otros accesos.
    - Osaka `e_52`: 4,2 m, en (−5361, −4611). Fukuoka `e_20`: 4,4 m, en (−13565, −2142). Arashiyama `e_11`: 4,1 m, en (−4922, −4877). Correr la ruta no alcanzó en estos tres: hay edificios de los dos lados.
    - Kamakura `e_16` y `e_17`, Otaru `e_83` y `e_84`, Takayama `e_96`, Miyajima `e_13`: de 1,3 a 4,2 m. Mirar primero si es una pared o la ladera.
 2. **Puntas torcidas** (la calle dobla de golpe en los últimos metros): Sapporo `e_88` y `e_99`, Nagoya `e_59`, Hiroshima `e_33` y `e_22`, Arashiyama `e_25`, Kamakura `e_21`, Ginzan `e_3`, Tokio `e_bs` y `e_gw`, Shibuya `e_246e` y `e_bk`. Lista completa en la salida de `medir`.
 3. **Avenidas con cantero** fuera de Shibuya, Akihabara y Tokio: revisar si las líneas cruzan el pasto. Osaka y Nagoya primero. No aplicar `ejes` a Hiroshima sin mirarla: el tranvía va por el medio.
 4. **Terreno por encima del asfalto** (de la auditoría): Otaru, tramo 29378, 23,4 cm; Ouchi 26535 y 30132; Shirakawa 4720, 23498, 11317 y 6424. Los números de tramo son anteriores a los 13 empalmes: buscarlos por lugar.
-5. **Pendientes imposibles**: los carriles muy empinados de Sendai y la falla vieja de `pais_test calles` (17 casos).
+5. **Rutas cortadas**: `pais_test calles` falla en 17 de los viajes, pero casi siempre son los mismos 7 lugares, donde la ruta pega un salto de 500 a 1.000 metros (medido el 30/12). Arreglar el empalme y no la prueba:
+   - Onomichi: (−8577, −4426), (−9534, −4405) y (−9418, −4363). Rompe 7 viajes: es el primero.
+   - Shirakawa: (−3289, −8420) y (−4140, −7906). Rompe 3.
+   - Kamakura: (2150, −5258) y (1475, −5566). Yotsuya: (1657, −7585) y (849, −8309). Ginzan: (3964, −13429) y (3666, −12985). Rompen 2 cada uno.
+   - Ine: (−5106, −7689). Rompe 1.
+   - Aparte, los carriles muy empinados de Sendai.
 6. **Calles sin salida**: Shibuya `e_fe` (Cat Street) y `e_246w`, Ine `e_7`, Kanazawa `n8` no tienen empalme.
 7. **Objetos dentro de calles angostas** (expendedoras y cajas, 1 × 1,8 m) en Furukawa, Kanazawa, Otaru, Magome y Ginzan. Correrlos a la vereda, no borrarlos.
 8. **Autopista**: a veces el juego deja de tener a la persona al volante (`src/open/fleet.gd`, cerca de la línea 274; ese archivo es de Claude, avisar). Intermitente.
 9. **Mapa**: los 13 empalmes no están dibujados en la imagen del mapa. Es un área reservada: solo anotarlo.
+
+## Más trabajo, medido el 30/12
+
+**A. Calles tapadas, lugar por lugar.** Salida de `pais_test bocas` en los 30 lugares: 20 fallan. Una entrega por lugar, de arriba hacia abajo. "Pared o ladera" es malla (puede ser terreno que sube: mirar antes); "objetos" son cajas de menos de 3 m que se corren a la vereda.
+
+| Lugar | Tapados | Dónde (x, z) y qué |
+|---|---|---|
+| Kanazawa | 15 | pared o ladera: (-4126, -9645) (-3736, -9632) (-3342, -8913) (-3338, -9341) (-3329, -9032) (-3309, -9559) (-3290, -9052) (-3284, -9003); objetos: (-4061, -9590) (-3946, -9609) (-3944, -9609) (-3918, -9620) |
+| Takayama | 9 | pared o ladera: (-2986, -7777) (-2885, -7995) (-2794, -8030) (-2025, -7688); objetos: (-2887, -8020) (-2082, -7678) (-2080, -7679) |
+| Shirakawa | 8 | pared o ladera: (-4247, -8081) (-4231, -7994) (-4224, -8085) (-4214, -8140) (-3920, -8495) (-3919, -8503) (-3232, -8400) |
+| Otaru | 8 | objetos: (4017, -23994) (4044, -24002) (4046, -24003) (4079, -24014); pared o ladera: (4388, -23229) (4669, -23222) (4713, -23249) |
+| Magome | 8 | objetos: (-1473, -6104) (-1471, -6105); pared o ladera: (-1184, -6835) (-1037, -6063) (-1034, -6067) (-746, -6707) (-743, -6707) (-737, -6709) |
+| Furukawa | 7 | objetos: (-2928, -8917) (-2927, -8919) (-2925, -8920) (-2463, -9173) (-2462, -9175) (-2460, -9176) |
+| Suwa | 6 | pared o ladera: (144, -7449) (255, -7478) (479, -8077) (481, -7398); objetos: (482, -8080) (487, -8081) |
+| Ginzan | 5 | pared o ladera: (3834, -13032) (3878, -13033) (3884, -12980) (3886, -12986); objetos: (3876, -13034) |
+| Onomichi | 3 | objetos: (-9507, -4434) (-8623, -4121); pared o ladera: (-9483, -4381) |
+| Kamakura | 3 | pared o ladera: (1191, -5107) (1203, -5110) (2135, -5368) |
+| Osaka | 3 | pared o ladera: (-5361, -4611) (-5048, -4611) |
+| Hiroshima | 3 | pared o ladera: (-10836, -4658); objetos: (-10833, -5013) |
+| Miyajima | 2 | pared o ladera: (-11144, -3216) (-10431, -3893) |
+| Ouchi | 2 | pared o ladera: (3166, -11936) (3179, -11778) |
+| Sapporo | 2 | objetos: (5286, -23565) (6240, -23685) |
+| Fuji | 1 | pared o ladera: (68, -6646) |
+| Arashiyama | 1 | pared o ladera: (-4922, -4877) |
+| Miyama | 1 | pared o ladera: (-4308, -6295) |
+| Yokohama | 1 | pared o ladera: (2454, -5083) |
+| Fukuoka | 1 | pared o ladera: (-13576, -2160) |
+
+**B. Lugares por dentro.** `lugares_test.tscn -- osaka,kioto` (los nombres que se quieran, separados por coma) viaja, entra a los locales y vuelve. Correrlo con todos los lugares, de a dos, anotar lo que falla y arreglar lo que sea calle, escalera o entrada.
+
+**C. Lo que se ve contra lo que choca.** En cada lugar, manejar diez cuadras y caminar otras diez. Anotar con coordenadas: paredes invisibles, cosas que se atraviesan, autos que quedan colgados, personas que caminan por la calzada.
+
+**D. Esquinas y cruces.** Sendas peatonales que no llegan a la vereda, líneas de frenado del lado equivocado (en Japón se maneja por la izquierda), semáforos que miran a una pared, cordones que cortan un garaje.
+
+**E. Bordes de barrio.** Donde el barrio termina y empieza el país: cambio brusco de color de piso, veredas que mueren en el pasto, escalones. Los 30 lugares, con captura de los cuatro lados.
+
+**F. Rutas de montaña.** Curvas sin baranda sobre el vacío, túneles cuya boca no coincide con la ruta, puentes sin apoyo, nieve que tapa las líneas (Shirakawa, Ginzan, Sapporo).
+
+**G. Estacionamientos y estaciones de servicio.** Que se pueda entrar y salir manejando en todos. Lista con los que no.
+
+**H. Tránsito.** Diez minutos parado en un cruce de Shibuya, Osaka y Kanazawa: autos trabados, que se atraviesan, que doblan por la vereda o que desaparecen a la vista. Con hora y coordenadas.
+
+Para B, C, G y H alcanza con el informe si no da el tiempo de arreglar: con coordenadas y captura, cada cosa se resuelve rápido.
 
 ## Reglas que más importan acá
 
