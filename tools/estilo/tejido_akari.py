@@ -13,9 +13,11 @@ import fast_simplification as fq
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from scipy.interpolate import griddata
 from scipy.spatial import ConvexHull, cKDTree
-import ropa as r, cuerpo_akari as c
+import ropa as r, cuerpo_akari as c, sueter_vivo, top_akari
 R = c.R; sua = c.sua; HO, CO, MA = np.array([.1089, 1.2554, -.0488]), np.array([.2729, 1.1059, -.0508]), np.array([.4215, .9741, .0330]); N = 1536; YC = .973; AL = 1.03
 Y0, Y1 = .990, .700; AT = .60      # talle y ruedo de la pollera, alto del renglon del torso
+VUELO = .7
+VTOP = (.971, .999)      # renglon del top, en la mitad derecha
 VT, VS, VP = (0, .42), (.43, .66), (.67, 1.)      # renglones del dibujo: torso, mangas y pollera
 
 
@@ -105,6 +107,7 @@ def telas(reposo, v, f):
     w = np.asarray(tin.filter(ImageFilter.GaussianBlur(.8))).astype(float)[..., None] / 255 * (.55 + .45 * s ** .5)[..., None]; c_ = c_ * (1 - w) + np.array([.085, .070, .085]) * w; som = np.clip(cav / .006, -1, 1); c_ *= (1 + np.where(som < 0, .42, .10) * som)[..., None] * np.where((som < 0)[..., None], 1 + np.array([.05, -.01, .03]) * -som[..., None], 1); k = to | ma; col[k] = c_[k]; alt = np.where(k, s * 2.2 + np.clip(cav / .001, -8, 8) * 1.3, 0)
     po = yy >= VP[0]; X, Y = (xx * N) % 64, ((yy - VP[0]) * N) % 64; raya = lambda q, a, g: (np.minimum(np.abs(q - a), 64 - np.abs(q - a)) < g).astype(float); sar = ((xx * N + yy * N).astype(int) // 2 % 2) * .5 + .5      # cuadros negros y blancos con hilo cruzado
     tr = lambda q: np.maximum.reduce([raya(q, 32, 9) * .34, raya(q, 6, 2.2) * .85, raya(q, 58, 2.2) * .85, raya(q, 32, 1.4) * .75]); pl = np.clip(tr(X) * (.60 + .40 * sar) + tr(Y) * (1 - .40 * sar), 0, 1)[..., None]; q = np.array([.060, .055, .070]) * (1 - pl) + np.array([.90, .87, .87]) * pl; m = (yy - VP[0]) / (VP[1] - VP[0]); q = np.where((np.abs(m - .795) < .003)[..., None], q * .5, q); q = np.where((m > .90)[..., None], np.array([.085, .080, .110]) * (.85 + .3 * sar[..., None]), q); col[po] = q[po]; alt = np.where(po, sar * .5, alt)
+    to_ = (yy > .9685) & (xx >= .5); h = (yy - VTOP[0]) / (VTOP[1] - VTOP[0]); ca = .5 + .5 * np.cos(xx * N / 6 * 2 * np.pi); q = np.array([.105, .095, .125]) * (.70 + .55 * ca)[..., None]; q = np.where(((h > .15) & (h < .27))[..., None], np.array([.86, .83, .86]), q); col[to_] = q[to_]; alt = np.where(to_, ca * .8, alt)      # top negro acanalado, con vivo claro en la punta del volado
     Image.fromarray((col.clip(0, 1) * 255).astype(np.uint8)).convert('RGBA').save(R / 'ropa/f_tejido.png', optimize=True)
     gy, gx = np.gradient(alt); n = np.stack([-gx, gy, np.ones_like(gx) * 1.5], 2); n /= np.linalg.norm(n, axis=2, keepdims=True); ni = Image.fromarray(((n * .5 + .5) * 255).astype(np.uint8)); ni.resize((1024, 1024), Image.LANCZOS).save(R / 'ropa/f_tejido_n.png', optimize=True)
 
@@ -182,8 +185,14 @@ def main(molde, tela=None):
     an = np.arctan2(V[:, 0], V[:, 2]); l_, D_, T_, _ = manga(rep); tor = ~((np.abs(rep[:, 0]) > .165) & (T_ > .28) & (D_ < .10)); falta = vuelo(per, np.minimum(V[:, 1], Y0), an) + .009 + .012 * sua(-V[:, 1], -.93, -.86) - np.hypot(V[:, 0], V[:, 2]); mx = np.where(tor, np.maximum(falta, 0) * sua(-V[:, 1], -1.03, -.98), 0); V[:, 0] += np.sin(an) * mx; V[:, 2] += np.cos(an) * mx; V = suaviza(V, F, 1); print('sueter sobre la pollera: corrido hasta', mx.max().round(4))
     uf = np.unique(m0['f']); arb = cKDTree(m0['v'][uf]); nb = r.normales(m0['v'], m0['f'])[uf]
     def afuera(p, h=.008):      # ningun punto del sueter a menos de 8 mm de la piel, tambien despues de simplificar
-        for _ in range(3): d, i = arb.query(p, 4); n = nb[i].mean(1); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; a = ((p[:, None] - m0['v'][uf][i]) * nb[i]).sum(2).mean(1); q = (a < h) & (d[:, 0] < .05) & (np.abs(p[:, 0]) < .20) & (p[:, 1] > 1.05); p = p.copy(); p[q] += (n * (h - a)[:, None])[q]
-        return p
+        for _ in range(3): d, i = arb.query(p, 4); n = nb[i].mean(1); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; a = ((p[:, None] - m0['v'][uf][i]) * nb[i]).sum(2).mean(1); h = np.where((p[:, 1] < 1.185) & (np.abs(p[:, 0]) < .13), .0165, np.where(np.abs(np.abs(p[:, 0]) - top_akari.BRETEL) < .020, .0135, .008)); q = (a < h) & (d[:, 0] < .05) & (np.abs(p[:, 0]) < .20) & (p[:, 1] > 1.05); p = p.copy(); p[q] += (n * (h - a)[:, None])[q]      # donde esta el top, por afuera del top
+        return top_akari.encima(p, .011)
+    top_akari.arma(m0, False)
+    # el sueter apoya: el cuello abraza la piel en todo el contorno, y la tela descansa sobre los hombros y la parte de arriba del brazo (adelante sigue suelto y hace puente sobre el pliegue de la axila)
+    ar_ = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); ar_, ca_ = np.unique(ar_, axis=0, return_counts=True); bo = np.unique(ar_[ca_ == 1]); bo = bo[(V[bo, 1] > 1.15) & (np.abs(V[bo, 0]) < .25)]; lejos = cKDTree(V[bo]).query(V)[0]
+    for paso_ in range(3):
+        _, i = arb.query(V, 6); n_ = nb[i].mean(1); n_ /= np.linalg.norm(n_, axis=1, keepdims=True) + 1e-9; q_ = m0['v'][uf][i].mean(1); k_ = np.maximum(sua(-lejos, -.055, -.012) * np.where(V[:, 2] > 0, sua(n_[:, 1], .0, .30), 1), .92 * sua(n_[:, 1], .12, .55) * sua(V[:, 1], 1.09, 1.17) * sua(np.abs(V[:, 0]), .085, .125)); meta = V - n_ * (((V - q_) * n_).sum(1) - np.where(V[:, 1] < 1.19, .0165, .0085))[:, None]; nue = V * (1 - k_[:, None]) + meta * k_[:, None]; V = nue + (suaviza(nue, F, 2) - nue) * (.6 * sua(lejos, .004, .03) * (V[:, 1] > 1.05))[:, None]
+    d_, i = arb.query(V[bo], 3); print('cuello a la piel: %.3f de media, %.3f lo mas lejos' % (d_[:, 0].mean(), d_[:, 0].max()))
     telas(rep, V, F)
     vv = m0['v']; camp = np.where((m0['z'] == 5) & (m0['u'] < .5).all(1) & (vv[:, 1] > .80) & (vv[:, 1] < 1.32))[0]; hu = lambda n: np.eye(len(nom))[nom.index('Bip01 ' + n)]
     def pesa(p, idx, n=8, alto=None): q = vv[idx]; e = p.copy(); e[:, 1] = np.interp(p[:, 1], alto, [q[:, 1].min(), q[:, 1].max()]) if alto else p[:, 1]; d, i = cKDTree(q).query(e, n); w = 1 / (d + .006); w /= w.sum(1, keepdims=True); return (W0[idx][i] * w[..., None]).sum(1)
@@ -191,23 +200,44 @@ def main(molde, tela=None):
     for li, m in enumerate(ms):
         pv, pu, pf = pollera(per, 9 if li == 0 else 4); pn = r.normales(pv, pf); pu = np.stack([pu[:, 0], VP[0] + pu[:, 1] * (VP[1] - VP[0])], 1); ei, ew = en_funda(pv); pw = (fw[ei] * ew[..., None]).sum(1); alto = pv[:, 1] > .943; pf = pf[~alto[pf].any(1)]
         sv, sf = fq.simplify(V.astype(np.float32), F.astype(np.int32), target_reduction=1 - (6400 if li == 0 else 1700) / len(F), agg=4); sv = afuera(sv.astype(float)); d, i = cKDTree(V).query(sv, 3); w = 1 / (d + 1e-5); w /= w.sum(1, keepdims=True); sr = (rep[i] * w[..., None]).sum(1); sn = (r.normales(suaviza(V, F, 2), F)[i] * w[..., None]).sum(1); sn /= np.linalg.norm(sn, axis=1, keepdims=True); sw = pesa(sv.astype(float), camp); q = sua(-sv[:, 1], -1.03, -.963)[:, None] * tor[i[:, 0]][:, None]; sw = suaviza(sw, sf, 6); ei, ew = en_funda(sv); sw = sw * (1 - q) + q * (fw[ei] * ew[..., None]).sum(1); uv, _ = dibuja(sr, sf); cl = np.concatenate([sf.reshape(-1, 1), np.round(uv.reshape(-1, 2) * 1e5)], 1).astype(np.int64); _, a, inv = np.unique(cl, axis=0, return_index=True, return_inverse=True); vi = sf.reshape(-1)[a]
-        VV = np.concatenate([pv, sv[vi]]); NN = np.concatenate([pn, sn[vi]]); UU = np.concatenate([pu, uv.reshape(-1, 2)[a]]); WW = np.concatenate([pw, sw[vi]]); FF = np.concatenate([pf, inv.reshape(-1, 3) + len(pv)]); lib = np.full(len(VV), -1)
+        tv, tu, tf, tx = top_akari.arma(m0, li == 0); tn = r.normales(tv, tf); tw = suaviza(pesa(tv, camp), tf, 2); tu = np.stack([.505 + tu[:, 0] * .49, VTOP[0] + tu[:, 1] * (VTOP[1] - VTOP[0])], 1)
+        VV = np.concatenate([pv, sv[vi], tv]); NN = np.concatenate([pn, sn[vi], tn]); UU = np.concatenate([pu, uv.reshape(-1, 2)[a], tu]); WW = np.concatenate([pw, sw[vi], tw]); FF = np.concatenate([pf, inv.reshape(-1, 3) + len(pv), tf + len(pv) + len(vi)]); lib = np.full(len(VV), -1)
         if li == 0:
             C = Cuerpo(m, nom, W0); o = C.orden; pierna = ~((np.isin(m['z'], (2, 3)) & (m['v'][:, 1] > .5)) | (m['br'] > .3)); Fc = m['f'][pierna[m['f']].all(1)]; C.choque = (m['v'], W0[:, o], Fc); C.fuerza = (1, 1, 1, 1, 1); P = [dict(n='cuerpo', v=m['v'], W=W0[:, o], f=Fc[(m['v'][Fc][..., 1] < 1.0).all(1)][..., None]), dict(n='funda', v=fv, W=fw[:, o], f=ff[..., None])]
             if tela: r.os.environ['REUSAR'] = str(Path(tela).parent); sims = (0, r.guardado(Path(tela).stem)[1])
             else: sims = r.simular(C, P[1], P, YC, 'f'); r.guarda(sims, Path(molde).with_name('tela_cruda.bin'))
-            sim = asienta(C, fv, fw[:, o], ff, sims[1], m['v'], W0[:, o], P[0]['f'][..., 0]) + apoya(C, fv, fw[:, o], m['v'], W0[:, o], Fc); LF = np.where(fv[:, 1] < YC)[0]; de = np.concatenate([np.zeros(len(pv), bool), tor[i[:, 0]][vi]]); L = np.where((VV[:, 1] < YC) & np.concatenate([np.ones(len(pv), bool), de[len(pv):]]))[0]; EI, EW = en_funda(VV[L]); Ri = np.linalg.inv(np.concatenate([C.R, np.tile([[[0, 0, 0, 1]]], (len(C.R), 1, 1))], 1)); res = []; VC = np.concatenate([pv, sv]); FC = np.concatenate([pf, sf + len(pv)]); VI = np.concatenate([np.arange(len(pv)), vi + len(pv)])
-            for mar, (kn, D, _) in zip(['idle', 'stroll', 'u_walk_f', 'u_jog', 'u_sprint'] + SENTADA, sim):
-                Q = np.array(C.h['anims'][mar]['cuadros']).reshape(len(C.h['anims'][mar]['cuadros']), -1, 3, 4); G = np.zeros((kn, len(fv), 3)); G[:, LF] = D; dd = (G[:, EI] * EW[None, ..., None]).sum(2); nn = []
-                for q_, d_ in zip(Q, dd): full = r_pose(q_, Ri, VV, WW[:, o]); full[L] += d_; w_ = np.zeros((len(VC), 3)); w_[VI] = full; nn.append(r.normales(w_, FC)[VI][L])
-                res.append((kn, dd, np.array(nn)))
-            sims = (L, res); r.guarda(sims, R / 'ropa/f_tejido.bin'); print('puntos sueltos', len(L))
+            sim = asienta(C, fv, fw[:, o], ff, sims[1], m['v'], W0[:, o], P[0]['f'][..., 0]) + apoya(C, fv, fw[:, o], m['v'], W0[:, o], Fc); LF = np.where(fv[:, 1] < YC)[0]; st = tor[i[:, 0]]; Ri = np.linalg.inv(np.concatenate([C.R, np.tile([[[0, 0, 0, 1]]], (len(C.R), 1, 1))], 1)); LP = np.where(pv[:, 1] < YC)[0]; EI, EW = en_funda(pv[LP]); SI, SQ = en_funda(sv); bajo = (st & (sv[:, 1] < YC))[:, None]
+            # el sueter: firme en el cuello, los hombros y los puños; suelto en lo demas
+            ls, Ds, Ts, _ = manga(sr); da, ia = arb.query(sv); firme = np.where(st, np.maximum(sua(sv[:, 1], 1.17, 1.23), sua(sv[:, 1], 1.10, 1.17) * sua(-da, -.020, -.011)), np.maximum(sua(-Ts, -.42, -.12) * sua(-da, -.024, -.012), sua(Ts, 1.74, 1.88)))
+            FD = []
+            for kn, D, _ in sim[:5]: G = np.zeros((kn, len(fv), 3)); G[:, LF] = D; FD.append(G)
+            cf_ = m['f'][(m['v'][m['f']][..., 1] < 1.30).all(1) & ~(np.isin(m['z'], (2, 3)) & (m['v'][:, 1] > .5))[m['f']].any(1)]
+            gordo = m['v'] + r.normales(m['v'], m['f']) * (.011 * sua(m['v'][:, 1], 1.0, 1.08) * sua(-m['v'][:, 1], -1.19, -1.165) * (m['br'] < .35))[:, None]      # el cuerpo con el top puesto
+            gordo = np.where((m['br'] < .35)[:, None], top_akari.encima(gordo, .005), gordo)
+            vivo = sueter_vivo.simula(C, sv, sf, sw[:, o], firme, np.where(st, 0, np.where(ls > 0, 1, 2)), (gordo, W0[:, o], cf_), (fv, fw[:, o], ff, FD)); res = []; vola = sueter_vivo.simula(C, tv, tf, tw[:, o], tx, np.zeros(len(tv)), (m['v'], W0[:, o], cf_), (fv, fw[:, o], ff, FD), 'top'); TL = np.where(tx < .995)[0]; SL = np.where(firme < .995)[0]
+            cb_ = np.unique(P[0]['f'][..., 0])
+            for q_ in range(1, 5):      # mas vuelo a la pollera: se exagera lo que se mueve, no donde cae, y nada entra al muslo
+                kn, D, _ = sim[q_]; med = D.mean(0); D = med + (D - med) * (1 + VUELO * sua(-fv[LF][:, 1], -.93, -.80)[:, None] * np.array([1, 0, 1])); Q = np.array(C.h['anims'][['idle', 'stroll', 'u_walk_f', 'u_jog', 'u_sprint'][q_]]['cuadros']); Q = Q.reshape(len(Q), -1, 3, 4)
+                for k_ in range(kn):
+                    b_ = r_pose(Q[k_], Ri, fv, fw[:, o])[LF]; cu = r_pose(Q[k_], Ri, m['v'], W0[:, o]); no = r.normales(cu, P[0]['f'][..., 0])[cb_]; cu = cu[cb_]; tr = cKDTree(cu); alza = fv[LF][:, 1] + Q[k_][C.nom.index('Bip01 Pelvis')][1, 3] - C.R[C.nom.index('Bip01 Pelvis')][1, 3] + .012      # vuela para los costados, pero el ruedo no se levanta
+                    for _ in range(2): p_ = b_ + D[k_]; D[k_][:, 1] -= np.maximum(p_[:, 1] - alza, 0); p_ = b_ + D[k_]; dd, i_ = tr.query(p_, 3); n_ = no[i_].mean(1); n_ /= np.linalg.norm(n_, axis=1, keepdims=True) + 1e-9; h_ = ((p_[:, None] - cu[i_]) * no[i_]).sum(2).mean(1); z_ = (h_ < .012) & (dd[:, 0] < .09); D[k_][z_] += n_[z_] * (.012 - h_[z_])[:, None]
+                sim[q_] = (kn, D, None)
+            for q_, (mar, (kn, D, _)) in enumerate(zip(['idle', 'stroll', 'u_walk_f', 'u_jog', 'u_sprint'] + SENTADA, sim)):
+                Q = np.array(C.h['anims'][mar]['cuadros']).reshape(len(C.h['anims'][mar]['cuadros']), -1, 3, 4); G = np.zeros((kn, len(fv), 3)); G[:, LF] = D; dp = np.zeros((kn, len(pv), 3)); dp[:, LP] = (G[:, EI] * EW[None, ..., None]).sum(2); ds = vivo[q_][1] if q_ < 5 else (G[:, SI] * SQ[None, ..., None]).sum(2) * bajo; ds = ds if q_ < 5 else ds + sueter_vivo.despega([r_pose(q, Ri, sv, sw[:, o]) + d for q, d in zip(Q, ds)], [r_pose(q, Ri, gordo, W0[:, o]) for q in Q], cf_, sf, firme); dt = vola[q_][1] if q_ < 5 else np.zeros((kn, len(tv), 3)); nn = []
+                for k_ in range(kn): nn.append(np.concatenate([r.normales(r_pose(Q[k_], Ri, pv, pw[:, o]) + dp[k_], pf)[LP], r.normales(r_pose(Q[k_], Ri, sv, sw[:, o]) + ds[k_], sf)[SL], r.normales(r_pose(Q[k_], Ri, tv, tw[:, o]) + dt[k_], tf)[TL]]))
+                res.append((kn, np.concatenate([dp[:, LP], ds[:, SL], dt[:, TL]], 1), np.array(nn)))
+            COL = np.concatenate([pv[LP], sv[SL], tv[TL]]); parte = np.concatenate([np.zeros(len(LP)), np.where(st[SL], 1, 2), np.full(len(TL), 3)]); sims = (LP, res); r.guarda(sims, R / 'ropa/f_tejido.bin'); print('puntos sueltos', len(COL)); assert len(COL) < 4096
+            de_p = np.full(len(pv), -1); de_p[LP] = np.arange(len(LP)); de_s = np.full(len(sv), -1); de_s[SL] = len(LP) + np.arange(len(SL)); de_t = np.full(len(tv), -1); de_t[TL] = len(LP) + len(SL) + np.arange(len(TL))
         elif sims: pass
-        if li == 0: lib[L] = np.arange(len(L)); PV = VV
-        else: d, ii = cKDTree(PV[L]).query(VV); k_ = (VV[:, 1] < YC) & (d < .03) & np.concatenate([np.ones(len(pv), bool), tor[i[:, 0]][vi]]); lib[k_] = ii[k_]
-        j = np.argsort(-WW, 1)[:, :4]; ww = np.take_along_axis(WW, j, 1); ww /= ww.sum(1, keepdims=True); f4 = lambda a: a.astype('<f4'); vf = f4(VV); at = {'POSITION': mete(vf, 'VEC3', 5126, min=vf.min(0).tolist(), max=vf.max(0).tolist()), 'NORMAL': mete(f4(NN), 'VEC3', 5126), 'TEXCOORD_0': mete(f4(UU), 'VEC2', 5126), 'JOINTS_0': mete(j.astype('<u2'), 'VEC4', 5123), 'WEIGHTS_0': mete(f4(ww), 'VEC4', 5126), 'TEXCOORD_1': mete(f4(np.stack([(lib + 1) / 4096, np.zeros(len(VV))], 1)), 'VEC2', 5126)}
-        # del cuerpo queda lo que se ve: cabeza, escote, hombros, manos y piernas
-        pr = g['meshes'][li]['primitives'][0]; v = m['v']; _, Dm, Tm, _ = manga(v); fuera = (np.isin(m['z'], (2, 3)) & (v[:, 1] > .5)) | ((v[:, 1] > .91) & (v[:, 1] < 1.105) & (np.abs(v[:, 0]) < .17) & (m['br'] < .5)) | ((m['br'] > .5) & (Tm < 1.74) & (np.abs(v[:, 0]) > .17)); T2 = m['f'][~fuera[m['f']].any(1)]; q = f4(v); D = q - 0; n0 = r.normales(v, m['f']); A = pr['attributes']
+        if li == 0: lib = np.concatenate([de_p, de_s[vi], de_t])
+        else:
+            mia = np.concatenate([np.zeros(len(pv)), np.where(tor[i[:, 0]][vi], 1, 2), np.where(tx < .995, 3, 4)])
+            for g_ in (0, 1, 2, 3): x_, y_ = np.where(mia == g_)[0], np.where(parte == g_)[0]; d, ii = cKDTree(COL[y_]).query(VV[x_]); lib[x_] = np.where((d < .04) & ((g_ > 0) | (VV[x_, 1] < YC)), y_[ii], -1)
+        dt_ = np.concatenate([np.ones(len(pv), bool), tor[i[:, 0]][vi], np.zeros(len(tv), bool)]); lm, _, tm, _ = manga(sr[vi]); mg = np.concatenate([np.zeros(len(pv)), np.clip(np.sin(np.clip((tm - .15) / 1.65, 0, 1) * np.pi), 0, 1), np.zeros(len(tv))]) * ~dt_; ld = np.concatenate([np.ones(len(pv)), lm, np.ones(len(tv))]); hem = np.where(np.arange(len(VV)) < len(pv), .75 * sua(-VV[:, 1], -.94, -.72), sua(-VV[:, 1], -1.16, -.90)) * dt_
+        cuelga = np.stack([hem, mg * (ld > 0), mg * (ld < 0), np.ones(len(VV))], 1)
+        j = np.argsort(-WW, 1)[:, :4]; ww = np.take_along_axis(WW, j, 1); ww /= ww.sum(1, keepdims=True); f4 = lambda a: a.astype('<f4'); vf = f4(VV); at = {'POSITION': mete(vf, 'VEC3', 5126, min=vf.min(0).tolist(), max=vf.max(0).tolist()), 'NORMAL': mete(f4(NN), 'VEC3', 5126), 'TEXCOORD_0': mete(f4(UU), 'VEC2', 5126), 'JOINTS_0': mete(j.astype('<u2'), 'VEC4', 5123), 'WEIGHTS_0': mete(f4(ww), 'VEC4', 5126), 'COLOR_0': mete(f4(cuelga), 'VEC4', 5126), 'TEXCOORD_1': mete(f4(np.stack([(lib + 1) / 4096, np.concatenate([np.zeros(len(VV) - len(tv)), .35 * sua(-tv[:, 1], -1.150, -1.115)])], 1)), 'VEC2', 5126)}
+        # del cuerpo queda lo que se ve: cabeza, escote, hombros, manos y piernas (del lado del hombro al aire, tambien la axila: al trotar el escote baja). La espalda y lo que cubre el top no van
+        pr = g['meshes'][li]['primitives'][0]; v = m['v']; nv_ = r.normales(v, m['f']); _, Dm, Tm, _ = manga(v); fuera = (np.isin(m['z'], (2, 3)) & (v[:, 1] > .5)) | ((v[:, 2] < -.04) & (v[:, 1] > .91) & (v[:, 1] < 1.205) & (Tm < 1.74)) | ((v[:, 1] > .91) & (v[:, 1] < 1.105) & (np.abs(v[:, 0]) < .17) & (m['br'] < .5)) | ((m['br'] > .5) & (Tm < 1.74) & (np.abs(v[:, 0]) > np.where((v[:, 0] > 0) & ((nv_[:, 2] > .35) | (nv_[:, 1] > .35)), .225, .17))); T2 = m['f'][~fuera[m['f']].any(1)]; q = f4(v); D = q - 0; n0 = r.normales(v, m['f']); A = pr['attributes']
         A['POSITION'] = mete(q, 'VEC3', 5126, min=q.min(0).tolist(), max=q.max(0).tolist()); pr['indices'] = mete(T2.reshape(-1).astype('<u4'), 'SCALAR', 5125); sal.append((f'Ropa_LOD{li}', at, mete(FF.reshape(-1).astype('<u4'), 'SCALAR', 5125))); print('LOD', li, 'ropa', len(FF), 'puntos', len(VV), 'cuerpo', len(T2), 'de', len(m['f']))
     mn = next(q for q in g['nodes'] if 'mesh' in q); padre = next((q for q in g['nodes'] if any('mesh' in g['nodes'][h] for h in q.get('children', []))), None)
     for n, at, ix in sal: g['meshes'].append({'name': n, 'primitives': [{'attributes': at, 'indices': ix}]}); g['nodes'].append({'name': n, 'mesh': len(g['meshes']) - 1, 'skin': mn['skin']}); (padre['children'] if padre else g['scenes'][0]['nodes']).append(len(g['nodes']) - 1)

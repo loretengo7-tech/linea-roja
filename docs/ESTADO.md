@@ -1,5 +1,17 @@
 # Estado real del proyecto
 
+## 30/12 (noche) · Akari: el suéter entero con nedo, top debajo, y solo Nagi para elegir (rama `claude/amazing-feynman-vlqsjo`, SIN publicar)
+
+- **Por qué no se notaba nedo**: solo se simulaban la pollera y el ruedo; el torso y las mangas iban pegados a los huesos. Ahora se simula todo el suéter en las cinco marchas (`tools/estilo/sueter_vivo.py`) y la pollera tiene más vuelo hacia los costados, sin levantarse.
+- **No tocaba el hombro ni el brazo**: el cuello flotaba a 2-4 cm de la piel. Ahora apoya en todo el contorno (1,1 cm de media) y la tela descansa sobre hombros y brazos; en la axila hace puente. Las posturas sentadas también se repasan contra el cuerpo (`despega`).
+- **Top corto negro** con breteles y volado (`tools/estilo/top_akari.py`): capa propia entre el cuerpo y el suéter. El volado se mueve con nedo y el suéter choca contra el top.
+- **Inercia en vivo** (`src/people/prenda.gd`, `person_ropa.gdshader`): al arrancar, frenar, girar o mover los brazos, el ruedo y cada manga se atrasan y vuelven. Solo para ropa que trae `COLOR` en la malla (por ahora `f_tejido`), y no para la multitud.
+- **Creador**: solo Nagi, ella o él, con pelo y ropa a elección (pedido del dueño). Los demás siguen en la ciudad y la historia, y las partidas viejas conservan el suyo. Falta el modelo nuevo de Nagi.
+- `f_tejido.bin` pasa de unos 5 a 14 MB (3988 puntos sueltos; el tope es 4095).
+- Para verlo: `tests/dev/tela_viva.tscn -- carpeta akari 2 [posturas]`, con `CERCA=0.35` para el cuello.
+- **Comprobado**: `check_scripts` 0 errores, `borde` 20, `caida` 13, `story_test a01` 55, `save` 7, `golpes` 9 y `action` 15: 0 fallas. `gestos_test` con Akari 35 de 36: sigue el salto de la mano en `se_inclina`, que ya estaba antes de este cambio. Creador: 40 vueltas de «Al azar» y todas las pestañas.
+- **Sin comprobar**: en un teléfono (FPS y memoria). Queda un pliegue en punta junto a la axila izquierda, y al trotar algún dedo puede rozar el suéter.
+
 ## 30/12 (noche) · Akari: gestos por capas y caminata sin vaivén (rama `claude/amazing-feynman-vlqsjo`, SIN publicar)
 
 - **Qué había**: la cara de Akari sale del VRM (offline; no hay importador de VRM en el juego) con 24 formas, casi todas con los dos lados pegados. Los huesos de pelo van con `SpringBoneSimulator3D` (`melena.gd`).

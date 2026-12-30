@@ -12,6 +12,11 @@ uniform sampler2D normales : filter_nearest, repeat_disable;
 uniform bool tela = false;
 instance uniform vec4 paso = vec4(0.0);             // renglon, renglon siguiente, mezcla y fuerza
 instance uniform vec4 paso_b = vec4(0.0);           // lo mismo para la marcha que se va
+// Inercia en vivo (prenda.gd): lo que cada parte colgada se atrasa cuando la persona frena, gira o mueve los brazos. COLOR trae cuanto cuelga cada punto.
+uniform bool cuelga = false;
+instance uniform vec4 inercia = vec4(0.0);          // torso y pollera: corrimiento, y giro alrededor del cuerpo
+instance uniform vec4 manga_i = vec4(0.0);
+instance uniform vec4 manga_d = vec4(0.0);
 varying vec3 wp;
 void suma(int i, vec4 p, inout vec3 v, inout vec3 n) {
 	if (p.w < 0.004) { return; }
@@ -25,6 +30,11 @@ void vertex() {
 		suma(i, paso, VERTEX, n);
 		suma(i, paso_b, VERTEX, n);
 		NORMAL = normalize(n + vec3(0.0, 0.0001, 0.0));
+	}
+	if (cuelga) {
+		float g = inercia.w * COLOR.r, s = sin(g), c = cos(g);
+		VERTEX.xz = mat2(vec2(c, -s), vec2(s, c)) * VERTEX.xz;
+		VERTEX += inercia.xyz * COLOR.r + manga_i.xyz * COLOR.g + manga_d.xyz * COLOR.b;
 	}
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	// La prenda de abajo (medias, pantalon) se dibuja unos centimetros mas atras sin moverse en la pantalla: si la pierna roza la tela de arriba, gana la de arriba.

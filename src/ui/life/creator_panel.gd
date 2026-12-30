@@ -1,6 +1,7 @@
 class_name CreatorPanel
 extends Control
-## Creador de personaje: vista 3D giratoria y opciones. Sirve para partida nueva y peluqueria.
+## Protagonista: Nagi, ella o el, con su pelo y su ropa a eleccion. Sirve para partida nueva y peluqueria.
+## Los demas personajes ya no se eligen (pedido del dueño): siguen existiendo en la ciudad y en la historia, y las partidas viejas conservan el suyo.
 
 signal closed(ok: bool)
 
@@ -187,8 +188,13 @@ func _random() -> void:
 		for k in ["hair", "hair_style", "beard"]:
 			look[k] = n[k]
 		look.a_hair = Look.ANIME_HAIR[r.randi() % Look.ANIME_HAIR.size()] if look.sex == "f" else "corto"
-	else:
-		look = n
+	else:      # siempre Nagi: cambia el pelo y la ropa
+		look = Gente.look("nagi_f" if look.sex == "f" else "nagi_m")
+		look.hair = n.hair
+		look.a_hair = Look.ANIME_HAIR[r.randi() % Look.ANIME_HAIR.size()] if look.sex == "f" else String(look.a_hair)
+		var ropa: Array = Look.ANIME_F if look.sex == "f" else Look.ANIME_M
+		look.a_body = ropa[r.randi() % ropa.size()]
+		look.a_de = look.outfit
 	_apply()
 
 
@@ -197,9 +203,9 @@ func _fill() -> void:
 	for c in tabs.get_children():
 		c.queue_free()
 	var hid := Look.hero(look)
-	if hid != "" and _tab in ["Cuerpo", "Rostro"] or hid == "" and barber:
+	if hid == "" and barber or not barber and _tab in ["Cuerpo", "Rostro"]:
 		_tab = "Pelo" if barber else "Personaje"
-	for t: String in (["Pelo"] if barber else ["Personaje"] + (["Pelo", "Ropa"] if hid != "" else ["Cuerpo", "Rostro", "Pelo", "Ropa"]) + (["Modo"] if starting else [])):
+	for t: String in (["Pelo"] if barber else ["Personaje"] + ["Pelo", "Ropa"] + (["Modo"] if starting else [])):
 		tabs.add_child(Chip.make(t, t == _tab, func() -> void:
 			_tab = t
 			_frame()
@@ -214,25 +220,12 @@ func _fill() -> void:
 			_title("Protagonista de la historia")
 			var g := _flow()
 			var now := Gente.cual(look)
+			if now == "" and hid == "":      # con otro pelo u otra ropa sigue siendo Nagi
+				now = "nagi_f" if look.sex == "f" else "nagi_m"
 			for k: String in Gente.PROTA:
 				g.add_child(_who("Nagi (ella)" if k == "nagi_f" else "Nagi (él)", now == k, _be.bind(k)))
-			_title("Personajes listos (%d)" % (Gente.LISTA.size() - Gente.PROTA.size() + Look.HEROES.size()))
-			g = _flow()
-			for k: String in Gente.LISTA:
-				if not k in Gente.PROTA:
-					g.add_child(_who(Gente.LISTA[k].name, now == k, _be.bind(k)))
-			for k: String in Look.HEROES:
-				if ResourceLoader.exists("res://assets/heroes/%s.glb" % k):
-					g.add_child(_who(Look.HEROES[k].name, hid == k, _hero.bind(k)))
-			_title("Propio")
-			_flow().add_child(_who("Crear el mío", hid == "" and now == "", _hero.bind("")))
 			if now != "":
 				_note(Gente.LISTA[now].frase)
-			if hid == "":
-				_note("Personaje propio: elegí cuerpo, rostro, pelo y ropa en las otras pestañas.")
-			else:
-				_slide("Altura", "height", 0.92, 1.08)
-				_note("%s viene con su propia ropa. En Ropa y Pelo podés cambiarle los colores por partes%s y sumarle accesorios." % [Look.HEROES[hid].name, "" if Look.pieces(hid).is_empty() else ", ponerle o sacarle " + _list(Look.pieces(hid).map(func(p: Array) -> String: return String(p[1]).to_lower()))])
 		"Cuerpo":
 			_chips("Cuerpo", [["Masculino", "m"], ["Femenino", "f"]], "sex", func(v: String) -> void:
 				look.sex = v
