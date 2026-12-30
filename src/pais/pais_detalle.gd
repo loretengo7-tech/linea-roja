@@ -262,6 +262,8 @@ func _sotobosque(r: Rect2, junto: bool, piso: Array, solidos: Array) -> void:
 				id = "hojarasca"
 			else:
 				id = ["sombra", "sombra", "hojarasca", "piedras", "matorral", "tocon", "claro", "sombra"][int(_az(i, j, 57) * 8.0)]
+			if id in ["tronco", "derribado"] and (Pais.ruta(x, zz).x < 13.5 or junto and Pais.placa(x, zz, 9.0) != null):      # un tronco largo no llega a pisar la calle
+				id = "rocas"
 			var grande := id in ["tronco", "derribado", "rocas"]
 			_tira(piso, o, "m_" + id, x, zz, g, t, lejos * (1.5 if grande else 1.0))
 			if grande:

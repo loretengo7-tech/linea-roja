@@ -410,7 +410,8 @@ func door_spot(v: Vehicle) -> Vector3:
 	var b := v.global_transform.basis.orthonormalized()
 	var w := v.config.size.x * 0.5 + 0.55
 	var l := v.config.size.z * 0.5 + 0.7
-	for o: Vector3 in [Vector3(-w, 0, 0), Vector3(w, 0, 0), Vector3(-w, 0, 1.4), Vector3(w, 0, 1.4), Vector3(0, 0, l), Vector3(0, 0, -l), Vector3(-w - 1.2, 0, 0), Vector3(w + 1.2, 0, 0)]:
+	if v.config.cockpit_camera.x > 0.05: w = -w      # con el volante a la derecha se baja por la derecha
+	for o: Vector3 in [Vector3(-w, 0, 0), Vector3(w, 0, 0), Vector3(-w, 0, 1.4), Vector3(w, 0, 1.4), Vector3(0, 0, l), Vector3(0, 0, -l), Vector3(-w - 1.2 * signf(w), 0, 0), Vector3(w + 1.2 * signf(w), 0, 0)]:
 		var p := v.global_position + b * o
 		var hit := sp.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.6, p + Vector3.DOWN * 3.0, 1))
 		if hit.is_empty():

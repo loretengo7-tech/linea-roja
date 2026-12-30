@@ -6,7 +6,9 @@ uniform float vel = 0.0;      // m/s
 uniform float rpm = 0.0;      // 0 a 1 del maximo
 uniform int cambio = 1;
 uniform float luces = 0.0;
-varying flat float parte;
+uniform sampler2D atras : source_color, filter_linear, repeat_disable, hint_default_black;      // lo que hay detras del auto, solo el espejo del medio
+uniform float hay_atras = 0.0;
+varying flat float parte; varying flat float medio;
 
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float ru(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
@@ -47,7 +49,7 @@ vec3 reloj(vec2 p, float k, float rojo, int pasos) {
 	c = mix(c, vec3(0.03), smoothstep(0.14, 0.12, r));
 	return c;
 }
-void vertex() { parte = UV2.x; }
+void vertex() { parte = UV2.x; medio = UV2.y; }
 void fragment() {
 	int q = int(parte + 0.5);
 	vec3 a = COLOR.rgb; float r = 0.75, m = 0.0, s = 0.35; vec3 e = vec3(0.0);
@@ -83,7 +85,8 @@ void fragment() {
 		e = mapa * (0.75 - 0.35 * luces); a = vec3(0.01);
 	}
 	else if (q == 6) { a = pintura; r = 0.28; s = 0.5; CLEARCOAT = 1.0; CLEARCOAT_ROUGHNESS = 0.05; }
-	else if (q == 7) { m = 1.0; r = 0.04; vec2 b = abs(UV - 0.5) * 2.0; float bo = pow(b.x, 6.0) + pow(b.y, 6.0); a = mix(a, vec3(0.01), smoothstep(0.80, 0.86, bo)); if (bo > 1.0) discard; }
+	else if (q == 7) { m = 1.0; r = 0.04; vec2 b = abs(UV - 0.5) * 2.0; float bo = pow(b.x, 6.0) + pow(b.y, 6.0); a = mix(a, vec3(0.01), smoothstep(0.80, 0.86, bo)); if (bo > 1.0) discard;
+		if (medio > 0.5 && hay_atras > 0.5) { e = texture(atras, vec2(1.0 - UV.x, 1.0 - UV.y)).rgb * smoothstep(0.86, 0.80, bo) / 1.4; a = vec3(0.01); m = 0.0; r = 0.2; } }
 	ALBEDO = a; ROUGHNESS = r; METALLIC = m; SPECULAR = s; EMISSION = e * 1.4;
 	AO = q == 6 || q == 7 ? 1.0 : COLOR.a * 0.62; AO_LIGHT_AFFECT = 0.25;
 }

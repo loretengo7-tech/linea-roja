@@ -7,6 +7,8 @@ const BUSES := {"Engine": "vol_engine", "FX": "vol_fx", "Ambient": "vol_ambient"
 var _music: AudioStreamPlayer
 var _ambient: AudioStreamPlayer
 var _rain: AudioStreamPlayer
+var _techo: AudioStreamPlayer
+var _pared: AudioEffectLowPassFilter
 var _ui: AudioStreamPlayer
 var _habla: AudioStreamPlayer     ## voces de la historia, de a una
 var _clave := ""
@@ -41,12 +43,22 @@ func _ready() -> void:
 		baja.release_ms = 700.0
 		baja.sidechain = "Voice"
 		AudioServer.add_bus_effect(AudioServer.get_bus_index(b), baja)
+	# Lo que suena afuera: desde adentro de una casa o de un auto llega apagado
+	var af := AudioServer.bus_count
+	AudioServer.add_bus(af)
+	AudioServer.set_bus_name(af, "Outside")
+	AudioServer.set_bus_send(af, "Ambient")
+	_pared = AudioEffectLowPassFilter.new()
+	_pared.cutoff_hz = 20000.0
+	AudioServer.add_bus_effect(af, _pared)
+	AudioServer.set_bus_effect_enabled(af, 0, false)
 	_habla = _player("Voice")
 	_habla.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_music = _player("Music")
 	_music.finished.connect(_menu)
 	_ambient = _player("Ambient")
-	_rain = _player("Ambient")
+	_rain = _player("Outside")
+	_techo = _player("Ambient")
 	_ui = _player("FX")
 	_ui.max_polyphony = 4
 	SaveSystem.setting_changed.connect(_on_setting)
@@ -182,6 +194,19 @@ func play_ambient(name: String, db := -8.0) -> void:
 
 func set_rain(amount: float) -> void:
 	_swap(_rain, sound("rain", true) if amount > 0.01 else null, linear_to_db(maxf(amount, 0.01)) - 7.0)
+
+
+## Lluvia que pega en lo que uno tiene encima: "chapa" (adentro del auto), "paraguas" o "" (nada).
+func set_techo(que: String, amount: float) -> void:
+	var va := que != "" and amount > 0.1
+	_swap(_techo, sound("lluvia_" + que, true) if va else null, linear_to_db(maxf(amount, 0.01)) - (11.0 if que == "chapa" else 14.0))
+
+
+## Paredes entre el oido y la calle: 0 nada, 1 adentro de una casa.
+func set_pared(k: float) -> void:
+	var af := AudioServer.get_bus_index("Outside")
+	_pared.cutoff_hz = move_toward(_pared.cutoff_hz, lerpf(20000.0, 850.0, pow(k, 0.35)) if k > 0.0 else 20000.0, 2600.0)
+	AudioServer.set_bus_effect_enabled(af, 0, _pared.cutoff_hz < 19000.0)
 
 
 func set_tunnel(amount: float) -> void:

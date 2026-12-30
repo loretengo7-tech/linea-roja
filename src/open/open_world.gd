@@ -27,6 +27,8 @@ var via: Expressway
 var walker: Walker
 var cam: WorldCamera
 var car_cam: RaceCamera
+var huellas: Huellas
+var campo_sonoro: CampoSonoro
 var post: PostFX
 var aire: Ambiente
 var cables: Cables
@@ -348,8 +350,14 @@ func _connect() -> void:
 	walker.landed.connect(func(v: float) -> void: cam.kick = clampf(v * 0.014, 0.0, 0.14))
 	for sex in ["m", "f"]:
 		Human.warm(sex)
+	walker.gente = func(q: Vector3) -> Vector3: return crowd.aparta(q) if crowd and not in_tokyo() else Vector3.ZERO
+	campo_sonoro = CampoSonoro.new()
+	add_child(campo_sonoro)
+	huellas = Huellas.new()
+	add_child(huellas)
 	walker.stepped.connect(func(surf: String) -> void:
-		_step_sound(surf))
+		_step_sound(surf)
+		huellas.pisada(walker.global_position, walker.facing, walker.get_floor_normal(), surf, sky.frio, insides.at != "", walker.speed))
 
 
 ## Un paso: la grabacion de esa superficie, nunca dos veces la misma, mas fuerte y mas aguda al correr.
@@ -490,6 +498,7 @@ func heading() -> float:
 
 
 func in_tokyo() -> bool: return zone != ""                       ## fuera de la isla: un lugar o el campo
+func _es_pueblo() -> bool: return in_town() and shib != null and ShibuyaPlan.infos.get(zone, {}).get("clase", "ciudad") == "pueblo"
 func in_town() -> bool: return zone != "" and zone != "pais"     ## en una ciudad o un pueblo del pais
 func calles() -> CitySectors: return shib.street if in_town() and shib and shib.street else sectors      ## donde estan los autos estacionados
 func town() -> Node3D: return shib if in_tokyo() else city      ## quien maneja frentes, fachadas y torres donde se esta
@@ -847,7 +856,12 @@ func _process(dt: float) -> void:
 		aire.tick(dt, c.global_transform, sky, zone == "pais" and insides.at == "", walker.global_position, Vector4(p.x, p.y, p.z, clampf(1.6 + vel.length() * 0.07, 1.6, 4.0) if fleet.driving else 0.0))
 		cables.tick(dt, c.global_position, sky)
 		bichos.tick(dt, c.global_position, p, sky, zone == "pais" and insides.at == "", _lamp_at)
+		huellas.tick(dt, maxf(float(sky.state.get("rain", 0.0)), sky.nevando) if not ins else 0.0)
+		if not ins and not tunnel: huellas.moja(sky.wetness)
+		if fleet.driving: huellas.ruedas(fleet.driving, sky.frio)
+		else: huellas.suelta_ruedas()
 		hojarasca.tick(dt, c.global_position, walker.global_position if walker.mode == Walker.Mode.FOOT and fleet.driving == null else Vector3.INF, fleet.driving, not ins and not tunnel, sky.wetness)
+		campo_sonoro.tick(dt, c.global_position, not ins and not tunnel, 0 if zone == "pais" else 1 if _es_pueblo() else 2, Life.season(), sky.hour, float(sky.state.get("rain", 0.0)), sky.wetness, sky.frio)
 		vaho.tick(dt, c.global_position, sky, walker.boca(), walker.mode != Walker.Mode.HIDDEN and fleet.driving == null, fleet.driving, p.y - (0.4 if fleet.driving else 0.0))
 	_find_t -= dt
 	if _find_t <= 0.0:
@@ -906,7 +920,7 @@ func _arroyo(p: Vector3, afuera: bool) -> void:
 	if _rumor == null:
 		_rumor = AudioStreamPlayer3D.new()
 		_rumor.stream = AudioManager.sound("arroyo", true)
-		_rumor.bus = "Ambient"
+		_rumor.bus = "Outside"
 		_rumor.unit_size = 5.0
 		_rumor.max_distance = 34.0
 		add_child(_rumor)
@@ -924,6 +938,8 @@ func _environment(p: Vector3) -> void:
 	sky.frio = float(shib.ward.info.get("nieve", 0.0)) if in_tokyo() and shib else 0.0
 	var rain: float = sky.state.get("rain", 0.0)
 	var inside := insides.at != "" or fleet.driving != null
+	AudioManager.set_pared(0.0 if not inside else 1.0 if insides.at != "" else 0.35)
+	AudioManager.set_techo("chapa" if fleet.driving and not fleet.driving.config.two_wheels and insides.at == "" and not tunnel else "", rain)
 	AudioManager.set_rain(rain * (0.25 if inside else 1.0) if rain > 0.1 else 0.0)
 	Life.needs.exposed = rain if not inside and p.y < 60.0 else 0.0
 	var a := "city"

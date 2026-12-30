@@ -218,7 +218,7 @@ void sky() {
 		}
 	}
 	if (!AT_CUBEMAP_PASS) {
-		col += sun_c * mix(vec3(1.0, 0.72, 0.42), vec3(1.0), smoothstep(0.1, 0.7, sun_dir.y)) * (disc * 14.0 + (pow(max(mu, 0.0), 700.0) * 1.6 + pow(max(mu, 0.0), 90.0) * 0.16) * float(sun_size < 1.0) * haze) * (1.0 - cover * 0.9);
+		col += sun_c * mix(vec3(1.0, 0.72, 0.42), vec3(1.0), smoothstep(0.1, 0.7, sun_dir.y)) * (disc * mix(2.6, 14.0, smoothstep(0.1, 0.7, sun_dir.y)) + (pow(max(mu, 0.0), 700.0) * 1.6 + pow(max(mu, 0.0), 90.0) * 0.16) * float(sun_size < 1.0) * haze) * (1.0 - cover * 0.9);
 	}
 	if (d.y < 0.0) {
 		col = mix(horizon, ground_c, smoothstep(0.0, -0.22, d.y));

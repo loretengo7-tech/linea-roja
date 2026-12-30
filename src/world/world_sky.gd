@@ -208,8 +208,10 @@ var _ojo := 0.0
 var _expo := 1.0
 func _destello() -> void:
 	var k := _flash * _flash * (0.65 + 0.35 * sin(_flash * 46.0)) if _flash > 0.0 else 0.0
+	var suave: bool = SaveSystem.setting("menos_destellos")
+	if suave: k = _flash * (1.0 - _flash) * 0.45      # sube y baja despacio, sin parpadeo
 	_mat.set_shader_parameter("rayo", Vector4(_rayo.x, _rayo.y, _rayo.z, k))
-	if k > 0.02 and not indoor:
+	if k > 0.02 and not indoor and not suave:
 		sun.light_color = sun.light_color.lerp(Color(0.72, 0.82, 1.0), minf(k * 2.0, 1.0))
 		sun.light_energy += k * 2.6
 		sun.global_basis = Basis.looking_at(-Vector3(_rayo.x, 0.55, _rayo.y).normalized())
@@ -390,6 +392,7 @@ func refresh() -> void:
 	env.fog_light_color = (c.call("fog") as Color).lerp(over, grey)
 	env.fog_density = float(state.fog) * (1.0 + night * 1.5)
 	env.fog_sun_scatter = 0.2 * (1.0 - grey) * (1.0 - night)
+	_valles()
 	env.fog_sky_affect = clampf(float(state.fog) * 95.0, 0.0, 0.85)
 	env.glow_intensity = lerpf(0.40, 0.95, night)
 	env.glow_bloom = lerpf(0.02, 0.035, night)
@@ -459,6 +462,22 @@ func _a_lo_anime(grey: float, out: float, day: float, sunny: bool, over: Color) 
 	env.adjustment_contrast = 1.03 + 0.09 * grey * (1.0 - indoor_light)      # la lluvia no lava el dibujo
 	env.adjustment_saturation = 1.16
 	env.fog_density *= 1.0 - 0.45 * grey
+
+
+## Niebla de valle: al amanecer (y un rato despues de llover) el aire frio se junta abajo y queda como un lago blanco visto desde las lomas.
+## La altura va siempre unos metros por debajo del ojo: al bajar se abre, nunca tapa la calle por la que se camina.
+func _valles() -> void:
+	var k := smoothstep(4.2, 5.6, hour) * smoothstep(9.2, 7.0, hour)
+	k = maxf(k, 0.55 * smoothstep(0.35, 0.8, wetness) * smoothstep(0.35, 0.1, float(state.rain)) * (1.0 - night))
+	k *= (1.0 - smoothstep(0.25, 0.6, pollution)) * (1.0 - 0.8 * float(state.wind)) * (1.0 - indoor_light)
+	if k < 0.02 or not is_inside_tree() or not ShibuyaPlan.here(spot):
+		env.fog_height_density = 0.0
+		return
+	var cam := get_viewport().get_camera_3d()
+	var y := cam.global_position.y if cam else spot.y
+	var alto := y - Pais.height(spot.x, spot.z)      # desde un avion no: se veria todo el suelo tapado
+	env.fog_height = y - 9.0
+	env.fog_height_density = 0.020 * k * (1.0 - smoothstep(80.0, 220.0, alto))
 
 
 var _giro := 0.0

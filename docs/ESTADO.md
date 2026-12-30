@@ -1,5 +1,18 @@
 # Estado real del proyecto
 
+## 31/12 (madrugada) · detalles de la auditoría, segunda tanda (rama `claude/amazing-feynman-vlqsjo`, SIN publicar)
+Visto en capturas de computadora, salvo lo que se aclara. **Nada medido en un teléfono y ningún sonido escuchado: están generados y se comprobó que cargan.**
+- **Volante a la derecha** en los 38 autos con cabina propia (`tools/volante_derecha.py` espeja cabina, conductor y puerta). Los importados con interior propio siguen a la izquierda.
+- **Espejo interior de verdad** en Ultra con «espejos» prendido; en las demás calidades sigue siendo un vidrio. Omamori colgado que se hamaca, faros que acompañan la curva.
+- **Huellas de zapatos y ruedas** en nieve, arena y tierra, y pisadas mojadas al entrar a un interior (`huellas.gd`, `huella.gdshader`; escena `tests/dev/huellas_ver.tscn`).
+- Rueda en charco: cortina de agua a los costados y, arriba de 75 km/h, el auto patina un instante. Piedritas en caminos sueltos. No se vieron en captura.
+- A pie ya no se atraviesa a los peatones de la ciudad y los barrios de calle (los del gentío dibujado por la placa ya se corrían solos).
+- **Sonido**: cigarras, higurashi, grillos, ranas, uguisu y milano según estación, hora y lugar; lluvia sobre la chapa del auto; desde adentro lo de afuera llega apagado (`campo_sonoro.gd`, `tools/gen_audio_campo.py`, todo sintetizado acá).
+- Niebla en los valles al amanecer y después de llover. Ajuste «Menos destellos» para relámpagos y golpes.
+- **Avión**: antes de pagar se elige salida (seis por día, la venta cierra 30 minutos antes) y asiento en un plano; el asiento elegido es el que se ocupa y el reloj avanza hasta la salida. Si el vuelo se fue, se sale en el siguiente sin pagar de nuevo.
+- Árboles lejanos con nieve: se veían a cuadritos (grano cuadrado en `arbol_lejos.gdshader`), ahora con ruido suave.
+- Pruebas: `check_scripts` (422, 0 errores), los 8 casos de `run.sh`, `pais_test` base y lugares:0:3, `shibuya_test` manejo y viaje, `viajes_test` pasajes, avion y avion2, y la nueva `detalles_test` (71): 0 fallas.
+
 ## 30/12 (noche) · edificios, interior de los autos y cielo (rama `claude/amazing-feynman-vlqsjo`, SIN publicar)
 Visto en capturas de computadora, estilo realista. **Nada medido en un teléfono.**
 - **Edificios del campo y los suburbios**: eran cajas con ventanas pintadas. De cerca ahora son 12 modelos con balcones, ventanas hundidas con cuarto y cortinas, aires, tanques y locales (`edificios.gd`, `edificio.gdshader`), con su terreno: muros, cercos vivos, cocheras y máquinas. Lejos sigue la caja, con las mismas ventanas para que no se note el cambio.

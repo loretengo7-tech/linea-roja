@@ -35,8 +35,38 @@ func marca(vel: float, rpm: float, tope: float, cambio: int, luces: bool) -> voi
 	mat.set_shader_parameter("luces", 1.0 if luces else 0.0)
 
 
+## Espejo del medio con el transito de verdad: una segunda camara detras del auto, chica y cuadro por medio. Solo en Ultra: dibuja la calle otra vez.
+var _vp: SubViewport
+var _ojo: Camera3D
+var _cuadro := 0
+var _largo := 4.0
+func _process(_dt: float) -> void:
+	var va := is_visible_in_tree() and GraphicsSettings.level >= 3 and bool(SaveSystem.setting("mirrors")) and get_viewport().get_camera_3d() != null
+	if va and _vp == null:
+		_vp = SubViewport.new()
+		_vp.size = Vector2i(444, 100)
+		_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_vp.positional_shadow_atlas_size = 0
+		add_child(_vp)
+		_vp.world_3d = get_world_3d()
+		_ojo = Camera3D.new()
+		_ojo.fov = 15.0
+		_ojo.far = 260.0
+		_ojo.cull_mask = 0xFFFFF & ~4
+		_vp.add_child(_ojo)
+		mat.set_shader_parameter("atras", _vp.get_texture())
+	if _vp == null: return
+	mat.set_shader_parameter("hay_atras", float(va))
+	_cuadro += 1
+	if va and _cuadro % 2 == 0:
+		var xf := get_parent_node_3d().get_global_transform_interpolated()
+		_ojo.global_transform = xf * Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -0.02), Vector3(0, 1.25, _largo * 0.5 + 0.15))
+		_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
 func _arma(cfg: VehicleConfig, carroceria: Array[MeshInstance3D]) -> void:
 	var e := cfg.cockpit_camera
+	_largo = cfg.size.z
 	var w := clampf(cfg.size.x * 0.5 - 0.09, absf(e.x) + 0.30, 1.05)
 	var negro := Color(0.030, 0.031, 0.034)
 	var gris := Color(0.060, 0.061, 0.066)
@@ -87,7 +117,9 @@ func _arma(cfg: VehicleConfig, carroceria: Array[MeshInstance3D]) -> void:
 	var em := Vector3(0, e.y + 0.150, e.z - 0.515)
 	var gm := Basis(Vector3.UP, signf(e.x) * 0.32) * Basis(Vector3.RIGHT, 0.10)
 	_elipse(em + gm * Vector3(0, 0, -0.012), Vector3(0.128, 0.036, 0.026), gm, PLASTICO, negro, 0.8)
+	var antes := _t.size()
 	_plano(em + gm * Vector3(0, 0, 0.0155), Vector2(0.222, 0.050), gm, ESPEJO, Color(0.75, 0.80, 0.85), 1.0)
+	for k in range(antes, _t.size()): _t[k].y = 1.0
 	_tubo([em + Vector3(0, 0.02, -0.02), Vector3(0, e.y + yt - 0.015, e.z - 0.46)], [Vector2(0.008, 0.008), Vector2(0.014, 0.014)], PLASTICO, negro, 0.7)
 	# asientos (el propio no: la camara esta ahi), luneta
 	_asiento(Vector3(-e.x, e.y - 0.62, e.z + 0.16), 0.25, gris)
@@ -142,6 +174,36 @@ func _arma(cfg: VehicleConfig, carroceria: Array[MeshInstance3D]) -> void:
 		var mi := _suelta(self, mm)
 		mi.transform = Transform3D(Basis(Vector3.RIGHT, dir, Vector3.RIGHT.cross(dir)), pv)
 	vidrio.set_shader_parameter("ejes", Vector2(-0.52, 0.06) * w / 0.8)
+	_colgante(em)
+
+
+## Omamori colgado del espejo: se hamaca con lo que acelera, frena y dobla el auto.
+var amuleto: Node3D
+var _ang := Vector2.ZERO
+var _vang := Vector2.ZERO
+var _antes := Vector3.ZERO
+func _colgante(em: Vector3) -> void:
+	amuleto = Node3D.new()
+	amuleto.position = em + Vector3(0, -0.026, 0.004)
+	add_child(amuleto)
+	_tubo([Vector3.ZERO, Vector3(0, -0.055, 0)], [Vector2(0.0011, 0.0011), Vector2(0.0011, 0.0011)], TELA, Color(0.85, 0.80, 0.68), 0.9)
+	_elipse(Vector3(0, -0.060, 0), Vector3(0.006, 0.004, 0.004), Basis.IDENTITY, TELA, Color(0.85, 0.80, 0.68), 0.9)
+	_caja(Vector3(0, -0.087, 0), Vector3(0.030, 0.044, 0.006), Basis.IDENTITY, TELA, Color(0.46, 0.035, 0.050), 0.9)
+	_caja(Vector3(0, -0.066, 0), Vector3(0.024, 0.006, 0.0066), Basis.IDENTITY, TELA, Color(0.62, 0.46, 0.13), 0.9)
+	_caja(Vector3(0, -0.089, 0), Vector3(0.010, 0.028, 0.0068), Basis.IDENTITY, TELA, Color(0.80, 0.74, 0.60), 0.9)
+	_suelta(amuleto, mat)
+
+
+func hamaca(dt: float, v: Vector3) -> void:
+	if amuleto == null or dt <= 0.0: return
+	var a := (v - _antes) / dt
+	_antes = v
+	if a.length() > 60.0: return      # lo acaban de mover de lugar
+	var g := global_basis.orthonormalized().inverse() * (a + Vector3(0, 9.8, 0))
+	var quiere := Vector2(clampf(atan2(-g.z, g.y), -1.0, 1.0), clampf(atan2(g.x, g.y), -1.0, 1.0))
+	_vang += ((quiere - _ang) * 95.0 - _vang * 1.5) * minf(dt, 0.033)
+	_ang = (_ang + _vang * minf(dt, 0.033)).limit_length(1.1)
+	amuleto.basis = Basis(Vector3.RIGHT, -_ang.x) * Basis(Vector3.BACK, _ang.y)
 
 
 func _puerta(e: Vector3, s: float, w: float, negro: Color, gris: Color) -> void:

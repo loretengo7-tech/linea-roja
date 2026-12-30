@@ -57,6 +57,7 @@ var _lean := Vector2.ZERO        ## x hacia adelante, y hacia adentro de la curv
 var _yaw0 := 0.0
 var _v0 := 0.0
 var _pushed := false
+var gente := Callable()          ## (lugar) -> cuanto correrse de los demas
 var strafe := false              ## apuntando: el cuerpo mira a donde mira la camara
 var flying := false
 var boost := 0.0                 ## salto de un poder: velocidad hacia arriba en el proximo paso
@@ -294,6 +295,11 @@ func _physics_process(dt: float) -> void:
 	# Apoyado en el filo de un escalon no cuenta como estar en el piso, y ahi es justo cuando hay que subir
 	if want.length() > 0.2 and (is_on_floor() and flat.length() > 0.2 or is_on_wall() and velocity.y <= 0.0 and get_real_velocity().y > -1.5):
 		_climb((flat if flat.length() > 0.2 else want) * dt)
+	if gente.is_valid():      # nadie se atraviesa: se frena contra la persona y resbala por el costado
+		var o: Vector3 = gente.call(global_position)
+		if o != Vector3.ZERO:
+			var n := o.normalized()
+			velocity += n * (o.length() * 5.0 - minf(Vector3(velocity.x, 0, velocity.z).dot(n), 0.0))
 	move_and_slide()
 	flat = Vector3(velocity.x, 0, velocity.z)
 	speed = flat.length()

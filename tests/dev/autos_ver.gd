@@ -45,6 +45,7 @@ func _ready() -> void:
 		i += 1
 	s.snap(float(a[1]), a[2])
 	var n := 0
+	if OS.has_environment("NIVEL"): GraphicsSettings.level = int(OS.get_environment("NIVEL"))
 	for v: String in a[4].split(";"):
 		if v.begins_with("C"):
 			var u: VehicleVisual = mios[int(v.substr(1))]

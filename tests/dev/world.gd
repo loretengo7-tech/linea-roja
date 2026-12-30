@@ -15,6 +15,7 @@ func _ready() -> void:
 	Life.new_game(3, {"name": "Alex", "surname": "Vega", "look": Look.default_look()}, "libre" if a.size() > 2 else "vida")
 	var t := Time.get_ticks_msec()
 	get_viewport().disable_3d = true
+	RenderingServer.render_loop_enabled = false
 	w = load("res://scenes/open_world.tscn").instantiate()
 	add_child(w)
 	if not w.is_ready_to_show:
@@ -34,18 +35,23 @@ func step(s: String) -> void:
 	var k := s.find("{")
 	if k > 0:
 		js = JSON.parse_string(s.substr(k))
+	print("#paso ", s, " t ", Time.get_ticks_msec() / 1000, " mem ", OS.get_static_memory_usage() >> 20, " video ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) >> 20)
 	match p[0]:
 		"shot":
 			for i in 3:
 				await get_tree().process_frame
+			RenderingServer.render_loop_enabled = true
 			get_viewport().disable_3d = false
-			for i in 3:
+			for i in int(OS.get_environment("CUADROS")) if OS.has_environment("CUADROS") else 4:
 				await get_tree().process_frame
 			print("#%s mem %d MB, video %d MB (texturas %d, buferes %d)" % [p[1], OS.get_static_memory_usage() >> 20, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) >> 20, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) >> 20, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) >> 20])
 			print("#%s draws %d prim %d objs %d" % [p[1], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
 			get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, p[1]])
 			get_viewport().disable_3d = true
-		"wait": await get_tree().create_timer(float(p[1])).timeout
+			RenderingServer.render_loop_enabled = false      # sin placa de video, dibujar mientras se espera lleva casi todo el tiempo; las particulas solo avanzan en los cuadros dibujados (CUADROS=20)
+		"wait":      # de reloj: sin placa de video el tiempo del juego corre mucho mas lento
+			var hasta := Time.get_ticks_msec() + int(float(p[1]) * 1000.0)
+			while Time.get_ticks_msec() < hasta: await get_tree().process_frame
 		"hour":
 			Life.s.minutes = Life.day() * 1440.0 + float(p[1]) * 60.0
 			w.sky.snap(Life.hour(), Life.weather())
@@ -338,7 +344,7 @@ func step(s: String) -> void:
 					c.pressed.emit()
 					break
 		"car":
-			var c := Life.garage.spawn_free(p[1])
+			var c: Dictionary = Life.garage._own(Life.garage.make(p[1]))
 			w.fleet.bring(str(int(c.uid)), 0.0, "")
 			await get_tree().create_timer(1.0).timeout
 			w.fleet.enter(str(int(c.uid)))

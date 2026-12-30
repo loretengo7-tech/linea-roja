@@ -139,6 +139,7 @@ func _avion(a: String, b: String) -> void:
 	var antes: float = Life.bank.cash() + Life.bank.savings() if Life.bank.has_method("savings") else 0.0
 	Life.bank.earn(9000.0, "prueba")
 	r.buy(a, b)
+	t("avion %s: pasaje con hora y asiento" % n, float(r.ticket.sale) - Life.s.minutes > AirRide.CIERRA or r.step == "fly" or r._busy)
 	if a != "":
 		t("avion %s: espera en la puerta" % n, r.step == "wait")
 		w.walker.place(Aeropuerto.embarque(Aeropuerto.de(a)) + Vector3.UP * 0.3, 0.0)

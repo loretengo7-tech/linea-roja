@@ -245,6 +245,8 @@ func _physics_process(dt: float) -> void:
 			w.surface = ground.surface_at(w.contact)
 		var mu: float = config.grip * grip_scale * SURFACE_MU[w.surface] * lerpf(1.0, WET_MU[w.surface], wetness)
 		mu *= pow(maxf(w.load / w.rest_load, 0.2), -0.09)   # Sensibilidad a la carga
+		if is_player and not track and wetness > 0.6 and speed > 21.0 and w.surface == "asphalt" and VehicleFX.hay_charco(w.contact):      # aquaplaning: a mas de 75 km/h la rueda flota
+			mu *= 1.0 - 0.5 * smoothstep(21.0, 36.0, speed) * smoothstep(0.6, 1.0, wetness)
 		var heading := -b.z
 		if w.front:
 			heading = heading.rotated(b.y, -steer_angle)

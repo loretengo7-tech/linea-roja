@@ -16,12 +16,14 @@ void vertex() {
 	vec3 w = (d * VERTEX.x * lado + vec3(0.0, VERTEX.y, 0.0)) * s; rn = normalize(d * VERTEX.x * lado + vec3(0.0, abs(VERTEX.x) * 1.4 + 2.0, 0.0) + normalize(v) * 1.5);
 	VERTEX = (transpose(mat3(MODEL_MATRIX)) * w) / max(dot(MODEL_MATRIX[1].xyz, MODEL_MATRIX[1].xyz), 1e-6);
 }
+float azar(vec2 p) { return fract(sin(dot(p, vec2(12.9, 78.2))) * 4375.8); }
+float grano(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(azar(i), azar(i + vec2(1.0, 0.0)), f.x), mix(azar(i + vec2(0.0, 1.0)), azar(i + vec2(1.0, 1.0)), f.x), f.y); }
 void fragment() {
 	vec4 t = texture(tex, UV); if (t.a < mix(0.42, 0.20, smoothstep(0.6, 2.5, length(fwidth(UV * vec2(1024.0, 512.0)))))) { discard; }
 	vec3 c = t.rgb * claro * (0.92 + 0.16 * var); c = mix(c, c * vec3(0.90, 1.0, 1.10), var * 0.6);
 	if (claro < 1.0 && UV.x > 0.5 && UV.x < 0.75 && UV.y > 0.1667 && UV.y < 0.3333 && t.b > t.g) { c *= vec3(0.80, 0.65, 0.72); }      // el cerezo
 	if (ni > 0.01) {      // cargado de nieve: el follaje se apaga y las puntas quedan blancas, mas arriba que abajo
-		float l = dot(t.rgb, vec3(0.3, 0.6, 0.1)); vec2 q = UV * vec2(900.0, 700.0); float gr = fract(sin(dot(floor(q * 0.16), vec2(12.9, 78.2)) + var * 7.0) * 4375.8);
+		float l = dot(t.rgb, vec3(0.3, 0.6, 0.1)); vec2 q = UV * vec2(330.0, 165.0) + var * 9.0; float gr = grano(q) * 0.6 + grano(q * 2.3) * 0.4;
 		c = mix(c, vec3(l) * vec3(0.52, 0.62, 0.64), ni * 0.80);
 		c = mix(c, vec3(0.62, 0.69, 0.80), ni * 0.88 * smoothstep(0.05, 0.30, l + (gr - 0.5) * 0.16));
 	}

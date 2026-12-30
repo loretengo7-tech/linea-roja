@@ -255,7 +255,7 @@ func ring(at: Vector3, r: float, c := Color(0.7, 0.9, 1.0), life := 0.45, up := 
 func flash(at: Vector3, c := Color(1.0, 0.85, 0.6), power := 3.0) -> void:
 	_flash.global_position = at
 	_flash.light_color = c
-	_flash.light_energy = power
+	_flash.light_energy = power * (0.2 if SaveSystem.setting("menos_destellos") else 1.0)
 	_flash.visible = true
 	_flash_t = 0.12
 

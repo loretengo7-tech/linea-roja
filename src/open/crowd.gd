@@ -526,6 +526,18 @@ func near(p: Vector3, r := 1.9) -> Walk:
 	return best
 
 
+## Cuanto hay que correrse para no quedar metido adentro de alguien: vector que aleja, tan largo como lo que se pisan.
+func aparta(p: Vector3) -> Vector3:
+	var s := Vector3.ZERO
+	for k in folk:
+		if not k.used or absf(k.pos.y - p.y) > 1.2: continue
+		var d := Vector3(p.x - k.pos.x, 0, p.z - k.pos.z)
+		var l := d.length()
+		if l < 0.52 and l > 0.01:
+			s += d / l * (0.52 - l)
+	return s
+
+
 func obstacles(out: Array, p: Vector3) -> void:
 	for k in folk:
 		if k.used and k.state in ["cross", "flee", "down"] and k.pos.distance_to(p) < 80.0:

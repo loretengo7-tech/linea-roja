@@ -28,6 +28,7 @@ var steering := 0.0
 
 var _spinners: Array[Node3D] = []
 var _head_light: SpotLight3D
+var _giro_faro := 0.0
 var _shadow: MeshInstance3D
 var _brake := false
 var _cabin: OmniLight3D
@@ -423,7 +424,7 @@ func set_brake(on: bool) -> void:
 		_update_tail()
 
 
-func sync(v: Vehicle, _dt: float) -> void:
+func sync(v: Vehicle, dt: float) -> void:
 	for k in 4:
 		var w := v.wheels[k]
 		pose_wheel(k, w.offset, v.steer_angle if w.front else 0.0, w.spin)
@@ -432,6 +433,10 @@ func sync(v: Vehicle, _dt: float) -> void:
 	if _puesto and _puesto.visible:
 		_puesto.volante.basis = Basis(Vector3.RIGHT, -0.42) * Basis(Vector3.BACK, clampf(-v.steer_angle * 5.0, -2.6, 2.6))
 		_puesto.marca(v.speed, v.drive_train.rpm, config.redline, v.drive_train.gear, headlights_on)
+		_puesto.hamaca(dt, v.linear_velocity)
+	if _head_light and headlights_on:      # el haz acompaña a la curva y se levanta un poco con la velocidad
+		_giro_faro = lerpf(_giro_faro, clampf(v.steer_angle * 0.65, -0.24, 0.24) * smoothstep(1.0, 6.0, v.speed), 1.0 - exp(-dt * 5.0))
+		_head_light.rotation = Vector3(deg_to_rad(lerpf(-5.2, -3.4, smoothstep(8.0, 30.0, v.speed))), -_giro_faro, 0)
 	set_brake(v.brake_light)
 	if config.two_wheels:   # La moto se inclina hacia el interior de la curva
 		var lean := clampf(-v.steer_angle * v.speed * v.speed / config.wheelbase() / 9.81, -0.75, 0.75)

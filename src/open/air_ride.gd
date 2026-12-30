@@ -25,6 +25,7 @@ var _luz: OmniLight3D
 var _hum: AudioStreamPlayer
 var _fila := 6
 var _lado := -1.0
+var _col := 0                    ## 0 ventanilla, 1 medio, 2 pasillo
 var _u := 0.0                    ## metros recorridos
 var _v := 0.0
 var _t := 0.0
@@ -77,7 +78,30 @@ static func falta(a: String, b: String) -> float:
 	return fare(a, b) - (0.0 if v.is_empty() else fare(v.from, v.to))
 
 
-func buy(a: String, b: String) -> void:
+const CIERRA := 30.0             ## minutos antes de la salida en que se deja de vender
+const FILAS := [4, 11]
+
+## Salidas de `a` a `b` que todavia se venden, en minutos desde que empezo la partida: seis por dia, siempre a la misma hora para cada ruta.
+static func salidas(a: String, b: String, ahora: float, cuantas := 3) -> Array:
+	var h := absi(hash(a + ">" + b))
+	var r: Array = []
+	var dia := floorf(ahora / 1440.0)
+	while r.size() < cuantas:
+		for k in 6:
+			var t := dia * 1440.0 + 400.0 + (h % 12) * 5.0 + k * 170.0 + ((h / (7 + k)) % 5) * 10.0
+			if t - CIERRA > ahora and r.size() < cuantas: r.append(t)
+		dia += 1.0
+	return r
+
+
+## Asientos ya vendidos de ese vuelo: siempre los mismos, y nunca todos.
+static func ocupado(a: String, b: String, sale: float, fila: int, letra: int) -> bool: return absi(hash([a, b, int(sale), fila, letra])) % 100 < 46
+
+
+static func letra_de(lado: float, col: int) -> String: return "ABCDEF"[col if lado < 0.0 else 5 - col]
+
+
+func buy(a: String, b: String, sale := 0.0, fila := 6, lado := 0.0, col := 0) -> void:
 	if world.fleet.driving or world.jobs.active() or _busy or ride.on:
 		Life.notify("Ahora no podés volar", "Bajá del vehículo o terminá el turno.", "warn")
 		return
@@ -87,7 +111,7 @@ func buy(a: String, b: String) -> void:
 	if x < 0.0:
 		Life.s.bank += Life.whole(-x)
 		Life.bank.log_move(-x, "Diferencia por cambio de vuelo", "bank")
-	ticket = {"from": a, "to": b}
+	ticket = {"from": a, "to": b, "sale": sale if sale > 0.0 else salidas(a, b, Life.s.minutes, 1)[0], "fila": fila, "lado": lado, "col": col}
 	Life.s["vuelo"] = ticket.duplicate()
 	Life.touch()
 	world.ui.close()
@@ -95,7 +119,27 @@ func buy(a: String, b: String) -> void:
 		_despega()
 		return
 	step = "wait"
-	Life.notify("Vuelo a %s · Puerta 2" % nombre(b), "La puerta está al fondo del hall, frente a los aviones.", "good")
+	Life.notify("Vuelo a %s · Puerta 2" % nombre(b), "Sale a las %s, asiento %s. La puerta está al fondo del hall, frente a los aviones." % [Life.time_text(ticket.sale), _butaca()], "good")
+
+
+func _butaca() -> String:
+	return "%d%s" % [int(ticket.get("fila", 6)) + 1, letra_de(ticket.lado, int(ticket.get("col", 0)))] if float(ticket.get("lado", 0.0)) != 0.0 else "de ventanilla"
+
+
+## El reloj llega hasta la hora de salida. Si el vuelo ya se fue, se sale en el que sigue sin pagar de nuevo; con tormenta, una hora mas tarde.
+func _espera() -> String:
+	if not ticket.has("sale") or Life.shared:
+		return ""
+	var sale := float(ticket.sale)
+	var dice := ""
+	if sale < Life.s.minutes:
+		sale = float(salidas(ticket.from, ticket.to, Life.s.minutes - CIERRA, 1)[0])
+		dice = "Perdiste tu vuelo: te pasaron al de las %s." % Life.time_text(sale)
+	if Life.forecast(int(sale / 1440.0), int(fmod(sale, 1440.0) / 180.0)) == "storm":
+		sale += 60.0
+		dice = "Salida demorada una hora por tormenta."
+	Life.advance(clampf(sale - Life.s.minutes, 0.0, 1440.0), "trip")
+	return dice
 
 
 func prompts(o: Array, p: Vector3) -> void:
@@ -111,7 +155,7 @@ func prompts(o: Array, p: Vector3) -> void:
 	var s := Aeropuerto.de(ticket.from)
 	var q := Aeropuerto.embarque(s)
 	if p.distance_to(q) < 5.0:
-		o.append({"text": "Embarcar a " + nombre(ticket.to), "act": "ride", "data": {"do": "air"}, "pos": q, "d": 0.0, "pri": 0})
+		o.append({"text": "Embarcar a " + nombre(ticket.to) + ("" if not ticket.has("sale") else " · " + Life.time_text(ticket.sale)), "act": "ride", "data": {"do": "air"}, "pos": q, "d": 0.0, "pri": 0})
 
 
 func riding_prompts(o: Array) -> void:
@@ -124,6 +168,7 @@ func riding_prompts(o: Array) -> void:
 
 
 func otro_lado() -> void:
+	_col = 0
 	_lado = -_lado
 	_mira()
 
@@ -219,7 +264,9 @@ func _despega() -> void:
 		return
 	_busy = true
 	AudioManager.ui("bus_door", -6.0)
+	var dice: Array = [""]
 	await world.ui.fade(func() -> void:
+		dice[0] = _espera()
 		var de: String = world.insides.at
 		if world.insides.is_flat():
 			world.insides.leave_flat()
@@ -238,6 +285,8 @@ func _despega() -> void:
 		var p := _en(_u)
 		world.walker.global_position = p
 		world._load_around(p)
+		_fila = clampi(int(ticket.get("fila", 6)), FILAS[0], FILAS[1])
+		_col = int(ticket.get("col", 0))
 		_armar()
 		_ubica(0.0)
 		ride._ride(66.0)
@@ -249,9 +298,11 @@ func _despega() -> void:
 		if f.distance_to(medio) < 9000.0:      # del lado del Fuji, si se ve
 			var dir := (_en(_vuelo.largo * 0.45 + 60.0) - medio)
 			_lado = 1.0 if dir.cross(Vector3.UP).dot(f - medio) > 0.0 else -1.0
+		if float(ticket.get("lado", 0.0)) != 0.0: _lado = signf(float(ticket.lado))      # el que eligio al comprar
 		_mira()
 		_hum.play(), 0.5)
 	_busy = false
+	if dice[0] != "": Life.notify("赤い夜航空", dice[0], "warn")
 	Life.notify("赤い夜航空 · Vuelo a " + nombre(ticket.to), "Abrochate el cinturón: mirá por la ventanilla.", "good")
 
 
@@ -294,6 +345,8 @@ func _sentar() -> void:
 	var l: Array = []
 	for e: Array in [[_fila - 1, 1.18 - ANCHO_AS], [_fila, 1.18], [_fila - 1, -1.18 + ANCHO_AS], [_fila - 2, 1.18 + ANCHO_AS], [_fila - 2, -1.18], [_fila - 3, 1.18], [_fila + 1, -1.18 + ANCHO_AS], [_fila - 4, -1.18 - ANCHO_AS]].slice(0, [4, 5, 7, 8][GraphicsSettings.level]):
 		l.append(e)
+	var mio := float(ticket.get("lado", _lado)) * (1.18 + ANCHO_AS * (1 - _col))
+	l = l.filter(func(e: Array) -> bool: return e[0] != _fila or absf(float(e[1]) - mio) > 0.2)
 	for e: Array in l:
 		await get_tree().process_frame
 		if not is_instance_valid(c) or c != _nave:
@@ -447,7 +500,7 @@ func seat_at() -> Vector3:
 		return world.walker.global_position
 	if world.cam.mode != WorldCamera.Mode.FIRST:
 		return _nave.global_position + Vector3.UP * 3.0
-	return _nave.global_transform * Vector3(_lado * 1.74, PISO + 1.18, _asiento_z() - 0.17) - Vector3.UP * 1.62
+	return _nave.global_transform * Vector3(_lado * (1.74 - _col * ANCHO_AS), PISO + 1.18, _asiento_z() - 0.17) - Vector3.UP * 1.62
 
 
 func look_yaw() -> float:

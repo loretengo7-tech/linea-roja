@@ -332,6 +332,53 @@ func vuelos(a: Dictionary) -> void:
 	_vuelos(ui.panel("赤い夜航空 · Akai Yoru Air", "Vuelos dentro de Japón. El viaje es de verdad: se ve todo el país desde la ventanilla."), String(a.get("a", "")))
 
 
+## Elegir la salida y el asiento antes de pagar. Los vendidos llevan una cruz y no se pueden tocar.
+func butacas(a: Dictionary) -> void:
+	var de: String = a.de
+	var id: String = a.a
+	var sale: float = a.get("sale", 0.0)
+	var fila: int = a.get("fila", -1)
+	var lado: float = a.get("lado", -1.0)
+	var col: int = a.get("col", 0)
+	var hay := AirRide.salidas(de, id, Life.s.minutes)
+	if sale <= 0.0: sale = hay[0]
+	var otra := func(t: float, f: int, l: float, c: int) -> void: ui.open("butacas", {"de": de, "a": id, "sale": t, "fila": f, "lado": l, "col": c})
+	var b := ui.panel("%s → %s" % [AirRide.nombre(de), AirRide.nombre(id)], "Elegí la salida y el asiento. La venta cierra 30 minutos antes.", 0.6)
+	ui.buttons(b, hay.map(func(t: float) -> Array: return [("Mañana " if int(t / 1440.0) > Life.day() else "") + Life.time_text(t), func() -> void: otra.call(t, -1, -1.0, 0), t == sale]))
+	var libre := func(f: int, l: float, c: int) -> bool: return not AirRide.ocupado(de, id, sale, f, c if l < 0.0 else 5 - c)
+	if fila < 0:      # la primera ventanilla libre, cerca del ala
+		for f: int in [6, 7, 5, 8, 4, 9, 10, 11]:
+			for l: float in [-1.0, 1.0]:
+				if fila < 0 and libre.call(f, l, 0):
+					fila = f
+					lado = l
+	fila = maxi(fila, 6)
+	var g := GridContainer.new()
+	g.columns = 8
+	g.add_theme_constant_override("h_separation", 6)
+	g.add_theme_constant_override("v_separation", 6)
+	for t: String in ["", "A", "B", "C", "", "D", "E", "F"]:
+		var e := UITheme.label(t, 20, UITheme.MUTED)
+		e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		g.add_child(e)
+	for f in range(AirRide.FILAS[0], AirRide.FILAS[1] + 1):
+		g.add_child(UITheme.label("%d" % (f + 1), 20, UITheme.MUTED))
+		for k in 6:
+			var l := -1.0 if k < 3 else 1.0
+			var c := k if k < 3 else 5 - k
+			if k == 3: g.add_child(UITheme.label("ala" if f in [6, 7, 8] else "  ", 14, UITheme.MUTED))
+			var q := Chip.make("×" if not libre.call(f, l, c) else "●" if f == fila and l == lado and c == col else "○", f == fila and l == lado and c == col, otra.bind(sale, f, l, c), 0)
+			q.disabled = not libre.call(f, l, c)
+			q.modulate.a = 0.35 if q.disabled else 1.0
+			q.mouse_filter = Control.MOUSE_FILTER_PASS
+			q.tooltip_text = "Fila %d, asiento %s" % [f + 1, AirRide.letra_de(l, c)]
+			g.add_child(q)
+	b.add_child(g)
+	ui.note(b, "Asiento %d%s, %s%s." % [fila + 1, AirRide.letra_de(lado, col), ["ventanilla", "del medio", "pasillo"][col], ", sobre el ala" if fila in [6, 7, 8] else ""], UITheme.TEXT, 24)
+	var x := AirRide.falta(de, id)
+	ui.buttons(b, [["Pagar " + Life.money(maxf(x, 0.0)) + " y confirmar", func() -> void: world.ride.air.buy(de, id, sale, fila, lado, col), true], ["Volver", func() -> void: ui.open("vuelos" if de != "" else "airport", {"a": de}), false]])
+
+
 func _vuelos(b: VBoxContainer, de: String) -> void:
 	var v := AirRide.pasaje()
 	if not v.is_empty():
@@ -345,7 +392,9 @@ func _vuelos(b: VBoxContainer, de: String) -> void:
 		var que := "Volar · " + Life.money(x)
 		if mio: que = "Volar" if de == "" else "Pasaje comprado"
 		elif not v.is_empty(): que = "Cambiar" if is_zero_approx(x) else "Cambiar · pagás " + Life.money(x) if x > 0.0 else "Cambiar · te devuelven " + Life.money(-x)
-		ui.row(b, AirRide.nombre(id) + ("  " + String(s.jp) if id != "" else "  ネオン空港"), String(s.get("t", "El aeropuerto de la isla.")), [[que, func() -> void: world.ride.air.buy(de, id), true, mio and de != ""]])
+		ui.row(b, AirRide.nombre(id) + ("  " + String(s.jp) if id != "" else "  ネオン空港"), String(s.get("t", "El aeropuerto de la isla.")), [[que, func() -> void:
+			if mio and de == "": world.ride.air.buy(de, id)
+			else: ui.open("butacas", {"de": de, "a": id}), true, mio and de != ""]])
 
 
 func airport(_a: Dictionary) -> void:
