@@ -41,6 +41,8 @@ func build() -> void:
 	mat.set_shader_parameter("relieve", [0, 0, 4, 8][clampi(GraphicsSettings.look, 0, 3)])
 	mat_ruta = ShaderMaterial.new()
 	mat_ruta.shader = load("res://shaders/pais_ruta.gdshader")
+	var rs: Rect2 = Pais.placas["shibuya"].r      # ese barrio tiene su propio tono de asfalto
+	mat_ruta.set_shader_parameter("tinte", Vector4(rs.position.x - 90.0, rs.position.y, rs.end.x + 90.0, rs.end.y))
 	for k: Array in [["grass_tex", "meadow_albedo"], ["forest_tex", "forest_albedo"], ["rock_tex", "rock_albedo"], ["sand_tex", "sand_albedo"], ["noise_tex", "noise"]]:
 		mat.set_shader_parameter(k[0], load("res://assets/textures/%s.png" % k[1]))
 	for k: Array in [["asphalt_tex", "asphalt_albedo"], ["noise_tex", "noise"]]:
@@ -267,7 +269,9 @@ func _armar(c: Vector3i) -> void:
 		var uv := PackedVector2Array()
 		var uv2 := PackedVector2Array()      # flores: solo cerca de un campo
 		var pinta := Pais.pinta_cerca(r)
-		if pinta:
+		var ciudades := Pais.placas.values().filter(func(q: Dictionary) -> bool: return q.ciudad and r.grow(170.0).intersects(q.r))
+		var urbano := not ciudades.is_empty()
+		if pinta or urbano:
 			uv2.resize(w * w)
 		var ix := PackedInt32Array()
 		v.resize(w * w)
@@ -307,9 +311,15 @@ func _armar(c: Vector3i) -> void:
 				n[a] = nr
 				k[a] = Pais.bioma(x, z)
 				uv[a] = Vector2(arena, smoothstep(9.0, 5.4, Pais.ruta(x, z).x) if st < 9.0 else 0.0)
+				if urbano:      # al lado de una ciudad el suelo sigue siendo vereda y se va deshaciendo (UV2.x negativo)
+					var pc := 0.0
+					for q: Dictionary in ciudades:
+						pc = maxf(pc, 1.0 - Pais.lejos(q, x, z) / 160.0)
+					uv2[a] = Vector2(-pc, 0.0)
 				if pinta:
 					var fl := Pais.pinta(x, z)
-					uv2[a] = Vector2(fl.x, fl.y)
+					if fl.x + fl.y > 0.0:
+						uv2[a] = Vector2(fl.x, fl.y)
 					if fl.z > 0.0:
 						uv[a].x = maxf(arena, fl.z * 2.0)
 				minimo = minf(minimo, y)
@@ -349,7 +359,7 @@ func _armar(c: Vector3i) -> void:
 						n.append(n[x])
 						k.append(k[x])
 						uv.append(uv[x])
-						if pinta:
+						if pinta or urbano:
 							uv2.append(uv2[x])
 					ix.append_array([l[0], l[1], b, l[1], b + 1, b, l[0], b, l[1], l[1], b, b + 1])
 		if macizo > 0:
@@ -365,7 +375,7 @@ func _armar(c: Vector3i) -> void:
 						n.append(n[q])
 						k.append(k[q])
 						uv.append(uv[q])
-						if pinta:
+						if pinta or urbano:
 							uv2.append(uv2[q])
 					ix.append_array([p0, p1, b, p1, b + 1, b, p0, b, p1, p1, b, b + 1])
 			var arr := []
@@ -374,7 +384,7 @@ func _armar(c: Vector3i) -> void:
 			arr[Mesh.ARRAY_NORMAL] = n
 			arr[Mesh.ARRAY_COLOR] = k
 			arr[Mesh.ARRAY_TEX_UV] = uv
-			if pinta:
+			if pinta or urbano:
 				arr[Mesh.ARRAY_TEX_UV2] = uv2
 			arr[Mesh.ARRAY_INDEX] = ix
 			e["suelo"] = arr
@@ -395,6 +405,32 @@ func _armar(c: Vector3i) -> void:
 	_lock.lock()
 	_hechos.append(e)
 	_lock.unlock()
+
+
+## Donde una avenida con cantero al medio sale de un barrio, el cantero termina en punta y no cortado: [x, y, z, rumbo x, rumbo z, ancho, largo].
+func _puntas(r: Rect2, b: MeshBuffer, s: MeshBuffer) -> void:
+	for q: Array in Pais.datos.get("canteros", []):
+		if not r.has_point(Vector2(q[0], q[2])):
+			continue
+		var f := Vector3(q[3], 0, q[4])
+		var l := f.cross(Vector3.UP)
+		var o := Vector3(q[0] - r.position.x, q[1], q[2] - r.position.y)
+		var ant := []
+		for i in 9:
+			var u := i / 8.0
+			var w: float = q[5] * 0.5 * sqrt(maxf(1.0 - u * u, 0.0)) * (1.0 - 0.45 * u)
+			var e := o + f * float(q[6]) * u
+			var ru := Pais.ruta(e.x + r.position.x, e.z + r.position.y)
+			if ru.x < 12.0:
+				e.y = lerpf(o.y, ru.y + Pais.peralte(int(ru.z), ru.w, e.x + r.position.x, e.z + r.position.y), minf(u * 4.0, 1.0))
+			var up := Vector3.UP * 0.16
+			var g := [e - l * w + Vector3.DOWN * 0.3, e - l * w + up, e - l * maxf(w - 0.14, 0.0) + up, e + l * maxf(w - 0.14, 0.0) + up, e + l * w + up, e + l * w + Vector3.DOWN * 0.3]
+			if i > 0:
+				for k in 5:
+					b.quad_pts(ant[k + 1], ant[k], g[k], g[k + 1], Vector2(1, 1), Color(0, 0, 0.3, 1) if k == 2 else Color(1, 0, 0))
+					if s != null:
+						s.quad_pts(ant[k + 1], ant[k], g[k], g[k + 1])
+			ant = g
 
 
 ## Cuadros del suelo que un tubo de la autopista atraviesa: el lecho del mar y la cara del acantilado por donde entra.
@@ -629,6 +665,8 @@ func _ruta(r: Rect2, z: int, e: Dictionary) -> void:
 		var q := Vector3(Pais.nodos[n][0], Pais.nodos[n][1], Pais.nodos[n][2])
 		if r.has_point(Vector2(q.x, q.z)):
 			_cruce(q, Pais.cruces[n], o - Vector3.UP * (0.015 if z == 0 else 0.095), b, s if z == 0 else null)
+	if z < 2:
+		_puntas(r, b, s if z == 0 else null)
 	if not b.empty():
 		e["ruta"] = b.arrays()
 	if not s.empty():

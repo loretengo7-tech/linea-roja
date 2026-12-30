@@ -115,6 +115,10 @@ func _advance(c: Dictionary) -> void:
 	if c.u < total:
 		return
 	if c.p1.is_empty():
+		if not _hay_lugar(c):      # la entrada esta ocupada: espera en la punta en vez de encimarse
+			c.u = total
+			c.v = 0.0
+			return
 		if graph is PaisGrafo and world.get("via") and world.via.traffic.take(c, String(Pais.nodos[c.at][3]).get_slice("/", 0)):      # sigue viaje por la autopista
 			c["gone"] = true
 			c.xf.origin.y = -500.0
@@ -134,6 +138,25 @@ func _advance(c: Dictionary) -> void:
 
 
 ## Auto que entra al lugar desde la ruta, por la salida de ese nombre.
+## El tramo que sigue del otro lado del borde, tiene lugar en la entrada?
+func _hay_lugar(c: Dictionary) -> bool:
+	var otro: ShibTraffic = null
+	if graph is PaisGrafo:
+		var n := String(Pais.nodos[c.at][3])
+		var z: ShibZone = world.lugar(n.get_slice("/", 0)) if n != "" and not ViaPlan.ARMS.has(n.get_slice("/", 0)) else null
+		otro = z.traffic if z else null
+	elif world.get("pais"):
+		otro = world.pais.traffic
+	if otro == null or otro.process_mode == Node.PROCESS_MODE_DISABLED:
+		return true
+	var fw: Vector3 = -c.xf.basis.z
+	for o: Dictionary in otro.list:
+		var d: Vector3 = o.xf.origin - c.xf.origin
+		if d.length() < (c.len + o.len) * 0.5 + 1.5 and fw.dot(-o.xf.basis.z) > 0.0 and d.dot(fw) > -1.0:
+			return false
+	return true
+
+
 func llega_de_afuera(from: Dictionary, salida: String) -> void:
 	var n: int = graph.ward.data.names.find(salida)
 	if n < 0 or not graph.arms.has(n) or list.size() > 34 or process_mode == Node.PROCESS_MODE_DISABLED:

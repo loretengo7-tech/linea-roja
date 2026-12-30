@@ -7,6 +7,10 @@ extends SceneTree
 const ANCHO_MAX := 30.0        # mas grande que esto es una manzana entera: se informa y no se toca
 
 
+## Autopista elevada que el modelo de la ciudad trae maciza hasta el piso y tapaba la avenida: [donde, piso viejo, piso nuevo, pilares cada tantos metros].
+const VIADUCTOS := {"shibuya": [AABB(Vector3(410.4, 5.0, 112.0), Vector3(292.2, 12.0, 45.0)), 5.59, 13.43, 30.0]}
+var viaducto := []
+var elevado := {}
 var esquinas: Array[AABB] = []
 var origen := Vector3.ZERO
 
@@ -28,6 +32,18 @@ func _init() -> void:
 		var cajas: Array[AABB] = []
 		esquinas = []
 		origen = w.origin
+		viaducto = VIADUCTOS.get(id, [])
+		elevado = {}
+		if not viaducto.is_empty():
+			pack = pack.duplicate()
+			pack.parts = pack.parts.duplicate()
+			var kk: Array = pack.parts.keys()
+			kk.sort_custom(func(a: String, b: String) -> bool: return a.begins_with("solido") and not b.begins_with("solido"))      # el solido primero: de ahi salen los pilares
+			for k: String in kk:
+				var m: Variant = _eleva(k, pack.parts[k])
+				if m != null:
+					pack.parts[k] = m
+					elevado[k] = m
 		for k: String in pack.parts:
 			if not (k.begins_with("solido_") or k.begins_with("replica_") or k.begins_with("edif_")):
 				continue
@@ -46,10 +62,10 @@ func _init() -> void:
 				elif por == "grande" and c[2] > 0.3:
 					esquinas.append(g)
 		var o: Resource = load("res://src/shibuya/shib_pack.gd").new()
-		for k: String in pack.parts if not cajas.is_empty() or not esquinas.is_empty() else {}:
+		for k: String in pack.parts if not cajas.is_empty() or not esquinas.is_empty() or not elevado.is_empty() else {}:
 			var m: Variant = _sin(k.get_slice("_", 0), pack.parts[k], cajas)
-			if m != null:
-				o.parts[k] = m
+			if m != null or elevado.has(k):
+				o.parts[k] = m if m != null else elevado[k]
 		var to := "res://assets/%s/despejado.res" % id
 		if o.parts.is_empty():
 			if FileAccess.file_exists(to): DirAccess.remove_absolute(to)
@@ -57,6 +73,124 @@ func _init() -> void:
 		else:
 			print("listo ", id, " ", o.parts.keys(), " ", error_string(ResourceSaver.save(o, to, ResourceSaver.FLAG_COMPRESS)))
 	quit()
+
+
+## Sube el piso del bloque para que quede un tablero y le pone pilares fuera de las calzadas. null si la pieza no tiene nada de eso.
+func _eleva(k: String, p: Variant) -> Variant:
+	var kind := k.get_slice("_", 0)
+	if kind not in ["edif", "sombra", "solido"]:
+		return null
+	var ar := []
+	var t := PackedVector3Array()
+	if p is ConcavePolygonShape3D: t = p.get_faces()
+	else:
+		ar = (p as ArrayMesh).surface_get_arrays(0)
+		for i: int in ar[Mesh.ARRAY_INDEX]: t.append(ar[Mesh.ARRAY_VERTEX][i])
+	var de := _pedazos(t)
+	var c := {}
+	for i in t.size(): c[de[i]] = c[de[i]].expand(t[i]) if c.has(de[i]) else AABB(t[i], Vector3.ZERO)
+	var mio := {}
+	for d: int in c:
+		var b: AABB = c[d]
+		if b.size.x > 100.0 and absf(b.position.y - viaducto[1]) < 0.06 and (viaducto[0] as AABB).encloses(b): mio[d] = b
+	if mio.is_empty():
+		return null
+	var zona: AABB = mio.values()[0]
+	for b: AABB in mio.values(): zona = zona.merge(b)
+	var muestra := -1
+	var alza := func(q: Vector3) -> Vector3: return Vector3(q.x, viaducto[2], q.z) if q.y < viaducto[1] + 0.08 else q
+	for i in t.size():
+		if mio.has(de[i]):
+			if muestra < 0 and i % 3 == 0 and absf((t[i + 1] - t[i]).cross(t[i + 2] - t[i]).normalized().y) < 0.1: muestra = i
+			t[i] = alza.call(t[i])
+	var pil := PackedVector3Array()
+	var arr: Array = _pilares(t, de, mio) if kind == "solido" else _pilares_de(k)
+	for q: Vector3 in arr: pil.append_array(_columna(q))
+	if kind == "solido":
+		t.append_array(pil)
+		var n := ConcavePolygonShape3D.new()
+		n.backface_collision = true
+		n.set_faces(t)
+		return n
+	var v: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]
+	var ix: PackedInt32Array = ar[Mesh.ARRAY_INDEX]
+	for i in ix.size():
+		if mio.has(de[i]): v[ix[i]] = t[i]
+	var base := ix[maxi(muestra, 0)]
+	var antes := v.size()
+	for i in pil.size():
+		ix.append(v.size())
+		v.append(pil[i])
+	for a in range(1, Mesh.ARRAY_INDEX):
+		if ar[a] == null: continue
+		var l: Variant = ar[a]
+		var por: int = l.size() / antes
+		for i in pil.size():
+			if a == Mesh.ARRAY_NORMAL:
+				var g := i / 3 * 3
+				l.append(-(pil[g + 1] - pil[g]).cross(pil[g + 2] - pil[g]).normalized())
+			elif a == Mesh.ARRAY_TEX_UV:
+				l.append(Vector2(pil[i].x + pil[i].z, pil[i].y))
+			else: l.append_array(l.slice(base * por, base * por + por))
+		ar[a] = l
+	ar[Mesh.ARRAY_VERTEX] = v
+	ar[Mesh.ARRAY_INDEX] = ix
+	var n := ArrayMesh.new()
+	n.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar, [], {}, (p as ArrayMesh).surface_get_format(0) & ((0xFFF << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES))
+	return n
+
+
+## Donde van los pilares: por el medio del tablero, o corridos al costado que deje libre la calzada.
+var pilares := PackedVector3Array()
+func _pilares(t: PackedVector3Array, de: PackedInt32Array, mio: Dictionary) -> PackedVector3Array:
+	pilares.clear()
+	var x: float = (viaducto[0] as AABB).position.x + 8.0
+	while x < (viaducto[0] as AABB).end.x:
+		var lo := INF
+		var hi := -INF
+		for i in range(0, t.size(), 3):
+			if not mio.has(de[i]): continue
+			for k in 3:
+				var a := t[i + k]
+				var b := t[i + (k + 1) % 3]
+				if (a.x - x) * (b.x - x) < 0.0:
+					var z := a.lerp(b, (x - a.x) / (b.x - a.x)).z
+					lo = minf(lo, z)
+					hi = maxf(hi, z)
+		if hi > lo:
+			for u: float in [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9]:
+				var q := Vector3(x, 0, lerpf(lo, hi, u))
+				var r := Pais.ruta(q.x + origen.x, q.z + origen.z)
+				if r.x > Pais.ANCHO + 1.8:
+					pilares.append(q)
+					break
+		x += viaducto[3]
+	print("pilares ", pilares.size(), " ", pilares)
+	return pilares
+
+
+func _pilares_de(k: String) -> PackedVector3Array:
+	if pilares.is_empty():      # las mallas se miran antes que los solidos: se calculan con el solido
+		return PackedVector3Array()
+	var o := PackedVector3Array()
+	var col := k.get_slice("_", 1).to_int()
+	for q in pilares:
+		if (11 if q.x < 480.0 else 12 if q.x < 590.0 else 13) == col: o.append(q)
+	return o
+
+
+func _columna(q: Vector3) -> PackedVector3Array:
+	var o := PackedVector3Array()
+	for c: Array in [[1.1, 1.1, 0.0, viaducto[2] - 1.4], [1.3, 4.2, viaducto[2] - 1.4, viaducto[2] + 0.1]]:      # fuste y cabezal
+		var e := [Vector3(-c[0], 0, -c[1]), Vector3(c[0], 0, -c[1]), Vector3(c[0], 0, c[1]), Vector3(-c[0], 0, c[1])]
+		var y0 := Vector3.UP * float(c[2])
+		var y1 := Vector3.UP * float(c[3])
+		for i in 4:
+			var a: Vector3 = q + e[i]
+			var b: Vector3 = q + e[(i + 1) % 4]
+			o.append_array([a + y0, b + y0, b + y1, a + y0, b + y1, a + y1])
+		o.append_array([q + e[0] + y0, q + e[2] + y0, q + e[1] + y0, q + e[0] + y0, q + e[3] + y0, q + e[2] + y0])
+	return o
 
 
 ## La pieza sin los triangulos que caen enteros en una de las cajas; null si no cambia.

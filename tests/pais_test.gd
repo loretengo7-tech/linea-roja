@@ -305,6 +305,11 @@ func _calzada(nombre: String, cerca: Callable) -> void:
 		c.shape = sh
 		c.collision_mask = 1
 		c.transform = Transform3D(Basis.looking_at(q[1], Vector3.UP), Vector3(p.x, (y if is_finite(y) and absf(y - p.y) < 1.0 else p.y) + 1.35, p.z))
+		var ra: Vector3 = c.transform.basis.x * float(q[2]) * 0.6      # calle con caida al costado: la caja se inclina igual que el piso
+		var yi := _piso(p - ra, 1.5, 3.0)
+		var yd := _piso(p + ra, 1.5, 3.0)
+		if is_finite(yi) and is_finite(yd) and absf(yd - yi) < ra.length() * 0.24:
+			c.transform.basis = Basis(Vector3(ra.x * 2.0, yd - yi, ra.z * 2.0).normalized(), Vector3.UP, c.transform.basis.z).orthonormalized()
 		for h: Dictionary in w.get_world_3d().direct_space_state.intersect_shape(c, 4):
 			var ob: CollisionObject3D = h.collider
 			if not ob is StaticBody3D:

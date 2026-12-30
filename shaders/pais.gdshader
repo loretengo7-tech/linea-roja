@@ -1,5 +1,5 @@
 shader_type spatial;
-// Campo, sierras y costas del pais. COLOR = bosque, cultivo, edificado, nieve; UV.x = arena, UV.y = banquina de la ruta.
+// Campo, sierras y costas del pais. COLOR = bosque, cultivo, edificado, nieve; UV.x = arena, UV.y = banquina de la ruta; UV2.x negativo = pegado a una ciudad.
 render_mode specular_disabled;
 #include "res://shaders/city.gdshaderinc"
 #ifndef ANIME
@@ -91,6 +91,16 @@ void fragment() {
 		c = mix(c, mix(mix(vec3(0.12, 0.22, 0.05), vec3(0.17, 0.07, 0.36), smoothstep(0.30, 0.62, hl)), vec3(0.19, 0.09, 0.38), lj), smoothstep(0.35, 0.60, UV2.y));
 	}
 	c = mix(c, vec3(0.36, 0.33, 0.29) * (0.7 + 0.6 * m2.g), UV.y);
+	float ciu = clamp(-UV2.x, 0.0, 1.0);
+	if (ciu > 0.01) {      // al lado de una ciudad sigue el mismo cemento del barrio (shib_ground, tipo 3) y se deshace en manchas
+		vec2 sl4 = fract(p / 4.0); float ju = (1.0 - smoothstep(20.0, 70.0, far)) * step(min(sl4.x, sl4.y), 0.008); vec3 ma = texture(noise_tex, p * 0.017).rgb;
+#ifdef ANIME
+		vec3 ce = pintar(vec3(0.285, 0.272, 0.252) * (0.70 + 0.55 * mix(ma.r, 0.5, 0.75)) * (1.0 - 0.35 * ju), pt, 0.5) * 0.62;
+#else
+		vec3 ce = vec3(0.17, 0.168, 0.163) * (0.55 + 0.8 * ma.r) * (1.0 - 0.4 * ju) * 0.62;
+#endif
+		c = mix(c, ce, smoothstep(0.12, 0.60, ciu + (m2.r - 0.5) * 0.45 + (m.g - 0.5) * 0.30) * (1.0 - clamp(abs(UV.x), 0.0, 1.0)) * smoothstep(0.35, 0.20, sl));
+	}
 	float nv = max(COLOR.a, snow * 0.9); c = mix(c, vec3(0.40, 0.47, 0.61), smoothstep(0.30, 0.55, nv + (m2.g - 0.5) * 0.35) * smoothstep(0.50, 0.26, sl) * (1.0 - UV.y * 0.7));
 	if (fk > 0.0) c = mix(c, mix(vec3(0.56, 0.64, 0.80), vec3(0.86, 0.90, 0.97), smoothstep(0.35, 0.65, m2.g)), smoothstep(0.34, 0.60, fj.b + (m2.g - 0.5) * mix(0.34, 0.10, smoothstep(200.0, 900.0, far))));      // nieve en vetas
 	if (fk > 0.0 || rel) NORMAL = normalize((VIEW_MATRIX * vec4(no, 0.0)).xyz);
