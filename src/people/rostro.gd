@@ -37,6 +37,9 @@ const ANIMOS := {
 const BOCA := {"a": "b_a", "á": "b_a", "e": "b_e", "é": "b_e", "i": "b_i", "í": "b_i", "y": "b_i", "o": "b_o", "ó": "b_o", "u": "b_u", "ú": "b_u"}
 const TOPE := {"b_a": 0.92, "b_i": 0.80, "b_u": 0.85, "b_e": 0.85, "b_o": 0.90}      ## apertura de cada vocal cuando grita
 const ABIERTAS := ["b_alegre", "b_triste", "b_sorpresa", "b_enojo", "b_a", "b_i", "b_u", "b_e", "b_o"]      ## bocas de animo que muestran los dientes
+## como se mueve cada parte: [cuanto espera, respecto de lo que dura el cambio; velocidad; amortiguacion: menos de 1 se pasa un poco y vuelve]
+const PARTE := {"c_": [0.0, 1.45, 0.66], "o_": [0.10, 1.7, 0.80], "b_": [0.20, 1.35, 0.70], "m_": [0.25, 1.2, 0.75]}
+const RESTO := [0.15, 0.9, 0.85]
 const EXTRA := ["rubor", "llanto", "vacio", "agita", "tiembla", "baja", "costado", "ladea"]
 
 var human: Human
@@ -58,6 +61,16 @@ var _calla := 1.0                ## cuanto de la boca del animo queda mientras h
 static var _pistas := {}         ## grabacion -> pista tal como sale de tools/voces/labios.py
 static var _armadas := {}
 var _boca := {}
+var capa := {}                   ## lo que pide una actuacion (Actua): forma -> cuanto, encima del animo
+var capa_k := 0.0                ## cuanto tapa la actuacion al animo
+var cabeza := Vector3.ZERO       ## giro de la actuacion: x hacia su izquierda, y arriba, z ladeada
+var ojos := Vector2.ZERO
+var fijo := 0.0                  ## 1 = sostiene la mirada: descuenta lo que la animacion ya giro la cabeza
+var _emp := {}                   ## velocidad de cada gesto, y lo que le falta para salir
+var _demora := {}
+var _fija := Vector2.ZERO        ## microsacada: donde se poso el ojo
+var _fija_va := Vector2.ZERO
+var _salta := 0.6
 var _hablo := 9.0
 var _guino := 1.5
 var _cierra := 0.0
@@ -141,6 +154,9 @@ func poner(que: String, k := 1.0, seg := 0.35) -> void:
 	animo = que if ANIMOS.has(que) else "sereno"
 	fuerza = k
 	_vel = 3.0 / maxf(seg, 0.02)
+	# la cara no cambia toda junta: arrancan las cejas, siguen los ojos y al final la boca; el rubor llega solo
+	for g: String in _indices.keys() + EXTRA:
+		_demora[g] = float(PARTE.get(g.left(2), RESTO)[0]) * minf(seg, 0.8) if seg > 0.06 else 0.0
 	_meta = {}
 	for g: String in ANIMOS[animo]:
 		_meta[g] = float(ANIMOS[animo][g]) * k
@@ -227,15 +243,28 @@ func _process(dt: float) -> void:
 	_t += dt
 	_hablo += dt
 	for g: String in _meta.keys() + _ahora.keys():
-		_ahora[g] = lerpf(_ahora.get(g, 0.0), _meta.get(g, 0.0), 1.0 - exp(-_vel * dt))
-	# parpadeo: cada 2 a 5 segundos, a veces doble
+		if _demora.get(g, 0.0) > 0.0:
+			_demora[g] -= dt
+			continue
+		var p: Array = PARTE.get(g.left(2), RESTO)
+		var x: float = _ahora.get(g, 0.0)
+		var v: float = _emp.get(g, 0.0)
+		var w: float = minf(_vel * p[1] * (0.45 if g == "rubor" else 1.0), 60.0)
+		var n := maxi(ceili(dt * 200.0), 1)
+		for q in n:
+			v += ((_meta.get(g, 0.0) - x) * w * w - 2.0 * p[2] * w * v) * dt / n
+			x += v * dt / n
+		_ahora[g] = x
+		_emp[g] = v
+	# parpadeo: cada 2 a 5 segundos, a veces doble; baja rapido y sube mas despacio
 	_guino -= dt
 	if _guino < 0.0:
 		_guino = randf_range(0.16, 0.24) if randf() < 0.14 else randf_range(1.8, 5.0)
 		_cierra = 1.0
-	_cierra = maxf(_cierra - dt * 7.5, 0.0)
-	var parpado := 1.0 if dormido else sin(clampf(_cierra, 0.0, 1.0) * PI)
-	var ya: float = maxf(float(_ahora.get("o_cierra", 0.0)), float(_ahora.get("o_alegre", 0.0)))
+	_cierra = maxf(_cierra - dt * 5.4, 0.0)
+	var parpado := 1.0 if dormido else smoothstep(1.0, 0.68, _cierra) * smoothstep(0.0, 0.55, _cierra)
+	var ya: float = clampf(maxf(_da("o_cierra"), _da("o_alegre")), 0.0, 1.0)
+	if capa_k > 0.5: parpado = 0.0      # la actuacion decide cuando cierra los ojos
 	var dice := labios(_pista, _seg + 0.03) if _seg >= 0.0 else {}      # la boca se adelanta un pelo al sonido, como al hablar de verdad
 	for v: String in ["b_a", "b_i", "b_u", "b_e", "b_o"]:
 		if _seg >= 0.0:
@@ -248,18 +277,30 @@ func _process(dt: float) -> void:
 		suma += _boca[v]
 	var agita: float = _ahora.get("agita", 0.0) * (0.5 + 0.5 * sin(_t * 13.0))
 	for g: String in _indices:
-		var k: float = _ahora.get(g, 0.0)
+		var k := _da(g)
 		if g == "o_cierra":
 			k = maxf(k, parpado * (1.0 - ya))
 		elif g.begins_with("b_"):
 			k = k * (1.0 - 0.55 * minf(suma, 1.0)) * (_calla if g in ABIERTAS else 1.0) + _boca.get(g, 0.0)      # al hablar la sonrisa afloja, no se va
 			if g in ["b_alegre", "b_triste"]:
 				k *= 1.0 - 0.22 * agita
-		elif g == "o_triste" or g == "o_sorpresa":
+		elif g == "o_triste" or g == "o_sorpresa" or g.begins_with("o_grande"):
 			k *= 1.0 - parpado
+		elif g == "c_dulce":
+			k += 0.10 * parpado * (1.0 - ya)      # al parpadear la ceja acompaña apenas
 		cara.set_blend_shape_value(_indices[g], clampf(k, 0.0, 1.0))
 	for g: String in ["rubor", "llanto", "vacio"]:
-		_mat.set_shader_parameter(g, _ahora.get(g, 0.0))
+		_mat.set_shader_parameter(g, clampf(_da(g), 0.0, 1.0))
+	# microsacadas: el ojo se posa, y de golpe salta a otro punto cerca; nunca patina
+	_salta -= dt
+	if _salta < 0.0:
+		_salta = randf_range(0.5, 2.4)
+		_fija_va = Vector2(randf_range(-1.0, 1.0), randf_range(-0.7, 0.7)) * 0.0007
+	_fija = _fija.lerp(_fija_va, 1.0 - exp(-55.0 * dt))
+
+
+## Cuanto hay de un gesto: el animo de fondo, corrido por la actuacion, mas lo que ella pide.
+func _da(g: String) -> float: return float(_ahora.get(g, 0.0)) * (1.0 - capa_k) + float(capa.get(g, 0.0))
 
 
 ## Cabeza y ojos hacia lo que mira, con los limites de un cuello.
@@ -277,19 +318,25 @@ func _process_modification_with_delta(dt: float) -> void:
 	if a != Vector3.INF:
 		var d := sk.global_transform.affine_inverse() * a - (pose.origin + Vector3.UP * 0.05)
 		q = Vector2(atan2(d.x, d.z), atan2(d.y, Vector2(d.x, d.z).length()))
+		if fijo > 0.0:
+			var f := pose.basis * sk.get_bone_global_rest(_cabeza).basis.inverse() * Vector3.BACK
+			q -= Vector2(atan2(f.x, f.z), asin(clampf(f.y, -1.0, 1.0))) * fijo
 		_atras = absf(q.x) > (2.25 if _atras else 2.55)      # lo tiene atras: no se rompe el cuello; con margen, para que no dude en el limite
 		if _atras:
 			q = Vector2.ZERO
 	q += Vector2(-0.35 * float(_ahora.get("costado", 0.0)), -0.42 * float(_ahora.get("baja", 0.0)))
 	var tiembla: float = _ahora.get("tiembla", 0.0) + 0.5 * float(_ahora.get("agita", 0.0))
+	if q.distance_to(_giro) > 0.55 and _guino > 0.35 and _cierra <= 0.0: _guino = 0.0      # al llevar la vista lejos se parpadea
 	_giro = _giro.lerp(q, 1.0 - exp(-6.0 * dt))
 	_ladeo = lerpf(_ladeo, float(_ahora.get("ladea", 0.0)), 1.0 - exp(-5.0 * dt))
 	var c := Vector2(clampf(_giro.x, -0.95, 0.95), clampf(_giro.y, -0.55, 0.45))
-	var ojos := (q - c).clamp(Vector2(-0.4, -0.3), Vector2(0.4, 0.3)) + (q - _giro) * 0.5
-	c += Vector2(sin(_t * 31.0), sin(_t * 37.0)) * 0.006 * tiembla + Vector2(sin(_t * 0.7), sin(_t * 0.9)) * 0.012
-	_mat.set_shader_parameter("mirada", Vector2(clampf(ojos.x, -0.45, 0.45) * 0.013, clampf(ojos.y, -0.3, 0.3) * 0.010) + Vector2(sin(floorf(_t * 0.8) * 12.9), sin(floorf(_t * 0.8) * 7.7)) * 0.0006)
+	var ojos_q := (q - c).clamp(Vector2(-0.4, -0.3), Vector2(0.4, 0.3)) + (q - _giro) * 0.5
+	c += Vector2(sin(_t * 31.0), sin(_t * 37.0)) * 0.006 * tiembla + Vector2(sin(_t * 0.7), sin(_t * 0.9)) * 0.006 * (1.0 - capa_k)
+	c += Vector2(cabeza.x, cabeza.y)
+	ojos_q += ojos
+	_mat.set_shader_parameter("mirada", Vector2(clampf(ojos_q.x, -0.45, 0.45) * 0.013, clampf(ojos_q.y, -0.3, 0.3) * 0.010) + _fija)
 	for e: Array in [[_cuello, 0.35], [_cabeza, 0.65]]:
-		var b := Basis(Vector3.BACK, 0.26 * _ladeo * e[1]) * Basis(Vector3.UP, c.x * e[1]) * Basis(Vector3.RIGHT, -c.y * e[1])
+		var b := Basis(Vector3.BACK, (0.26 * _ladeo + cabeza.z) * e[1]) * Basis(Vector3.UP, c.x * e[1]) * Basis(Vector3.RIGHT, -c.y * e[1])
 		if e[0] == _cuello:
 			Cuerpo.gira_cuello(sk, _cuello, b)
 			continue

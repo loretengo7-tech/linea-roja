@@ -40,6 +40,9 @@ void vertex() {
 	lp = VERTEX;
 	int zv = int(COLOR.r * 8.0 + 0.5);
 	if (zv == 7 || (zv == 6 && UV.y > 0.875 && UV.x < 0.625)) { VERTEX.xy += mirada; }
+	if (zv == 8 && UV.x > 0.75 && UV.y > 0.875) {      // las cejas se ven por encima del flequillo, como en el dibujo: se acercan a la camara por la misma linea de vista
+		vec3 ojo = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz; VERTEX = mix(VERTEX, ojo, min(0.045 / max(distance(VERTEX, ojo), 0.1), 0.3));
+	}
 #else
 	if (sin_cara && ((UV.x < 0.5 && UV.y > 0.5) || (UV.y > 0.75 && !(UV.x > 0.875 && UV.y > 0.875)))) { VERTEX = vec3(0.0, 1.0, 0.0); }
 #endif

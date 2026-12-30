@@ -514,6 +514,7 @@ func _apply_anime(l: Dictionary) -> void:
 var _pollera := 0               ## 1 suelta, -1 apoyada (sentada), 0 no lleva
 var _face: ShaderMaterial
 var rostro: Rostro              ## cara con gestos; solo la tiene quien se ve de cerca (Rostro.en)
+var actua: Actua                  ## coreografias de gestos (Actua), si alguna vez actuo
 ## Parpadea solo; dormido los deja cerrados.
 func shut_eyes(on: bool) -> void:
 	if kid_head:

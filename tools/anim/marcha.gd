@@ -3,13 +3,15 @@ extends Node3D
 ## pone los apoyos en el mismo momento del ciclo que la marcha anterior (la ropa, los pasos y la media vuelta siguen sirviendo) y ancla el pie apoyado para que no patine.
 ## Uso: godot --headless --path . res://tools/anim/marcha.tscn      Deja assets/people/marcha_f.res y marcha.json. Se calcula sobre el cuerpo de Akari.
 const N := 36
-## nombre -> [toma lenta, toma rapida, cuanto de la rapida, metros por segundo, segundos del ciclo, marcha que da los tiempos, separacion minima del pie al centro, cuanto se inclina, cuanto queda del vaiven de la cadera y del de los hombros, metros que la cadera se corre hacia el pie que apoya, cuanto queda del rebote]
+## nombre -> [toma lenta, toma rapida, cuanto de la rapida, metros por segundo, segundos del ciclo, marcha que da los tiempos, separacion minima del pie al centro, cuanto se inclina, cuanto queda del giro de la cadera y del de los hombros, metros que la cadera se corre hacia el pie que apoya, cuanto queda del rebote]
 const M := {
-	"n_walk": ["walk", "walk_fast", 0.75, 1.55, 0.98, "u_walk_f", 0.050, 0.0, 0.50, 0.90, 0.016, 0.76],
-	"n_jog": ["run", "sprint", 0.55, 4.3, 0.70, "u_jog", 0.035, 0.06, 0.65, 0.85, 0.010, 0.90],
-	"n_sprint": ["run", "sprint", 1.0, 6.2, 0.62, "u_sprint", 0.03, 0.10, 0.75, 0.90, 0.008, 1.0],
+	"n_walk": ["walk", "walk_fast", 0.75, 1.55, 0.98, "u_walk_f", 0.078, 0.0, 0.22, 0.70, 0.0, 0.76],
+	"n_jog": ["run", "sprint", 0.55, 4.3, 0.70, "u_jog", 0.060, 0.06, 0.45, 0.60, 0.0, 0.90],
+	"n_sprint": ["run", "sprint", 1.0, 6.2, 0.62, "u_sprint", 0.055, 0.10, 0.60, 0.60, 0.0, 1.0],
 }
 const ESTIRA := 0.988
+const LADEO := 0.15
+const CARRIL := 0.85
 const PELVIS := "Bip01 Pelvis"
 var h: Human
 var sk: Skeleton3D
@@ -96,6 +98,11 @@ func _toca(s: String) -> Array:
 	return [tal, pun]
 
 
+func _pie_x(p: Dictionary, s: String) -> float:
+	_pon(p)
+	return _g(s + " Foot").origin.x
+
+
 func _suave(v: Array, veces: int) -> Array:
 	for q in veces:
 		var o := []
@@ -180,11 +187,14 @@ func _arma(n: String, e: Array) -> Animation:
 			dz[(i0 + q) % N] = lerpf(dz[(i0 + l0 - 1) % N], dz[i0], u)
 			dy[(i0 + q) % N] = lerpf(dy[(i0 + l0 - 1) % N], dy[i0], u)
 		var lado := 1.0 if sk.get_bone_global_rest(_b(s + " Foot")).origin.x > 0 else -1.0
-		var dx := maxf(e[6] - xs * lado, 0.0) * lado
-		print(n, " ", s, " apoya ", snappedf(l0 / float(N), 0.01), " del ciclo, corre z ", snappedf(d.min() - med, 0.001), "..", snappedf(d.max() - med, 0.001), " x ", snappedf(dx, 0.001), " alto ", snappedf(lo, 0.001))
+		# cada pie va y vuelve por su propio carril: si pisan sobre una misma linea los muslos se cruzan y arrastran la pollera de un lado al otro
+		var dx := []
+		for i in N: dx.append((maxf(e[6], xs * lado) * lado - _pie_x(pose[i], s)) * CARRIL)
+		dx = _suave(dx, 2)
+		print(n, " ", s, " apoya ", snappedf(l0 / float(N), 0.01), " del ciclo, corre z ", snappedf(d.min() - med, 0.001), "..", snappedf(d.max() - med, 0.001), " x ", snappedf(dx.min(), 0.001), "..", snappedf(dx.max(), 0.001), " alto ", snappedf(lo, 0.001))
 		medio[s] = i0 + l0 * 0.5
 		mueve[s] = [dx, _suave(dy, 1), dz]
-	# el peso pasa al pie que apoya: la cadera va hacia ese lado y la cabeza acompaña la mitad
+	# el peso pasa al pie que apoya: la cadera va apenas hacia ese lado (mas que esto, de atras, parece que se hamaca)
 	var peso := []
 	for i in N: peso.append(e[10] * cos(TAU * (i - medio["L"]) / N))
 	var pel := _b("Pelvis")
@@ -195,15 +205,13 @@ func _arma(n: String, e: Array) -> Animation:
 		pies.append({"L": _g("L Foot"), "R": _g("R Foot")})
 		pose[i][pel][1] += arriba.inverse() * Vector3(peso[i], 0, 0) / sk.motion_scale
 		_pon(pose[i])
-		var alto := _g("Head").origin.y - _g("Spine").origin.y
-		_gira(pose[i], "Spine", Quaternion(Vector3.BACK, peso[i] * 0.5 / alto), ["Neck"])
 	# si una pierna no llega, la cadera baja un poco (parejo, sin saltos)
 	var baja := []
 	for i in N:
 		_pon(pose[i])
 		var x := 0.0
 		for s: String in ["L", "R"]:
-			var fin: Vector3 = pies[i][s].origin + Vector3(mueve[s][0], mueve[s][1][i], mueve[s][2][i])
+			var fin: Vector3 = pies[i][s].origin + Vector3(mueve[s][0][i], mueve[s][1][i], mueve[s][2][i])
 			var A := _g(s + " Thigh").origin
 			var tope := (A.distance_to(_g(s + " Calf").origin) + _g(s + " Calf").origin.distance_to(_g(s + " Foot").origin)) * ESTIRA
 			while x < 0.09 and (A + Vector3.DOWN * x).distance_to(fin) > tope: x += 0.002
@@ -228,7 +236,7 @@ func _arma(n: String, e: Array) -> Animation:
 		_pon(pose[i])
 		for s: String in ["L", "R"]:
 			var pie: Transform3D = pies[i][s]
-			var fin := pie.origin + Vector3(mueve[s][0], mueve[s][1][i], mueve[s][2][i])
+			var fin := pie.origin + Vector3(mueve[s][0][i], mueve[s][1][i], mueve[s][2][i])
 			corta += 1 if not _pierna(pose[i], s, fin, pie.basis.get_rotation_quaternion()) else 0
 			_pon(pose[i])
 	print("   piernas estiradas al tope: ", corta, " de ", N * 2)
@@ -245,14 +253,6 @@ func _arma(n: String, e: Array) -> Animation:
 			out.track_set_path(t, NodePath("Skeleton3D:" + sk.get_bone_name(k)))
 			for i in N + 1: out.position_track_insert_key(t, T * i / N, pose[i % N][k][1])
 	return out
-
-
-## Gira un hueso en el mundo del esqueleto; los `quedan` conservan su direccion.
-func _gira(p: Dictionary, n: String, q: Quaternion, quedan: Array) -> void:
-	var antes := {}
-	for k: String in quedan: antes[k] = _g(k).basis.get_rotation_quaternion()
-	_mira(p, n, q * _g(n).basis.get_rotation_quaternion())
-	for k: String in antes: _mira(p, k, antes[k])
 
 
 func _mira(p: Dictionary, n: String, global: Quaternion) -> void:
@@ -289,7 +289,8 @@ func _parejo(pose: Array) -> void:
 
 ## La captura menea la cadera y los hombros como en una pasarela: se deja solo una parte del giro y de la inclinacion de cada paso. Piernas, cuello y cabeza quedan como estaban.
 func _calma(pose: Array, cadera: float, hombros: float) -> void:
-	for z: Array in [["Pelvis", "Pelvis", cadera, ["Spine", "L Thigh", "R Thigh"]], ["Spine2", "Spine", hombros, ["Neck"]]]:
+	# hueso, el que se corrige, cuanto queda del giro y cuanto de la inclinacion a los costados (casi nada: es lo que de atras se ve como un oscileo)
+	for z: Array in [["Pelvis", "Pelvis", cadera, LADEO, ["Spine", "L Thigh", "R Thigh"]], ["Spine2", "Spine", hombros, 0.0, ["Neck"]], ["Head", "Neck", 0.3, 0.0, []]]:
 		var b := _b(z[0])
 		var m := _b(z[1])
 		var ref := sk.get_bone_global_rest(b).basis.get_rotation_quaternion().inverse()
@@ -303,15 +304,15 @@ func _calma(pose: Array, cadera: float, hombros: float) -> void:
 		for i in N:
 			_pon(pose[i])
 			var g: Vector3 = giros[i]
-			var q := Vector3(g.x, med.y + (g.y - med.y) * z[2], med.z + (g.z - med.z) * z[2])
+			var q := Vector3(g.x, med.y + (g.y - med.y) * z[2], (g.z - med.z) * z[3])
 			var corr := Quaternion(Basis.from_euler(q, EULER_ORDER_YXZ)) * Quaternion(Basis.from_euler(g, EULER_ORDER_YXZ)).inverse()
 			var antes := {}
-			for n: String in z[3]: antes[n] = _g(n).basis.get_rotation_quaternion()
+			for n: String in z[4]: antes[n] = _g(n).basis.get_rotation_quaternion()
 			var pa := sk.get_bone_parent(m)
 			var pq := sk.get_bone_global_pose(pa).basis.get_rotation_quaternion() if pa >= 0 else Quaternion()
 			pose[i].get_or_add(m, [null, null])[0] = (pq.inverse() * corr * sk.get_bone_global_pose(m).basis.get_rotation_quaternion()).normalized()
 			_pon(pose[i])
-			for n: String in z[3]:
+			for n: String in z[4]:
 				var h2 := sk.get_bone_global_pose(sk.get_bone_parent(_b(n))).basis.get_rotation_quaternion()
 				pose[i].get_or_add(_b(n), [null, null])[0] = (h2.inverse() * antes[n]).normalized()
 

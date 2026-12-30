@@ -121,6 +121,8 @@ var _ultimo := 0.0
 var _hipo := 0.0
 var cuidado: Cuidado
 var _hueso := {}
+const CAPA := ["pecho", "gira", "lado", "hom_i", "hom_d", "peso", "aire"]
+var capa := {"pecho": 0.0, "gira": 0.0, "lado": 0.0, "hom_i": 0.0, "hom_d": 0.0, "peso": 0.0, "aire": 0.0}      ## lo que pide una actuacion (Actua), encima de todo
 var _sigue: Array[int] = []      ## huesos que van suaves de un gesto a otro
 var _giro := {}
 
@@ -230,6 +232,10 @@ func _process_modification_with_delta(dt: float) -> void:
 	lado = clampf(lado, -0.10, 0.10) * fuerza
 	gira = clampf(gira, -0.15, 0.15) * fuerza
 	nuca = clampf(nuca, -0.12, 0.18)
+	pecho += capa.pecho - 0.030 * capa.aire
+	hombros += 0.030 * capa.aire
+	gira += capa.gira
+	lado += capa.lado
 	if _no > 0.0:
 		_no = maxf(_no - dt / 1.5, 0.0)
 		gira += sin((1.0 - _no) * TAU * 2.0) * sin(_no * PI) * 0.20 * _no_k
@@ -240,7 +246,7 @@ func _process_modification_with_delta(dt: float) -> void:
 	for q: Array in [["L", 1.0], ["R", -1.0]]:
 		var b: int = _hueso[q[0] + " UpperArm"]
 		var antes := sk.get_bone_global_pose(b).basis
-		_gira(sk, q[0] + " Clavicle", Basis(Vector3.BACK, q[1] * hombros))
+		_gira(sk, q[0] + " Clavicle", Basis(Vector3.BACK, q[1] * (hombros + float(capa.hom_i if q[0] == "L" else capa.hom_d))))
 		# al marcar una palabra la mano sube y vuelve a caer: dobla el codo y el brazo acompaña
 		var sube := clampf(_resorte(q[0], 6.5, dt), -0.10, 0.42) * _brz
 		sk.set_bone_global_pose(b, Transform3D(Basis(Vector3.RIGHT, -pecho * 0.35 - sube * 0.45) * antes, sk.get_bone_global_pose(b).origin))
@@ -375,9 +381,9 @@ func _apoyo(sk: Skeleton3D, dt: float) -> void:
 	var c := human.current
 	var pie: bool = c in DE_PIE or PoseDrama.has(c) and PoseDrama.P[c][0] == "idle"
 	_pierna = lerpf(_pierna, _pide if pie else 0.0, 1.0 - exp(-(1.5 if pie else 8.0) * dt))
-	if absf(_pierna) < 0.01 or _hueso.get("L Foot", -1) < 0:
+	var x: float = _pierna * fuerza + (float(capa.peso) if pie else 0.0)
+	if absf(x) < 0.01 or _hueso.get("L Foot", -1) < 0:
 		return
-	var x := _pierna * fuerza
 	var pies := {}
 	for l: String in ["L ", "R "]: pies[l] = sk.get_bone_global_pose(_hueso[l + "Foot"])
 	var p := sk.get_bone_global_pose(_hueso.Pelvis)
