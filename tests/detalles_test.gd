@@ -105,6 +105,8 @@ func _viaje() -> void:
 	Life.s.minutes = h * 1440.0 + 1080.0
 	antes = Life.s.bank
 	ok(PagesCity.cancela() == 0.0 and Life.s.bank == antes, "desde las 18 no devuelve")
+	Life.s.minutes = 600.0
+	ok(Life.date_text().contains("marzo") and Life.SEASONS[Life.season()] == "Primavera", "en Japon marzo es primavera")
 	# el aviso coincide con el cielo que va a haber
 	Life.s.weather = ""
 	var bien_av := true

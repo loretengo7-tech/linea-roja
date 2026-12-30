@@ -374,10 +374,10 @@ func set_headlights(on: bool, real_light: bool) -> void:
 		_head_light.position = Vector3(0, config.headlights.y + 0.05, config.headlights.z - 0.25)
 		_head_light.rotation_degrees = Vector3(-4.5, 0, 0)
 		_head_light.spot_range = 70.0
-		_head_light.spot_angle = 24.0      # el haz largo: llega lejos y no quema los primeros metros
-		_head_light.spot_angle_attenuation = 0.45
-		_head_light.spot_attenuation = 0.15
-		_head_light.light_energy = 20.0
+		_head_light.spot_angle = 19.0      # el haz largo: llega lejos y no quema los primeros metros
+		_head_light.spot_angle_attenuation = 0.28
+		_head_light.spot_attenuation = 0.12
+		_head_light.light_energy = 10.0
 		_head_light.light_color = Color(0.93, 0.96, 1.0)
 		_head_light.light_cull_mask = 0xFFFFF & ~2
 		_head_light.shadow_enabled = false
@@ -387,9 +387,9 @@ func set_headlights(on: bool, real_light: bool) -> void:
 			cerca.rotation_degrees = Vector3(-10.0, 0, 0)
 			cerca.spot_range = 26.0
 			cerca.spot_angle = 60.0
-			cerca.spot_angle_attenuation = 0.45
+			cerca.spot_angle_attenuation = 0.35
 			cerca.spot_attenuation = 0.6
-			cerca.light_energy = 5.0
+			cerca.light_energy = 2.6
 			cerca.light_color = _head_light.light_color
 			cerca.light_cull_mask = _head_light.light_cull_mask
 			_head_light.add_child(cerca)

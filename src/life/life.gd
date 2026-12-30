@@ -18,7 +18,7 @@ const VERSION := 3
 const SLOTS := 4
 const MONTHS := ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
 const DAYS := ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
-const SEASONS := ["Verano", "Otoño", "Invierno", "Primavera"]
+const SEASONS := ["Invierno", "Primavera", "Verano", "Otoño"]
 const START_DAY := 60          ## 1 de marzo (meses de 30 dias)
 const START_YEAR := 2041
 ## Las cuentas van en una unidad propia; en pantalla todo se muestra en yenes. Asi las partidas de antes y las de otros jugadores siguen valiendo.
@@ -346,7 +346,7 @@ func date_text(d := -1) -> String:
 	return "%s %d de %s" % [DAYS[t.weekday], t.day, MONTHS[t.month].to_lower()]
 
 
-## Hemisferio sur
+## Japon, hemisferio norte: 0 invierno (diciembre a febrero), 1 primavera, 2 verano, 3 otoño
 func season() -> int:
 	var m: int = date().month
 	return 0 if m in [11, 0, 1] else 1 if m in [2, 3, 4] else 2 if m in [5, 6, 7] else 3
