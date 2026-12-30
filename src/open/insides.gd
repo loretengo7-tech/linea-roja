@@ -12,6 +12,8 @@ signal built(it: Interior)
 var world: Node3D
 var live: Dictionary = {}            ## id -> Interior (locales y departamentos)
 var houses: Dictionary = {}          ## id -> Interior (casas: la cascara existe siempre)
+var vivas: Dictionary = {}           ## casas amuebladas ahora: son las unicas con puertas y luces que mover
+var _a_la_vista: Dictionary = {}     ## casas a menos de HOUSE_FAR en la ultima vuelta
 var people: Dictionary = {}          ## id -> [Human]
 var visiting := ""                   ## propiedad en visita guiada
 var at := ""                         ## interior donde esta el jugador ("" = calle)
@@ -110,8 +112,8 @@ func is_flat() -> bool: return CityPlan.properties.has(at) and CityPlan.properti
 func update(p: Vector3, dt: float) -> void:
 	for k: String in live:
 		live[k].animate(p, dt)
-	for k: String in houses:
-		if houses[k].is_live():
+	for k: String in vivas:
+		if houses.has(k) and houses[k].is_live():
 			houses[k].animate(p, dt)
 	if not _rising.is_empty() and (not _rising.it.busy() or p.distance_to(_rising.v.out) < 3.5):
 		_rising.it.settle()
@@ -130,7 +132,11 @@ func update(p: Vector3, dt: float) -> void:
 	# A velocidad de auto no se arman interiores que nadie va a ver: era el tiron al pasar frente a los locales
 	var car: Vehicle = world.fleet.driving if world.get("fleet") else null
 	var fast: bool = car != null and car.linear_velocity.length() > 9.0
-	for v: Dictionary in CityPlan.venues.values():
+	for k: String in live.keys():
+		var v: Dictionary = CityPlan.venues.get(k, {})
+		if v and k != at and p.distance_to(v.out) > SHOP_OUT + maxf(v.w, v.d) * 0.4:
+			_drop(k)
+	for v: Dictionary in CityPlan.locales_cerca(p, 80.0):
 		var d := p.distance_to(v.out)
 		var has := live.has(v.id)
 		var big: float = maxf(v.w, v.d) * 0.4
@@ -138,9 +144,21 @@ func update(p: Vector3, dt: float) -> void:
 			if _rising.is_empty() and _stocked(v, d < 5.0):
 				_shop(v, d > 5.0)
 			return          # uno por vuelta: reparte el costo
-		elif has and d > SHOP_OUT + big and v.id != at:
-			_drop(v.id)
-	for id: String in houses:
+	var lejos := _a_la_vista
+	_a_la_vista = {}
+	for pr: Dictionary in CityPlan.viviendas_cerca(p, HOUSE_FAR):
+		if houses.has(pr.id):
+			_a_la_vista[pr.id] = true
+	for id: String in lejos:
+		if not _a_la_vista.has(id) and houses.has(id):
+			houses[id].visible = false
+	for id: String in vivas.duplicate():
+		if not houses.has(id) or not houses[id].is_live():
+			vivas.erase(id)
+		elif p.distance_to(CityPlan.properties[id].origin) > HOUSE_IN + 14.0:
+			houses[id].clear_furniture()
+			vivas.erase(id)
+	for id: String in _a_la_vista:
 		var h: Interior = houses[id]
 		var d := p.distance_to(CityPlan.properties[id].origin)
 		h.visible = d < HOUSE_FAR
@@ -152,8 +170,6 @@ func update(p: Vector3, dt: float) -> void:
 		if not h.is_live() and not fast and d < HOUSE_IN:
 			furnish_home(id)
 			return
-		elif h.is_live() and d > HOUSE_IN + 14.0:
-			h.clear_furniture()
 	_locks()
 
 
@@ -161,8 +177,8 @@ func _locks() -> void:
 	for id: String in live:
 		if CityPlan.venues.has(id):
 			live[id].set_locked((CityPlan.venues[id].type != "lobby" and not CityPlan.open_now(CityPlan.venues[id], Life.hour())) and at != id)
-	for id: String in houses:
-		if houses[id].is_live():
+	for id: String in vivas:
+		if houses.has(id) and houses[id].is_live():
 			houses[id].set_locked(not (Life.estate.has_key(id) or visiting == id) and at != id)
 
 
@@ -172,8 +188,9 @@ func _locate(p: Vector3) -> void:
 		if live[k].contains(p):
 			now = k
 	if now == "":
-		for k: String in houses:
-			if p.distance_squared_to(CityPlan.properties[k].origin) < 1600.0 and not houses[k].plan.is_empty() and houses[k].contains(p):
+		for pr: Dictionary in CityPlan.viviendas_cerca(p, 40.0):
+			var k: String = pr.id
+			if houses.has(k) and not houses[k].plan.is_empty() and houses[k].contains(p):
 				now = k
 	if now != at:
 		var was := at
@@ -365,6 +382,8 @@ func furnish_home(id: String, now := false) -> void:
 	if it == null:
 		return
 	it.furnish(home_records(id))
+	if houses.has(id):
+		vivas[id] = true
 	if now:
 		it.settle()
 	_apply_smart(id)
@@ -410,6 +429,7 @@ func rebuild(id: String) -> void:
 		_house(id)
 		if houses.has(id) and near:
 			houses[id].visible = true
+			_a_la_vista[id] = true
 			furnish_home(id, true)
 	elif live.has(id):
 		live[id].queue_free()
@@ -488,8 +508,8 @@ func empty() -> void:
 
 ## Pileta en el lugar: altura de la superficie o -1000.
 func water_at(p: Vector3) -> float:
-	for id: String in houses:
-		var h: Interior = houses[id]
+	for pr: Dictionary in CityPlan.viviendas_cerca(p, 42.0):
+		var h: Interior = houses.get(pr.id)
 		if is_instance_valid(h) and not h.pool.is_empty() and p.distance_squared_to(h.global_position) < 1600.0:
 			var d := h.in_pool(p)
 			if d > -3.0 and d != -1.0:

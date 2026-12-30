@@ -18,6 +18,9 @@ static var _leido := false
 static var _d := {}
 static var _t := 0.0
 static var _menos := 1.0e9
+static var avisos := 0                ## veces que hubo que soltar memoria en esta sesion
+static var poca := false              ## Android no avisa: se mira lo que queda libre
+const POCA := 260.0                   ## MB
 
 
 static func _movil() -> bool: return forzar or OS.get_name() in ["Android", "iOS"]
@@ -54,6 +57,7 @@ static func latido(dt: float, donde: String, version: String, extra: Callable) -
 	var libre := float(OS.get_memory_info().get("available", -1)) / 1048576.0
 	if libre > 0.0:
 		_menos = minf(_menos, libre)
+		poca = OS.get_name() == "Android" and libre < POCA
 	_d.merge({"ver": version, "estado": "jugando", "caidas": caidas, "ultimo": ultimo, "donde": donde, "seg": Time.get_ticks_msec() / 1000,
 		"libre": int(libre), "libre_min": int(_menos) if _menos < 1.0e8 else -1}, true)
 	_d.merge(extra.call(), true)
@@ -75,14 +79,20 @@ static func perdonar() -> void:
 		_guardar()
 
 
+## Se escribe aparte y se cambia de nombre: si el telefono cierra el juego a mitad de la escritura, queda la nota anterior y no una cortada.
 static func _guardar() -> void:
-	var f := FileAccess.open(archivo, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(_d))
+	var f := FileAccess.open(archivo + ".tmp", FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify(_d))
+	f.close()
+	if DirAccess.rename_absolute(ProjectSettings.globalize_path(archivo + ".tmp"), ProjectSettings.globalize_path(archivo)) != OK:
+		f = FileAccess.open(archivo, FileAccess.WRITE)
+		if f: f.store_string(JSON.stringify(_d))
 
 
 static func informe() -> String:
 	if ultimo.is_empty():
 		return ""
-	return "Akai Yoru %s · %s · %s · RAM %s MB (libre al cerrarse %s, mínimo %s) · juego %s MB, video %s MB · calidad %s, estilo %s · en %s a los %s s" % [ultimo.get("ver", "?"), ultimo.get("equipo", "?"), ultimo.get("placa", "?"),
-		ultimo.get("ram", "?"), ultimo.get("libre", "?"), ultimo.get("libre_min", "?"), ultimo.get("juego", "?"), ultimo.get("video", "?"), ultimo.get("nivel", "?"), ultimo.get("estilo", "?"), ultimo.get("donde", "?"), int(ultimo.get("seg", 0))]
+	return "Akai Yoru %s · %s · %s · RAM %s MB (libre al cerrarse %s, mínimo %s) · juego %s MB, video %s MB · calidad %s, estilo %s · en %s a los %s s · avisos de memoria %s" % [ultimo.get("ver", "?"), ultimo.get("equipo", "?"), ultimo.get("placa", "?"),
+		ultimo.get("ram", "?"), ultimo.get("libre", "?"), ultimo.get("libre_min", "?"), ultimo.get("juego", "?"), ultimo.get("video", "?"), ultimo.get("nivel", "?"), ultimo.get("estilo", "?"), ultimo.get("donde", "?"), int(ultimo.get("seg", 0)), int(ultimo.get("avisos", 0))]

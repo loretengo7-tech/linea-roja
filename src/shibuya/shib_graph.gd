@@ -239,9 +239,14 @@ func _snap(p: Vector3) -> Array:
 	return [id, id, s[1]]
 
 
+var _meta := Vector3.INF
+var _meta_snap: Array = []
 func route(from: Vector3, to: Vector3) -> PackedVector3Array:
 	var a := _snap(from)
-	var b := _snap(to)
+	if _meta != to:      # el destino casi nunca cambia entre una vuelta y la otra
+		_meta = to
+		_meta_snap = _snap(to)
+	var b := _meta_snap
 	var out := PackedVector3Array([from, a[2]])
 	var m := astar.get_point_path(a[0], b[0])
 	# Saca los puntos que obligarian a retroceder al salir y al llegar

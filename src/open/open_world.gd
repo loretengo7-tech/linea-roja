@@ -325,6 +325,9 @@ func _ready() -> void:
 			await get_tree().process_frame
 	await _stage(0.99, "multitud")
 	ready_ok = true
+	GraphicsSettings.poca_memoria.connect(func() -> void:
+		Life.save_game()
+		ShibZone.forget())
 	walker.set_physics_process(true)
 	traffic.prime(focus())
 	crowd.prime(focus())
@@ -396,6 +399,7 @@ func _step_sound(surf: String) -> void:
 
 
 func _exit_tree() -> void:
+	Oclusores.prender(get_tree().root, true)      # las carreras traen sus propias paredes
 	Life.running = false
 	if Life.active:
 		Life.save_game()
@@ -768,8 +772,13 @@ func water_at(p: Vector3) -> float:
 
 
 ## Lo que el trafico debe esquivar: [posicion, medio ancho, medio largo].
-func obstacles() -> Array:
+func obstacles() -> Array:      ## se arma una vez por paso de fisica: lo piden todos los transitos y los taxis
+	var paso := Engine.get_physics_frames()
+	if paso == _obst_paso:
+		return _obst
+	_obst_paso = paso
 	var o := []
+	_obst = o
 	if fleet.driving:
 		o.append([fleet.driving.global_position, 1.1, 2.4])
 	elif walker.mode != Walker.Mode.HIDDEN:
@@ -787,6 +796,10 @@ func obstacles() -> Array:
 	for z: Node in get_tree().get_nodes_in_group("pasos_a_nivel"):
 		(z as JapanMarks).blocked(o)
 	return o
+
+
+var _obst: Array = []
+var _obst_paso := -1
 
 
 func crowd_scare(p: Vector3, r: float) -> void: crowd.scare(p, r)
@@ -875,6 +888,7 @@ func _process(dt: float) -> void:
 	sky.sun_inside = not ins and not tunnel or insides.houses.has(insides.at)
 	sky.indoor_light = lerpf(sky.indoor_light, 1.0 if sky.indoor else 0.0, 1.0 - exp(-dt * 5.0))
 	cam.indoor = ins
+	Oclusores.prender(get_viewport(), insides.at == "" and not tunnel and Oclusores.hay())
 	var c := get_viewport().get_camera_3d()
 	if c:
 		var vel := fleet.driving.linear_velocity if fleet.driving else craft.velocity() if craft.piloting else Vector3.ZERO
@@ -1198,7 +1212,17 @@ func _reroute(p: Vector3) -> void:
 		else:
 			route = PackedVector3Array()
 		return
+	if route.size() > 1 and _ruta_de == target.pos and _ruta_zona == zone and p.distance_squared_to(_ruta_desde) < 9.0:      # quieto: el camino es el mismo
+		return
+	_ruta_de = target.pos
+	_ruta_zona = zone
+	_ruta_desde = p
 	route = find_route(p, target.pos)
+
+
+var _ruta_de := Vector3.INF
+var _ruta_desde := Vector3.INF
+var _ruta_zona := ""
 
 
 # ------------------------------------------------------------- acciones al alcance
@@ -1381,15 +1405,15 @@ func _find() -> void:
 			if Life.events.position(id).distance_to(p) < 9.0:
 				_add_prompt(o, {"text": "Participar: " + LifeEvents.KINDS[id][0], "act": "event", "data": {"id": id}, "pos": p}, 2.0, 3)
 		if insides.at == "":
-			for q: Dictionary in CityPlan.venues.values():
+			for q: Dictionary in CityPlan.locales_cerca(p, 3.0):
 				if q.type != "lobby" and q.out.distance_squared_to(p) < 9.0 and not CityPlan.open_now(q, Life.hour()):
 					_add_prompt(o, {"text": "%s · cerrado" % q.name, "act": "closed", "data": {"id": q.id}, "pos": q.out}, q.out.distance_to(p), 3)
 			_loose_cars(o, p)
 			var k := crowd.near(p)
 			if k and k.h:
 				_add_prompt(o, {"text": "Hablar", "act": "talk", "data": {"npc": "", "node": k.h, "walk": k}, "pos": k.pos}, k.pos.distance_to(p) + 0.6, 4)
-			for id: String in CityPlan.properties:
-				var pr: Dictionary = CityPlan.properties[id]
+			for pr: Dictionary in CityPlan.viviendas_cerca(p, 64.0):
+				var id: String = pr.id
 				if pr.kind != "house" or pr.entry.distance_squared_to(p) > 81.0:
 					continue
 				if Life.estate.has_key(id) and Life.estate.empty_lot(id):
@@ -1429,8 +1453,8 @@ func _loose_cars(o: Array, p: Vector3) -> void:
 func _houses_near(p: Vector3) -> Array:
 	var o := []
 	if insides.at == "" or insides.houses.has(insides.at):
-		for id: String in insides.houses:
-			if id != insides.at and insides.houses[id].is_live() and p.distance_squared_to(insides.houses[id].global_position) < 900.0:
+		for id: String in insides.vivas:
+			if insides.houses.has(id) and id != insides.at and insides.houses[id].is_live() and p.distance_squared_to(insides.houses[id].global_position) < 900.0:
 				o.append(insides.houses[id])
 	return o
 

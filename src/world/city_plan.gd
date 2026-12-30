@@ -464,6 +464,33 @@ static func street_name(p: Vector3) -> String:
 	return address(Vector2i.ZERO, p).rsplit(" ", true, 1)[0]
 
 
+## Locales y viviendas repartidos en cuadros de 64 m, para no recorrerlos todos en cada cuadro. No se mueven una vez armado el plano.
+const CUADRO := 64.0
+static var _cuadros := [{}, {}]
+static var _cuantos := [-1, -1]
+static func _cerca(cual: int, todos: Dictionary, campo: String, p: Vector3, r: float) -> Array:
+	if _cuantos[cual] != todos.size():
+		_cuantos[cual] = todos.size()
+		var g := {}
+		for v: Dictionary in todos.values():
+			var c := Vector2i(floori(v[campo].x / CUADRO), floori(v[campo].z / CUADRO))
+			if not g.has(c): g[c] = []
+			g[c].append(v)
+		_cuadros[cual] = g
+	var g: Dictionary = _cuadros[cual]
+	var o := []
+	for j in range(floori((p.z - r) / CUADRO), floori((p.z + r) / CUADRO) + 1):
+		for i in range(floori((p.x - r) / CUADRO), floori((p.x + r) / CUADRO) + 1):
+			for v: Dictionary in g.get(Vector2i(i, j), []):
+				if Vector2(v[campo].x - p.x, v[campo].z - p.z).length_squared() <= r * r:
+					o.append(v)
+	return o
+
+
+static func locales_cerca(p: Vector3, r: float) -> Array: return _cerca(0, venues, "out", p, r)            ## por su puerta
+static func viviendas_cerca(p: Vector3, r: float) -> Array: return _cerca(1, properties, "origin", p, r)   ## por su frente
+
+
 ## Horario de un local. Toda la noche atienden los kioscos y, de los demas, solo algunos: siempre los mismos.
 const NOCHE := {"fastfood": 3, "ramen": 5, "pharmacy": 4, "gym": 4, "supermarket": 4, "cafe": 9}      ## uno de cada tantos no cierra nunca
 static func hours(v: Dictionary) -> Array:

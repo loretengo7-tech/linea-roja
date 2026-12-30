@@ -71,15 +71,37 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	match what:
+		NOTIFICATION_OS_MEMORY_WARNING: aprieta.call_deferred()
 		NOTIFICATION_APPLICATION_PAUSED: Centinela.estado("fondo")
 		NOTIFICATION_APPLICATION_RESUMED: Centinela.estado("jugando")
 		NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_EXIT_TREE: Centinela.estado("fin")
+
+
+## El telefono avisa que se queda sin memoria y, si no se suelta algo, cierra el juego. Se guarda la partida, se suelta lo que quedo leido
+## por las dudas y se achican las imagenes de la placa. No cambia el nivel: rearmar los programas pediria mas memoria justo ahora.
+signal poca_memoria
+var apretado := false
+var _aprieta_t := -60000
+func aprieta() -> void:
+	if Time.get_ticks_msec() - _aprieta_t < 20000:      # el aviso suele venir repetido
+		return
+	_aprieta_t = Time.get_ticks_msec()
+	apretado = true
+	Centinela.avisos += 1
+	poca_memoria.emit()
+	profile.scale = minf(profile.scale, profile.min_scale)
+	_set_scale(profile.scale)
+	if _atlas > 1024:
+		profile.shadow_size = 1024
+		_atlas = 1024
+		RenderingServer.directional_shadow_atlas_set_size(1024, true)
 
 
 ## Lo que se anota mientras se juega, por si el telefono cierra el juego de golpe.
 func _datos() -> Dictionary:
 	return {"equipo": OS.get_model_name(), "placa": RenderingServer.get_video_adapter_name(), "ram": int(float(OS.get_memory_info().get("physical", 0)) / 1048576.0),
 		"juego": OS.get_static_memory_usage() >> 20, "video": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) >> 20,
+		"avisos": Centinela.avisos,
 		"nivel": NAMES[level], "estilo": "animé" if Estilo.mundo else "mundo real" if Estilo.anime else "realista"}
 
 
@@ -209,10 +231,12 @@ func apply() -> void:
 	if _soft != look:      # el motor prepara otra vez todos sus programas con cada llamada, aunque el valor sea el mismo: congelaba el telefono
 		_soft = look
 		RenderingServer.directional_soft_shadow_filter_set_quality(SOFT[look])
-	vp.use_occlusion_culling = true
 	# MetalFX reconstruye mejor que el bilineal, pero solo existe con el driver Metal.
 	if RenderingServer.get_current_rendering_driver_name() == "metal":
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_SPATIAL
+	if apretado:
+		profile.scale = minf(profile.scale, profile.min_scale)
+		profile.shadow_size = mini(profile.shadow_size, 1024)
 	if _atlas != int(profile.shadow_size):
 		_atlas = profile.shadow_size
 		RenderingServer.directional_shadow_atlas_set_size(_atlas, true)
@@ -280,6 +304,9 @@ func _set_scale(s: float) -> void:
 ## Cubre tambien el recorte por temperatura: iOS baja el reloj de la GPU, el cuadro se alarga y la escala cede.
 func _process(delta: float) -> void:
 	Centinela.latido(delta, _donde(), String(ProjectSettings.get_setting("application/config/version", "")), _datos)
+	if Centinela.poca:
+		Centinela.poca = false
+		aprieta()
 	if not adaptive or not SaveSystem.setting("dynamic_resolution") or delta > 0.25:
 		return
 	if _ring.size() < 72:

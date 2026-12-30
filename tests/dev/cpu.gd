@@ -80,6 +80,8 @@ func _ready() -> void:
 		var fk := f.keys()
 		fk.sort_custom(func(p: String, q: String) -> bool: return f[p] > f[q])
 		printerr("  cuadro lento %6d us: " % worst[i][0], ", ".join(fk.slice(0, 3).map(func(k: String) -> String: return "%s %d" % [k, f[k]])))
+	on = false
+	nodes.clear()
 	Life.delete_game(0)
 	get_tree().quit()
 
@@ -97,7 +99,7 @@ func _scan() -> void:
 
 func _call_all(m: String, i: int, dt: float) -> void:
 	for e: Array in nodes:
-		if not is_instance_valid(e[0]) or not e[i] or not e[0].is_inside_tree(): continue
+		if not is_instance_valid(e[0]) or not e[i] or not e[0].is_inside_tree() or not e[0].can_process(): continue
 		var t := Time.get_ticks_usec()
 		e[0].call(m, dt)
 		t = Time.get_ticks_usec() - t
