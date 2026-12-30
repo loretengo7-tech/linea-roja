@@ -1,5 +1,65 @@
 # Estado real del proyecto
 
+## 30/12 · gráficos, seis repositorios y rutas (rama `claude/amazing-feynman-vlqsjo`, SIN publicar)
+Visto en capturas de computadora (Vulkan por software, renderizador Mobile). **Nada medido en un teléfono**: ni FPS, ni memoria, ni calor.
+
+**Las 11 técnicas pedidas**
+| Técnica | Dónde está | Desde qué calidad |
+|---|---|---|
+| Desplazamiento | relieve por paralaje en roca y ladera (`roca.gdshaderinc`, `pais.gdshader`), acantilados con malla deformada (`acantilado.gd`) | Alto (malla: siempre) |
+| Árboles fractales | `tools/estilo/fractal.gd` → `assets/real/fractal.scn`: cerezo, zelkova y dos pelados de invierno, solo con árboles realistas | todas |
+| Recorte alfa | hojas de los árboles fractales, pasto (`hierba.gdshader`), hojarasca | Medio |
+| Texturas procedurales | roca, musgo, estratos, gotas, hojas y alas: salen de cuentas, sin imagen | todas |
+| Sombras suaves (PCSS) | tamaño angular del sol en Godot, más ancho con nubes (`world_sky.gd`); no en el estilo pintado | Alto |
+| Oclusión (GTAO) | `gtao.gdshader` + `oclusion.gd`, media resolución; solo estilo realista | Ultra (se apaga en Ajustes) |
+| Reflexión planar | `reflejo_agua.gd`: una segunda cámara sobre lagos y mar; solo estilo realista | Ultra |
+| Mapa de flujo | `arroyo.gdshader`, `cascada.gdshader`: el agua sigue el cauce y rodea las piedras | todas |
+| Partículas | lluvia que choca, rocío de cascadas, polen, hojas, luciérnagas, vaho, granizo | Medio |
+| Luz volumétrica | haces entre los árboles (`haz.gdshader`): planos con ruido, no niebla volumétrica (Mobile no la tiene) | Medio |
+| Emisión + bloom | faroles, luces de avión, luciérnagas; el bloom ya existía | según Ajustes |
+
+**De la auditoría, hecho ahora**
+- Gotas en cables, en aleros de templos y en copas de árboles: se juntan, resbalan, caen y dejan una onda; siguen un rato después de escampar (`cables.gd`, `gota.gdshader`).
+- Cables que se mecen con el viento sin soltarse del poste; gorriones posados que se mueven con el cable y se vuelan si uno se acerca (`bichos.gd`).
+- Mariposas, polillas en los faroles, pasto que cede al paso de personas y autos, rocío al amanecer, sombras de nubes, arcoíris, hora azul.
+- Hojarasca al pie de los árboles según la estación: las ruedas y los pies la corren (`hojarasca.gd`). Solo en los barrios.
+- Aliento y escape con frío, vapor del asfalto cuando empieza a llover, granizo que rebota en tormentas de primavera (`vaho.gd`).
+- Pétalos u hojas en los arroyos según la estación; tamaño de gota según la lluvia; luces de navegación en los aviones; ropa tendida que se guarda cuando llueve.
+
+**Errores arreglados**
+- **La lluvia atravesaba techos**: las gotas no chocaban con nada. Ahora la placa arma un mapa de alturas de 44 m alrededor de la cámara y cada gota muere en lo primero que toca. Visto bajo la galería del templo de Tokio. En OpenGL (Compatibilidad) queda como antes.
+- **Bloques en la ruta de Haneda**: eran pilares del tren elevado, puestos sobre el carril por medir mal la altura del suelo (`rail_line.gd`). También salen postes y casas que habían quedado sobre rutas en los bordes de los barrios: `tools/shibuya/despejar.gd` guarda las piezas corregidas en `assets/<barrio>/despejado.res` sin tocar `mallas.res`. Lo que tiene interior o mide más de 30 m queda: ver la lista que imprime la herramienta.
+- **Cables casi invisibles con Vulkan y Metal** (error viejo): el ancho mínimo daba negativo y salían al 25 % de opacidad.
+
+**Los seis repositorios de la auditoría** (probados en una carpeta aparte; no se sumó ninguna dependencia)
+| Repositorio | Versión · licencia | Prueba | Decisión |
+|---|---|---|---|
+| Jolt Physics | 5.7.0-dev · MIT | 400 cajas, 5 s: 1,68 ms por paso, ninguna hundida; bala a 300 m/s no atraviesa el piso | **Ya se usa**: viene dentro de Godot y es el motor activo |
+| meshoptimizer | 1.3 · MIT | niveles de detalle de los 8 árboles fractales: de 3144 a 962, 278, 88 y 34 triángulos | **Se usa** el que trae Godot (`ImporterMesh.generate_lods`) |
+| Terrain3D | 1.1.0 · MIT | 1024 m: 39 ms, +21,8 MB, 83 llamadas | No: repite el terreno propio y el primer `--import` sin pantalla aborta (rompería las compilaciones) |
+| Effekseer | 1.80 / 1.80.7 para Godot 4 · MIT | sin binarios de Linux: no se pudo correr | No: habría que compilarlo por plataforma. Se usan partículas de Godot |
+| Material Maker | 1.8 · MIT | el binario oficial se cierra acá; desde el código exporta con Godot 4.7.2 si se saca `addons/godotsteam` | Herramienta opcional. Los materiales nuevos son sombreadores, que no pesan en la descarga |
+| ozz-animation | 0.17.0 · MIT | sus 190 pruebas pasan; 60 huesos: 0,87 µs contra 11,8 µs de Godot | No: con 30 personajes ahorra unos 0,3 ms, la multitud ya se anima en la placa y pediría una extensión por plataforma |
+
+**nedo-blender** (GPL-3.0): se usó afuera del juego para simular la tela de los noren (`tools/estilo/tela.py` → `assets/real/tela.bin`). Su código no está en este repositorio.
+
+**Cómo se comprobó**
+Capturas de cerca (de arriba y desde la calle) en Shibuya, Akihabara y Tokio, estilo realista. Pruebas del 30/12: `check_scripts` 0 errores; `shibuya_test` via0 12/0, viaje 47/0, manejo 7/0; `pais_test` base, gps y despejadas:haneda 0 mal; `viajes_test taxi` 0 mal; `street_test` 7/0; `variantes.py --ver` al día.
+
+**Calles y rutas** (sigue Astra: ver [ASTRA_CALLES.md](ASTRA_CALLES.md))
+- 13 calles que terminaban cortadas en el borde de un barrio ahora siguen hasta una ruta (`tools/pais/enganchar.gd`). Llegan niveladas al cruce.
+- Líneas en zigzag y sobre el pasto: el eje de la avenida y su cantero estaban trazados por separado. `tools/shibuya/ejes.gd` los junta y repinta (`rayas.res`) en Shibuya, Akihabara y Tokio.
+- Suelo y asfalto del campo se funden con los del barrio; los canteros terminan en punta.
+- Ruta 246, salida este de Shibuya: la autopista elevada era un bloque macizo sobre la calzada. Ahora es un tablero con pilares (`despejar.gd`, `VIADUCTOS`).
+- Los autos esperan si la entrada al barrio está ocupada, en vez de encimarse.
+
+**Falla o no se comprobó**
+- `pais_test bocas:0:3`: 1 mal, la esquina de Akihabara `e_nn`. En otros lugares hay fallas: paredes en Osaka, Fukuoka y Arashiyama, objetos en calles angostas y cuestas que la prueba toma por obstáculos.
+- `lugares_test` entero no terminó en 15 minutos: falta correrlo por partes. Estilos anime y mixto sin mirar después de estos cambios.
+- Los empalmes no están en la imagen del mapa.
+
+**Habilidades sumadas**: cinco de godot-claude-skills en `.claude/skills`; `godot-live-edit` y `godot-interactive` necesitan el complemento godot-mcp en el editor.
+
 ## 29/12 · cuatro arreglos de la auditoría (rama `claude/amazing-feynman-vlqsjo`, SIN publicar)
 - **Hilo de la apertura y del final** (`apertura.gd`, `final.gd`, `cuerpo.gd`): salía del centro del hueso y corría por dentro de la manga, así que asomaba a mitad del antebrazo. Ahora nace en la pulsera, y al cambiar de plano la pose no llega atrasada (`Cuerpo.corte`). `apertura_test`: 10 personajes, 0 mal; mirado en capturas.
 - **Pasajes de avión** (`air_ride.gd`, `pages_city.gd`): el pasaje se guarda en la partida (`Life.s.vuelo`) y no vence hasta usarlo; cambiar de destino cobra o devuelve solo la diferencia. `viajes_test -- pasajes` (nueva) y `-- avion`: 0 mal.
