@@ -570,6 +570,13 @@ func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 				st.set_normal((Vector3(l[t].x * 14.0, 0.05, 1)).normalized())
 				st.add_vertex(l[t])
 		_acc[id] = st.commit()
+	if id == "hebilla" and not _acc.has(id):      # la X roja del pelo de Akari
+		var st := SurfaceTool.new()
+		var bo := BoxMesh.new()
+		bo.size = Vector3(0.0082, 0.041, 0.005)
+		for g: float in [0.75, -0.75]:
+			st.append_from(bo, 0, Transform3D(Basis(Vector3.UP, 0.75) * Basis(Vector3.BACK, g), Vector3.ZERO))
+		_acc[id] = st.commit()
 	if not _acc.has(id):
 		return
 	var bone := "Bip01 Head"
@@ -603,8 +610,17 @@ func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 		var k: Array = ANIME_ACC.get(id, [Vector3.ONE, Vector3.ZERO])
 		basis_at = basis_at.scaled(k[0])
 		at += k[1]
+	if id == "hebilla":      # apoyada sobre el pelo largo, que crece con la cabeza de cada cuerpo
+		var k: float = float(_infos.get("anime_" + String(look.get("a_body", "")), {}).get("k", 0.96))
+		at = rest.origin + Vector3(0.071, 1.492 - rest.origin.y, 0.058 - rest.origin.z) * (k / 0.96)
 	mi.transform = rest.affine_inverse() * Transform3D(basis_at, at)
 	att.add_child(mi)
+	if id == "hebilla":
+		var c := StandardMaterial3D.new()
+		c.albedo_color = Color("b01c2c")
+		c.roughness = 0.6
+		mi.material_override = c
+		return
 	if id == "corbata":
 		var c := StandardMaterial3D.new()
 		c.albedo_color = Color("24406e")

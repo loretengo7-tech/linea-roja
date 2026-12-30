@@ -1,5 +1,11 @@
 # Estado real del proyecto
 
+## 30/12 (noche) · Akari original con campera negra y roja (en pausa)
+
+- El dueño descartó `f_akari` (el brazo se hundía al correr). En su lugar: cuerpo `f_marina` del juego con textura propia `f_marina_akari.png` (`tools/estilo/akari_tela.py`), que se usa con `"a_tex": "f_marina_akari"`. Accesorio nuevo `hebilla` (X roja del pelo).
+- **No está conectada a la historia.** Visto en capturas: quieta, caminando y corriendo, con los brazos bien.
+- **Falta:** mancha violeta en el hombro (relleno de la estrellita), la gargantilla no se ve, ver la hebilla dibujada (se corrigió el orden del código y no se volvió a mirar) y recién ahí pasarla a `story.json`.
+
 ## 30/12 (noche) · prototipo de Akari con el modelo del dueño
 
 - El dueño descartó el vestido blanco (`f_elfa`), el pelo rubio y el pelo de su propio modelo. Quiere a Akari como en su dibujo, de estilo animé detallado. `f_elfa` queda como prototipo sin usar.
