@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode specular_schlick_ggx;
+render_mode specular_schlick_ggx, cull_disabled;
 #include "res://shaders/pack_car.gdshaderinc"
 uniform vec4 paint : source_color = vec4(0.5, 0.5, 0.5, 1.0);
 uniform float metallic = 0.5; uniform float gloss = 0.9; uniform float brake = 0.0; uniform float lit = 0.0; uniform float turn = 0.0; uniform float dirt = 0.0; uniform float damage = 0.0; uniform float wet = 0.0;
@@ -14,5 +14,8 @@ void fragment() {
 	if (night * city_k > 0.02 && cc > 0.05) {
 		vec3 wv = (INV_VIEW_MATRIX * vec4(-VIEW, 0.0)).xyz; float fr = 0.05 + 0.95 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
 		EMISSION += min(city_reflect(wp, reflect(wv, wn)), vec3(1.5)) * mix(vec3(fr), a + fr, me * 0.6) * cc * night * 0.8;
+	}
+	if (!FRONT_FACING) {      // la chapa por dentro: tapizado y bajos oscuros en vez de verse la calle a traves
+		ALBEDO = vec3(0.030, 0.030, 0.032); ROUGHNESS = 0.95; SPECULAR = 0.15; METALLIC = 0.0; CLEARCOAT = 0.0; EMISSION = vec3(0.0);
 	}
 }

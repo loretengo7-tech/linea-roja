@@ -10,7 +10,7 @@ void shade(vec2 uv, float cd, vec3 paint, float pm, float pg, float brk, float l
 	vec4 t = texture(atlas, uv);
 	if (color) t.a = smoothstep(0.35, 0.75, t.a);
 	float lum = t.r * t.r;
-	vec3 neutral = color ? t.rgb * t.rgb : vec3(lum * 0.9 + 0.004);
+	vec3 neutral = color ? t.rgb * t.rgb * 0.80 : vec3(lum * 0.9 + 0.004);
 	a = mix(neutral, paint * (0.18 + 0.82 * lum), t.a);
 	me = mix(t.g * 0.9, pm * 0.75, t.a); ro = mix(clamp(1.0 - t.b, 0.12, 0.95), mix(0.62, 0.24, pg), t.a); cc = t.a * pg; e = vec3(0.0);
 	if (color) {
@@ -26,16 +26,16 @@ void shade(vec2 uv, float cd, vec3 paint, float pm, float pg, float brk, float l
 	else if (c >= 2) {
 		float l = 0.25 + 0.9 * lum; cc = 1.0; ro = 0.15; me = 0.0;
 		if (c == 2) { a = vec3(0.75) * l; e = vec3(1.0, 0.95, 0.86) * lit * 6.5 * l; }
-		else if (c == 3) { a = vec3(0.42, 0.012, 0.01) * l; e = vec3(1.0, 0.03, 0.015) * (1.5 * lit + 6.5 * brk) * l; }
+		else if (c == 3 || c == 5) { a = vec3(0.42, 0.012, 0.01) * (0.45 + 0.6 * l);      // la marcha atras (5) venia salteada por triangulo y dejaba el foco como un mosaico
+		 e = vec3(1.0, 0.03, 0.015) * (1.5 * lit + 6.5 * brk) * l; }
 		else if (c == 4) { a = vec3(0.7, 0.24, 0.02) * l; e = vec3(1.0, 0.36, 0.0) * 7.0 * l * step(0.3, abs(turn)) * step(0.0, turn > 1.5 ? 1.0 : lx * turn) * step(0.5, fract(TIME * 1.4)); }
-		else if (c == 5) { a = vec3(0.6) * l; }
 		else { a = vec3(0.95, 0.75, 0.25); e = vec3(1.0, 0.72, 0.22) * (0.5 + 2.2 * lit); }
 	}
 	if (dirt > 0.01 || dmg > 0.01) {
 		float d = texture(noise_tex, lp.zy * 0.55 + lp.x * 0.2).b; float s = texture(noise_tex, lp.zy * vec2(2.7, 0.7)).g;
 		float k = dirt * smoothstep(0.75 - dirt * 0.6, 1.0, d + dirt * 0.25 + 0.35 * smoothstep(0.9, 0.2, lp.y));
 		a = mix(a, vec3(0.13, 0.10, 0.07), k); ro = mix(ro, 0.9, k); cc *= 1.0 - k; e *= 1.0 - 0.5 * k;
-		float r = smoothstep(1.02 - dmg * 0.55, 1.08 - dmg * 0.5, s + d * 0.35) * float(c == 0);
+		float r = smoothstep(1.02 - dmg * 0.55, 1.08 - dmg * 0.5, s + d * 0.35) * float(c == 0) * step(0.02, dmg);      // el oxido es de los golpes, no de la tierra
 		a = mix(a, vec3(0.16, 0.06, 0.03) * (0.5 + d), r); ro = mix(ro, 0.85, r); cc *= 1.0 - r;
 	}
 }

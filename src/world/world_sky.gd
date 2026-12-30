@@ -18,7 +18,7 @@ const COPOS := {"cloudy": 0.35, "drizzle": 0.6, "rain": 1.0, "storm": 1.0}
 const KEYS := [[0.0, "night"], [5.2, "night"], [6.6, "sunset"], [8.6, "day"], [17.4, "day"], [19.3, "sunset"], [20.8, "night"], [24.0, "night"]]
 
 ## Noche de ciudad encendida: el cielo devuelve el color de los edificios en vez de quedar negro
-const NIGHT := {"zenith": Color(0.020, 0.022, 0.075), "horizon": Color(0.25, 0.16, 0.29), "lit": Color(0.46, 0.27, 0.40), "dark": Color(0.15, 0.09, 0.19), "fog": Color(0.20, 0.11, 0.22), "ground": Color(0.05, 0.03, 0.06), "sun": Color(0.60, 0.66, 1.0)}
+const NIGHT := {"zenith": Color(0.015, 0.024, 0.066), "horizon": Color(0.205, 0.165, 0.225), "lit": Color(0.35, 0.265, 0.30), "dark": Color(0.105, 0.085, 0.125), "fog": Color(0.150, 0.112, 0.155), "ground": Color(0.045, 0.034, 0.05), "sun": Color(0.60, 0.66, 1.0)}
 
 ## Noche lejos de la ciudad: azul profundo, sin el resplandor de los carteles
 const FIELD := {"zenith": Color(0.050, 0.078, 0.190), "horizon": Color(0.130, 0.185, 0.310), "lit": Color(0.19, 0.23, 0.34), "dark": Color(0.060, 0.075, 0.130), "fog": Color(0.045, 0.055, 0.09)}
@@ -179,6 +179,8 @@ func _process(dt: float) -> void:
 		if _bolt <= 0.0:
 			_bolt = randf_range(6.0, 22.0)
 			_flash = 1.0
+			var az := randf() * TAU
+			_rayo = Vector3(cos(az), sin(az), randf() * 40.0)
 			thunder.emit(randf_range(0.3, 3.0))
 	_flash = maxf(_flash - dt * 2.4, 0.0)
 	_sky_t = fmod(_sky_t + dt * (1.0 + 2.5 * float(state.wind)), 36000.0)
@@ -193,6 +195,26 @@ func _process(dt: float) -> void:
 	if _t <= 0.0 or _flash > 0.0:
 		_t = 0.25
 		refresh()
+		_destello()
+		_expo = env.tonemap_exposure
+	# El ojo tarda en acostumbrarse: al salir a la luz encandila y al entrar se ve oscuro un momento
+	_ojo = lerpf(_ojo, indoor_light, 1.0 - exp(-dt * 1.1))
+	env.tonemap_exposure = _expo * (1.0 + clampf(_ojo - indoor_light, -0.45, 0.60) * (1.0 - night))
+
+
+## El relampago alumbra de verdad: por un instante hay un sol frio y bajo del lado del rayo, y los edificios recortan su sombra.
+var _rayo := Vector3.ZERO
+var _ojo := 0.0
+var _expo := 1.0
+func _destello() -> void:
+	var k := _flash * _flash * (0.65 + 0.35 * sin(_flash * 46.0)) if _flash > 0.0 else 0.0
+	_mat.set_shader_parameter("rayo", Vector4(_rayo.x, _rayo.y, _rayo.z, k))
+	if k > 0.02 and not indoor:
+		sun.light_color = sun.light_color.lerp(Color(0.72, 0.82, 1.0), minf(k * 2.0, 1.0))
+		sun.light_energy += k * 2.6
+		sun.global_basis = Basis.looking_at(-Vector3(_rayo.x, 0.55, _rayo.y).normalized())
+		sun.shadow_enabled = GraphicsSettings.level > 0
+		sun.visible = true
 
 
 ## Arcoiris: cuando afloja la lluvia con el piso todavia mojado y el sol bajo pero afuera.
@@ -316,15 +338,15 @@ func refresh() -> void:
 	sun.light_angular_distance = 0.5 if Estilo.mundo or GraphicsSettings.look < 2 else lerpf(0.9, 3.0, grey)
 	sun.shadow_blur = 0.0 if Estilo.mundo else 1.0 + grey * 2.0      # animé: borde limpio, sin el granulado del filtro
 	var lum := lerpf(1.0, 0.07, night)
-	var over := (Color(0.60, 0.65, 0.71) * lum).lerp(Color(0.17, 0.10, 0.17) * lerpf(0.22, 1.0, veil), night * 0.85)      # nubes bajas teñidas por la ciudad
+	var over := (Color(0.60, 0.65, 0.71) * lum).lerp(Color(0.145, 0.105, 0.145) * lerpf(0.22, 1.0, veil), night * 0.85)      # nubes bajas teñidas por la ciudad
 	var azul := hora_azul(hour) * (1.0 - grey) * lerpf(1.0, 0.55, veil)
 	_mat.set_shader_parameter("zenith", (c.call("zenith") as Color).lerp(Color(0.030, 0.075, 0.270), azul * 0.75).lerp(over * 0.75, grey))
 	_mat.set_shader_parameter("horizon", (c.call("horizon") as Color).lerp(Color(0.24, 0.30, 0.52), azul * 0.55).lerp(over, grey))
 	_mat.set_shader_parameter("ground_c", c.call("ground"))
 	_mat.set_shader_parameter("sun_c", (c.call("sun_c") as Color) * (1.0 - grey * 0.92))
 	_mat.set_shader_parameter("cloud_lit", (c.call("lit") as Color).lerp(over * 1.05, grey))
-	_mat.set_shader_parameter("cloud_dark", (c.call("dark") as Color).lerp(over * 0.62, grey) + Color(0.6, 0.65, 0.8) * _flash)
-	_mat.set_shader_parameter("glow_c", (c.call("glow") as Color).lerp(Color(0.02, 0.018, 0.03).lerp(Color(0.30, 0.12, 0.24), veil), night))
+	_mat.set_shader_parameter("cloud_dark", (c.call("dark") as Color).lerp(over * 0.62, grey) + Color(0.10, 0.12, 0.16) * _flash)
+	_mat.set_shader_parameter("glow_c", (c.call("glow") as Color).lerp(Color(0.02, 0.018, 0.03).lerp(Color(0.19, 0.12, 0.17), veil), night))
 	_mat.set_shader_parameter("coverage", state.cover)
 	_mat.set_shader_parameter("cirrus", state.cirrus)
 	_mat.set_shader_parameter("haze", f.call("haze") * (1.0 - grey))
@@ -346,13 +368,14 @@ func refresh() -> void:
 	_mat.set_shader_parameter("sun_dir", _arc(fposmod(hour - 5.8, 24.0) / 14.4, 58.0) if not moon else Vector3(0.0, -1.0, 0.0))
 	_mat.set_shader_parameter("moon_dir", moon_dir)
 	_mat.set_shader_parameter("moon_sun", moon_light(moon_dir, _arc(day, 58.0) if not moon else Vector3(1.0 if ph > 0.5 else -1.0, -0.6, 0.0), ph))
-	_mat.set_shader_parameter("moon_k", (0.30 + 0.70 * u_night) * open_sky * smoothstep(-1.5, 2.0, mh))
+	var pegada := smoothstep(0.90, 0.985, moon_dir.normalized().dot(_arc(fposmod(hour - 5.8, 24.0) / 14.4, 58.0))) * (1.0 - u_night)      # luna nueva al lado del sol: no se ve (antes lo tapaba con un disco gris)
+	_mat.set_shader_parameter("moon_k", (0.30 + 0.70 * u_night) * open_sky * smoothstep(-1.5, 2.0, mh) * (1.0 - pegada))
 	_mat.set_shader_parameter("moon_lit", lit_part * u_night)
-	_mat.set_shader_parameter("sun_size", 2.0 if moon else 0.9996)
+	_mat.set_shader_parameter("sun_size", 2.0 if moon else 0.99988)
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	_px = 2.0 * tan(deg_to_rad((cam.fov if cam else 60.0) * 0.5)) / maxf(get_viewport().get_visible_rect().size.y if not is_inside_tree() else float(get_window().size.y) * get_viewport().scaling_3d_scale, 200.0)
 	_mat.set_shader_parameter("px", _px)
-	_mat.set_shader_parameter("energy", 1.0 + _flash * 2.0)
+	_mat.set_shader_parameter("energy", 1.0 + _flash * 0.35)
 	env.ambient_light_energy = lerpf(lerpf(f.call("ambient"), lerpf(2.2, 0.62, smoothstep(420.0, 20.0, out)), night), lerpf(0.62, 0.36, night), indoor_light) * (1.0 + _flash)
 	# De dia las calles son canones en sombra: el rebote de fachadas y piso calienta y aclara la luz del cielo
 	var bounce := (1.0 - night) * (1.0 - indoor_light) * (1.0 - open)
@@ -363,7 +386,7 @@ func refresh() -> void:
 	env.ambient_light_color = Color(0.80, 0.77, 0.73).lerp(_street, town * (1.0 - indoor_light))
 	env.ambient_light_sky_contribution = lerpf(1.0 - 0.6 * bounce - 0.72 * town, 0.12, indoor_light)      # adentro manda la luz del ambiente, no el cielo azul
 	env.ambient_light_energy *= 1.0 + (0.75 + 1.1 * (1.0 - smoothstep(14.0, 46.0, el)) * float(not moon)) * bounce      # con sol bajo la calle queda en sombra y el ojo se adapta
-	env.tonemap_exposure = lerpf(lerpf(f.call("exposure"), 1.12, night) * lerpf(1.0, 0.95, grey), lerpf(0.92, 1.0, night), indoor_light)      # bajo techo la vista se acomoda a las lamparas
+	env.tonemap_exposure = lerpf(lerpf(f.call("exposure"), 1.12, night) * lerpf(1.0, 0.95, grey), lerpf(0.92, 1.0, night), indoor_light) * (1.0 - 0.17 * frio * (1.0 - night))      # la nieve encandila: se cierra un poco; bajo techo la vista se acomoda a las lamparas
 	env.fog_light_color = (c.call("fog") as Color).lerp(over, grey)
 	env.fog_density = float(state.fog) * (1.0 + night * 1.5)
 	env.fog_sun_scatter = 0.2 * (1.0 - grey) * (1.0 - night)

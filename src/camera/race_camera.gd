@@ -118,8 +118,21 @@ func _chase(dt: float, xf: Transform3D, v: Vector3, sp: float, k: float) -> void
 	if _view_up != 0.0 or _view != 0.0:
 		_pos += (Vector3.UP * dist * sin(_view_up)) - back * dist * (1.0 - cos(_view_up))
 		look = look.lerp(t + Vector3.UP * h * 0.6, minf(1.0, absf(_view_up) + absf(_view) * 0.5))
+	_pos = _libre(t + Vector3.UP * h * 0.75, _pos, dt)
 	global_position = _pos
 	look_at(look, Vector3.UP)
+
+
+## La camara no se mete en paredes ni adentro del terreno: se acerca al auto de golpe y vuelve de a poco.
+var _corto := 1.0
+func _libre(desde: Vector3, hasta: Vector3, dt: float) -> Vector3:
+	var q := PhysicsRayQueryParameters3D.create(desde, hasta + (hasta - desde).normalized() * 0.35, 1, [vehicle.get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var k := 1.0
+	if not hit.is_empty() and not (hit.collider is Vehicle):
+		k = clampf((desde.distance_to(hit.position) - 0.35) / maxf(desde.distance_to(hasta), 0.1), 0.25, 1.0)
+	_corto = k if k < _corto else move_toward(_corto, k, dt * 0.8)
+	return desde.lerp(hasta, _corto)
 
 
 func _mounted(dt: float, xf: Transform3D, k: float) -> void:
@@ -135,6 +148,7 @@ func _mounted(dt: float, xf: Transform3D, k: float) -> void:
 		p += Vector3(0, 0, -_accel * 0.04)
 	head += _view
 	var want := Basis.looking_at(f.rotated(up, head) if not look_back else -f, up)
+	if mode == Mode.COCKPIT: want = want * Basis(Vector3.RIGHT, -0.055)      # asi entran los relojes
 	if not _init_done:
 		global_basis = want
 	_init_done = true

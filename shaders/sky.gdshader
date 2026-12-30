@@ -25,6 +25,7 @@ uniform float arco = 0.0;            // arcoiris: enfrente del sol, con lluvia y
 uniform vec3 moon_dir = vec3(0.0, -1.0, 0.0);
 uniform vec3 moon_sun = vec3(0.0, 1.0, 0.0);         // de donde le pega el sol a la luna: da la fase
 uniform float moon_k = 0.0;
+uniform vec4 rayo = vec4(0.0);      // relampago: hacia donde (x, z), cual y cuanto brilla
 uniform float moon_lit = 0.0;        // parte iluminada
 uniform vec4 meteor_a = vec4(0.0);
 uniform vec3 meteor_b = vec3(0.0);
@@ -204,8 +205,20 @@ void sky() {
 		vec3 e2 = clamp(1.5 - abs(vec3(x2) * 4.0 - vec3(3.3, 2.0, 0.7)), 0.0, 1.0) * smoothstep(-0.25, 0.1, x2) * smoothstep(1.3, 0.95, x2);
 		col += (e1 * 0.30 + e2 * 0.09 + vec3(0.05) * smoothstep(41.0, 30.0, an)) * arco * smoothstep(-0.02, 0.10, d.y) * dot(horizon, vec3(0.4));
 	}
+	if (rayo.w > 0.01 && d.y > -0.02) {      // el rayo: un quebrado que baja de la nube, con ramas, y el resplandor adentro de las nubes
+		vec2 r = normalize(rayo.xy); float lado = dot(d.xz, vec2(-r.y, r.x)), frente = dot(d.xz, r);
+		if (frente > 0.2) {
+			float x = lado / frente, h = d.y, w = 0.0, amp = 0.050, f = 9.0;
+			for (int k = 0; k < 5; k++) { float q = h * f + rayo.z * (3.0 + float(k)); w += (abs(fract(q) - 0.5) - 0.25) * amp * 2.0; amp *= 0.52; f *= 2.1; }
+			float tapa = smoothstep(0.42, 0.30, h);
+			float tronco = 0.00045 / (0.00045 + pow(abs(x - w), 1.5) * 3.2);
+			float rama = 0.0;
+			for (int k = 0; k < 3; k++) { float h0 = 0.12 + 0.07 * float(k) + 0.05 * fract(rayo.z * (1.7 + float(k))); float l = (h0 - h) * (k == 1 ? -0.75 : 0.60) + w * 0.5 + (abs(fract(h * 38.0 + rayo.z) - 0.5) - 0.25) * 0.014; rama += step(h, h0) * smoothstep(h0 - 0.11, h0 - 0.02, h) * 0.00012 / (0.00012 + pow(abs(x - l - w * 0.5), 1.5) * 3.0); }
+			col += vec3(0.72, 0.82, 1.0) * (tronco * 5.0 * tapa + rama * 2.0 + 0.20 * exp(-x * x * 9.0 - h * 2.6)) * rayo.w;
+		}
+	}
 	if (!AT_CUBEMAP_PASS) {
-		col += sun_c * disc * 14.0 * (1.0 - cover);
+		col += sun_c * mix(vec3(1.0, 0.72, 0.42), vec3(1.0), smoothstep(0.1, 0.7, sun_dir.y)) * (disc * 14.0 + (pow(max(mu, 0.0), 700.0) * 1.6 + pow(max(mu, 0.0), 90.0) * 0.16) * float(sun_size < 1.0) * haze) * (1.0 - cover * 0.9);
 	}
 	if (d.y < 0.0) {
 		col = mix(horizon, ground_c, smoothstep(0.0, -0.22, d.y));

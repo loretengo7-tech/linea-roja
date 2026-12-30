@@ -1,6 +1,6 @@
 shader_type spatial;
 // Pintura automotriz de dos capas: base metalica con escamas + barniz (clearcoat).
-render_mode specular_schlick_ggx, diffuse_burley;
+render_mode specular_schlick_ggx, cull_disabled, diffuse_burley;
 uniform vec3 paint : source_color = vec3(0.5, 0.02, 0.02);
 uniform float metallic : hint_range(0, 1) = 0.6;
 uniform float gloss : hint_range(0, 1) = 0.9;
@@ -63,4 +63,7 @@ void fragment() {
 	}
 	AO = COLOR.r * street_ao(wp);
 	AO_LIGHT_AFFECT = 0.35;
+	if (!FRONT_FACING) {      // la chapa por dentro: tapizado y bajos oscuros en vez de verse la calle a traves
+		ALBEDO = vec3(0.030, 0.030, 0.032); ROUGHNESS = 0.95; SPECULAR = 0.15; METALLIC = 0.0; CLEARCOAT = 0.0; EMISSION = vec3(0.0);
+	}
 }

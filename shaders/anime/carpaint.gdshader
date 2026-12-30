@@ -2,7 +2,7 @@ shader_type spatial;
 // Generado por tools/estilo/variantes.py: no editar; la fuente es shaders/carpaint.gdshader
 #define ANIME
 // Pintura automotriz de dos capas: base metalica con escamas + barniz (clearcoat).
-render_mode specular_schlick_ggx;
+render_mode cull_disabled, specular_schlick_ggx;
 #define BRILLO 0.9
 #include "res://shaders/toon.gdshaderinc"
 uniform vec3 paint : source_color = vec3(0.5, 0.02, 0.02);
@@ -67,4 +67,7 @@ void fragment() {
 	}
 	AO = COLOR.r * street_ao(wp);
 	AO_LIGHT_AFFECT = 0.35;
+	if (!FRONT_FACING) {      // la chapa por dentro: tapizado y bajos oscuros en vez de verse la calle a traves
+		ALBEDO = vec3(0.030, 0.030, 0.032); ROUGHNESS = 0.95; SPECULAR = 0.15; METALLIC = 0.0; CLEARCOAT = 0.0; EMISSION = vec3(0.0);
+	}
 }

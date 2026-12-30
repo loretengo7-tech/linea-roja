@@ -2,7 +2,7 @@ shader_type spatial;
 // Generado por tools/estilo/variantes.py: no editar; la fuente es shaders/traffic_car.gdshader
 #define ANIME
 // Trafico en MultiMesh: UV.x = rol, UV2.y = rueda. COLOR de instancia = pintura; INSTANCE_CUSTOM = (freno, luces y volante, giro izq/der -1..1, suciedad).
-render_mode specular_schlick_ggx;
+render_mode cull_disabled, specular_schlick_ggx;
 #define BRILLO 0.9
 #include "res://shaders/toon.gdshaderinc"
 #include "res://shaders/city.gdshaderinc"
@@ -29,4 +29,7 @@ void fragment() {
 	ALBEDO = a; ROUGHNESS = mix(ro, ro * 0.6, wetness); METALLIC = me; CLEARCOAT = cc; CLEARCOAT_ROUGHNESS = 0.05; AO = street_ao(wp); AO_LIGHT_AFFECT = 0.0;
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	EMISSION = e + city_light(wp, wn) * (a * 0.8 + 0.03 + 0.2 * float(r == 2 || r == 0) * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0));
+	if (!FRONT_FACING) {      // la chapa por dentro: tapizado y bajos oscuros en vez de verse la calle a traves
+		ALBEDO = vec3(0.030, 0.030, 0.032); ROUGHNESS = 0.95; SPECULAR = 0.15; METALLIC = 0.0; CLEARCOAT = 0.0; EMISSION = vec3(0.0);
+	}
 }

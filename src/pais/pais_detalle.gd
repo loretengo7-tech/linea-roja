@@ -20,9 +20,13 @@ const TONOS := [["f1efe8", "3b4252"], ["d8cdbf", "4a4f58"], ["dccbb8", "2f4a72"]
 	["b5aa99", "6b6c70"], ["8c6f5c", "5d5e62"], ["b4b8bf", "7b7d82"], ["6f7a88", "585c62"], ["d9d3c5", "8a8a88"], ["a99a90", "66666a"], ["c7c9cd", "707378"], ["7f6a5f", "56565a"], ["e2dccf", "8f8d88"], ["9aa3ad", "64686e"], ["c2a58f", "6b6764"], ["8795a6", "5a6068"]]
 const BARRIO := ["c_0", "k_barrio1", "c_1", "k_barrio2", "c_3", "k_barrio3", "c_4", "k_deptos", "c_2", "c_5"]
 const CAMPO := ["c_6", "c_1", "k_solar", "c_7", "c_4", "c_8", "c_5", "c_6", "k_barrio3", "c_3"]
+## Hasta donde se ven con volumen los edificios (Edificios); mas alla, su caja, sin crecer ni achicarse.
+const EDIF := [70.0, 95.0, 130.0, 180.0]
+const CERCADAS := ["c_0", "c_1", "c_2", "c_3", "c_4", "c_5", "c_6", "c_7", "c_8", "k_barrio1", "k_barrio2", "k_barrio3", "k_solar"]      ## las que pueden llevar muro
 const NEGOCIO := ["k_esquina", "k_miyama", "k_tienda"]
 
 var mallas: Dictionary = {}          ## id -> malla
+var _choques: Dictionary = {}        ## lote -> forma
 var _caja_de: Dictionary = {}        ## casa -> AABB
 var _maq: PackedByteArray
 var _maq_ind: Dictionary = {}
@@ -49,15 +53,7 @@ func preparar() -> void:
 		_caja_de[id] = mallas[id].get_aabb()
 	for id: String in ["poste", "baranda", "flecha", "delineador", "cartel", "kakashi", "secado", "invernadero", "jizo", "parada", "espejo"]:
 		mallas[id] = Models.pueblo(id)
-	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/pais_casa.gdshader")
-	for k in 2:
-		var l := PackedColorArray()
-		for t: Array in TONOS:
-			l.append(Color(t[k]))
-		m.set_shader_parameter(["pared", "tejas"][k], l)
-	mallas["caja"] = _volumen(false, m)
-	mallas["casa"] = _volumen(true, m)
+	preparar_casas()
 	_alambre = ShaderMaterial.new()
 	_alambre.shader = load("res://shaders/shib_wire.gdshader")
 	_fuji = Vector2(Pais.datos.fuji[0], Pais.datos.fuji[1])
@@ -66,6 +62,25 @@ func preparar() -> void:
 		var n := _maq.decode_u32(0)
 		_maq_ind = JSON.parse_string(_maq.slice(4, 4 + n).get_string_from_utf8())
 		_maq0 = 4 + n
+
+
+func preparar_casas() -> void:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/pais_casa.gdshader")
+	m.set_shader_parameter("ruido", load("res://assets/textures/noise.png"))
+	for k in 2:
+		var l := PackedColorArray()
+		for t: Array in TONOS:
+			l.append(Color(t[k]))
+		m.set_shader_parameter(["pared", "tejas"][k], l)
+		if k == 0:
+			Edificios.material().set_shader_parameter("pared", l)
+	mallas["caja"] = _volumen(false, m)
+	mallas["casa"] = _volumen(true, m)
+	for id: String in Edificios.MODELOS.keys() + Edificios.LOTES:
+		mallas[id] = Edificios.malla(id)
+		if id in Edificios.LOTES:
+			_choques[id] = Edificios.choque(mallas[id])
 
 
 ## Caja o casa a dos aguas de lado 1, apoyada en y = 0. La cumbrera corre a lo largo de x.
@@ -415,9 +430,21 @@ func _casas(r: Rect2, z: int, junto: bool, lejos: Dictionary, subs: Array, solid
 				var s := Vector3(12.0 + 2.0 * _al(i, j, 11), 11.0 + 28.0 * pow(_al(i, j, 12), 2.0) * smoothstep(0.6, 1.0, b.b), 12.0 + 2.0 * _al(i, j, 13))
 				if z == 3:
 					s *= Vector3(1.7, 1.0, 1.7)
-				_mete(lejos, "caja", Vector3(at.x, y0 - 0.3, at.z), g, s + Vector3.UP * (y1 - y0), Color(0.5, (20.0 + int(_al(i, j, 16) * 12.0) + 0.5) / 32.0, az, 1.0))
+				var ed := Edificios.de(s.y, _al(i, j, 18))
+				s.y = Edificios.alto(ed)
+				var tono := (20.0 + int(_al(i, j, 16) * 12.0) + 0.5) / 32.0
+				var estilo := 0.45 + 0.1 * int(Edificios.MODELOS[ed][0])
+				var pie := Vector3(at.x, y1 - 0.15, at.z)      # apoyado donde el terreno es mas alto; lo que queda abajo es zocalo
+				_mete(lejos, "caja", pie, g, s, Color(estilo, tono, az, EDIF[GraphicsSettings.level] * 1000.0 + 999.0 if z == 0 else 1.0))
+				if y1 - y0 > 0.25:
+					_mete(lejos, "caja", Vector3(at.x, y0 - 0.3, at.z), g, Vector3(s.x + 0.3, y1 - y0 + 0.25, s.z + 0.3), Color(0.35, tono, az, 1.0))
 				if z == 0:
-					solidos.append([Vector3(at.x, y0 - 0.3, at.z), g, s])
+					_mete(sub, ed, pie, g, Vector3(s.x / 12.0, 1.0, s.z / 12.0), Color(estilo, tono, az, EDIF[GraphicsSettings.level]))
+					solidos.append([Vector3(at.x, y0 - 0.3, at.z), g, s + Vector3.UP * (y1 - y0)])
+					if y1 - y0 < 1.3 and ru.x > 15.5:
+						var lo := "p_local" if ed.begins_with("e_l") else "p_autos" if _al(i, j, 19) < 0.55 else "p_cerco"
+						_mete(sub, lo, pie + Vector3.UP * 0.02, g, Vector3.ONE, Color(estilo, tono, az, 76.0))
+						solidos.append([pie + Vector3.UP * 0.02, g, _choques[lo]])
 				continue
 			var id: String
 			if ru.x < 27.0 and k < 0.30 and b.b > 0.25:
@@ -431,6 +458,12 @@ func _casas(r: Rect2, z: int, junto: bool, lejos: Dictionary, subs: Array, solid
 			else:
 				id = CAMPO[int(k * 9.99)]
 			_casa(id, at, g, y1 - y0 + 0.3, z, lejos, sub, solidos, az)
+			if z == 0 and b.b > 0.30 and y1 - y0 < 1.1 and ru.x > 16.5 and id in CERCADAS:
+				var ca: AABB = _caja_de[id]
+				if maxf(ca.end.x, -ca.position.x) < 7.6 and maxf(ca.end.z, -ca.position.z) < 7.6:
+					var lo := "p_casa" if _al(i, j, 19) < 0.5 else "p_casa_b"
+					_mete(sub, lo, Vector3(at.x, y0 + 0.1, at.z), g, Vector3.ONE, Color(0.0, 0.5, az, 76.0))
+					solidos.append([Vector3(at.x, y0 + 0.1, at.z), g, _choques[lo]])
 	# Entre los arrozales: espantapajaros, paja a secar e invernaderos
 	if z == 0:
 		for j in range(floori(o.y / 32.0), floori(r.end.y / 32.0)):
@@ -605,7 +638,7 @@ func maqueta(k: String, r: Rect2, e: Dictionary) -> void:
 			if _al(i, j, 33) > b.r * 1.25 - 0.22 + 0.04 or ocupa.has(Vector2i(int(x / 12.0), int(z / 12.0))) or Pais.hay_agua(r.position.x + x, r.position.y + z) or Pais.en_aire(r.position.x + x, r.position.y + z):
 				continue
 			var y := Pais.grilla(r.position.x + x, r.position.y + z)
-			_mete(l, "l_" + _especie(r.position.x + x, r.position.y + z, y, b.a, false, i, j), Vector3(x, y - 0.3, z), _al(i, j, 34) * TAU, Vector3.ONE * (1.1 + 0.6 * _al(i, j, 35)), Color(0, 0, 0, 1.0))
+			_mete(l, "l_" + _especie(r.position.x + x, r.position.y + z, y, b.a, false, i, j), Vector3(x, y - 0.3, z), _al(i, j, 34) * TAU, Vector3.ONE * (1.1 + 0.6 * _al(i, j, 35)), Color(smoothstep(0.35, 0.6, b.a) * 0.9, 0, 0, 1.0))
 	e["lejos"] = l
 
 
@@ -665,6 +698,11 @@ func poner(e: Dictionary, nd: Node3D) -> void:
 func solidos(e: Dictionary, b: StaticBody3D) -> void:
 	for q: Array in e.get("cajas", []):
 		var c := CollisionShape3D.new()
+		if q[2] is Shape3D:
+			c.shape = q[2]
+			c.transform = Transform3D(Basis(Vector3.UP, q[1]), q[0])
+			b.add_child(c)
+			continue
 		var s := BoxShape3D.new()
 		s.size = q[2]
 		c.shape = s

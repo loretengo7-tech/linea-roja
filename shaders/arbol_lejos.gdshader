@@ -20,6 +20,10 @@ void fragment() {
 	vec4 t = texture(tex, UV); if (t.a < mix(0.42, 0.20, smoothstep(0.6, 2.5, length(fwidth(UV * vec2(1024.0, 512.0)))))) { discard; }
 	vec3 c = t.rgb * claro * (0.92 + 0.16 * var); c = mix(c, c * vec3(0.90, 1.0, 1.10), var * 0.6);
 	if (claro < 1.0 && UV.x > 0.5 && UV.x < 0.75 && UV.y > 0.1667 && UV.y < 0.3333 && t.b > t.g) { c *= vec3(0.80, 0.65, 0.72); }      // el cerezo
-	if (ni > 0.01) { c = mix(c, vec3(0.80, 0.87, 0.98), ni * smoothstep(0.20, 0.62, dot(t.rgb, vec3(0.3, 0.6, 0.1)) + 0.10 * UV2.x)); }
+	if (ni > 0.01) {      // cargado de nieve: el follaje se apaga y las puntas quedan blancas, mas arriba que abajo
+		float l = dot(t.rgb, vec3(0.3, 0.6, 0.1)); vec2 q = UV * vec2(900.0, 700.0); float gr = fract(sin(dot(floor(q * 0.16), vec2(12.9, 78.2)) + var * 7.0) * 4375.8);
+		c = mix(c, vec3(l) * vec3(0.52, 0.62, 0.64), ni * 0.80);
+		c = mix(c, vec3(0.62, 0.69, 0.80), ni * 0.88 * smoothstep(0.05, 0.30, l + (gr - 0.5) * 0.16));
+	}
 	ALBEDO = c * mix(1.0, 0.8, wetness); EMISSION = c * vec3(0.10, 0.09, 0.20) * night; ROUGHNESS = 1.0; SPECULAR = 0.0; NORMAL = normalize((VIEW_MATRIX * vec4(rn, 0.0)).xyz);
 }

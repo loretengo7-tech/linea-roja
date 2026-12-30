@@ -1,5 +1,15 @@
 # Estado real del proyecto
 
+## 30/12 (noche) · edificios, interior de los autos y cielo (rama `claude/amazing-feynman-vlqsjo`, SIN publicar)
+Visto en capturas de computadora, estilo realista. **Nada medido en un teléfono.**
+- **Edificios del campo y los suburbios**: eran cajas con ventanas pintadas. De cerca ahora son 12 modelos con balcones, ventanas hundidas con cuarto y cortinas, aires, tanques y locales (`edificios.gd`, `edificio.gdshader`), con su terreno: muros, cercos vivos, cocheras y máquinas. Lejos sigue la caja, con las mismas ventanas para que no se note el cambio.
+- **Autos**: se veía a través del piso y de la carrocería; los asientos y paneles de adentro asomaban en 34 modelos (`tools/ajustar_cabinas.py` los mete); el faro trasero era un mosaico; el óxido salía en autos sanos.
+- **Cámara interior** nueva para los 38 autos sin interior propio (`puesto.gd`): tablero con agujas que marcan, volante que gira, espejos, techo, capó con la forma y el color del auto, gotas en el parabrisas y escobillas que las barren. El espejo refleja el cielo, no el tránsito.
+- La cámara de atrás ya no se mete en paredes ni en el terreno.
+- **Cielo**: sol más chico y con resplandor, la luna nueva ya no lo tapa, noche de ciudad menos violeta, relámpagos con rayo que alumbran los edificios, el ojo tarda en acostumbrarse al salir de un interior o un túnel.
+- Árboles lejanos con nieve en los lugares nevados.
+- Pruebas: `check_scripts`, los 8 casos de `run.sh`, `pais_test` base, gps y lugares:0:3, `shibuya_test` via0, manejo y viaje: 0 fallas (corridas antes de los relámpagos y la nieve de los árboles).
+
 ## 30/12 · gráficos, seis repositorios y rutas (rama `claude/amazing-feynman-vlqsjo`, SIN publicar)
 Visto en capturas de computadora (Vulkan por software, renderizador Mobile). **Nada medido en un teléfono**: ni FPS, ni memoria, ni calor.
 

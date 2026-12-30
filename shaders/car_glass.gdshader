@@ -3,7 +3,7 @@ shader_type spatial;
 render_mode specular_schlick_ggx, depth_draw_never;
 #include "res://shaders/city.gdshaderinc"
 #include "res://shaders/grow.gdshaderinc"
-uniform float base : hint_range(0.0, 1.0) = 0.30;
+uniform float base : hint_range(0.0, 1.0) = 0.48;
 varying vec3 wp;
 void vertex() { if (INSTANCE_CUSTOM.w > 2.0) { VERTEX *= grow(INSTANCE_CUSTOM.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX); } wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {

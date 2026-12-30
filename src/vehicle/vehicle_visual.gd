@@ -10,7 +10,9 @@ const RIM_COLORS := [Color(0.25, 0.25, 0.26), Color(0.55, 0.55, 0.56), Color(0.0
 var config: VehicleConfig
 var wheels: Array[Node3D] = []    ## pivotes FL FR RL RR
 var paint_mat: ShaderMaterial
-static var _dentro: ShaderMaterial
+var _sombra: Node3D
+var _primera_cabina := 1000      ## los hijos de Body desde este son asientos y tablero, no carroceria
+var _color := Color(0.3, 0.3, 0.3)
 var rim_mat: StandardMaterial3D
 var tail_mat: StandardMaterial3D
 var head_mat: StandardMaterial3D
@@ -263,6 +265,8 @@ func _material_for(m: Material) -> Material:
 func apply_custom(c: Dictionary) -> void:
 	var col := Color(c.get("paint", config.default_paint.to_html(false)))
 	paint_mat.set_shader_parameter("paint", col)
+	_color = col
+	if _puesto: _puesto.mat.set_shader_parameter("pintura", col)
 	if pack_mat:
 		pack_mat.set_shader_parameter("paint", col)
 		pack_mat.set_shader_parameter("metallic", float(c.get("metallic", config.default_metallic)))
@@ -300,6 +304,7 @@ func _add_cabin(body: Node3D) -> void:
 	if m == null:
 		return
 	var at: Array = TrafficKit.info(id).volante
+	_primera_cabina = body.get_child_count()
 	for q: Mesh in [m, TrafficKit.cabin(id + "_volante")]:
 		var mi := MeshInstance3D.new()
 		mi.mesh = q
@@ -424,6 +429,9 @@ func sync(v: Vehicle, _dt: float) -> void:
 		pose_wheel(k, w.offset, v.steer_angle if w.front else 0.0, w.spin)
 	if _column:
 		_column.basis = Basis(_axis, clampf(-v.steer_angle * 5.0, -2.6, 2.6))
+	if _puesto and _puesto.visible:
+		_puesto.volante.basis = Basis(Vector3.RIGHT, -0.42) * Basis(Vector3.BACK, clampf(-v.steer_angle * 5.0, -2.6, 2.6))
+		_puesto.marca(v.speed, v.drive_train.rpm, config.redline, v.drive_train.gear, headlights_on)
 	set_brake(v.brake_light)
 	if config.two_wheels:   # La moto se inclina hacia el interior de la curva
 		var lean := clampf(-v.steer_angle * v.speed * v.speed / config.wheelbase() / 9.81, -0.75, 0.75)
@@ -453,19 +461,39 @@ func turn_wheels(v: float, dt: float) -> void:
 		pose_wheel(k, 0.0, 0.0, _roll)
 
 
+## Los autos cuyo modelo no trae un interior de verdad usan el puesto de manejo armado (src/vehicle/puesto.gd): la carroceria solo deja su sombra.
+var _puesto: Puesto
 func set_interior_view(on: bool) -> void:
-	(_static_material("glass") as ShaderMaterial).set_shader_parameter("base", 0.08 if on else 0.30)
-	if pack_mat and TrafficKit.one_sided(config.id):      # sin esto se ve la calle a traves de la puerta
-		if on and _dentro == null:
-			_dentro = ShaderMaterial.new()
-			_dentro.shader = preload("res://shaders/auto_dentro.gdshader")
-		pack_mat.next_pass = _dentro if on else null
+	(_static_material("glass") as ShaderMaterial).set_shader_parameter("base", 0.08 if on else 0.48)
+	if TrafficKit.cabin(config.model_path.get_base_dir().get_file()) != null:
+		if on and _puesto == null:
+			var caja: Array[MeshInstance3D] = []
+			for n in $Body.get_children():
+				if n is MeshInstance3D and n.visible and n.mesh and n != _column and (n as Node).get_index() < _primera_cabina: caja.append(n)
+			_puesto = Puesto.crear(config, caja, _color)
+			add_child(_puesto)
+			_puesto.marca(0.0, 0.0, 1.0, 1, headlights_on)
+		if _puesto:
+			_puesto.visible = on
+			$Body.visible = not on
+			if _sombra == null:
+				_sombra = Node3D.new()
+				_sombra.position.y = -_puesto.baja      # apenas mas baja: si no, el capo se raya con su propia sombra
+				add_child(_sombra)
+				for n in $Body.get_children():
+					if n is MeshInstance3D and (n as Node).get_index() < _primera_cabina:
+						var m := MeshInstance3D.new()
+						m.mesh = n.mesh; m.transform = n.transform; m.layers = 2
+						m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+						_sombra.add_child(m)
+			_sombra.visible = on
 	if is_instance_valid(driver):
 		driver.visible = not on
 	if on and _cabin == null:   # Luz tenue de cabina: sin ella el tablero queda en negro
 		_cabin = OmniLight3D.new()
 		_cabin.omni_range = 2.2
 		_cabin.light_energy = 0.9
+		_cabin.light_specular = 0.0
 		_cabin.light_color = Color(0.92, 0.95, 1.0)
 		_cabin.light_cull_mask = 2
 		_cabin.position = config.cockpit_camera + Vector3(0.2, 0.12, 0.25)
