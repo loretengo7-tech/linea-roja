@@ -349,6 +349,20 @@ func step(s: String) -> void:
 			await get_tree().create_timer(1.0).timeout
 			w.fleet.enter(str(int(c.uid)))
 			await get_tree().create_timer(1.0).timeout
+		"sube":      # sube modelo dx dz: trae el auto, se para a dx,dz de el y se sube como jugando
+			var c: Dictionary = Life.garage._own(Life.garage.make(p[1]))
+			w.fleet.bring(str(int(c.uid)), 0.0, "")
+			await get_tree().create_timer(1.5).timeout
+			var au: Vehicle = w.fleet.cars[str(int(c.uid))]
+			w.walker.place(au.global_transform * Vector3(float(p[2]), 0.1, float(p[3])), 0.0)
+			await get_tree().create_timer(0.6).timeout
+			w.actions.run("enter_car", {"uid": str(int(c.uid))}, au.global_position)
+		"juego":      # juego s: deja correr s segundos del juego y lo congela para la foto; "juego 0" lo suelta
+			get_tree().paused = false
+			if float(p[1]) > 0.0:
+				await get_tree().create_timer(float(p[1])).timeout
+				get_tree().paused = true
+				print("#persona ", w.walker.global_position, " ", w.walker.human.current, " modo ", w.walker.mode, " maneja ", w.fleet.driving != null)
 		"drive":
 			w.ui.input.enabled = false
 			w.fleet.driving.throttle = 0.7

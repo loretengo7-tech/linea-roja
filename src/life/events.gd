@@ -10,10 +10,11 @@ const RACE_AT := {"street": Vector3(-88, 0, -196), "core": Vector3(6, 0, -88), "
 	"shibuya": Vector3(2532.0, -0.07, -8293.0)}
 
 
-func today() -> Array:
+func today(d := -1) -> Array:
+	if d < 0: d = Life.day()
 	var r := RandomNumberGenerator.new()
-	r.seed = hash([Life.s.seed, Life.day(), "ev"])
-	if Life.day() == 0:
+	r.seed = hash([Life.s.seed, d, "ev"])
+	if d == 0:
 		return ["fair"]
 	var k := KINDS.keys()
 	var a: String = k[r.randi() % k.size()]

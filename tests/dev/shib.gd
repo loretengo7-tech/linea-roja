@@ -29,6 +29,8 @@ func _ready() -> void:
 	Oclusion.attach(cam)
 	RenderingServer.global_shader_parameter_set("city_k", 1.0)
 	var cables := Cables.new()
+	var aleros := Aleros.new()
+	add_child(aleros)
 	add_child(cables)
 	var bichos := Bichos.new()
 	add_child(bichos)
@@ -49,13 +51,14 @@ func _ready() -> void:
 		z.world_hour(float(p[1]))
 		z.noche = s.night
 		z.load_around(cam.position)
-		z.folk.prime(cam.position)
+		z.folk.prime(cam.position, float(s.state.rain))
 		for i in 6 if p.size() < 10 or p[9] == "clear" else 16:
 			get_viewport().disable_3d = i < 4
 			clock += 1.0 if i < 4 else 0.02
-			z.tick(0.05, clock, cam.position, 0.0)
+			z.tick(0.05, clock, cam.position, float(s.state.rain))
 			hojas.tick(0.05, cam.position, Vector3.INF, null, true, s.wetness, true)
 			cables.tick(4.0, cam.position, s)
+			aleros.tick(9.0, cam.position, s, true)
 			bichos.tick(0.6, cam.position, Vector3.ZERO, s, false, z.street.lamps(cam.position).map(func(x: Array) -> Array: return [x[1], 5.0]))
 			s.follow(cam.global_transform, Vector3.ZERO, Vector3(cam.position.x, ShibuyaPlan.height(cam.position.x, cam.position.z), cam.position.z))
 			await get_tree().process_frame

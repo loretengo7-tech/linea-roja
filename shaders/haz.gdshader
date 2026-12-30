@@ -1,20 +1,21 @@
 shader_type spatial;
-// Haces de sol entre los arboles y en la bruma (src/world/ambiente.gd). Laminas aditivas paradas a lo largo del rayo; la luz se corta con un ruido que se
-// mueve despacio, como las copas. INSTANCE_CUSTOM.x = azar.
+// Haz de luz de los faros en el aire: con lluvia, niebla o nieve se ve el cono, como en la calle. Un cono abierto y aditivo; las gotas que lo cruzan
+// son un ruido que baja. INSTANCE_CUSTOM.x = fuerza. Se apaga al acercarse la camara, para no taparle la vista a quien maneja.
 render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, cull_disabled, fog_disabled;
-uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
-uniform vec3 color : source_color = vec3(1.0, 0.90, 0.68);
-uniform vec3 sol = vec3(0.3, 0.8, 0.2);
-uniform float fuerza = 0.0;
-varying float k; varying flat float az;
+global uniform float rain_amount;
+varying float a; varying float fu; varying vec2 g; varying vec3 lado;
+float h21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void vertex() {
-	vec3 o = MODEL_MATRIX[3].xyz; vec3 v = o - CAMERA_POSITION_WORLD; vec3 lado = normalize(cross(sol, v) + vec3(1e-4)); az = INSTANCE_CUSTOM.x;
-	vec3 w = o + sol * (VERTEX.y * 17.0 - 1.0) + lado * VERTEX.x * mix(0.5, 1.7, az); float d = length(v.xz);
-	k = smoothstep(3.0, 10.0, d) * smoothstep(46.0, 28.0, d) * mix(0.25, 1.0, pow(max(dot(normalize(v), sol), 0.0), 1.5));      // contra el sol la bruma brilla mas
-	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(w, 1.0);
-	if (fuerza < 0.01) { POSITION = vec4(0.0, 0.0, -2.0, 1.0); }
+	a = UV.y; g = vec2(UV.x * 26.0, UV.y * 9.0);
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; vec3 e = MAIN_CAM_INV_VIEW_MATRIX[3].xyz;
+	vec3 eje = -normalize(MODEL_MATRIX[2].xyz); vec3 v = e - MODEL_MATRIX[3].xyz;
+	float cerca = smoothstep(1.5, 5.0, distance(w, e)); float lejos = 1.0 - smoothstep(55.0, 85.0, length(v));
+	float frente = 0.55 + 0.75 * pow(max(dot(normalize(v), eje), 0.0), 2.0);      // de frente deslumbra mas que de atras
+	fu = INSTANCE_CUSTOM.x * cerca * lejos * frente;
 }
 void fragment() {
-	float x = UV.x * 2.0 - 1.0; float n = texture(noise_tex, vec2(UV.x * 0.35 + az * 7.0 + TIME * 0.006, az)).r; float p = texture(noise_tex, vec2(UV.x * 0.2 + az, UV.y * 0.5 + TIME * 0.02)).g;
-	ALBEDO = mix(color, vec3(0.92, 0.96, 1.0), 0.45) * fuerza * k * pow(max(1.0 - x * x, 0.0), 2.0) * smoothstep(0.30, 0.62, n) * (0.55 + 0.9 * p) * smoothstep(0.0, 0.22, UV.y) * smoothstep(1.0, 0.45, UV.y) * 0.11;
+	float borde = pow(abs(dot(normalize(NORMAL), VIEW)), 1.8);      // el canto del cono se funde: no se le ve la forma
+	float gota = h21(floor(vec2(g.x, g.y + TIME * 14.0)));
+	float caida = pow(1.0 - a, 2.2) * smoothstep(0.0, 0.04, a);
+	ALBEDO = vec3(1.0, 0.96, 0.88) * fu * borde * caida * mix(1.0, 0.75 + 0.7 * gota, rain_amount);
 }

@@ -371,14 +371,46 @@ func forecast(d: int, block: int) -> String:
 	return "clear"
 
 
+## Proximo rato con lluvia, en minutos de la partida: {de, a, que}, o vacio si en dos dias no llueve. Sale del mismo pronostico que mueve el cielo.
+func proxima_lluvia() -> Dictionary:
+	const MOJA := ["drizzle", "rain", "storm"]
+	var o := {}
+	for k in 49:
+		var m: float = s.minutes if k == 0 else (floorf(s.minutes / 60.0) + k) * 60.0
+		var w := weather() if k == 0 else tiempo_en(m)
+		if w in MOJA:
+			if o.is_empty(): o = {"de": m, "que": w}
+			elif w == "storm" or o.que == "drizzle": o.que = w
+			o["a"] = (floorf(m / 60.0) + 1.0) * 60.0
+		elif not o.is_empty():
+			break
+	return o
+
+
+## Que tiempo va a hacer en un minuto de la partida, con las alertas de tormenta incluidas. Lo usan el cielo, la tele y el telefono.
+func tiempo_en(m: float) -> String:
+	var d := int(m / 1440.0)
+	var h := fposmod(m, 1440.0) / 60.0
+	if h >= LifeEvents.KINDS.storm[2] and h < LifeEvents.KINDS.storm[3] and "storm" in events.today(d):
+		return "storm"
+	return forecast(d, int(h / 3.0))
+
+
+func aviso_lluvia() -> String:
+	var r := proxima_lluvia()
+	if r.is_empty():
+		return "Sin lluvia a la vista en los próximos dos días."
+	var dia := func(m: float) -> String: return ("" if int(m / 1440.0) == day() else "mañana a las " if int(m / 1440.0) == day() + 1 else "pasado mañana a las ") + time_text(m)
+	var n: String = {"drizzle": "Llovizna", "rain": "Lluvia", "storm": "Tormenta"}[r.que]
+	return "%s hasta %s%s." % [n, "las " if int(r.a / 1440.0) == day() else "", dia.call(r.a)] if r.de <= s.minutes else "%s desde %s%s hasta %s%s." % [n, "las " if int(r.de / 1440.0) == day() else "", dia.call(r.de), "las " if int(r.a / 1440.0) == day() else "", dia.call(r.a)]
+
+
 func weather() -> String:
 	if shared_weather != "":
 		return shared_weather
 	if s.weather != "":
 		return s.weather
-	if events.storm():
-		return "storm"
-	return forecast(day(), int(hour() / 3.0))
+	return tiempo_en(s.minutes)
 
 
 # ---------------------------------------------------------------- varios

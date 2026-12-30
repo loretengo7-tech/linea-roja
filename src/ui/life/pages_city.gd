@@ -309,19 +309,70 @@ func trip(p: Vector3, minutes: float, name_: String, snd: String) -> void:
 	Life.notify("Llegaste a " + name_, Life.time_text())
 
 
+const PIEZAS := [["Habitación estándar", 60.0, 7.0], ["Suite", 180.0, 12.0], ["Suite presidencial", 650.0, 16.0]]      ## nombre, precio por noche, descanso
+
+
 func hotel(a: Dictionary) -> void:
 	var b := ui.panel(a.name, "Habitaciones por noche", 0.5)
-	for e: Array in [["Habitación estándar", 60.0, 7.0], ["Suite", 180.0, 12.0], ["Suite presidencial", 650.0, 16.0]]:
+	var r := reserva()
+	if r.get("n", "") == a.name:
+		var e: Array = PIEZAS[int(r.k)]
+		var ya := Life.day() >= int(r.desde)
+		ui.row(b, "Tu reserva · " + e[0], ("Código %s · hasta el %s a las 11:00" % [r.cod, Life.date_text(int(r.desde) + int(r.noches))]) if ya else "Empieza el " + Life.date_text(int(r.desde)),
+			[["Usar la habitación", func() -> void: _dormir(e), true]] if ya else [], null, "Pagada")
+	for e: Array in PIEZAS:
 		ui.row(b, e[0], "8 horas de sueño, ducha y desayuno", [["Reservar", func() -> void:
 			if world.walker.mode == Walker.Mode.FOOT and Life.bank.pay(e[1], "Hotel: " + e[0]):
-				ui.close()
-				var w := world.walker
-				var back := w.global_position
-				w.pose("sit", back, w.facing)
-				world.net.share.rest(8.0, e[2], back, func() -> void:
-					Life.needs.shower()
-					Life.needs.add("hunger", 30.0)
-					Life.needs.add("thirst", 30.0)), true]], null, Life.money(e[1]))
+				_dormir(e), true]], null, Life.money(e[1]))
+
+
+func _dormir(e: Array) -> void:
+	if world.walker.mode != Walker.Mode.FOOT:
+		return
+	ui.close()
+	var w := world.walker
+	var back := w.global_position
+	w.pose("sit", back, w.facing)
+	world.net.share.rest(8.0, e[2], back, func() -> void:
+		Life.needs.shower()
+		Life.needs.add("hunger", 30.0)
+		Life.needs.add("thirst", 30.0))
+
+
+## Reserva de hotel vigente, o vacia. Vence a las 11 del dia de salida.
+static func reserva() -> Dictionary:
+	var r: Dictionary = Life.s.get("hotel", {})
+	if not r.is_empty() and Life.s.minutes >= (int(r.desde) + int(r.noches)) * 1440.0 + 660.0:
+		Life.s.erase("hotel")
+		return {}
+	return r
+
+
+## Precio reservando antes: diez por ciento menos que en el mostrador.
+static func tarifa(k: int, noches: int) -> float: return roundf(float(PIEZAS[k][1]) * noches * 0.9)
+
+
+## Cobra y guarda la reserva. Un segundo toque no vuelve a cobrar: ya hay una vigente.
+static func reservar(n: String, k: int, desde: int, noches: int) -> bool:
+	if not reserva().is_empty() or desde < Life.day() or noches < 1:
+		return false
+	var x := tarifa(k, noches)
+	if not Life.bank.pay(x, "Reserva: %s, %d %s" % [n, noches, "noche" if noches == 1 else "noches"]):
+		return false
+	Life.s["hotel"] = {"n": n, "k": k, "desde": desde, "noches": noches, "total": x, "cod": "AY%04d" % (absi(hash([n, desde, k, Life.s.minutes])) % 10000)}
+	return true
+
+
+## Sin costo hasta las 18 del dia de llegada; despues no se devuelve.
+static func cancela() -> float:
+	var r := reserva()
+	if r.is_empty():
+		return 0.0
+	var vuelve: float = r.total if Life.s.minutes < int(r.desde) * 1440.0 + 1080.0 else 0.0
+	Life.s.erase("hotel")
+	if vuelve > 0.0:
+		Life.bank.earn(vuelve, "Devolución: " + r.n)
+	return vuelve
 
 
 const CITIES := [["Puerto Bruma", "Niebla, cafés y librerías junto al río.", 220, {"stress": -45.0, "comfort": 20.0}, "business"], ["Sierra Alta", "Tres días de montaña y senderos.", 340, {"stress": -55.0, "health": 25.0}, "fitness"], ["Bahía Dorada", "Playas, música y mar tibio.", 520, {"stress": -70.0, "energy": 30.0}, "style"], ["Metrópolis Kaze", "Autos preparados y tecnología.", 780, {"stress": -40.0}, "mechanics"], ["Valle Sommelier", "Viñedos y escuela de cocina.", 460, {"stress": -50.0, "hunger": 40.0}, "cooking"]]

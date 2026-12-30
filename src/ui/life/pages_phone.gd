@@ -2,7 +2,7 @@ class_name PagesPhone
 extends LifePages
 ## Telefono: cada aplicacion usa los mismos sistemas que los locales.
 
-const APPS := [["maps", "Mapas", "2f9e6e"], ["bank", "Banco", "2f6fd0"], ["props", "Propiedades", "c0508a"], ["cars", "Vehículos", "c9302c"], ["jobs", "Empleos", "8a6d2f"], ["shop", "Delivery", "d0802f"], ["pets", "Mascotas", "3f9aa8"], ["races", "Carreras", "FF4A1C"], ["weather", "Clima", "4a86c8"], ["calendar", "Calendario", "b0413a"], ["msgs", "Mensajes", "3aa85a"], ["camera", "Cámara", "55595f"], ["biz", "Negocios", "6a4fc0"], ["smart", "Mi casa", "4f8f8a"], ["help", "Asistencia", "b8952f"], ["friends", "Amigos", "7a54b8"], ["duo", "Juntos", "d0446e"], ["family", "Familia", "e0873a"], ["contacts", "Contactos", "587a3a"], ["missions", "Objetivos", "9a5a2f"], ["story", "Historia", "8e0a10"], ["arms", "Armería", "3a3f55"], ["school", "Escuela", "2f7a9a"], ["red", "Tanzaku", "d0446e"], ["manga", "Mangas", "b8327a"], ["os", "Ajustes", "4a4d57"]]
+const APPS := [["maps", "Mapas", "2f9e6e"], ["bank", "Banco", "2f6fd0"], ["props", "Propiedades", "c0508a"], ["cars", "Vehículos", "c9302c"], ["jobs", "Empleos", "8a6d2f"], ["shop", "Delivery", "d0802f"], ["pets", "Mascotas", "3f9aa8"], ["races", "Carreras", "FF4A1C"], ["weather", "Clima", "4a86c8"], ["hotel", "Hoteles", "7a4a9a"], ["calendar", "Calendario", "b0413a"], ["msgs", "Mensajes", "3aa85a"], ["camera", "Cámara", "55595f"], ["biz", "Negocios", "6a4fc0"], ["smart", "Mi casa", "4f8f8a"], ["help", "Asistencia", "b8952f"], ["friends", "Amigos", "7a54b8"], ["duo", "Juntos", "d0446e"], ["family", "Familia", "e0873a"], ["contacts", "Contactos", "587a3a"], ["missions", "Objetivos", "9a5a2f"], ["story", "Historia", "8e0a10"], ["arms", "Armería", "3a3f55"], ["school", "Escuela", "2f7a9a"], ["red", "Tanzaku", "d0446e"], ["manga", "Mangas", "b8327a"], ["os", "Ajustes", "4a4d57"]]
 
 
 class AppIcon extends Button:
@@ -110,6 +110,11 @@ class AppIcon extends Button:
 				draw_circle(o + Vector2(8, -9), 10, Color(1, 0.85, 0.3))
 				for p in [[-10, 6, 11], [3, 2, 13], [14, 8, 9]]:
 					draw_circle(o + Vector2(p[0], p[1]), p[2], w)
+			"hotel":
+				line.call([Vector2(-23, -14), Vector2(-23, 18)])
+				line.call([Vector2(-23, 10), Vector2(23, 10), Vector2(23, 18)])
+				draw_circle(o + Vector2(-13, -1), 6, w)
+				draw_style_box(UITheme.box(w, 6, 0, UITheme.LINE, Vector2.ZERO), Rect2(o + Vector2(-4, -7), Vector2(27, 14)))
 			"calendar":
 				line.call([Vector2(-19, -16), Vector2(19, -16), Vector2(19, 20), Vector2(-19, 20), Vector2(-19, -16)])
 				line.call([Vector2(-19, -6), Vector2(19, -6)])
@@ -361,15 +366,59 @@ func _races(b: VBoxContainer, _a: Dictionary) -> void:
 
 func _weather(b: VBoxContainer, _a: Dictionary) -> void:
 	ui.note(b, "Ahora: %s · %s" % [LifeUI.WEATHER_NAMES[Life.weather()], Life.SEASONS[Life.season()]], UITheme.TEXT, 28)
+	ui.note(b, Life.aviso_lluvia(), UITheme.TEXT)
+	b.add_child(Radar.new())
 	for d in 4:
 		var o := []
-		for k: int in [2, 4, 6]:
-			o.append("%s: %s" % [["mañana", "tarde", "noche"][(k - 2) / 2], LifeUI.WEATHER_NAMES[Life.forecast(Life.day() + d, k)].to_lower()])
-		ui.row(b, Life.date_text(Life.day() + d), "   ".join(o))
+		for k: int in ([0, 2, 4, 6] if d else [0, 2, 4, 6].filter(func(q: int) -> bool: return q + 2 > int(Life.hour() / 3.0))):
+			o.append("%s: %s" % [["madrugada", "mañana", "tarde", "noche"][k / 2], LifeUI.WEATHER_NAMES[Life.tiempo_en((Life.day() + d) * 1440.0 + k * 180.0 + 150.0)].to_lower()])
+		ui.row(b, "Hoy" if d == 0 else Life.date_text(Life.day() + d), "   ".join(o))
 	ui.note(b, "Cielo de noche", UITheme.TEXT, 28)
 	for d in 4:
 		ui.row(b, Life.date_text(Life.day() + d), _tonight(Life.day() + d))
 	ui.note(b, "En el centro las luces tapan casi todas las estrellas. Para ver la Vía Láctea o una galaxia hay que alejarse: la costa, las afueras o el campo, con cielo despejado.")
+
+
+func _al_hotel(n: String) -> void:
+	for v: Dictionary in CityPlan.venues.values():
+		if v.type == "hotel" and v.name == n:
+			go(n, v.out)
+			return
+
+
+## Reservar una habitacion sin ir: hotel, noches y tipo. El total se ve antes de pagar.
+func _hotel(b: VBoxContainer, a: Dictionary) -> void:
+	var r := PagesCity.reserva()
+	if not r.is_empty():
+		ui.note(b, "Tu reserva", UITheme.TEXT, 28)
+		var gratis: bool = Life.s.minutes < int(r.desde) * 1440.0 + 1080.0
+		ui.row(b, r.n, "%s · %d %s desde el %s · código %s" % [PagesCity.PIEZAS[int(r.k)][0], int(r.noches), "noche" if int(r.noches) == 1 else "noches", Life.date_text(int(r.desde)), r.cod],
+			[["Ir", func() -> void: _al_hotel(r.n), true], ["Cancelar", func() -> void:
+				var x := PagesCity.cancela()
+				Life.notify("Reserva cancelada", "Te devolvieron " + Life.money(x) if x > 0.0 else "Pasó el horario: no se devuelve el pago.")
+				ui.refresh(), false]], null, Life.money(r.total))
+		ui.note(b, "Podés cancelar sin costo hasta las 18:00 del día de llegada." if gratis else "Ya no se puede cancelar con devolución.")
+		return
+	var noches: int = a.get("noches", 1)
+	var k: int = a.get("k", 0)
+	var desde: int = Life.day() + int(a.get("en", 0))
+	var otra := func(q: Dictionary) -> void:
+		var n := {"app": "hotel", "noches": noches, "k": k, "en": a.get("en", 0)}
+		n.merge(q, true)
+		ui.open("phone", n)
+	ui.note(b, "Reservando desde acá sale 10 % menos que en el mostrador. La habitación queda lista a cualquier hora.")
+	ui.buttons(b, [0, 1, 2, 3].map(func(d: int) -> Array: return ["Hoy" if d == 0 else "Mañana" if d == 1 else Life.date_text(Life.day() + d), func() -> void: otra.call({"en": d}), int(a.get("en", 0)) == d]))
+	ui.buttons(b, [1, 2, 3].map(func(n: int) -> Array: return ["%d %s" % [n, "noche" if n == 1 else "noches"], func() -> void: otra.call({"noches": n}), noches == n]))
+	ui.buttons(b, range(3).map(func(i: int) -> Array: return [PagesCity.PIEZAS[i][0], func() -> void: otra.call({"k": i}), k == i]))
+	var l := CityPlan.venues.values().filter(func(v: Dictionary) -> bool: return v.type == "hotel")
+	var p := world.focus()
+	l.sort_custom(func(v: Dictionary, w: Dictionary) -> bool: return p.distance_squared_to(v.out) < p.distance_squared_to(w.out))
+	for v: Dictionary in l.slice(0, 12):
+		var m := p.distance_to(v.out)
+		ui.row(b, v.name, "A %s · salida el %s a las 11:00" % ["%d m" % int(m) if m < 1000.0 else "%.1f km" % (m / 1000.0), Life.date_text(desde + noches)], [["Reservar", func() -> void:
+			if PagesCity.reservar(v.name, k, desde, noches):
+				Life.notify("Reserva confirmada", "%s, desde el %s." % [v.name, Life.date_text(desde)], "good")
+				ui.refresh(), true]], null, Life.money(PagesCity.tarifa(k, noches)))
 
 
 ## Luna y rarezas de la noche que empieza ese dia.

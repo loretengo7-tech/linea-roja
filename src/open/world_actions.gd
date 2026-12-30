@@ -69,8 +69,16 @@ func run(act: String, d: Dictionary, pos := Vector3.ZERO) -> void:
 			var car := w.fleet.rec(d.uid)
 			if car.is_empty():
 				return
-			w.walker.facing = atan2(-(pos.x - w.walker.global_position.x), -(pos.z - w.walker.global_position.z))
-			perform("door", 0.5, 0.0, func() -> void: w.fleet.enter(d.uid))
+			var au: Vehicle = w.fleet.cars.get(d.uid)
+			if au == null or w.walker.mode != Walker.Mode.FOOT:
+				w.fleet.enter(d.uid)
+				return
+			var puerta := w.fleet.door_spot(au)
+			busy = true
+			w.walker.subir(au, puerta, func() -> void:
+				busy = false
+				w.fleet.enter(d.uid)
+				if w.fleet.driving == null: w.walker.no_sube(puerta))
 		"steal_car": _steal(d)
 		"leave_car":
 			if not w.leave_car():

@@ -373,15 +373,26 @@ func set_headlights(on: bool, real_light: bool) -> void:
 		_head_light = SpotLight3D.new()
 		_head_light.position = Vector3(0, config.headlights.y + 0.05, config.headlights.z - 0.25)
 		_head_light.rotation_degrees = Vector3(-4.5, 0, 0)
-		_head_light.spot_range = 62.0
-		_head_light.spot_angle = 34.0
-		_head_light.spot_angle_attenuation = 0.7
-		_head_light.spot_attenuation = 0.9
-		_head_light.light_energy = 14.0
+		_head_light.spot_range = 70.0
+		_head_light.spot_angle = 24.0      # el haz largo: llega lejos y no quema los primeros metros
+		_head_light.spot_angle_attenuation = 0.45
+		_head_light.spot_attenuation = 0.15
+		_head_light.light_energy = 20.0
 		_head_light.light_color = Color(0.93, 0.96, 1.0)
 		_head_light.light_cull_mask = 0xFFFFF & ~2
 		_head_light.shadow_enabled = false
 		add_child(_head_light)
+		if GraphicsSettings.level > 0:      # y uno ancho y suave para lo que hay al lado del auto
+			var cerca := SpotLight3D.new()
+			cerca.rotation_degrees = Vector3(-10.0, 0, 0)
+			cerca.spot_range = 26.0
+			cerca.spot_angle = 60.0
+			cerca.spot_angle_attenuation = 0.45
+			cerca.spot_attenuation = 0.6
+			cerca.light_energy = 5.0
+			cerca.light_color = _head_light.light_color
+			cerca.light_cull_mask = _head_light.light_cull_mask
+			_head_light.add_child(cerca)
 	if on and _glow_sprites.is_empty():
 		for i in 4:
 			var head := i < 2
@@ -436,7 +447,7 @@ func sync(v: Vehicle, dt: float) -> void:
 		_puesto.hamaca(dt, v.linear_velocity)
 	if _head_light and headlights_on:      # el haz acompaña a la curva y se levanta un poco con la velocidad
 		_giro_faro = lerpf(_giro_faro, clampf(v.steer_angle * 0.65, -0.24, 0.24) * smoothstep(1.0, 6.0, v.speed), 1.0 - exp(-dt * 5.0))
-		_head_light.rotation = Vector3(deg_to_rad(lerpf(-5.2, -3.4, smoothstep(8.0, 30.0, v.speed))), -_giro_faro, 0)
+		_head_light.rotation = Vector3(deg_to_rad(lerpf(-2.6, -1.8, smoothstep(8.0, 30.0, v.speed))), -_giro_faro, 0)
 	set_brake(v.brake_light)
 	if config.two_wheels:   # La moto se inclina hacia el interior de la curva
 		var lean := clampf(-v.steer_angle * v.speed * v.speed / config.wheelbase() / 9.81, -0.75, 0.75)

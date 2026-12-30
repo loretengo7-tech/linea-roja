@@ -58,7 +58,7 @@ func _ready() -> void:
 
 
 ## `pie`: quien camina (INF si nadie). `auto`: el que maneja, o null.
-func tick(dt: float, cam: Vector3, pie: Vector3, auto: Vehicle, afuera: bool, wetness: float, todo := false) -> void:
+func tick(dt: float, cam: Vector3, pie: Vector3, auto: Vehicle, afuera: bool, wetness: float, todo := false, transito: Array = []) -> void:
 	var tope: int = TOPE[clampi(GraphicsSettings.look, 0, 3)]
 	if tope == 0 or not afuera:
 		_nodo.visible = false
@@ -88,6 +88,10 @@ func tick(dt: float, cam: Vector3, pie: Vector3, auto: Vehicle, afuera: bool, we
 		_correr(auto.global_position, auto.linear_velocity, 1.25, 2.6, pesa)
 	elif auto == null and pie.is_finite():
 		_correr(pie, Vector3.ZERO, 0.26, 0.26, pesa * 0.45)
+	for c: Dictionary in transito:      # el aire de los demas autos; el de un camion o un micro llega mas lejos
+		if float(c.v) > 3.5 and (c.xf as Transform3D).origin.distance_squared_to(cam) < 900.0:
+			var grande := smoothstep(5.5, 9.0, float(c.len))
+			_correr(c.xf.origin, -(c.xf as Transform3D).basis.z.normalized() * float(c.v), float(c.w) * 0.5 + 0.35 + grande * 1.1, float(c.len) * 0.5 + 0.4 + grande, pesa * (0.8 + grande * 0.7))
 	_mover(minf(dt, 0.05))
 
 

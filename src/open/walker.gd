@@ -176,6 +176,68 @@ func knock(v: Vector3) -> void:
 	act("u_knock", 1.1, func() -> void: act("u_up", 1.4))
 
 
+## Se sube a un vehiculo: camina hasta la puerta del que maneja (rodeandolo si esta del otro lado), abre y se acomoda en el asiento.
+## Si la puerta quedo tapada o muy lejos, abre desde donde esta.
+var _sube: Tween
+func subir(v: Vehicle, puerta: Vector3, done: Callable) -> void:
+	var b := v.global_transform.basis.orthonormalized()
+	var q := v.global_transform.affine_inverse() * global_position
+	var z := v.global_transform.affine_inverse() * puerta
+	var via: Array[Vector3] = []
+	if absf(puerta.y - global_position.y) < 0.8 and q.length() < 8.0:
+		var w := v.config.size.x * 0.5 + 0.45
+		if q.x * z.x < 0.0 and absf(q.x) > 0.3:      # del otro lado: por la punta que le quede mas cerca
+			var l := (v.config.size.z * 0.5 + 0.45) * (1.0 if q.z > 0.0 else -1.0)
+			if absf(q.z) < absf(l): via.append(v.global_position + b * Vector3(signf(q.x) * w, 0, l))
+			via.append(v.global_position + b * Vector3(signf(z.x) * w, 0, l))
+		via.append(puerta)
+	var largo := 0.0
+	var a := global_position
+	for i in via.size():
+		via[i].y = lerpf(global_position.y, puerta.y, float(i + 1) / via.size())
+		largo += a.distance_to(via[i])
+		a = via[i]
+	var paso := clampf(largo / 0.9, 2.2, 6.0)      # si hay que dar toda la vuelta, apura el paso
+	var anda := largo / paso
+	var moto := v.config.two_wheels
+	var abre := 0.0 if moto else 0.38
+	act("run" if paso > 3.4 else "walk", anda + abre + 0.36, done)
+	mode = Mode.POSE      # nadie mas lo mueve mientras tanto
+	_shape.set_deferred("disabled", true)
+	if _sube: _sube.kill()
+	_sube = create_tween()
+	a = global_position
+	for p in via:
+		var d := p - a
+		if d.length() < 0.05: continue
+		_sube.tween_callback(func() -> void: facing = atan2(-d.x, -d.z))
+		_sube.tween_property(self, "global_position", p, d.length() / paso)
+		_sube.parallel().tween_method(func(_k: float) -> void: human.rotation.y = lerp_angle(human.rotation.y, facing, 0.25), 0.0, 1.0, d.length() / paso)
+		a = p
+	var asiento := v.global_transform * v.visual.seat_for(human).origin
+	var lado := asiento - a
+	_sube.tween_callback(func() -> void:
+		facing = atan2(-lado.x, -lado.z)
+		if not moto:
+			human.play("door", 1.0, 0.12)
+			AudioManager.at(self, "car_door", a, -8.0))
+	if abre > 0.0:
+		_sube.tween_method(func(_k: float) -> void: human.rotation.y = lerp_angle(human.rotation.y, facing, 0.3), 0.0, 1.0, abre)
+	_sube.tween_callback(func() -> void:
+		human.play("ride" if moto else "drive", 1.0, 0.25)
+		facing = atan2(b.z.x, b.z.z))
+	_sube.tween_property(self, "global_position", asiento, 0.34).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_sube.parallel().tween_method(func(_k: float) -> void: human.rotation.y = lerp_angle(human.rotation.y, facing, 0.22), 0.0, 1.0, 0.34)
+
+
+## Si al final no hubo auto (se fue, lo llevo otro), vuelve a estar parado al lado.
+func no_sube(p: Vector3) -> void:
+	if _sube: _sube.kill()
+	if mode == Mode.POSE:
+		hide_away(false)
+		global_position = p
+
+
 func busy() -> bool: return _act_t > 0.0
 
 

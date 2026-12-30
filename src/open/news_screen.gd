@@ -32,8 +32,9 @@ func _ready() -> void:
 static func headlines() -> Array:
 	var o := []
 	var now := Life.weather()
-	var nx := Life.forecast(Life.day() + 1, 4)
+	var nx := Life.tiempo_en((Life.day() + 1) * 1440.0 + 870.0)
 	o.append(["EL CLIMA", "%s en la ciudad. Mañana: %s" % [LifeUI.WEATHER_NAMES[now], String(LifeUI.WEATHER_NAMES[nx]).to_lower()]])
+	o.append(["EL TIEMPO", Life.aviso_lluvia()])
 	for id: String in Life.events.today():
 		o.append(["HOY EN LA CIUDAD", LifeEvents.KINDS[id][0]])
 	var ix: Dictionary = Life.s.index
@@ -85,7 +86,7 @@ func _draw_all() -> void:
 		var d := Life.day() + i
 		_c.draw_rect(Rect2(bx, 136, 100, 112), Color(1, 1, 1, 0.07))
 		_txt(Vector2(bx, 156), "Hoy" if i == 0 else DAYS[d % 7], 20, Color(1, 0.86, 0.6), "cond", 100, HORIZONTAL_ALIGNMENT_CENTER)
-		var w := Life.weather() if i == 0 else Life.forecast(d, 4)
+		var w := Life.weather() if i == 0 else Life.tiempo_en(d * 1440.0 + 870.0)
 		_icon(Vector2(bx + 50, 190), w)
 		var n: String = LifeUI.WEATHER_NAMES[w]
 		_txt(Vector2(bx, 240), n, _fit(n, 18, 94), Color(1, 1, 1, 0.85), "cond", 100, HORIZONTAL_ALIGNMENT_CENTER)

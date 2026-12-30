@@ -380,7 +380,7 @@ func _brillos(ojo: Vector3, t: float) -> Array:
 		if street:
 			for l: Array in street.lamps(ojo): o.append([l[1], Color(1.5, 1.05, 0.65) * noche, 0.42])
 		if traffic:
-			for c: Dictionary in traffic.cars:
+			for c: Dictionary in traffic.list:
 				if not c.has("xf") or (c.xf as Transform3D).origin.distance_squared_to(ojo) > 3600.0: continue
 				var x: Transform3D = c.xf
 				var va := (ojo - x.origin).dot(-x.basis.z) > 0.0

@@ -98,6 +98,25 @@ func _solid(size: Vector3, at: Vector3, yaw := 0.0) -> void:
 	solids[k].append([s, Transform3D(Basis(Vector3.UP, yaw), at + Vector3(0, size.y * 0.5, 0))])
 
 
+## Saca el bloque solido de una pieza suelta: [casillero, solido] o vacio si no tenia. `pone_solido` lo devuelve.
+func saca_solido(at: Vector3) -> Array:
+	var c := field.key(at)
+	for s: Array in solids.get(c, []):
+		var o: Vector3 = s[1].origin
+		if Vector2(o.x - at.x, o.z - at.z).length() < 0.25 and s[0].size.x < 3.0 and s[0].size.z < 3.0:
+			solids[c].erase(s)
+			_rebody(c)
+			return [c, s]
+	return []
+
+
+func pone_solido(e: Array) -> void:
+	if e.is_empty(): return
+	if not solids.has(e[0]): solids[e[0]] = []
+	solids[e[0]].append(e[1])
+	_rebody(e[0])
+
+
 const FIRM := ["halo", "farol", "poste", "lamp", "grada", "gas_", "p_", "helipad", "crane", "antenna"]      ## lo que no se rompe
 const FRAIL := ["jp_", "roji_", "arbol_", "bin", "hydrant", "planter", "totem", "sign_", "bench", "fence", "goal", "hoop", "dumpster"]
 

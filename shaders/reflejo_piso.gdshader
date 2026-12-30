@@ -38,17 +38,17 @@ void fragment() {
 	vec4 mac = texture(noise_tex, p * 0.017); vec4 mid = texture(noise_tex, p * 0.11); vec4 fin = texture(noise_tex, p * 0.9);
 	float w = max(wetness, 0.34 * night); float h = mac.g * 0.75 + mid.r * 0.3 + 0.175; float ch = smoothstep(0.62, 0.42, h + (1.0 - w) * 0.8) * w;      // los mismos charcos que dibuja el piso
 	float fres = 0.075 + 0.925 * pow(1.0 - clamp(cs, 0.0, 1.0), 4.0);
-	vec2 mov = (fin.rg - 0.5) * mix(0.075, 0.005, ch); if (rain_amount > 0.01) { mov += (texture(noise_tex, p * 0.6 + vec2(TIME * 0.31, -TIME * 0.27)).gb - 0.5) * 0.030 * rain_amount; }
-	float l = mix(4.0, 0.8, ch); vec3 q; float e = COLOR.a * 2.0;
-	if (clase == 0) { vec2 a = mov * 0.12; q = (textureLod(atlas, UV + a, l).rgb + textureLod(atlas, UV + a + vec2(0.0, 0.004 * (1.0 - ch)), l).rgb + textureLod(atlas, UV + a - vec2(0.0, 0.004 * (1.0 - ch)), l).rgb) / 3.0 * e * mix(0.16, 1.25, night); }
+	vec2 mov = (fin.rg - 0.5) * mix(0.075, 0.005, ch); if (rain_amount > 0.01) { mov += (texture(noise_tex, p * 0.6 + vec2(TIME * 0.31, -TIME * 0.27)).gb - 0.5) * 0.085 * rain_amount; }
+	float l = mix(4.0, 0.8 + 1.9 * rain_amount, ch); vec3 q; float e = COLOR.a * 2.0;
+	if (clase == 0) { vec2 a = mov * 0.12; q = (textureLod(atlas, UV + a, l).rgb + textureLod(atlas, UV + a + vec2(0.0, 0.004 * (1.0 - ch)), l).rgb + textureLod(atlas, UV + a - vec2(0.0, 0.004 * (1.0 - ch)), l).rgb) / 3.0 * e * mix(0.06, 1.25, night); }
 	else if (clase == 1) {
 		if (c.g < 0.5) { q = bucle(c.r, UV + mov * 2.0, l * 0.6); }
 		else if (c.g < 1.5) { q = textureLod(letras, vec2(UV.x + TIME * c.b / 255.0 * 0.2 + mov.x * 0.1, (c.r + clamp(UV.y + mov.y * 3.0, 0.04, 0.96)) / 32.0), l * 0.7).rgb; }
 		else { q = bucle(mod(c.r + floor(TIME / 7.0 + c.r * 0.43) * 5.0, 16.0), UV + mov * 2.0, l * 0.6); }
-		q *= e * mix(0.30, 1.15, night);
+		q *= e * mix(0.12, 1.15, night);
 	} else if (clase == 3) {
 		bool tele = e > 1.9; vec2 uv = UV + mov * 0.05; if (tele) { uv.y += mod(floor(TIME / 7.0 + floor(g_.x / 40.0) * 0.37), 4.0) * 256.0 / float(textureSize(atlas, 0).y); }
-		vec4 t = textureLod(atlas, uv, l * 0.8); q = t.rgb * COLOR.rgb * max(e, step(0.02, t.a)) * t.a * mix(tele ? 0.5 : 0.05, 1.2, night);
+		vec4 t = textureLod(atlas, uv, l * 0.8); q = t.rgb * COLOR.rgb * max(e, step(0.02, t.a)) * t.a * mix(tele ? 0.28 : 0.04, 1.2, night);
 	} else {
 		vec2 u = UV * 2.0 - 1.0; u.x += mov.x * 6.0; q = luz.rgb * (exp(-u.x * u.x * 7.0) * exp(-u.y * u.y * 3.0) * 0.9 + exp(-dot(u, u) * 26.0) * 1.6) * (1.0 - smoothstep(0.80, 1.0, max(abs(u.x), abs(u.y))));
 		fres = max(fres, 0.16);      // el asfalto mojado estira las luces fuertes aun mirando casi de arriba

@@ -2,7 +2,7 @@ class_name VehicleFX
 extends Node3D
 ## Humo, polvo, agua, chispas y llamas de escape de un auto. Todo reservado al crear: nada se instancia en carrera.
 
-static var _smoke_mat: StandardMaterial3D
+static var _smoke_mat: ShaderMaterial
 var v: Vehicle
 var _smoke: Array[GPUParticles3D] = []
 var _spray: GPUParticles3D
@@ -139,19 +139,10 @@ func _puffs(amount: int, life: float) -> GPUParticles3D:
 	var q := QuadMesh.new()
 	q.size = Vector2.ONE * 2.6
 	if _smoke_mat == null:
-		var m := StandardMaterial3D.new()
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.vertex_color_use_as_albedo = true
-		m.albedo_texture = preload("res://assets/textures/smoke.png")
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		m.particles_anim_h_frames = 2
-		m.particles_anim_v_frames = 2
-		m.particles_anim_loop = false
-		m.proximity_fade_enabled = false
-		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
-		m.distance_fade_min_distance = 0.8
-		m.distance_fade_max_distance = 3.2
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/humo.gdshader")
+		m.set_shader_parameter("dibujo", preload("res://assets/textures/smoke.png"))
+		m.set_shader_parameter("hojas", 2.0)
 		m.render_priority = 3
 		_smoke_mat = m
 	q.material = _smoke_mat
@@ -238,11 +229,13 @@ func _process(dt: float) -> void:
 		var p := _smoke[i]
 		p.emitting = near and w.grounded and amt > 0.06
 		if p.emitting:
+			p.set_instance_shader_parameter("suelo", w.contact.y)
 			p.amount_ratio = lerpf(0.35, 1.0, amt)
 			var c: Color = _smoke_cols[w.surface]
 			c.a *= lerpf(0.35, 1.0, amt)
 			(p.process_material as ParticleProcessMaterial).color = Color(c.r * _tint, c.g * _tint, c.b * _tint, c.a)
 	if _spray:
+		if v.wheels[2].grounded: _spray.set_instance_shader_parameter("suelo", v.wheels[2].contact.y)
 		_spray.emitting = near and sp > 9.0 and v.wheels[2].grounded and v.wetness > 0.25
 		_spray.amount_ratio = clampf(sp / 45.0, 0.2, 1.0)
 	for i in _chapuzon.size():

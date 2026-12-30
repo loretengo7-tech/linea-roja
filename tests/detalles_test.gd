@@ -68,6 +68,81 @@ func _ready() -> void:
 		for l in 6: ocup += int(AirRide.ocupado("haneda", "itami", sal, f, l))
 	ok(ocup > 5 and ocup < 43, "asientos vendidos: %d de 48" % ocup)
 	ok(AirRide.letra_de(-1.0, 0) == "A" and AirRide.letra_de(-1.0, 2) == "C" and AirRide.letra_de(1.0, 2) == "D" and AirRide.letra_de(1.0, 0) == "F", "letras de los asientos")
+	await _vuelca()
+	_viaje()
 	ok(SaveSystem.setting("menos_destellos") == false, "menos destellos arranca apagado")
 	print("RESULTADO detalles: %d bien, %d mal" % [bien, mal])
 	get_tree().quit(mal)
+
+
+## Reserva de hotel y pronostico compartido.
+func _viaje() -> void:
+	Life.new_game(3, {"name": "Ana", "surname": "Paz", "look": Look.default_look()}, "vida")
+	var h := Life.day()
+	Life.s.erase("hotel")
+	Life.s.minutes = h * 1440.0 + 600.0
+	Life.s.cash = 0.0
+	Life.s.bank = 1000.0
+	var x := PagesCity.tarifa(0, 2)
+	ok(PagesCity.reservar("Hotel de prueba", 0, h + 1, 2) and absf(Life.s.bank - (1000.0 - x)) < 0.01, "la reserva cobra una vez")
+	ok(not PagesCity.reservar("Hotel de prueba", 0, h + 1, 2) and absf(Life.s.bank - (1000.0 - x)) < 0.01, "un segundo toque no vuelve a cobrar")
+	ok(PagesCity.cancela() == x and absf(Life.s.bank - 1000.0) < 0.01 and PagesCity.reserva().is_empty(), "cancelar a tiempo devuelve todo")
+	Life.s.bank = 10.0
+	ok(not PagesCity.reservar("Hotel de prueba", 2, h, 1) and Life.s.bank == 10.0 and PagesCity.reserva().is_empty(), "sin plata no reserva ni cobra")
+	Life.s.bank = 1000.0
+	PagesCity.reservar("Hotel de prueba", 1, h, 1)
+	var g: Dictionary = JSON.parse_string(JSON.stringify(Life.s.hotel))      # guardar y cargar
+	Life.s.hotel = g
+	ok(PagesCity.reserva().get("n", "") == "Hotel de prueba" and int(PagesCity.reserva().noches) == 1, "la reserva se guarda")
+	Life.s.minutes = h * 1440.0 + 1081.0
+	var antes: float = Life.s.bank
+	Life.s.minutes = (h + 1) * 1440.0 + 659.0
+	ok(not PagesCity.reserva().is_empty(), "a las 10:59 del dia de salida sigue valiendo")
+	Life.s.minutes = (h + 1) * 1440.0 + 660.0
+	ok(PagesCity.reserva().is_empty(), "a las 11 vence")
+	Life.s.minutes = h * 1440.0 + 1000.0
+	PagesCity.reservar("Hotel de prueba", 1, h, 1)
+	Life.s.minutes = h * 1440.0 + 1080.0
+	antes = Life.s.bank
+	ok(PagesCity.cancela() == 0.0 and Life.s.bank == antes, "desde las 18 no devuelve")
+	# el aviso coincide con el cielo que va a haber
+	Life.s.weather = ""
+	var bien_av := true
+	for d in range(1, 40):
+		Life.s.minutes = d * 1440.0 + 600.0
+		var r := Life.proxima_lluvia()
+		if r.is_empty(): continue
+		Life.s.minutes = r.de + 1.0
+		bien_av = bien_av and Life.weather() in ["drizzle", "rain", "storm"]
+		Life.s.minutes = r.a + 1.0
+		if r.a - r.de < 2000.0: bien_av = bien_av and (Life.weather() not in ["drizzle", "rain", "storm"] or r.a >= (d * 24 + 10 + 49) * 60.0)
+		ok(Life.aviso_lluvia() != "", "texto del aviso")
+	ok(bien_av, "llueve cuando el pronostico lo dijo")
+
+
+## Una bolsa y una bici se caen al chocarlas, sin dejar una pared invisible, y vuelven al alejarse.
+func _vuelca() -> void:
+	var calle := CitySectors.new()
+	add_child(calle)
+	calle.field = InstanceField.new()
+	calle.add_child(calle.field)
+	var bici := Transform3D(Basis.IDENTITY, Vector3(6, 0, 0))
+	calle.field.add("roji_basura", Models.roji("basura"), Transform3D(Basis.IDENTITY, Vector3(0, 0, 0)))
+	calle.field.add("jp_bici", Models.japon("bici"), bici)
+	calle._solid(Vector3(0.6, 1.0, 1.6), bici.origin, 0.0)
+	var hay := func(id: String) -> int: return calle.field._items[id].n
+	var v := Volcables.new()
+	add_child(v)
+	v.tick(1.0, calle, [[Vector3(0, 0, 1), Vector3(0, 0, -1.4), 0.3, 0.4]], Vector3.ZERO)
+	ok(hay.call("roji_basura") == 1, "caminando no se voltea nada")
+	v.tick(1.0, calle, [[Vector3(0, 0, 3), Vector3(0, 0, -10), 2.2, 0.95]], Vector3.ZERO)
+	ok(hay.call("roji_basura") == 0 and v._sueltos.size() == 1 and hay.call("jp_bici") == 1, "el auto voltea la bolsa y nada mas")
+	v.tick(1.0, calle, [[Vector3(6, 0, 3), Vector3(0, 0, -10), 2.2, 0.95]], Vector3.ZERO)
+	ok(hay.call("jp_bici") == 0 and calle.solids.values().all(func(l: Array) -> bool: return l.is_empty()), "la bici se cae con su bloque")
+	var y0: float = v._sueltos[0][0].global_position.z
+	for i in 20: await get_tree().physics_frame
+	ok(v._sueltos[0][0].global_position.z < y0 - 0.4, "sale despedida hacia adelante")
+	v.tick(1.0, calle, [], Vector3(500, 0, 0))
+	ok(hay.call("roji_basura") == 1 and hay.call("jp_bici") == 1 and v._sueltos.is_empty() and calle.solids.values().any(func(l: Array) -> bool: return l.size() == 1), "al alejarse vuelve todo a su lugar")
+	v.queue_free()
+	calle.queue_free()

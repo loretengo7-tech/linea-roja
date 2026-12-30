@@ -34,6 +34,9 @@ var aire: Ambiente
 var cables: Cables
 var bichos: Bichos
 var vaho: Vaho
+var haces: Haces
+var volcables: Volcables
+var aleros: Aleros
 var hojarasca: Hojarasca
 var reflejo: ReflejoAgua
 var actions: WorldActions
@@ -170,6 +173,12 @@ func _ready() -> void:
 	add_child(bichos)
 	vaho = Vaho.new()
 	add_child(vaho)
+	aleros = Aleros.new()
+	add_child(aleros)
+	volcables = Volcables.new()
+	add_child(volcables)
+	haces = Haces.new()
+	add_child(haces)
 	hojarasca = Hojarasca.new()
 	add_child(hojarasca)
 	reflejo = ReflejoAgua.new()
@@ -860,9 +869,15 @@ func _process(dt: float) -> void:
 		if not ins and not tunnel: huellas.moja(sky.wetness)
 		if fleet.driving: huellas.ruedas(fleet.driving, sky.frio)
 		else: huellas.suelta_ruedas()
-		hojarasca.tick(dt, c.global_position, walker.global_position if walker.mode == Walker.Mode.FOOT and fleet.driving == null else Vector3.INF, fleet.driving, not ins and not tunnel, sky.wetness)
+		hojarasca.tick(dt, c.global_position, walker.global_position if walker.mode == Walker.Mode.FOOT and fleet.driving == null else Vector3.INF, fleet.driving, not ins and not tunnel, sky.wetness, false, traffic.list)
 		campo_sonoro.tick(dt, c.global_position, not ins and not tunnel, 0 if zone == "pais" else 1 if _es_pueblo() else 2, Life.season(), sky.hour, float(sky.state.get("rain", 0.0)), sky.wetness, sky.frio)
 		vaho.tick(dt, c.global_position, sky, walker.boca(), walker.mode != Walker.Mode.HIDDEN and fleet.driving == null, fleet.driving, p.y - (0.4 if fleet.driving else 0.0))
+		aleros.tick(dt, c.global_position, sky, not ins and not tunnel)
+		var piso: Array = []
+		if fleet.driving: piso.append([fleet.driving.global_position, fleet.driving.linear_velocity, fleet.driving.config.size.z * 0.5, fleet.driving.config.size.x * 0.5 + 0.1])
+		elif walker.mode == Walker.Mode.FOOT: piso.append([walker.global_position, walker.velocity, 0.3, 0.4])
+		volcables.tick(dt, shib.street if in_town() and shib and shib.street else null, piso if not ins else [], c.global_position)
+		haces.tick(c.global_position, sky, [traffic.list, via.traffic.list] + ([shib.traffic.list] if in_town() and shib and shib.traffic and shib.traffic != traffic else []), fleet.driving)
 	_find_t -= dt
 	if _find_t <= 0.0:
 		_find_t = 0.12

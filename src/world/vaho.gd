@@ -49,6 +49,7 @@ func tick(dt: float, cam: Vector3, sky: WorldSky, boca: Transform3D, a_pie: bool
 	if sale:
 		_escape.global_transform = auto.global_transform * Transform3D(Basis(Vector3.UP, PI), auto.config.exhausts[0])
 		_tono(_escape, tono)
+		_escape.set_instance_shader_parameter("suelo", piso)
 	_escape.emitting = sale
 	# --- asfalto caliente: hace falta que antes le haya dado el sol
 	if lluvia < 0.05 and sky.night < 0.2 and float(sky.state.get("grey", 0.0)) < 0.5 and sky.wetness < 0.05 and Life.season() != 0:
@@ -60,6 +61,7 @@ func tick(dt: float, cam: Vector3, sky: WorldSky, boca: Transform3D, a_pie: bool
 	_asfalto.emitting = anda and _vapor > 0.0
 	if _asfalto.emitting:
 		_asfalto.global_position = Vector3(cam.x, piso + 0.5, cam.z)
+		_asfalto.set_instance_shader_parameter("suelo", piso)
 		_tono(_asfalto, tono * minf(_vapor / 12.0, 1.0))
 	# --- granizo: en lo peor de una tormenta de primavera
 	_granizo.emitting = anda and lluvia > 0.92 and nieva < 0.05 and Life.season() == 1
@@ -68,7 +70,7 @@ func tick(dt: float, cam: Vector3, sky: WorldSky, boca: Transform3D, a_pie: bool
 
 
 func _tono(p: GPUParticles3D, k: float) -> void:
-	((p.draw_pass_1 as QuadMesh).material as StandardMaterial3D).albedo_color = Color(0.90 * k, 0.93 * k, 0.97 * k)
+	((p.draw_pass_1 as QuadMesh).material as ShaderMaterial).set_shader_parameter("tinte", Color(0.90 * k, 0.93 * k, 0.97 * k))
 
 
 ## Bocanadas que se abren y se borran. `tam`: de cuanto a cuanto crecen; sale hacia -Z.
@@ -101,12 +103,9 @@ func _nube(n: int, vida: float, r: float, tam: Vector2, alfa: float, vel: float)
 	var gt := GradientTexture1D.new()
 	gt.gradient = g
 	m.color_ramp = gt
-	var mt := StandardMaterial3D.new()
-	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mt.vertex_color_use_as_albedo = true
-	mt.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	mt.billboard_keep_scale = true
+	var mt := ShaderMaterial.new()
+	mt.shader = load("res://shaders/humo.gdshader")
+	mt.set_shader_parameter("cerca", Vector2(0.05, 0.5))
 	var gr := Gradient.new()
 	gr.set_color(0, Color.WHITE)
 	gr.set_color(1, Color(1, 1, 1, 0))
@@ -116,7 +115,7 @@ func _nube(n: int, vida: float, r: float, tam: Vector2, alfa: float, vel: float)
 	tx.fill = GradientTexture2D.FILL_RADIAL
 	tx.fill_from = Vector2(0.5, 0.5)
 	tx.fill_to = Vector2(0.5, 0.0)
-	mt.albedo_texture = tx
+	mt.set_shader_parameter("dibujo", tx)
 	return _arma(m, mt, n, vida, Vector2.ONE)
 
 

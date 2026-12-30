@@ -105,6 +105,9 @@ func take(at: Vector3, r: float, ok: Callable) -> Array:
 	return out
 
 
+func malla(id: String) -> Mesh: return _items[id].mesh
+
+
 ## Devuelve algo que se saco con `take`.
 func give(id: String, e: Array) -> void:
 	if _items.has(id):
