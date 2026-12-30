@@ -58,6 +58,7 @@ Se redujeron triángulos, se unieron texturas y se adaptaron al esqueleto del ju
 | Tipografía Shippori Mincho (con los puntos suspensivos bajados al renglón) | The Shippori Mincho Project Authors | SIL OFL 1.1 (`assets/fonts/OFL-Shippori.txt`) |
 | Carteles y rótulos en japonés (Noto Sans CJK JP y Noto Serif CJK JP) | Google y Adobe | SIL OFL 1.1 (`assets/fonts/OFL-NotoSansJP.txt`) |
 | Motor Godot | godotengine.org | MIT |
+| Movimiento de la tela de los noren (`assets/real/tela.bin`): resultado de una simulación propia; el programa no se distribuye | [nedo-blender](https://github.com/Ni-zav/nedo-blender) | GPL-3.0 (solo la herramienta) |
 | MoltenVK (dentro de la plantilla de iOS) | Khronos | Apache 2.0 |
 
 El juego muestra estas atribuciones en **Ajustes → Créditos**.
@@ -197,7 +198,7 @@ Las tiras de letras que corren (`assets/calle/letras.webp`) son originales. No h
 
 ## Guías de trabajo (`.claude/skills/`, no van dentro del juego)
 
-Copiadas de proyectos MIT; cada carpeta lleva su licencia: [godot-skill-quality](https://github.com/laurentvv/godot-skill-quality), [godot-skills](https://github.com/EL4CTEO/godot-skills) y [GodotPrompter](https://github.com/jame581/GodotPrompter).
+Copiadas de proyectos MIT; cada carpeta lleva su licencia: [godot-skill-quality](https://github.com/laurentvv/godot-skill-quality), [godot-skills](https://github.com/EL4CTEO/godot-skills), [GodotPrompter](https://github.com/jame581/GodotPrompter) y [godot-claude-skills](https://github.com/alexmeckes/godot-claude-skills) (a cuatro de estas se les agregó la cabecera que les faltaba).
 
 ## Original de este proyecto
 
