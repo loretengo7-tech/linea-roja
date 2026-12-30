@@ -103,12 +103,15 @@ func _caja_solida(t: Transform3D, s: Vector3) -> void:
 # ---------------------------------------------------------------- aviones que se mueven
 
 const VUELTA := 95.0
+static var pista_ocupada := false
+const SUBE := 0.85               ## empuje al trepar y altura al llegar: con menos, en Fukuoka el ala tocaba una ladera
+const BAJA := 3.5
 
 ## Lo menos que le sobra a un avion sobre el terreno al pasar por esa punta de la pista (`lado` 1 = hacia +u). Negativo = hay un cerro.
 static func despeje(m: Transform3D, lado: float) -> float:
 	var peor := 99.0
 	for x in range(360, 1300, 20):
-		for w: float in [-18.0, 0.0, 18.0]:
+		for w: float in [-26.0, 0.0, 26.0]:
 			var q := m * Vector3(x * lado, 0, -PISTA_V + w)
 			if ShibuyaPlan.here(q): peor = minf(peor, m.origin.y + (x - 285.0) * 0.12 - maxf(Pais.height(q.x, q.z), 0.0))
 	return peor
@@ -117,11 +120,43 @@ static func despeje(m: Transform3D, lado: float) -> float:
 var _lados := Vector2.ZERO       ## hacia donde despega y desde donde llega: el lado sin cerros
 
 
+static func lados(m: Transform3D) -> Vector2:
+	var mas := despeje(m, 1.0)
+	var menos := despeje(m, -1.0)
+	return Vector2(-1.0 if mas < 5.0 and menos > mas else 1.0, 1.0 if menos < 5.0 and mas > menos else -1.0)
+
+
+## Donde esta el avion a los `t` segundos de la vuelta, respecto del aeropuerto: hasta los 34 sale, desde los 50 llega.
+static func vuelo_de_tierra(t: float, por: Vector2) -> Transform3D:
+	var gira := (por.x if t < 34.0 else -por.y) < 0.0
+	var x := -LARGO + 30.0
+	var y := 0.0
+	var cab := 0.0
+	if t < 34.0:
+		var k := maxf(t - 4.0, 0.0)
+		x += 1.9 * k * k
+		var a := maxf(k - 15.0, 0.0)
+		y = SUBE * a * a
+		cab = smoothstep(13.5, 17.0, k) * 0.20
+	else:
+		var k := t - 50.0
+		var fr := 13.0      # toca la pista a los 13 segundos y frena
+		if k < fr:
+			x = -LARGO + 70.0 - (fr - k) * 62.0
+			y = pow(fr - k, 1.35) * BAJA
+			cab = 0.07
+		else:
+			var q := minf(k - fr, 12.0)
+			x = -LARGO + 70.0 + 62.0 * q - 2.45 * q * q
+			cab = 0.07 * (1.0 - smoothstep(0.0, 1.6, q))
+	return Transform3D(Basis(Vector3.UP, PI * 0.5 if gira else -PI * 0.5) * Basis(Vector3.RIGHT, cab), Vector3(-x if gira else x, y + 0.10, -PISTA_V))
+
+
 func _process(dt: float) -> void:
 	super(dt)
 	if not listo:
 		return
-	_ciclo += dt
+	_ciclo = _ciclo + dt if not pista_ocupada else 40.0      # mientras sale o llega el avion del jugador, este espera
 	var c := get_viewport().get_camera_3d()
 	var d := c.global_position.distance_to(_here * Vector3(0, 0, -120)) if c else 0.0
 	var t := fmod(_ciclo, VUELTA)
@@ -129,32 +164,8 @@ func _process(dt: float) -> void:
 	var llega := t > 50.0 and t < 84.0
 	_avion.visible = (sale or llega) and d < 1700.0
 	if _avion.visible:
-		if _lados == Vector2.ZERO:
-			var mas := despeje(_here, 1.0)
-			var menos := despeje(_here, -1.0)
-			_lados = Vector2(-1.0 if mas < 5.0 and menos > mas else 1.0, 1.0 if menos < 5.0 and mas > menos else -1.0)
-		var gira := (_lados.x if sale else -_lados.y) < 0.0
-		var x := -LARGO + 30.0
-		var y := 0.0
-		var cab := 0.0
-		if sale:
-			var k := maxf(t - 4.0, 0.0)
-			x += 1.9 * k * k
-			var a := maxf(k - 15.0, 0.0)
-			y = 0.55 * a * a
-			cab = smoothstep(13.5, 17.0, k) * 0.20
-		else:
-			var k := t - 50.0
-			var fr := 13.0      # toca la pista a los 13 segundos y frena
-			if k < fr:
-				x = -LARGO + 70.0 - (fr - k) * 62.0
-				y = pow(fr - k, 1.35) * 2.6
-				cab = 0.07
-			else:
-				var q := minf(k - fr, 12.0)
-				x = -LARGO + 70.0 + 62.0 * q - 2.45 * q * q
-				cab = 0.07 * (1.0 - smoothstep(0.0, 1.6, q))
-		_avion.global_transform = _here * Transform3D(Basis(Vector3.UP, PI * 0.5 if gira else -PI * 0.5) * Basis(Vector3.RIGHT, cab), Vector3(-x if gira else x, y + 0.10, -PISTA_V))
+		if _lados == Vector2.ZERO: _lados = lados(_here)
+		_avion.global_transform = _here * vuelo_de_tierra(t, _lados)
 		if not _ruido.playing:
 			_ruido.play()
 		_ruido.volume_db = lerpf(-20.0, 4.0, clampf((t / 8.0) if sale else 1.0 - (t - 74.0) / 10.0, 0.0, 1.0))

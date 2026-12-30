@@ -209,7 +209,7 @@ func _relevo() -> void:
 		if not _nodos.has(c):
 			_viejos.erase(c)
 		elif _cubierto(c):
-			_nodos[c].node.queue_free()
+			Barre.saca(_nodos[c].node)
 			_nodos.erase(c)
 			_viejos.erase(c)
 	for c: Vector3i in _nodos:
@@ -786,7 +786,7 @@ func _maquetas(p: Vector3, proxima: Vector3) -> void:
 		if not _tapas.has(k) and not _tapa_hilo.has(k) and (d < 3400.0 or Pais.lejos(Pais.placas[k], proxima.x, proxima.z) < 3400.0):
 			_tapa_hilo[k] = WorkerThreadPool.add_task(_armar_tapa.bind(k))
 		elif d > 4200.0 and _tapas.has(k):
-			_tapas[k].queue_free()
+			Barre.saca(_tapas[k])
 			_tapas.erase(k)
 
 

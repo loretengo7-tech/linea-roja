@@ -107,7 +107,6 @@ func _part(at: Transform3D, far := 420.0) -> MeshInstance3D:
 func _words(s: String, at: Vector3, size: float, c := "1c1210", yaw := 0.0) -> void:
 	var l := Label3D.new()
 	l.font = load("res://assets/fonts/noto-sans-jp-rotulos.otf")
-	l.text = s
 	l.font_size = 96
 	l.outline_size = 0
 	l.pixel_size = size / 96.0
@@ -116,6 +115,7 @@ func _words(s: String, at: Vector3, size: float, c := "1c1210", yaw := 0.0) -> v
 	l.double_sided = false
 	l.visibility_range_end = 160.0
 	add_child(l)
+	Barre.letra(l, s)
 
 
 # --------------------------------------------------------------- templos y santuarios

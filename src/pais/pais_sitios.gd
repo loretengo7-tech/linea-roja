@@ -70,12 +70,12 @@ func tick(p: Vector3, dt: float) -> void:
 			var v: float = VE.get(s.id, LEJOS)
 			if hechos.has(s.id):
 				if d > v + 140.0 and hechos[s.id] != _arma:
-					hechos[s.id].queue_free()
+					Barre.saca(hechos[s.id])
 					hechos.erase(s.id)
 			elif d < v and d < cd:
 				cd = d
 				cual = s
-		if _arma == null and not cual.is_empty():
+		if _arma == null and not cual.is_empty() and Adelanto.listo(Models.hojas()):
 			_arma = _nuevo(cual)
 			hechos[cual.id] = _arma
 			add_child(_arma)
@@ -105,7 +105,7 @@ func build_now(p: Vector3) -> void:
 func gente(p: Vector3, dt: float, w: OpenWorld) -> void:
 	var cual := ""
 	for k: String in hechos:
-		if hechos[k].listo and dist(hechos[k].sitio, p) < GENTE:
+		if hechos[k].listo and dist(hechos[k].sitio, p) < GENTE and (k == _de or Adelanto.listo(ShibFolk.files())):
 			cual = k
 	if cual != _de:
 		_de = cual
@@ -123,6 +123,7 @@ func gente(p: Vector3, dt: float, w: OpenWorld) -> void:
 			folk.setup(g)
 			folk.cap = [8, 14, 20, 28][GraphicsSettings.level]
 			folk.prime(p, w.sky.state.get("rain", 0.0))
+			Adelanto.suelta(ShibFolk.files())
 	if folk:
 		_clock += dt
 		folk.tick(dt, _clock, p, w.sky.state.get("rain", 0.0))

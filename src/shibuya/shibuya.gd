@@ -26,14 +26,20 @@ func build() -> void:
 	raise(0, 1)
 
 
+## Sombreadores y texturas de `_materials`: el primer barrio los leia en el momento, 50 ms en un solo cuadro.
+const COMUNES := ["res://shaders/shib_facade.gdshader", "res://shaders/shib_facade_lite.gdshader", "res://shaders/shib_facade_far.gdshader", "res://shaders/shib_ground.gdshader", "res://shaders/shib_ground_lite.gdshader",
+	"res://shaders/shib_sign.gdshader", "res://shaders/shib_replica.gdshader", "res://shaders/shib_anim.gdshader", "res://assets/textures/concrete_albedo.png", "res://assets/textures/greeble.png", "res://assets/textures/noise.png",
+	"res://assets/textures/asphalt_albedo.png", "res://assets/textures/asphalt_nh.png", "res://assets/textures/grass_albedo.png"]
+
+
 ## Lo pesado que conviene leer en otro hilo antes de armar el barrio.
 func files() -> Array:
 	var dir := "res://assets/%s/" % ward.id
 	var all := [dir + "mallas.res", dir + "luz.png", dir + "cielo.png", dir + "neon.png", dir + "carteles.png", "res://assets/textures/vidrieras.webp"]
-	return all + [dir + "replicas.webp", dir + "fachadas.webp", dir + "despejado.res", dir + "rayas.res"].filter(func(f: String) -> bool: return ResourceLoader.exists(f)) + StreetScreens.files()
+	return all + [dir + "replicas.webp", dir + "fachadas.webp", dir + "despejado.res", dir + "rayas.res"].filter(func(f: String) -> bool: return ResourceLoader.exists(f)) + StreetScreens.files() + COMUNES
 
 
-func prepare() -> void:
+func prepare(air: Pausa = null) -> void:
 	name = "Shibuya"
 	position = ShibuyaPlan.cur.origin
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -49,11 +55,12 @@ func prepare() -> void:
 		pack.parts.merge(load(dir + "despejado.res").parts, true)
 	if ResourceLoader.exists(dir + "rayas.res"):      # avenidas con las rayas centradas en su cantero (tools/shibuya/ejes.gd)
 		pack.parts.merge(load(dir + "rayas.res").parts, true)
-	_materials()
+	await _materials(air)
 	_see = pack.parts.get("vista", {})
 	if not _see.is_empty():
 		for i in _see.names.size():
 			_bit[_see.names[i]] = i
+	if air and air.corto(): await air.sigue
 	apply_quality()
 	if not GraphicsSettings.profile_changed.is_connected(apply_quality):
 		GraphicsSettings.profile_changed.connect(apply_quality)
@@ -127,7 +134,8 @@ func open_side(s: String) -> void:
 		_seen_at = Vector3.INF
 
 
-func _materials() -> void:
+## Poner un sombreador en un material lleva hasta 15 ms: de a uno por cuadro.
+func _materials(air: Pausa = null) -> void:
 	facade = ShaderMaterial.new()
 	facade.shader = load("res://shaders/shib_facade.gdshader")
 	for k: Array in [["concrete_tex", "concrete_albedo"], ["greeble_tex", "greeble"], ["noise_tex", "noise"]]:
@@ -136,19 +144,24 @@ func _materials() -> void:
 	var fach := "res://assets/%s/fachadas.webp" % ward.id
 	if ResourceLoader.exists(fach):
 		facade.set_shader_parameter("fachada_tex", load(fach))
+	if air and air.corto(): await air.sigue
 	facade_far = facade.duplicate()
 	facade_far.shader = load("res://shaders/shib_facade_far.gdshader")
 	_shade = StandardMaterial3D.new()
 	_shade.cull_mode = BaseMaterial3D.CULL_FRONT
+	if air and air.corto(): await air.sigue
 	ground = ShaderMaterial.new()
 	ground.shader = load("res://shaders/shib_ground.gdshader")
 	ground.set_shader_parameter("calle_shibuya", ward.id == "shibuya")
 	for k: Array in [["albedo_tex", "asphalt_albedo"], ["nh_tex", "asphalt_nh"], ["noise_tex", "noise"], ["grass_tex", "grass_albedo"]]:
 		ground.set_shader_parameter(k[0], load("res://assets/textures/%s.png" % k[1]))
+	if air and air.corto(): await air.sigue
 	sign_mat = ShaderMaterial.new()
 	sign_mat.shader = load("res://shaders/shib_sign.gdshader")
 	sign_mat.set_shader_parameter("atlas", load("res://assets/%s/carteles.png" % ward.id))
+	if air and air.corto(): await air.sigue
 	anim_mat = StreetScreens.material()
+	if air and air.corto(): await air.sigue
 	var rep := "res://assets/%s/replicas.webp" % ward.id
 	if ResourceLoader.exists(rep):      # edificios copiados a mano (tools/shibuya/replicas.py)
 		replica_mat = ShaderMaterial.new()

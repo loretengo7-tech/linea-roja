@@ -1,5 +1,29 @@
 # Estado real del proyecto
 
+## 30/12 (noche) · Aviones y cerros, y optimización segunda tanda (rama `claude/amazing-feynman-vlqsjo`, SIN publicar)
+
+**Aviones que atravesaban montañas**
+- Reproducido con el trazado de `main`: chitose>sendai, fukuokaap>sendai, sendai>chitose y sendai>fukuokaap se metían 30 a 44 m en un cerro junto a la pista. En esta rama ya salían por el otro lado de la pista; ahora además el trazado mira bajo las puntas de las alas y las sierras de Ciudad Neón, y deja 100 m sobre los cerros lejos de la pista.
+- El avión que se ve desde tierra tocaba una ladera con el ala en Fukuoka: sube y baja más empinado (`Aeropuerto.vuelo_de_tierra`). Espera mientras el jugador despega o aterriza por esa pista.
+- Prueba nueva `tests/cerros_test.tscn` (en `pruebas.yml`): 30 rutas y los 5 aeropuertos, con alas, cola, inclinación y las mallas gruesas del terreno: 130 bien, 0 mal. Reemplaza a `tests/dev/vuelos_ver`.
+
+**Tirones** (peor cuadro en ms, sin pantalla, misma computadora; `tests/dev/viaje_medido.tscn`, y con `-- lluvia` por Shibuya)
+| Tramo | Antes | Ahora |
+|---|---|---|
+| Despegue de Haneda | 79 | 18 |
+| Crucero | 71 | 26 |
+| Descenso a Chitose | 72 | 24 |
+| Llegar a Haneda | 99 | 55 |
+
+- Carteles con letras: cada uno lleva unos 2,5 ms y un aeropuerto tiene cuarenta. Se escribe uno por cuadro (`Barre.letra`), también las señales de ruta.
+- Lo que queda atrás se borra de a poco (`src/core/barre.gd`), no miles de piezas juntas.
+- Modelos, texturas y sombreadores de los lugares se piden antes en otro hilo (`src/core/adelanto.gd`); los campos de flores se calculan en otro hilo y aparecen una fracción de segundo después (mismas matas: 8.432 y 5.200).
+- El GPS no se recalcula volando y su red se arma durante la carga.
+- Memoria del viaje: de 766 MB en la ciudad a 1.149 MB de máximo al llegar a Sapporo, y vuelve a 1.040. Casi igual que antes (entre 5 y 20 MB más durante el viaje).
+- **Queda**: 550 ms al embarcar y al bajar (con la pantalla en negro) y picos de 35 a 50 ms al cargar un barrio de Tokio yendo rápido.
+- Pruebas, 0 fallas: `check_scripts` (448), los 8 casos de `run.sh`, `rinde`, `detalles` (132), `cultura`, `shibuya_test` viaje, via0, manejo y torres0, `viajes_test` avion, avion2, avion3, pasajes, taxi2 y tren, `pais_test` base, bocas:0:3 y lugares:0:3, `lugares_test` osaka,kioto,sapporo y `story_test` a01.
+- **Sin comprobar**: nada en un teléfono; estos tiempos no incluyen la placa de video ni la compilación de sombreadores. Despegue de Sendai y hall vistos en capturas.
+
 ## 30/12 (noche) · Optimización de la auditoría, primera tanda
 
 Medido en la computadora de pruebas, antes y después en la misma máquina. **Nada medido en un teléfono.**

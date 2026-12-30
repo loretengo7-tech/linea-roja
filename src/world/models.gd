@@ -459,7 +459,34 @@ static func _luces_avion() -> MeshInstance3D:
 
 
 ## Una hoja entera: un material y una malla por objeto. "lugares" son los animales, botes y castillos de los sitios famosos.
+## Lo que leen `japon` y `roji` la primera vez, para pedirlo antes en otro hilo. Vacio si ya se armaron.
+static func hojas() -> Array:
+	var o := []
+	for f: String in HOJAS_JP:
+		if not _hechas.has(f): o.append_array(["res://shaders/pueblo_tex.gdshader", "res://assets/anime/japon/%s.glb" % f, "res://assets/anime/japon/%s.webp" % f])
+	if _roji.is_empty():
+		o.append_array(["res://shaders/pueblo.gdshader", "res://shaders/bosque.gdshader", "res://assets/textures/interior_c.webp", "res://assets/anime/roji/verde.webp"])
+		for g: String in ["roji", "barrio", "verde"]: o.append("res://assets/anime/roji/%s.glb" % g)
+	return o
+
+
+const HOJAS_JP := ["japon", "lugares", "fiesta"]
+static var _hechas: Dictionary = {}
+
+
+## Deja armadas las piezas japonesas de a una hoja por cuadro.
+static func arma_hojas(air: Pausa = null) -> void:
+	for f: String in HOJAS_JP:
+		if _hechas.has(f): continue
+		if air and air.corto(): await air.sigue
+		if not _hechas.has(f): _hoja(f)
+	if air and air.corto(): await air.sigue
+	roji("ropa")
+
+
 static func _hoja(f: String) -> void:
+	if _hechas.has(f): return
+	_hechas[f] = true
 	var s := ShaderMaterial.new()
 	s.shader = load("res://shaders/pueblo_tex.gdshader")
 	s.set_shader_parameter("con_tex", true)

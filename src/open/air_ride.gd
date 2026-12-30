@@ -206,7 +206,8 @@ static func trazar(a: String, b: String) -> Dictionary:
 	var alto := 0.0
 	for i in n:
 		var p := c.sample_baked(minf(i * 20.0, l))
-		var h := maxf(Pais.height(p.x, p.z), 0.0) if ShibuyaPlan.here(p) else 30.0
+		var lado := (c.sample_baked(minf(i * 20.0 + 10.0, l)) - c.sample_baked(maxf(i * 20.0 - 10.0, 0.0))).normalized().cross(Vector3.UP) * 34.0
+		var h := maxf(relieve(p.x, p.z), maxf(relieve(p.x + lado.x, p.z + lado.z), relieve(p.x - lado.x, p.z - lado.z)))      # tambien bajo las puntas de las alas
 		techo.append(h)
 		alto = maxf(alto, h)
 	var cru := maxf(ALTO, alto + 170.0)
@@ -222,7 +223,7 @@ static func trazar(a: String, b: String) -> Dictionary:
 		var v := minf(lerpf(ya, cru, x), lerpf(yb, cru, z))
 		if s > 900.0 and f > 700.0:      # nunca rozando un cerro
 			for j in range(-6, 7):
-				v = maxf(v, techo[clampi(i + j * 2, 0, n - 1)] + 55.0 * minf((s - 900.0) / 600.0, minf((f - 700.0) / 600.0, 1.0)))
+				v = maxf(v, techo[clampi(i + j * 2, 0, n - 1)] + 100.0 * minf((s - 900.0) / 600.0, minf((f - 700.0) / 600.0, 1.0)))
 		y.append(v)
 	for vez in 5:      # sin quiebres
 		var w := y.duplicate()
@@ -231,6 +232,10 @@ static func trazar(a: String, b: String) -> Dictionary:
 				w[i] = (y[i - 1] + y[i] * 2.0 + y[i + 1]) * 0.25
 		y = w
 	return {"p": c, "y": y, "largo": l, "despega": 400.0, "toca": l - 430.0, "crucero": clampf((l - 2400.0) / 44.0, 95.0, 240.0)}
+
+
+## Altura del suelo o del mar, tambien la de las sierras que rodean Ciudad Neon.
+static func relieve(x: float, z: float) -> float: return maxf(Terrain.height(x, z) if Pais.en_neon(x, z) else Pais.height(x, z), 0.0)
 
 
 ## [inicio o final de la pista, direccion, altura]
@@ -449,6 +454,7 @@ func _process(dt: float) -> void:
 	_v = move_toward(_v, meta, dt2 * (13.0 if _u < 700.0 else 22.0 if rest < 0.0 else 16.0))
 	_u += _v * dt2
 	_ubica(dt2)
+	Aeropuerto.pista_ocupada = _u < float(_vuelo.despega) + 2600.0 or rest < 3600.0
 	if _avisos == 0 and _u > _vuelo.despega + 1500.0:
 		_avisos = 1
 		Life.notify("Altura de crucero", "Podés mirar para los costados, cambiar de ventanilla o verlo desde afuera.")
@@ -535,8 +541,12 @@ func skip() -> void:
 		_llegar()
 
 
+func _exit_tree() -> void: Aeropuerto.pista_ocupada = false
+
+
 func _llegar() -> void:
 	_busy = true
+	Aeropuerto.pista_ocupada = false
 	await world.ui.fade(func() -> void:
 		var z: String = ticket.to
 		var km: float = _vuelo.largo

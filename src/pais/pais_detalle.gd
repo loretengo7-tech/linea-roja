@@ -685,7 +685,6 @@ func poner(e: Dictionary, nd: Node3D) -> void:
 			var d: Array = c[2][i]
 			for q: Array in [["%s  %s" % [d[0], d[1]], 52, 0.0, 0.0], ["%s   %s km" % [d[2], d[3]], 30, -0.24, 0.0]]:
 				var t := Label3D.new()
-				t.text = q[0]
 				t.font_size = q[1]
 				t.pixel_size = 0.0052
 				t.outline_size = 0
@@ -695,6 +694,7 @@ func poner(e: Dictionary, nd: Node3D) -> void:
 				t.position = c[0] + (Vector3(-1.55, 3.84 - i * 0.60 + q[2], 0.13)).rotated(Vector3.UP, c[1])
 				t.rotation.y = c[1]
 				nd.add_child(t)
+				Barre.letra(t, q[0])
 
 
 func solidos(e: Dictionary, b: StaticBody3D) -> void:

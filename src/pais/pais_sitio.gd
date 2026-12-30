@@ -9,6 +9,7 @@ var _mar_nubes: MeshInstance3D
 
 
 func armar(air: Pausa = null) -> void:
+	await Models.arma_hojas(air)
 	for c: Dictionary in sitio.caminos:
 		if air and air.corto(): await air.sigue
 		ward = SitioWard.new(sitio) if ward == null else ward
@@ -784,7 +785,32 @@ func _glicina_domo() -> void:      ## la glicina vieja: una sola planta que hace
 	_muchos(_pieza(_racimo.bind(["b884d8", "d6acea", "f2dcfa"])), xf, 200.0)
 
 
+## Miles de flores: los lugares se calculan en otro hilo y las matas se suman de a unas pocas por cuadro.
+var _hilos: Array[int] = []
+func _exit_tree() -> void:
+	for t in _hilos: Warm.esperar(t)
+	_hilos.clear()
+
+
 func _campo_flor(id: String, r: float, n: int) -> void:
+	var m := _mata(id)
+	var aca := _here
+	_hilos.append(WorkerThreadPool.add_task(func() -> void: _poner_flores.call_deferred(m, _lugares_flor(id, r, n, aca))))
+
+
+func _poner_flores(m: Mesh, xf: Array) -> void:
+	var by := {}
+	for t: Transform3D in xf:
+		var c := Vector2i(floori(t.origin.x / 50.0), floori(t.origin.z / 50.0))
+		if not by.has(c): by[c] = []
+		by[c].append(t)
+	for c: Vector2i in by:
+		_muchos(m, by[c], 90.0)
+		await get_tree().process_frame
+		if not is_inside_tree(): return
+
+
+func _lugares_flor(id: String, r: float, n: int, aca: Transform3D) -> Array:
 	var az := _az(11)
 	var xf: Array = []
 	var sen := PackedVector2Array()
@@ -796,10 +822,10 @@ func _campo_flor(id: String, r: float, n: int) -> void:
 	for i in n:
 		var a := az.randf() * TAU
 		var d := sqrt(az.randf()) * r
-		var q := _here * Vector3(cos(a) * d, 0, sin(a) * d)
+		var q := aca * Vector3(cos(a) * d, 0, sin(a) * d)
 		if id == "lavanda":      # en hileras
-			var f: Vector3 = _here.basis.x
-			var u := (q - _here.origin).dot(f)
+			var f: Vector3 = aca.basis.x
+			var u := (q - aca.origin).dot(f)
 			q += f * (roundf(u / 1.5) * 1.5 - u)
 		var l := Vector2(q.x - ward.origin.x, q.z - ward.origin.z)
 		var ok := true
@@ -809,7 +835,7 @@ func _campo_flor(id: String, r: float, n: int) -> void:
 				break
 		if ok:
 			xf.append(Transform3D(Basis(Vector3.UP, az.randf() * TAU).scaled(Vector3.ONE * az.randf_range(1.0, 1.6)), Vector3(q.x, ward.height(q.x, q.z) - 0.03, q.z)))
-	_muchos(_mata(id), xf, 90.0)
+	return xf
 
 
 func _flores_azules() -> void: _campo_flor("nemofila", _dato(0, 88.0), [2600, 4200, 6500, 9000][GraphicsSettings.level])

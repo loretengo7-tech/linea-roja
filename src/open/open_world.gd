@@ -165,6 +165,7 @@ func _ready() -> void:
 	post.car_size = Vector3(0.6, 1.8, 0.6)
 	Oclusion.attach(cam)
 	Oclusion.attach(car_cam)
+	add_child(Barre.new())
 	aire = Ambiente.new()
 	add_child(aire)
 	cables = Cables.new()
@@ -319,6 +320,7 @@ func _ready() -> void:
 		_load_around(start)
 		await _stage(0.94, "barrio")
 	_start(start)
+	PaisGps._armar()      # el primer camino que se pedia frenaba 50 ms ya jugando
 	await _stage(0.96, "inicio")
 	while crowd.grow():
 		if crowd.folk.size() % 3 == 0:
@@ -401,6 +403,7 @@ func _step_sound(surf: String) -> void:
 func _exit_tree() -> void:
 	Oclusores.prender(get_tree().root, true)      # las carreras traen sus propias paredes
 	Life.running = false
+	Adelanto.limpia()
 	if Life.active:
 		Life.save_game()
 	AudioManager.set_rain(0.0)
@@ -586,7 +589,7 @@ func _beside(p: Vector3) -> void:
 		if b[0] < 240.0 or side and side.ward.id == b[1] and b[0] < 330.0:
 			want = b[1]
 	if side and side.ward.id != want:
-		side.queue_free()
+		Barre.saca(side)
 		side = null
 		if shib and shib.map:
 			shib.map.open_side("")
@@ -917,7 +920,7 @@ func _process(dt: float) -> void:
 		_find_t = 0.12
 		_find()
 	_route_t -= dt
-	if _route_t <= 0.0 and not target.is_empty():
+	if _route_t <= 0.0 and not target.is_empty() and not ride.air.volando():
 		_route_t = 1.2
 		_reroute(p)
 	if not in_tokyo():

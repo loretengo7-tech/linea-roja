@@ -48,11 +48,12 @@ func begin(w: Node3D, life := true) -> void:
 	map.aside = aside
 	map.unido = life
 	add_child(map)
-	_files = map.files() + Oclusores.files(ward.id) + ShibFolk.files()
+	_files = map.files() + Oclusores.files(ward.id) + ShibFolk.files() + Models.hojas()
 	_ask = Engine.get_process_frames() + 2
-	_todo.assign([map.prepare])
+	_todo.assign([map.prepare.bind(_air)])
 	_todo.append(map.raise.bind(0, 1, _air))
 	_todo.append(func() -> void: map.add_child(Oclusores.de(ward.id, map.pack)))
+	_todo.append(Models.arma_hojas.bind(_air))
 	unido = life
 	_todo.append_array([func() -> void: graph = ShibGraph.of(ward), ward.warm.bind(_air), func() -> void:
 		street = ShibStreet.new()
