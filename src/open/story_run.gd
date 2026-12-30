@@ -18,6 +18,7 @@ var mate := 0
 var boss := true
 var found: Array = []
 var shot: Camera3D
+var _dof: DepthOfField                ## fondo desenfocado en los planos cortos, desde Alto
 var _key: OmniLight3D
 var _asked := {}
 var _replay := false
@@ -1185,7 +1186,18 @@ func _take_cam() -> void:
 	world.post.camera = shot
 
 
+## Desenfoca lo que queda detras de lo que se filma, a `d` metros. 0 = todo nitido.
+func enfoca(d: float) -> void:
+	if d <= 0.0 or d > 4.5 or not shot.current or GraphicsSettings.look < 2:
+		if _dof: _dof.queue_free()
+		_dof = null
+		return
+	if _dof == null: _dof = DepthOfField.attach(shot)
+	_dof.focus(d + 0.45 + d * 0.25, 2.0 + d * 3.0, clampf(0.0075 - d * 0.0011, 0.003, 0.0065))
+
+
 func _free_cam() -> void:
+	enfoca(0.0)
 	if world == null or not shot.current:
 		return
 	shot.current = false
@@ -1244,6 +1256,7 @@ func _center() -> Vector3:
 
 ## Una toma. rise: sube desde la calle; orbit: rodea; push: se acerca despacio.
 func _film(s: Array, c: Vector3, k: int) -> void:
+	enfoca(0.0)
 	var secs := maxf(float(s[1]), _voice("narra", s[2]) + 0.7)
 	panel.caption(speaker(s[3]) if s.size() > 3 else "", s[2], secs - 0.4, true)
 	_take_cam()

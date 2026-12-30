@@ -28,6 +28,9 @@ func _ready() -> void:
 	post.camera = cam
 	Oclusion.attach(cam)
 	RenderingServer.global_shader_parameter_set("city_k", 1.0)
+	if OS.has_environment("FOCO"):      # FOCO=1.6: desenfoque de fondo como en los dialogos, con el foco a esa distancia
+		var d := float(OS.get_environment("FOCO"))
+		DepthOfField.attach(cam).focus(d + 0.45 + d * 0.25, 2.0 + d * 3.0, clampf(0.0075 - d * 0.0011, 0.003, 0.0065))
 	var cables := Cables.new()
 	var aleros := Aleros.new()
 	var pasto := Hierba.new()

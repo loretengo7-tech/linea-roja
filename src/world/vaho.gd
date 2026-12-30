@@ -7,6 +7,8 @@ var _aliento: GPUParticles3D
 var _escape: GPUParticles3D
 var _asfalto: GPUParticles3D
 var _granizo: GPUParticles3D
+var _gotea: GPUParticles3D
+var empapado := 0.0                    ## 0..1: cuanta agua lleva la ropa de quien camina
 var _t := 0.0
 var _seco := 0.0                       ## segundos de sol sobre la calle: sin eso no hay vapor
 var _vapor := 0.0
@@ -29,6 +31,7 @@ func _ready() -> void:
 	m.direction = Vector3.UP
 	_asfalto.visibility_aabb = AABB(Vector3(-20, -2, -20), Vector3(40, 8, 40))
 	_granizo = _piedras()
+	_gotea = _ropa()
 
 
 func tick(dt: float, cam: Vector3, sky: WorldSky, boca: Transform3D, a_pie: bool, auto: Vehicle, piso: float) -> void:
@@ -67,6 +70,49 @@ func tick(dt: float, cam: Vector3, sky: WorldSky, boca: Transform3D, a_pie: bool
 	_granizo.emitting = anda and lluvia > 0.92 and nieva < 0.05 and Life.season() == 1
 	if _granizo.emitting:
 		_granizo.global_position = cam + Vector3(0, 7.0, 0)
+
+
+## La ropa se empapa a la intemperie y despues gotea un rato bajo techo. `llueve`: la lluvia que le cae encima (0 con paraguas o a cubierto).
+func moja(dt: float, llueve: float, cuerpo: Transform3D, se_ve: bool) -> void:
+	empapado = minf(empapado + llueve * dt / 14.0, 1.0) if llueve > 0.08 else maxf(empapado - dt / 75.0, 0.0)
+	var gotea := GraphicsSettings.look > 0 and se_ve and llueve < 0.08 and empapado > 0.12
+	if gotea:
+		_gotea.global_transform = Transform3D(Basis.IDENTITY, cuerpo.origin + Vector3(0, 0.72, 0))
+		_gotea.amount_ratio = empapado
+	_gotea.emitting = gotea
+
+
+var _mira := 0.0
+var _cubierto := false
+## Hay algo encima de la cabeza? Se mira dos veces por segundo.
+func cubierto(dt: float, w: World3D, p: Vector3) -> bool:
+	_mira -= dt
+	if _mira <= 0.0:
+		_mira = 0.5
+		_cubierto = not w.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.0, p + Vector3.UP * 14.0, 1)).is_empty()
+	return _cubierto
+
+
+func _ropa() -> GPUParticles3D:
+	var m := ParticleProcessMaterial.new()
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	m.emission_box_extents = Vector3(0.20, 0.28, 0.13)
+	m.direction = Vector3.DOWN
+	m.spread = 6.0
+	m.initial_velocity_min = 0.0
+	m.initial_velocity_max = 0.25
+	m.gravity = Vector3(0, -9.8, 0)
+	m.scale_min = 0.6
+	m.scale_max = 1.2
+	var mt := StandardMaterial3D.new()
+	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mt.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	mt.billboard_keep_scale = true
+	mt.albedo_color = Color(0.72, 0.80, 0.90, 0.55)
+	var p := _arma(m, mt, 14, 0.36, Vector2(0.006, 0.026))
+	p.local_coords = false
+	return p
 
 
 func _tono(p: GPUParticles3D, k: float) -> void:

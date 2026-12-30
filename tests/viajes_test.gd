@@ -234,7 +234,11 @@ func _pasajes() -> void:
 
 func _tren(z: String) -> void:
 	var n := TrainRide.name_of(z)
+	var habia: float = Life.bank.total()
+	var vale: float = Life.whole(TrainRide.fare(w.zone, z))
 	w.ride.train.buy(z)
+	w.ride.train.buy(z)      # el segundo toque no compra otro boleto
+	t("tren a %s: se cobra una sola vez" % n, absf(habia - Life.bank.total() - vale) < 1.0)
 	await _sec(3.0)
 	t("tren a %s: estoy en el anden" % n, w.ride.train.on_platform() and w.walker.is_on_floor())
 	print("    en ", w.walker.global_position, " espera ", w.ride.train.here().wait_time())

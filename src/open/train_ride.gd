@@ -73,12 +73,20 @@ func buy(z: String) -> void:
 	if world.fleet.driving or world.jobs.active():
 		Life.notify("Ahora no podés tomar el tren", "Bajá del vehículo o terminá el turno.", "warn")
 		return
+	if _busy or not step in ["", "wait"]:      # un segundo toque mientras se abre la puerta cobraba otra vez
+		return
+	if step == "wait" and ticket.get("to", "") == z:
+		world.ui.close()
+		Life.notify("Ya tenés boleto a " + name_of(z), "El tren llega en un momento. Acercate a la puerta cuando pare.", "good")
+		return
 	if not Life.bank.pay(fare(world.zone, z), "Tren a " + name_of(z)):
 		return
+	if step == "wait" and ticket.has("pago"):      # cambia de destino antes de subir: se le devuelve el boleto que no uso
+		Life.bank.earn(ticket.pago, "Devolución: tren a " + name_of(ticket.to))
 	if ShibuyaPlan.is_far(z) or ShibuyaPlan.is_far(world.zone):
 		_express(z)
 		return
-	ticket = {"to": z}
+	ticket = {"to": z, "pago": fare(world.zone, z)}
 	step = "wait"
 	world.ui.close()
 	if not on_platform():

@@ -70,6 +70,7 @@ func _ready() -> void:
 	ok(AirRide.letra_de(-1.0, 0) == "A" and AirRide.letra_de(-1.0, 2) == "C" and AirRide.letra_de(1.0, 2) == "D" and AirRide.letra_de(1.0, 0) == "F", "letras de los asientos")
 	await _vuelca()
 	await _cesped()
+	_ropa_mojada()
 	_viaje()
 	ok(SaveSystem.setting("menos_destellos") == false, "menos destellos arranca apagado")
 	print("RESULTADO detalles: %d bien, %d mal" % [bien, mal])
@@ -177,3 +178,18 @@ func _cesped() -> void:
 	h.queue_free()
 	GraphicsSettings.look = look
 	if antes != "": ShibuyaPlan.use(antes)
+
+
+func _ropa_mojada() -> void:
+	var v := Vaho.new()
+	add_child(v)
+	var look: int = GraphicsSettings.look
+	GraphicsSettings.look = 1
+	for i in 20: v.moja(1.0, 1.0, Transform3D.IDENTITY, true)
+	ok(v.empapado == 1.0 and not v._gotea.emitting, "bajo la lluvia se empapa y todavia no gotea")
+	v.moja(0.1, 0.0, Transform3D.IDENTITY, true)
+	ok(v._gotea.emitting, "bajo techo gotea")
+	for i in 90: v.moja(1.0, 0.0, Transform3D.IDENTITY, true)
+	ok(v.empapado == 0.0 and not v._gotea.emitting, "al rato se seca")
+	GraphicsSettings.look = look
+	v.queue_free()

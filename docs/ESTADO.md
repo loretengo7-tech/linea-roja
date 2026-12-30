@@ -1,5 +1,19 @@
 # Estado real del proyecto
 
+## 31/12 (mañana) · gráficos de cerca, clima que se nota y hotel (rama `claude/amazing-feynman-vlqsjo`, SIN publicar)
+Visto en capturas de computadora, salvo lo que se aclara. **Nada medido en un teléfono y ningún sonido escuchado.**
+- **Cerezos, arces y sauces nuevos** (`tools/estilo/fractal.gd`, `sauce.py`): eran planchas aplastadas y cintas de un solo verde. Reemplazan a los de `arboles.scn` con el mismo nombre; los lejanos se volvieron a hornear. Solo en «Mundo real» y mixto; el estilo pintado sigue igual.
+- **Agua**: canales y ríos de barrio con rizos finos y fondo que se adivina (parte `k == 12` de `shib_ground.gdshaderinc`); el mar ya no tiene manchas marrones y con temporal se levanta y rompe en espuma (`water.gdshader`).
+- **Césped de verdad en los barrios** (`hierba.gd`, datos en `assets/<barrio>/pasto.bin`, 17 MB en total, hechos con `tools/shibuya/pasto.gd`). **Si se cambian las mallas del suelo hay que volver a correr esa herramienta.** Desde calidad Media.
+- **Calle mojada** con reflejos de carteles y luces; sombra de apoyo bajo la gente; paraguas que se dan vuelta, canaletas que desbordan y nieve que se desliza de los techos (`reflejo_piso.gd`, `aleros.gd`). La nieve de los techos no se llegó a ver cayendo.
+- **Faros**: haz largo y otro ancho y suave, visibles en lluvia, niebla y nieve (`haces.gd`). **Fondo desenfocado** en los planos cortos de la historia desde Alto: visto en una escena de prueba; dentro de un capítulo solo se corrió la prueba, porque dibujar el mundo entero en Alto se queda sin memoria en esta máquina (también sin este cambio).
+- **Cosas que se vuelcan**: bolsas, bicis, bonsáis y figuras se caen al chocarlas y vuelven a su lugar al alejarse (`volcables.gd`). Comprobado con prueba, no visto. La ropa se empapa y gotea bajo techo: igual.
+- **Subir al auto**: rodea el coche, abre y se sienta. **Teléfono**: Hoteles (reserva por fecha, noches y cuarto) y Clima con radar; el pronóstico, las noticias y la lluvia real ahora coinciden.
+- **Errores corregidos**: el tren cobraba dos veces con un doble toque; el teléfono decía «Otoño» en marzo (las estaciones estaban al revés, también en cinco mensajes de la red); vuelos que cruzaban cerros al despegar.
+- **De Astra, revisado y sumado** (PR 18): tramo 653 y accesos de Akihabara.
+- Pruebas, 0 fallas: `check_scripts` (429), `detalles_test` (130), `run.sh` (los 8 casos), `pais_test` base y bocas:0:3, `shibuya_test` via0, manejo y viaje, `viajes_test` avion, avion2, avion3, tren y tren2, `story_test` a01.
+- **Sin comprobar**: rendimiento y memoria en teléfono, sonidos, estos cambios de noche en todos los barrios, los capítulos de la historia salvo a01.
+
 ## 31/12 (madrugada) · detalles de la auditoría, segunda tanda (rama `claude/amazing-feynman-vlqsjo`, SIN publicar)
 Visto en capturas de computadora, salvo lo que se aclara. **Nada medido en un teléfono y ningún sonido escuchado: están generados y se comprobó que cargan.**
 - **Volante a la derecha** en los 38 autos con cabina propia (`tools/volante_derecha.py` espeja cabina, conductor y puerta). Los importados con interior propio siguen a la izquierda.

@@ -872,6 +872,9 @@ func _process(dt: float) -> void:
 		hojarasca.tick(dt, c.global_position, walker.global_position if walker.mode == Walker.Mode.FOOT and fleet.driving == null else Vector3.INF, fleet.driving, not ins and not tunnel, sky.wetness, false, traffic.list)
 		campo_sonoro.tick(dt, c.global_position, not ins and not tunnel, 0 if zone == "pais" else 1 if _es_pueblo() else 2, Life.season(), sky.hour, float(sky.state.get("rain", 0.0)), sky.wetness, sky.frio)
 		vaho.tick(dt, c.global_position, sky, walker.boca(), walker.mode != Walker.Mode.HIDDEN and fleet.driving == null, fleet.driving, p.y - (0.4 if fleet.driving else 0.0))
+		var cae := float(sky.state.get("rain", 0.0)) if not ins and not tunnel and fleet.driving == null and sky.nevando < 0.05 else 0.0
+		if cae > 0.08 and vaho.cubierto(dt, get_world_3d(), walker.global_position): cae = 0.0
+		vaho.moja(dt, cae, walker.global_transform, walker.mode == Walker.Mode.FOOT and fleet.driving == null)
 		aleros.tick(dt, c.global_position, sky, not ins and not tunnel)
 		var piso: Array = []
 		if fleet.driving: piso.append([fleet.driving.global_position, fleet.driving.linear_velocity, fleet.driving.config.size.z * 0.5, fleet.driving.config.size.x * 0.5 + 0.1])

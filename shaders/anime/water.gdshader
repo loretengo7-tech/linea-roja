@@ -17,11 +17,11 @@ varying vec3 wp; varying float crest;
 // COLOR.r = cercania de la orilla (1 = borde), COLOR.g = cuanto se levanta la malla (0 en las mallas gruesas)
 // Oleaje: cuatro trenes de olas. Devuelve la pendiente (xy) y la altura (z), en metros.
 vec3 swell(vec2 p, float near) {
-	vec3 o = vec3(0.0);
+	vec3 o = vec3(0.0); float mar = 1.0 + 1.1 * rain_amount;      // con temporal el mar se levanta
 	const vec2 D[4] = { vec2(0.10, -0.995), vec2(-0.42, -0.907), vec2(0.62, -0.785), vec2(0.93, -0.36) };
 	const float L[4] = { 19.0, 11.3, 6.7, 3.9 }; const float A[4] = { 0.17, 0.10, 0.052, 0.028 };
 	for (int i = 0; i < 4; i++) {
-		float k = TAU / L[i]; float f = dot(D[i], p) * k - sqrt(9.8 * k) * TIME * 0.8 + float(i) * 1.7; float a = A[i] * (i < 2 ? near : 1.0);
+		float k = TAU / L[i]; float f = dot(D[i], p) * k - sqrt(9.8 * k) * TIME * 0.8 + float(i) * 1.7; float a = A[i] * mar * (i < 2 ? near : 1.0);
 		float s = sin(f); o.z += a * s; o.xy += D[i] * (a * k * cos(f) * (1.0 + 0.5 * s));      // cresta mas filosa que el valle
 	}
 	return o;
@@ -48,12 +48,14 @@ void fragment() {
 	vec3 c = texture(n_tex, p * 0.093 + TIME * vec2(-0.02, 0.013)).rgb;
 	vec3 d = texture(n_tex, p.yx * 0.31 + TIME * vec2(0.035, -0.028)).rgb;
 	float close = 1.0 - smoothstep(8.0, 60.0, far);
-	vec2 n = (a.rg + b.rg * 1.4 + c.rg * 0.6 - 1.5) * mix(0.42, 0.16, dist) + (d.rg - 0.5) * 0.34 * close - sw.xy * 1.25;
+	vec2 n = (a.rg + b.rg * 1.4 + c.rg * 0.6 - 1.5) * mix(0.21, 0.13, dist) + (d.rg - 0.5) * 0.26 * close - sw.xy * 1.25;
 #ifdef ANIME
-	n *= 0.42;      // superficie mas lisa: el dibujo lo hacen las pinceladas
+	n = (a.rg + b.rg * 1.4 + c.rg * 0.6 - 1.5) * mix(0.42, 0.16, dist) + (d.rg - 0.5) * 0.34 * close - sw.xy * 1.25; n *= 0.42;      // superficie mas lisa: el dibujo lo hacen las pinceladas
 #endif
 	vec3 nb = NORMAL;
 	NORMAL = normalize(nb + (VIEW_MATRIX * vec4(n.x, 0.0, n.y, 0.0)).xyz);
+	vec3 arriba = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;      // una ola no puede reflejar lo que hay debajo del horizonte: salian manchas marrones
+	for (int i = 0; i < 2; i++) { float baja = dot(reflect(-VIEW, NORMAL), arriba); if (baja < 0.05) { NORMAL = normalize(NORMAL + arriba * (0.05 - baja) * 0.75); } }
 	float nv = clamp(dot(VIEW, NORMAL), 0.0, 1.0);
 	// Cuerpo del agua: mas claro donde es baja, mirando hacia abajo y en la cresta, que deja pasar la luz
 	float lit = 1.0 - 0.85 * night;
@@ -81,6 +83,8 @@ void fragment() {
 	float foam = smoothstep(0.52, 0.90, shore) * line * smoothstep(0.62 - 0.40 * line, 0.72, lace + 0.25 * line);
 	foam += smoothstep(0.955, 0.995, shore) * smoothstep(0.38, 0.60, lace) * 0.8;
 	foam += smoothstep(0.17, 0.27, sw.z) * smoothstep(0.56, 0.68, lace) * smoothstep(0.52, 0.66, lump) * 0.55 * (1.0 - edge);
+	foam += rain_amount * smoothstep(0.28, 0.66, sw.z) * smoothstep(0.38, 0.76, lace) * 0.9 * (1.0 - edge);      // borregos que rompen en las crestas
+	foam += rain_amount * smoothstep(0.50, 0.85, texture(noise_tex, vec2(dot(p, vec2(0.93, 0.36)) * 0.020, dot(p, vec2(-0.36, 0.93)) * 0.075) + n * 0.05 + TIME * vec2(-0.03, 0.0)).r) * smoothstep(0.45, 0.70, lace) * 0.30 * close;      // vetas de espuma peinadas por el viento
 	foam = clamp(foam, 0.0, 1.0) * (1.0 - dist);
 	ALBEDO = mix(body, vec3(0.82, 0.86, 0.87), foam);
 	ROUGHNESS = mix(0.05 + 0.05 * (1.0 - close) + dist * 0.18 + 0.10 * rain_amount, 0.85, foam);

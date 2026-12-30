@@ -1277,6 +1277,7 @@ func _plano(que: String, w: String, secs := 7.0) -> void:
 	_cam = {"a": mejor[0], "b": hasta, "m": mejor[1], "t": 0.0, "s": secs, "w": w, "d": mejor[1] - a, "cerca": que in ["cara", "ojos", "medio", "hombro"], "mano": mejor[1] if que == "mano" and gente.has(w) and gente[w].h else Vector3.INF}
 	run.shot.fov = fov
 	run.shot.global_position = mejor[0]
+	run.enfoca(mejor[0].distance_to(a) if que in ["cara", "ojos", "medio", "hombro", "perfil", "dos"] else 0.0)
 	run.shot.look_at(mejor[1], Vector3.UP if absf((mejor[1] - mejor[0]).normalized().y) < 0.98 else Vector3.BACK)
 	_luz(a, d, l * (lado if que != "perfil" else 1.0))
 
