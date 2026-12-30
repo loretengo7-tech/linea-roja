@@ -1,5 +1,19 @@
 # Estado real del proyecto
 
+## 30/12 (noche) · Optimización de la auditoría, primera tanda
+
+Medido en la computadora de pruebas, antes y después en la misma máquina. **Nada medido en un teléfono.**
+
+- **Los edificios tapan lo que hay detrás** (`src/world/oclusores.gd`, `tools/oclusores.gd` → `assets/<barrio>/oclusores.res`, 30 lugares, 6,5 MB): muebles de calle, gente, autos y carteles detrás de una pared ya no se dibujan. En calidad Baja, seis calles de Shibuya: 2040 → 1184 dibujos; cinco de Kioto: 2024 → 1053. Las fotos con y sin son iguales salvo hojas y gente que se mueven (`tests/dev/oclusion.tscn`).
+- La búsqueda de lo tapado ya estaba prendida sin ninguna pared puesta y gastaba unos 0,5 ms de procesador por cuadro para nada. Ahora se prende solo en la calle de un lugar con paredes: en ruta, Ciudad Neón, túneles e interiores queda apagada. En la calle sigue costando esos 0,4 a 0,6 ms; lo que gana es placa y menos dibujos.
+- **Guiones por cuadro** (`tests/dev/cpu.tscn -- 8 13 barrio_pie`): 4,21 → 2,92 ms de promedio y el cuadro más lento de 14,9 a 8,7 ms. Se recorrían los 1352 locales, 703 viviendas y 300 peatones completos varias veces; ahora van por cuadros de 64 m. El camino del GPS no se recalcula si uno no se movió 3 m.
+- **PR 16 de Astra, revisado y sumado**: menos trabajo de terreno y nubes en vuelo, y ciudades que se arman antes de llegar. Su prueba da igual en 301 posiciones; de 13846 cambios de nube quedan 782.
+- **Aviso de poca memoria** (iPhone avisa; en Android se mira lo que queda libre, menos de 260 MB): guarda la partida, suelta los barrios leídos por las dudas y achica imagen y sombras hasta cerrar el juego. No cambia de nivel. La nota del Centinela se escribe aparte y se renombra, así no queda cortada.
+- **De `iphone-estabilidad` y `iphone-opt3` no se sumó** bajar el iPhone 12 a Bajo y 30 FPS para todos: se ve peor y no hay medida que lo pida. Tampoco sus cambios de publicación.
+- **PR 19 de Astra (Onomichi), revisado y sumado**: `bocas:17:18` 0 tapados y `calles` de 17 a 3 fallos, repetido acá. Queda un talud de piedra que arranca de golpe junto a la curva de (-9507, -4434).
+- Después de hornear, despejar o correr `ejes` hay que correr `tools/oclusores.gd`: la pieza que no coincide no se usa y `tests/rinde_test.tscn` lo marca.
+- **Sin comprobar**: FPS, calor y memoria en teléfono; otros estilos de mundo y calidades más altas con las paredes que tapan; el recorrido Haneda → cabina → Chitose que pide la auditoría.
+
 ## 30/12 (noche) · Golpes, caídas y colisiones con física
 
 - **Caer con física** (`src/people/caida.gd`, Jolt): once piezas con articulaciones que chocan contra piso, paredes, autos y cosas sueltas; codos y rodillas doblan para un solo lado. Al quedar quieta, la persona se levanta desde donde quedó. Lo usan la gente de Ciudad Neón, la policía, quien juega y la multitud de los barrios. Hasta 4 a la vez y a menos de 40 m; más allá, la animación de siempre.
