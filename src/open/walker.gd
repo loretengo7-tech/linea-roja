@@ -13,6 +13,7 @@ const RUN := 4.3
 const SPRINT := 7.2
 const STEP_H := 0.36
 const FALL_SAFE := 7.5
+const DESPLOMA := 10.5            ## m/s: unos cuatro metros y medio
 
 var mode := Mode.FOOT
 var human: Human
@@ -106,6 +107,7 @@ func set_look(l: Dictionary) -> void:
 
 
 func place(p: Vector3, yaw := 0.0) -> void:
+	borde.suelta()
 	if human: Caida.soltar(human)
 	global_position = p
 	facing = yaw
@@ -126,6 +128,7 @@ func eye() -> Vector3: return global_position + Vector3.UP * (1.62 if not crouch
 
 
 func hide_away(on: bool) -> void:
+	borde.suelta()
 	Caida.soltar(human)
 	mode = Mode.HIDDEN if on else Mode.FOOT
 	human.visible = not on and (not first_person or mirrored)
@@ -154,6 +157,7 @@ func stand(p := Vector3.INF) -> void:
 
 ## Reproduce una accion y avisa al terminar. Caminar no la interrumpe.
 func act(anim: String, seconds: float, done := Callable(), item := "") -> void:
+	borde.suelta()
 	human.drop_mesh()
 	human.prop(item)
 	human.play(anim)
@@ -224,6 +228,7 @@ func _embiste(dt: float) -> void:
 func knock(v: Vector3) -> void:
 	if mode != Mode.FOOT or locked:
 		return
+	borde.suelta()
 	flying = false
 	facing = atan2(v.x, v.z)
 	human.rotation.y = facing
@@ -297,7 +302,7 @@ func no_sube(p: Vector3) -> void:
 		global_position = p
 
 
-func busy() -> bool: return _act_t > 0.0
+func busy() -> bool: return _act_t > 0.0 or borde.on()
 
 
 func finish_act() -> void:
@@ -330,6 +335,8 @@ func _physics_process(dt: float) -> void:
 	if hand_in_hand and pull.length() > 0.12 and _act_t <= 0.0:
 		dir = (dir + pull).limit_length(1.0)
 		m = Vector2(0.0, dir.length())
+	if borde.tick(dt, dir):
+		return
 	var depth := water - global_position.y
 	if depth > 1.25 and water > -900.0 and mode == Mode.FOOT:
 		mode = Mode.SWIM
@@ -391,6 +398,9 @@ func _physics_process(dt: float) -> void:
 		_fall = maxf(_fall, -velocity.y)
 	if can and _buf > 0.0 and not locked and _act_t <= 0.0 and not crouched and not loaded and not (_mv_t > 0.1 and _mv in ["roll", "land_hard"]):
 		_buf = 0.0
+		if _puede_trepar() and borde.desde_piso(want if want != Vector3.ZERO else Vector3(-sin(facing), 0, -cos(facing)), flat.length()):
+			want_jump = false
+			return
 		var k := lerpf(0.9, 1.0, minf(vig, 1.0))
 		velocity.y = IMPULSO * k
 		_air = 0.2
@@ -400,6 +410,11 @@ func _physics_process(dt: float) -> void:
 		dusty.emit(0.5)
 		Life.needs.add("stamina", -5.0)
 	want_jump = false
+	if not floor_ and crouched and _air < 0.2 and _puede_trepar() and borde.descuelga(flat):
+		return
+	if not floor_ and _air > 0.10 and _puede_trepar() and velocity.y < 2.2:
+		if borde.en_aire(want if want != Vector3.ZERO else Vector3(-sin(facing), 0, -cos(facing)) if _salto else flat):
+			return
 	var hot := 0.0
 	if run and flat.length() > 3.6:
 		hot = 1.0
@@ -478,6 +493,32 @@ func _fly(dt: float, m: Vector2) -> void:
 		human.play("u_air", 0.5, 0.3)
 	if ground:
 		surface = ground.surface_at(global_position)
+
+
+## Se puede agarrar de un borde: a pie, con las manos libres y al aire libre.
+var trepa := true
+var borde := Borde.new(self)
+func _puede_trepar() -> bool:
+	return trepa and mode == Mode.FOOT and not locked and _act_t <= 0.0 and not loaded and not hand_in_hand and not human.carry and not flying and swift < 1.6
+
+
+## Se solto de un borde: desde aca es una caida comun.
+func _soltado() -> void:
+	_air = 0.2
+	_fall = 0.0
+	_salto = false
+	human.play("fall", 1.0, 0.2)
+
+
+## Termino de subir o de pasar la valla.
+func _llega(v: float) -> void:
+	_air = 0.0
+	_fall = 0.0
+	velocity = Vector3(0, -0.4, 0)
+	speed = v
+	human.current = ""
+	human.locomote(v)
+	reset_physics_interpolation()
 
 
 func land() -> void:
@@ -626,6 +667,10 @@ func _land(push: float) -> void:
 		var d := (_fall - FALL_SAFE) * 9.0
 		Life.needs.hurt(d, "Te caíste desde muy alto.")
 		Haptics.pulse(80, 0.9)
+		if _fall > DESPLOMA and not first_person and not hand_in_hand and _act_t <= 0.0:      # desde muy alto no queda parado
+			if Caida.en(human, Vector3(velocity.x, -2.0, velocity.z).limit_length(6.0), 0.9):
+				_cae_t = 0.0
+				act("u_knock", 5.0)
 	_fall = 0.0
 
 

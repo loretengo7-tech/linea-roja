@@ -1,5 +1,16 @@
 # Estado real del proyecto
 
+## 30/12 (noche) · Colgarse de bordes, trepar y pasar vallas (rama `claude/amazing-feynman-vlqsjo`, SIN publicar)
+
+- **Bordes** (`src/open/borde.gd`): saltar contra un muro, un alero o una máquina se agarra solo del borde. Colgado: palanca al costado se corre, saltar o empujar adelante sube, agacharse suelta, atrás y saltar se impulsa. Un muro de 0,7 a 1,9 m se sube directo; una valla de hasta 1,25 m con piso del otro lado se pasa apoyando una mano; agachado en el filo se descuelga.
+- No hay nada marcado en el mapa: busca con rayos contra lo que choca. No se agarra de postes, ni adentro de casas y túneles, ni con paquetes, bebé o alguien de la mano. Colgado gasta aguante (menos en modo libre) y sin aguante se cae.
+- **Manos** (`src/people/agarre.gd`): llegan al filo con cualquier cuerpo; se mide el alcance de cada uno. Posturas propias en `pose_trepa.gd`.
+- **Caída de más de unos 4,5 m**: se desploma con física y se levanta.
+- Comprobado: `tests/borde_test.tscn` (en `pruebas.yml`) 20 bien, también con akari, suzu y ren (suzu, antes del último ajuste de altura); `tests/dev/bordes_ver.tscn` en 14 bordes de Kioto (14 subidas) y 14 de Shibuya (0 trabados; 9 subidas o pasadas, antes de permitir filos angostos). Fotos en Kioto. También `caida`, `golpes`, `vallas`, `action`, `route` (75), `street_test` tacto y calle, `shibuya_test` manejo y locales0, `detalles`, `story_test` a01 y `run.sh`: 0 fallas.
+- **Sin comprobar**: en teléfono; con ropa larga (yukata, vestidos); en partida de a dos el otro ve la postura pero no el ajuste de manos.
+- **Cerros que tapan** (se probó y no se dejó): en 4 rutas ahorraba entre 0 y 16 % de dibujos y costaba de 0,3 a 1 ms de procesador. En los barrios sigue el de los edificios (-42 % en Shibuya).
+- **Caminar y correr, fuentes vistas**: hoy se usa Universal Animation Library (CC0). Candidata: 100STYLE (CC BY 4.0, Zenodo 8127870, 1,4 GB, captura real de cien maneras de andar). LAFAN1 de Ubisoft no sirve (no permite derivados). Motion matching de Remi123 es MIT pero viene sin animaciones.
+
 ## 30/12 (noche) · Aviones y cerros, y optimización segunda tanda (rama `claude/amazing-feynman-vlqsjo`, SIN publicar)
 
 **Aviones que atravesaban montañas**

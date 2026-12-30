@@ -110,7 +110,7 @@ static func _make_extra(lib: AnimationLibrary, sex: String) -> void:
 func knows(n: String) -> bool:
 	if anim.has_animation(n):
 		return true
-	if not PoseMore.has(n) and not PoseMove.has(n) and not PoseDrama.has(n):
+	if not PoseMore.has(n) and not PoseMove.has(n) and not PoseTrepa.has(n) and not PoseDrama.has(n):
 		return false
 	_bake(_sex, n)
 	return anim.has_animation(n)
@@ -121,6 +121,8 @@ static func _bake(sex: String, n: String) -> void:
 	var sk: Skeleton3D = m.find_children("*", "Skeleton3D", true, false)[0]
 	if PoseMove.has(n):
 		PoseMove.bake(_library(sex), sk, n, sex == "f")
+	elif PoseTrepa.has(n):
+		PoseTrepa.bake(_library(sex), sk, n)
 	elif PoseDrama.has(n):
 		PoseDrama.bake(_library(sex), sk, n)
 	else:
@@ -130,7 +132,7 @@ static func _bake(sex: String, n: String) -> void:
 
 ## Hornea todo el movimiento de una vez, durante la carga: asi el primer salto no traba.
 static func warm(sex: String) -> void:
-	for n: String in PoseMove.P:
+	for n: String in PoseMove.P.keys() + PoseTrepa.P.keys():
 		if not _library(sex).has_animation(n):
 			_bake(sex, n)
 

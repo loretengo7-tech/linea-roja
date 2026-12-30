@@ -891,6 +891,7 @@ func _process(dt: float) -> void:
 	sky.sun_inside = not ins and not tunnel or insides.houses.has(insides.at)
 	sky.indoor_light = lerpf(sky.indoor_light, 1.0 if sky.indoor else 0.0, 1.0 - exp(-dt * 5.0))
 	cam.indoor = ins
+	walker.trepa = insides.at == "" and not tunnel
 	Oclusores.prender(get_viewport(), insides.at == "" and not tunnel and Oclusores.hay())
 	var c := get_viewport().get_camera_3d()
 	if c:
