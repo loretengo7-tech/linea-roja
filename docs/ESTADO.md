@@ -13,6 +13,7 @@ Puntos de la auditoría: 48, 68, 70, 72, 92, 178, 180, 182, 205, 227.
 - **Dos errores encontrados de paso**: las variables globales de sombreador nuevas no llegaban a una app ya instalada que se actualiza (se agregan al arrancar, `Estilo.GLOBALES`), y la policía daba error con la gente en estilo realista.
 - **Para verlo**: `tests/dev/viento.tscn -- carpeta clima [cuadros]`; `tests/dev/shib.tscn` acepta al final `,parte a oscuras,semilla`; en `tests/dev/world.tscn`, el paso `corte <parte> <semilla>`.
 - **Comprobado**: `check_scripts` 466 sin errores; `viento` 21 (nueva, sumada a `pruebas.yml`), `caida` 13, `borde` 20, `golpes` 9, `shibuya_test manejo` 7 y `via0` 12, `life_test` 59: 0 fallas. Capturas miradas: Shibuya con y sin luz, charcos, cielo, autos con escarcha y nieve, y el viento en árboles y ropa.
+- `story_test a01`: 55 de 55 en 4 de 5 corridas. En la otra, hecha mientras se reimportaban recursos, el paso 6 no ofreció hablar con Akari; no se repitió ni se encontró la causa.
 - **Sin comprobar**: en un teléfono (FPS); los sonidos no se escucharon; la salpicadura sobre peatones se probó por cuenta, no se vio dibujada; el mundo entero con tormenta no se llegó a dibujar acá (falta memoria en la máquina), solo el barrio.
 
 ## 30/12 (noche) · Akari: el suéter entero con nedo, top debajo, y solo Nagi para elegir (rama `claude/amazing-feynman-vlqsjo`, SIN publicar)
