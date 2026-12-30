@@ -66,6 +66,7 @@ func _init() -> void:
 			var m: Variant = _sin(k.get_slice("_", 0), pack.parts[k], cajas)
 			if m != null or elevado.has(k):
 				o.parts[k] = m if m != null else elevado[k]
+		_nivelar(w, pack.parts, o.parts)
 		var to := "res://assets/%s/despejado.res" % id
 		if o.parts.is_empty():
 			if FileAccess.file_exists(to): DirAccess.remove_absolute(to)
@@ -384,3 +385,57 @@ static func _muestras(a: Vector3, b: Vector3, c: Vector3) -> PackedVector3Array:
 		for j in n + 1 - i:
 			o.append(a + (b - a) * float(i) / n + (c - a) * float(j) / n)
 	return o
+
+
+## nivelar.py conserva las cotas originales que se cambiaron. Aplicar la misma
+## diferencia al suelo visible, su pintura y los triángulos de piso del choque.
+func _nivelar(w: Ward, piezas: Dictionary, cambios: Dictionary) -> void:
+	var r: Dictionary = w.data.relief
+	if not r.has("anterior"):
+		return
+	var antes := Ward.new(w.id, w.info)
+	antes.height(w.origin.x, w.origin.z)
+	var zona := Rect2()
+	for q: Array in r.anterior:
+		var i := int(q[0])
+		antes._h[i] = q[1]
+		var p := Vector2(r.x + (i % int(r.nx)) * r.g, -r.n - (i / int(r.nx)) * r.g)
+		zona = zona.expand(p) if zona.size != Vector2.ZERO else Rect2(p, Vector2.ONE)
+	zona = zona.grow(r.g)
+	for k: String in piezas:
+		if not (k.begins_with("suelo_") or k.begins_with("solido_")):
+			continue
+		var m: Resource = cambios.get(k, piezas[k])
+		var fisica := m is ConcavePolygonShape3D
+		if not fisica:
+			var b: AABB = m.get_aabb()
+			if not zona.intersects(Rect2(b.position.x, b.position.z, b.size.x, b.size.z)):
+				continue
+		var a: Array = [] if fisica else m.surface_get_arrays(0)
+		var v: PackedVector3Array = m.get_faces() if fisica else a[Mesh.ARRAY_VERTEX]
+		var tocado := false
+		for i in v.size():
+			var q := v[i]
+			if not zona.has_point(Vector2(q.x, q.z)):
+				continue
+			var x := q.x + w.origin.x
+			var z := q.z + w.origin.z
+			var h := antes.height(x, z)
+			if absf(q.y - h) > 0.18:
+				continue
+			var d := w.height(x, z) - h
+			if absf(d) > 0.0001:
+				v[i].y += d
+				tocado = true
+		if not tocado:
+			continue
+		if fisica:
+			var forma := ConcavePolygonShape3D.new()
+			forma.backface_collision = m.backface_collision
+			forma.set_faces(v)
+			cambios[k] = forma
+		else:
+			a[Mesh.ARRAY_VERTEX] = v
+			var nuevo := ArrayMesh.new()
+			nuevo.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, m.surface_get_format(0) & ((0xFFF << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES))
+			cambios[k] = nuevo
