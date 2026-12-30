@@ -32,6 +32,8 @@ func _ready() -> void:
 	add_child(cables)
 	var bichos := Bichos.new()
 	add_child(bichos)
+	var hojas := Hojarasca.new()
+	add_child(hojas)
 	for q: String in a[1].split(";"):
 		var p := q.split(",")
 		s.snap(float(p[1]), p[9] if p.size() > 9 else "clear")
@@ -51,6 +53,7 @@ func _ready() -> void:
 			get_viewport().disable_3d = i < 4
 			clock += 1.0 if i < 4 else 0.02
 			z.tick(0.05, clock, cam.position, 0.0)
+			hojas.tick(0.05, cam.position, Vector3.INF, null, true, s.wetness, true)
 			cables.tick(4.0, cam.position, s)
 			bichos.tick(0.6, cam.position, Vector3.ZERO, s, false, z.street.lamps(cam.position).map(func(x: Array) -> Array: return [x[1], 5.0]))
 			s.follow(cam.global_transform, Vector3.ZERO, Vector3(cam.position.x, ShibuyaPlan.height(cam.position.x, cam.position.z), cam.position.z))

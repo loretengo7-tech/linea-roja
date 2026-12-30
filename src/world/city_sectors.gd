@@ -172,6 +172,12 @@ func _tree(id: String, at: Vector3, sc := 1.0, yaw := 0.0) -> void:
 	var t := Models.tree(id)
 	field.add("arbol_" + id, t[0], Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * sc), at), 1)
 	_solid(Vector3(0.35, 3, 0.35), at)
+	var pelado := id in ["seco", "invierno_a", "invierno_b"]
+	if not pelado and not id.begins_with("pin") and not id in ["sugi", "sugi_b", "cipres", "abeto", "bambu"]:
+		Hojarasca.anota(at, id, sc)
+	if not pelado and sc > 0.45:      # despues de llover sigue goteando la copa
+		var u := Vector3(cos(yaw), 0, -sin(yaw)) * 1.5 * sc
+		Cables.anota(at + u + Vector3(0, 3.1 * sc, 0), at - u + Vector3(0, 2.8 * sc, 0), 0.0, 3.1 * sc, true)
 
 
 func _car(at: Vector3, yaw: float, rng: RandomNumberGenerator) -> void:

@@ -42,14 +42,17 @@ func _init() -> void:
 			arr[Mesh.ARRAY_TEX_UV] = u
 			arr[Mesh.ARRAY_COLOR] = c
 			arr[Mesh.ARRAY_INDEX] = ix
-			var m := ArrayMesh.new()
-			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			var im := ImporterMesh.new()      # niveles de detalle con meshoptimizer, que ya viene adentro de Godot
+			im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr)
+			im.generate_lods(25.0, 60.0, [])
+			var niveles := range(im.get_surface_lod_count(0)).map(func(k: int) -> int: return im.get_surface_lod_indices(0, k).size() / 3)
+			var m := im.get_mesh()
 			var i := MeshInstance3D.new()
 			i.name = id + ("_l" if lejos else "")
 			i.mesh = m
 			r.add_child(i)
 			i.owner = r
-			print(i.name, " tri ", ix.size() / 3, " ", m.get_aabb().size.snappedf(0.1))
+			print(i.name, " tri ", ix.size() / 3, " niveles ", niveles, " ", m.get_aabb().size.snappedf(0.1))
 	var p := PackedScene.new()
 	p.pack(r)
 	print(error_string(ResourceSaver.save(p, "res://assets/real/fractal.scn", ResourceSaver.FLAG_COMPRESS)))

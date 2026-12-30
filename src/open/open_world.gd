@@ -32,6 +32,7 @@ var aire: Ambiente
 var cables: Cables
 var bichos: Bichos
 var vaho: Vaho
+var hojarasca: Hojarasca
 var reflejo: ReflejoAgua
 var actions: WorldActions
 var doing: Doing
@@ -167,6 +168,8 @@ func _ready() -> void:
 	add_child(bichos)
 	vaho = Vaho.new()
 	add_child(vaho)
+	hojarasca = Hojarasca.new()
+	add_child(hojarasca)
 	reflejo = ReflejoAgua.new()
 	reflejo.env = sky.env
 	reflejo.agua = load("res://assets/materials/water.tres")
@@ -844,6 +847,7 @@ func _process(dt: float) -> void:
 		aire.tick(dt, c.global_transform, sky, zone == "pais" and insides.at == "", walker.global_position, Vector4(p.x, p.y, p.z, clampf(1.6 + vel.length() * 0.07, 1.6, 4.0) if fleet.driving else 0.0))
 		cables.tick(dt, c.global_position, sky)
 		bichos.tick(dt, c.global_position, p, sky, zone == "pais" and insides.at == "", _lamp_at)
+		hojarasca.tick(dt, c.global_position, walker.global_position if walker.mode == Walker.Mode.FOOT and fleet.driving == null else Vector3.INF, fleet.driving, not ins and not tunnel, sky.wetness)
 		vaho.tick(dt, c.global_position, sky, walker.boca(), walker.mode != Walker.Mode.HIDDEN and fleet.driving == null, fleet.driving, p.y - (0.4 if fleet.driving else 0.0))
 	_find_t -= dt
 	if _find_t <= 0.0:

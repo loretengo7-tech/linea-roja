@@ -100,7 +100,7 @@ func tick(dt: float, cam: Vector3, sky: WorldSky) -> void:
 		return
 	_mat.set_shader_parameter("moja", _moja)
 	var brillo := CityGlow.at(cam)
-	_mat.set_shader_parameter("luz", Vector3(0.80, 0.86, 0.94).lerp(Vector3(0.20 + brillo.r * 0.7, 0.21 + brillo.g * 0.7, 0.26 + brillo.b * 0.7), sky.night))
+	_mat.set_shader_parameter("luz", (Vector3(0.80, 0.86, 0.94) * lerpf(1.0, 0.62, float(sky.state.grey))).lerp(Vector3(0.20 + brillo.r * 0.7, 0.21 + brillo.g * 0.7, 0.26 + brillo.b * 0.7), sky.night))
 	_t -= dt
 	if _t <= 0.0 and (_en.distance_to(cam) > 3.0 or _t < -3.0):      # cada tanto igual: puede haber llegado un pedazo nuevo
 		_t = 0.35

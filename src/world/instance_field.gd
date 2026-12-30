@@ -128,6 +128,13 @@ func start_at(id: String, meters: float) -> void:
 		_items[id].from = meters
 
 
+## Guarda o vuelve a sacar todo lo de un modelo, sin perder sus lugares (la ropa tendida cuando llueve).
+func guardar(id: String, si: bool) -> void:
+	if _items.has(id) and _items[id].get("guardado", false) != si:
+		_items[id]["guardado"] = si
+		_dirty = true
+
+
 ## Quita de esas celdas las instancias que `ok(posicion, celda)` rechace.
 func keep(cells: Array, ok: Callable) -> void:
 	for e: Dictionary in _items.values():
@@ -276,7 +283,7 @@ func _fill(e: Dictionary) -> void:
 
 func _show(e: Dictionary, part: String, buf: PackedFloat32Array, r: Rect2) -> void:
 	var node: MultiMeshInstance3D = e[part]
-	if buf.is_empty():
+	if buf.is_empty() or e.get("guardado", false):
 		if node:
 			node.visible = false
 		return

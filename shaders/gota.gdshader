@@ -18,7 +18,7 @@ void vertex() {
 	if (q.y > 0.0) { p += vaiven(q.x, q.y, baja * sign(0.5 - q.x)); }
 	float f = max(s - junta, 0.0); float cae = sqrt(max(p.y - r.x, 0.0) / 4.9);
 	onda = UV2.x; fuerza = hay;
-	vec3 v = normalize(CAMERA_POSITION_WORLD - p); float d = distance(CAMERA_POSITION_WORLD, p); float px = 2.0 * d / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
+	vec3 v = normalize(CAMERA_POSITION_WORLD - p); float d = distance(CAMERA_POSITION_WORLD, p); float px = 2.0 * d / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	vec3 w;
 	if (UV2.x < 0.5) {
 		estira = mix(1.0, 1.45, smoothstep(0.8, 1.0, g)) + min(f * 7.0, 3.5);
@@ -41,7 +41,8 @@ void fragment() {
 		ALBEDO = luz; ALPHA = fuerza * 0.6 * smoothstep(0.62, 0.82, d) * smoothstep(1.0, 0.86, d);
 	} else {
 		// adentro de la gota el cielo se ve abajo y el piso arriba
-		vec3 c = luz * mix(0.30, 1.05, smoothstep(-0.55, 0.75, p.y)); c += luz * 1.6 * smoothstep(0.34, 0.10, length(p - vec2(-0.32, -0.38)));
-		ALBEDO = c; ALPHA = fuerza * 0.92 * smoothstep(1.0, 0.78, d);
+		vec3 c = luz * mix(0.16, 0.85, smoothstep(-0.45, 0.80, p.y)); float br = smoothstep(0.26, 0.08, length(p - vec2(-0.34, -0.42)));
+		c += luz * 1.5 * br;
+		ALBEDO = c; ALPHA = fuerza * smoothstep(1.0, 0.80, d) * clamp(0.42 + 0.50 * d * d + br, 0.0, 1.0);      // transparente en el medio, marcada en el borde
 	}
 }

@@ -33,7 +33,8 @@ void fragment() {
 			float h1 = g + max(-acos(clamp(h.x, -1.0, 1.0)) - g, -PI * 0.5); float h2 = g + min(acos(clamp(h.y, -1.0, 1.0)) - g, PI * 0.5);
 			sum += ln * 0.25 * ((-cos(2.0 * h1 - g) + cos(g) + 2.0 * h1 * sin(g)) + (-cos(2.0 * h2 - g) + cos(g) + 2.0 * h2 * sin(g)));
 		}
-		ao = mix(pow(clamp(sum / float(cortes), 0.05, 1.0), fuerza), 1.0, smoothstep(lejos * 0.55, lejos, d));
+		float fino = smoothstep(0.05, 0.16, min(abs(r.z), abs(l.z)));      // una hoja de pasto de un pixel no tiene hueco que oscurecer
+		ao = mix(pow(clamp(sum / float(cortes), 0.05, 1.0), fuerza), 1.0, max(fino, smoothstep(lejos * 0.55, lejos, d)));
 	}
 	vec2 m = mod(floor(FRAGCOORD.xy), 2.0) - 0.5; float junto = 1.0 - smoothstep(0.02, 0.06, fwidth(d) / max(d, 0.1));
 	ao -= dFdx(ao) * m.x * junto; ao -= dFdy(ao) * m.y * junto;

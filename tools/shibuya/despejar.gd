@@ -56,8 +56,9 @@ func _sin(kind: String, p: Variant, cajas: Array[AABB]) -> Variant:
 	if p is ConcavePolygonShape3D:
 		var t: PackedVector3Array = p.get_faces()
 		var o := PackedVector3Array()
+		var fuera := _fuera(t, cajas)
 		for i in range(0, t.size(), 3):
-			if not _adentro(cajas, t[i], t[i + 1], t[i + 2]):
+			if fuera[i / 3] == 0:
 				o.append_array([t[i], t[i + 1], t[i + 2]])
 		if o.size() == t.size() or o.is_empty():
 			return null
@@ -75,8 +76,12 @@ func _sin(kind: String, p: Variant, cajas: Array[AABB]) -> Variant:
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 	var o := PackedInt32Array()
+	var caras := PackedVector3Array()
+	for i in ix:
+		caras.append(v[i])
+	var fuera := _fuera(caras, cajas)
 	for i in range(0, ix.size(), 3):
-		if not _adentro(cajas, v[ix[i]], v[ix[i + 1]], v[ix[i + 2]]):
+		if fuera[i / 3] == 0:
 			o.append_array([ix[i], ix[i + 1], ix[i + 2]])
 	if o.size() == ix.size() or o.is_empty():
 		return null
@@ -86,11 +91,27 @@ func _sin(kind: String, p: Variant, cajas: Array[AABB]) -> Variant:
 	return n
 
 
-static func _adentro(cajas: Array[AABB], a: Vector3, b: Vector3, c: Vector3) -> bool:
-	for q in cajas:
-		if q.has_point(a) and q.has_point(b) and q.has_point(c):
-			return true
-	return false
+## Que triangulos se van: los de los pedazos que caen enteros en una caja. El piso de abajo (chato, o en cuesta pero sin paredes) se queda: sin eso habia agujeros.
+static func _fuera(t: PackedVector3Array, cajas: Array[AABB]) -> PackedByteArray:
+	var de := _pedazos(t)
+	var c := {}
+	var area := {}
+	var pared := {}
+	for i in t.size():
+		c[de[i]] = c[de[i]].expand(t[i]) if c.has(de[i]) else AABB(t[i], Vector3.ZERO)
+	for i in range(0, t.size(), 3):
+		var n := (t[i + 1] - t[i]).cross(t[i + 2] - t[i])
+		area[de[i]] = area.get(de[i], 0.0) + n.length()
+		if absf(n.y) < 0.4 * n.length(): pared[de[i]] = pared.get(de[i], 0.0) + n.length()
+	var va := {}
+	for k: int in c:
+		var b: AABB = c[k]
+		va[k] = cajas.any(func(q: AABB) -> bool: return q.encloses(b) and not ((b.size.y < 0.35 or pared.get(k, 0.0) < 0.12 * area[k]) and b.position.y < q.position.y + 1.0))
+	var o := PackedByteArray()
+	o.resize(t.size() / 3)
+	for i in o.size():
+		o[i] = 1 if va[de[i * 3]] else 0
+	return o
 
 
 ## Pedazos conectados con algun punto sobre la calzada, entre las rodillas y el techo de un auto: [[caja, puntos], ...]
@@ -109,6 +130,32 @@ func _tapan(t: PackedVector3Array, o: Vector3) -> Array:
 			toca[i] = toca.get(i, 0) + 1
 	if toca.is_empty():
 		return []
+	var de := _pedazos(t)
+	var cajas := {}
+	var cuenta := {}
+	for i: int in toca:
+		var a: int = de[i]
+		cuenta[a] = cuenta.get(a, 0) + toca[i]
+	for i in t.size():
+		var a: int = de[i]
+		cajas[a] = cajas[a].expand(t[i]) if cajas.has(a) else AABB(t[i], Vector3.ZERO)
+	var l := []
+	for a: int in cuenta:      # paredes, techo y piso son pedazos sueltos: se van juntos los que estan encima unos de otros
+		var c: AABB = cajas[a]
+		if maxf(c.size.x, c.size.z) < ANCHO_MAX:
+			for vuelta in 2:
+				var base := c
+				for b: int in cajas:
+					var d: AABB = cajas[b]
+					var m := d.get_center()
+					if maxf(d.size.x, d.size.z) < ANCHO_MAX and m.x > base.position.x and m.x < base.end.x and m.z > base.position.z and m.z < base.end.z and d.position.y < base.end.y + 1.5 and d.end.y > base.position.y - 1.5:
+						c = c.merge(d)
+		l.append([c, cuenta[a]])
+	return l
+
+
+## A que pedazo conectado pertenece cada vertice.
+static func _pedazos(t: PackedVector3Array) -> PackedInt32Array:
 	var id := {}
 	var de := PackedInt32Array()
 	de.resize(t.size())
@@ -128,27 +175,9 @@ func _tapan(t: PackedVector3Array, o: Vector3) -> Array:
 		for j in [1, 2]:
 			var b: int = raiz.call(de[i + j])
 			if a != b: padre[b] = a
-	var cajas := {}
-	var cuenta := {}
-	for i: int in toca:
-		var a: int = raiz.call(de[i])
-		cuenta[a] = cuenta.get(a, 0) + toca[i]
 	for i in t.size():
-		var a: int = raiz.call(de[i])
-		cajas[a] = cajas[a].expand(t[i]) if cajas.has(a) else AABB(t[i], Vector3.ZERO)
-	var l := []
-	for a: int in cuenta:      # paredes, techo y piso son pedazos sueltos: se van juntos los que estan encima unos de otros
-		var c: AABB = cajas[a]
-		if maxf(c.size.x, c.size.z) < ANCHO_MAX:
-			for vuelta in 2:
-				var base := c
-				for b: int in cajas:
-					var d: AABB = cajas[b]
-					var m := d.get_center()
-					if maxf(d.size.x, d.size.z) < ANCHO_MAX and m.x > base.position.x and m.x < base.end.x and m.z > base.position.z and m.z < base.end.z and d.position.y < base.end.y + 1.5 and d.end.y > base.position.y - 1.5:
-						c = c.merge(d)
-		l.append([c, cuenta[a]])
-	return l
+		de[i] = raiz.call(de[i])
+	return de
 
 
 static func _muestras(a: Vector3, b: Vector3, c: Vector3) -> PackedVector3Array:

@@ -351,7 +351,11 @@ func murmur(p: Vector3, outside: bool) -> void:
 
 
 func tower_solid(_b: int, on: bool) -> void: map.set_solid(on)
-func wet(w: float) -> void: map.wet(w)
+func wet(w: float) -> void:
+	map.wet(w)
+	if street and street.field:      # cuando llueve entran la ropa, y la sacan de nuevo cuando la calle se seca
+		if w > 0.3: street.field.guardar("roji_ropa", true)
+		elif w < 0.08: street.field.guardar("roji_ropa", false)
 
 
 # --------------------------------------------------------------- bucle
