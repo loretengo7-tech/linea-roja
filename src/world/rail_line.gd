@@ -149,7 +149,7 @@ func _street(q: Vector3) -> bool:
 	if _ground == null:
 		return false
 	var w := _ground as Ward
-	return w.inside(q) and (w.surface(Vector3(q.x, 0, q.z)) == "asphalt" or w.on_crossing(q, 1.0))
+	return w.inside(q) and (w.surface(Vector3(q.x, w.height(q.x, q.z), q.z)) == "asphalt" or w.on_crossing(q, 1.0))
 
 
 ## Pilares de a pares cada veinte metros. Donde caerian sobre la calzada no se ponen: la via cruza de un salto.

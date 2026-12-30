@@ -22,6 +22,14 @@ var stalls: Array = []                 ## puestos de comida: [lugar, rumbo, tipo
 var machines: Array = []               ## expendedoras: [lugar, rumbo, tipo]
 
 
+## Sobre la calzada de una ruta del campo.
+static func en_ruta(p: Vector3) -> bool:
+	if Pais.pts.is_empty():
+		return false
+	var r := Pais.ruta(p.x, p.z)
+	return r.z >= 0.0 and r.x < Pais.ANCHO - Pais.ver[int(r.z)] and absf(r.y - p.y) < 3.0
+
+
 ## Punto local debajo (o pegado al borde) de una via elevada.
 static func bajo_via(x: float, z: float, m := 6.6) -> bool:
 	var p := Vector2(x, z)
@@ -55,6 +63,17 @@ func build(air: Pausa = null) -> void:
 	var snow := float(ShibuyaPlan.cur.info.get("nieve", 0.0)) > 0.1
 	var trees: Array = ["pine_a", "broad_b"] if snow else TREES.get(ShibuyaPlan.cur.id, ["broad_b", "broad_a"])
 	var park: Array = ["abeto", "abedul_b", "sugi", "pino_joven"] if snow else PARKS.get(ShibuyaPlan.cur.id, PARK)
+	if Estilo.arboles:      # ramas peladas en la nieve y cerezos y zelkovas de otra forma (tools/estilo/fractal.gd)
+		if snow:
+			trees = ["pine_a", "invierno_a"]
+			park = ["abeto", "invierno_b", "sugi", "invierno_a"]
+		else:
+			var otros := func(l: Array) -> Array:
+				var o := l.duplicate()
+				for q: Array in [["sakura", "cerezo_f"], ["zelkova", "zelkova_f"]]:
+					if o.count(q[0]) > 1: o[o.rfind(q[0])] = q[1]
+				return o
+			park = otros.call(park)
 	for k: String in p:
 		var l: Array = p[k]
 		if k == "rail":
@@ -69,6 +88,8 @@ func build(air: Pausa = null) -> void:
 			var yaw := atan2(cos(q), sin(q))
 			var at := ShibuyaPlan.at(l[i], l[i + 1], 0.14)
 			if k in ["lamp", "pole", "tree", "arbol"] and bajo_via(float(l[i]), float(l[i + 1])):      # nada alto debajo del viaducto del tren
+				continue
+			if en_ruta(at):      # donde el barrio termina, la ruta del campo entra unos metros: nada en la calzada
 				continue
 			if k != "lamp" and ShibMarks.blocks(ShibuyaPlan.cur, at):
 				continue

@@ -31,6 +31,8 @@ func _ready() -> void:
 		"gps": await _gps()
 		"lugares": await _lugares(int(q[1]), int(q[2]))
 		"sitios": await _sitios(int(q[1]), int(q[2]))
+		"bocas": await _bocas(int(q[1]), int(q[2]))
+		"despejadas": await _despejadas(q[1] if q.size() > 1 else "", float(q[2]) if q.size() > 2 else 1500.0)
 		"hospital": await _hospital()
 		"calles": _calles()
 		"puente": await _manejar(ViaIsle.STOP, _mas_alla("muelle", 80), "por el puente largo", ["", "pais"])
@@ -255,6 +257,74 @@ func _sitios(a: int, b: int) -> void:
 
 
 ## Desmayarse o ser detenido en cualquier lado lleva al puesto mas cercano, no a Ciudad Neon.
+## Nada solido en medio de la calzada: rutas del campo y calles de los barrios a `radio` metros de cada aeropuerto (o de un sitio).
+func _despejadas(id: String, radio: float) -> void:
+	for s: Dictionary in Pais.sitios.filter(func(x: Dictionary) -> bool: return x.id == id if id != "" else Aeropuerto.es(x)):
+		var o := Vector3(s.o[0], s.o[1], s.o[2])
+		w.teleport(o + Vector3(s.f[0], 0, s.f[1]) * 3.0 + Vector3.UP * 0.5)
+		await _sec(0.5)
+		await _calzada(s.id, func(p: Vector3) -> bool: return Vector2(p.x - o.x, p.z - o.z).length() < radio)
+
+
+## Lo mismo donde cada barrio se une con las rutas del campo: 70 m para cada lado.
+func _bocas(a: int, b: int) -> void:
+	for id: String in ShibuyaPlan.infos.keys().slice(a, b):
+		w.teleport(ShibuyaPlan.arrival(id))
+		await _sec(0.5)
+		var l: Array = Pais.nodos.filter(func(n: Array) -> bool: return String(n[3]).get_slice("/", 0) == id)
+		await _calzada("bocas de " + id, func(p: Vector3) -> bool: return l.any(func(n: Array) -> bool: return Vector2(p.x - n[0], p.z - n[2]).length() < 70.0))
+
+
+func _calzada(nombre: String, cerca: Callable) -> void:
+	var sh := BoxShape3D.new()
+	w.walker.hide_away(true)
+	var l := []      # [punto, rumbo, medio ancho, barrio]
+	for k in Pais.pts.size() - 1:
+		if Pais.pts[k].distance_to(Pais.pts[k + 1]) < 40.0 and cerca.call(Pais.pts[k]):
+			for u: float in [0.0, 0.5]:
+				l.append([Pais.pts[k].lerp(Pais.pts[k + 1], u), Pais.rumbo(k), Pais.med[k], "ruta"])
+	for wd: Ward in ShibuyaPlan.wards.values():
+		for x: Dictionary in wd.streets:
+			for i in x.pts.size() - 1:
+				if cerca.call(x.pts[i]):
+					l.append([x.pts[i], (x.pts[i + 1] - x.pts[i]).normalized(), minf(float(x.get("w", 6.0)) * 0.5 - 0.3, 3.4), wd.id])
+	l.sort_custom(func(a: Array, b: Array) -> bool: return Vector2i(floori(a[0].x / 128.0), floori(a[0].z / 128.0)) < Vector2i(floori(b[0].x / 128.0), floori(b[0].z / 128.0)))
+	var malos := {}
+	var visto := Vector3.INF
+	for q: Array in l:
+		var p: Vector3 = q[0]
+		if p.distance_to(visto) > 90.0:
+			visto = p
+			w.walker.global_position = p + Vector3.UP
+			w.tierra.build_now(p)
+			for x in 3:
+				await get_tree().physics_frame
+		sh.size = Vector3(maxf(float(q[2]) * 2.0 - 2.4, 1.5), 1.5, 1.0)
+		var y := _piso(p, 1.5, 3.0)
+		var c := PhysicsShapeQueryParameters3D.new()
+		c.shape = sh
+		c.collision_mask = 1
+		c.transform = Transform3D(Basis.looking_at(q[1], Vector3.UP), Vector3(p.x, (y if is_finite(y) and absf(y - p.y) < 1.0 else p.y) + 1.35, p.z))
+		for h: Dictionary in w.get_world_3d().direct_space_state.intersect_shape(c, 4):
+			var ob: CollisionObject3D = h.collider
+			if not ob is StaticBody3D:
+				continue
+			var clave := "%s #%d" % [ob.get_path().get_concatenated_names().right(50), h.shape]
+			if malos.has(clave):
+				malos[clave][1] += 1
+				continue
+			var on := ob.shape_owner_get_owner(ob.shape_find_owner(h.shape)) as CollisionShape3D
+			var que := str(on.shape.size.snappedf(0.1)) if on.shape is BoxShape3D else on.shape.get_class()
+			if on.shape is ConcavePolygonShape3D:
+				que += " altos %s" % [range(-8, 9).map(func(u: int) -> float: return snappedf(_piso(c.transform * Vector3(u, 0.0, 0.0), 2.0, 4.0) - p.y, 0.1))]
+				que += " toca %s" % [w.get_world_3d().direct_space_state.collide_shape(c, 6).map(func(v: Vector3) -> Vector3: return (c.transform.affine_inverse() * v).snappedf(0.1))]
+				que += " desde arriba %s" % [range(-8, 9).map(func(u: int) -> float: return snappedf(_piso(c.transform * Vector3(u, 0.0, 0.0), 80.0, 84.0) - p.y, 0.1))]
+			malos[clave] = ["%s en %s m=%.1f %s" % [q[3], p.round(), q[2], que], 1]
+	for k: String in malos:
+		print("    ", k, "  ", malos[k])
+	t("%s: %d puntos de calle sin nada en el medio (%d tapados)" % [nombre, l.size(), malos.size()], l.size() > 5 and malos.is_empty())
+
+
 func _hospital() -> void:
 	var peor := [0.0, ""]
 	for id: String in ShibuyaPlan.infos:

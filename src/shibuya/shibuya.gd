@@ -30,7 +30,7 @@ func build() -> void:
 func files() -> Array:
 	var dir := "res://assets/%s/" % ward.id
 	var all := [dir + "mallas.res", dir + "luz.png", dir + "cielo.png", dir + "neon.png", dir + "carteles.png", "res://assets/textures/vidrieras.webp"]
-	return all + [dir + "replicas.webp", dir + "fachadas.webp"].filter(func(f: String) -> bool: return ResourceLoader.exists(f)) + StreetScreens.files()
+	return all + [dir + "replicas.webp", dir + "fachadas.webp", dir + "despejado.res"].filter(func(f: String) -> bool: return ResourceLoader.exists(f)) + StreetScreens.files()
 
 
 func prepare() -> void:
@@ -45,6 +45,8 @@ func prepare() -> void:
 	_light_cpu = CityGlow.small_light(ward.id)
 	_keep = load(dir + "cielo.png")
 	pack = load(dir + "mallas.res")
+	if ResourceLoader.exists(dir + "despejado.res"):      # las mismas piezas sin las casas que tapaban una ruta (tools/shibuya/despejar.gd)
+		pack.parts.merge(load(dir + "despejado.res").parts, true)
 	_materials()
 	_see = pack.parts.get("vista", {})
 	if not _see.is_empty():
