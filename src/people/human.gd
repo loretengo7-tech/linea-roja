@@ -388,6 +388,10 @@ func _apply_anime(l: Dictionary) -> void:
 				n.material_overlay = ink
 	if not prendas.is_empty() and not npc:
 		Prenda.en.call_deferred(self, a.body, prendas)
+	if Look.ROPA.get(a.body, {}).has("separa"):
+		var br := Separa.new()
+		br.grados = Look.ROPA[a.body].separa
+		skeleton.add_child(br)
 	_eye = Vector2(info.eye_z, info.eye_y)
 	_sex = sex
 	var bald: bool = int(l.get("hair_style", 0)) == 3 and not l.has("kid")

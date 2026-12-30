@@ -6,9 +6,9 @@ extends Node
 const LEJOS := 18.0      ## mas alla de esto no se simula
 ## [hueso, corrimiento en reposo, hasta que hueso, radio]: el torso son dos capsulas a los costados, del ancho de una campera suelta
 const TOPES := [["Bip01 Head", Vector3(0, 0.085, 0.012), "", 0.093],
-	["Bip01 Spine1", Vector3(0.062, 0, 0.0), "Bip01 Neck", 0.112], ["Bip01 Spine1", Vector3(-0.062, 0, 0.0), "Bip01 Neck", 0.112],
+	["Bip01 Spine1", Vector3(0.062, 0, 0.0), "Bip01 Neck", 0.102], ["Bip01 Spine1", Vector3(-0.062, 0, 0.0), "Bip01 Neck", 0.102],
 	["Bip01 Pelvis", Vector3(0.072, -0.03, 0.0), "Bip01 Spine1", 0.122], ["Bip01 Pelvis", Vector3(-0.072, -0.03, 0.0), "Bip01 Spine1", 0.122],
-	["Bip01 L UpperArm", Vector3.ZERO, "Bip01 L Forearm", 0.062], ["Bip01 R UpperArm", Vector3.ZERO, "Bip01 R Forearm", 0.062], ["Bip01 L UpperArm", Vector3.ZERO, "Bip01 R UpperArm", 0.070]]
+	["Bip01 L UpperArm", Vector3.ZERO, "Bip01 L Forearm", 0.050], ["Bip01 R UpperArm", Vector3.ZERO, "Bip01 R Forearm", 0.050], ["Bip01 L UpperArm", Vector3.ZERO, "Bip01 R UpperArm", 0.062]]
 
 var humano: Human
 var sim: SpringBoneSimulator3D

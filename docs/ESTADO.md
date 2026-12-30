@@ -1,5 +1,14 @@
 # Estado real del proyecto
 
+## 30/12 (noche) · Akari por partes: pelo, cuerpo y pollera (sin conectar a la historia)
+
+- **Pelo** (`tools/estilo/pelo_akari.py`, con Blender): mechones separados según el dibujo del dueño, 7.446 triángulos de cerca y 2.460 de lejos. Rebota con nueve cadenas de huesos (`src/people/melena.gd`); a más de 18 m no se simula y la multitud lo lleva rígido.
+- **Cuerpo** (`tools/estilo/cuerpo_akari.py` → `ropa/f_silueta`): `f_marina` con hombros, cintura, cadera, muslos y gemelos. Mismos huesos y animaciones. `src/people/separa.gd` abre los brazos cuando cuelgan para que las manos no se hundan en la pierna.
+- **Pollera** tableada de geometría propia (22 tablas), escocés propio y dos cinturones; la campera se corrió para quedar por fuera. Hebilla en X y gargantilla.
+- Comprobado: capturas quieta, caminando y trotando; `run.sh estilo` y `check_scripts`.
+- **Mal todavía:** trotando el muslo sale por delante de la pollera (falta calcular la tela con nedo) y algunas puntas del pelo se hunden en la espalda. Campera y remera siguen siendo las viejas repintadas. Sin mirar: sentada, manejando, peleas, y los FPS en teléfono.
+- Referencias del dueño: solo se tomaron ideas y proporciones; no entró ningún modelo ajeno.
+
 ## 30/12 (noche) · Akari original con campera negra y roja (en pausa)
 
 - El dueño descartó `f_akari` (el brazo se hundía al correr). En su lugar: cuerpo `f_marina` del juego con textura propia `f_marina_akari.png` (`tools/estilo/akari_tela.py`), que se usa con `"a_tex": "f_marina_akari"`. Accesorio nuevo `hebilla` (X roja del pelo).
