@@ -468,7 +468,8 @@ static func _hoja(f: String) -> void:
 	for q in m.get_surface_count():
 		var k := ArrayMesh.new()
 		k.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m.surface_get_arrays(q))
-		k.surface_set_material(0, s)
+		k.surface_set_material(0, Tela.carpas(s) if m.surface_get_material(q).resource_name == "koinobori" else s)
+		if m.surface_get_material(q).resource_name == "koinobori": k.custom_aabb = k.get_aabb().grow(3.0)      # se mueven
 		_japon[m.surface_get_material(q).resource_name] = k
 
 

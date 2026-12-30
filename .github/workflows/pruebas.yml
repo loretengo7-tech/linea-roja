@@ -84,6 +84,13 @@ jobs:
           timeout 300 godot --headless --path . --fixed-fps 60 res://tests/apertura_test.tscn > apertura.log 2>&1 || true
           grep -E "FALLA|RESULTADO|SCRIPT ERROR" apertura.log
           grep -q "RESULTADO apertura: .* 0 mal" apertura.log && ! grep -q "SCRIPT ERROR" apertura.log
+      - name: Caídas y choques con física
+        run: |
+          for p in caida golpes; do
+            timeout 300 godot --headless --path . --fixed-fps 60 res://tests/${p}_test.tscn > $p.log 2>&1 || true
+            grep -E "FALLA|RESULTADO|SCRIPT ERROR" $p.log
+            grep -qE "RESULTADO $p: [1-9][0-9]* bien, 0 mal" $p.log
+          done
       - name: Historia
         run: |
           for p in $(seq -f "a%02g" 1 32) $(seq -f "c%02g" 1 11) carrera; do

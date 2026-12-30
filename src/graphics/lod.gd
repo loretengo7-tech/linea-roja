@@ -25,5 +25,6 @@ static func of(m: Mesh) -> Mesh:
 	im.generate_lods(60.0, 25.0, [])
 	var out := im.get_mesh()
 	out.resource_name = am.resource_name
+	out.custom_aabb = am.custom_aabb
 	_done[am] = out
 	return out

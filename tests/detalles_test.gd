@@ -148,6 +148,8 @@ func _vuelca() -> void:
 	ok(v._sueltos[0][0].global_position.z < y0 - 0.4, "sale despedida hacia adelante")
 	v.tick(1.0, calle, [], Vector3(500, 0, 0))
 	ok(hay.call("roji_basura") == 1 and hay.call("jp_bici") == 1 and v._sueltos.is_empty() and calle.solids.values().any(func(l: Array) -> bool: return l.size() == 1), "al alejarse vuelve todo a su lugar")
+	v.estalla(calle, Vector3(1.5, 0, 0), 4.0)
+	ok(v._sueltos.size() == 1 and v._sueltos[0][0].linear_velocity.x < -3.0 and v._sueltos[0][0].linear_velocity.y > 3.0, "una explosion hace volar lo liviano para afuera, y solo lo que alcanza")
 	v.queue_free()
 	calle.queue_free()
 

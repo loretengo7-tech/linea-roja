@@ -1,5 +1,18 @@
 # Estado real del proyecto
 
+## 30/12 (noche) · Golpes, caídas y colisiones con física
+
+- **Caer con física** (`src/people/caida.gd`, Jolt): once piezas con articulaciones que chocan contra piso, paredes, autos y cosas sueltas; codos y rodillas doblan para un solo lado. Al quedar quieta, la persona se levanta desde donde quedó. Lo usan la gente de Ciudad Neón, la policía, quien juega y la multitud de los barrios. Hasta 4 a la vez y a menos de 40 m; más allá, la animación de siempre.
+- **Multitud de los barrios**: antes un auto la corría para el costado y no pasaba nada. Ahora despacio le abren paso; de 20 km/h para arriba, quien está adelante sale corriendo y a quien el auto alcanza lo tira, con la misma multa y reputación que en Ciudad Neón. La persona de la placa se cambia por el mismo personaje completo mientras cae (3 a la vez, desde calidad Media) y después vuelve.
+- **Menores**: los de uniforme escolar de la multitud ya no son blanco de autos, golpes ni poderes, y los chicos nunca caen.
+- **Quien juega**: un auto en marcha lo tira y lo lastima; antes lo empujaba. La policía y los conductores que se bajan tampoco se atraviesan caminando.
+- **Cosas de la vereda**: se suman macetas, tanukis y máquinas de cápsulas a lo que se vuelca; chocan entre sí y una explosión las hace volar.
+- **Temblor de cámara** cuando a uno lo atropellan o hay una explosión cerca: ruido suave, se va solo.
+- **Koinobori**: las carpas siguen mangas de tela simuladas con nedo-blender fuera del juego (`tools/estilo/carpas.py` → `assets/real/carpas.bin`, 77 KB). Antes estaban rígidas.
+- **Repositorios**: Jolt y meshoptimizer (los trae Godot; los niveles de detalle ya se aplican a todo el mobiliario de calle por `Lod.of`), nedo, Mesh2Motion, MakeHuman y Handcraft quedan usados. Terrain3D, Effekseer y ozz siguen afuera por lo que dice la tabla de más abajo; Material Maker es herramienta opcional.
+- **Pruebas nuevas**: `tests/caida_test.tscn` y `tests/golpes_test.tscn` (Shibuya, con auto), sumadas a `pruebas.yml`.
+- **Sin comprobar**: FPS y memoria en teléfono, otros estilos de mundo, y partidas de a dos (lo que cae con física no se manda: el otro ve la animación). El primer golpe de cada ropa carga ese personaje (5 a 25 ms en esta máquina).
+
 ## 30/12 (noche) · Akari nueva en la historia, manos de tres falanges, llanto y ropa que se cambia
 
 - **Manos**: el modelo de Akari tiene las tres falanges de cada dedo (52 huesos) y `src/people/dedos.gd` las cierra una por una según lo que hace el cuerpo, con la muñeca suelta. Las manos ya no se meten en las polleras anchas (`separa.gd`).

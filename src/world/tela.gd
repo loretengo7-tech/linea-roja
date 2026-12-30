@@ -9,6 +9,32 @@ static var _mov: ImageTexture3D
 static var _n := Vector3i.ZERO
 
 
+static func _leer_mov(archivo: String) -> ImageTexture3D:
+	var f := FileAccess.open(archivo, FileAccess.READ)
+	if f == null: return null
+	var n := Vector3i(f.get_32(), f.get_32(), f.get_32())
+	var im: Array[Image] = []
+	for q in n.z:
+		var i := Image.create(n.x, n.y, false, Image.FORMAT_RGBAH)
+		for y in n.y:
+			for x in n.x:
+				i.set_pixel(x, y, Color(f.get_half(), f.get_half(), f.get_half()))
+		im.append(i)
+	var t := ImageTexture3D.new()
+	t.create(Image.FORMAT_RGBAH, n.x, n.y, n.z, false, im)
+	return t
+
+
+## Material de los koinobori: las cuatro carpas siguen mangas de tela simuladas (tools/estilo/carpas.py). Si falta el archivo queda el de siempre.
+static func carpas(base: ShaderMaterial) -> ShaderMaterial:
+	var t := _leer_mov("res://assets/real/carpas.bin")
+	if t == null: return base
+	var m := base.duplicate() as ShaderMaterial
+	m.shader = load("res://shaders/carpas.gdshader")
+	m.set_shader_parameter("mov", t)
+	return m
+
+
 static func hay() -> bool: return _leer()
 
 

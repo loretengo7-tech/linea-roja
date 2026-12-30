@@ -33,6 +33,9 @@ var _pan := 0.0
 var aim := 0.0                          ## 1 apuntando: se acerca sobre el hombro
 var zoom := 44.0
 var _aim := 0.0
+var temblor := 0.0                      ## 0 a 1: sacudida de la mano por un golpe o una explosion; se va sola
+var _tt := 0.0
+var _ruido: FastNoiseLite
 var kick := 0.0                         ## hundimiento al caer: vuelve solo
 
 
@@ -169,7 +172,26 @@ func behind() -> void:
 	_ready_pos = false
 
 
+## Sacudida: ruido suave en giro y corrimiento, al cuadrado para que los golpes chicos casi no se noten. Se aplica al final, nunca se acumula.
 func _process(dt: float) -> void:
+	_sigue(dt)
+	if temblor <= 0.0:
+		return
+	temblor = maxf(0.0, temblor - dt * 1.5)
+	if target == null or not current or mode > Mode.FIRST:
+		return
+	if _ruido == null:
+		_ruido = FastNoiseLite.new()
+		_ruido.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		_ruido.frequency = 1.0
+		_ruido.fractal_type = FastNoiseLite.FRACTAL_NONE
+	_tt += dt * 11.0
+	var k := temblor * temblor * (0.45 if mode == Mode.FIRST else 1.0)
+	var n := func(i: float) -> float: return _ruido.get_noise_2d(_tt, i * 37.0)
+	global_transform = global_transform * Transform3D(Basis.from_euler(Vector3(n.call(1.0) * 0.045, n.call(2.0) * 0.04, n.call(3.0) * 0.05) * k), Vector3(n.call(4.0), n.call(5.0), 0.0) * 0.06 * k)
+
+
+func _sigue(dt: float) -> void:
 	if target == null or not current:
 		return
 	var b := Basis.from_euler(Vector3(pitch, yaw, roll))

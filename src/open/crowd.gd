@@ -100,6 +100,7 @@ func _way_home(k: Walk, v: Dictionary) -> Dictionary:
 
 
 func _gone(k: Walk) -> void:
+	Caida.soltar(k.h)
 	_release(k)
 	folk.erase(k)
 	k.h.queue_free()
@@ -201,6 +202,7 @@ func _release(k: Walk) -> void:
 
 
 func _hide(k: Walk) -> void:
+	Caida.soltar(k.h)
 	_release(k)
 	k.used = false
 	k.h.visible = false
@@ -291,6 +293,20 @@ func _step(k: Walk, dt: float, p: Vector3, rain: float, v: Vehicle) -> void:
 	match k.state:
 		"down":
 			k.t -= dt
+			var cae := Caida.de(k.h)
+			if cae and cae.suelta:      # lo lleva la fisica
+				k.pos = cae.piso()
+				if cae.quieto > 0.0:
+					k.yaw = cae.rumbo()
+				k.vel = 0.0
+				if not k.dead and k.t < 1.45:
+					if cae.lista():
+						k.yaw = cae.levanta()
+						k.h.position = k.pos
+						k.h.rotation.y = k.yaw
+						k.h.play("u_up", 1.0, 0.0)
+					else:
+						k.t = 1.45
 			k.pos += Vector3(sin(k.yaw), 0, cos(k.yaw)) * k.vel * dt
 			k.vel = move_toward(k.vel, 0.0, dt * 9.0)
 			if k.dead:
@@ -480,7 +496,10 @@ func _knock(k: Walk, v: Vehicle, sp: float) -> void:
 		world.combat.fade(k.pos)
 	k.vel = minf(sp * 0.7, 9.0)
 	var d := v.linear_velocity.normalized()
-	k.yaw = atan2(d.x, d.z)
+	if Caida.en(k.h, d * minf(sp * 0.75, 11.0), 0.55):
+		k.vel = 0.0
+	else:
+		k.yaw = atan2(d.x, d.z)
 	k.h.play("u_knock", 1.0, 0.1)
 	AudioManager.at(self, "crash_0", k.pos, -6.0)
 	world.on_pedestrian_hit(sp, k.dead)
@@ -498,7 +517,10 @@ func strike(k: Walk, push: Vector3, secs: float) -> void:
 	k.state = "down"
 	k.t = secs
 	k.vel = minf(push.length(), 9.0)
-	k.yaw = atan2(push.x, push.z)
+	if push.length() > 4.0 and Caida.en(k.h, push.limit_length(9.0), 1.1):
+		k.vel = 0.0
+	else:
+		k.yaw = atan2(push.x, push.z)
 	k.h.play("u_knock", 1.0, 0.1)
 
 

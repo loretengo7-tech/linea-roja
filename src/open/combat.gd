@@ -44,7 +44,7 @@ func people(p: Vector3, r: float) -> Array:
 			o.append(["eco", b, b.pos])
 	if world.in_tokyo():
 		for f in world.shib.folk.folk:
-			if f.i >= 0 and not f.dead:
+			if f.i >= 0 and not f.dead and not world.shib.folk.escolar(f):
 				var q := world.shib.folk.at(f)
 				if q.distance_to(p) < r:
 					o.append(["folk", f, q])
@@ -334,6 +334,7 @@ func boom(at: Vector3, r: float, crime := "wreck", c := Color(1.0, 0.6, 0.25)) -
 	var d := world.focus().distance_to(at)
 	if d < 45.0:
 		world.cam.kick = maxf(world.cam.kick, 0.28 * (1.0 - d / 45.0))
+		world.cam.temblor = maxf(world.cam.temblor, 1.0 - d / 45.0)
 	blast(at, r, 11.0, crime, c, 130.0)
 	if d < r and world.insides.at == "":
 		var k := 1.0 - 0.6 * d / r
@@ -348,6 +349,8 @@ func smash(at: Vector3, r: float) -> int:
 	var s: CitySectors = world.sectors
 	if s == null or s.field == null:
 		return 0
+	if world.volcables:      # lo liviano no desaparece: vuela
+		world.volcables.estalla(s, at, r)
 	var lost := s.smash(at, r)
 	if lost[0].is_empty():
 		return 0

@@ -3,7 +3,8 @@ extends Node3D
 ## Lo liviano de la vereda (bolsas de basura, bicis, macetas sueltas, darumas) reacciona al choque: se cae, rueda y queda donde termina. Al alejarse
 ## vuelve a su lugar, asi la ciudad no se vacia ni hay que guardar nada.
 
-const PESO := {"roji_basura": 5.0, "jp_bici": 14.0, "jp_bonsai": 4.0, "jp_daruma": 1.5, "jp_neko": 2.0, "jp_sake": 9.0}      ## modelo -> kilos
+const PESO := {"roji_basura": 5.0, "jp_bici": 14.0, "jp_bonsai": 4.0, "jp_daruma": 1.5, "jp_neko": 2.0, "jp_sake": 9.0,
+	"roji_macetas": 22.0, "jp_tanuki": 16.0, "jp_gacha": 28.0}      ## modelo -> kilos
 const TOPE := 14
 const VUELVE := 70.0
 
@@ -51,8 +52,8 @@ func _suelta(calle: CitySectors, e: Array, v: Vector3) -> void:
 	var bb := malla.get_aabb()
 	var b := RigidBody3D.new()
 	b.mass = PESO[e[0]]
-	b.collision_layer = 0      # no traba a nadie: se corre solo
-	b.collision_mask = 1
+	b.collision_layer = 8      # no traba a nadie: se corre solo; entre ellos y con quien cae si chocan
+	b.collision_mask = 1 | 8
 	b.angular_damp = 1.2
 	b.linear_damp = 0.25
 	b.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
@@ -76,6 +77,22 @@ func _suelta(calle: CitySectors, e: Array, v: Vector3) -> void:
 	b.reset_physics_interpolation()
 	_sueltos.append([b, calle, e[0], e[2], calle.saca_solido(t.origin)])
 	AudioManager.at(self, "land", t.origin, -8.0 if v.length() < 8.0 else -2.0)
+
+
+## Una explosion: lo liviano sale volando para afuera.
+func estalla(calle: CitySectors, at: Vector3, r: float) -> void:
+	if calle == null: return
+	for e: Array in calle.field.take(at, r, func(id: String) -> bool: return PESO.has(id)):
+		var d := (e[1] as Transform3D).origin - at
+		if _sueltos.size() >= TOPE:
+			_guarda(0)
+		_suelta(calle, e, (d * Vector3(1, 0, 1)).normalized() * lerpf(13.0, 5.0, clampf(d.length() / r, 0.0, 1.0)))
+		(_sueltos.back()[0] as RigidBody3D).linear_velocity.y += 3.5
+	for s: Array in _sueltos:
+		var b: RigidBody3D = s[0]
+		var d := b.global_position - at
+		if d.length() < r and b.linear_velocity.length() < 1.0:
+			b.apply_central_impulse((d.normalized() + Vector3.UP * 0.6) * b.mass * 6.0)
 
 
 func _guarda(i: int) -> void:

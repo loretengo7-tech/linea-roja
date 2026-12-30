@@ -106,6 +106,7 @@ func set_look(l: Dictionary) -> void:
 
 
 func place(p: Vector3, yaw := 0.0) -> void:
+	if human: Caida.soltar(human)
 	global_position = p
 	facing = yaw
 	velocity = Vector3.ZERO
@@ -125,6 +126,7 @@ func eye() -> Vector3: return global_position + Vector3.UP * (1.62 if not crouch
 
 
 func hide_away(on: bool) -> void:
+	Caida.soltar(human)
 	mode = Mode.HIDDEN if on else Mode.FOOT
 	human.visible = not on and (not first_person or mirrored)
 	_shape.set_deferred("disabled", on)
@@ -165,6 +167,59 @@ func push(v: Vector3, secs: float) -> void:
 	_shove_t = secs
 
 
+signal atropellado(v: Vector3)     ## un auto en marcha lo embistio
+var _cae_t := 0.0                 ## hace cuanto que cae con fisica
+var _golpe_t := 0.0
+var _toca: PhysicsShapeQueryParameters3D
+
+
+## Mientras cae manda la fisica: el personaje sigue a su cuerpo, sin cruzar paredes.
+func _cayendo(dt: float) -> bool:
+	var c := Caida.de(human)
+	if c == null or not c.suelta:
+		return false
+	_cae_t += dt
+	var p := c.piso()
+	var d := p - global_position
+	velocity = (Vector3(d.x, 0, d.z) / maxf(dt, 0.001)).limit_length(14.0) + Vector3(0, -0.4 if is_on_floor() else velocity.y - dt * 14.0, 0)
+	move_and_slide()
+	speed = 0.0
+	if _act_t <= 0.0 or c.lista() or _cae_t > 4.0:      # quieto en el piso: se levanta de ahi
+		var lejos := Vector2(p.x - global_position.x, p.z - global_position.z).length() > 0.6
+		facing = c.levanta()
+		if lejos: c.quitar()
+		human.rotation.y = facing
+		act("u_up", 1.4)
+	else:
+		_act_t = maxf(_act_t, 0.2)
+	velocity = Vector3.ZERO
+	return true
+
+
+## Un auto que viene andando y lo toca: no lo empuja de a poco, lo tira.
+func _embiste(dt: float) -> void:
+	_golpe_t -= dt
+	if _golpe_t > 0.0 or mode != Mode.FOOT or locked:
+		return
+	if _toca == null:
+		_toca = PhysicsShapeQueryParameters3D.new()
+		var f := CapsuleShape3D.new()
+		f.radius = 0.42
+		f.height = 1.5
+		_toca.shape = f
+		_toca.collision_mask = 2
+	_toca.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP * 0.85)
+	for e: Dictionary in get_world_3d().direct_space_state.intersect_shape(_toca, 3):
+		var o := e.collider as Node3D
+		var v: Vector3 = o.linear_velocity if o is RigidBody3D else o.constant_linear_velocity if o is StaticBody3D else Vector3.ZERO
+		v.y = 0.0
+		var d := (global_position - o.global_position) * Vector3(1, 0, 1)
+		if v.length() > 4.0 and v.normalized().dot(d.normalized()) > 0.45 and global_position.y < o.global_position.y + 0.6:      # viene hacia aca, y no va parado arriba del techo
+			_golpe_t = 3.0
+			atropellado.emit(v)
+			return
+
+
 ## Lo tiran al piso.
 func knock(v: Vector3) -> void:
 	if mode != Mode.FOOT or locked:
@@ -172,6 +227,10 @@ func knock(v: Vector3) -> void:
 	flying = false
 	facing = atan2(v.x, v.z)
 	human.rotation.y = facing
+	if v.length() > 4.0 and not hand_in_hand and not first_person and Caida.en(human, v.limit_length(10.0) * Vector3(1, 0, 1), 0.9):
+		_cae_t = 0.0
+		act("u_knock", 5.0)
+		return
 	push(v * Vector3(1, 0, 1), 0.35)
 	act("u_knock", 1.1, func() -> void: act("u_up", 1.4))
 
@@ -263,6 +322,8 @@ func _physics_process(dt: float) -> void:
 	if mode == Mode.HIDDEN or mode == Mode.POSE:
 		_straight()
 		Life.needs.effort = 0.0
+		return
+	if _cayendo(dt):
 		return
 	var m := move.limit_length(1.0) if not locked and _act_t <= 0.0 else Vector2.ZERO
 	var dir := Vector3(m.x, 0, -m.y).rotated(Vector3.UP, view_yaw)
@@ -363,6 +424,7 @@ func _physics_process(dt: float) -> void:
 			var n := o.normalized()
 			velocity += n * (o.length() * 5.0 - minf(Vector3(velocity.x, 0, velocity.z).dot(n), 0.0))
 	move_and_slide()
+	_embiste(dt)
 	flat = Vector3(velocity.x, 0, velocity.z)
 	speed = flat.length()
 	if ground:

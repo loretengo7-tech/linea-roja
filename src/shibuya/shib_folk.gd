@@ -37,6 +37,7 @@ class One:
 	var dead := false            ## no se levanta: cuando termina de estar en el piso aparece otro lejos
 	var slide := 0.0
 	var calm := 0.0              ## instante en que deja de huir
+	var doble: Human             ## mientras cae, un personaje completo ocupa su lugar
 
 var graph: ShibGraph
 var folk: Array[One] = []
@@ -242,6 +243,7 @@ func _place(o: One, p: Vector3, far_only: bool) -> void:
 
 
 func _drop(o: One) -> void:
+	if o.doble: _saca_doble(o)
 	if o.crossing:
 		_busy(o, -1)
 	o.crossing = false
@@ -336,7 +338,108 @@ func strike(o: One, push: Vector3, secs: float) -> void:
 	o.slide = -clampf(push.length(), 0.0, 9.0)
 	o.down = 1
 	o.clip = 8
+	if push.length() > 4.0: _pone_doble(o, push)
 	_write(o)
+
+
+const DOBLES := 3
+## Color de pelo con que quedo pintado cada modelo de la multitud: el completo sale con el mismo
+const PELO := ["1f1c26", "593b26", "c29e63", "1f1c26", "adb0ba", "3d261c", "472e24", "1c1a24", "4a6bb8", "66422b", "ed8fb3", "1f1c26", "1f1c26", "0d0d12", "8c7347", "1f120d", "1f1c26", "452e24", "593b26", "26242e"]
+var _dobles: Array[One] = []
+var _quien: Array = []             ## ropa de cada modelo de la multitud (gente.json)
+
+
+## Los de uniforme de colegio: nadie los puede lastimar, siempre alcanzan a correrse.
+func escolar(o: One) -> bool:
+	if _quien.is_empty(): _quien = JSON.parse_string(FileAccess.get_file_as_string(DIR + "gente.json"))
+	return String(_quien[o.v].get("body", "")).ends_with("_colegio")
+
+
+## El dibujo de la multitud no tiene esqueleto en el procesador: para caer con fisica se lo cambia por el mismo personaje completo.
+func _pone_doble(o: One, push: Vector3) -> void:
+	if GraphicsSettings.level < 1 or escolar(o): return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or cam.global_position.distance_squared_to(o.a) > 1200.0: return
+	if _dobles.size() >= DOBLES: _saca_doble(_dobles[0])
+	var e: Dictionary = _quien[o.v]
+	var l := Look.default_look(e.sex)
+	if e.has("body"):
+		l.merge({"a_body": e.body, "a_hair": e.hair, "a_de": l.outfit}, true)
+		if o.tint.a > 0.0: l.top = (Color(o.tint * 1.6, 1.0)).clamp().linear_to_srgb().to_html(false)
+	else:
+		l.outfit = e.outfit
+		l.face = Look.faces(e.sex).find(e.face)
+	var h := Human.create(l, true)
+	add_child(h)
+	if e.has("body") and o.v < PELO.size():
+		for n: MeshInstance3D in h.find_children("*", "MeshInstance3D", true, false):
+			var m := n.material_override as ShaderMaterial
+			if m and m.get_shader_parameter("hair") is Color and m.get_shader_parameter("hair").a > 0.0: m.set_shader_parameter("hair", Color(PELO[o.v]))
+	h.global_position = o.a
+	h.rotation.y = o.yaw + PI if push.dot(Basis(Vector3.UP, o.yaw).z) < 0.0 else o.yaw
+	h.scale = Vector3.ONE * o.sc
+	h.play("idle", 1.0, 0.0)
+	h.anim.advance(0.0)
+	if not Caida.en(h, push.limit_length(11.0), 0.7):
+		h.queue_free()
+		return
+	h.play("u_knock", 1.0, 0.0)
+	o.doble = h
+	o.slide = 0.0
+	_dobles.append(o)
+
+
+func _saca_doble(o: One) -> void:
+	_dobles.erase(o)
+	if is_instance_valid(o.doble): o.doble.queue_free()
+	o.doble = null
+	if o.i >= 0: _write(o)
+
+
+func _sigue_dobles() -> void:
+	for o: One in _dobles.duplicate():
+		var c := Caida.de(o.doble)
+		if o.i < 0 or o.down not in [1, 2] or o.down == 1 and c == null:
+			_saca_doble(o)
+		elif c and c.suelta:
+			o.a = c.piso()
+			o.b = o.a
+			if c.quieto > 0.0: o.yaw = c.rumbo()
+			if o.down == 2:
+				if c.t < 5.0 and not c.lista():      # todavia rueda: se levanta un poco despues
+					o.t0 = clock
+					o.t1 = clock + 1.45
+				else:
+					o.yaw = c.levanta()
+					o.doble.global_position = o.a
+					o.doble.rotation.y = o.yaw
+					o.doble.play("u_up", 1.0, 0.0)
+					o.t0 = clock
+					o.t1 = clock + 1.45
+
+
+var _aviso := 0.0
+## Un auto en marcha contra la multitud: quien esta adelante sale corriendo y a quien alcanza lo tira. Devuelve a los que tiro.
+func choca(car: Vehicle, dt: float) -> Array[One]:
+	var out: Array[One] = []
+	var v := car.linear_velocity * Vector3(1, 0, 1)
+	var sp := v.length()
+	if sp < 5.5: return out
+	_aviso -= dt
+	if _aviso <= 0.0:
+		_aviso = 0.15
+		panic(car.global_position + v * 0.75, 1.7)
+	var inv := car.global_transform.affine_inverse()
+	var half := car.config.size * 0.5
+	for o in folk:
+		if o.i < 0 or o.down in [1, 2]: continue
+		var q := at(o)
+		if absf(q.x - car.global_position.x) > 4.0 or absf(q.z - car.global_position.z) > 4.0: continue
+		var l := inv * q
+		if absf(l.x) > half.x + 0.25 or absf(l.z) > half.z + 0.3 or absf(l.y) > 1.8: continue
+		if escolar(o): continue
+		out.append(o)
+	return out
 
 
 func _drop_cross(o: One) -> void:
@@ -443,6 +546,7 @@ func _xf(o: One) -> Transform3D:
 	if o.walking:
 		var l := maxf(Vector2(o.b.x - o.a.x, o.b.z - o.a.z).length(), 0.05)
 		z.y = -(o.b.y - o.a.y) / l
+	if o.doble: return Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), o.a - Vector3(0, 3, 0))
 	return Transform3D(Basis(b.x * o.sc, b.y * o.sc, z * o.sc), o.a)
 
 
@@ -466,6 +570,7 @@ func tick(dt: float, now: float, p: Vector3, rain: float) -> void:
 		return
 	if (rain > 0.2) != _rain:
 		_rain = rain > 0.2
+	_sigue_dobles()
 	var want := wanted(rain)
 	if folk.size() < want:
 		var o := _born()
@@ -580,7 +685,8 @@ func part(me: Vector3, other: Vector3, car: Node3D, size := Vector3.ZERO) -> voi
 		var z := car.global_basis.z * size.z * 0.27
 		for i in 2:
 			var q := car.global_position + z * (1.0 if i == 0 else -1.0)
-			_push[2 + i] = Vector4(q.x, q.z, size.x * 0.5 + size.z * 0.27 + 0.35, q.y)
+			var ve: float = (car as Vehicle).linear_velocity.length() if car is Vehicle else 0.0      # despacio le abren paso; rapido, no llegan
+			_push[2 + i] = Vector4(q.x, q.z, (size.x * 0.5 + size.z * 0.27 + 0.35) * (1.0 - smoothstep(4.0, 6.5, ve)) - 0.01, q.y)
 	else:
 		_push[2].z = -1.0
 		_push[3].z = -1.0

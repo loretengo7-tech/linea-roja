@@ -122,6 +122,18 @@ func _floor(p: Vector3) -> Vector3:
 	return Vector3(p.x, hit.position.y, p.z) if not hit.is_empty() else p
 
 
+## Lo mismo que `Crowd.aparta`: policias y gente que bajo del auto tampoco se atraviesan.
+func aparta(p: Vector3) -> Vector3:
+	var s := Vector3.ZERO
+	for b in people:
+		if not b.on or b.mode == "down" or absf(b.pos.y - p.y) > 1.2: continue
+		var d := Vector3(p.x - b.pos.x, 0, p.z - b.pos.z)
+		var l := d.length()
+		if l < 0.52 and l > 0.01:
+			s += d / l * (0.52 - l)
+	return s
+
+
 func cops() -> Array[Body]:
 	return people.filter(func(b: Body) -> bool: return b.cop and b.on and not b.dead)
 
@@ -138,7 +150,9 @@ func strike(b: Body, push: Vector3, secs := 6.0) -> void:
 		Upper.of(b.h).goal = 0.0
 	b.t = secs
 	b.push = push * Vector3(1, 0, 1)
-	if b.push.length() > 0.1:
+	if b.push.length() > 4.0 and Caida.en(b.h, b.push.limit_length(9.0), 1.1):
+		b.push = Vector3.ZERO
+	elif b.push.length() > 0.1:
 		b.yaw = atan2(b.push.x, b.push.z)
 	b.h.play("u_knock", 1.0, 0.1)
 
@@ -159,6 +173,20 @@ func _step(b: Body, dt: float, i: int, eye: Vector3) -> void:
 	match b.mode:
 		"down":
 			b.t -= dt
+			var cae := Caida.de(b.h)
+			if cae and cae.suelta:      # lo lleva la fisica
+				b.pos = cae.piso()
+				if cae.quieto > 0.0:
+					b.yaw = cae.rumbo()
+				b.push = Vector3.ZERO
+				if not b.dead and b.t < 1.4:
+					if cae.lista():
+						b.yaw = cae.levanta()
+						b.h.position = b.pos
+						b.h.rotation.y = b.yaw
+						b.h.play("u_up", 1.0, 0.0)
+					else:
+						b.t = 1.4
 			b.pos += b.push * dt
 			b.push = b.push.move_toward(Vector3.ZERO, dt * 11.0)
 			if b.dead:

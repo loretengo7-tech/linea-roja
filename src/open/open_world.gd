@@ -356,10 +356,16 @@ func _connect() -> void:
 	walker.dusty.connect(func(k: float) -> void:
 		if not cam.indoor and walker.depth_here() < 0.1:
 			dust.puff(walker.global_position, k, walker.surface, sky.wetness))
+	walker.atropellado.connect(func(v: Vector3) -> void:
+		if safe_t > 0.0: return
+		AudioManager.at(self, "crash_0", walker.global_position, -6.0)
+		cam.temblor = maxf(cam.temblor, 0.6)
+		walker.knock(v * 0.8)
+		hurt_me(clampf((v.length() - 4.0) * 3.0, 3.0, 45.0), walker.global_position - v.normalized()))
 	walker.landed.connect(func(v: float) -> void: cam.kick = clampf(v * 0.014, 0.0, 0.14))
 	for sex in ["m", "f"]:
 		Human.warm(sex)
-	walker.gente = func(q: Vector3) -> Vector3: return crowd.aparta(q) if crowd and not in_tokyo() else Vector3.ZERO
+	walker.gente = func(q: Vector3) -> Vector3: return (crowd.aparta(q) if crowd and not in_tokyo() else Vector3.ZERO) + (extras.aparta(q) if extras else Vector3.ZERO)
 	campo_sonoro = CampoSonoro.new()
 	add_child(campo_sonoro)
 	huellas = Huellas.new()
@@ -835,6 +841,17 @@ func _process(dt: float) -> void:
 	if in_tokyo():
 		var car := fleet.driving
 		shib.folk.part(walker.global_position if car == null else Vector3(p.x, -99, p.z), net.duo.partner_at(), car, car.config.size if car else Vector3.ZERO)
+		if car and safe_t <= 0.0:
+			for o in shib.folk.choca(car, dt):
+				var golpe := car.linear_velocity.length()
+				o.hurt += maxf(0.0, golpe - 7.0) * 5.0
+				o.dead = o.hurt >= Combat.LIFE.folk
+				if o.dead:
+					combat.kills += 1
+					combat.fade(shib.folk.at(o))
+				AudioManager.at(self, "crash_0", shib.folk.at(o), -6.0)
+				shib.folk.strike(o, car.linear_velocity.normalized() * minf(golpe * 0.75, 11.0), Combat.REST if o.dead else 4.0)
+				on_pedestrian_hit(golpe, o.dead)
 		shib.tick(dt, traffic.clock, p, sky.state.get("rain", 0.0))
 	else:
 		metro.move(traffic.clock, p)

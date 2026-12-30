@@ -103,7 +103,7 @@ func saca_solido(at: Vector3) -> Array:
 	var c := field.key(at)
 	for s: Array in solids.get(c, []):
 		var o: Vector3 = s[1].origin
-		if Vector2(o.x - at.x, o.z - at.z).length() < 0.25 and s[0].size.x < 3.0 and s[0].size.z < 3.0:
+		if Vector2(o.x - at.x, o.z - at.z).length() < 0.3 and s[0].size.x < 3.0 and s[0].size.z < 3.0:
 			solids[c].erase(s)
 			_rebody(c)
 			return [c, s]
