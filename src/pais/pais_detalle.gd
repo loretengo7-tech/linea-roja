@@ -493,7 +493,7 @@ func _costados(r: Rect2, z: int, subs: Array, solidos: Array, e: Dictionary) -> 
 							solidos.append([p - o, 0.0, Vector3(0.36, 7.0, 0.36)])
 							var q := _poste(k + 6)
 							if q.is_finite():
-								_cable(cables, p - o, q - o, der)
+								_cable(cables, p - o, q - o, der, o)
 				if z > 0 or Pais.pte[k] == 1 or Pais.placa(a.x, a.z, 4.0) != null:
 					continue
 				var doble := 0.0
@@ -554,17 +554,19 @@ func _costados(r: Rect2, z: int, subs: Array, solidos: Array, e: Dictionary) -> 
 static func tramo_idx(t: Dictionary) -> int: return Pais.tramos.find(t)
 
 
-static func _cable(b: MeshBuffer, p: Vector3, q: Vector3, der: Vector3) -> void:
+static func _cable(b: MeshBuffer, p: Vector3, q: Vector3, der: Vector3, base: Vector3) -> void:
 	for c: Array in [[9.1, 0.45], [9.1, -0.45], [7.9, 0.12]]:
 		var pa := p + Vector3(0, c[0], 0) + der * float(c[1])
 		var pz := q + Vector3(0, c[0], 0) + der * float(c[1])
 		var i0 := b.v.size()
+		var l := pa.distance_to(pz)
+		Cables.anota(pa + base, pz + base, 0.9 / l, c[0])
 		for i in 7:
 			var t := i / 6.0
 			var d := (pz - pa + Vector3.UP * 4.0 * 0.9 * (2.0 * t - 1.0)).normalized()
 			var x := pa.lerp(pz, t) - Vector3(0, 0.9 * 4.0 * t * (1.0 - t), 0)
-			b.vert(x, d, Vector2.ZERO, Color.WHITE, Vector2(-1, 0))
-			b.vert(x, d, Vector2.ZERO, Color.WHITE, Vector2(1, 0))
+			b.vert(x, d, Vector2(t, l), Color.WHITE, Vector2(-1, 0))
+			b.vert(x, d, Vector2(t, l), Color.WHITE, Vector2(1, 0))
 		for i in 6:
 			b.quad(i0 + i * 2, i0 + i * 2 + 1, i0 + i * 2 + 3, i0 + i * 2 + 2)
 

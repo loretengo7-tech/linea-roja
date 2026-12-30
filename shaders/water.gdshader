@@ -7,6 +7,10 @@ uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform vec3 deep : source_color = vec3(0.01, 0.055, 0.085);
 uniform vec3 shallow : source_color = vec3(0.04, 0.22, 0.22);
 uniform vec3 sand : source_color = vec3(0.62, 0.52, 0.38);
+#ifndef ANIME
+uniform sampler2D plano : hint_default_black, filter_linear, repeat_disable;      // lo que ve la camara espejada (src/graphics/reflejo_agua.gd)
+uniform float plano_k = 0.0; uniform float plano_y = 0.0;
+#endif
 varying vec3 wp; varying float crest;
 // COLOR.r = cercania de la orilla (1 = borde), COLOR.g = cuanto se levanta la malla (0 en las mallas gruesas)
 // Oleaje: cuatro trenes de olas. Devuelve la pendiente (xy) y la altura (z), en metros.
@@ -81,6 +85,13 @@ void fragment() {
 	SPECULAR = 0.5;
 	METALLIC = 0.0;
 	EMISSION = body * 0.05 * lit;
+#ifndef ANIME
+	if (plano_k > 0.0 && abs(wp.y - crest - plano_y) < 0.4) {      // reflejo plano: la orilla y el cielo, corridos por cada ola
+		vec2 uv = vec2(SCREEN_UV.x, 1.0 - SCREEN_UV.y) + vec2(n.x, -abs(n.y) * 1.6) * mix(0.055, 0.020, dist) * smoothstep(0.5, 12.0, far);
+		float fe = 0.02 + 0.98 * pow(1.0 - clamp(dot(VIEW, normalize(mix(nb, NORMAL, 0.5))), 0.0, 1.0), 5.0); float k = plano_k * (1.0 - foam) * (1.0 - 0.5 * rain_amount);
+		EMISSION += min(texture(plano, clamp(uv, 0.002, 0.998)).rgb, vec3(4.0)) * fe * k; SPECULAR *= 1.0 - 0.80 * k; ALBEDO *= 1.0 - fe * k;
+	}
+#endif
 	if (night * city_k > 0.02) {      // la costa encendida se estira sobre el agua en columnas de color
 		vec3 r = reflect((INV_VIEW_MATRIX * vec4(-VIEW, 0.0)).xyz, normalize(vec3(n.x * 0.35, 1.0, n.y * 0.35)));
 		r.y = max(r.y, 0.004); vec3 e = vec3(0.0);

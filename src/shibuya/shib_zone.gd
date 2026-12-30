@@ -267,7 +267,7 @@ func _wires() -> void:
 	for k: Vector2i in by:
 		if _air.corto(): await _air.sigue
 		var n := MeshInstance3D.new()
-		n.mesh = ShibKit.wires(p, by[k], baj.get(k, []))
+		n.mesh = ShibKit.wires(p, by[k], baj.get(k, []), ShibuyaPlan.ORIGIN)
 		n.position = ShibuyaPlan.ORIGIN
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		n.visibility_range_end = 230.0

@@ -2,7 +2,7 @@ shader_type spatial;
 // Generado por tools/estilo/variantes.py: no editar; la fuente es shaders/hito.gdshader
 #define ANIME
 // Monumentos de los barrios de Tokio en un solo material. COLOR.rgb = color, COLOR.a * 16 = tipo de superficie. UV en metros.
-// 1 liso, 2 teja (UV.x a lo largo del alero), 3 luz calida, 4 madera, 5 piedra, 6 acero iluminado de noche, 7 dorado, 8 ventanal, 9 frente de edificio, 10 papel de farol, 11 cartel pintado con luz propia
+// 1 liso, 2 teja (UV.x a lo largo del alero), 3 luz calida, 4 madera, 5 piedra, 6 acero iluminado de noche, 7 dorado, 8 ventanal, 9 frente de edificio, 10 papel de farol, 11 cartel pintado con luz propia, 12 losas de sendero, 13 tierra pisada
 render_mode cull_disabled, specular_disabled;
 #include "res://shaders/toon.gdshaderinc"
 #include "res://shaders/city.gdshaderinc"
@@ -34,6 +34,24 @@ void fragment() {
 		emi = lt * gl * on * (0.55 + 0.45 * f.y) * mix(0.03, 1.15, night); alb = mix(alb, vec3(0.03, 0.04, 0.05), gl); rough = mix(0.7, 0.08, gl);
 	} else if (k == 11) { emi = alb * mix(0.12, 0.95, night);
 	} else if (k == 10) { float rib = 0.85 + 0.15 * cos(UV.y * 42.0); alb *= rib; emi = alb * mix(0.10, 1.9, night); }
+	else if (k == 12) {      // losas desparejas con musgo en las juntas; el relieve sale del mismo dibujo
+		if (n.y > 0.5) {
+			vec2 q = wpos.xz * vec2(1.15, 1.35) + (mac.rg - 0.5) * 0.5; vec2 g = floor(q); vec2 f = q - g; float a = 9.0; float b = 9.0; vec2 ida = g; vec2 va = vec2(0.0); vec2 vb = vec2(0.0);
+			for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = vec2(float(x), float(y)); vec2 r = o + 0.5 + (vec2(chash(g + o), chash(g + o + 7.3)) - 0.5) * 0.72 - f; float d = dot(r, r); if (d < a) { b = a; vb = va; a = d; va = r; ida = g + o; } else if (d < b) { b = d; vb = r; } }
+			vec2 e = normalize(vb - va + 1e-4); float bd = dot(0.5 * (va + vb), e); float px = fwidth(wpos.x) + fwidth(wpos.z); float cer = clamp(1.3 - px * 9.0, 0.0, 1.0);
+			float ju = (1.0 - smoothstep(0.03, 0.075 + px, bd)) * cer; float mu = texture(noise_tex, wpos.xz * 0.23).g; float gr = texture(noise_tex, wpos.xz * 0.9).r;
+			alb *= (0.66 + 0.42 * chash(ida + 3.1) * mix(0.5, 1.0, cer) + 0.28 * (gr - 0.5) + 0.25 * (mac.r - 0.5)) * mix(vec3(1.06, 1.0, 0.92), vec3(0.94, 1.0, 1.05), chash(ida + 9.0));
+			alb = mix(alb, mix(vec3(0.05, 0.085, 0.025), vec3(0.10, 0.09, 0.06), smoothstep(0.4, 0.6, mu)), clamp(ju * 0.9 + smoothstep(0.60, 0.72, mu) * smoothstep(0.25, 0.05, bd) * 0.7, 0.0, 1.0));
+			vec3 nw = normalize(n + vec3(e.x, 0.0, e.y) * smoothstep(0.13, 0.04, bd) * 0.55 * cer + vec3(gr - 0.5, 0.0, mu - 0.5) * 0.18 * cer); vn = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
+		} else { alb *= 0.55 + 0.5 * mac.r; }
+		rough = 0.86;
+	}
+	else if (k == 13) {      // tierra pisada: huellas blandas y piedritas
+		float g1 = texture(noise_tex, wpos.xz * 0.17).r; float g2 = texture(noise_tex, wpos.xz * 0.83).g; float cer = clamp(1.2 - (fwidth(wpos.x) + fwidth(wpos.z)) * 12.0, 0.0, 1.0);
+		vec2 q = wpos.xz * 7.0; vec2 g = floor(q); vec2 f = q - g - 0.5 - (vec2(chash(g), chash(g + 5.1)) - 0.5) * 0.5; float pi = smoothstep(0.30, 0.18, length(f) / (0.35 + 0.65 * chash(g + 2.0))) * step(0.72, chash(g + 8.0)) * cer;
+		alb *= mix(vec3(0.70, 0.66, 0.60), vec3(1.0), smoothstep(0.30, 0.70, g1 * 0.6 + mac.r * 0.4)) * (0.82 + 0.36 * g2); alb = mix(alb, vec3(0.34, 0.32, 0.29) * (0.7 + 0.6 * chash(g + 1.0)), pi);
+		vec3 nw = normalize(n + vec3(g2 - 0.5, 0.0, g1 - 0.5) * 0.30 * cer + vec3(f.x, 0.0, f.y) * pi * 1.4); vn = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz); rough = 0.95;
+	}
 	else { alb *= 0.78 + 0.35 * mac.r; }
 #ifdef ANIME
 	{

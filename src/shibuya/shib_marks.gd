@@ -26,6 +26,7 @@ static var _mesh: Dictionary = {}
 var ward: Ward
 var _b: MeshBuffer
 var _solid: Array = []           ## [transform, tamaño] de las cajas de colision, en el marco del monumento
+var _canto: Array = []           ## tramos del canto de los techos: [desde, hasta]
 
 
 static func material() -> ShaderMaterial:
@@ -122,11 +123,12 @@ func _raise(e: Array) -> void:
 	if not _mesh.has(key):
 		_b = MeshBuffer.new()
 		_solid = []
+		_canto = []
 		call("_" + id)
 		var am := ArrayMesh.new()
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _b.arrays())
 		am.surface_set_material(0, material())
-		_mesh[key] = [am, _solid]
+		_mesh[key] = [am, _solid, _canto]
 	var t := frame(ward, e)
 	var n := MeshInstance3D.new()
 	n.mesh = _mesh[key][0]
@@ -134,6 +136,9 @@ func _raise(e: Array) -> void:
 	n.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	n.visibility_range_end = {"faroles": 140.0, "campana": 260.0, "torii": 320.0, "daimon": 420.0}.get(id, 0.0)
 	add_child(n)
+	for q: Array in _mesh[key][2]:      # por el canto del techo gotea cuando llueve
+		var u: Vector3 = t * (q[0] as Vector3)
+		Cables.anota(u, t * (q[1] as Vector3), 0.0, u.y - t.origin.y, true)
 	var body := StaticBody3D.new()
 	body.transform = t
 	for s: Array in _mesh[key][1]:
@@ -271,6 +276,8 @@ func _roof(w: float, d: float, y: float, rise: float, lift: float, c: Color, at 
 		var b := ring[(i + 1) % ring.size()]
 		var dn := Vector3.DOWN * 0.42 * clampf(d / 15.0, 0.28, 1.0)
 		_b.quad_pts(b + dn, a + dn, a, b, Vector2(a.distance_to(b), 0.42), col(WOOD, 4))
+		if a.distance_to(b) > 0.8:
+			_canto.append([a + dn, b + dn])
 		var m := Vector3(1.0 - soffit / hw, 0, 1.0 - soffit / hd)
 		var ia := at + (a - at) * m + Vector3(0, y - 0.1, 0)
 		var ib := at + (b - at) * m + Vector3(0, y - 0.1, 0)

@@ -137,6 +137,8 @@ static func _furn(name_: String, few: bool) -> Mesh:
 		if d.is_empty():
 			push_error("Falta el mueble %s" % id)
 			return BoxMesh.new()
+		if name_.begins_with("jp_noren") and Tela.hay():      # el paño, con pliegues y viento
+			d = Tela.vestir(d)
 		var m := ArrayMesh.new()
 		var ro := []
 		for s: Array in d:
@@ -146,6 +148,8 @@ static func _furn(name_: String, few: bool) -> Mesh:
 			a[Mesh.ARRAY_NORMAL] = s[2]
 			a[Mesh.ARRAY_COLOR] = s[3]
 			a[Mesh.ARRAY_TEX_UV] = s[4]
+			if s.size() > 6:
+				a[Mesh.ARRAY_TEX_UV2] = s[6]
 			a[Mesh.ARRAY_INDEX] = s[5]
 			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 			m.surface_set_material(m.get_surface_count() - 1, WorldMaterials.get_role(s[0]))
@@ -424,6 +428,33 @@ static func avion(partes: Array) -> MeshInstance3D:
 	var n := MeshInstance3D.new()
 	n.mesh = k
 	n.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	if "alas" in partes:
+		n.add_child(_luces_avion())
+	return n
+
+
+## Roja en la punta izquierda, verde en la derecha, blanca en la cola, destellos en las puntas y baliza roja arriba y abajo.
+static var _nav: ArrayMesh
+static func _luces_avion() -> MeshInstance3D:
+	if _nav == null:
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		var v := PackedVector3Array(); var c := PackedColorArray(); var uv := PackedVector2Array(); var uv2 := PackedVector2Array()
+		for l: Array in [[Vector3(-25.96, 6.66, 9.35), Color(1, 0.06, 0.04), 0.0, 0.0], [Vector3(26.0, 6.66, 9.35), Color(0.04, 1, 0.25), 0.0, 0.0], [Vector3(0, 5.6, 24.0), Color(1, 0.96, 0.88), 0.0, 0.0],
+				[Vector3(-25.96, 6.7, 9.75), Color(1, 1, 1), 0.0, 1.0], [Vector3(26.0, 6.7, 9.75), Color(1, 1, 1), 0.0, 1.0], [Vector3(0, 7.0, 1.0), Color(1, 0.05, 0.03), 0.45, 2.0], [Vector3(0, 1.5, 2.0), Color(1, 0.05, 0.03), 0.95, 2.0]]:
+			for e: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				v.append(l[0]); c.append(l[1]); uv.append(Vector2(l[2], l[3])); uv2.append(e)
+		a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_COLOR] = c; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_TEX_UV2] = uv2
+		_nav = ArrayMesh.new()
+		_nav.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		var s := ShaderMaterial.new()
+		s.shader = load("res://shaders/luz_avion.gdshader")
+		_nav.surface_set_material(0, s)
+	var n := MeshInstance3D.new()
+	n.mesh = _nav
+	n.extra_cull_margin = 4.0
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	return n
 
 
@@ -453,11 +484,12 @@ static func _real(id: String) -> Mesh:
 		var s := ShaderMaterial.new()
 		s.shader = load("res://shaders/arbol_real.gdshader")
 		s.set_shader_parameter("tex", load("res://assets/real/arboles.webp"))
-		var r := (load("res://assets/real/arboles.scn") as PackedScene).instantiate()      # tools/estilo/arboles_scn.gd
-		for n: MeshInstance3D in r.get_children():
-			n.mesh.surface_set_material(0, s)
-			_reales[String(n.name)] = n.mesh
-		r.free()
+		for f: String in ["arboles", "fractal"]:      # tools/estilo/arboles_scn.gd y tools/estilo/fractal.gd
+			var r := (load("res://assets/real/%s.scn" % f) as PackedScene).instantiate()
+			for n: MeshInstance3D in r.get_children():
+				n.mesh.surface_set_material(0, s)
+				_reales[String(n.name)] = n.mesh
+			r.free()
 	_reales_lock.unlock()
 	return _reales.get(id)
 

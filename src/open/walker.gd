@@ -83,6 +83,17 @@ func _ready() -> void:
 	set_look(Life.s.look if Life.active else Look.default_look())
 
 
+## La boca, con -Z hacia donde mira: de ahi sale el aliento.
+func boca() -> Transform3D:
+	var y := 1.52
+	if human and human.skeleton:
+		var b := human.skeleton.find_bone("Bip01 Head")
+		if b >= 0:
+			y = (human.skeleton.global_transform * human.skeleton.get_bone_global_pose(b)).origin.y - global_position.y + 0.05
+	var b2 := Basis(Vector3.UP, facing + PI)
+	return Transform3D(b2, global_position + Vector3(0, y, 0) - b2.z * 0.14)
+
+
 func set_look(l: Dictionary) -> void:
 	if human == null:
 		human = Human.create(l)

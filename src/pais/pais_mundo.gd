@@ -38,6 +38,7 @@ func build() -> void:
 	mat.shader = load("res://shaders/pais.gdshader")
 	mat.set_shader_parameter("fuji_tex", load("res://assets/pais/fuji.png"))
 	mat.set_shader_parameter("fuji", Vector3(Pais.datos.fuji[0], Pais.datos.fuji[1], 1300.0))
+	mat.set_shader_parameter("relieve", [0, 0, 4, 8][clampi(GraphicsSettings.look, 0, 3)])
 	mat_ruta = ShaderMaterial.new()
 	mat_ruta.shader = load("res://shaders/pais_ruta.gdshader")
 	for k: Array in [["grass_tex", "meadow_albedo"], ["forest_tex", "forest_albedo"], ["rock_tex", "rock_albedo"], ["sand_tex", "sand_albedo"], ["noise_tex", "noise"]]:
@@ -48,6 +49,7 @@ func build() -> void:
 	agua_dulce = ShaderMaterial.new()
 	agua_dulce.shader = load("res://shaders/arroyo.gdshader")
 	agua_dulce.set_shader_parameter("noise_tex", load("res://assets/textures/noise.png"))
+	agua_dulce.set_shader_parameter("flota", [Vector4(0, 0, 0, 0), Vector4(0.95, 0.66, 0.74, 0.5), Vector4(0.24, 0.38, 0.12, 0.10), Vector4(0.72, 0.26, 0.07, 0.42)][Life.season()])      # petalos en primavera, hojas en otoño
 	detalle = PaisDetalle.new()
 	detalle.preparar()
 	sitios = PaisSitios.new()
@@ -75,6 +77,7 @@ func _mar_abierto() -> void:
 	var m := MeshInstance3D.new()
 	m.mesh = Models.mesh_from({agua: b})
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.layers = ReflejoAgua.CAPA
 	add_child(m)
 
 
@@ -695,7 +698,9 @@ func _poner(e: Dictionary) -> void:
 	if e.has("suelo"):
 		nd.add_child(_malla(e.suelo, mat))      # sin sombra propia: a ras del piso dejaba un punteado
 	if not e.get("agua", []).is_empty():
-		nd.add_child(_malla(e.agua, agua))
+		var ma := _malla(e.agua, agua)
+		ma.layers = ReflejoAgua.CAPA
+		nd.add_child(ma)
 	if e.has("dulce"):
 		nd.add_child(_malla(e.dulce, agua_dulce))
 	if e.has("cauce"):

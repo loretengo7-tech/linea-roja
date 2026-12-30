@@ -74,6 +74,8 @@ static func _role(role: String, tint: Color) -> Material:
 			j.roughness = 0.7
 			j.metallic_specular = 0.3
 			out = j
+		"tela":
+			out = Tela.material()
 		"japanlit":      # el mismo dibujo con luz propia: faroles, cartas luminosas, pantallas
 			var l := StandardMaterial3D.new()
 			l.albedo_texture = load("res://assets/textures/art_jp.webp")

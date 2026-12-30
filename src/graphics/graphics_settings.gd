@@ -91,7 +91,7 @@ func _donde() -> String:
 func _on_setting(key: String, _v: Variant) -> void:
 	if key == "show_fps":
 		_measure()
-	if key in ["quality", "fps", "dynamic_resolution", "bloom", "motion_blur", "render_scale"]:
+	if key in ["quality", "fps", "dynamic_resolution", "bloom", "motion_blur", "render_scale", "ao"]:
 		if key == "quality":
 			Centinela.perdonar()
 		if key in ["quality", "fps", "render_scale"]:

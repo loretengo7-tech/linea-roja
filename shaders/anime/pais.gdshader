@@ -14,7 +14,8 @@ uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D forest_tex : source_color, filter_linear_mipmap, repeat_enable;
 #endif
 #ifndef ANIME
-uniform sampler2D rock_tex : source_color, filter_linear_mipmap, repeat_enable;
+#include "res://shaders/roca.gdshaderinc"
+#include "res://shaders/nubes.gdshaderinc"
 #endif
 #ifndef ANIME
 uniform sampler2D sand_tex : source_color, filter_linear_mipmap, repeat_enable;
@@ -25,7 +26,15 @@ uniform float snow = 0.0;
 uniform sampler2D fuji_tex : filter_linear_mipmap_anisotropic, repeat_disable;      // laderas (RG), nieve (B) y roca pelada (A) del Fuji de verdad: alturas del GSI (tools/pais/fuji.py)
 uniform vec3 fuji = vec3(0.0);      // centro x, z y medio lado; 0 = no hay
 varying vec3 wp; varying vec3 wn;
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = NORMAL; }
+#ifndef ANIME
+global uniform float espejo_y;
+#endif
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = NORMAL;
+#ifndef ANIME
+	if ((CAMERA_VISIBLE_LAYERS & 131072u) == 0u && wp.y < espejo_y) { VERTEX.y += espejo_y - wp.y; }      // la camara del reflejo (la unica sin la capa del agua) no ve lo que esta bajo el agua
+#endif
+}
 float al(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
 void fragment() {
 	vec2 p = wp.xz; float far = -VERTEX.z;
@@ -64,7 +73,14 @@ void fragment() {
 	c = mix(c, ur, smoothstep(0.30, 0.70, COLOR.b + (m2.r - 0.5) * 0.35) * 0.85);
 	float vol = smoothstep(0.25, 0.75, fj.a + (m2.r - 0.5) * 0.30);
 	c = mix(c, mix(vec3(0.155, 0.115, 0.115), vec3(0.285, 0.185, 0.160), smoothstep(0.35, 0.65, m.g)) * (0.70 + 0.60 * m2.g), vol);      // ceniza y lava del volcan
-	c = mix(c, r, smoothstep(0.24, 0.40, sl + (m2.r - 0.5) * 0.10) * (1.0 - vol));
+	float ro = smoothstep(0.24, 0.40, sl + (m2.r - 0.5) * 0.10) * (1.0 - vol); bool rel = false;
+#ifndef ANIME
+	if (relieve > 0 && ro > 0.02 && far < 220.0) {      // de cerca la roca tiene grietas de verdad: mapa de alturas en las tres caras
+		vec3 rn = no; vec3 r2 = roca(wp, rn, normalize(CAMERA_POSITION_WORLD - wp), 0.19, far); float ce = 1.0 - smoothstep(120.0, 220.0, far);
+		r = mix(r, r2 * (0.60 + 0.65 * m2.g), ce); no = normalize(mix(no, rn, ro * ce)); rel = true;
+	}
+#endif
+	c = mix(c, r, ro);
 	if (UV.x < 0.0) {      // orilla de arroyo: canto rodado y musgo en vez de arena
 		vec2 q = p * mix(2.9, 5.2, step(0.55, m2.b)) + m2.rg; vec2 g0 = floor(q); vec2 f0 = q - g0; float d1 = 9.0; float id = 0.0;
 		for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = vec2(float(x), float(y)); float h = al(g0 + o); vec2 d = o + vec2(h, fract(h * 17.3)) * 0.7 + 0.15 - f0; float l = dot(d, d); if (l < d1) { d1 = l; id = h; } }
@@ -82,7 +98,10 @@ void fragment() {
 	c = mix(c, vec3(0.36, 0.33, 0.29) * (0.7 + 0.6 * m2.g), UV.y);
 	float nv = max(COLOR.a, snow * 0.9); c = mix(c, vec3(0.40, 0.47, 0.61), smoothstep(0.30, 0.55, nv + (m2.g - 0.5) * 0.35) * smoothstep(0.50, 0.26, sl) * (1.0 - UV.y * 0.7));
 	if (fk > 0.0) c = mix(c, mix(vec3(0.56, 0.64, 0.80), vec3(0.86, 0.90, 0.97), smoothstep(0.35, 0.65, m2.g)), smoothstep(0.34, 0.60, fj.b + (m2.g - 0.5) * mix(0.34, 0.10, smoothstep(200.0, 900.0, far))));      // nieve en vetas
-	if (fk > 0.0) NORMAL = normalize((VIEW_MATRIX * vec4(no, 0.0)).xyz);
+	if (fk > 0.0 || rel) NORMAL = normalize((VIEW_MATRIX * vec4(no, 0.0)).xyz);
+#ifndef ANIME
+	c *= bajo_nube(noise_tex, wp.xz);
+#endif
 	c *= mix(1.0, 0.62, wetness); ALBEDO = c; ROUGHNESS = mix(0.95, 0.5, wetness * 0.7); SPECULAR = 0.2;
 	EMISSION = c * vec3(0.05, 0.06, 0.12) * night + COLOR.b * vec3(0.10, 0.07, 0.04) * night;
 }

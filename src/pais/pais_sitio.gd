@@ -40,12 +40,17 @@ func _one(h: Array) -> void:
 		_solid = []
 		_here = _frame(h)
 		_h = h
+		_pied = [[], [], [], []]
 		call("_" + id)
 		_place(_here, float(LEJOS_SITIO.get(id, 460.0)))
+		for q in 4:
+			if not _pied[q].is_empty():
+				_muchos(Acantilado.piedra(q), _pied[q], float(LEJOS_SITIO.get(id, 460.0)) * 0.5, true)
 		return
 	super(h)
 
 
+var _pied: Array = [[], [], [], []]      ## piedras con relieve de este hito, por forma
 const LEJOS_SITIO := {"muralla": 1100.0, "cascada_grande": 1400.0, "basalto": 700.0}
 
 
@@ -235,7 +240,8 @@ func _salto(ancho: float, alto: float, at: Vector3, sale := 1.6) -> void:
 	o.transform = _here
 	o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(o)
-	_vapor(_here * (at + Vector3(0, -alto + 1.0, sale + 1.5)), ancho * 0.8, 1.0)
+	_vapor(_here * (at + Vector3(0, -alto + 1.0, sale + 1.5)), ancho * 0.5, 1.1)
+	_rocio(at + Vector3(0, -alto + 0.4, sale + 1.2), ancho)
 	var s := AudioStreamPlayer3D.new()
 	s.stream = load("res://assets/audio/rain.wav") if ResourceLoader.exists("res://assets/audio/rain.wav") else null
 	if s.stream:
@@ -246,6 +252,42 @@ func _salto(ancho: float, alto: float, at: Vector3, sale := 1.6) -> void:
 		s.position = o.position
 		s.autoplay = true
 		add_child(s)
+
+
+## Gotas que saltan donde pega el agua.
+func _rocio(at: Vector3, ancho: float) -> void:
+	var m := ParticleProcessMaterial.new()
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	m.emission_box_extents = Vector3(ancho * 0.45, 0.2, 0.7)
+	m.direction = Vector3(0, 1, 0.45)
+	m.spread = 38.0
+	m.initial_velocity_min = 2.0
+	m.initial_velocity_max = 5.5
+	m.gravity = Vector3(0, -9.8, 0)
+	m.scale_min = 0.5
+	m.scale_max = 1.6
+	var mt := StandardMaterial3D.new()
+	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mt.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mt.albedo_texture = _dot()
+	mt.albedo_color = Color(0.90, 0.95, 1.0, 0.55)
+	mt.billboard_keep_scale = true
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * 0.11
+	q.material = mt
+	var p := GPUParticles3D.new()
+	p.process_material = m
+	p.draw_pass_1 = q
+	p.amount = 160
+	p.lifetime = 0.95
+	p.preprocess = 1.0
+	p.amount_ratio = clampf(GraphicsSettings.profile.particles, 0.3, 1.0)
+	p.transform = _here * Transform3D(Basis.IDENTITY, at)
+	p.visibility_range_end = 120.0
+	p.visibility_aabb = AABB(Vector3(-ancho, -4, -6), Vector3(ancho * 2, 9, 14))
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(p)
 
 
 ## Vapor o rocio: bocanadas blancas que suben despacio.
@@ -269,7 +311,7 @@ func _vapor(at: Vector3, r: float, fuerza: float) -> void:
 	gt.gradient = g
 	m.color_ramp = gt
 	p.process_material = m
-	p.amount = 14
+	p.amount = 14 if fuerza <= 1.0 else 26
 	p.lifetime = 4.5
 	p.preprocess = 4.0
 	var q := QuadMesh.new()
@@ -281,6 +323,7 @@ func _vapor(at: Vector3, r: float, fuerza: float) -> void:
 	mt.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	mt.albedo_texture = _dot()
 	mt.albedo_color = Color(0.86, 0.90, 0.95)
+	mt.billboard_keep_scale = fuerza > 1.0      # bruma de cascada: bocanadas grandes
 	q.material = mt
 	p.draw_pass_1 = q
 	p.position = at
@@ -290,6 +333,9 @@ func _vapor(at: Vector3, r: float, fuerza: float) -> void:
 
 
 func _piedra(at: Vector3, s: Vector3, giro: float, c := "6f6d70") -> void:
+	if not Estilo.mundo:
+		_pied[posmod(int(giro * 7.0) + int(at.x * 3.0), 4)].append(_here * Transform3D(Basis(Vector3.UP, giro).scaled(Vector3(s.x, s.y, s.z) * 1.08), at))
+		return
 	var b := Basis(Vector3.UP, giro)
 	var n := 7
 	var pr := PackedVector3Array()
@@ -313,17 +359,86 @@ func _cascada_grande() -> void:      ## Nachi: pared de roca de 55 m y el agua e
 	var alto := maxf(_dato(0, 56.0), 30.0)
 	var az := _az(2)
 	_here.origin.y += pie
-	for i in 34:      # la pared
-		var x := (i / 33.0 - 0.5) * 74.0
-		var z := -4.0 - absf(x) * 0.05 + az.randf_range(-2.0, 2.0)
-		var h := alto * (1.02 - 0.10 * absf(x) / 37.0) + az.randf_range(-3, 3)
-		_b.box(Transform3D(Basis(Vector3.UP, az.randf_range(-0.4, 0.4)).rotated(Vector3.RIGHT, -0.06), Vector3(x, h * 0.5 - 6.0, z - 4.0)), Vector3(az.randf_range(3.2, 6.0), h + 12.0, 9.0), col(["5f5c60", "6c686a", "56545a"][i % 3], 1), false)
+	if Estilo.mundo:
+		for i in 34:      # la pared
+			var x := (i / 33.0 - 0.5) * 74.0
+			var z := -4.0 - absf(x) * 0.05 + az.randf_range(-2.0, 2.0)
+			var h := alto * (1.02 - 0.10 * absf(x) / 37.0) + az.randf_range(-3, 3)
+			_b.box(Transform3D(Basis(Vector3.UP, az.randf_range(-0.4, 0.4)).rotated(Vector3.RIGHT, -0.06), Vector3(x, h * 0.5 - 6.0, z - 4.0)), Vector3(az.randf_range(3.2, 6.0), h + 12.0, 9.0), col(["5f5c60", "6c686a", "56545a"][i % 3], 1), false)
+	else:
+		_pared_roca(82.0, alto, _dato(1, 9.0))
 	_solid.append([Transform3D(Basis.IDENTITY, Vector3(0, alto * 0.5, -7.0)), Vector3(76, alto, 8)])
 	for i in 22:      # piedras al pie
 		_piedra(_al_suelo(az.randf_range(-24, 24), az.randf_range(3.0, 24.0), -0.5), Vector3(az.randf_range(0.8, 2.6), az.randf_range(0.8, 2.4), az.randf_range(0.8, 2.4)), az.randf() * 6.0)
 	_salto(_dato(1, 9.0), alto, Vector3(0, alto + 0.4, 1.4), 1.2)
 	_tube(Vector3(-9.0, alto + 1.2, 1.2), Vector3(9.0, alto + 1.2, 1.2), 0.34, 0.34, col("d8c07a", 1), 8)      # la soga sagrada
 	_espejo_agua(Vector3(0, 0.35, 12.0), 9.5)
+	_espuma(Vector3(0, 0.40, 4.6), Vector3(0, 0, 12.0), 9.3, _dato(1, 9.0))
+
+
+## La misma pared con relieve de verdad (Acantilado) y helechos en las cornisas.
+func _pared_roca(ancho: float, alto: float, agua: float) -> void:
+	var q := Acantilado.crear(ancho, alto, 7.0, 11, agua)
+	var o := MeshInstance3D.new()
+	o.mesh = q[0]
+	o.transform = _here * Transform3D(Basis.IDENTITY, Vector3(0, 0, -1.6))
+	add_child(o)
+	var cor: Array[Vector3] = q[1]
+	var az := _az(4)
+	for id: String in ["helecho", "mata", "pasto_b"]:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = Models.bosque(id)
+		mm.instance_count = mini(cor.size(), {"helecho": 110, "mata": 46, "pasto_b": 80}[id])
+		for i in mm.instance_count:
+			var b := Basis(Vector3.UP, az.randf() * TAU).rotated(Vector3.RIGHT, 0.35).scaled(Vector3.ONE * az.randf_range(1.0, 2.3))
+			mm.set_instance_transform(i, Transform3D(b, cor[az.randi() % cor.size()] - Vector3(0, 0.1, 0.1)))
+		var m := MultiMeshInstance3D.new()
+		m.multimesh = mm
+		m.transform = o.transform
+		m.visibility_range_end = 260.0
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(m)
+
+
+## Lamina de espuma sobre un estanque redondo (centro `c`, radio `r`); `cae` = donde pega el agua.
+func _espuma(cae: Vector3, c: Vector3, r: float, ancho: float) -> void:
+	var v := PackedVector3Array()
+	var k := PackedColorArray()
+	var ix := PackedInt32Array()
+	for j in 9:
+		for i in 33:
+			var a := i * TAU / 32
+			var f := j / 8.0
+			v.append(Vector3(c.x - cae.x + cos(a) * r * f * (1.0 + 0.08 * sin(a * 3.0)), 0, c.z - cae.z + sin(a) * r * f * (1.0 + 0.08 * sin(a * 3.0))))
+			k.append(Color(1, 1, 1, clampf((1.0 - f) * 5.0, 0.0, 1.0)))
+			if j < 8 and i < 32:
+				var q := j * 33 + i
+				ix.append_array([q, q + 1, q + 33, q + 1, q + 34, q + 33])
+	var n := PackedVector3Array()
+	n.resize(v.size())
+	n.fill(Vector3.UP)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = n
+	arr[Mesh.ARRAY_COLOR] = k
+	arr[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mt := ShaderMaterial.new()
+	mt.shader = load("res://shaders/espuma.gdshader")
+	mt.set_shader_parameter("noise_tex", load("res://assets/textures/noise.png"))
+	mt.set_shader_parameter("ancho", ancho)
+	mt.render_priority = 1
+	m.surface_set_material(0, mt)
+	var o := MeshInstance3D.new()
+	o.mesh = m
+	o.transform = _here * Transform3D(Basis.IDENTITY, cae)
+	o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	o.visibility_range_end = 300.0
+	o.layers = ReflejoAgua.CAPA
+	add_child(o)
 
 
 func _espejo_agua(at: Vector3, r: float) -> void:
@@ -332,15 +447,18 @@ func _espejo_agua(at: Vector3, r: float) -> void:
 	for i in n:
 		var a := i * TAU / n
 		var c := (i + 1) * TAU / n
-		b.quad_pts(at, at, at + Vector3(cos(c), 0, sin(c)) * r * (1.0 + 0.08 * sin(c * 3.0)), at + Vector3(cos(a), 0, sin(a)) * r * (1.0 + 0.08 * sin(a * 3.0)), Vector2.ONE, Color(0.4, 0.4, 0))
+		b.quad_pts(Vector3.ZERO, Vector3.ZERO, Vector3(cos(c), 0, sin(c)) * r * (1.0 + 0.08 * sin(c * 3.0)), Vector3(cos(a), 0, sin(a)) * r * (1.0 + 0.08 * sin(a * 3.0)), Vector2.ONE, Color(0.4, 0.0, 0))
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b.arrays())
 	m.surface_set_material(0, load("res://assets/materials/water.tres"))
 	var o := MeshInstance3D.new()
 	o.mesh = m
-	o.transform = _here
+	o.transform = _here * Transform3D(Basis.IDENTITY, at)
 	o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	o.visibility_range_end = 500.0
+	o.layers = ReflejoAgua.CAPA
+	if r > 2.0:
+		o.add_to_group("espejo_agua")
 	add_child(o)
 
 

@@ -28,6 +28,11 @@ var walker: Walker
 var cam: WorldCamera
 var car_cam: RaceCamera
 var post: PostFX
+var aire: Ambiente
+var cables: Cables
+var bichos: Bichos
+var vaho: Vaho
+var reflejo: ReflejoAgua
 var actions: WorldActions
 var doing: Doing
 var tele: Tele
@@ -152,6 +157,20 @@ func _ready() -> void:
 	post.sun = sky.sun
 	post.target = walker
 	post.car_size = Vector3(0.6, 1.8, 0.6)
+	Oclusion.attach(cam)
+	Oclusion.attach(car_cam)
+	aire = Ambiente.new()
+	add_child(aire)
+	cables = Cables.new()
+	add_child(cables)
+	bichos = Bichos.new()
+	add_child(bichos)
+	vaho = Vaho.new()
+	add_child(vaho)
+	reflejo = ReflejoAgua.new()
+	reflejo.env = sky.env
+	reflejo.agua = load("res://assets/materials/water.tres")
+	add_child(reflejo)
 	await _stage(0.70, "personaje")
 	traffic = Traffic.new()
 	add_child(traffic)
@@ -822,6 +841,10 @@ func _process(dt: float) -> void:
 	if c:
 		var vel := fleet.driving.linear_velocity if fleet.driving else craft.velocity() if craft.piloting else Vector3.ZERO
 		sky.follow(c.global_transform, vel, Vector3(p.x, (minf(p.y, ShibuyaPlan.height(p.x, p.z)) if p.y < ShibuyaPlan.height(p.x, p.z) + 3.0 else p.y) if in_tokyo() else p.y if p.y > 2.0 else 0.0, p.z))
+		aire.tick(dt, c.global_transform, sky, zone == "pais" and insides.at == "", walker.global_position, Vector4(p.x, p.y, p.z, clampf(1.6 + vel.length() * 0.07, 1.6, 4.0) if fleet.driving else 0.0))
+		cables.tick(dt, c.global_position, sky)
+		bichos.tick(dt, c.global_position, p, sky, zone == "pais" and insides.at == "", _lamp_at)
+		vaho.tick(dt, c.global_position, sky, walker.boca(), walker.mode != Walker.Mode.HIDDEN and fleet.driving == null, fleet.driving, p.y - (0.4 if fleet.driving else 0.0))
 	_find_t -= dt
 	if _find_t <= 0.0:
 		_find_t = 0.12

@@ -185,6 +185,7 @@ func _process(dt: float) -> void:
 	RenderingServer.global_shader_parameter_set("sky_t", _sky_t)
 	Vuelo.clima = 0.12 if indoor else 0.8 + 1.9 * float(state.wind) + 0.5 * float(state.rain)
 	_meteor(dt)
+	_arcoiris(dt)
 	if omen != omen_to:
 		omen = move_toward(omen, omen_to, dt * 0.08)
 		_grade = -1.0
@@ -192,6 +193,15 @@ func _process(dt: float) -> void:
 	if _t <= 0.0 or _flash > 0.0:
 		_t = 0.25
 		refresh()
+
+
+## Arcoiris: cuando afloja la lluvia con el piso todavia mojado y el sol bajo pero afuera.
+var _arco := 0.0
+func _arcoiris(dt: float) -> void:
+	var alto := rad_to_deg(asin(clampf(sun.basis.z.y, -1.0, 1.0)))
+	var va := wetness > 0.25 and float(state.rain) < 0.45 and float(state.grey) < 0.62 and night < 0.3 and alto > 4.0 and alto < 41.0 and nevando < 0.05
+	_arco = move_toward(_arco, smoothstep(0.25, 0.6, wetness) if va else 0.0, dt * 0.05)
+	_mat.set_shader_parameter("arco", _arco)
 
 
 var omen := 0.0                   ## la noche roja: 0 a 1
@@ -302,11 +312,14 @@ func refresh() -> void:
 	InstanceField.sun = sun.basis.z if sun.shadow_enabled else Vector3.ZERO
 	sun.light_cull_mask = 0xFFFFF if beam or not indoor else 0x0007F if sun_inside else 0x0007D
 	sun.shadow_opacity = (1.0 - grey * 0.45) * (0.7 if moon else 1.0)
+	# Sombra de contacto (PCSS del motor): nitida donde nace y mas abierta cuanto mas lejos esta lo que la da; con nubes, la fuente es mas ancha
+	sun.light_angular_distance = 0.5 if Estilo.mundo or GraphicsSettings.look < 2 else lerpf(0.9, 3.0, grey)
 	sun.shadow_blur = 0.0 if Estilo.mundo else 1.0 + grey * 2.0      # animé: borde limpio, sin el granulado del filtro
 	var lum := lerpf(1.0, 0.07, night)
 	var over := (Color(0.60, 0.65, 0.71) * lum).lerp(Color(0.17, 0.10, 0.17) * lerpf(0.22, 1.0, veil), night * 0.85)      # nubes bajas teñidas por la ciudad
-	_mat.set_shader_parameter("zenith", (c.call("zenith") as Color).lerp(over * 0.75, grey))
-	_mat.set_shader_parameter("horizon", (c.call("horizon") as Color).lerp(over, grey))
+	var azul := hora_azul(hour) * (1.0 - grey) * lerpf(1.0, 0.55, veil)
+	_mat.set_shader_parameter("zenith", (c.call("zenith") as Color).lerp(Color(0.030, 0.075, 0.270), azul * 0.75).lerp(over * 0.75, grey))
+	_mat.set_shader_parameter("horizon", (c.call("horizon") as Color).lerp(Color(0.24, 0.30, 0.52), azul * 0.55).lerp(over, grey))
 	_mat.set_shader_parameter("ground_c", c.call("ground"))
 	_mat.set_shader_parameter("sun_c", (c.call("sun_c") as Color) * (1.0 - grey * 0.92))
 	_mat.set_shader_parameter("cloud_lit", (c.call("lit") as Color).lerp(over * 1.05, grey))
@@ -380,8 +393,15 @@ func refresh() -> void:
 	RenderingServer.global_shader_parameter_set("wetness", wetness)
 	RenderingServer.global_shader_parameter_set("night", lit)
 	RenderingServer.global_shader_parameter_set("rain_amount", state.rain)
+	RenderingServer.global_shader_parameter_set("viento", state.wind)
+	RenderingServer.global_shader_parameter_set("sombra_nubes", (1.0 - night) * (1.0 - smoothstep(0.15, 0.6, grey)) * smoothstep(0.30, 0.60, float(state.cover)) * float(GraphicsSettings.look > 0))
 	RenderingServer.global_shader_parameter_set("indoors", indoor_light)
 	_night_props(lit)
+
+
+## Hora azul: la media hora despues de que se pone el sol y la de antes de que salga. 0 a 1.
+static func hora_azul(h: float) -> float:
+	return maxf(smoothstep(19.35, 20.0, h) * smoothstep(20.9, 20.3, h), smoothstep(4.7, 5.3, h) * smoothstep(6.0, 5.6, h))
 
 
 ## Los mismos momentos con la luz del estilo anime: sol tibio de borde marcado, sombras lavanda y el cielo pintado.
@@ -481,8 +501,10 @@ func _build_rain() -> void:
 	_rain.layers = 4
 	_rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_rain.emitting = false
+	_rain.name = "Lluvia"
 	add_child(_rain)
 	_splash = GPUParticles3D.new()
+	_splash.name = "Salpica"
 	_splash.amount = 420
 	_splash.lifetime = 0.22
 	_splash.visibility_aabb = AABB(Vector3(-16, -3, -24), Vector3(32, 6, 48))
@@ -508,6 +530,8 @@ func _build_rain() -> void:
 	_splash.layers = 4
 	_splash.emitting = false
 	add_child(_splash)
+	if techos():
+		_techar(sp)
 	_copos = GPUParticles3D.new()
 	_copos.amount = 900
 	_copos.lifetime = 7.0
@@ -543,14 +567,65 @@ func _build_rain() -> void:
 	_copos.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_copos.emitting = false
 	_copos.visible = false
+	if _techo:
+		cp.collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT
 	add_child(_copos)
+
+
+## En OpenGL no hay choque de particulas por alturas: ahi la lluvia es la de siempre.
+static func techos() -> bool: return RenderingServer.get_current_rendering_method() != "gl_compatibility"
+
+
+const TECHO := Vector3(44, 90, 44)         ## metros que cubre el mapa de alturas alrededor de la camara
+const PASO_TECHO := 6.0
+var _techo: GPUParticlesCollisionHeightField3D
+var _mcae: ShaderMaterial
+
+
+## Mapa de alturas de lo que hay encima (techos, toldos, puentes, copas): la lluvia y la nieve mueren ahi y no entran donde esta cubierto.
+func _techar(sp: ParticleProcessMaterial) -> void:
+	_techo = GPUParticlesCollisionHeightField3D.new()
+	_techo.size = TECHO
+	_techo.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_512 if GraphicsSettings.look > 1 else GPUParticlesCollisionHeightField3D.RESOLUTION_256
+	_techo.update_mode = GPUParticlesCollisionHeightField3D.UPDATE_MODE_WHEN_MOVED
+	_techo.heightfield_mask = 1
+	_techo.visible = false
+	add_child(_techo)
+	_mcae = ShaderMaterial.new()
+	_mcae.shader = load("res://shaders/lluvia_cae.gdshader")
+	_rain.process_material = _mcae
+	_rain.collision_base_size = 0.02
+	_rain.lifetime = 0.75
+	_rain.sub_emitter = NodePath("../" + String(_splash.name))
+	sp.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_POINT
+
+
+## El mapa se corre de a pasos: solo se vuelve a dibujar cada tantos metros, o cada cinco segundos por lo que se haya cargado.
+func _seguir_techo(at: Vector3) -> void:
+	var q := (at / PASO_TECHO).round() * PASO_TECHO
+	var ahora := Time.get_ticks_msec()
+	if q != _techo_en or ahora - _techo_t > 5000:
+		_techo_en = q
+		_techo_t = ahora
+		_techo_n += 1      # un milimetro de diferencia alcanza para que se rehaga
+		_techo.global_position = q + Vector3(0, TECHO.y * 0.5 - 24.0 + 0.001 * (_techo_n % 2), 0)
+
+
+var _techo_en := Vector3.INF
+var _techo_t := 0
+var _techo_n := 0
 
 
 ## Sigue a la camara. `velocity` inclina la lluvia al manejar.
 func follow(cam: Transform3D, velocity: Vector3, ground: Vector3) -> void:
 	var on: bool = state.rain > 0.08 and not indoor
 	_rain.emitting = on
-	_splash.emitting = on and ground.y < 60.0
+	if _techo == null:
+		_splash.emitting = on and ground.y < 60.0
+	else:
+		_techo.visible = on or nevando > 0.05 and not indoor
+		if _techo.visible:
+			_seguir_techo(cam.origin)
 	var cae := nevando > 0.05 and not indoor
 	if cae != _copos.visible:
 		_copos.visible = cae
@@ -565,4 +640,9 @@ func follow(cam: Transform3D, velocity: Vector3, ground: Vector3) -> void:
 	f.y = 0
 	_rain.global_position = cam.origin + f.normalized() * 9.0 + velocity * 0.30 + Vector3.UP * 7.0
 	_pm.direction = (Vector3(1.5 + 7.0 * state.wind, -22, 0) - velocity * 0.35).normalized()
+	if _techo:
+		_mcae.set_shader_parameter("vel", (_pm.direction as Vector3) * 23.5)
+		_mcae.set_shader_parameter("tam", lerpf(0.55, 1.25, state.rain))
+		_mcae.set_shader_parameter("salpica", ground.y < 60.0)
+		return
 	_splash.global_position = ground + f.normalized() * 8.0 + Vector3.UP * 0.17

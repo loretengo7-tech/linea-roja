@@ -5,19 +5,36 @@ func _ready() -> void:
 	if a[0] == "contar":
 		_contar(a[1].split_floats(","))
 		return
-	GraphicsSettings.level = 2
+	if OS.has_environment("Q"):      # Q=3: con oclusion, reflejo del agua y el aire del campo
+		SaveSystem.data.settings.quality = int(OS.get_environment("Q"))
+		GraphicsSettings.adaptive = false
+		GraphicsSettings.apply()
+	GraphicsSettings.level = int(OS.get_environment("Q")) if OS.has_environment("Q") else 2
 	if OS.has_environment("TOMA"): get_viewport().msaa_3d = Viewport.MSAA_4X
 	var sky := WorldSky.new()
 	add_child(sky)
 	sky.set_process(false)
 	sky.open = 1.0
-	sky.snap(float(a[1]), "clear")
+	sky.env.sky.process_mode = Sky.PROCESS_MODE_QUALITY      # el del juego reparte la luz del cielo en muchos cuadros: con pocos, las sombras salen negras
+	sky.snap(float(a[1]), OS.get_environment("CLIMA") if OS.has_environment("CLIMA") else "clear")
 	Life.s["minutes"] = float(a[1]) * 60.0
 	var cam := Camera3D.new()
 	add_child(cam)
 	cam.far = 7000.0
 	cam.fov = 62
 	cam.make_current()
+	Oclusion.attach(cam)
+	var aire := Ambiente.new()
+	add_child(aire)
+	aire.todo = true
+	var cables := Cables.new()
+	add_child(cables)
+	var bichos := Bichos.new()
+	add_child(bichos)
+	var espejo := ReflejoAgua.new()
+	espejo.env = sky.env
+	espejo.agua = load("res://assets/materials/water.tres")
+	add_child(espejo)
 	var t0 := Time.get_ticks_msec()
 	var m := PaisMundo.new()
 	add_child(m)
@@ -36,6 +53,7 @@ func _ready() -> void:
 					p = Vector3(l.x, 0, l.y)
 		p.y = maxf(Pais.suelo(p.x, p.z), Pais.nivel(p.x, p.z) if Pais.hay_agua(p.x, p.z) else -999.0) + q[2]
 		t0 = Time.get_ticks_msec()
+		get_viewport().disable_3d = true      # mientras se arma no hace falta dibujar
 		m.build_now(p)
 		var t1 := Time.get_ticks_msec()
 		while not m._tapa_hilo.is_empty() or not m._hilo.is_empty():
@@ -46,7 +64,12 @@ func _ready() -> void:
 		cam.rotation = Vector3(deg_to_rad(q[4] if q.size() > 4 else -4.0), deg_to_rad(-q[3]), 0)
 		sky.follow(cam.global_transform, Vector3.ZERO, p)
 		sky.refresh()
-		for k in 6:
+		get_viewport().disable_3d = false
+		for k in int(OS.get_environment("CUADROS")) if OS.has_environment("CUADROS") else 9:
+			aire.tick(1.0, cam.global_transform, sky, true)
+			cables.tick(4.0, cam.position, sky)
+			bichos.tick(0.6, cam.position, Vector3.ZERO, sky, true, [])
+			sky.follow(cam.global_transform, Vector3.ZERO, p)
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s_%d.png" % [a[0], i - 2])

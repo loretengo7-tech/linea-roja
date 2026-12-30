@@ -21,6 +21,7 @@ uniform float milky = 0.0;
 uniform vec4 galaxy = vec4(0.0, 1.0, 0.0, 0.0);      // direccion entre las estrellas y brillo
 uniform mat3 turn = mat3(1.0);       // giro del cielo durante la noche
 uniform vec3 sun_dir = vec3(0.0);    // en cero usa la luz principal
+uniform float arco = 0.0;            // arcoiris: enfrente del sol, con lluvia y sol a la vez
 uniform vec3 moon_dir = vec3(0.0, -1.0, 0.0);
 uniform vec3 moon_sun = vec3(0.0, 1.0, 0.0);         // de donde le pega el sol a la luna: da la fase
 uniform float moon_k = 0.0;
@@ -196,6 +197,13 @@ void sky() {
 		col = mix(col, cc, cover);
 	} else col += beyond;
 #endif
+	if (arco > 0.005 && !AT_CUBEMAP_PASS && d.y > -0.02) {      // 42 grados alrededor del punto opuesto al sol, el rojo por fuera; el segundo, mas palido y al reves
+		float an = degrees(acos(clamp(-mu, -1.0, 1.0)));
+		float x1 = (an - 40.2) / 2.2; float x2 = (53.6 - an) / 3.2;
+		vec3 e1 = clamp(1.5 - abs(vec3(x1) * 4.0 - vec3(3.3, 2.0, 0.7)), 0.0, 1.0) * smoothstep(-0.25, 0.1, x1) * smoothstep(1.3, 0.95, x1);
+		vec3 e2 = clamp(1.5 - abs(vec3(x2) * 4.0 - vec3(3.3, 2.0, 0.7)), 0.0, 1.0) * smoothstep(-0.25, 0.1, x2) * smoothstep(1.3, 0.95, x2);
+		col += (e1 * 0.30 + e2 * 0.09 + vec3(0.05) * smoothstep(41.0, 30.0, an)) * arco * smoothstep(-0.02, 0.10, d.y) * dot(horizon, vec3(0.4));
+	}
 	if (!AT_CUBEMAP_PASS) {
 		col += sun_c * disc * 14.0 * (1.0 - cover);
 	}

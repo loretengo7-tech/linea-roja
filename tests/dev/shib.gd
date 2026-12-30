@@ -18,6 +18,7 @@ func _ready() -> void:
 	print("#build ms ", Time.get_ticks_msec() - t0)
 	var s := WorldSky.new()
 	add_child(s)
+	s.env.sky.process_mode = Sky.PROCESS_MODE_QUALITY      # el del juego reparte la luz del cielo en muchos cuadros
 	var post := PostFX.new()
 	add_child(post)
 	post.sun = s.sun
@@ -25,21 +26,33 @@ func _ready() -> void:
 	cam.far = 4500.0
 	add_child(cam)
 	post.camera = cam
+	Oclusion.attach(cam)
 	RenderingServer.global_shader_parameter_set("city_k", 1.0)
+	var cables := Cables.new()
+	add_child(cables)
+	var bichos := Bichos.new()
+	add_child(bichos)
 	for q: String in a[1].split(";"):
 		var p := q.split(",")
 		s.snap(float(p[1]), p[9] if p.size() > 9 else "clear")
 		cam.fov = float(p[8]) if p.size() > 8 else 65.0
 		cam.look_at_from_position(ShibuyaPlan.at(float(p[2]), float(p[3]), float(p[4])), ShibuyaPlan.at(float(p[5]), float(p[6]), float(p[7])))
+		if p[0].begins_with("cable"):      # de cerca, mirando a lo largo del cable mas cercano a ese punto
+			var l := Cables.cerca(cam.position, 90.0).filter(func(v: Array) -> bool: return not v[4] and v[0].distance_to(v[1]) > 14.0)
+			l.sort_custom(func(x: Array, y: Array) -> bool: return Cables._lejos(x, cam.position) < Cables._lejos(y, cam.position))
+			var d: Vector3 = (l[0][1] - l[0][0]).normalized()
+			cam.look_at_from_position(Cables.punto(l[0], 0.3) + Vector3(-d.z, 0, d.x) * 0.9 - Vector3(0, 0.45, 0), Cables.punto(l[0], 0.3) + d * 3.0)
 		s.spot = cam.position
 		z.wet(s.wetness)
 		z.world_hour(float(p[1]))
 		z.load_around(cam.position)
 		z.folk.prime(cam.position)
-		for i in 6:
+		for i in 6 if p.size() < 10 or p[9] == "clear" else 16:
 			get_viewport().disable_3d = i < 4
 			clock += 1.0 if i < 4 else 0.02
 			z.tick(0.05, clock, cam.position, 0.0)
+			cables.tick(4.0, cam.position, s)
+			bichos.tick(0.6, cam.position, Vector3.ZERO, s, false, z.street.lamps(cam.position).map(func(x: Array) -> Array: return [x[1], 5.0]))
 			s.follow(cam.global_transform, Vector3.ZERO, Vector3(cam.position.x, ShibuyaPlan.height(cam.position.x, cam.position.z), cam.position.z))
 			await get_tree().process_frame
 		print("#", p[0], " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " prim ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))

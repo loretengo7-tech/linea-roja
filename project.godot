@@ -95,6 +95,10 @@ rendering_device/driver.windows="vulkan"
 
 [shader_globals]
 
+espejo_y={
+"type": "float",
+"value": -100000.0
+}
 mundo_real={
 "type": "float",
 "value": 1.0
@@ -118,6 +122,14 @@ city_glow={
 city_face={
 "type": "sampler2D",
 "value": ""
+}
+sombra_nubes={
+"type": "float",
+"value": 0.0
+}
+viento={
+"type": "float",
+"value": 0.2
 }
 rain_amount={
 "type": "float",

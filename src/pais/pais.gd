@@ -310,15 +310,15 @@ static func en_aire(x: float, z: float) -> bool:
 	return false
 
 
-## Falso donde hay un camino o un edificio de un lugar famoso: ahi no van arboles.
-static func libre(x: float, z: float) -> bool:
+## Falso donde hay un camino o un edificio de un lugar famoso: ahi no van arboles. `menos`: cuanto se achica ese margen (pasto).
+static func libre(x: float, z: float, menos := 0.0) -> bool:
 	if en_aire(x, z):
 		return false
 	var l: Variant = _sc.get(Vector2i(floori(x / 32.0), floori(z / 32.0)))
 	if l == null:
 		return true
 	for q: Vector3 in l:
-		if (x - q.x) * (x - q.x) + (z - q.y) * (z - q.y) < q.z * q.z:
+		if (x - q.x) * (x - q.x) + (z - q.y) * (z - q.y) < (q.z - menos) * (q.z - menos):
 			return false
 	return true
 

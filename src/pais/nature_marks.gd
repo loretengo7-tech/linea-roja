@@ -241,7 +241,7 @@ func camino(l: PackedVector2Array, w: float, tipo: String, otros := []) -> Packe
 			for i in range(1, n - 1):
 				y[i] = maxf((q[i - 1] + 2.0 * q[i] + q[i + 1]) * 0.25, q[i] - 0.06)
 	var o := ward.origin
-	var tono := {"piedra": ["8f9298", 1], "tablas": ["8f7556", 4], "blanco": ["e4decf", 1], "puente": ["7a5236", 4], "arco": ["b8341f", 4], "asfalto": ["4a4c53", 1], "tierra": ["b59a72", 1], "musgo": ["7c8468", 5]}[tipo] as Array
+	var tono := {"piedra": ["8f9298", 12], "tablas": ["8f7556", 4], "blanco": ["e4decf", 1], "puente": ["7a5236", 4], "arco": ["b8341f", 4], "asfalto": ["4a4c53", 1], "tierra": ["b59a72", 13], "musgo": ["7c8468", 5]}[tipo] as Array
 	var c := col(tono[0], tono[1])
 	var c2 := col(tono[0], tono[1]).darkened(0.07)
 	var c3 := (col("5f7440", 1) if tipo == "musgo" else col(tono[0], tono[1]).darkened(0.24))      # contrahuella: se lee cada escalon
