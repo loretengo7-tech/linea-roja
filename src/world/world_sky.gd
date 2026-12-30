@@ -608,6 +608,11 @@ func _seguir_techo(at: Vector3) -> void:
 		_techo_en = q
 		_techo_t = ahora
 		_techo_n += 1      # un milimetro de diferencia alcanza para que se rehaga
+		# Godot 4.7.2, renderizador Mobile: el mapa no se limpia antes de volver a dibujarlo y quedan las alturas del lugar anterior, asi que moria toda
+		# la lluvia. Al cambiar la resolucion suelta la textura y empieza con una limpia.
+		var res := _techo.resolution
+		_techo.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_1024
+		_techo.resolution = res
 		_techo.global_position = q + Vector3(0, TECHO.y * 0.5 - 24.0 + 0.001 * (_techo_n % 2), 0)
 
 

@@ -17,8 +17,10 @@ void start() {
 	vec3 x = normalize(cross(up, vec3(0.0, 0.0, 1.0)));
 	TRANSFORM = mat4(vec4(x * k, 0.0), vec4(up * k, 0.0), vec4(cross(x, up), 0.0), vec4(p, 1.0));
 	CUSTOM = vec4(v, 0.0);
+	COLOR.a = 0.0;      // recien se ve cuando paso el primer cuadro sin chocar: si no, bajo techo parpadeaban
 }
 void process() {
+	COLOR = vec4(1.0 - min(DELTA, 0.5), 1.0, 1.0, CUSTOM.w > 0.0 ? 1.0 : 0.0);      // r: cuanto avanza en este cuadro; se dibuja donde ya se sabe que no choco (rain.gdshader)
 	CUSTOM.w += DELTA;
 	if (COLLIDED) {
 		if (salpica && CUSTOM.w > 0.05) {
