@@ -34,5 +34,5 @@ void fragment() {
 		} else { q = bucle(mod(k, CLIPS), TIME, UV, dx, dy).rgb; }
 	}
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	ALBEDO = q * 0.30; ROUGHNESS = 0.8; EMISSION = q * led * e * mix(0.62, 1.15, night) + q * city_light(wp, wn) * 0.15;
+	ALBEDO = q * 0.30; ROUGHNESS = 0.8; EMISSION = q * led * e * corriente(wp) * mix(0.62, 1.15, night) + q * city_light(wp, wn) * 0.15;
 }

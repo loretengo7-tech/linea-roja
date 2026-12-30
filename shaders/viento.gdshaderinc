@@ -1,0 +1,26 @@
+// El viento de todos: la misma direccion y las mismas rafagas para copas, pasto, hojas, lluvia, paraguas, ropa tendida y pelo (src/world/viento.gd
+// hace la misma cuenta en el procesador). Una rafaga es una mancha que viaja por el mapa: se la ve venir por la calle, arbol tras arbol.
+#ifndef VIENTO_INC
+#define VIENTO_INC
+global uniform float viento;      // fuerza: 0.15 despejado, 1 temporal
+global uniform vec4 aire;         // xy: hacia donde sopla, de largo 1; zw: metros que ya corrio (vuelve a empezar cada 1024, y la mancha se repite igual)
+float rafaga(vec2 p) {
+	vec2 q = (p - aire.zw) * 0.006135923;
+	return clamp(0.5 + 0.34 * sin(dot(q, vec2(11.0, 5.0)) + 1.7 * sin(dot(q, vec2(-4.0, 9.0)))) + 0.24 * sin(dot(q, vec2(-7.0, 16.0)) + 1.3 * sin(dot(q, vec2(13.0, 3.0)))), 0.0, 1.0);
+}
+float soplo(vec2 p) { float r = rafaga(p); return viento * (0.30 + 1.20 * r * r); }
+// Lo que se dobla una planta de altura y (en sus propias medidas): el pie no se mueve y arriba se vence de a poco.
+float vence(float y) { y = max(y, 0.0); return y * y * 0.018 / (1.0 + y * 0.10); }
+// con viento fuerte la copa cede mas que en proporcion
+float recio(float s) { return s * (1.0 + 0.9 * min(s, 1.4)); }
+// v = vertice; peso = 0 tronco, 1 punta de la hoja; blando = cuanto le cuesta a la especie; tronco = 0 si esta agarrada a una pared
+vec3 al_viento(vec3 v, float peso, float blando, float tronco, mat4 m) {
+	vec3 o = m[3].xyz; float s = soplo(o.xz); float fase = o.x * 0.3 + o.z * 0.17;
+	float k = peso * (0.030 + 0.006 * min(v.y, 6.0)) * blando;
+	vec2 f = vec2(sin(TIME * 1.4 + o.x * 0.3 + v.y * 0.6), cos(TIME * 1.15 + o.z * 0.3 + v.x * 0.8)) * k * (0.55 + 1.3 * s) + sin(TIME * 5.3 + v.zx * 2.3 + fase) * k * (0.08 + 2.0 * s);
+	float e = (vence(v.y) * tronco + k * 5.0) * recio(s) * (1.0 + (0.28 + 0.22 * s) * sin(TIME * 1.9 + fase + v.y * 0.15) + 0.14 * sin(TIME * 4.3 + fase * 2.0 + v.x * 0.5));
+	vec3 d = vec3(aire.x, 0.0, aire.y) * mat3(m) / max(length(m[1].xyz), 1e-4);
+	v.xz += f + d.xz * e; v.y -= e * e * 0.12 / max(v.y * 0.25, 0.5);
+	return v;
+}
+#endif

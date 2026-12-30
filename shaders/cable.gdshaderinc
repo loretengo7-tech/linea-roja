@@ -1,6 +1,6 @@
 // Vaiven de los cables: lo comparten el cable, las gotas que lleva colgadas y los pajaros que se posan, asi se mueven juntos.
 // Los extremos quedan clavados al poste. t = lugar a lo largo (0 a 1), l = largo en metros, d = direccion del cable.
-global uniform float viento;
+#include "res://shaders/viento.gdshaderinc"
 vec3 vaiven(float t, float l, vec3 d) {
 	float f = l * 7.31;
 	float a = l * 0.0011 * (0.5 + 4.5 * viento) * sin(3.14159 * clamp(t, 0.0, 1.0));

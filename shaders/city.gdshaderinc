@@ -1,3 +1,4 @@
+#include "res://shaders/corriente.gdshaderinc"
 // Luz de la ciudad compartida por piso, fachadas y objetos: farolas en posiciones periodicas (coinciden con CityBuilder)
 // y el brillo de los edificios horneado por CityGlow.
 global uniform float wetness;
@@ -41,7 +42,7 @@ vec3 shib_irr(vec3 p, vec3 n) {
 	vec4 a = shib_map(p.xz + n.xz * 2.6);
 	float h = max(p.y - a.a, 0.0);
 	float up = 0.62 + 0.38 * n.y;                      // las luces quedan a la altura de los ojos: piso y paredes reciben, el techo casi nada
-	return a.rgb * up * (exp(-h * 0.14) * 0.50 + exp(-h * 0.026) * 0.12) * night;
+	return resplandor(p) * a.rgb * up * (exp(-h * 0.14) * 0.50 + exp(-h * 0.026) * 0.12) * night;
 }
 // Irradiancia nocturna en un punto de la ciudad
 vec3 city_light(vec3 p, vec3 n) {
@@ -52,6 +53,7 @@ vec3 city_light(vec3 p, vec3 n) {
 	float side = far > 1.0 ? 0.55 + 0.45 * dot(n.xz, off / far) + 0.25 * n.y : 0.70 + 0.30 * n.y;      // afuera, la luz viene del frente de edificios
 	vec3 g = glow_at(in_q + n.xz * 9.0 * step(far, 1.0)) * side * exp(-max(p.y, 0.0) * 0.012 - far * 0.010) * (far > 1.0 ? 1.8 : 1.0);
 	float k = in_city(p.xz);
+	g *= resplandor(p);
 	if (k < 0.5 || p.y > 24.0) { return g * night; }
 	vec2 q = p.xz - CITY0;
 	vec2 ax = round(q / CPITCH) * CPITCH;
@@ -62,7 +64,7 @@ vec3 city_light(vec3 p, vec3 n) {
 		e += one_lamp(vec3(ax.x + o - q.x, 7.6 - p.y, lz.y - q.y), n);
 		e += one_lamp(vec3(lz.x - q.x, 7.6 - p.y, ax.y + o - q.y), n);
 	}
-	return (vec3(1.0, 0.74, 0.48) * e * 135.0 + g * 1.15) * night;
+	return (vec3(1.0, 0.74, 0.48) * e * 135.0 * resplandor(p) + g * 1.15) * night;
 }
 // Reflejo de la calle iluminada sin trazar la pantalla: la ciudad es una grilla, asi que el rayo choca contra la linea de
 // edificacion de la cuadra y ahi se lee el color y la altura del edificio que esta en ese lugar.
@@ -76,7 +78,7 @@ vec3 city_reflect(vec3 p, vec3 r) {
 		const int STEPS = 4;
 #endif
 		for (int i = 0; i < STEPS; i++) {
-			vec3 c = textureLod(shib_neon, clamp((p.xz + h * t - shib_at) / 1024.0, 0.001, 0.999), 0.0).rgb; float y = k * t;
+			vec3 c = textureLod(shib_neon, clamp((p.xz + h * t - shib_at) / 1024.0, 0.001, 0.999), 0.0).rgb * corriente(p + vec3(h.x, 0.0, h.y) * t); float y = k * t;
 			m += c * c * smoothstep(13.0, 3.0, y) * (0.5 + 0.5 * smoothstep(0.2, 1.6, y)); t *= 1.85;
 		}
 		return m * (4.0 / float(STEPS)) * night * mix(1.0, 0.75, wetness);

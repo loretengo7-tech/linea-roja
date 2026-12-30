@@ -1,5 +1,20 @@
 # Estado real del proyecto
 
+## 30/12 (noche) · Clima: viento de verdad, cortes de luz, charcos, truenos, escarcha y cielo de tormenta (rama `claude/amazing-feynman-vlqsjo`, SIN publicar)
+
+Puntos de la auditoría: 48, 68, 70, 72, 92, 178, 180, 182, 205, 227.
+
+- **Un solo viento para todo** (`shaders/viento.gdshaderinc` y `src/world/viento.gd`, la misma cuenta en los dos lados): ráfagas que cruzan la calle y mueven árboles, arbustos, pasto, cables, paraguas, noren, ropa tendida, pelo, hojas sueltas, polen, lluvia y nieve. Entre edificios se encauza por la calle. El silbido acompaña las ráfagas.
+- **Cortes de luz** (`src/world/corriente.gd`, `shaders/corriente.gdshaderinc`, `Life.corte`): 3 de cada 10 tormentas dejan sectores de la zona a oscuras; la luz vuelve de a poco, por sectores. Apaga ventanas, carteles, pantallas, faroles, semáforos, la luz en el piso y sus reflejos. Es igual para todos con la misma partida. **No** apaga el interior de las casas ni `facade.gdshader` y `city_led`; con el semáforo apagado los autos siguen respetando su turno.
+- **Charcos** (`src/world/chapuzon.gd`): un auto rápido que pisa uno salpica la vereda, moja al jugador a pie y frena a los peatones. Con lluvia fuerte hay burbujas que corren y revientan.
+- **Truenos**: el rayo cae a una distancia (0,15 a 7 km) y el trueno tarda lo que tarda el sonido; lejos llega más bajo y grave, y el destello es más débil.
+- **Escarcha** (`shaders/escarcha.gdshaderinc`, `WorldSky.helada`): madrugadas despejadas de invierno, en vidrios, techo y capó de los autos **estacionados** y en el pasto; se derrite a media mañana. En los lugares nevados esos autos ahora juntan nieve.
+- **Cielo de tormenta** (estilos realista y mixto): nubes con panza y relieve, jirones bajos, cortinas de lluvia a lo lejos, y el relámpago prende la nube por dentro. El estilo animé conserva su cielo pintado.
+- **Dos errores encontrados de paso**: las variables globales de sombreador nuevas no llegaban a una app ya instalada que se actualiza (se agregan al arrancar, `Estilo.GLOBALES`), y la policía daba error con la gente en estilo realista.
+- **Para verlo**: `tests/dev/viento.tscn -- carpeta clima [cuadros]`; `tests/dev/shib.tscn` acepta al final `,parte a oscuras,semilla`; en `tests/dev/world.tscn`, el paso `corte <parte> <semilla>`.
+- **Comprobado**: `check_scripts` 466 sin errores; `viento` 21 (nueva, sumada a `pruebas.yml`), `caida` 13, `borde` 20, `golpes` 9, `shibuya_test manejo` 7 y `via0` 12, `life_test` 59: 0 fallas. Capturas miradas: Shibuya con y sin luz, charcos, cielo, autos con escarcha y nieve, y el viento en árboles y ropa.
+- **Sin comprobar**: en un teléfono (FPS); los sonidos no se escucharon; la salpicadura sobre peatones se probó por cuenta, no se vio dibujada; el mundo entero con tormenta no se llegó a dibujar acá (falta memoria en la máquina), solo el barrio.
+
 ## 30/12 (noche) · Akari: el suéter entero con nedo, top debajo, y solo Nagi para elegir (rama `claude/amazing-feynman-vlqsjo`, SIN publicar)
 
 - **Por qué no se notaba nedo**: solo se simulaban la pollera y el ruedo; el torso y las mangas iban pegados a los huesos. Ahora se simula todo el suéter en las cinco marchas (`tools/estilo/sueter_vivo.py`) y la pollera tiene más vuelo hacia los costados, sin levantarse.

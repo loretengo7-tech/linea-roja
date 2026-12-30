@@ -354,6 +354,7 @@ func season() -> int:
 
 # ---------------------------------------------------------------- clima (pronostico determinista por tramos de 3 horas)
 
+const CORTES := 0.3      ## parte de las tormentas que deja sin luz a una zona
 func forecast(d: int, block: int) -> String:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([s.seed, d, block / 2, "clima"])
@@ -394,6 +395,25 @@ func tiempo_en(m: float) -> String:
 	if h >= LifeEvents.KINDS.storm[2] and h < LifeEvents.KINDS.storm[3] and "storm" in events.today(d):
 		return "storm"
 	return forecast(d, int(h / 3.0))
+
+
+## Corte de luz de este lugar a esta hora: (parte a oscuras, semilla). Se decide una vez por tormenta y por zona, con la semilla de la partida:
+## al cargar o al volver es el mismo. La mayoria de las tormentas no corta nada. Al final la luz vuelve por sectores.
+func corte(zona: String, m := -1.0) -> Vector2:
+	if m < 0.0: m = s.minutes
+	for k in 2:      # la tormenta de ahora o la anterior: el corte puede seguir un rato despues
+		var tramo := floori(m / 360.0) - k
+		if tramo < 0: break
+		var r := RandomNumberGenerator.new()
+		r.seed = hash([s.seed, tramo, zona, "corte"])
+		if r.randf() > CORTES: continue
+		var de := tramo * 360.0 + r.randf_range(15.0, 300.0)
+		var dura := r.randf_range(50.0, 130.0)
+		var parte := r.randf_range(0.45, 0.9)
+		var semilla := r.randf_range(0.0, 60.0)
+		if m < de or m > de + dura or tiempo_en(de) != "storm": continue
+		return Vector2(parte * (1.0 - smoothstep(0.45, 1.0, (m - de) / dura)), semilla)
+	return Vector2.ZERO
 
 
 func aviso_lluvia() -> String:

@@ -171,6 +171,7 @@ void fragment() {
 	}
 	ALBEDO = alb; ROUGHNESS = rough; METALLIC = metal; SPECULAR = sp;
 	AO = facade_ao(wpos, wn, pm.y, dims.y); AO_LIGHT_AFFECT = 0.0;
+	emi *= corriente(wpos);
 	// Luz de calle solo donde llega; arriba queda un velo de neon que sube desde la ciudad
 	emi += city_light(wpos, wn) * alb * (is_roof > 0.5 ? 0.7 : 0.45);
 #ifdef ANIME

@@ -22,13 +22,13 @@ void vertex() {
 	vec3 w;
 	if (UV2.x < 0.5) {
 		estira = mix(1.0, 1.45, smoothstep(0.8, 1.0, g)) + min(f * 7.0, 3.5);
-		p.y -= 4.9 * f * f + radio * 0.8; p.xz += vec2(1.6, 0.4) * viento * f * f;
+		p.y -= 4.9 * f * f + radio * 0.8; p.xz += aire.xy * 1.6 * soplo(o.xz) * f * f;
 		if (f > cae) { fuerza = 0.0; }
 		float real = radio; radio = max(radio, px * 0.55); fuerza *= mix(0.45, 1.0, clamp(real / radio, 0.0, 1.0));
 		w = p + normalize(vec3(v.z, 0.0, -v.x)) * VERTEX.x * radio / sqrt(estira) + vec3(0.0, VERTEX.y * radio * estira, 0.0);
 	} else {
 		float a = (f - cae) / 0.32; fuerza *= step(0.0, a) * step(a, 1.0) * (1.0 - a);
-		p.xz += vec2(1.6, 0.4) * viento * cae * cae;
+		p.xz += aire.xy * 1.6 * soplo(o.xz) * cae * cae;
 		w = vec3(p.x, r.x + 0.025, p.z) + vec3(VERTEX.x, 0.0, VERTEX.y) * mix(0.02, 0.13, a);
 	}
 	fuerza *= smoothstep(26.0, 18.0, d) * smoothstep(0.25, 0.8, d);

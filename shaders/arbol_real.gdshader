@@ -2,14 +2,15 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_lambert_wrap, specular_schlick_ggx, alpha_to_coverage;
 #include "res://shaders/city.gdshaderinc"
 #include "res://shaders/grow.gdshaderinc"
+#include "res://shaders/viento.gdshaderinc"
 // Arboles del estilo realista (tools/arboles_real.py). COLOR.rgb = tinte y sombra de adentro de la copa; COLOR.a = viento; UV.x > 5 = corteza que se repite.
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 const vec2 HOJA = vec2(2048.0, 1536.0);
 varying vec3 street; varying float var; varying float nieve_;
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz; nieve_ = INSTANCE_CUSTOM.w > 2.0 ? INSTANCE_CUSTOM.x : 0.0; var = fract(sin(dot(o.xz, vec2(12.99, 78.23))) * 4375.85);
-	float k = COLOR.a * (0.030 + 0.006 * min(VERTEX.y, 6.0));
-	VERTEX.xz += vec2(sin(TIME * 1.4 + o.x * 0.3 + VERTEX.y * 0.6), cos(TIME * 1.15 + o.z * 0.3 + VERTEX.x * 0.8)) * k + sin(TIME * 3.7 + VERTEX.xz * 2.3) * k * 0.25;
+	vec2 esp = floor(UV * vec2(4.0, 3.0));      // cada especie tiene su lugar en la hoja de fotos: unas son mas blandas que otras
+	VERTEX = al_viento(VERTEX, COLOR.a, 0.75 + 0.55 * fract(dot(esp, vec2(0.37, 0.61))), 1.0, MODEL_MATRIX);
 	VERTEX *= grow(INSTANCE_CUSTOM.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX);
 	street = vec3(0.0);
 	if (night * city_k > 0.02) { vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; vec3 wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); street = min(city_light(w, wn) * 0.75 + city_light(w, vec3(0.0, 1.0, 0.0)) * 0.35, vec3(2.0)); }

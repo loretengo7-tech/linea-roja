@@ -11,6 +11,13 @@ const LISTA := ["city_facade", "city_facade_cut", "city_facade_far", "city_facad
 ## Los que siguen siendo anime en el estilo mixto (mundo realista, gente anime).
 const GENTE := ["shib_people", "hero", "person", "person_hair", "kid", "crowd", "fur", "shib_umbrella", "car_driver"]
 
+## Variables de los sombreadores agregadas despues de la 2.1.2, con su valor de arranque: igual que en project.godot (lo comprueba tests/viento_test).
+const GLOBALES := {
+	"mundo_real": [RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 1.0], "espejo_y": [RenderingServer.GLOBAL_VAR_TYPE_FLOAT, -100000.0],
+	"sombra_nubes": [RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0], "viento": [RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.2], "helada": [RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0],
+	"aire": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0.932, -0.362, 0, 0)], "sin_luz": [RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2.ZERO],
+}
+
 var anime := true                 ## la gente
 var mundo := false                ## calles, casas, plantas, cielo y luz
 var arboles := true               ## arboles de fotos (assets/real)
@@ -36,10 +43,11 @@ func _init() -> void:
 		anime = OS.get_environment("ESTILO") != "realista"
 		mundo = OS.get_environment("ESTILO") in ["anime", "medio"]
 		arboles = OS.get_environment("ESTILO") != "anime"
-	if ProjectSettings.has_setting("shader_globals/mundo_real"):
-		RenderingServer.global_shader_parameter_set("mundo_real", float(not mundo))
-	else:      # app instalada antes de la 2.1.3: su project.godot no la trae
-		RenderingServer.global_shader_parameter_add("mundo_real", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, float(not mundo))
+	# Las apps instaladas antes de que existiera una variable no la traen en su project.godot (la actualizacion no lo cambia): se agrega aca
+	for n: String in GLOBALES:
+		if not ProjectSettings.has_setting("shader_globals/" + n):
+			RenderingServer.global_shader_parameter_add(n, GLOBALES[n][0], GLOBALES[n][1])
+	RenderingServer.global_shader_parameter_set("mundo_real", float(not mundo))
 	# Se cargan todos aca, en cualquier estilo: si uno se carga por primera vez en un hilo que arma muebles mientras el principal lo espera, el juego se traba.
 	for n: String in LISTA:
 		var pintado := anime and (mundo or n in GENTE)

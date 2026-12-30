@@ -4,6 +4,7 @@ render_mode cull_disabled, specular_disabled;
 #include "res://shaders/toon.gdshaderinc"
 #include "res://shaders/city.gdshaderinc"
 #include "res://shaders/grow.gdshaderinc"
+#include "res://shaders/viento.gdshaderinc"
 // Todo lo que crece en el bosque (tools/bosque.py): una sola hoja de textura. COLOR.rgb tiñe; COLOR.a = cuanto lo mueve el viento.
 uniform bool jardin = false;
 uniform float real = 0.0;      // 1 = estilo realista: colores de campo y luz pareja en lugar de la copa pintada
@@ -11,8 +12,7 @@ uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_disable;
 varying vec3 street; varying vec3 wn; varying float var; varying vec3 op; varying float nieve_;
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz; op = VERTEX; nieve_ = INSTANCE_CUSTOM.w > 2.0 ? INSTANCE_CUSTOM.x : 0.0; var = fract(sin(dot(o.xz, vec2(12.99, 78.23))) * 4375.85);
-	float k = COLOR.a * (0.035 + 0.006 * min(VERTEX.y, 6.0));
-	VERTEX.xz += vec2(sin(TIME * 1.5 + o.x * 0.3 + VERTEX.y * 0.6), cos(TIME * 1.2 + o.z * 0.3 + VERTEX.x * 0.8)) * k;
+	VERTEX = al_viento(VERTEX, COLOR.a, 1.1, jardin ? 0.0 : 1.0, MODEL_MATRIX);
 	VERTEX *= grow(INSTANCE_CUSTOM.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX);
 	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); street = vec3(0.0);
 	if (night * city_k > 0.02) { vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; street = min(city_light(w, wn) * 0.75 + city_light(w, vec3(0.0, 1.0, 0.0)) * 0.35, vec3(2.0)); }

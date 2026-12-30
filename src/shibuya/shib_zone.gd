@@ -377,10 +377,10 @@ func _brillos(ojo: Vector3, t: float) -> Array:
 		if (s[0] as Vector3).distance_squared_to(ojo) < 3600.0 and (ojo - s[0]).dot(s[2]) > 0.0:
 			var c: Color = s[1]
 			var u := fposmod(t + c.g, maxf(c.r, 1.0))
-			o.append([s[0], Color(0.05, 1.6, 1.0) if u < c.b else Color(1.8, 0.8, 0.05) if u < c.b + 1.6 else Color(1.9, 0.08, 0.05), 0.30])
+			o.append([s[0], (Color(0.05, 1.6, 1.0) if u < c.b else Color(1.8, 0.8, 0.05) if u < c.b + 1.6 else Color(1.9, 0.08, 0.05)) * Corriente.en(s[0]), 0.30])
 	if noche > 0.25:
 		if street:
-			for l: Array in street.lamps(ojo): o.append([l[1], Color(1.5, 1.05, 0.65) * noche, 0.42])
+			for l: Array in street.lamps(ojo): o.append([l[1], Color(1.5, 1.05, 0.65) * noche * Corriente.en(l[1]), 0.42])
 		if traffic:
 			for c: Dictionary in traffic.list:
 				if not c.has("xf") or (c.xf as Transform3D).origin.distance_squared_to(ojo) > 3600.0: continue

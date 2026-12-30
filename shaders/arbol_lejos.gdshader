@@ -5,6 +5,7 @@ render_mode cull_disabled, specular_disabled, shadows_disabled;
 #include "res://shaders/toon.gdshaderinc"
 #include "res://shaders/city.gdshaderinc"
 #include "res://shaders/grow.gdshaderinc"
+#include "res://shaders/viento.gdshaderinc"
 // Arbol de lejos: dos triangulos que giran hacia la camara con el arbol de cerca ya pintado (tools/estilo/lejos.gd).
 uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform float claro = 1.0;      // los realistas, horneados sin sombra propia, van mas oscuros
@@ -14,6 +15,7 @@ void vertex() {
 	vec3 v = MAIN_CAM_INV_VIEW_MATRIX[3].xyz - o; vec3 d = normalize(cross(vec3(0.0, 1.0, 0.0), v) + vec3(1e-5, 0.0, 0.0));
 	float s = length(MODEL_MATRIX[1].xyz) * grow(INSTANCE_CUSTOM.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX); float lado = var > 0.5 ? 1.0 : -1.0;
 	vec3 w = (d * VERTEX.x * lado + vec3(0.0, VERTEX.y, 0.0)) * s; rn = normalize(d * VERTEX.x * lado + vec3(0.0, abs(VERTEX.x) * 1.4 + 2.0, 0.0) + normalize(v) * 1.5);
+	w.xz += aire.xy * vence(VERTEX.y) * s * recio(soplo(o.xz)) * (1.0 + 0.40 * sin(TIME * 1.9 + o.x * 0.3 + o.z * 0.17));      // se vence con la misma rafaga que el de cerca
 	VERTEX = (transpose(mat3(MODEL_MATRIX)) * w) / max(dot(MODEL_MATRIX[1].xyz, MODEL_MATRIX[1].xyz), 1e-6);
 }
 float azar(vec2 p) { return fract(sin(dot(p, vec2(12.9, 78.2))) * 4375.8); }

@@ -36,5 +36,5 @@ void fragment() {
 	vec3 e = c * night * 1.6 * step(COLOR.a, 0.5);
 	if (luces) { float m = max(c.r, max(c.g, c.b)); e += c * night * smoothstep(0.30, 0.55, m) * 0.7; }
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
-	ALBEDO = c * mix(1.0, 0.8, wetness); EMISSION = e + city_light(wp, normalize(n)) * c * 0.8; ROUGHNESS = 0.9;
+	ALBEDO = c * mix(1.0, 0.8, wetness); EMISSION = e * corriente(wp) + city_light(wp, normalize(n)) * c * 0.8; ROUGHNESS = 0.9;
 }

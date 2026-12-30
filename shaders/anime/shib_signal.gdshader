@@ -41,5 +41,5 @@ void fragment() {
 		float on = step(UV.y, go ? left : 1.0 - left) * step(0.25, fract(UV.y * 8.0));
 		a = vec3(0.012); me = 0.0; e = (go ? vec3(0.02, 0.9, 0.55) : vec3(1.0, 0.1, 0.04)) * on * 2.0;
 	}
-	ALBEDO = a; ROUGHNESS = ro; METALLIC = me; SPECULAR = 0.4; EMISSION = e + city_light(wp, wn) * (a + 0.02);
+	ALBEDO = a; ROUGHNESS = ro; METALLIC = me; SPECULAR = 0.4; EMISSION = e * corriente(wp) + city_light(wp, wn) * (a + 0.02);
 }

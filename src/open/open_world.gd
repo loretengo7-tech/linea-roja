@@ -38,6 +38,7 @@ var haces: Haces
 var volcables: Volcables
 var aleros: Aleros
 var hojarasca: Hojarasca
+var chapuzon: Chapuzon
 var reflejo: ReflejoAgua
 var actions: WorldActions
 var doing: Doing
@@ -182,6 +183,8 @@ func _ready() -> void:
 	add_child(haces)
 	hojarasca = Hojarasca.new()
 	add_child(hojarasca)
+	chapuzon = Chapuzon.new()
+	add_child(chapuzon)
 	reflejo = ReflejoAgua.new()
 	reflejo.env = sky.env
 	reflejo.agua = load("res://assets/materials/water.tres")
@@ -351,9 +354,10 @@ func _connect() -> void:
 	Life.look_changed.connect(func() -> void: walker.set_look(Life.s.look))
 	Life.hour_passed.connect(_on_hour)
 	Life.missions.completed.connect(func(_m: Dictionary) -> void: _auto_target.call_deferred())
-	sky.thunder.connect(func(d: float) -> void:
-		await get_tree().create_timer(d).timeout
-		AudioManager.at(self, "thunder", cam.global_position + Vector3(0, 20, 0), 4.0 - d * 2.0, randf_range(0.8, 1.1), 500.0))
+	sky.thunder.connect(func(km: float) -> void:
+		var t := WorldSky.trueno(km)
+		await get_tree().create_timer(t.x, false).timeout
+		AudioManager.at(self, "thunder", cam.global_position + Vector3(0, 20, 0), t.y, t.z * randf_range(0.94, 1.06), 500.0))
 	fleet.entered.connect(_on_enter)
 	fleet.exited.connect(_on_exit)
 	var dust := StepFX.new()
@@ -909,6 +913,8 @@ func _process(dt: float) -> void:
 		vaho.tick(dt, c.global_position, sky, walker.boca(), walker.mode != Walker.Mode.HIDDEN and fleet.driving == null, fleet.driving, p.y - (0.4 if fleet.driving else 0.0))
 		var cae := float(sky.state.get("rain", 0.0)) if not ins and not tunnel and fleet.driving == null and sky.nevando < 0.05 else 0.0
 		if cae > 0.08 and vaho.cubierto(dt, get_world_3d(), walker.global_position): cae = 0.0
+		if not ins and not tunnel and sky.nevando < 0.05:
+			vaho.empapado = minf(1.0, vaho.empapado + 0.6 * chapuzon.tick(dt, c.global_position, sky.wetness, traffic.list, fleet.driving, walker.global_position if walker.mode == Walker.Mode.FOOT and fleet.driving == null else Vector3.INF, shib.folk if in_tokyo() and shib else null))
 		vaho.moja(dt, cae, walker.global_transform, walker.mode == Walker.Mode.FOOT and fleet.driving == null)
 		aleros.tick(dt, c.global_position, sky, not ins and not tunnel)
 		var piso: Array = []
@@ -1020,7 +1026,22 @@ func _environment(p: Vector3) -> void:
 	if in_tokyo(): shib.noche = sky.night
 	post.sun_power = clampf(sky.sun.light_energy / 3.0, 0.0, 1.0) * (1.0 - sky.night) * float(sky.sun.shadow_enabled)
 	sky.open = move_toward(sky.open, 1.0 if zone == "pais" else 0.15 if in_tokyo() else 1.0 if not CityPlan.in_city(p) or p.z > 375.0 else 0.75 if low else 0.0, 0.05 if ready_t > 1.0 else 1.0)
+	_corte()
 	_street_lights(p)
+
+
+## Cortes de luz de algunas tormentas.
+func _corte() -> void:
+	if Corriente.fijo: return
+	var c := Life.corte(ShibuyaPlan.cur.id if in_tokyo() else zone)
+	var antes := Corriente.cuanto
+	Corriente.poner(c)
+	if not Life.active: return
+	if antes < 0.05 and c.x > 0.4:
+		sky.relampago()
+		Life.notify("Corte de luz", "Un rayo dejó a oscuras parte de la zona. La cuadrilla ya está trabajando.", "bad")
+	elif antes > 0.01 and c.x <= 0.01:
+		Life.notify("Volvió la luz", "La electricidad está de vuelta en toda la zona.", "good")
 
 
 ## Las farolas iluminan personas y autos cercanos; el piso ya las calcula en su material.
@@ -1039,7 +1060,7 @@ func _street_lights(p: Vector3) -> void:
 	var end := minf(near[n][0].distance_to(p) if near.size() > n else 55.0, 55.0)
 	var want: Array = []
 	for x: Array in near.slice(0, n):
-		want.append([x[1], 5.0 * smoothstep(end, end * 0.35, x[0].distance_to(p))])
+		want.append([x[1], 5.0 * smoothstep(end, end * 0.35, x[0].distance_to(p)) * Corriente.en(x[1])])
 	for e: Array in _lamp_at:
 		var k := want.find_custom(func(w: Array) -> bool: return (w[0] as Vector3).distance_squared_to(e[0]) < 0.5) if e[0] != Vector3.INF else -1
 		e[1] = want[k][1] if k >= 0 else 0.0

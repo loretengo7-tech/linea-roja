@@ -24,7 +24,7 @@ void fragment() {
 #endif
 	ALBEDO = c * (tele ? 0.25 : 0.80); ROUGHNESS = 0.8;
 	float br = max(e, step(0.02, q.a) * 1.0) * q.a;
-	EMISSION = c * br * mix(tele ? 0.85 : 0.10, tele ? 1.35 : 1.05, night) + c * city_light(wp, wn) * 0.55 * (tele ? 0.0 : 1.0);
+	EMISSION = c * br * corriente(wp) * mix(tele ? 0.85 : 0.10, tele ? 1.35 : 1.05, night) + c * city_light(wp, wn) * 0.55 * (tele ? 0.0 : 1.0);
 #ifdef ANIME
 	EMISSION += c * vec3(0.10, 0.08, 0.22) * night * (1.0 - q.a);
 #endif

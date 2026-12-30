@@ -15,5 +15,5 @@ void fragment() {
 #ifdef ANIME
 	METALLIC = COLOR.g * 0.25;
 #endif
-	EMISSION = c * (city_light(wp, wn) * 0.6 * COLOR.b + COLOR.a * COLOR.b * 0.95);
+	EMISSION = c * (city_light(wp, wn) * 0.6 * COLOR.b + COLOR.a * COLOR.b * 0.95 * corriente(wp));
 }

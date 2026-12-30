@@ -177,15 +177,12 @@ func _process(dt: float) -> void:
 	if kind == "storm" and state.rain > 0.6:
 		_bolt -= dt
 		if _bolt <= 0.0:
-			_bolt = randf_range(6.0, 22.0)
-			_flash = 1.0
-			var az := randf() * TAU
-			_rayo = Vector3(cos(az), sin(az), randf() * 40.0)
-			thunder.emit(randf_range(0.3, 3.0))
+			relampago()
 	_flash = maxf(_flash - dt * 2.4, 0.0)
 	_sky_t = fmod(_sky_t + dt * (1.0 + 2.5 * float(state.wind)), 36000.0)
 	RenderingServer.global_shader_parameter_set("sky_t", _sky_t)
-	Vuelo.clima = 0.12 if indoor else 0.8 + 1.9 * float(state.wind) + 0.5 * float(state.rain)
+	Viento.tick(dt, days, float(state.wind))
+	Vuelo.clima = 0.12 if indoor else 0.8 + 1.9 * Viento.fuerza + 0.5 * float(state.rain)
 	_meteor(dt)
 	_arcoiris(dt)
 	if omen != omen_to:
@@ -203,13 +200,31 @@ func _process(dt: float) -> void:
 
 
 ## El relampago alumbra de verdad: por un instante hay un sol frio y bajo del lado del rayo, y los edificios recortan su sombra.
+func relampago() -> void:
+	_bolt = randf_range(6.0, 22.0)
+	_flash = 1.0
+	var az := randf() * TAU
+	_rayo = Vector3(cos(az), sin(az), randf() * 40.0)
+	_km = clampf(_km + randf_range(-1.6, 1.6), 0.15, 7.0)      # la tormenta se acerca y se aleja; el trueno tarda lo que tarda el sonido
+	thunder.emit(_km)
+
+
+## Distancia del ultimo rayo, en kilometros.
+var _km := randf_range(1.0, 5.0)
+## Cuanto tarda en oirse, con que volumen (dB) y con que tono: de cerca es un chasquido; de lejos, un retumbar grave que llega despues.
+static func trueno(km: float) -> Vector3:
+	return Vector3(km / 0.34, lerpf(5.0, -11.0, sqrt(clampf(km / 7.0, 0.0, 1.0))), lerpf(1.12, 0.66, clampf(km / 6.0, 0.0, 1.0)))
+
+
 var _rayo := Vector3.ZERO
 var _ojo := 0.0
 var _expo := 1.0
+var _encauza_n := 0
 func _destello() -> void:
 	var k := _flash * _flash * (0.65 + 0.35 * sin(_flash * 46.0)) if _flash > 0.0 else 0.0
 	var suave: bool = SaveSystem.setting("menos_destellos")
 	if suave: k = _flash * (1.0 - _flash) * 0.45      # sube y baja despacio, sin parpadeo
+	k *= lerpf(1.0, 0.40, clampf(_km / 7.0, 0.0, 1.0))
 	_mat.set_shader_parameter("rayo", Vector4(_rayo.x, _rayo.y, _rayo.z, k))
 	if k > 0.02 and not indoor and not suave:
 		sun.light_color = sun.light_color.lerp(Color(0.72, 0.82, 1.0), minf(k * 2.0, 1.0))
@@ -419,10 +434,19 @@ func refresh() -> void:
 	RenderingServer.global_shader_parameter_set("wetness", wetness)
 	RenderingServer.global_shader_parameter_set("night", lit)
 	RenderingServer.global_shader_parameter_set("rain_amount", state.rain)
-	RenderingServer.global_shader_parameter_set("viento", state.wind)
+	_mat.set_shader_parameter("tormenta", smoothstep(0.66, 0.94, float(state.grey)) * float(GraphicsSettings.look > 0) * (1.0 - nevando))
+	RenderingServer.global_shader_parameter_set("helada", helada())
 	RenderingServer.global_shader_parameter_set("sombra_nubes", (1.0 - night) * (1.0 - smoothstep(0.15, 0.6, grey)) * smoothstep(0.30, 0.60, float(state.cover)) * float(GraphicsSettings.look > 0))
 	RenderingServer.global_shader_parameter_set("indoors", indoor_light)
 	_night_props(lit)
+
+
+## Escarcha: las madrugadas despejadas de invierno (y las de cualquier dia frio donde hay nieve). Se derrite a media mañana.
+func helada() -> float:
+	if not Life.s.has("minutes"): return 0.0      # sin partida no hay fecha
+	var invierno := maxf(1.0 if Life.season() == 0 else 0.35 if Life.season() == 3 and Life.date().month == 10 else 0.0, frio)
+	var h := smoothstep(1.5, 4.5, hour) * smoothstep(9.3, 7.4, hour)
+	return invierno * h * smoothstep(0.75, 0.40, float(state.get("grey", 0.0))) * smoothstep(0.3, 0.05, wetness)
 
 
 ## Hora azul: la media hora despues de que se pone el sol y la de antes de que salga. 0 a 1.
@@ -507,6 +531,7 @@ func _redden(k: float, zen: Color, hor: Color) -> void:
 
 var _last_lit := -1.0
 func _night_props(l: float) -> void:
+	l *= Corriente.en(spot)      # sin luz en la cuadra, los focos quedan apagados
 	if absf(l - _last_lit) < 0.02:
 		return
 	_last_lit = l
@@ -673,20 +698,28 @@ func follow(cam: Transform3D, velocity: Vector3, ground: Vector3) -> void:
 		_techo.visible = on or nevando > 0.05 and not indoor
 		if _techo.visible:
 			_seguir_techo(cam.origin)
+	if not indoor and _encauza_n != Engine.get_process_frames() / 6:      # la calle encauza el viento
+		_encauza_n = Engine.get_process_frames() / 6
+		Viento.encauzar(get_world_3d().direct_space_state, ground)
+	var lleva := Viento.dir() * Viento.fuerza * (0.55 + 0.8 * Viento.rafaga(cam.origin))      # lo que cae, cae hacia donde sopla
 	var cae := nevando > 0.05 and not indoor
 	if cae != _copos.visible:
 		_copos.visible = cae
 		_copos.emitting = cae
 		if cae: _copos.restart()
 	if cae:
-		_copos.global_position = cam.origin + velocity * 1.2 + Vector3.UP * 5.0
+		_copos.global_position = cam.origin + velocity * 1.2 + Vector3.UP * 5.0 - lleva * 5.0
+		var pc := _copos.process_material as ParticleProcessMaterial      # con ventisca la nieve cruza de costado
+		pc.direction = (Vector3(0.0, -1.35, 0.0) + lleva * 4.5).normalized()
+		pc.initial_velocity_min = 1.0 + lleva.length() * 3.4
+		pc.initial_velocity_max = 1.9 + lleva.length() * 5.2
 		_copos.transparency = 1.0 - clampf(nevando * 1.3, 0.0, 1.0)
 	if not on:
 		return
 	var f := -cam.basis.z
 	f.y = 0
 	_rain.global_position = cam.origin + f.normalized() * 9.0 + velocity * 0.30 + Vector3.UP * 7.0
-	_pm.direction = (Vector3(1.5 + 7.0 * state.wind, -22, 0) - velocity * 0.35).normalized()
+	_pm.direction = (Viento.dir() * 1.2 + lleva * 8.0 + Vector3(0, -22, 0) - velocity * 0.35).normalized()
 	if _techo:
 		_mcae.set_shader_parameter("vel", (_pm.direction as Vector3) * 23.5)
 		_mcae.set_shader_parameter("tam", lerpf(0.55, 1.25, state.rain))

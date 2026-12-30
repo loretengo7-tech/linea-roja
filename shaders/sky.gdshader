@@ -25,6 +25,7 @@ uniform float arco = 0.0;            // arcoiris: enfrente del sol, con lluvia y
 uniform vec3 moon_dir = vec3(0.0, -1.0, 0.0);
 uniform vec3 moon_sun = vec3(0.0, 1.0, 0.0);         // de donde le pega el sol a la luna: da la fase
 uniform float moon_k = 0.0;
+uniform float tormenta = 0.0;      // nubes de tormenta: jirones bajos y rapidos, panzas con relieve y cortinas de agua a lo lejos
 uniform vec4 rayo = vec4(0.0);      // relampago: hacia donde (x, z), cual y cuanto brilla
 uniform float moon_lit = 0.0;        // parte iluminada
 uniform vec4 meteor_a = vec4(0.0);
@@ -188,6 +189,15 @@ void sky() {
 		float thick = max(t1 - th, 0.0) * 1.5 + max(t2 - th, 0.0) * 1.1 + max(dens - th, 0.0) * 1.0;
 		float light = clamp(exp(-thick * 2.7) * 1.15 + (dens - t1) * 1.6, 0.0, 1.0);
 		vec3 cc = mix(cloud_dark, cloud_lit, light);
+		if (tormenta > 0.01 && !AT_CUBEMAP_PASS) {
+			vec2 u3 = uv * 0.34 + go * 8.0 + 0.37; vec2 u4 = uv * 0.105 + go * 1.6 + 0.71;
+			float bulto = textureLod(cloud_tex, u4, 0.0).r; float cae = textureLod(cloud_tex, u4 + su * 0.022, 0.0).r;      // la panza de la nube: lomas y valles grandes
+			float rel = clamp((bulto - cae) * 5.0 + (dens - t1) * 2.0 + 0.5, 0.0, 1.0);
+			cc = mix(cc, mix(cloud_dark * 0.42, cloud_lit * 0.92, rel * rel * 0.75 + 0.25 * smoothstep(0.30, 0.75, bulto)), 0.85 * tormenta);
+			float jiron = smoothstep(0.52, 0.80, textureLod(cloud_tex, u3, 0.0).r + (fine - 0.5) * 0.30);
+			cc = mix(cc, cloud_dark * 0.50, jiron * 0.70 * tormenta); a = max(a, smoothstep(0.3, 0.9, tormenta));      // un cielo de tormenta no tiene agujeros
+			cc += vec3(0.55, 0.65, 0.95) * rayo.w * smoothstep(0.35, 0.8, bulto) * (0.12 + 0.88 * pow(max(dot(normalize(d.xz), normalize(rayo.xy + 1e-4)), 0.0), 6.0)) * 0.9;      // el relampago prende la nube por dentro
+		}
 		cc += sun_c * pow(max(mu, 0.0), 8.0) * (1.0 - a * 0.75) * 0.9 * haze * 2.0;
 		cc += vec3(0.50, 0.58, 0.80) * halo * light * (0.05 + 0.34 * pow(max(mc, 0.0), 40.0) * (1.0 - a * 0.6));
 		float ci = smoothstep(0.52, 0.98, textureLod(cloud_tex, uv * vec2(0.09, 0.13) + 0.5 + go * 0.6, 0.0).b) * cirrus;
@@ -197,6 +207,11 @@ void sky() {
 		col = mix(col, cloud_lit, ci * 0.55 * fade);
 		col = mix(col, cc, cover);
 	} else col += beyond;
+	if (tormenta > 0.01 && !AT_CUBEMAP_PASS && d.y > -0.02 && d.y < 0.30) {      // a lo lejos se ve llover: cortinas inclinadas que cuelgan de la nube
+		float az = atan(d.z, d.x) * 0.31831 + d.y * 0.10 + sky_t * 0.0004;
+		float cor = smoothstep(0.40, 0.66, textureLod(cloud_tex, vec2(az, 0.13), 3.0).r) * (0.75 + 0.5 * (textureLod(cloud_tex, vec2(az * 14.0, d.y * 0.25 + 0.4), 1.0).g - 0.5));
+		col = mix(col, mix(cloud_dark, horizon, 0.45) * 0.72, clamp(cor, 0.0, 1.0) * smoothstep(0.30, 0.08, d.y) * smoothstep(-0.02, 0.07, d.y) * 0.70 * tormenta);
+	}
 #endif
 	if (arco > 0.005 && !AT_CUBEMAP_PASS && d.y > -0.02) {      // 42 grados alrededor del punto opuesto al sol, el rojo por fuera; el segundo, mas palido y al reves
 		float an = degrees(acos(clamp(-mu, -1.0, 1.0)));

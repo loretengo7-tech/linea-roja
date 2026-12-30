@@ -131,6 +131,18 @@ viento={
 "type": "float",
 "value": 0.2
 }
+helada={
+"type": "float",
+"value": 0.0
+}
+sin_luz={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
+aire={
+"type": "vec4",
+"value": Vector4(0.932, -0.362, 0, 0)
+}
 rain_amount={
 "type": "float",
 "value": 0.0

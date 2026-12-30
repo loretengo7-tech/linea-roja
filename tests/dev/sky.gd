@@ -3,7 +3,9 @@ extends Node3D
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	SaveSystem.path = "user://dev_sky.json"
+	SaveSystem.data.settings.quality = 2
 	GraphicsSettings.adaptive = false
+	GraphicsSettings.apply()
 	CityPlan.ensure()
 	CityGlow.build()
 	var sk := WorldSky.new()

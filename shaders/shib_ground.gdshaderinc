@@ -1,5 +1,6 @@
 // Calles de los barrios de Tokio: el material sale del tipo de suelo que trae cada vertice en UV.x.
 #include "res://shaders/city.gdshaderinc"
+#include "res://shaders/viento.gdshaderinc"
 #ifndef ANIME
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 #endif
@@ -170,6 +171,12 @@ void shib_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 		vec2 g = p * 2.3; vec2 c = floor(g); float r0 = chash(c); float tt = fract(TIME * 1.4 + r0);
 		vec2 dd = fract(g) - 0.5 - (vec2(r0, fract(r0 * 7.31)) - 0.5) * 0.5; float r = length(dd);
 		n.xz += dd / max(r, 0.01) * sin((r - tt * 0.45) * 60.0) * exp(-abs(r - tt * 0.45) * 26.0) * (1.0 - tt) * 0.7 * puddle * rain_amount;
+		if (rain_amount > 0.45 && puddle > 0.35) {      // con lluvia fuerte la gota deja una burbuja que corre un poco y revienta
+			vec2 gb = p * 3.1 + 17.0; vec2 cb = floor(gb); float az = chash(cb + 5.0); float tb = fract(TIME * 0.55 + az); float rb = 0.05 + 0.07 * fract(az * 13.7);
+			vec2 db = fract(gb) - 0.5 - (vec2(fract(az * 5.3), fract(az * 9.1)) - 0.5) * 0.5 - aire.xy * tb * 0.12; float lb = length(db) / rb;
+			float hay = step(az, 0.55 * rain_amount) * step(tb, 0.45 + 0.4 * fract(az * 3.3)) * smoothstep(0.0, 0.05, tb) * smoothstep(1.0, 0.92, lb) * smoothstep(0.045, 0.018, fwidth(p.x) + fwidth(p.y));
+			n.xz = mix(n.xz, db / rb * 1.6, hay * 0.8); alb = mix(alb, alb + vec3(0.10, 0.11, 0.12), hay * smoothstep(0.62, 0.95, lb));
+		}
 	}
 #ifdef ANIME
 	if (k > 1) { alb = pintar(alb, pt, 0.5); }

@@ -107,3 +107,40 @@ static func vestir(d: Array) -> Array:
 						ix.append_array([i, i + 1, i + c, i + 1, i + c + 1, i + c])
 		out.append(["tela", v, n, k, u, ix, u2])
 	return out
+
+
+## La misma malla con cada triangulo grande y plano partido en cuatro, `veces` veces: asi una prenda de dos triangulos puede ondear.
+static func partir(m: Mesh, veces: int) -> ArrayMesh:
+	var a := m.surface_get_arrays(0)
+	for _i in veces:
+		var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var nu := v.size()
+		var pares: Array[Vector2i] = []
+		var hechos := {}
+		var nuevo := PackedInt32Array()
+		for t in range(0, ix.size(), 3):
+			var e := [ix[t], ix[t + 1], ix[t + 2]]
+			if absf(v[e[0]].z - v[e[1]].z) + absf(v[e[1]].z - v[e[2]].z) > 0.001 or (v[e[1]] - v[e[0]]).cross(v[e[2]] - v[e[0]]).length() < 0.004:
+				nuevo.append_array(e)
+				continue
+			var med := []
+			for k in 3:
+				var c := Vector2i(mini(e[k], e[(k + 1) % 3]), maxi(e[k], e[(k + 1) % 3]))
+				if not hechos.has(c):
+					hechos[c] = nu + pares.size()
+					pares.append(c)
+				med.append(hechos[c])
+			nuevo.append_array([e[0], med[0], med[2], med[0], e[1], med[1], med[2], med[1], e[2], med[0], med[1], med[2]])
+		for q in Mesh.ARRAY_MAX:
+			if a[q] == null or q == Mesh.ARRAY_INDEX: continue
+			if q not in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
+				a[q] = null
+				continue
+			var l = a[q]
+			for c in pares: l.append((l[c.x] + l[c.y]) * 0.5)
+			a[q] = l
+		a[Mesh.ARRAY_INDEX] = nuevo
+	var o := ArrayMesh.new()
+	o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return o

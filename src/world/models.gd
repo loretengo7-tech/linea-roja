@@ -603,6 +603,10 @@ static func roji(id: String) -> Mesh:
 				n.mesh.surface_set_material(0, h if g == "verde" else s)
 				_roji[String(n.name)] = n.mesh
 			r.free()
+		var t := s.duplicate() as ShaderMaterial
+		t.set_shader_parameter("tendida", 1.0)
+		_roji["ropa"] = Tela.partir(_roji["ropa"], 2)
+		_roji["ropa"].surface_set_material(0, t)
 	return _roji[id]
 
 

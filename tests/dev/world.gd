@@ -292,6 +292,9 @@ func step(s: String) -> void:
 			var g: Vector3 = v[0].origin
 			var h: Vector3 = v[1].origin
 			await step("eye %f %f %f %f %f %f 62" % [g.x, g.y, g.z, h.x, h.y, h.z])
+		"corte":      # corte <parte a oscuras 0-1> <semilla>: corte de luz fijo
+			Corriente.fijo = true
+			Corriente.poner(Vector2(float(p[1]), float(p[2])))
 		"omen":      # el cielo de la noche roja
 			w.sky.omen = float(p[1])
 			w.sky.omen_to = w.sky.omen

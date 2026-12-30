@@ -106,5 +106,5 @@ void fragment() {
 	if (mundo_real < 0.5) { float g = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(g), c, 1.25) * 1.12; }
 	float moja = wetness * (k == 3 || k == 7 || k == 8 || k == 14 ? 0.0 : 1.0) * smoothstep(0.5, 0.95, ve); c *= mix(1.0, 0.72, moja); ru = mix(ru, ru * 0.55, moja);
 	float so = mix(0.35, 1.0, ve); ALBEDO = c; AO = so; AO_LIGHT_AFFECT = 0.35; ROUGHNESS = ru; SPECULAR = es; METALLIC = me;
-	EMISSION = e + city_light(wp, normalize((MODEL_MATRIX * vec4(n, 0.0)).xyz)) * c * 0.8 + c * vec3(0.05, 0.06, 0.11) * night * so;
+	EMISSION = e * corriente(wp) + city_light(wp, normalize((MODEL_MATRIX * vec4(n, 0.0)).xyz)) * c * 0.8 + c * vec3(0.05, 0.06, 0.11) * night * so;
 }

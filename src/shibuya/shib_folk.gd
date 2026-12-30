@@ -32,6 +32,7 @@ class One:
 	var mm: MultiMesh
 	var slot := -1
 	var pie := -1                ## su lugar entre las sombras de contacto
+	var seco := 0.0              ## hasta cuando no lo vuelven a salpicar
 	var down := 0                ## 1 en el piso, 2 se levanta, 3 huye
 	var hurt := 0.0
 	var dead := false            ## no se levanta: cuando termina de estar en el piso aparece otro lejos
@@ -470,6 +471,18 @@ func panic(p: Vector3, r: float) -> void:
 		o.cr = -1
 		_run(o)
 		_write(o)
+
+
+## Lo salpico un auto: se frena y se da vuelta a mirarlo. Una vez cada tanto.
+func salpicado(o: One, de: Vector3) -> void:
+	if clock < o.seco: return
+	o.seco = clock + 12.0
+	var q := at(o)
+	if o.walking and graph.spot(o.next).distance_squared_to(q) < graph.spot(o.i).distance_squared_to(q): o.i = o.next
+	o.a = q
+	_stand(o, _rng.randf_range(1.6, 2.8), 2, atan2(q.x - de.x, q.z - de.z))
+	o.cr = -1
+	_write(o)
 
 
 func _stand(o: One, secs: float, clip: int, yaw := INF) -> void:

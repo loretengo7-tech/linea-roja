@@ -6,6 +6,7 @@ render_mode cull_disabled, alpha_to_coverage, specular_disabled;
 #include "res://shaders/toon.gdshaderinc"
 #include "res://shaders/city.gdshaderinc"
 #include "res://shaders/grow.gdshaderinc"
+#include "res://shaders/viento.gdshaderinc"
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec3 tint : source_color = vec3(1.0);
 uniform vec4 bloom : source_color = vec4(1.0, 1.0, 1.0, 0.0);      // color de floracion (cerezo, ginkgo) y cuanto tapa al verde
@@ -23,8 +24,7 @@ void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz;
 	var = fract(sin(dot(o.xz, vec2(12.99, 78.23))) * 4375.85);
 	float k = sway * clamp(VERTEX.y * 0.12, 0.0, 1.0) * (0.4 + UV.y);
-	VERTEX.x += sin(TIME * 1.6 + o.x * 0.3 + VERTEX.y * 0.7) * k;
-	VERTEX.z += cos(TIME * 1.25 + o.z * 0.3 + VERTEX.x) * k * 0.7;
+	VERTEX = al_viento(VERTEX, k * 14.0, 1.0, 1.0, MODEL_MATRIX);
 	VERTEX *= grow(INSTANCE_CUSTOM.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX);
 #ifdef ANIME
 	redondo = ((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - vec3(o.x, o.y + 3.9 * length(MODEL_MATRIX[1].xyz), o.z)) * vec3(1.0, 1.25, 1.0);

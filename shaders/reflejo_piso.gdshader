@@ -24,6 +24,7 @@ void vertex() {
 	q.y = g; g_ = q; alto = p.y - g; float h = cam.y - g; float lejos = length(p.xz - cam.xz);
 	va = smoothstep(0.15, 0.6, h) * step(0.05, alto) * smoothstep(110.0, 70.0, lejos);
 	wp = p; if (clase != 3) { va *= libre(q.xz, p.xz, 12); }      // un edificio en el medio lo tapa; en los frentes grandes se mira pixel por pixel
+	if (clase != 2) { va *= mix(1.0, corriente(p), night); }      // sin electricidad no hay cartel que reflejar (los faroles y semaforos los apaga quien arma la lista)
 	vec4 e = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p.x, 2.0 * g - p.y, p.z, 1.0);
 	vec4 k = PROJECTION_MATRIX * vec4((VIEW_MATRIX * vec4(q, 1.0)).xyz * (1.0 - clamp(0.10 / max(h, 0.2) + 0.012, 0.0, 0.35)), 1.0);
 	if (clase != 2) { va *= smoothstep(0.0, 0.12, dot(normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz), normalize(cam - p))); }      // de espaldas no se ve

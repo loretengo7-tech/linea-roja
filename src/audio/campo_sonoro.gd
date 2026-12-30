@@ -21,6 +21,8 @@ var _v: Array[AudioStreamPlayer3D] = []
 var _hasta: PackedFloat32Array = []
 var _t := 2.0
 var _reloj := 0.0
+var _aire := AudioStreamPlayer.new()
+var _soplido := 0.0
 
 
 func _init() -> void:
@@ -28,6 +30,8 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	_aire.bus = "Outside"
+	add_child(_aire)
 	for i in VOCES:
 		var a := AudioStreamPlayer3D.new()
 		a.bus = "Outside"
@@ -55,6 +59,7 @@ static func puede(estacion: int, hora: float, campo: float, pueblo: float, ciuda
 ## `lugar`: 0 campo, 1 pueblo, 2 ciudad.
 func tick(dt: float, oido: Vector3, afuera: bool, lugar: int, estacion: int, hora: float, lluvia: float, mojado: float, frio: float) -> void:
 	_reloj += dt
+	_silba(dt, oido, afuera, lugar)
 	for i in VOCES:
 		if _v[i].playing and (_reloj > _hasta[i] or not afuera or lluvia > 0.45 or _v[i].global_position.distance_to(oido) > _v[i].max_distance + 10.0):
 			_v[i].volume_db -= dt * 22.0
@@ -77,6 +82,18 @@ func tick(dt: float, oido: Vector3, afuera: bool, lugar: int, estacion: int, hor
 	var q: Array = QUIEN[e[0]]
 	if e[0] in SEGUIDOS and _v.any(func(a: AudioStreamPlayer3D) -> bool: return a.playing and a.has_meta("q") and a.get_meta("q") == e[0]): return
 	_canta(libre, e[0], oido, randf_range(9.0, 26.0), q[7], q[6], q[8], q[9])
+
+
+## El viento se oye crecer con cada rafaga, la misma que dobla los arboles. Con brisa, nada.
+func _silba(dt: float, oido: Vector3, afuera: bool, lugar: int) -> void:
+	var k := smoothstep(0.16, 1.1, Viento.soplo(oido)) * (1.0 if lugar == 0 else 0.75) * (1.0 if afuera else 0.18)
+	_soplido = lerpf(_soplido, k, 1.0 - exp(-dt * 1.6))
+	if _soplido > 0.015 and not _aire.playing:
+		_aire.stream = AudioManager.sound("wind", true)
+		if _aire.stream: _aire.play()
+	elif _soplido < 0.008 and _aire.playing: _aire.stop()
+	_aire.volume_db = linear_to_db(maxf(_soplido, 0.0001)) - 10.0
+	_aire.pitch_scale = 0.62 + 0.30 * _soplido
 
 
 func _canta(i: int, q: String, oido: Vector3, lejos: float, alto: float, db: float, alcance: float, tono: float) -> void:

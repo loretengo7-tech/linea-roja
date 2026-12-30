@@ -160,7 +160,8 @@ func apply(l: Dictionary) -> void:
 		return
 	var sex: String = l.get("sex", "m")
 	var face: String = Look.faces(sex)[clampi(int(l.get("face", 0)), 0, 10)]
-	var outfit: String = l.get("outfit", face)
+	var outfit: String = l.get("outfit", "")
+	if outfit == "": outfit = face      # los policias traen solo la ropa anime
 	var bi := _info(outfit)
 	var hi := _info(face)
 	var model := _scene(outfit).instantiate()

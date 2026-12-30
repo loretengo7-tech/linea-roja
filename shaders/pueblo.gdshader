@@ -3,16 +3,25 @@ render_mode specular_disabled;
 #include "res://shaders/toon.gdshaderinc"
 #include "res://shaders/city.gdshaderinc"
 #include "res://shaders/grow.gdshaderinc"
+#include "res://shaders/viento.gdshaderinc"
 // Casas, tren y paso a nivel de Hoshimi-cho (tools/pueblito.py): color por vertice y pintura a mano segun el acabado.
 global uniform sampler2D pint_piso : filter_linear_mipmap_anisotropic, repeat_enable;      // asfalto, losas, pasto, mosaico
 uniform float recorte = 0.0;            // tren: solo se ve entre x_a y x_b (las bocas de los tuneles)
 uniform vec2 entre = vec2(-1e6, 1e6);
 uniform float aviso = 0.0;              // paso a nivel cerrandose: los focos titilan
 uniform sampler2DArray mat_c : source_color, filter_linear_mipmap_anisotropic, repeat_enable;      // estilo realista: los materiales con foto de las casas
-varying vec3 wp; varying vec3 wn; varying flat float kind; varying flat float seed; 
+varying vec3 wp; varying vec3 wn; varying flat float kind; varying flat float seed;
+uniform float tendida = 0.0;            // ropa colgada de un caño: flamea, y cuando llueve la entran
 void vertex() {
+	if (tendida > 0.5 && VERTEX.z > 0.495 && VERTEX.z < 0.505 && VERTEX.y < 0.0205) {
+		vec3 mo = MODEL_MATRIX[3].xyz; float az = fract(sin(dot(mo.xz, vec2(12.99, 78.23)) + mo.y) * 4375.85); float s = soplo(mo.xz); float y = max(0.02 - VERTEX.y, 0.0);
+		vec3 d = (vec3(aire.x, 0.0, aire.y) * mat3(MODEL_MATRIX)) / length(MODEL_MATRIX[1].xyz);
+		float g = d.z * s * 0.95 + (0.05 + 0.30 * s) * sin(TIME * 2.1 + VERTEX.x * 2.2 + az * 6.3) + (0.03 + 0.22 * s) * sin(TIME * 4.7 + VERTEX.x * 5.0 - y * 5.0 + az * 9.0) * y;
+		g = clamp(g, -0.75, 1.25); VERTEX.z += sin(g) * y; VERTEX.y += (1.0 - cos(g)) * y; VERTEX.x += d.x * s * 0.35 * y;
+		float junta = smoothstep(0.03 + az * 0.18, 0.10 + az * 0.18, wetness * (1.0 - shib_snow));      // la corren por el caño y desaparece adentro
+		VERTEX = mix(VERTEX, vec3(1.0, 0.02, 0.0), junta); if (junta > 0.96) { VERTEX = vec3(1.0, 0.02, 0.0); }
+	}
 	VERTEX *= grow(INSTANCE_CUSTOM.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX);
-	
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); kind = UV2.x; vec3 o = MODEL_MATRIX[3].xyz; seed = UV2.y > 0.0 ? UV2.y : fract(sin(dot(o.xz, vec2(12.99, 78.23))) * 4375.85);
 	// Los cables (3a3a42) miden menos que un punto del mapa de sombras: rayaban las paredes. La sombra del sol se dibuja con proyeccion ortogonal.
 	if (PROJECTION_MATRIX[3][3] > 0.5 && distance(COLOR.rgb, vec3(0.2275, 0.2275, 0.2588)) < 0.006) { VERTEX = vec3(0.0, -50.0, 0.0); }
@@ -61,5 +70,5 @@ void fragment() {
 	else if (m < 0.35) { float t = step(0.5, fract(TIME * 1.1 + (m > 0.27 ? 0.5 : 0.0))); e = vec3(1.0, 0.10, 0.05) * aviso * t * 3.0; }
 	c *= mix(1.0, 0.80 + 0.20 * smoothstep(0.0, 1.2, wp.y - 4.0), step(0.5, abs(wn.y - 1.0)));      // las paredes se ensucian hacia el piso
 	if (mundo_real > 0.5) { c = vivo(c, 0.88) * 0.92; } else { c = vivo(c, 1.15); c = mix(c, tope(c), 0.6); }
-	ALBEDO = c * mix(1.0, 0.8, wetness); EMISSION = e + city_light(wp, normalize(wn)) * c * 0.8; ROUGHNESS = 0.9;
+	ALBEDO = c * mix(1.0, 0.8, wetness); EMISSION = e * corriente(wp) + city_light(wp, normalize(wn)) * c * 0.8; ROUGHNESS = 0.9;
 }

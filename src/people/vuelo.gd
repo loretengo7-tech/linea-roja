@@ -18,7 +18,7 @@ static var clima := 1.0                          ## 1 brisa, 3 temporal; bajo te
 static var _formas := {}                         ## malla -> nudos en reposo
 
 var human: Human
-var viento := Vector3(0.9, 0.0, -0.35)          ## m/s, en el mundo
+var viento := Vector3.ZERO                       ## m/s, en el mundo; en cero, el de la calle (Viento)
 var fuerza := 1.0
 var _g: Array = []                               ## por prenda: {mallas, mat, reposo, y0, paso, p, v, ...}
 var _h := {}
@@ -255,8 +255,9 @@ func _process_modification_with_delta(dt: float) -> void:
 		_ruido.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 		_ruido.frequency = 1.0
 		_ruido.fractal_type = FastNoiseLite.FRACTAL_NONE
-	var sopla := viento.length() * fuerza * clima
-	var hacia := viento.normalized()
+	var aire := viento if viento != Vector3.ZERO else Viento.dir() * (0.55 + 0.85 * Viento.rafaga(_caps[1][0]))
+	var sopla := aire.length() * fuerza * clima
+	var hacia := aire.normalized()
 	var cruz := hacia.cross(Vector3.UP).normalized()
 	var centro: Vector3 = _caps[1][0]
 	var pasos := clampi(ceili(dt / 0.013), 1, 4)

@@ -9,5 +9,5 @@ void fragment() {
 	vec3 c = texture(atlas, UV).rgb; float e = COLOR.a * 2.0;
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	ALBEDO = c * 0.75; ROUGHNESS = 0.7;
-	EMISSION = c * e * mix(0.16, 1.25, night) + c * city_light(wp, wn) * 0.4;
+	EMISSION = c * e * corriente(wp) * mix(0.16, 1.25, night) + c * city_light(wp, wn) * 0.4;
 }

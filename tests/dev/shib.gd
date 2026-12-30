@@ -52,6 +52,8 @@ func _ready() -> void:
 			var d: Vector3 = (l[0][1] - l[0][0]).normalized()
 			cam.look_at_from_position(Cables.punto(l[0], 0.3) + Vector3(-d.z, 0, d.x) * 0.9 - Vector3(0, 0.45, 0), Cables.punto(l[0], 0.3) + d * 3.0)
 		s.spot = cam.position
+		if p.size() > 11:      # ,parte a oscuras,semilla: corte de luz
+			Corriente.poner(Vector2(float(p[10]), float(p[11])))
 		z.wet(s.wetness)
 		z.world_hour(float(p[1]))
 		z.noche = s.night

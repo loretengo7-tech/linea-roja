@@ -2,7 +2,7 @@ shader_type spatial;
 // Paraguas de la multitud: mismo movimiento que su dueno (shib_people). COLOR de la instancia = lugar de la mano y variante.
 render_mode cull_disabled, specular_schlick_ggx, depth_draw_opaque;
 #include "res://shaders/city.gdshaderinc"
-global uniform float viento;
+#include "res://shaders/viento.gdshaderinc"
 uniform float clock = 0.0;
 uniform float reach = 110.0;
 uniform vec4 push[4];
@@ -21,9 +21,9 @@ void vertex() {
 		if (l < push[i].z && abs(at.y - push[i].w) < 2.5) { off += (l > 0.01 ? d / l : vec2(1.0, 0.0)) * (push[i].z - l); }
 	}
 	if (viento > 0.2) {      // las rafagas lo vuelcan sobre la mano y, si son fuertes, le dan vuelta el borde
-		float raf = smoothstep(0.2, 1.0, viento) * (0.55 + 0.45 * sin(TIME * 1.7 + at.x * 0.35 + at.z * 0.2) * sin(TIME * 0.63 + fract(INSTANCE_CUSTOM.w) * 6.3));
+		float raf = smoothstep(0.2, 1.0, viento) * clamp(0.15 + 1.0 * rafaga(at.xz) + 0.12 * sin(TIME * 2.3 + fract(INSTANCE_CUSTOM.w) * 6.3), 0.0, 1.0);
 		vec3 mano = COLOR.rgb; mano.xz = vec2(mano.x * k + mano.z * s, mano.z * k - mano.x * s);
-		vec3 dir = normalize(vec3(0.85, 0.0, 0.53) * mat3(MODEL_MATRIX)); vec3 q = v - mano; float y = max(q.y, 0.0); float a = 0.42 * raf;
+		vec3 dir = normalize(vec3(aire.x, 0.0, aire.y) * mat3(MODEL_MATRIX)); vec3 q = v - mano; float y = max(q.y, 0.0); float a = 0.42 * raf;
 		q += dir * y * sin(a) - vec3(0.0, 1.0, 0.0) * (y * (1.0 - cos(a)) + dot(q, dir) * sin(a)); 
 		float borde = cloth * smoothstep(0.25, 0.56, length((VERTEX).xz)); q.y += borde * (0.16 * smoothstep(0.75, 1.0, raf) + 0.02 * raf * sin(TIME * 23.0 + atan(VERTEX.z, VERTEX.x) * 5.0));
 		v = mano + q;

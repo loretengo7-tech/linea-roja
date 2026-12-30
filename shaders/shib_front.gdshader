@@ -46,5 +46,5 @@ void fragment() {
 		a = mix(vec3(0.36, 0.37, 0.375), tint * 0.5 + 0.1, 0.12) * (0.55 + 0.45 * bump); me = 0.3; ro = 0.45;
 	}
 	ALBEDO = a; ROUGHNESS = mix(ro, 0.2, wetness * 0.3); METALLIC = me; SPECULAR = 0.5; AO = street_ao(wp); AO_LIGHT_AFFECT = 0.0;
-	EMISSION = e + city_light(wp, wn) * a * 0.8;
+	EMISSION = e * corriente(wp) + city_light(wp, wn) * a * 0.8;
 }

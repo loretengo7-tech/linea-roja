@@ -20,6 +20,7 @@ var _libres: Array = []
 var _vivas := {}                       ## indices que se estan moviendo
 var _en := Vector3.INF
 var _faltan: Array = []
+var _racha := 0.0
 
 
 ## Se llama desde el hilo que arma el barrio.
@@ -92,7 +93,22 @@ func tick(dt: float, cam: Vector3, pie: Vector3, auto: Vehicle, afuera: bool, we
 		if float(c.v) > 3.5 and (c.xf as Transform3D).origin.distance_squared_to(cam) < 900.0:
 			var grande := smoothstep(5.5, 9.0, float(c.len))
 			_correr(c.xf.origin, -(c.xf as Transform3D).basis.z.normalized() * float(c.v), float(c.w) * 0.5 + 0.35 + grande * 1.1, float(c.len) * 0.5 + 0.4 + grande, pesa * (0.8 + grande * 0.7))
+	_soplar(minf(dt, 0.05), clampf(wetness, 0.0, 1.0))
 	_mover(minf(dt, 0.05))
+
+
+## La rafaga que pasa levanta algunas y las lleva unos metros; mojadas casi no se mueven.
+func _soplar(dt: float, moja: float) -> void:
+	_racha += dt * maxf(Viento.fuerza - 0.28, 0.0) * 260.0 * (1.0 - 0.92 * moja)
+	while _racha >= 1.0:
+		_racha -= 1.0
+		var i := randi() % _hojas.size()
+		if _hojas[i] == null or _vivas.has(i) or _vivas.size() >= VUELAN * 2 / 3: continue
+		var h: Array = _hojas[i]
+		var k := smoothstep(0.45, 0.95, Viento.rafaga(h[0])) * Viento.fuerza
+		if randf() > k: continue
+		h[2] = Viento.dir().rotated(Vector3.UP, randf_range(-0.5, 0.5)) * randf_range(1.2, 4.0) * k + Vector3.UP * randf_range(0.5, 2.2) * k
+		_vivas[i] = true
 
 
 func _elegir(cam: Vector3) -> void:

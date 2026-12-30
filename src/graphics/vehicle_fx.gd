@@ -151,7 +151,7 @@ func _puffs(amount: int, life: float) -> GPUParticles3D:
 
 
 ## Gotas o piedritas que salen despedidas y caen.
-func _lluvia_de(amount: int, life: float, c: Color, tam: Vector2, estira: bool) -> GPUParticles3D:
+static func _lluvia_de(amount: int, life: float, c: Color, tam: Vector2, estira: bool) -> GPUParticles3D:
 	var p := _make_sparks(maxi(8, amount))
 	p.lifetime = life
 	p.explosiveness = 0.0
@@ -178,7 +178,7 @@ static func hay_charco(p: Vector3) -> bool:
 	return a > 0.45
 
 
-func _make_sparks(amount: int) -> GPUParticles3D:
+static func _make_sparks(amount: int) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	p.amount = amount
 	p.lifetime = 0.55

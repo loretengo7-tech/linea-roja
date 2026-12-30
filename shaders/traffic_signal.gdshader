@@ -59,5 +59,5 @@ void fragment() {
 		a = vec3(0.01); me = 0.0; e = live * f * 3.0;
 	} else if (k == 10) { a = live * 0.1; me = 0.0; e = live * mix(0.25, 1.9, night); }
 	ALBEDO = a; ROUGHNESS = ro; METALLIC = me; SPECULAR = 0.4;
-	EMISSION = e + city_light(wp, wn) * (a + 0.02);
+	EMISSION = e * corriente(wp) + city_light(wp, wn) * (a + 0.02);
 }

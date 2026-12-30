@@ -136,8 +136,16 @@ func tick(dt: float, cam: Transform3D, sky: WorldSky, campo: bool, quien := Vect
 			_verde = 0.0
 		var seco := clampf(1.0 - float(sky.state.get("rain", 0.0)) * 4.0, 0.0, 1.0) * (1.0 - sky.nevando)
 		var sol := float(sky.sun.shadow_enabled) * (1.0 - sky.night) * (1.0 - float(sky.state.get("grey", 0.0)))
+		var va := Viento.dir() * Viento.fuerza      # hojas y polen van para donde sopla
+		var mo := _hojas.process_material as ParticleProcessMaterial
+		mo.direction = (va * 2.4 + Vector3(0, -0.22, 0)).normalized()
+		mo.initial_velocity_min = 0.14 + va.length() * 1.2
+		mo.initial_velocity_max = 0.9 + va.length() * 3.6
+		var mp := _polen.process_material as ParticleProcessMaterial
+		mp.direction = (va + Vector3(0, 0.05, 0)).normalized()
+		mp.initial_velocity_max = 0.18 + va.length() * 1.5
 		_on(_polen, _verde * seco * sol)
-		_on(_hojas, _verde * seco * (1.0 - sky.night) * smoothstep(0.35, 0.7, _verde))
+		_on(_hojas, _verde * seco * (1.0 - sky.night) * smoothstep(0.35, 0.7, _verde) * (0.6 + 0.9 * Viento.fuerza))
 		_on(_bichos, _verde * seco * smoothstep(0.75, 1.0, sky.night))
 		var f := smoothstep(0.45, 0.85, _verde) * sol * (0.6 + 1.5 * smoothstep(0.75, 0.25, sky.sun.basis.z.y)) if not Estilo.mundo else 0.0      # con el sol bajo se marcan mas
 		_haces.visible = f > 0.02 and GraphicsSettings.look > 0

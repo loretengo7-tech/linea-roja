@@ -50,5 +50,5 @@ void fragment() {
 		c = mix(c, vid, vent); ru = mix(ru, 0.07, vent * (1.0 - marco)); es = mix(es, 1.0, vent); c *= som;
 		e += mix(vec3(1.0, 0.72, 0.42), vec3(0.80, 0.92, 1.0), step(0.86, hh)) * vent * (1.0 - marco) * step(0.60, fract(hh * 17.0)) * night * 0.9;
 	}
-	c *= mix(1.0, 0.72, wetness); ALBEDO = c; ROUGHNESS = ru; SPECULAR = es; EMISSION = e + c * vec3(0.05, 0.06, 0.11) * night;
+	c *= mix(1.0, 0.72, wetness); ALBEDO = c; ROUGHNESS = ru; SPECULAR = es; EMISSION = e * corriente(wp) + c * vec3(0.05, 0.06, 0.11) * night;
 }

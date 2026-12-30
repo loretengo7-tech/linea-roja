@@ -3,9 +3,11 @@ shader_type spatial;
 render_mode specular_schlick_ggx, cull_disabled;
 #include "res://shaders/city.gdshaderinc"
 #include "res://shaders/grow.gdshaderinc"
+#include "res://shaders/escarcha.gdshaderinc"
 #include "res://shaders/wheels.gdshaderinc"
 varying flat vec4 st; varying flat vec3 paint; varying vec3 wp; varying float lx;
-void vertex() { st = INSTANCE_CUSTOM; roll(VERTEX, NORMAL, UV2.y, COLOR.a, st.y); st.y = step(0.5, st.y); if (st.w > 2.0) { VERTEX *= grow(st.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX); st.w = 0.2; } paint = INSTANCE_ID >= 0 ? COLOR.rgb : vec3(0.5); wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; lx = VERTEX.x; }
+varying flat float quieto; varying vec3 lpe;
+void vertex() { lpe = VERTEX; quieto = step(2.0, INSTANCE_CUSTOM.w); st = INSTANCE_CUSTOM; roll(VERTEX, NORMAL, UV2.y, COLOR.a, st.y); st.y = step(0.5, st.y); if (st.w > 2.0) { VERTEX *= grow(st.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX); st.w = 0.2; } paint = INSTANCE_ID >= 0 ? COLOR.rgb : vec3(0.5); wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; lx = VERTEX.x; }
 void fragment() {
 	int r = int(UV.x);
 	vec3 a = vec3(0.03); float ro = 0.4; float me = 0.0; vec3 e = vec3(0.0); float cc = 0.0;
@@ -25,6 +27,11 @@ void fragment() {
 	ALBEDO = a; ROUGHNESS = mix(ro, ro * 0.6, wetness); METALLIC = me; CLEARCOAT = cc; CLEARCOAT_ROUGHNESS = 0.05; AO = street_ao(wp); AO_LIGHT_AFFECT = 0.0;
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	EMISSION = e + city_light(wp, wn) * (a * 0.8 + 0.03 + 0.2 * float(r == 2 || r == 0) * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0));
+	if (quieto > 0.5 && helada + shib_snow > 0.01) {
+		vec3 es = escarcha(lpe, MODEL_MATRIX[3].xz, wn.y, shib_snow); float fi = es.x * smoothstep(-0.1, 0.8, wn.y) * 0.60;
+		ALBEDO = mix(mix(ALBEDO, vec3(0.46, 0.52, 0.58) * (0.7 + 0.5 * es.z), fi), vec3(0.60, 0.64, 0.70), es.y);
+		ROUGHNESS = mix(ROUGHNESS, 0.85, max(fi, es.y)); METALLIC *= 1.0 - max(fi, es.y); CLEARCOAT *= 1.0 - max(fi, es.y); EMISSION *= 1.0 - es.y;
+	}
 	if (!FRONT_FACING) {      // la chapa por dentro: tapizado y bajos oscuros en vez de verse la calle a traves
 		ALBEDO = vec3(0.030, 0.030, 0.032); ROUGHNESS = 0.95; SPECULAR = 0.15; METALLIC = 0.0; CLEARCOAT = 0.0; EMISSION = vec3(0.0);
 	}
