@@ -361,14 +361,28 @@ func _corre(n: String) -> Dictionary:
 	var k := mini(int(t.i1) - int(t.i0) + 1, 26)
 	var v := PackedVector2Array()
 	for j in k: v.append(Vector2(Pais.pts[e[0] + j * e[1]].x, Pais.pts[e[0] + j * e[1]].z))
-	var c := PackedVector2Array([s.p, s.p + s.d * 14.0])
-	for j in range(mini(6, k - 3), k): c.append(v[j])
-	c = _parejo(c)
-	for g in 14:
-		var z := c.duplicate()
-		for j in range(3, c.size() - 2): z[j] = (c[j - 1] + 2.0 * c[j] + c[j + 1]) / 4.0
-		c = z
-	c = _esquiva(_parejo(c), s)
+	var c := PackedVector2Array()
+	if n == "akihabara/e_nn":
+		# Shōwa-dōri mantiene el rumbo del barrio antes de doblar. Arco tangente a la avenida
+		# y a la llegada hacia el oeste al cruce, con sitio para la vereda interior.
+		const RADIO := 39.0
+		var rumbo: Vector2 = s.d
+		var normal := Vector2(-rumbo.y, rumbo.x)
+		var centro: Vector2 = s.p - normal * RADIO
+		centro += rumbo * ((v[-1].y + RADIO - centro.y) / rumbo.y)
+		c.append(s.p)
+		for j in 33:
+			c.append(centro + normal.rotated(normal.angle_to(Vector2.UP) * j / 32.0) * RADIO)
+		c.append(v[-1])
+	else:
+		c = PackedVector2Array([s.p, s.p + s.d * 14.0])
+		for j in range(mini(6, k - 3), k): c.append(v[j])
+		c = _parejo(c)
+		for g in 14:
+			var z := c.duplicate()
+			for j in range(3, c.size() - 2): z[j] = (c[j - 1] + 2.0 * c[j] + c[j + 1]) / 4.0
+			c = z
+		c = _esquiva(_parejo(c), s)
 	var largo := 0.0
 	for j in c.size() - 1: largo += c[j].distance_to(c[j + 1])
 	var l := []
@@ -383,11 +397,11 @@ func _corre(n: String) -> Dictionary:
 		var y: float = Pais.pts[e[0] + j * e[1]].y
 		if j == 0: y = s.y
 		l.append([snappedf(q.x, 0.01), snappedf(y, 0.01), snappedf(q.y, 0.01)])
-	var pe := INF
+	var mu := _muros(s)
 	var pv := PackedVector2Array(l.map(func(q: Array) -> Vector2: return Vector2(q[0], q[2])))
 	var li := []
 	for j in range(1, k - 1):
-		var lz := _luz(_mu[n], pv, j)
+		var lz := _luz(mu, pv, j)
 		li.append(snappedf(minf(-lz.x, lz.y), 0.1))
 	print("se corre ", n, " lugar a los costados ", li)
 	return {"corre": n, "i": Pais.tramos.find(t), "atras": e[1] < 0, "l": l}
