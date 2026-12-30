@@ -1,5 +1,15 @@
 # Estado real del proyecto
 
+## 30/12 (noche) · Akari: caminata y corrida a su medida, y pelo que no vuela al caminar
+
+- **Marchas nuevas** (`tools/anim/marcha.gd` → `assets/people/marcha_f.res`): mezcla dos capturas reales que ya estaban en el juego (Rocketbox, MIT) hasta dar justo 1,55 / 4,3 / 6,2 m/s, conserva los momentos del ciclo de antes y ancla el pie apoyado. Antes la caminata iba acelerada 1,43 veces y el trote en cámara lenta (0,73). Pie apoyado que patina, medido en Akari: caminando 32 → 6 cm/s, corriendo 76 → 66, a fondo 143 → 51 (a 6,2 m/s).
+- Por ahora **solo las usa el conjunto `f_tejido`** (`Human._propia`): la pollera se volvió a calcular con nedo sobre estas marchas (`f_tejido.bin`; `huesos_ropa.gd` las guarda con el nombre de las viejas). Con otra ropa Akari camina como antes.
+- **Pelo** (`melena.gd`, `_aire`): la simulación frenaba el pelo contra el mundo y al caminar quedaba a unos 35°. Ahora cuelga al paso y vuela corriendo.
+- Mirado cuadro por cuadro de costado y de atrás (`tests/dev/marcha.tscn`): la pierna no asoma por la pollera. Pruebas: guiones, caida, golpes, borde con Akari, street, a01. `action` dio 1 mal la primera vez («el chocado se corre 0,2 m») y 15 bien, 0 mal en las dos siguientes: intermitente, sin investigar.
+- Se descartó 100STYLE (CC BY 4.0): grabado en 3 × 4 metros, dobla todo el tiempo y corre a 1,2 m/s.
+- **Sin comprobar:** en un teléfono; corriendo todavía patina algo; las demás personas siguen con las marchas viejas; los de la multitud no llevan tela simulada.
+- **Pedido para después:** viento que mueva árboles, ramas, hojas y flores juntos (en la auditoría, «Lluvia y viento a nivel de calle»), y pollera de dos capas con cinturón y colgantes.
+
 ## 30/12 (noche) · Colgarse de bordes, trepar y pasar vallas (rama `claude/amazing-feynman-vlqsjo`, SIN publicar)
 
 - **Bordes** (`src/open/borde.gd`): saltar contra un muro, un alero o una máquina se agarra solo del borde. Colgado: palanca al costado se corre, saltar o empujar adelante sube, agacharse suelta, atrás y saltar se impulsa. Un muro de 0,7 a 1,9 m se sube directo; una valla de hasta 1,25 m con piso del otro lado se pasa apoyando una mano; agachado en el filo se descuelga.

@@ -3,6 +3,8 @@ extends Node
 ## Pelo largo con rebote: cadenas de huesos propias que cuelgan de la cabeza (SpringBoneSimulator3D), con cabeza, torso y brazos como topes.
 ## La malla trae los pesos (tools/estilo/pelo_akari.py) y las cadenas vienen en el json del peinado. Los de la multitud quedan rigidos.
 
+const FRENO := 0.36      ## cuanto frena el aire a las colitas en cada paso de la simulacion
+const VUELA := 7.5      ## a esta velocidad el aire pega entero
 const LEJOS := 18.0      ## mas alla de esto no se simula
 ## [hueso, corrimiento en reposo, hasta que hueso, radio]: el torso son dos capsulas a los costados, del ancho de una campera suelta
 const TOPES := [["Bip01 Head", Vector3(0, 0.085, 0.012), "", 0.093],
@@ -13,6 +15,8 @@ const TOPES := [["Bip01 Head", Vector3(0, 0.085, 0.012), "", 0.093],
 var humano: Human
 var sim: SpringBoneSimulator3D
 var _cuerpos: Array = []
+var _antes := Vector3.INF
+var _va := Vector3.ZERO      ## velocidad de la persona, suavizada
 
 
 static func en(h: Human, att: Node3D, cadenas: Array) -> Melena:
@@ -60,7 +64,7 @@ static func en(h: Human, att: Node3D, cadenas: Array) -> Melena:
 		m.sim.set_radius(c, 0.012)
 		var corta: bool = cadenas[c].size() < 6      # flequillo: vuelve enseguida a su lugar
 		m.sim.set_stiffness(c, 2.2 if corta else 0.7)
-		m.sim.set_drag(c, 0.30 if corta else 0.28)
+		m.sim.set_drag(c, 0.30 if corta else FRENO)
 		m.sim.set_gravity(c, 0.15 if corta else 0.9)
 		m.sim.set_enable_all_child_collisions(c, not corta)      # los topes de los hombros empujarian los mechones cortos hacia adelante
 	for t: Array in TOPES:
@@ -100,10 +104,23 @@ func _punto(sk: Skeleton3D, hueso: int, corre: Vector3) -> Vector3:
 	return pose.origin + pose.basis.orthonormalized() * (sk.get_bone_global_rest(hueso).basis.orthonormalized().inverse() * corre)
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	if not is_instance_valid(humano) or humano.skeleton == null:
 		return
 	var cam := get_viewport().get_camera_3d()
 	sim.active = cam == null or cam.global_position.distance_squared_to(humano.global_position) < LEJOS * LEJOS
 	if sim.active:
 		_seguir()
+		_aire(dt)
+
+
+## La simulacion frena el pelo contra el mundo, asi que caminando quedaba volando para atras como en una corrida. Se le devuelve lo que el aire no
+## deberia frenar a esa velocidad: al paso cuelga, corriendo vuela. Arrancar, frenar y girar se siguen notando.
+func _aire(dt: float) -> void:
+	var p := humano.global_position
+	var v := (p - _antes) / maxf(dt, 0.001) if _antes.is_finite() else Vector3.ZERO
+	_antes = p
+	if v.length() > 30.0:      # aparecio en otro lado
+		v = Vector3.ZERO
+	_va = _va.lerp(v, 1.0 - exp(-dt * 8.0))
+	sim.external_force = _va * FRENO * (1.0 - minf(_va.length() / VUELA, 1.0))

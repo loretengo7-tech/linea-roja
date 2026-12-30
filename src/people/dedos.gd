@@ -8,7 +8,7 @@ const RUTA := "res://assets/anime/manos.json"
 const DE := {
 	"idle": ["Rest", 0.24, 1.0], "idle2": ["Rest", 0.24, 1.0], "wait": ["Fidget", 0.20, 1.0], "listen": ["Rest", 0.35, 0.8], "yawn": ["Rest", 0.3, 0.5],
 	"stroll": ["Rest", 0.35, 1.0], "walk": ["Rest", 0.38, 1.0], "walk_slow": ["Rest", 0.32, 1.0], "walk_fast": ["Rest", 0.45, 1.0], "u_walk_f": ["Rest", 0.38, 1.0],
-	"run": ["Rest", 0.85, 0.7], "run_slow": ["Rest", 0.75, 0.7], "sprint": ["Rest", 0.95, 0.5], "u_jog_f": ["Rest", 0.75, 0.7], "u_jog": ["Rest", 0.75, 0.7], "u_sprint": ["Rest", 0.90, 0.5],
+	"run": ["Rest", 0.85, 0.7], "run_slow": ["Rest", 0.75, 0.7], "sprint": ["Rest", 0.95, 0.5], "u_jog_f": ["Rest", 0.75, 0.7], "u_jog": ["Rest", 0.75, 0.7], "n_walk": ["Rest", 0.38, 1.0], "n_jog": ["Rest", 0.75, 0.7], "n_sprint": ["Rest", 0.90, 0.5], "u_sprint": ["Rest", 0.90, 0.5],
 	"talk": ["Rest", 0.12, 0.8], "talk2": ["Rest", 0.20, 1.0], "tale": ["Rest", 0.10, 1.0], "shrug": ["Rest", 0.05, 0.6], "wave": ["Wave", 0.08, 1.0], "laugh": ["Rest", 0.4, 0.6],
 	"dance": ["Ripple", 0.1, 1.0], "dance2": ["Fan", 0.1, 1.0], "dance3": ["Ripple", 0.1, 1.0], "dance4": ["Ripple", 0.2, 0.8], "dance5": ["Fan", 0.2, 0.8], "groove": ["Rest", 0.35, 1.0],
 	"u_idle": ["Rest", 0.24, 1.0], "u_walk": ["Rest", 0.42, 1.0], "u_talk": ["Rest", 0.12, 0.8], "u_yes": ["Rest", 0.28, 0.8], "u_no": ["Rest", 0.28, 0.8], "u_crouch": ["Rest", 0.4, 0.6], "u_crouch_walk": ["Rest", 0.45, 0.6],

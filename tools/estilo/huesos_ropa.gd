@@ -19,11 +19,12 @@ func _ready() -> void:
 		for a: String in ["idle", "stroll", "u_walk_f" if x == "f" else "u_walk", "u_jog", "u_sprint"] + QUIETAS + MUEVE:
 			if not h.knows(a):
 				continue
-			var an := h.anim.get_animation(a)
+			var nueva: String = {"u_walk_f": "n_walk", "u_jog": "n_jog", "u_sprint": "n_sprint"}.get(a, a) if propio != "" else a      # los cuerpos propios caminan con tools/anim/marcha.gd; en el json va con el nombre de siempre
+			var an := h.anim.get_animation(nueva)
 			var quieta := a in QUIETAS
-			var n := 1 if quieta else (12 if a in MUEVE else clampi(int(an.length * 24.0), 12, 32))
+			var n := 1 if quieta else (12 if a in MUEVE else clampi(int(an.length * (24.0 if nueva == a else 40.0)), 12, 32))
 			var l := []
-			h.anim.play(a, 0.0)
+			h.anim.play(nueva, 0.0)
 			for q in n:
 				h.anim.seek(an.length * q / (n if an.loop_mode else n - 1) if n > 1 else 0.0, true)
 				sk.force_update_all_bone_transforms()

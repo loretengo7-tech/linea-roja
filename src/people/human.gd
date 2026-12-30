@@ -91,11 +91,16 @@ static func _library(sex: String) -> AnimationLibrary:
 	var ex: AnimationLibrary = load(DIR + "expresiones_%s.res" % sex)      # Mesh2Motion (CC0): llorar en el piso, arrodillarse, temblar, caminar feliz o herida...
 	for n in ex.get_animation_list():
 		lib.add_animation(n, ex.get_animation(n))
+	if sex == "f" and ResourceLoader.exists(DIR + "marcha_f.res"):      # caminar y correr a la medida del juego, sin patinar: tools/anim/marcha.gd
+		var ma: AnimationLibrary = load(DIR + "marcha_f.res")
+		for n in ma.get_animation_list():
+			lib.add_animation(n, ma.get_animation(n))
 	_make_extra(lib, sex)
 	_libs[sex] = lib
 	_gaits[sex] = JSON.parse_string(FileAccess.get_file_as_string(DIR + "anims_%s.json" % sex))
 	_gaits[sex].merge(JSON.parse_string(FileAccess.get_file_as_string(DIR + "libre.json"))[sex])
 	_gaits[sex].merge(JSON.parse_string(FileAccess.get_file_as_string(DIR + "expresiones.json"))[sex])
+	_gaits[sex].merge(JSON.parse_string(FileAccess.get_file_as_string(DIR + "marcha.json"))[sex])
 	return lib
 
 
@@ -816,7 +821,7 @@ func lead() -> bool:
 
 ## Lleva el ciclo de la marcha al momento en que apoya esa pierna.
 func pisa(izquierda: bool) -> void:
-	if current in ["u_walk", "u_walk_f", "u_jog", "u_sprint"]:
+	if current in PISAN:
 		anim.seek(anim.get_animation(current).length * (0.94 if izquierda else 0.44), true)
 
 
@@ -843,6 +848,9 @@ func locomote(v: float, crouched := false, loaded := false) -> void:
 		play("u_crouch_walk", v / gait.u_crouch_walk / h)
 	elif v < 0.85:
 		play("stroll", v / gait.stroll / h)
+	elif _propia():      # hechas a la medida: el ritmo natural ya es el del juego
+		var k := "n_walk" if v < 2.3 else ("n_jog" if v < 5.6 else "n_sprint")
+		play(k, v / gait[k] / h)
 	elif v < 2.3:
 		var k := "u_walk_f" if _sex == "f" else "u_walk"
 		play(k, v / gait[k] / h)
@@ -852,10 +860,15 @@ func locomote(v: float, crouched := false, loaded := false) -> void:
 		play("u_sprint", v / gait.u_sprint / h * JOG)
 
 
+## Caminata y corrida nuevas (tools/anim/marcha.gd): por ahora las usa Akari, que tiene la tela calculada sobre ellas.
+func _propia() -> bool: return look.get("a_body", "") == "f_tejido"
+
+
+const PISAN := ["u_walk", "u_walk_f", "u_jog", "u_sprint", "n_walk", "n_jog", "n_sprint"]
 const JOG := 1.14      # cadencia un poco mas viva que la medida: se lee mejor y casi no patina
 ## En la carrera y la caminata nuevas el pie toca el piso al empezar y a la mitad del ciclo.
 func step_phase() -> float:
-	return fposmod(anim.current_animation_position / anim.current_animation_length * 2.0 + 0.12, 2.0) if anim.is_playing() and current in ["u_walk", "u_walk_f", "u_jog", "u_sprint", "u_crouch_walk"] else -1.0
+	return fposmod(anim.current_animation_position / anim.current_animation_length * 2.0 + 0.12, 2.0) if anim.is_playing() and (current in PISAN or current == "u_crouch_walk") else -1.0
 
 
 func set_shadow(on: bool) -> void:
