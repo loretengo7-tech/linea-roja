@@ -28,11 +28,16 @@ const ANIMOS := {
 	"vacio": {"c_triste": 0.15, "vacio": 1.0},
 	"ausente": {"c_triste": 0.3, "o_triste": 0.2, "vacio": 0.6, "baja": 0.2},
 	"cerrados": {"o_cierra": 1.0, "b_dulce": 0.25},
+	"traviesa": {"c_enojo": 0.35, "c_alegre": 0.3, "o_enojo": 0.25, "b_e": 0.30, "b_alegre": 0.35, "rubor": 0.15, "ladea": 0.8},
+	"altiva": {"c_enojo": 0.3, "c_sorpresa": 0.2, "o_cierra": 0.38, "b_dulce": 0.35, "baja": -0.5, "ladea": -0.45},
+	"tierna": {"c_triste": 0.25, "c_alegre": 0.5, "b_dulce": 0.8, "rubor": 0.5, "ladea": 0.6, "baja": 0.15},
+	"puchero": {"c_triste": 0.5, "c_enojo": 0.3, "b_triste": 0.35, "b_u": 0.25, "rubor": 0.35, "baja": 0.2, "ladea": -0.35},
+	"carcajada": {"c_alegre": 1.0, "o_alegre": 1.0, "b_alegre": 0.8, "b_a": 0.35, "rubor": 0.4, "agita": 1.0, "ladea": -0.7, "baja": -0.25},
 }
 const BOCA := {"a": "b_a", "á": "b_a", "e": "b_e", "é": "b_e", "i": "b_i", "í": "b_i", "y": "b_i", "o": "b_o", "ó": "b_o", "u": "b_u", "ú": "b_u"}
 const TOPE := {"b_a": 0.92, "b_i": 0.80, "b_u": 0.85, "b_e": 0.85, "b_o": 0.90}      ## apertura de cada vocal cuando grita
 const ABIERTAS := ["b_alegre", "b_triste", "b_sorpresa", "b_enojo", "b_a", "b_i", "b_u", "b_e", "b_o"]      ## bocas de animo que muestran los dientes
-const EXTRA := ["rubor", "llanto", "vacio", "agita", "tiembla", "baja", "costado"]
+const EXTRA := ["rubor", "llanto", "vacio", "agita", "tiembla", "baja", "costado", "ladea"]
 
 var human: Human
 var cara: MeshInstance3D
@@ -58,13 +63,18 @@ var _guino := 1.5
 var _cierra := 0.0
 var _t := 0.0
 var _giro := Vector2.ZERO
+var _ladeo := 0.0                ## cabeza inclinada hacia un hombro
 var _indices := {}
 var _cabeza := -1
 var _cuello := -1
 static var _mallas := {}
 
 
-static func hay(body: String) -> bool: return ResourceLoader.exists("res://assets/anime/cara_%s.glb" % body)
+static func hay(body: String) -> bool: return ResourceLoader.exists("res://assets/anime/cara_%s.glb" % _de_quien(body))
+
+
+## La ropa con modelo propio usa la cara del cuerpo sobre el que esta hecha.
+static func _de_quien(body: String) -> String: return Look.ROPA[body].base if Look.ROPA.has(body) else body
 
 
 ## Pone la cara con gestos a alguien que ya esta armado; null si ese cuerpo no la tiene.
@@ -79,7 +89,7 @@ static func en(h: Human) -> Rostro:
 	var r := Rostro.new()
 	r.human = h
 	if not _mallas.has(body):
-		var n: Node = (load("res://assets/anime/cara_%s.glb" % body) as PackedScene).instantiate()
+		var n: Node = (load("res://assets/anime/cara_%s.glb" % _de_quien(body)) as PackedScene).instantiate()
 		_mallas[body] = (n.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
 		n.free()
 	h.skeleton.add_child(r)
@@ -272,12 +282,13 @@ func _process_modification_with_delta(dt: float) -> void:
 	q += Vector2(-0.35 * float(_ahora.get("costado", 0.0)), -0.42 * float(_ahora.get("baja", 0.0)))
 	var tiembla: float = _ahora.get("tiembla", 0.0) + 0.5 * float(_ahora.get("agita", 0.0))
 	_giro = _giro.lerp(q, 1.0 - exp(-6.0 * dt))
+	_ladeo = lerpf(_ladeo, float(_ahora.get("ladea", 0.0)), 1.0 - exp(-5.0 * dt))
 	var c := Vector2(clampf(_giro.x, -0.95, 0.95), clampf(_giro.y, -0.55, 0.45))
 	var ojos := (q - c).clamp(Vector2(-0.4, -0.3), Vector2(0.4, 0.3)) + (q - _giro) * 0.5
 	c += Vector2(sin(_t * 31.0), sin(_t * 37.0)) * 0.006 * tiembla + Vector2(sin(_t * 0.7), sin(_t * 0.9)) * 0.012
 	_mat.set_shader_parameter("mirada", Vector2(clampf(ojos.x, -0.45, 0.45) * 0.013, clampf(ojos.y, -0.3, 0.3) * 0.010) + Vector2(sin(floorf(_t * 0.8) * 12.9), sin(floorf(_t * 0.8) * 7.7)) * 0.0006)
 	for e: Array in [[_cuello, 0.35], [_cabeza, 0.65]]:
-		var b := Basis(Vector3.UP, c.x * e[1]) * Basis(Vector3.RIGHT, -c.y * e[1])
+		var b := Basis(Vector3.BACK, 0.26 * _ladeo * e[1]) * Basis(Vector3.UP, c.x * e[1]) * Basis(Vector3.RIGHT, -c.y * e[1])
 		if e[0] == _cuello:
 			Cuerpo.gira_cuello(sk, _cuello, b)
 			continue

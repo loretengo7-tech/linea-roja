@@ -8,7 +8,7 @@ const LEJOS := 18.0      ## mas alla de esto no se simula
 const TOPES := [["Bip01 Head", Vector3(0, 0.085, 0.012), "", 0.093],
 	["Bip01 Spine1", Vector3(0.062, 0, 0.0), "Bip01 Neck", 0.102], ["Bip01 Spine1", Vector3(-0.062, 0, 0.0), "Bip01 Neck", 0.102],
 	["Bip01 Pelvis", Vector3(0.072, -0.03, 0.0), "Bip01 Spine1", 0.122], ["Bip01 Pelvis", Vector3(-0.072, -0.03, 0.0), "Bip01 Spine1", 0.122],
-	["Bip01 L UpperArm", Vector3.ZERO, "Bip01 L Forearm", 0.050], ["Bip01 R UpperArm", Vector3.ZERO, "Bip01 R Forearm", 0.050], ["Bip01 L UpperArm", Vector3.ZERO, "Bip01 R UpperArm", 0.062]]
+	["Bip01 L UpperArm", Vector3.ZERO, "Bip01 L Forearm", 0.042], ["Bip01 R UpperArm", Vector3.ZERO, "Bip01 R Forearm", 0.042], ["Bip01 L UpperArm", Vector3.ZERO, "Bip01 R UpperArm", 0.052]]
 
 var humano: Human
 var sim: SpringBoneSimulator3D
@@ -30,7 +30,7 @@ static func en(h: Human, att: Node3D, cadenas: Array) -> Melena:
 	piel.add_bind(0, Transform3D(Basis.from_scale(k), Vector3.ZERO))
 	for c in cadenas.size():
 		var antes := Vector3.ZERO
-		for j in 6:
+		for j in (cadenas[c] as Array).size() - 1:
 			var p := Vector3(cadenas[c][j][0], cadenas[c][j][1], cadenas[c][j][2]) * k
 			var b := sk.get_bone_count()
 			sk.add_bone("p%d_%d" % [c, j])
@@ -53,14 +53,15 @@ static func en(h: Human, att: Node3D, cadenas: Array) -> Melena:
 	m.sim.setting_count = cadenas.size()
 	for c in cadenas.size():
 		m.sim.set_root_bone_name(c, "p%d_0" % c)
-		m.sim.set_end_bone_name(c, "p%d_5" % c)
+		m.sim.set_end_bone_name(c, "p%d_%d" % [c, cadenas[c].size() - 2])
 		m.sim.set_extend_end_bone(c, true)
 		m.sim.set_end_bone_direction(c, SkeletonModifier3D.BONE_DIRECTION_FROM_PARENT)
-		m.sim.set_end_bone_length(c, 0.07)
+		m.sim.set_end_bone_length(c, 0.03 if cadenas[c].size() < 6 else 0.07)
 		m.sim.set_radius(c, 0.012)
-		m.sim.set_stiffness(c, 0.45)
-		m.sim.set_drag(c, 0.32)
-		m.sim.set_gravity(c, 1.1)
+		var corta: bool = cadenas[c].size() < 6      # flequillo: vuelve enseguida a su lugar
+		m.sim.set_stiffness(c, 2.2 if corta else 0.7)
+		m.sim.set_drag(c, 0.30 if corta else 0.28)
+		m.sim.set_gravity(c, 0.15 if corta else 0.9)
 		m.sim.set_enable_all_child_collisions(c, true)
 	for t: Array in TOPES:
 		var s: SpringBoneCollision3D

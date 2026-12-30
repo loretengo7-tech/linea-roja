@@ -1,5 +1,14 @@
 # Estado real del proyecto
 
+## 30/12 (noche) · Akari: suéter tejido, cara nueva y tela con nedo (sin conectar a la historia)
+
+- **Conjunto `f_tejido`** (geometría y dibujos propios): suéter grande acanalado que Blender deja caer sobre el cuerpo (`tools/estilo/sueter_akari.py`) y pollera tableada (`tejido_akari.py`). Lo que tapa el suéter se saca del cuerpo.
+- **Tela:** nedo simula una funda lisa y la pollera y el borde del suéter copian ese movimiento, así no se cruzan entre sí. Después se limita el estiramiento y se corrige el choque: 1 punto de 86.520 queda dentro del cuerpo, sumando las cinco marchas. `ropa.py` puede calcular una marcha por núcleo con `JUNTAS=1` (sin probar).
+- **Cara** (`akari_cara.py` → `f_akari_piel.png`): piel pareja, rubor, pestañas negras, iris con profundidad, lunar y escote limpio. Gestos nuevos en `rostro.gd`: traviesa, altiva, tierna, puchero y carcajada, con inclinación de cabeza.
+- **Pelo:** mechones anchos, flequillo en bloques con cadenas propias y brillo pintado (`laca`).
+- Comprobado: video caminando, trotando, corriendo, saludando y con gestos; `run.sh estilo` 88/0, `save` 7/0, `check_scripts` sin errores, variantes al día.
+- **Falta:** sentada, manejando, peleando y FPS en el teléfono. La cara y el pelo se van a reemplazar por los del VRM que mande el dueño.
+
 ## 30/12 (noche) · Akari por partes: pelo, cuerpo y pollera (sin conectar a la historia)
 
 - **Pelo** (`tools/estilo/pelo_akari.py`, con Blender): mechones separados según el dibujo del dueño, 7.446 triángulos de cerca y 2.460 de lejos. Rebota con nueve cadenas de huesos (`src/people/melena.gd`); a más de 18 m no se simula y la multitud lo lleva rígido.

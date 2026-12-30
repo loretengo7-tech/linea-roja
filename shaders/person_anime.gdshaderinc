@@ -16,6 +16,7 @@ uniform vec3 hair_ref = vec3(0.3);
 uniform vec3 skin_ref = vec3(0.8, 0.55, 0.42);
 uniform vec3 iris_ref = vec3(0.2);
 uniform bool pelo = false;
+uniform vec4 laca : source_color = vec4(0.0);        // color de la banda de brillo del pelo; la forma va en la transparencia del dibujo
 uniform vec4 mechon : source_color = vec4(0.0);      // segundo color del pelo
 uniform int mecha = 1;      // 1 un mechon adelante, 2 las puntas, 3 por dentro
 uniform bool dormido = false;
@@ -72,6 +73,7 @@ void fragment() {
 	else if (z == 5) { c = mix(c, clamp(c / skin_ref, vec3(0.0), vec3(1.25)) * skin.rgb, skin.a * t.a); }
 	else if (z == 7) { c = paint(c, iris, iris_ref, 1.0, 0.9); }
 	else if (z == 8) { c = mix(c * 0.25, hair.rgb * 0.35, hair.a * 0.7); }
+	if (pelo && laca.a > 0.0) { c = mix(c, laca.rgb * 0.55 + c, (1.0 - t.a) * 0.8); }
 #ifdef ROSTRO
 	float mojado = 0.0;
 	if (z == 5 && cuero > 0.0) {

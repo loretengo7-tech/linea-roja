@@ -163,6 +163,9 @@ def tapados(p, n, v, f, lejos=.07, atras=.012):
     return o
 
 
+def _una(q): return _M(q)
+
+
 def simular(c, g, capas, yc, x):
     """nedo-blender: lo que cuelga por debajo de `yc` se mueve solo; el resto va pegado al cuerpo. Devuelve indices, corrimientos y normales por marcha."""
     sys.path.insert(0, NEDO)
@@ -217,7 +220,10 @@ def simular(c, g, capas, yc, x):
                 g_ = np.stack([np.bincount(a_, d[:, h], len(uno)) for h in range(3)], 1) / np.bincount(a_, minlength=len(uno))[:, None]; d = (g_ * .5 + .5 * (VEF @ g_))[a_]
             d[v[:, 1] >= yc] = 0; full = lbs + d; D.append((full - lbs)[LIB]); NM.append(normales(full, f)[LIB])
         D = np.array(D); print(f"    {a}: malla {len(sv)}, corre {np.abs(D).max((0, 1)).round(3)}, media {np.linalg.norm(D, axis=2).mean():.3f}, salto {np.abs(np.diff(D, axis=0)).max() if n > 1 else 0:.3f}, cierre {np.abs(D[0] - D[-1]).max():.3f}, estira {float(st.max_edge_ratio):.2f}", flush=True); return n, D, np.array(NM)
-    res = [marcha(q) for q in marchas]
+    if os.environ.get('JUNTAS'):      # una marcha por nucleo (con OMP_NUM_THREADS=1)
+        import multiprocessing as mp; global _M; _M = marcha
+        with mp.get_context('fork').Pool(4) as p: res = p.map(_una, marchas, 1)
+    else: res = [marcha(q) for q in marchas]
     return LIB, res
 
 
@@ -245,12 +251,12 @@ def asienta(c, P, pr_, r, yc, x):
     for i, m in enumerate(['idle', 'stroll', 'u_walk' if x == 'm' else 'u_walk_f', 'u_jog', 'u_sprint']):
         Q = np.array(c.h['anims'][m]['cuadros']).reshape(len(c.h['anims'][m]['cuadros']), -1, 3, 4); k_, D, _ = r[i]; D = D.copy(); loco = np.linalg.norm(D, axis=2).max(1) > .75; D[loco] = 0
         if loco.any(): D[:] = 0; print(f'    {m}: la simulacion se disparo en {loco.sum()} cuadros; esa marcha va pegada al cuerpo', flush=True)
-        D *= (1, 1, 1, .45, .35)[i]; N2 = []
+        D *= getattr(c, 'fuerza', (1, 1, 1, .45, .35))[i]; N2 = []
         for k in range(k_):
             lbs = pose(Q[k], v, W); d = np.zeros_like(v); d[LIB] = D[k]; p = pose(Q[k], lv, lw); nn = normales(p, lf); pie = np.clip((yc - v[:, 1]) / .05, 0, 1)[:, None]
             for z in range(7):
                 q = lbs[LIB] + d[LIB]; em = np.zeros_like(q); mx = np.zeros(len(q))
-                for id_ in ab[:1 if i < 3 else 4]:
+                for id_ in ab[:1 if i < 3 and not hasattr(c, 'fuerza') else 4]:
                     n = nn[id_].mean(1); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; dif = q[:, None] - p[id_]; h = (dif * nn[id_]).sum(2).mean(1); cerca = np.linalg.norm(dif.mean(1) - n * h[:, None], axis=1) < .09; e = np.where(cerca & (h < .012), np.clip(.012 - h, 0, .25), 0); u = e > mx; em[u] = (n * e[:, None])[u]; mx = np.maximum(mx, e)
                 d[LIB] += em
                 if z < 6: g_ = np.stack([np.bincount(a_, d[:, h], len(uno)) for h in range(3)], 1) / np.bincount(a_, minlength=len(uno))[:, None]; d = (g_ * .5 + .5 * (V_ @ g_))[a_] * pie

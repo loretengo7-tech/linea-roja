@@ -406,6 +406,8 @@ func _apply_anime(l: Dictionary) -> void:
 			hm.set_shader_parameter("mecha", int(l.get("mecha", 1)))
 		var parts := _anime_hair(a.hair)
 		hm.set_shader_parameter("hair_ref", _v(_infos["anime_pelo_" + a.hair].ref))
+		if _infos["anime_pelo_" + a.hair].has("laca"):
+			hm.set_shader_parameter("laca", Color(_v(_infos["anime_pelo_" + a.hair].laca).x, _v(_infos["anime_pelo_" + a.hair].laca).y, _v(_infos["anime_pelo_" + a.hair].laca).z, 1.0))
 		var rest := skeleton.get_bone_global_rest(skeleton.find_bone("Bip01 Head"))
 		var att := attach("Bip01 Head")
 		for k: int in parts:

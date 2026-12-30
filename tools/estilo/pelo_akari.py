@@ -47,54 +47,67 @@ def camino(fi, capa, fin, y1, raiz_z, abre=0., onda=0., fase=0., n=18, vuelta=0.
 ALTOS = np.array([1.425, 1.355, 1.285, 1.215, 1.145, 1.075, 1.005]); FIS = np.array([-155, -125, -95, -62, 62, 95, 125, 155, 180.])
 
 
+FLE = np.array([-34, -17, 0, 17, 34.]); ALTF = np.array([1.478, 1.450, 1.418, 1.385])      # el flequillo cuelga de cadenas propias, cortas
+
+
 def cadenas():
     """Huesos que cuelgan: nueve cadenas alrededor de la cabeza, de la oreja a las puntas."""
     sal = []
     for fi in FIS: P, _ = camino(fi, .012, -4, .99, .045 * np.cos(np.radians(fi)) - .012, abre=.05); o = np.argsort(P[:, 1]); sal.append(np.stack([np.interp(ALTOS, P[o, 1], P[o, e]) for e in range(3)], 1)); sal[-1][:, 1] = ALTOS
-    return np.array(sal)
+    for fi in FLE: P, _ = camino(fi, .017, 27, 1.38, .040, abre=.035, x0=.014); o = np.argsort(P[:, 1]); sal.append(np.stack([np.interp(ALTF, P[o, 1], P[o, e]) for e in range(3)], 1)); sal[-1][:, 1] = ALTF
+    return sal
 
 
 def pesos(v, fi):
-    """Hueso 0: la cabeza. Despues 1 + cadena * 6 + tramo. Cada mechon sigue a las dos cadenas mas cercanas a su lado."""
-    d = np.abs((FIS - fi + 180) % 360 - 180); a, b = np.argsort(d)[:2]; wb = d[a] / (d[a] + d[b] + 1e-9) if d[a] < 60 else 0; J, W = np.zeros((len(v), 4), int), np.zeros((len(v), 4)); s = np.interp(-v[:, 1], -ALTOS, np.arange(7.)); i = np.minimum(s.astype(int), 5); fr = s - i; sube = np.clip(.5 - fr, 0, .5)
-    for j, (c, w) in enumerate(((a, 1 - wb), (b, wb))): J[:, j * 2] = 1 + c * 6 + i; W[:, j * 2] = w * (1 - sube); J[:, j * 2 + 1] = np.where(i > 0, c * 6 + i, 0); W[:, j * 2 + 1] = w * sube
-    q = (v[:, 1] >= ALTOS[0]) | (abs((fi + 180) % 360 - 180) < 50); J[q] = 0; W[q] = [1, 0, 0, 0]; return J, W
+    """Hueso 0: la cabeza; despues las cadenas largas (6 huesos) y las del flequillo (3). Cada mechon sigue a las dos cadenas mas cercanas a su lado."""
+    corto = abs((fi + 180) % 360 - 180) < 50; F, A, nb, b0 = (FLE, ALTF, 3, 1 + len(FIS) * 6) if corto else (FIS, ALTOS, 6, 1); d = np.abs((F - fi + 180) % 360 - 180); a, b = np.argsort(d)[:2]; wb = d[a] / (d[a] + d[b] + 1e-9) if d[a] < 60 else 0
+    J, W = np.zeros((len(v), 4), int), np.zeros((len(v), 4)); s = np.interp(-v[:, 1], -A, np.arange(nb + 1.)); i = np.minimum(s.astype(int), nb - 1); sube = np.clip(.5 - (s - i), 0, .5)
+    for j, (c, w) in enumerate(((a, 1 - wb), (b, wb))): J[:, j * 2] = b0 + c * nb + i; W[:, j * 2] = w * (1 - sube); J[:, j * 2 + 1] = np.where(i > 0, b0 + c * nb + i - 1, 0); W[:, j * 2 + 1] = w * sube
+    q = v[:, 1] >= A[0]; J[q] = 0; W[q] = [1, 0, 0, 0]; return J, W
+
+
+XS = (-1, -.6, 0, .6, 1)
 
 
 def mechon(P, k, ancho, grueso=.22, u0=0., punta=1.35, torsion=0.):
-    n = len(P); T = np.gradient(P, axis=0); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; t = s / s[-1]; an = ancho * np.clip(.45 + t * 3.2, 0, 1) * (1 - np.clip((t - .35) / .65, 0, 1) ** punta); an[-1] = 0; vs, ns, uv = [], [], []
+    n = len(P); T = np.gradient(P, axis=0); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; t = s / s[-1]; an = ancho * np.clip(.42 + t * 1.9, 0, 1) * (1 - np.clip((t - .45) / .55, 0, 1) ** punta); an[-1] = 0; vs, ns, uv = [], [], []
     for i in range(n):
         ta = norma(T[i]); r = P[i] - np.array([C[0], min(P[i][1], C[1]) if P[i][1] < C[1] else C[1], C[2]]); no = norma(r - ta * (r @ ta)); la = np.cross(ta, no); g = torsion * t[i]; la, no = la * np.cos(g) + no * np.sin(g), no * np.cos(g) - la * np.sin(g)
-        for x in (-1, -.45, .45, 1): h = (1 - x * x) * grueso * an[i]; vs.append(P[i] + la * an[i] * .5 * x + no * h); ns.append(norma(no + la * x * .55)); uv.append([u0 + (x * .5 + .5) * .118 + .003, (.5 * i / (k - 1)) if i < k else .5 + .5 * (s[i] - s[k - 1]) / (s[-1] - s[k - 1])])
-    f = [q for i in range(n - 1) for j in range(3) for a in [i * 4 + j] for q in ((a, a + 1, a + 5), (a, a + 5, a + 4))]; return np.array(vs), np.array(ns), np.array(uv), np.array(f)
+        for x in XS: h = (1 - x * x) * grueso * an[i]; vs.append(P[i] + la * an[i] * .5 * x + no * h); ns.append(norma(no * .8 + la * x * .45 + norma(np.array([r[0], .25 * r[1], r[2]])) * .7)); uv.append([u0 + (x * .5 + .5) * .119 + .003, (.5 * i / (k - 1)) if i < k else .5 + .5 * (s[i] - s[k - 1]) / (s[-1] - s[k - 1])])
+    f = [q for i in range(n - 1) for j in range(len(XS) - 1) for a in [i * len(XS) + j] for q in ((a, a + 1, a + len(XS) + 1), (a, a + len(XS) + 1, a + len(XS)))]; return np.array(vs), np.array(ns), np.array(uv), np.array(f)
 
 
 def peinado(lejos=False):
-    M = []; n = 11 if lejos else 18; e = lambda a, b: rng.uniform(a, b)
+    """Pocos mechones, anchos y con la punta partida en dos o tres, como se dibuja el pelo: no hebras sueltas."""
+    global XS
+    XS = (-1, 0, 1) if lejos else (-1, -.6, 0, .6, 1); M = []; n = 11 if lejos else 17; e = lambda a, b: rng.uniform(a, b)
     def suma(fi, capa, fin, y1, ancho, rz, **kw):
         g = {q: kw.pop(q) for q in ('grueso', 'punta', 'torsion') if q in kw}; P, k = camino(fi, capa, fin, y1, rz, n=max(n, 11), **kw); m_ = mechon(P, k, ancho, u0=rng.integers(8) / 8, **g); M.append(m_ + pesos(m_[0], fi))
+    def racimo(fi, capa, fin, y1, ancho, rz, hijos, **kw):
+        """Un mechon grande y las puntas que se le abren a los costados."""
+        suma(fi, capa, fin, y1, ancho, rz, **kw)
+        for df, dy, k in (() if lejos else hijos): q = dict(kw); q['abre'] = kw.get('abre', 0) + .010; q['vuelta'] = kw.get('vuelta', 0) + .03; q['punta'] = 2.5; suma(fi + df, capa + .004, fin, y1 + dy, ancho * max(k, .52), rz, **q)
     rz = lambda fi: .045 * np.cos(np.radians(fi)) - .012
-    for fi in np.arange(78, 283, 13 if lejos else 11.5): suma(fi, .007, -12, e(1.03, 1.08), .052, rz(fi), abre=.05)                                    # de abajo: tapa la nuca
+    for fi in np.arange(80, 281, 20 if lejos else 16.6): suma(fi, .006, -12, e(1.03, 1.07), .088, rz(fi), abre=.05, grueso=.12, punta=2.6)      # de abajo: tapa la nuca sin huecos
+    for i, fi in enumerate(np.arange(84, 277, 19.2)): racimo(fi, .015 + .004 * (i % 2), -4, .955 + .055 * (i % 2) + e(-.01, .01), .072, rz(fi), ((-6, .07, .38), (6.5, .035, .34)), abre=.045 if min(fi, 360 - fi) < 115 else .07, onda=.013, fase=i * 1.9, vuelta=.0, punta=1.7, grueso=.17)
+    for s in (-1, 1):      # los que enmarcan la cara y caen adelante
+        racimo(s * 68, .015, 4, 1.03, .062, .03, ((s * 5, .05, .36), (-s * 4, .09, .34)), abre=.055, onda=.012, fase=s * 1.2, vuelta=.03, punta=1.6, grueso=.2); racimo(s * 56, .020, 6, 1.155, .044, .03, ((-s * 4, .045, .42),), abre=.045, onda=.010, fase=s * 2.2, vuelta=-.03, punta=1.6, grueso=.24); suma(s * 47, .020, 10, 1.335, .024, .034, abre=.030, vuelta=-.02, punta=1.8, grueso=.28)
+    for fi, y1, an, ca, vu in ((-41, 1.392, .034, .016, .0), (-25, 1.430, .042, .019, -.04), (-9, 1.436, .040, .021, -.06), (15, 1.446, .042, .019, .08), (31, 1.422, .042, .017, .12)): suma(fi, ca, 27, y1, an, .040, abre=.035, vuelta=vu, x0=.014, punta=2.1, grueso=.24)      # flequillo en bloques, abierto hacia su izquierda
     if not lejos:
-        for fi in np.arange(72, 290, 9.4): f = fi + e(-3, 3); suma(f, .015 + e(0, .004), -4, e(.965, 1.05), e(.030, .044), rz(fi), abre=e(.05, .11), onda=e(.004, .011), fase=e(0, 6), vuelta=e(-.05, .12))      # de arriba
-        for fi in (98, 128, 152, 214, 238, 262): suma(fi + e(-5, 5), .021, 0, e(.95, 1.02), .021, rz(fi), abre=e(.06, .11), onda=.014, fase=e(0, 6), vuelta=.12, punta=2.2)      # sueltos
-    for s in (-1, 1):
-        for fi, y1, an, ca in ((70, 1.06, .036, .012), (60, 1.13, .030, .015), (52, 1.23, .022, .017)): suma(s * fi, ca, 6, y1, an, .03, abre=.05, onda=.006, fase=s, vuelta=.03)      # los largos que enmarcan la cara y caen adelante
-        for fi, y1, an in ((46, 1.335, .017), (76, 1.02, .018)): suma(s * fi, .020, 8, y1, an, .03, abre=.05, onda=.009, fase=s * 2, vuelta=.05, punta=2)
-    for fi, y1, an, ca in ((-41, 1.392, .031, .015), (-30, 1.418, .032, .017), (-19, 1.428, .031, .019), (-9, 1.424, .027, .021), (0, 1.408, .020, .023), (13, 1.446, .024, .019), (24, 1.432, .032, .018), (34, 1.412, .032, .016), (43, 1.385, .029, .015)): suma(fi, ca, 27, y1, an, .040, abre=.035, vuelta=-.05, x0=.014, punta=1.8, grueso=.28)      # flequillo
-    for fi in (-36, -24, -13, 6, 19, 30): suma(fi, .010, 27, 1.442 + e(-.006, .012), .036, .040, abre=.02, x0=.014, punta=2.2)      # flequillo de abajo
+        for fi, y1, an, ca in ((-33, 1.402, .013, .021), (-17, 1.416, .013, .023), (2, 1.400, .013, .024), (23, 1.418, .013, .022)): suma(fi, ca, 27, y1, an, .040, abre=.04, vuelta=.04, x0=.014, punta=1.7, grueso=.3)      # puntas finas entre bloque y bloque
+    for fi in (-40, -26, -12, 2, 16, 30, 42): suma(fi, .009, 27, 1.452 + e(-.004, .008), .044, .040, abre=.02, x0=.014, punta=3)      # de abajo
     o, A = 0, [[], [], [], [], [], []]
     for v, nn, u, f, J, W in M: A[4].append(J); A[5].append(W); A[0].append(v); A[1].append(nn); A[2].append(u); A[3].append(f + o); o += len(v)
     v, nn, u, f, J, W = map(np.concatenate, A); return (v - CAB) / K, nn, u, f, J, W
 
 
 def textura():
-    """Ocho tiras: hebras finas, raiz y punta mas oscuras y la banda de brillo en zigzag."""
-    r = np.random.default_rng(3); n = 512; y, x = np.mgrid[0:n, 0:n] / n; h = np.zeros(n)
-    for a, k in ((.10, 40), (.07, 90), (.05, 200)): h += a * np.interp(np.arange(n), np.linspace(0, n, k), r.uniform(-1, 1, k))
-    u = (x * 8) % 1; L = .55 + h[None] * .75 + .07 * np.sin(u * np.pi); L *= .74 + .26 * np.clip(y / .12, 0, 1); L *= 1 - .26 * np.clip((y - .72) / .28, 0, 1)
-    z = np.interp(np.arange(n), np.linspace(0, n, 49), r.uniform(-.045, .045, 49))[None]; b = np.exp(-(((y - .30 - z) / .042) ** 2) ** 1.6); L = L + b * (.50 + h[None]); b2 = np.exp(-(((y - .66 - z * .8) / .03) ** 2)); L = L + b2 * .10
-    L *= 1 - .45 * np.clip(1 - np.minimum(u, 1 - u) / .07, 0, 1); im = np.stack([L * .97, L * .98, L * 1.06, np.ones_like(L)], 2); Image.fromarray((im.clip(0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(.6)).save(R / 'pelo_akari.png', optimize=True)
+    """Ocho tiras pintadas a mano alzada: color plano, borde de tinta, unas pocas lineas largas y una banda de brillo de borde neto."""
+    r = np.random.default_rng(11); n = 1024; y, x = np.mgrid[0:n, 0:n] / n; u = (x * 8) % 1; ti = (x * 8).astype(int); L = np.full((n, n), .52); L += .10 * np.sin(u * np.pi); B = np.zeros((n, n))
+    for t in range(8):
+        for _ in range(6): c, a, f, g, h = r.uniform(.12, .88), r.uniform(.01, .05), r.uniform(0, 6), r.uniform(.006, .020), r.uniform(-.30, .20); y0, y1 = r.uniform(0, .45), r.uniform(.6, 1.05); w = g * np.clip(np.sin(np.clip((y - y0) / (y1 - y0), 0, 1) * np.pi), 0, 1) ** .6 + 1e-5; L += (ti == t) * h * np.clip(1.4 - np.abs(u - c - a * np.sin(y * 4 + f)) / w * 1.4, 0, 1) * (w > .001)
+        z = np.interp(np.arange(n), np.linspace(n * t / 8, n * (t + 1) / 8, 8), r.uniform(-.040, .040, 8)); alto = .032 + .020 * np.interp(np.arange(n), np.linspace(n * t / 8, n * (t + 1) / 8, 8), r.uniform(-1, 1, 8)); d = np.abs(y - .315 - z[None]) / alto[None]; B += (ti == t) * np.clip((1 - d) * 5, 0, 1) * np.clip(np.minimum(u, 1 - u) / .10, 0, 1) * (.75 + .25 * np.sin(u * 40 + t))
+    L *= .78 + .22 * np.clip(y / .16, 0, 1); L *= 1 + .12 * np.clip((y - .75) / .25, 0, 1); L += .55 * np.exp(-((u - .13) / .035) ** 2) * np.clip((y - .2) / .2, 0, 1); L *= 1 - .75 * np.clip(1 - np.minimum(u, 1 - u) / .075, 0, 1); im = np.stack([L * .97, L * .98, L * 1.07, 1 - .9 * B], 2)      # la transparencia guarda el brillo; Image.fromarray((im.clip(0, 1) * 255).astype(np.uint8)).resize((512, 512), Image.LANCZOS).save(R / 'pelo_akari.png', optimize=True)
 
 
 def glb(mallas):
@@ -110,4 +123,4 @@ def glb(mallas):
     (R / 'pelo_akari.glb').write_bytes(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(b)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(b), 0x004E4942) + bytes(b))
 
 
-a, z = peinado(), peinado(True); glb([a, z]); textura(); (R / 'pelo_akari.json').write_text(json.dumps({'ref': [.40, .405, .435], 'top': float(a[0][:, 1].max()), 'cadenas': ((cadenas() - CAB) / K).round(4).tolist()})); print('triangulos', len(a[3]), len(z[3]), 'medidas', a[0].min(0).round(2), a[0].max(0).round(2))
+a, z = peinado(), peinado(True); glb([a, z]); textura(); (R / 'pelo_akari.json').write_text(json.dumps({'laca': [.50, .46, .66], 'ref': [.29, .293, .32], 'top': float(a[0][:, 1].max()), 'cadenas': [((c - CAB) / K).round(4).tolist() for c in cadenas()]})); print('triangulos', len(a[3]), len(z[3]), 'medidas', a[0].min(0).round(2), a[0].max(0).round(2))
