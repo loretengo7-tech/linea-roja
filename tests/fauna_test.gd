@@ -92,6 +92,37 @@ func _ready() -> void:
 	ver("el agua se enturbia donde pisa", f._turbio.z > 0.3 and Vector2(f._turbio.x - junto.x, f._turbio.y - junto.z).length() < 0.6, f._turbio)
 	for i in 200: f.tick(0.033, arroyo + Vector3(9, 1.6, 0), arroyo + Vector3(0, 0, 60), 0.45, 0.0, sky, true)
 	ver("y se aclara al salir", f._turbio.z == 0.0)
+	# la corriente: cada piedra que desvia el agua es una de las que se siembran, y la crecida va y viene
+	var d := PaisDetalle.new()
+	d.preparar()
+	var vistas := 0
+	var erradas := 0
+	var hechas := {}
+	for k in range(490, 1100):
+		var q := PaisDetalle.piedra(k) if Pais.ar_sig[k] == 1 else Vector4.ZERO
+		if q.z <= 0.0: continue
+		var c := Vector2(floorf(q.x / 128.0), floorf(q.y / 128.0)) * 128.0
+		if not hechas.has(c):
+			var piso := []
+			for i in 16: piso.append({})
+			d._riberas(Rect2(c, Vector2.ONE * 128.0), piso, [])
+			var l := []
+			for b: Dictionary in piso:
+				for id in ["roca_b", "roca_d"]:
+					var v: PackedFloat32Array = b.get(id, PackedFloat32Array())
+					for i in range(0, v.size(), 16): l.append(c + Vector2(v[i + 3], v[i + 11]))
+			hechas[c] = l
+		vistas += 1
+		erradas += int(not hechas[c].any(func(z: Vector2) -> bool: return z.distance_to(Vector2(q.x, q.y)) < 0.05))
+	ver("las piedras que desvian el agua estan donde se ven", vistas > 20 and erradas == 0, [vistas, erradas])
+	ver("se eligen las de cerca", Arroyo.cerca(Vector2(-8171, -2249)).size() >= 5 and Arroyo.cerca(Vector2(ojo.x, ojo.z)).size() <= Arroyo.CUANTAS)
+	Arroyo.crecida = 0.0
+	for i in 600: Arroyo.tick(0.2, arroyo, 1.0)
+	ver("la lluvia fuerte trae la crecida", Arroyo.crecida > 0.95, Arroyo.crecida)
+	for i in 600: Arroyo.tick(0.2, arroyo, 0.0)
+	ver("que tarda en irse", Arroyo.crecida > 0.5 and Arroyo.crecida < 0.9, Arroyo.crecida)
+	for i in 2000: Arroyo.tick(0.2, arroyo, 0.2)
+	ver("y se va", Arroyo.crecida == 0.0, Arroyo.crecida)
 	f.tick(0.6, ojo, campo, 0.0, 0.0, sky, false)
 	ver("en un barrio no quedan peces ni libelulas", f._peces.is_empty() and not f._li.visible)
 	GraphicsSettings.look = 0

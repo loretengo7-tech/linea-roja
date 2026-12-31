@@ -26,6 +26,8 @@ const CERCADAS := ["c_0", "c_1", "c_2", "c_3", "c_4", "c_5", "c_6", "c_7", "c_8"
 const NEGOCIO := ["k_esquina", "k_miyama", "k_tienda"]
 
 var mallas: Dictionary = {}          ## id -> malla
+const RADIO_B := 0.8                 ## media piedra a ras del agua: roca_b y roca_d
+const RADIO_D := 0.6
 var _choques: Dictionary = {}        ## lote -> forma
 var _caja_de: Dictionary = {}        ## casa -> AABB
 var _maq: PackedByteArray
@@ -299,6 +301,18 @@ static func _tablas() -> Mesh:
 
 
 ## Lo que crece a la orilla de los arroyos y en los pantanos: cantos, juncos, espadañas, nenufares, ranas y arboles secos.
+## La piedra grande que este paso del arroyo tiene adentro del agua, si tiene: x, z, radio y hacia donde corre. La misma cuenta que `_riberas`.
+static func piedra(k: int) -> Vector4:
+	var q := _az(k, 3, 63)
+	if q >= 0.5 or _az(k, 3, 61) > float(RALO[GraphicsSettings.level]) * 0.9: return Vector4.ZERO
+	var a := k * 4
+	var t := _az(k, 3, 62)
+	var l := PaisMundo._lado_ar(k)
+	var p := Vector2(lerpf(Pais.ar[a], Pais.ar[a + 4], t), lerpf(Pais.ar[a + 1], Pais.ar[a + 5], t)) + l * (Pais.ar[a + 3] * 0.5 * 0.55 * _az(k, 3, 64))
+	if Pais.ruta(p.x, p.y).x < 9.5 or not Pais.libre(p.x, p.y): return Vector4.ZERO
+	return Vector4(p.x, p.y, (0.75 + 0.5 * _az(k, 3, 67)) * (RADIO_B if q < 0.12 else RADIO_D), atan2(-l.x, l.y))
+
+
 func _riberas(r: Rect2, piso: Array, solidos: Array) -> void:
 	var o := r.position
 	var lvl: int = GraphicsSettings.level

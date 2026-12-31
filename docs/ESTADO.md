@@ -1,5 +1,12 @@
 # Estado real del proyecto
 
+## Arroyos: la corriente rodea las piedras, lluvia y crecida (31/12)
+
+- **Qué cambió** (puntos 131 a 134 de la auditoría): las ocho piedras más cercanas metidas en el agua desvían la corriente, juntan espuma del lado de arriba, dejan una estela en V y un remanso atrás (`shaders/arroyo.gdshader`, `src/world/arroyo.gd`). Con lluvia se ve el aro de cada gota. Después de una lluvia fuerte el agua se pone marrón, opaca y más espumosa, y tarda en aclararse. En la orilla es más transparente.
+- El 135 (ver doblado lo que está bajo el agua) no se hace: obliga a copiar la pantalla en cada cuadro y en un iPhone 12 es caro. 136 a 138 (desagües tapados, hojas que se juntan, gotas que corren) ya estaban.
+- **Cómo se comprobó:** `fauna_test` 23 bien, 0 mal (las piedras que desvían el agua son exactamente las que se ven); `pais_test auto` 0 mal; 519 guiones sin error. Visto dibujado con sol, con lluvia y crecida, y en estilo animé.
+- **Sin comprobar:** el costo en un teléfono.
+
 ## Paradores de ruta con una estación de servicio de verdad (31/12)
 
 - **Qué cambió:** hay doce paradores (michi no eki) al costado de las rutas del país (`assets/pais/paradores.json`, elegidos por `tools/pais/paradores.gd`). El terreno se empareja solo y hay carteles azules 400 m antes. La estación es un modelo de Sketchfab («Gas station», Elbolilloduro, CC BY 4.0, anotado en `LICENCIAS.md` y en los créditos): techo con cuatro surtidores, tienda y baños que se recorren por dentro, y cartel de precios. La primera versión, hecha a mano con cajas, se sacó.

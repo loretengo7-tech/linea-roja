@@ -81,6 +81,10 @@ func _ready() -> void:
 			bichos.tick(0.6, cam.position, Vector3.ZERO, sky, true, [])
 			sky.follow(cam.global_transform, Vector3.ZERO, p)
 			await get_tree().process_frame
+		Arroyo._t = 0.0      # piedras que desvian la corriente; CRECIDA=1: despues de un temporal
+		if OS.has_environment("CRECIDA"): Arroyo.crecida = float(OS.get_environment("CRECIDA"))
+		Arroyo.tick(0.0, p, 0.0)
+		await get_tree().process_frame
 		if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
 		if DisplayServer.get_name() != "headless": get_viewport().get_texture().get_image().save_png("%s_%d.png" % [a[0], i - 2])
 		if OS.has_environment("CERCA"):      # que hay a menos de tantos metros: CERCA=12

@@ -51,6 +51,7 @@ func build() -> void:
 	agua_dulce = ShaderMaterial.new()
 	agua_dulce.shader = load("res://shaders/arroyo.gdshader")
 	agua_dulce.set_shader_parameter("noise_tex", load("res://assets/textures/noise.png"))
+	Arroyo.usa(agua_dulce)
 	agua_dulce.set_shader_parameter("flota", [Vector4(0, 0, 0, 0), Vector4(0.95, 0.66, 0.74, 0.5), Vector4(0.24, 0.38, 0.12, 0.10), Vector4(0.72, 0.26, 0.07, 0.42)][Life.season()])      # petalos en primavera, hojas en otoño
 	detalle = PaisDetalle.new()
 	detalle.preparar()

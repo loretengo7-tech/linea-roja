@@ -52,6 +52,7 @@ func _exit_tree() -> void:
 func tick(dt: float, cam: Vector3, quien: Vector3, radio: float, rapidez: float, sky: WorldSky, campo: bool) -> void:
 	RenderingServer.global_shader_parameter_set("quien", Vector4(quien.x, quien.y, quien.z, radio))
 	_agua(dt, quien, radio, rapidez, campo)
+	if campo: Arroyo.tick(dt, cam, float(sky.state.get("rain", 0.0)) if sky.nevando < 0.05 else 0.0)
 	var vale: bool = campo and GraphicsSettings.look > 0 and not sky.indoor
 	var llueve := float(sky.state.get("rain", 0.0))
 	var dia: bool = vale and sky.night < 0.45 and llueve < 0.35 and sky.nevando < 0.05
