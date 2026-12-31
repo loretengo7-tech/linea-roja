@@ -33,6 +33,7 @@ func _ready() -> void:
 		w.teleport(v.out + Vector3.UP * 0.2, 0.0)
 		for i in 400:
 			if w.insides.live.has(id) and not w.insides.live[id].busy(): break
+			OS.delay_msec(4)      # el plano lo hace otro hilo: sin pantalla, 400 cuadros pasan antes de que termine
 			await get_tree().process_frame
 		if not w.insides.live.has(id):
 			bad += 1

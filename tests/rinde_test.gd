@@ -5,6 +5,21 @@ var bien := 0
 var mal := 0
 
 
+## El GPS recorta la ruta que ya tiene en lugar de buscarla de nuevo.
+func _ruta() -> void:
+	var r := PackedVector3Array()
+	for i in 40: r.append(Vector3(i * 20.0, 0, 0 if i < 20 else (i - 20) * 5.0))
+	var q := OpenWorld.recorta(r, Vector3(130, 0, 3))
+	t("la ruta empieza donde se esta y sigue igual", q[0] == Vector3(130, 0, 3) and q[1].is_equal_approx(Vector3(130, 0, 0)) and q[2] == r[7] and q[-1] == r[-1])
+	t("fuera del camino se busca otra", OpenWorld.recorta(r, Vector3(130, 0, 30)).is_empty())
+	var v := r
+	var p := Vector3.ZERO
+	for i in 120:
+		p = Vector3(minf(i * 3.0, 380.0), 0, sin(i * 0.3) * 4.0)
+		v = OpenWorld.recorta(v, p)
+	t("andando se va acortando %d %.0f" % [v.size(), StreetGraph.length(v) - StreetGraph.length(r)], v.size() < 26 and absf(StreetGraph.length(v) - StreetGraph.length(r) + 357.0) < 14.0)
+
+
 func t(q: String, ok: bool) -> void:
 	bien += int(ok)
 	mal += int(not ok)
@@ -12,6 +27,7 @@ func t(q: String, ok: bool) -> void:
 
 
 func _ready() -> void:
+	_ruta()
 	ShibuyaPlan.ensure()
 	CityPlan.ensure()
 	var sin := []

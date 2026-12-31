@@ -74,5 +74,11 @@ func _ready() -> void:
 	Life.s.weather = clima0
 	Life.s.minutes = hora0
 	_ok(mal == 0 and n_ll > 20, "el aviso de lluvia acierta en cada ciudad (%d avisos, %d mal)" % [n_ll, mal])
+	var dop := Doppler.new()
+	var tonos := []
+	for k in 240:      # un tren a 25 m/s que pasa a 6 m
+		var tn := dop.tono(Vector2(-50.0 + k * 25.0 / 60.0, 6.0).length(), 1.0 / 60.0)
+		if k in [60, 200]: tonos.append(tn)
+	_ok(tonos[0] > 1.06 and tonos[1] < 0.95 and dop.tono(300.0, 1.0 / 60.0) > 0.85, "el tren suena agudo al venir y grave al irse", tonos)
 	print("RESULTADO noticias: %d bien, %d mal" % [_bien, _mal])
 	get_tree().quit(_mal)

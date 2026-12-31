@@ -1269,10 +1269,42 @@ func _reroute(p: Vector3) -> void:
 		return
 	if route.size() > 1 and _ruta_de == target.pos and _ruta_zona == zone and p.distance_squared_to(_ruta_desde) < 9.0:      # quieto: el camino es el mismo
 		return
+	if _ruta_de == target.pos and _ruta_zona == zone and _ruta_sigue < 8 and p.distance_squared_to(_ruta_desde) < 22500.0:
+		var r := recorta(route, p)      # va por el camino marcado: se le saca lo andado y no se busca de nuevo
+		if r.size() > 1:
+			_ruta_sigue += 1
+			_ruta_desde = p
+			route = r
+			return
+	_ruta_sigue = 0
 	_ruta_de = target.pos
 	_ruta_zona = zone
 	_ruta_desde = p
 	route = find_route(p, target.pos)
+
+
+var _ruta_sigue := 0
+## La misma ruta desde donde se esta ahora. Vacia si se aparto mas de 14 m: ahi hay que buscar otra.
+static func recorta(r: PackedVector3Array, p: Vector3) -> PackedVector3Array:
+	var mejor := 196.0
+	var k := -1
+	var en := Vector3.ZERO
+	var largo := 0.0
+	for i in range(1, r.size()):
+		var a := r[i - 1]
+		var b := r[i]
+		var q := Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), Vector2(a.x, a.z), Vector2(b.x, b.z))
+		var d := q.distance_squared_to(Vector2(p.x, p.z))
+		if d < mejor - 0.5:
+			mejor = d
+			k = i
+			en = Vector3(q.x, lerpf(a.y, b.y, Vector2(a.x, a.z).distance_to(q) / maxf(Vector2(a.x, a.z).distance_to(Vector2(b.x, b.z)), 0.01)), q.y)
+		largo += a.distance_to(b)
+		if largo > 260.0: break      # mas adelante el camino puede volver a pasar cerca
+	if k < 0: return PackedVector3Array()
+	var o := PackedVector3Array([p, en])
+	o.append_array(r.slice(k))
+	return o
 
 
 var _ruta_de := Vector3.INF

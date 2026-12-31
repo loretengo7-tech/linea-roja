@@ -47,6 +47,7 @@ var stand := Vector3.ZERO      ## donde se espera, en el medio del anden
 var _ground: RefCounted
 var _t := 0.0
 var _roar: AudioStreamPlayer3D
+var _pasa := Doppler.new()
 var _doors: MultiMeshInstance3D
 var _board: Label3D
 var _said := ""
@@ -518,6 +519,7 @@ func move(t: float, p: Vector3) -> void:
 				at = x.origin
 	_roar.global_position = at if near < 400.0 else p
 	_roar.volume_db = -80.0 if near > 165.0 else -3.0
+	_roar.pitch_scale = _pasa.tono(minf(near, 400.0), get_process_delta_time())
 	if near < 170.0 and not _roar.playing:
 		_roar.play()
 	elif near > 190.0 and _roar.playing:

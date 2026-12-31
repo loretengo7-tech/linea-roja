@@ -1,5 +1,10 @@
 # Estado real del proyecto
 
+### Trenes y aviones que cambian de tono al pasar
+- `src/audio/doppler.gd`: el tren que cruza y el avión que despega o llega suenan agudos cuando vienen y graves cuando se van. Usa la distancia a quien escucha, así sirve para un tren entero.
+- **Comprobado:** `noticias_test` 13/0 (a 25 m/s: 1,11 al venir y 0,91 al irse). **Sin comprobar:** escucharlo.
+- **GPS sin tironcito:** con un destino marcado, la ruta se buscaba entera cada 1,2 s (hasta 9 ms en esta máquina). Ahora, si se va por el camino, se le recorta lo andado; se busca de nuevo al apartarse 14 m y, por las dudas, cada ocho veces. `rinde_test` 11/0.
+
 ### Casas mejor amuebladas
 - **Comedores con sillas:** ninguno de los 104 comedores (13 estilos por plano) tenía sillas. La silla entra un poco debajo de la mesa y el control de «no encimar» las rechazaba todas. Ahora cada mesa tiene por lo menos dos.
 - **Ambientes grandes que se veían vacíos:** dúplex, mansión y casa moderna suman muebles de su mismo estilo: contra la pared si hay lugar y, si es todo vidrio, sillones que miran afuera con mesita, lámpara o planta. No cambia el orden de las viviendas.

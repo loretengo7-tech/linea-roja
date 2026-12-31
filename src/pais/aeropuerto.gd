@@ -11,6 +11,7 @@ const TERRAZA := Vector2(92.0, 70.0)
 
 var _avion: Node3D               ## el que sale o llega
 var _ruido: AudioStreamPlayer3D
+var _pasa := Doppler.new()
 var _ciclo := 0.0
 var _gente: Array = []
 var _vidrio: MeshBuffer
@@ -171,6 +172,7 @@ func _process(dt: float) -> void:
 		_avion.global_transform = _here * vuelo_de_tierra(t, _lados)
 		if not _ruido.playing:
 			_ruido.play()
+		if c: _ruido.pitch_scale = _pasa.tono(c.global_position.distance_to(_avion.global_position), dt)
 		_ruido.volume_db = lerpf(-20.0, 4.0, clampf((t / 8.0) if sale else 1.0 - (t - 74.0) / 10.0, 0.0, 1.0))
 	elif _ruido.playing:
 		_ruido.stop()
