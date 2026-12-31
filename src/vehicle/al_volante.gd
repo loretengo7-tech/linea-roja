@@ -3,6 +3,7 @@ extends SkeletonModifier3D
 ## Las manos de quien maneja van agarradas al aro y giran con el, sin soltarlo ni resbalar. En la vista de adentro la cabeza se achica para no tapar la camara.
 
 const TOPE := [1.35, 1.65, 1.10]      ## lo mas que dobla cada falange si no encuentra nada
+const CORTA := [0.95, 1.45, 0.0]      ## la gente de la calle tiene dos falanges por dedo: el puño ya cerrado
 const DEDO := 0.0075            ## medio grosor de un dedo y de la palma, en metros
 const GORDO := 0.0090
 const PALMA := 0.012
@@ -187,6 +188,7 @@ func _cierra(sk: Skeleton3D, l: String, a: Transform3D, eje: Vector3, radial: Ve
 		return
 	var inv := a.affine_inverse()
 	var o := {}
+	var corta: bool = int(_b.get(l + "Finger12", -1)) < 0
 	for n in 5:
 		for z in 3:
 			var h: int = _b.get(l + "Finger%d%s" % [n, str(z) if z else ""], -1)
@@ -213,6 +215,9 @@ func _cierra(sk: Skeleton3D, l: String, a: Transform3D, eje: Vector3, radial: Ve
 				de = 0.0
 			var gira := de
 			var paso := 0.05
+			if corta and n > 0:
+				gira = CORTA[z]
+				tope = gira
 			while gira < tope:
 				var libre := true
 				for k: float in [0.35, 0.7, 1.0]:

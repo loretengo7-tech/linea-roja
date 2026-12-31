@@ -202,16 +202,16 @@ func _calle() -> void:
 	w.traffic.list.clear()
 	for i in 40:
 		var c := w.traffic._make(Vector2i(5, 1), Vector2i(5, 2), i * 1.7)
-		if c.m == "raya_moto" or i < 3:
+		if TrafficKit.es_moto(c.m) or i < 3:
 			w.traffic.list.append(c)
 	var k := 0
-	while w.traffic.list.filter(func(c: Dictionary) -> bool: return c.m == "raya_moto").size() < w.traffic.RIDERS and k < 4000:
+	while w.traffic.list.filter(func(c: Dictionary) -> bool: return TrafficKit.es_moto(c.m)).size() < w.traffic.RIDERS and k < 4000:
 		k += 1
 		var c := w.traffic._make(Vector2i(5, 1), Vector2i(5, 2), fmod(k * 7.0, 60.0))
-		if c.m == "raya_moto":
+		if TrafficKit.es_moto(c.m):
 			w.traffic.list.append(c)
 	await wait(0.5)
-	var motos := w.traffic.list.filter(func(c: Dictionary) -> bool: return c.m == "raya_moto")
+	var motos := w.traffic.list.filter(func(c: Dictionary) -> bool: return TrafficKit.es_moto(c.m))
 	var ride := 0
 	for m: Dictionary in motos:
 		for h: Human in w.traffic._riders:
@@ -220,13 +220,13 @@ func _calle() -> void:
 				break
 	t("todas las motos llevan conductor (%d de %d)" % [ride, motos.size()], motos.size() == w.traffic.RIDERS and ride == motos.size())
 	for i in 3000:
-		if w.traffic._make(Vector2i(5, 1), Vector2i(5, 2), 0.0).m == "raya_moto":
+		if w.traffic._make(Vector2i(5, 1), Vector2i(5, 2), 0.0).has("moto"):
 			t("no salen mas motos que conductores", false)
 			break
 	w.traffic.list.clear()
 	await wait(0.2)
 	# El transito se repone solo: puede haber salido una moto nueva, pero nunca un conductor sin moto
-	var left := w.traffic.list.filter(func(c: Dictionary) -> bool: return c.m == "raya_moto").size()
+	var left := w.traffic.list.filter(func(c: Dictionary) -> bool: return TrafficKit.es_moto(c.m)).size()
 	var riding := w.traffic._riders.filter(func(h: Human) -> bool: return h.visible).size()
 	t("no quedan conductores sueltos (%d motos, %d conductores)" % [left, riding], left == riding)
 	# Paradas

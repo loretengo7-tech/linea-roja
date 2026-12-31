@@ -64,6 +64,25 @@ func _ready() -> void:
 			await _espera(4)
 			_es(h.visible and not v._manos.sin_cabeza, "%s en %s: al salir de la vista interior vuelve la cabeza" % [quien, id])
 			v.free()
+	# Motos: medidas completas, manos en los puños (derecha y doblando), y de vuelta la cabeza al salir de la primera persona
+	for id: String in TrafficKit.motos():
+		var i := TrafficKit.info(id)
+		_es(i.has("puno") and i.has("silla") and i.has("pie") and i.has("eje"), id + ": tiene donde agarrar, sentarse y pisar")
+		v = VehicleVisual.new()
+		add_child(v)
+		v.setup(VehicleRegistry.config(id))
+		_es(v._manubrio != null, id + ": el manubrio gira aparte")
+		v.seat_driver(Human.create(StoryRun.look_of("akari").duplicate(true), false))
+		await _espera(25)
+		for g: float in [0.0, 0.45, -0.45]:
+			v.pose_wheel(0, 0.0, g, 0.0)
+			await _espera(20)
+			_es(v._monta != null and maxf(v._monta.corto.get("L", 1.0), v._monta.corto.get("R", 1.0)) < 0.015, "%s: las dos manos en el manubrio con giro %.2f (%.1f cm)" % [id, g, maxf(v._monta.corto.L, v._monta.corto.R) * 100.0])
+		v.set_interior_view(true)
+		await _espera(3)
+		_es(v.ojo().y > 1.0 and v.ojo().y < 1.75, "%s: ojos a %.2f" % [id, v.ojo().y])
+		v.set_interior_view(false)
+		v.free()
 	# En todos los autos las manos llegan al aro y no lo sueltan en todo el giro, por afuera y por adentro
 	for id: String in VehicleRegistry.all_ids():
 		if VehicleRegistry.config(id).two_wheels: continue

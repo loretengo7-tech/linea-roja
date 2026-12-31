@@ -80,7 +80,7 @@ func _witness(at: Vector3, r: float) -> bool:
 	if world.in_tokyo() and world.shib.folk.count_near(at, r) > 0:
 		return true
 	for c: Dictionary in world.traffic.list:
-		if c.xf.origin.distance_to(at) < r and not c.has("gone") and c.m != "raya_moto":
+		if c.xf.origin.distance_to(at) < r and not c.has("gone") and not TrafficKit.es_moto(c.m):
 			return true
 	return false
 

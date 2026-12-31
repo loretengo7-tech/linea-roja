@@ -198,7 +198,7 @@ func _settle(c: Dictionary, f: Dictionary) -> void:
 	var turned: float = back.basis.z.dot(c.xf.basis.z)
 	if f.dmg > HEAVY or back.origin.distance_to(c.xf.origin) > 6.5 or turned < -0.1 or c.has("robbed"):
 		f["broken"] = true
-		if f.dmg > HEAVY * 0.8 and not c.has("robbed") and c.m != "raya_moto":
+		if f.dmg > HEAVY * 0.8 and not c.has("robbed") and not TrafficKit.es_moto(c.m):
 			t.world.extras.step_out(c, "phone")
 		return
 	c.erase("free")

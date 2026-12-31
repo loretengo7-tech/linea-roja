@@ -103,7 +103,7 @@ func _process(dt: float) -> void:
 		_chase(dt, xf, v, sp, k)
 	else:
 		_mounted(dt, xf, k)
-		base = 66.0 if mode != Mode.COCKPIT else 62.0
+		base = 66.0 if mode != Mode.COCKPIT else 76.0 if vehicle.config.two_wheels else 62.0
 	_fov = lerpf(_fov, base + 14.0 * k * k + 9.0 * nit, 1.0 - exp(-dt * 3.2))
 	fov = _fov
 	# Vibracion fina a alta velocidad y golpes
@@ -160,7 +160,7 @@ func _libre(desde: Vector3, hasta: Vector3, dt: float) -> Vector3:
 var _firme := Basis.IDENTITY
 func _mounted(dt: float, xf: Transform3D, _k: float) -> void:
 	var c := vehicle.config
-	var p: Vector3 = [c.hood_camera, c.bumper_camera, CabinaPropia.ojo(c)][mode - 2]
+	var p: Vector3 = [c.hood_camera, c.bumper_camera, vehicle.visual.ojo()][mode - 2]
 	var b := xf.basis.orthonormalized()
 	# El horizonte acompana solo una parte del balanceo de la carroceria
 	var f := -b.z
@@ -176,12 +176,12 @@ func _mounted(dt: float, xf: Transform3D, _k: float) -> void:
 		_mira = lerpf(_mira, -vehicle.steer_angle * 0.55, 1.0 - exp(-dt * 5.0))      # la vista entra a la curva, sin saltar con cada toque
 		var atras := PI if look_back else 0.0
 		var lad := cabeza.ladeo()
-		var ojo := Basis(Vector3.UP, _mira + _view + atras) * Basis(Vector3.RIGHT, _view_up - 0.055 + lad.x)
+		var ojo := Basis(Vector3.UP, _mira + _view + atras) * Basis(Vector3.RIGHT, _view_up - vehicle.visual.baja_vista() + lad.x)
 		# lo rapido (pozos, balanceo) se queda en la carroceria: los ojos siguen la calle
 		if not _init_done or _firme.x.dot(b.x) < 0.7 or _firme.z.dot(b.z) < 0.7: _firme = b
 		_firme = _firme.slerp(b, 1.0 - exp(-dt * 14.0)).orthonormalized()
 		_init_done = true
-		global_basis = (_firme * Basis(Vector3.BACK, lad.z) * ojo).orthonormalized()
+		global_basis = (_firme * Basis(Vector3.BACK, lad.z + (vehicle.visual.rotation.z * 0.55 if c.two_wheels else 0.0)) * ojo).orthonormalized()
 		global_position = xf * (p + cabeza.ojos(ojo))
 		return
 	head += _view

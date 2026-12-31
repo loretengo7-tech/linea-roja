@@ -405,7 +405,7 @@ func step(s: String) -> void:
 		"moto":      # una moto del trafico delante de la camara, quieta
 			w.traffic.list.clear()
 			var c: Dictionary = w.traffic._make(Vector2i(5, 1), Vector2i(5, 2), 20.0)
-			while c.m != "raya_moto":
+			while not TrafficKit.es_moto(c.m):
 				c = w.traffic._make(Vector2i(5, 1), Vector2i(5, 2), 20.0)
 			c.xf = Transform3D(Basis(Vector3.UP, deg_to_rad(float(p[1]))), w.walker.global_position + Basis(Vector3.UP, w.cam.yaw) * Vector3(0.9, 0, -2.6))
 			w.traffic.set_physics_process(false)

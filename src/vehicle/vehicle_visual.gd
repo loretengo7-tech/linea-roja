@@ -150,6 +150,7 @@ func _setup_raw(body: Node3D, model: Node) -> void:
 			var c := (xf * n.get_aabb()).get_center()
 			xf.origin -= c
 		mi.transform = xf
+		if low == "manubrio": _manubrio = mi
 
 
 func _relative(n: Node3D, root: Node) -> Transform3D:
@@ -425,14 +426,38 @@ func seat_driver(h: Human) -> void:
 	h.transform = seat_for(h)
 	h.play("ride" if config.two_wheels else "drive")
 	_manos = null
-	if not config.two_wheels:
+	_monta = null
+	if config.two_wheels: _monta = AlManubrio.en_moto(h, self, _id())
+	else:
 		_manos = AlVolante.en(h, self)
 		if _manos: _manos.asiento = CabinaPropia.asiento(config)
 		_agarra()
 
 
+func _id() -> String: return config.model_path.get_base_dir().get_file()
+
+
+## Los ojos de quien maneja, en el espacio del auto o de la moto (ahi se mueve con el cuerpo).
+var _ojo := Vector3.INF
+func ojo() -> Vector3:
+	if config.two_wheels and is_instance_valid(_monta) and _monta.ojo.is_finite():
+		_ojo = _monta.ojo if not _ojo.is_finite() else _ojo.lerp(_monta.ojo, 0.25)
+		return transform * _ojo
+	return CabinaPropia.ojo(config)
+
+
+## Cuanto mira hacia abajo en la primera persona: en la moto, lo justo para que entren el manubrio y las manos.
+func baja_vista() -> float:
+	if not config.two_wheels: return 0.055
+	var p: Array = TrafficKit.info(_id()).get("puno", [0.3, 1.0, -0.3])
+	var o := ojo()
+	return clampf(atan2(o.y - float(p[1]), maxf(o.z - float(p[2]), 0.05)) - 0.60, 0.16, 0.40)
+
+
 ## Donde esta el volante que se ve: el de la cabina del modelo o, mirando desde adentro, el del puesto de manejo.
 var _manos: AlVolante
+var _monta: AlManubrio
+var _manubrio: MeshInstance3D      ## horquilla, manubrio, espejos y farol: giran con la rueda de adelante
 func _agarra() -> void:
 	if not is_instance_valid(_manos): return
 	if _puesto and _puesto.visible and _puesto.volante:
@@ -456,6 +481,8 @@ func _agarra() -> void:
 ## Lugar del conductor (o del acompañante) respecto del auto, para esa persona.
 func seat_for(h: Human, mate := false) -> Transform3D:
 	if config.two_wheels:
+		var i := TrafficKit.info(_id())
+		if i.has("silla") and not mate: return Transform3D(Basis.IDENTITY, Vector3(0, float(i.silla[0]) - 0.45, float(i.silla[1])))
 		return Transform3D(Basis.IDENTITY, Vector3(0, config.size.y * 0.30, 0.22 + (0.42 if mate else 0.0)))
 	var at: Variant = TrafficKit.seat(config.model_path.get_base_dir().get_file())
 	if at == null:      # deportivos: se deduce de los ojos
@@ -585,8 +612,9 @@ func sync(v: Vehicle, dt: float) -> void:
 		_giro_faro = lerpf(_giro_faro, clampf(v.steer_angle * 0.65, -0.24, 0.24) * smoothstep(1.0, 6.0, v.speed), 1.0 - exp(-dt * 5.0))
 		_head_light.rotation = Vector3(deg_to_rad(lerpf(-2.6, -1.8, smoothstep(8.0, 30.0, v.speed))), -_giro_faro, 0)
 	set_brake(v.brake_light)
-	if config.two_wheels:   # La moto se inclina hacia el interior de la curva
+	if config.two_wheels:   # La moto se inclina hacia el interior de la curva; sola, queda apoyada en la pata
 		var lean := clampf(-v.steer_angle * v.speed * v.speed / config.wheelbase() / 9.81, -0.75, 0.75)
+		if not is_instance_valid(driver) and absf(v.speed) < 0.5: lean = 0.13
 		rotation.z = lerp_angle(rotation.z, lean, 0.12)
 	_shadow.visible = v.wheels[0].grounded or v.wheels[3].grounded
 
@@ -600,6 +628,17 @@ func pose_wheel(k: int, offset: float, steer: float, spin: float) -> void:
 	var camber := deg_to_rad(config.camber_f if front else config.camber_r) * side
 	p.basis = Basis(Vector3.UP, -steer) * Basis(Vector3.BACK, camber)
 	_spinners[k].basis = Basis(Vector3.RIGHT, -fmod(spin, TAU))
+	if config.two_wheels and front:
+		var i := TrafficKit.info(_id())
+		if i.has("eje"):
+			var g := clampf(-steer, -0.38, 0.38)      # mas que eso solo se dobla parado, y quien es bajo no llega
+			var c := AlManubrio.columna(i, g)
+			p.position = c * Vector3(0, config.radius_f, config.axle_f) + Vector3(0, offset, 0)
+			p.basis = c.basis
+			if _manubrio: _manubrio.transform = c
+			if is_instance_valid(_monta):
+				_monta.gira = g if _manubrio else 0.0
+				_monta.ladeado = rotation.z
 
 
 ## La goma cede con la carga y se tuerce hacia afuera de la curva: menos aire y mas peso, mas panza.
@@ -661,7 +700,12 @@ func set_interior_view(on: bool) -> void:
 		if _puesto: _puesto.visible = on
 	for r: String in ["trim", "metal", "paint2", "rubber"]:      # adentro, los brillos duros del dibujo encandilan
 		(_static_material(r) as ShaderMaterial).set_shader_parameter("brillo", 0.12 if on else 1.0)
-	if is_instance_valid(driver):
+	if config.two_wheels:      # en la moto se ve todo: el cuerpo, las manos y el tablero
+		if is_instance_valid(_monta):
+			_monta.sin_cabeza = on
+			if not on and int(_monta._b.cabeza) >= 0: driver.skeleton.set_bone_pose_scale(_monta._b.cabeza, Vector3.ONE)
+			driver.casco_visible(not on)
+	elif is_instance_valid(driver):
 		driver.visible = not on
 		if is_instance_valid(_manos):
 			_manos.sin_cabeza = on
@@ -683,7 +727,7 @@ func set_interior_view(on: bool) -> void:
 					var ang := acos(clampf(sube / largo, 0.0, 1.0))
 					_manos.recostado = maxf(ang - 0.35, 0.0)
 					_manos.cuello_en = Vector3(ojo.x, cadera + sube, ojo.z + maxf(sin(ang) * largo - 0.06, 0.07))
-	if on and _cabin == null:   # Luz tenue de cabina: sin ella el tablero queda en negro
+	if on and _cabin == null and not config.two_wheels:   # Luz tenue de cabina: sin ella el tablero queda en negro
 		_cabin = OmniLight3D.new()
 		_cabin.omni_range = 2.2
 		_cabin.light_energy = 0.5

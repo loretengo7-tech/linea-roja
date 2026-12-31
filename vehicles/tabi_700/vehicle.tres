@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "tabi_700"
+model_path = "res://vehicles/tabi_700/model.glb"
+category = "civil"
+two_wheels = true
+half_track_f = 0.300
+half_track_r = 0.300
+axle_f = -0.760
+axle_r = 0.760
+radius_f = 0.300
+radius_r = 0.300
+size = Vector3(0.72, 1.32, 2.15)
+display_name = "Tabi 700"
+brand = "Raya"
+year = 2014
+description = "Para viajar lejos: alta, cómoda y con parabrisas."
+default_paint = Color(0.9412, 0.6275, 0.0941, 1)
+default_metallic = 0.45
+default_gloss = 0.88
+mass = 285
+cg_height = 0.42
+weight_front = 0.5
+power_kw = 40
+power_rpm = 8700
+torque_nm = 49.2
+torque_rpm = 6600
+idle_rpm = 1100
+redline = 10000
+gears = PackedFloat32Array(3.6, 2.1, 1.45, 1.1, 0.86, 0.7)
+final_drive = 9.438
+reverse_gear = 3.4
+shift_time = 0.16
+top_speed_kmh = 168
+zero_to_100 = 5.8
+drive = 0
+grip = 1.02
+brake_decel = 9.9
+spring_hz = 1.7
+damping = 0.6
+suspension_travel = 0.17
+anti_roll = 0.5
+max_steer_deg = 34
+downforce = 0.2
+engine_voice = "i6"
+engine_pitch = 1.35
+cockpit_camera = Vector3(0, 1.74, 0.05)
+hood_camera = Vector3(0, 1.23, -0.46)
+bumper_camera = Vector3(0, 0.6, -1.11)
+has_interior = true
+headlights = Vector3(0.02, 0.97, -0.67)
+exhausts = PackedVector3Array(0.16, 0.35, 0.81)

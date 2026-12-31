@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "kaminari_7"
+model_path = "res://vehicles/kaminari_7/model.glb"
+category = "civil"
+two_wheels = true
+half_track_f = 0.300
+half_track_r = 0.300
+axle_f = -0.710
+axle_r = 0.710
+radius_f = 0.307
+radius_r = 0.307
+size = Vector3(0.72, 1.12, 1.95)
+display_name = "Kaminari 7"
+brand = "Raya"
+year = 2030
+description = "Naked musculosa para la ciudad. El nombre quiere decir trueno."
+default_paint = Color(0.7843, 0.0627, 0.0627, 1)
+default_metallic = 0.45
+default_gloss = 0.88
+mass = 270
+cg_height = 0.42
+weight_front = 0.5
+power_kw = 70
+power_rpm = 8700
+torque_nm = 86.1
+torque_rpm = 6600
+idle_rpm = 1100
+redline = 10000
+gears = PackedFloat32Array(3.6, 2.1, 1.45, 1.1, 0.86, 0.7)
+final_drive = 7.828
+reverse_gear = 3.4
+shift_time = 0.16
+top_speed_kmh = 207
+zero_to_100 = 3.7
+drive = 0
+grip = 1.12
+brake_decel = 10.8
+spring_hz = 1.7
+damping = 0.6
+suspension_travel = 0.17
+anti_roll = 0.5
+max_steer_deg = 34
+downforce = 0.2
+engine_voice = "i6"
+engine_pitch = 1.35
+cockpit_camera = Vector3(0, 1.54, 0.05)
+hood_camera = Vector3(0, 1.04, -0.44)
+bumper_camera = Vector3(0, 0.6, -1.05)
+has_interior = true
+headlights = Vector3(0.02, 0.81, -0.78)
+exhausts = PackedVector3Array(0.16, 0.35, 0.76)

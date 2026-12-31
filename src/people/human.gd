@@ -772,6 +772,13 @@ func wear_helmet(col: Color) -> void:
 	var rest := skeleton.get_bone_global_rest(skeleton.find_bone("Bip01 Head"))
 	mi.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY, Vector3(0, _eye.x + 0.035, -_eye.y - 0.085))
 	attach("Bip01 Head").add_child(mi)
+	_casco = mi
+
+
+var _casco: MeshInstance3D
+## Desde los propios ojos el casco no se ve por adentro.
+func casco_visible(si: bool) -> void:
+	if is_instance_valid(_casco): _casco.visible = si
 
 
 func attach(bone: String) -> BoneAttachment3D:

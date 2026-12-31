@@ -106,6 +106,7 @@ own, pack = load(R + 'tools/models/fuente/traffic.glb'), load(R + 'tools/models/
 if os.path.exists(R + 'tools/models/fuente/traffic_anime.glb'): pack.update(load(R + 'tools/models/fuente/traffic_anime.glb'))
 if os.path.exists(R + 'tools/models/fuente/traffic_toon.glb'): pack.update(load(R + 'tools/models/fuente/traffic_toon.glb'))
 for id in list(info):
+    if info[id].get('moto'): continue      # las hace tools/motos.py, cada una con su archivo
     is_pack = id + '_T' in pack; at, T = (pack if is_pack else own)[id + '_T']; V, N = at['POSITION'], at['NORMAL']; I = info[id]
     code = at['TEXCOORD_1'][:, 0].round() if is_pack else np.floor(at['TEXCOORD_0'][:, 0]); G = code[T[:, 0]] == (1 if is_pack else 2)
     # --- ruedas

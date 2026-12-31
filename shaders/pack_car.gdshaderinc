@@ -4,6 +4,8 @@ uniform sampler2D atlas : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform bool color = false;         // atlas a todo color (tools/autos_anime.py): las opticas se reconocen por lugar y tono
 uniform vec2 punta = vec2(2.0, 0.6);   // medio largo y medio ancho
+uniform bool moto = false;          // tools/motos.py: rugosidad y metal en su propia textura, luces marcadas por pieza
+uniform sampler2D brillo : filter_linear_mipmap, repeat_disable;
 varying vec3 wp; varying float lx; varying vec3 lp;
 void shade(vec2 uv, float cd, vec3 paint, float pm, float pg, float brk, float lit, float turn, float dirt, float dmg, vec3 nv, vec3 vv, out vec3 a, out float ro, out float me, out float cc, out vec3 e) {
 	int c = int(cd + 0.5);
@@ -21,6 +23,7 @@ void shade(vec2 uv, float cd, vec3 paint, float pm, float pg, float brk, float l
 		e = vec3(1.0, 0.95, 0.86) * lit * 2.6 * far_ + vec3(1.0, 0.03, 0.015) * (0.8 * lit + 1.8 * brk) * cola;
 		if (abs(turn) > 0.3) { e += vec3(1.0, 0.36, 0.0) * 2.4 * max(far_, cola) * step(0.0, turn > 1.5 ? 1.0 : lx * turn) * step(0.5, fract(TIME * 1.4)); }
 	}
+	if (moto) { vec3 q = texture(brillo, uv).rgb; me = mix(q.b, pm * 0.5, t.a); ro = mix(clamp(q.g, 0.14, 0.95), mix(0.55, 0.22, pg), t.a); e = vec3(0.0); }
 	float fr = pow(1.0 - clamp(dot(nv, vv), 0.0, 1.0), 4.0);
 	if (c == 1) { a = vec3(0.012, 0.015, 0.018); ro = 0.05; me = 0.0; cc = 0.0; }
 	else if (c >= 2) {

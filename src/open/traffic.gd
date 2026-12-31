@@ -6,7 +6,7 @@ extends Node3D
 const LANE := 2.45
 const IN := 15.6              ## linea de detencion, desde el centro del cruce
 const LIMIT := 12.5           ## 45 km/h
-static var MIX: Array = ["aurora_sedan", "nimbo_hatch", "kodiak_suv", "brisa_hatch", "taxi_neo", "aurora_wagon", "volta_ev", "nido_van", "pampa_pickup", "cargo_van", "metro_bus", "centella_coupe", "taxi_neo", "duna_4x4", "titan_truck", "aurora_sedan", "nimbo_hatch", "raya_moto"].map(TrafficKit.comun) + TrafficKit.de_calle()
+static var MIX: Array = ["aurora_sedan", "nimbo_hatch", "kodiak_suv", "brisa_hatch", "taxi_neo", "aurora_wagon", "volta_ev", "nido_van", "pampa_pickup", "cargo_van", "metro_bus", "centella_coupe", "taxi_neo", "duna_4x4", "titan_truck", "aurora_sedan", "nimbo_hatch"].map(TrafficKit.comun) + TrafficKit.de_calle() + Array(TrafficKit.motos_de_calle())
 const BODIES := 7
 
 var world: Node3D
@@ -103,7 +103,7 @@ func _somewhere(p: Vector3) -> Dictionary:
 
 func _make(a: Vector2i, b: Vector2i, u: float) -> Dictionary:
 	var m: String = MIX[_rng.randi() % MIX.size()]
-	if m == "raya_moto" and list.filter(func(c: Dictionary) -> bool: return c.m == m).size() >= RIDERS:
+	if TrafficKit.es_moto(m) and list.filter(func(c: Dictionary) -> bool: return c.has("moto")).size() >= RIDERS:
 		m = TrafficKit.comun("nimbo_hatch")      # nunca mas motos que conductores
 	var i := TrafficKit.info(m)
 	var paint: Color = TrafficKit.paint(_rng.randi())
@@ -115,7 +115,9 @@ func _make(a: Vector2i, b: Vector2i, u: float) -> Dictionary:
 		paint = [Color(0.02, 0.42, 0.16), Color(0.04, 0.24, 0.66), Color(0.66, 0.07, 0.07)][_rng.randi() % 3]
 	elif m == "hako_kei" and _rng.randf() < 0.7:
 		paint = Color(0.84, 0.85, 0.82)
-	return {"m": m, "a": a, "b": b, "n": _pick_next(a, b), "u": u, "v": LIMIT * 0.7, "len": float(i.L), "w": float(i.W), "h": float(i.H), "r": float(i.r), "roll": _rng.randf(), "steer": 0.0, "who": _rng.randi() % TrafficKit.DRIVERS, "col": paint, "xf": Transform3D.IDENTITY, "brake": 0.0, "turn": 0.0, "stun": 0.0, "limit": LIMIT * _rng.randf_range(0.85, 1.12) * (0.8 if m in ["metro_bus", "titan_truck"] else 1.0), "dirt": _rng.randf() * 0.5, "wait": 0.0}
+	var c := {"m": m, "a": a, "b": b, "n": _pick_next(a, b), "u": u, "v": LIMIT * 0.7, "len": float(i.L), "w": float(i.W), "h": float(i.H), "r": float(i.r), "roll": _rng.randf(), "steer": 0.0, "who": _rng.randi() % TrafficKit.DRIVERS, "col": paint, "xf": Transform3D.IDENTITY, "brake": 0.0, "turn": 0.0, "stun": 0.0, "limit": LIMIT * _rng.randf_range(0.85, 1.12) * (0.8 if m in ["metro_bus", "titan_truck"] else 1.0), "dirt": _rng.randf() * 0.5, "wait": 0.0}
+	if TrafficKit.es_moto(m): c["moto"] = true
+	return c
 
 
 ## Un auto suelto y sin conductor (estaba estacionado): queda averiado donde esta.
@@ -397,13 +399,21 @@ func _advance(c: Dictionary) -> void:
 const RIDERS := 3
 var _riders: Array[Human] = []
 func _rider(i: int) -> void:
-	var h := Human.create(Look.random_look(_rng), true)
-	add_child(h)
+	var h := Human.create(Look.de_moto(_rng), true)
+	var montura := Node3D.new()
+	add_child(montura)
+	montura.add_child(h)
 	h.wear_helmet([Color(0.6, 0.04, 0.03), Color(0.02, 0.02, 0.025), Color(0.75, 0.75, 0.75), Color(0.03, 0.16, 0.5)][i % 4])
 	h.play("ride")
 	h.visible = false
 	h.process_mode = Node.PROCESS_MODE_DISABLED
 	_riders.append(h)
+
+
+## La moto se acuesta para doblar, con su conductor.
+static func _echada(c: Dictionary) -> Transform3D:
+	var lado := clampf(float(c.steer) * float(c.v) * float(c.v) / 13.0, -0.55, 0.55)
+	return (c.xf as Transform3D) * Transform3D(Basis(Vector3.BACK, lado), Vector3.ZERO)
 
 
 func _draw_riders(motos: Array) -> void:
@@ -414,19 +424,16 @@ func _draw_riders(motos: Array) -> void:
 			continue
 		if i >= _riders.size():
 			_rider(i)
-		_riders[i].visible = true
-		_riders[i].process_mode = Node.PROCESS_MODE_INHERIT
-		_riders[i].global_transform = (motos[i].xf as Transform3D) * Transform3D(Basis.IDENTITY, SEAT)
+		TrafficKit.monta(_riders[i], motos[i].m, _echada(motos[i]))
 
 
-const SEAT := Vector3(0, 0.36, 0.22)      ## igual que el jugador en su moto (Fleet.enter)
 func _draw_all() -> void:
 	var by := {}
 	for c: Dictionary in list:
 		if not by.has(c.m):
 			by[c.m] = []
 		by[c.m].append(c)
-	_draw_riders(by.get("raya_moto", []))
+	_draw_riders(list.filter(func(c: Dictionary) -> bool: return c.has("moto")))
 	var lit := 1.0 if world.sky.dark() else 0.0
 	var cam := get_viewport().get_camera_3d()
 	var eye: Vector3 = cam.global_position if cam else world.focus()
@@ -492,6 +499,7 @@ func _multi(m: String, near: bool) -> MultiMeshInstance3D:
 	mi.multimesh.instance_count = 16
 	mi.layers = 2
 	mi.visible = false
+	if near and TrafficKit.es_moto(m): mi.lod_bias = 4.0      # son finas: el recorte automatico les hace las ruedas cuadradas
 	if not near:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
@@ -508,7 +516,7 @@ func _put(mi: MultiMeshInstance3D, cars: Array, lit: float) -> void:
 	var box := AABB(cars[0].xf.origin, Vector3.ZERO)
 	for i in n:
 		var c: Dictionary = cars[i]
-		mm.set_instance_transform(i, c.xf)
+		mm.set_instance_transform(i, _echada(c) if c.has("moto") else c.xf)
 		mm.set_instance_color(i, Color(c.col, c.roll))
 		mm.set_instance_custom_data(i, Color(c.brake, lit + 0.4 * c.steer, c.turn if c.stun <= 0.0 else (1.0 if fmod(clock, 0.8) < 0.4 else -1.0), c.dirt))
 		box = box.expand(c.xf.origin)

@@ -242,7 +242,7 @@ func dent(kind: String, ref: Variant, dmg: float, push: Vector3, at: Vector3) ->
 	c["hp"] = hp
 	if push.length() > 0.8:
 		world.traffic.crash.push(c, push, at)
-	if hp <= 40.0 and not c.has("left") and c.m != "raya_moto":
+	if hp <= 40.0 and not c.has("left") and not TrafficKit.es_moto(c.m):
 		c["left"] = true
 		if not c.has("free"):
 			world.traffic.crash.push(c, push + Vector3(0.01, 0, 0), at)

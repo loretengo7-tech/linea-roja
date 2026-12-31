@@ -1,5 +1,13 @@
 # Estado real del proyecto
 
+### Motos: 22 modelos nuevos, para quien juega y para el tránsito
+
+- 22 motos de Sketchfab (CC BY, en `LICENCIAS.md`): deportivas y de pista, naked, clásicas y chicas. Marcas inventadas; se borraron logos, auspiciantes y patentes de los modelos. Se compran en la concesionaria; ocho también salen usadas. `tools/motos_leer.py` y `tools/motos.py`.
+- Agarre nuevo (`src/vehicle/al_manubrio.gd`): cadera en el asiento, cuerpo inclinado lo que pide el manubrio, manos cerradas en los puños, pies en los apoyapiés. La horquilla gira con la rueda sobre su eje inclinado y las manos la siguen. Primera persona en moto, con el cuerpo y el tablero.
+- Tránsito: cinco modelos por partida, con conductor de casco y pantalón. Usan la misma malla que la de quien juega (sin lo que no se ve) y la aligera Godot de lejos. Se acuestan en las curvas. El repartidor va en una Suzume 50 y Zen corre con una Kappa 6R. La Raya 650 conserva su ficha y su precio, con otro modelo.
+- **Comprobado:** `autos` 388 bien y 0 mal (manos a menos de 1,5 cm del puño, derecho y doblando, en todas); `street` calle, delivery y manejo; `run.sh` completo; guiones sin errores; capturas en la calle.
+- **Sin comprobar:** nada en un teléfono; memoria y FPS con varias motos cerca; las motos en los estilos anime y realista; manejar cada una. Los espejos y tableros son del modelo, no marcan nada. Los relojes y faros de algunas no se encienden. `vehicles/` pasa de 86 a 177 MB en el repositorio (instalado no se midió).
+
 ## Manejar en primera persona: cabina, manos, asiento y mirada
 
 - Los cinco autos importados (Veneno, LaFerrari, AMG GT3, BMW M4, Lexus) tienen puesto de manejo medido (`src/vehicle/cabina_propia.gd`): se ve la calle, andan los relojes, el mapa del tablero y los tres espejos. El volante se separa del modelo al importar (`tools/volante_aparte.gd`) y gira. Los archivos .glb no se tocaron.

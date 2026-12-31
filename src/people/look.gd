@@ -151,6 +151,17 @@ static func default_look(sex := "m") -> Dictionary:
 		"outfit": "Male_Adult_09" if sex == "m" else "Female_Adult_08", "top": "", "bottom": "", "shoes": "", "acc": [], "a_body": "", "a_de": "", "a_hair": "", "mechon": "", "mecha": 1, "age": AGE}
 
 
+## Alguien que anda en moto: pantalon, nada en la cabeza (va el casco) y el pelo que entre adentro.
+static func de_moto(rng: RandomNumberGenerator) -> Dictionary:
+	var l := random_look(rng)
+	for i in 12:
+		if not String(l.get("a_body", "")) in ["m_yukata", "f_yukata", "f_colegio", "f_verde", "f_rosa", "f_blanco", "f_blusa"] and not l.outfit in ["Female_Party_02", "Business_Female_01"]: break
+		l = random_look(rng)
+	l.acc = (l.acc as Array).filter(func(a: String) -> bool: return a == "backpack")
+	if l.has("a_hair"): l.a_hair = "corto"
+	return l
+
+
 static func random_look(rng: RandomNumberGenerator, outfit := "") -> Dictionary:
 	var sex := "m" if rng.randf() < 0.5 else "f"
 	if outfit != "":

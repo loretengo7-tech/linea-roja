@@ -37,6 +37,71 @@ static func info(id: String) -> Dictionary:
 	return _info.get(id, {})
 
 
+## Motos de tools/motos.py: cada una con su malla y su textura de calle, que se cargan recien cuando aparece la primera.
+static var _motos: PackedStringArray = []
+static func motos() -> PackedStringArray:
+	if _motos.is_empty():
+		info("")
+		for id: String in _info:
+			if es_moto(id): _motos.append(id)
+	return _motos
+
+
+## Las que andan por la calle en esta partida: unas pocas distintas, que cada modelo es un dibujo mas.
+static var _motos_calle: PackedStringArray = []
+static func motos_de_calle() -> PackedStringArray:
+	if _motos_calle.is_empty():
+		var o := Array(motos()).filter(func(id: String) -> bool: return id != "raya_moto")
+		o.shuffle()
+		_motos_calle = PackedStringArray(o.slice(0, 5))
+	return _motos_calle
+
+
+static func es_moto(id: String) -> bool: return id == "raya_moto" or info(id).get("moto", false)
+
+
+## Pone a una persona a manejar una moto de la calle: `h` cuelga de un Node3D propio, que va donde va la moto.
+static func monta(h: Human, id: String, xf: Transform3D) -> void:
+	h.visible = true
+	h.process_mode = Node.PROCESS_MODE_INHERIT
+	var n := h.get_parent() as Node3D
+	n.global_transform = xf
+	sienta(h, n, id)
+
+
+## Sienta a `h` en la moto `id` que esta en `n`. En la malla de la calle el manubrio no gira.
+static func sienta(h: Human, n: Node3D, id: String) -> void:
+	var s: Array = info(id).silla
+	h.global_transform = n.global_transform * Transform3D(Basis.IDENTITY, Vector3(0, float(s[0]) - 0.45, float(s[1])))
+	h.play("ride")
+	if h.get_meta("moto", "") != id:
+		h.set_meta("moto", id)
+		h.set_meta("al", AlManubrio.en_moto(h, n, id))
+	var al: Variant = h.get_meta("al")
+	if is_instance_valid(al):
+		al.auto = n
+		al.ladeado = n.global_basis.get_euler().z
+
+
+static func _moto(id: String) -> void:
+	var d := "res://vehicles/%s/" % id
+	var r := (load(d + "calle.glb") as PackedScene).instantiate()
+	var q: Mesh = (r.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/pack_traffic.gdshader")
+	m.set_shader_parameter("atlas", load(d + "atlas.png"))
+	m.set_shader_parameter("noise_tex", load("res://assets/textures/noise.png"))
+	full_color(m, id)
+	var ax := PackedVector4Array()
+	for k in 4:
+		var a: Array = info(id).wheels[k / 2]
+		ax.append(Vector4(a[0], a[1], a[2], 1.0 if k < 2 else 0.0))
+	m.set_shader_parameter("wheel", ax)
+	q.surface_set_material(0, m)
+	_m[id] = q
+	r.free()
+
+
 ## Malla del auto: superficie 0 todo lo opaco (con cabina y ruedas que giran), 1 los vidrios.
 static func mesh(id: String) -> Mesh:
 	if _m.is_empty():
@@ -64,6 +129,7 @@ static func mesh(id: String) -> Mesh:
 				n.mesh.surface_set_material(1, _glass)
 			_m[k] = n.mesh
 		r.free()
+	if not _m.has(id): _moto(id)
 	return _m[id]
 
 
@@ -73,6 +139,9 @@ static func full_color(m: ShaderMaterial, id: String) -> void:
 	if i.get("color", false):
 		m.set_shader_parameter("color", true)
 		m.set_shader_parameter("punta", Vector2(float(i.L), float(i.W)) * 0.5)
+	if i.get("moto", false):
+		m.set_shader_parameter("moto", true)
+		m.set_shader_parameter("brillo", load("res://vehicles/%s/brillo.png" % id))
 
 
 # ------------------------------------------------------------- cabina y conductores

@@ -7,10 +7,10 @@ signal ended(place: int, won: bool)
 
 ## Carreras fijas: [nombre, largada, llegada, inscripcion, premios, rivales [[quien, modelo, habilidad, color]...], zona]
 const LIST := {
-	"bahia": ["Bahía Nocturna", "c:-6:200", "k:shibuya", 150, [2600, 1200, 500], [["zen", "raya_moto", 0.80, ""], ["rei", "lexus_lc500", 0.76, "8a8f98"], ["tomo", "centella_coupe", 0.70, "2d4a34"]], "Ciudad → Shibuya"],
+	"bahia": ["Bahía Nocturna", "c:-6:200", "k:shibuya", 150, [2600, 1200, 500], [["zen", "kappa_6r", 0.80, ""], ["rei", "lexus_lc500", 0.76, "8a8f98"], ["tomo", "centella_coupe", 0.70, "2d4a34"]], "Ciudad → Shibuya"],
 	"electrica": ["Corriente Alterna", "k:shibuya", "k:akihabara", 200, [3200, 1500, 600], [["kaito", "volta_ev", 0.80, "c9a227"], ["hana", "brisa_hatch", 0.74, "e07aa0"], ["rei", "bmw_m4", 0.84, "26262b"]], "Shibuya → Akihabara"],
-	"torre": ["Subida a la Torre", "k:akihabara", "m:tokio:deck_up", 250, [3800, 1800, 700], [["hayate", "bmw_m4", 0.88, "101014"], ["kaito", "volta_ev", 0.82, "c9a227"], ["zen", "raya_moto", 0.80, ""]], "Akihabara → Tokio"],
-	"costera": ["Regreso a la Costa", "k:tokio", "c:-300:396", 300, [4600, 2200, 900], [["hayate", "bmw_m4", 0.92, "101014"], ["zen", "raya_moto", 0.86, ""], ["rei", "amg_gt3", 0.88, "c9302c"]], "Tokio → Playa Coral"],
+	"torre": ["Subida a la Torre", "k:akihabara", "m:tokio:deck_up", 250, [3800, 1800, 700], [["hayate", "bmw_m4", 0.88, "101014"], ["kaito", "volta_ev", 0.82, "c9a227"], ["zen", "kappa_6r", 0.80, ""]], "Akihabara → Tokio"],
+	"costera": ["Regreso a la Costa", "k:tokio", "c:-300:396", 300, [4600, 2200, 900], [["hayate", "bmw_m4", 0.92, "101014"], ["zen", "kappa_6r", 0.86, ""], ["rei", "amg_gt3", 0.88, "c9302c"]], "Tokio → Playa Coral"],
 }
 const REACH := 16.0              ## a esta distancia de la llegada se da por terminada
 

@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="VehicleConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/vehicle/vehicle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "matsu_650"
+model_path = "res://vehicles/matsu_650/model.glb"
+category = "civil"
+two_wheels = true
+half_track_f = 0.300
+half_track_r = 0.300
+axle_f = -0.705
+axle_r = 0.705
+radius_f = 0.343
+radius_r = 0.346
+size = Vector3(0.72, 1.21, 2.08)
+display_name = "Matsu 650"
+brand = "Tsubame"
+year = 1970
+description = "La bicilíndrica que cambió todo. Tanque verde pino y cromo original."
+default_paint = Color(0.0471, 0.5490, 0.2353, 1)
+default_metallic = 0.45
+default_gloss = 0.88
+mass = 264
+cg_height = 0.42
+weight_front = 0.5
+power_kw = 39
+power_rpm = 8700
+torque_nm = 47.9
+torque_rpm = 6600
+idle_rpm = 1100
+redline = 10000
+gears = PackedFloat32Array(3.6, 2.1, 1.45, 1.1, 0.86, 0.7)
+final_drive = 10.618
+reverse_gear = 3.4
+shift_time = 0.16
+top_speed_kmh = 172
+zero_to_100 = 6.4
+drive = 0
+grip = 0.98
+brake_decel = 9.6
+spring_hz = 1.7
+damping = 0.6
+suspension_travel = 0.17
+anti_roll = 0.5
+max_steer_deg = 34
+downforce = 0.2
+engine_voice = "i6"
+engine_pitch = 1.35
+cockpit_camera = Vector3(0, 1.63, 0.05)
+hood_camera = Vector3(0, 1.13, -0.46)
+bumper_camera = Vector3(0, 0.6, -1.09)
+has_interior = true
+headlights = Vector3(0.02, 0.71, -0.79)
+exhausts = PackedVector3Array(0.16, 0.35, 0.76)

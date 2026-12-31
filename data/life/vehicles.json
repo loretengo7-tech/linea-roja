@@ -1,5 +1,14 @@
 {
- "patrulla": {"price": 42000, "tank": 65, "use": 10.5, "seats": 4, "trunk": 420, "shop": "", "fuel": "nafta", "work": true},
+ "patrulla": {
+  "price": 42000,
+  "tank": 65,
+  "use": 10.5,
+  "seats": 4,
+  "trunk": 420,
+  "shop": "",
+  "fuel": "nafta",
+  "work": true
+ },
  "nimbo_hatch": {
   "price": 9500,
   "tank": 38,
@@ -280,23 +289,348 @@
   "fuel": "eléctrico",
   "work": true
  },
-  "hachi_86": {"price": 26000, "tank": 50, "use": 8.3, "seats": 4, "trunk": 60, "shop": "dealer_new", "fuel": "nafta"},
-  "sakura_s": {"price": 20000, "tank": 60, "use": 9.8, "seats": 4, "trunk": 60, "shop": "dealer_new", "fuel": "nafta"},
-  "hana_5": {"price": 10500, "tank": 45, "use": 7.6, "seats": 2, "trunk": 35, "shop": "dealer_new", "fuel": "nafta"},
-  "zeta_35": {"price": 13500, "tank": 80, "use": 11.5, "seats": 2, "trunk": 60, "shop": "dealer_new", "fuel": "nafta"},
-  "savia_7": {"price": 23000, "tank": 63, "use": 12.5, "seats": 4, "trunk": 55, "shop": "dealer_new", "fuel": "nafta"},
-  "tsubame_2000": {"price": 33000, "tank": 50, "use": 9.6, "seats": 2, "trunk": 40, "shop": "dealer_new", "fuel": "nafta"},
-  "raijin_vi": {"price": 41000, "tank": 50, "use": 11.8, "seats": 5, "trunk": 90, "shop": "dealer_new", "fuel": "nafta"},
-  "rota_7": {"price": 47000, "tank": 76, "use": 13.5, "seats": 4, "trunk": 45, "shop": "dealer_lux", "fuel": "nafta"},
-  "ryu_mk4": {"price": 82000, "tank": 70, "use": 12.0, "seats": 4, "trunk": 60, "shop": "dealer_lux", "fuel": "nafta"},
-  "kaze_ns": {"price": 104000, "tank": 70, "use": 11.6, "seats": 2, "trunk": 30, "shop": "dealer_lux", "fuel": "nafta"},
-  "oni_r": {"price": 168000, "tank": 65, "use": 12.6, "seats": 4, "trunk": 65, "shop": "dealer_lux", "fuel": "nafta"},
-  "fuji_22": {"price": 205000, "tank": 60, "use": 12.2, "seats": 5, "trunk": 60, "shop": "dealer_lux", "fuel": "nafta"},
-  "hakobu_van": {"price": 21500, "tank": 70, "use": 9.2, "seats": 3, "trunk": 700, "shop": "dealer_new", "fuel": "diésel", "work": true},
+ "hachi_86": {
+  "price": 26000,
+  "tank": 50,
+  "use": 8.3,
+  "seats": 4,
+  "trunk": 60,
+  "shop": "dealer_new",
+  "fuel": "nafta"
+ },
+ "sakura_s": {
+  "price": 20000,
+  "tank": 60,
+  "use": 9.8,
+  "seats": 4,
+  "trunk": 60,
+  "shop": "dealer_new",
+  "fuel": "nafta"
+ },
+ "hana_5": {
+  "price": 10500,
+  "tank": 45,
+  "use": 7.6,
+  "seats": 2,
+  "trunk": 35,
+  "shop": "dealer_new",
+  "fuel": "nafta"
+ },
+ "zeta_35": {
+  "price": 13500,
+  "tank": 80,
+  "use": 11.5,
+  "seats": 2,
+  "trunk": 60,
+  "shop": "dealer_new",
+  "fuel": "nafta"
+ },
+ "savia_7": {
+  "price": 23000,
+  "tank": 63,
+  "use": 12.5,
+  "seats": 4,
+  "trunk": 55,
+  "shop": "dealer_new",
+  "fuel": "nafta"
+ },
+ "tsubame_2000": {
+  "price": 33000,
+  "tank": 50,
+  "use": 9.6,
+  "seats": 2,
+  "trunk": 40,
+  "shop": "dealer_new",
+  "fuel": "nafta"
+ },
+ "raijin_vi": {
+  "price": 41000,
+  "tank": 50,
+  "use": 11.8,
+  "seats": 5,
+  "trunk": 90,
+  "shop": "dealer_new",
+  "fuel": "nafta"
+ },
+ "rota_7": {
+  "price": 47000,
+  "tank": 76,
+  "use": 13.5,
+  "seats": 4,
+  "trunk": 45,
+  "shop": "dealer_lux",
+  "fuel": "nafta"
+ },
+ "ryu_mk4": {
+  "price": 82000,
+  "tank": 70,
+  "use": 12.0,
+  "seats": 4,
+  "trunk": 60,
+  "shop": "dealer_lux",
+  "fuel": "nafta"
+ },
+ "kaze_ns": {
+  "price": 104000,
+  "tank": 70,
+  "use": 11.6,
+  "seats": 2,
+  "trunk": 30,
+  "shop": "dealer_lux",
+  "fuel": "nafta"
+ },
+ "oni_r": {
+  "price": 168000,
+  "tank": 65,
+  "use": 12.6,
+  "seats": 4,
+  "trunk": 65,
+  "shop": "dealer_lux",
+  "fuel": "nafta"
+ },
+ "fuji_22": {
+  "price": 205000,
+  "tank": 60,
+  "use": 12.2,
+  "seats": 5,
+  "trunk": 60,
+  "shop": "dealer_lux",
+  "fuel": "nafta"
+ },
+ "hakobu_van": {
+  "price": 21500,
+  "tank": 70,
+  "use": 9.2,
+  "seats": 3,
+  "trunk": 700,
+  "shop": "dealer_new",
+  "fuel": "diésel",
+  "work": true
+ },
  "_fuel": {
   "nafta": 1.55,
   "premium": 1.85,
   "diésel": 1.45,
   "eléctrico": 0.32
+ },
+ "shura_gp": {
+  "price": 310000,
+  "tank": 22,
+  "use": 11.0,
+  "seats": 1,
+  "trunk": 2,
+  "shop": "dealer_new",
+  "fuel": "nafta",
+  "moto": true
+ },
+ "falco_v7": {
+  "price": 28500,
+  "tank": 24,
+  "use": 6.0,
+  "seats": 1,
+  "trunk": 2,
+  "shop": "dealer_new",
+  "fuel": "nafta",
+  "moto": true
+ },
+ "hachi_rr": {
+  "price": 42000,
+  "tank": 17,
+  "use": 7.0,
+  "seats": 2,
+  "trunk": 2,
+  "shop": "dealer_new",
+  "fuel": "nafta",
+  "moto": true
+ },
+ "akuma_x": {
+  "price": 88000,
+  "tank": 16,
+  "use": 7.2,
+  "seats": 2,
+  "trunk": 2,
+  "shop": "dealer_new",
+  "fuel": "nafta",
+  "moto": true
+ },
+ "midori_10": {
+  "price": 21500,
+  "tank": 17,
+  "use": 6.8,
+  "seats": 2,
+  "trunk": 2,
+  "shop": "dealer_new",
+  "fuel": "nafta",
+  "moto": true
+ },
+ "kappa_6r": {
+  "price": 17800,
+  "tank": 17,
+  "use": 5.9,
+  "seats": 2,
+  "trunk": 2,
+  "shop": "dealer_new",
+  "fuel": "nafta",
+  "moto": true
+ },
+ "benio_v4": {
+  "price": 64000,
+  "tank": 16,
+  "use": 7.4,
+  "seats": 2,
+  "trunk": 2,
+  "shop": "dealer_new",
+  "fuel": "nafta",
+  "moto": true
+ },
+ "aoi_3": {
+  "price": 6900,
+  "tank": 14,
+  "use": 3.8,
+  "seats": 2,
+  "trunk": 2,
+  "shop": "dealer_new",
+  "fuel": "nafta",
+  "moto": true
+ },
+ "mikado_9": {
+  "price": 11800,
+  "tank": 14,
+  "use": 5.2,
+  "seats": 2,
+  "trunk": 2,
+  "shop": "dealer_new",
+  "fuel": "nafta",
+  "moto": true
+ },
+ "kaminari_7": {
+  "price": 9800,
+  "tank": 15,
+  "use": 4.9,
+  "seats": 2,
+  "trunk": 2,
+  "shop": "dealer_new",
+  "fuel": "nafta",
+  "moto": true
+ },
+ "tabi_700": {
+  "price": 8400,
+  "tank": 14,
+  "use": 3.6,
+  "seats": 2,
+  "trunk": 2,
+  "shop": "dealer_new",
+  "fuel": "nafta",
+  "moto": true
+ },
+ "koi_125": {
+  "price": 2100,
+  "tank": 13,
+  "use": 2.2,
+  "seats": 2,
+  "trunk": 2,
+  "shop": "dealer_new",
+  "fuel": "nafta",
+  "moto": true
+ },
+ "yoru_1000": {
+  "price": 14200,
+  "tank": 17,
+  "use": 6.1,
+  "seats": 2,
+  "trunk": 2,
+  "shop": "dealer_new",
+  "fuel": "nafta",
+  "moto": true
+ },
+ "matsu_650": {
+  "price": 13500,
+  "tank": 12,
+  "use": 5.0,
+  "seats": 2,
+  "trunk": 2,
+  "shop": "dealer_new",
+  "fuel": "nafta",
+  "moto": true
+ },
+ "showa_1100": {
+  "price": 12600,
+  "tank": 14,
+  "use": 5.4,
+  "seats": 2,
+  "trunk": 2,
+  "shop": "dealer_new",
+  "fuel": "nafta",
+  "moto": true
+ },
+ "kohaku_500": {
+  "price": 11200,
+  "tank": 13,
+  "use": 4.8,
+  "seats": 1,
+  "trunk": 2,
+  "shop": "dealer_new",
+  "fuel": "nafta",
+  "moto": true
+ },
+ "mikan_19": {
+  "price": 6200,
+  "tank": 11,
+  "use": 4.0,
+  "seats": 2,
+  "trunk": 2,
+  "shop": "dealer_new",
+  "fuel": "nafta",
+  "moto": true
+ },
+ "kinako_cafe": {
+  "price": 7400,
+  "tank": 12,
+  "use": 4.2,
+  "seats": 2,
+  "trunk": 2,
+  "shop": "dealer_new",
+  "fuel": "nafta",
+  "moto": true
+ },
+ "kaeru_135": {
+  "price": 2900,
+  "tank": 9,
+  "use": 3.4,
+  "seats": 2,
+  "trunk": 2,
+  "shop": "dealer_new",
+  "fuel": "nafta",
+  "moto": true
+ },
+ "kuro_125": {
+  "price": 3200,
+  "tank": 12,
+  "use": 2.3,
+  "seats": 2,
+  "trunk": 2,
+  "shop": "dealer_new",
+  "fuel": "nafta",
+  "moto": true
+ },
+ "suzume_50": {
+  "price": 1400,
+  "tank": 4,
+  "use": 1.6,
+  "seats": 2,
+  "trunk": 2,
+  "shop": "dealer_new",
+  "fuel": "nafta",
+  "moto": true
+ },
+ "nagisa_1300": {
+  "price": 16900,
+  "tank": 19,
+  "use": 5.8,
+  "seats": 2,
+  "trunk": 2,
+  "shop": "dealer_new",
+  "fuel": "nafta",
+  "moto": true
  }
 }

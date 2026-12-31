@@ -84,7 +84,7 @@ func sale(cual := "", ya := false) -> bool:
 	var p: Vector3 = transito.world.focus()
 	var cam := get_viewport().get_camera_3d()
 	for c: Dictionary in transito.list:
-		if c.has("free") or c.has("gone") or c.has("urg") or c.len > 6.0 or c.m == "raya_moto": continue
+		if c.has("free") or c.has("gone") or c.has("urg") or c.len > 6.0 or TrafficKit.es_moto(c.m): continue
 		var v: Vector3 = c.xf.origin - p
 		if not ya and (v.length() < 85.0 or cam and v.normalized().dot(-cam.global_basis.z) > 0.35): continue
 		var que: String = cual if cual != "" else "ambulancia" if randf() < 0.7 else "bomberos"

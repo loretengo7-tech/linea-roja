@@ -358,3 +358,32 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Motos (`vehicles/`)
+
+Hechas con `tools/motos_leer.py` y `tools/motos.py` a partir de modelos de Sketchfab con licencia CC BY 4.0 (modificados: malla reducida, piezas separadas, una sola textura, marcas y patentes borradas, colores cambiados). Los nombres y las marcas del juego son inventados.
+
+| En el juego | Modelo | Autor | Origen | Licencia |
+|---|---|---|---|---|
+| Shura GP | SuperGP v1 | SuperBiker | [Sketchfab](https://sketchfab.com/3d-models/7470a25431404034ab7521135eada178) | CC BY 4.0 |
+| Falco V7 | moto guzzi v-twin | Yakpower | [Sketchfab](https://sketchfab.com/3d-models/923c2932481141c8a1966d427a5d3b30) | CC BY 4.0 |
+| Hachi RR | SPY-HYPERSPORT | Amvall | [Sketchfab](https://sketchfab.com/3d-models/158b48d550144451a59731720f63650a) | CC BY 4.0 |
+| Akuma X | Free Concept Sport Bike | 3DHorse | [Sketchfab](https://sketchfab.com/3d-models/57b48aa4e3e441868123f47a7145fe87) | CC BY 4.0 |
+| Midori 10 | Kawasaki zx10r | Oxenci | [Sketchfab](https://sketchfab.com/3d-models/cdf6ae10048544d9b069f89fe5be245d) | CC BY 4.0 |
+| Kappa 6R | Kawasaki ninja ZX-6R | valvetin | [Sketchfab](https://sketchfab.com/3d-models/4af2b6840b8045a5af5e8df8a85f04fa) | CC BY 4.0 |
+| Benio V4 | Ducati v4r | Jonrss | [Sketchfab](https://sketchfab.com/3d-models/76701e23fbcb408dae5c892594199a52) | CC BY 4.0 |
+| Aoi 3 | yamaha yzf-r3 2017 | e-restrepo1114 | [Sketchfab](https://sketchfab.com/3d-models/e346487f74504cc780a4aa6b92c5ee24) | CC BY 4.0 |
+| Yoru 1000 | Z1000 2014 | e-restrepo1114 | [Sketchfab](https://sketchfab.com/3d-models/70cecfa5568347428c5ad72e9a156be9) | CC BY 4.0 |
+| Mikado 9 | Three Cylinder Naked Street Bike | Jamie Hamel-Smith | [Sketchfab](https://sketchfab.com/3d-models/0897a975845647919728095d117a6255) | CC BY 4.0 |
+| Kaminari 7 y Raya 650 | Motorcycle | eriklys | [Sketchfab](https://sketchfab.com/3d-models/135b505f55bb4da0b82b8987a34443b2) | CC BY 4.0 |
+| Tabi 700 | Motorcycle | Silas6 | [Sketchfab](https://sketchfab.com/3d-models/693e83d86e1e4e5b95e4314dbdd95d40) | CC BY 4.0 |
+| Koi 125 | 125cc Naked Motorcycle | Peter Tilley | [Sketchfab](https://sketchfab.com/3d-models/c8c2a4c00c464c99969b1fc7503b14d2) | CC BY 4.0 |
+| Matsu 650 | Yamaha Sports650 XS1 1970 | freeReef | [Sketchfab](https://sketchfab.com/3d-models/a72bb4dc5bd2484d88b3a7fdaeaaa8c8) | CC BY 4.0 |
+| Shōwa 1100 | Classic Motorcycle | Mora | [Sketchfab](https://sketchfab.com/3d-models/4b76c94d593b4dc297d91c5c545193da) | CC BY 4.0 |
+| Kohaku 500 | Yamaha 500 custom motorbike | Yakpower | [Sketchfab](https://sketchfab.com/3d-models/48919202c90e4a4096714eaadf6769a3) | CC BY 4.0 |
+| Mikan 19 | Motorcycle Custom Bike "JAWA" | kreems | [Sketchfab](https://sketchfab.com/3d-models/13771fe558604aedae09b5157029e790) | CC BY 4.0 |
+| Kinako Café | Cafe Racer | Andrei Milin | [Sketchfab](https://sketchfab.com/3d-models/c02dec85ac0541b8ab6dd56098706b50) | CC BY 4.0 |
+| Kaeru 135 | Yamaha RX-KING | drcrazzie | [Sketchfab](https://sketchfab.com/3d-models/1a03937080774b629aa8f0a4fcd0be9e) | CC BY 4.0 |
+| Kuro 125 | Classic Motorcycle (Herald) | DeclanLea14 | [Sketchfab](https://sketchfab.com/3d-models/f246ff1a68d3459892f9420b744a58b6) | CC BY 4.0 |
+| Suzume 50 | Honda Super CUB | Azimut Cheng | [Sketchfab](https://sketchfab.com/3d-models/dfac2b92b05746709674bea223ee596d) | CC BY 4.0 |
+| Nagisa 1300 | 1990 Fatboy inspired Cruiser | Alpha One | [Sketchfab](https://sketchfab.com/3d-models/a38557914e324e418a407071eaedf6ec) | CC BY 4.0 |

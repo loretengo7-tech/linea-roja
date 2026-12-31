@@ -4,7 +4,7 @@ extends Node3D
 ## timbre y lo entrega en mano. Si no sale nadie, lo deja en la puerta. En un departamento sube por el ascensor.
 
 const FEE := 3.0
-const SEAT := Vector3(0, 0.36, 0.22)
+const MOTO := "suzume_50"      ## la de los repartos: chica, de tablero bajo y con el cajon atras
 const SPEED := 9.5
 const WAIT := 100.0            ## segundos que espera con el paquete
 const SHOPS := {"restaurant": "Restaurante", "fastfood": "Comida rápida", "cafe": "Cafetería", "supermarket": "Supermercado", "pharmacy": "Farmacia", "petshop": "Mascotas", "hardware": "Ferretería", "electronics": "Electrónica", "workshop": "Repuestos", "furniture": "Muebles"}
@@ -222,12 +222,12 @@ func _make_moto() -> void:
 
 static func bike() -> MeshInstance3D:
 	var m := MeshInstance3D.new()
-	m.mesh = TrafficKit.mesh("raya_moto")
+	m.mesh = TrafficKit.mesh(MOTO)
 	m.layers = 2
 	m.set_instance_shader_parameter("paint", Color.WHITE)
 	var b := MeshInstance3D.new()
 	var x := BoxMesh.new()
-	x.size = Vector3(0.46, 0.44, 0.44)
+	x.size = Vector3(0.40, 0.38, 0.38)
 	b.mesh = x
 	b.layers = 2
 	var s := StandardMaterial3D.new()
@@ -235,10 +235,10 @@ static func bike() -> MeshInstance3D:
 	s.roughness = 0.55
 	b.material_override = s
 	m.add_child(b)
-	b.position = Vector3(0, 1.08, 0.82)
+	b.position = Vector3(0, 0.95, 0.63)
 	var c := MeshInstance3D.new()
 	var y := BoxMesh.new()
-	y.size = Vector3(0.47, 0.07, 0.45)
+	y.size = Vector3(0.41, 0.06, 0.39)
 	c.mesh = y
 	c.layers = 2
 	var w := StandardMaterial3D.new()
@@ -288,8 +288,7 @@ func _ride(dt: float) -> void:
 	var n := f.normalized() * 0.8
 	var pitch := atan2(ground(p + n).y - ground(p - n).y, 1.6)
 	moto.global_transform = Transform3D(Basis(Vector3.UP, _yaw) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, clampf(turn * _v * 0.10, -0.42, 0.42)), ground(p))
-	man.global_transform = moto.global_transform * Transform3D(Basis.IDENTITY, SEAT)
-	man.play("ride")
+	TrafficKit.sienta(man, moto, MOTO)
 
 
 ## Velocidad que deja lo que tiene adelante: autos del transito y el jugador.
@@ -532,8 +531,7 @@ func _ghosts(dt: float) -> void:
 	var h: Human = _ghost.man
 	var s := world.net.share.stream("dh")
 	if s.is_empty():
-		h.global_transform = g.global_transform * Transform3D(Basis.IDENTITY, SEAT)
-		h.play("ride")
+		TrafficKit.sienta(h, g, MOTO)
 		h.prop("")
 	else:
 		h.global_position = h.global_position.lerp(s.p, f)
