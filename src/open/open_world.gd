@@ -33,6 +33,7 @@ var post: PostFX
 var aire: Ambiente
 var cables: Cables
 var bichos: Bichos
+var fauna: Fauna
 var vaho: Vaho
 var haces: Haces
 var volcables: Volcables
@@ -174,6 +175,8 @@ func _ready() -> void:
 	add_child(cables)
 	bichos = Bichos.new()
 	add_child(bichos)
+	fauna = Fauna.new()
+	add_child(fauna)
 	vaho = Vaho.new()
 	add_child(vaho)
 	aleros = Aleros.new()
@@ -907,6 +910,8 @@ func _process(dt: float) -> void:
 		aire.tick(dt, c.global_transform, sky, zone == "pais" and insides.at == "", walker.global_position, Vector4(p.x, p.y, p.z, clampf(1.6 + vel.length() * 0.07, 1.6, 4.0) if fleet.driving else 0.0), ShibuyaPlan.cur if in_town() and insides.at == "" else null)
 		cables.tick(dt, c.global_position, sky)
 		bichos.tick(dt, c.global_position, p, sky, zone == "pais" and insides.at == "", _lamp_at)
+		var pie := walker.mode == Walker.Mode.FOOT and fleet.driving == null
+		fauna.tick(dt, c.global_position, p, (1.25 if fleet.driving else 0.45 if pie else 0.0) if not ins and not tunnel else 0.0, vel.length() if fleet.driving else walker.speed, sky, zone == "pais" and insides.at == "")
 		huellas.tick(dt, maxf(float(sky.state.get("rain", 0.0)), sky.nevando) if not ins else 0.0)
 		if not ins and not tunnel: huellas.moja(sky.wetness)
 		huellas.mojado = sky.wetness * (1.0 - sky.frio)

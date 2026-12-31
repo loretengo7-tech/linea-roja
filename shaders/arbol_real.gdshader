@@ -11,6 +11,7 @@ void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz; nieve_ = INSTANCE_CUSTOM.w > 2.0 ? INSTANCE_CUSTOM.x : 0.0; var = fract(sin(dot(o.xz, vec2(12.99, 78.23))) * 4375.85);
 	vec2 esp = floor(UV * vec2(4.0, 3.0));      // cada especie tiene su lugar en la hoja de fotos: unas son mas blandas que otras
 	VERTEX = al_viento(VERTEX, COLOR.a, 0.75 + 0.55 * fract(dot(esp, vec2(0.37, 0.61))), 1.0, MODEL_MATRIX, max(shib_snow, wetness * 0.30));
+	VERTEX = aparta(VERTEX, COLOR.a, MODEL_MATRIX);
 	VERTEX *= grow(INSTANCE_CUSTOM.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX);
 	street = vec3(0.0);
 	if (night * city_k > 0.02) { vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; vec3 wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); street = min(city_light(w, wn) * 0.75 + city_light(w, vec3(0.0, 1.0, 0.0)) * 0.35, vec3(2.0)); }

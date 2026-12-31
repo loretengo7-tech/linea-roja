@@ -24,4 +24,14 @@ vec3 al_viento(vec3 v, float peso, float blando, float tronco, mat4 m, float car
 	v.xz += f + d.xz * e; v.y -= e * e * 0.12 / max(v.y * 0.25, 0.5) + baja; v.xz *= 1.0 - baja * 0.10;
 	return v;
 }
+// Ramas, helechos y matas se apartan de quien pasa y vuelven (src/world/fauna.gd): peso = lo mismo que con el viento; el tronco no se mueve
+global uniform vec4 quien;      // donde esta y cuanto ocupa; w = 0 nadie
+vec3 aparta(vec3 v, float peso, mat4 m) {
+	if (quien.w <= 0.0 || peso <= 0.0) { return v; }
+	vec3 w = (m * vec4(v, 1.0)).xyz; vec2 d = w.xz - quien.xz; float r = quien.w * 1.6 + 0.35; float l = length(d);
+	if (l > r) { return v; }
+	float h = clamp((w.y - quien.y + 0.05) / 0.40, 0.0, 1.0); float k = (1.0 - l / r) * smoothstep(0.0, 0.12, peso) * h * (1.0 - smoothstep(quien.y + 1.7, quien.y + 2.3, w.y));
+	vec2 n = d / max(l, 0.22); vec3 a = vec3(n.x, 0.0, n.y) * r * 0.55; a.y = -0.55 * max(w.y - quien.y, 0.0); a.xz += vec2(sin(TIME * 17.0 + w.y * 9.0), cos(TIME * 15.0 + w.x * 7.0)) * 0.025;
+	return v + (a * k * mat3(m)) / max(dot(m[0].xyz, m[0].xyz), 1e-4);
+}
 #endif

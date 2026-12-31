@@ -92,6 +92,33 @@ func _ready() -> void:
 				for u in 6: hu.tick(0.125, 0.0) if u % 2 else Oleaje.tick(0.25, 0.0)      # tres cuartos de segundo por cuadro
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_jpg("%s_ola_%03d.jpg" % [a[0], f], 0.9)
+		if OS.has_environment("FAUNA"):      # garzas, libelulas, peces y alguien parado tres metros adelante
+			var fa := Fauna.new()
+			add_child(fa)
+			var ad2 := Vector3(-cam.global_basis.z.x, 0, -cam.global_basis.z.z).normalized()
+			Life.s["minutes"] = 1440.0 * 100.0 + float(a[1]) * 60.0
+			while Life.season() != 3: Life.s.minutes += 1440.0
+			var hu2 := Human.create(StoryRun.look_of("akari").duplicate(true))
+			add_child(hu2)
+			hu2.position = p + ad2 * 4.2 + ad2.cross(Vector3.UP) * 0.7
+			hu2.position.y = Pais.suelo(hu2.position.x, hu2.position.z)
+			hu2.rotation.y = atan2(ad2.x, ad2.z) + 0.5
+			hu2.play("walk")
+			GraphicsSettings.look = 2
+			if q.size() > 5: cam.fov = q[5]
+			fa.tick(0.6, cam.position, hu2.position, 0.45, 1.4, sky, true)
+			fa._garzas.clear()
+			for u in 80:
+				var l2 := p + ad2.rotated(Vector3.UP, sin(u * 7.0) * 0.45) * (20.0 + u * 0.3)
+				var g2 := Fauna.sirve(l2.x, l2.z)
+				if g2.is_finite() and fa._garzas.size() < 3 and fa._garzas.all(func(z: Array) -> bool: return z[0].distance_to(g2) > 3.0): fa._garzas.append([g2, u * 1.3, u * 0.17, -1.0, Vector3.ZERO, 0.0, 0.5 * u])
+			print("garzas ", fa._garzas.size(), " peces ", fa._peces.size(), " agua ", Pais.mojado(hu2.position.x, hu2.position.z))
+			for f in 12:
+				fa.tick(0.12, cam.position, hu2.position, 0.45, 1.4, sky, true)
+				await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_jpg("%s_fauna_%d.jpg" % [a[0], i - 2], 0.93)
+			fa.queue_free()
+			hu2.queue_free()
 		if OS.has_environment("ESTELA"):      # un camion que pasa a 80 km/h, tres metros adelante de la camara: antes y durante
 			for q2 in 2:
 				var ad := -cam.global_basis.z

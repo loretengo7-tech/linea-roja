@@ -1,5 +1,14 @@
 # Estado real del proyecto
 
+## Animales del campo y plantas que se apartan
+
+- **Animales** (`src/world/fauna.gd`, `shaders/fauna.gdshader`, `shaders/libelula.gdshader`; mallas propias hechas por código): garzas blancas en arrozales y orillas, que picotean y levantan vuelo si alguien se acerca (13 m a pie, más lejos en auto); milanos que planean en círculos a más de 30 m; libélulas rojas en otoño y en las tardes de fines de verano; cardúmenes en los arroyos tranquilos, que se escapan. Se guardan con lluvia fuerte, nieve o de noche. En Bajo no hay.
+- **Plantas:** helechos, matas y ramas bajas se abren alrededor de quien pasa, a pie o en auto, y vuelven (`aparta` en `viento.gdshaderinc`, variable global `quien`). Vale para los cuatro sombreadores de plantas.
+- **Arroyos:** al pisarlos salen aros y se levanta barro que se aclara al salir (variable global `pisa_agua`).
+- **Comprobado:** `fauna_test` 18 bien (nuevo, en el flujo de pruebas), viento 32, cerros 130, golpes 9, naturaleza 18, Shibuya manejo 7, viajes en tren 0 mal con la partida entera. Capturas en el arrozal y en un arroyo del mapa, y de las plantas en los tres estilos. Costo en el procesador sin dibujar: unos 12 microsegundos por cuadro en la máquina de pruebas.
+- **Sin comprobar:** FPS en un teléfono y la partida completa dibujada. Libélulas y milanos se miraron en la escena chica, no en el mapa. En animé las matas son bolas cerradas y, parado justo en el medio, quedan aplastadas como un almohadón.
+- **Kamakura:** adentro del barrio el mar termina en un muro, no hay arena; por eso ahí no va la ola que sube. Haría falta una playa en la malla (`tools/shibuya/malla.py`).
+
 ## Detalles de naturaleza: la ola que borra pisadas, pétalos y copos que se posan, pasto que se acuesta
 
 - **Orilla del mar:** el agua sube por la arena y vuelve cada 7,5 s, con el borde festoneado y espuma fina (`src/world/oleaje.gd`, `shaders/water.gdshader`; la cuenta es la misma en los dos). Con temporal sube más. Las pisadas y ruedas que quedan debajo se borran. La red de luz del fondo ya no parece barro rajado, no crece pasto donde llega la ola y las pisadas en arena se ven más. `pais_mundo.gd` guarda en el azul del agua cuánto sobresale la arena.

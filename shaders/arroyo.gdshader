@@ -5,6 +5,7 @@ render_mode specular_schlick_ggx, cull_disabled, shadows_disabled;
 #include "res://shaders/city.gdshaderinc"
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform vec4 flota = vec4(0.95, 0.66, 0.74, 0.5);      // lo que baja con la corriente: petalos en primavera, hojas en otoño; w = cuanto
+global uniform vec4 pisa_agua;      // donde se pisa: x, z, cuanto barro y hasta donde (src/world/fauna.gd)
 varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
@@ -22,13 +23,21 @@ void fragment() {
 	vec3 lag = mix(vec3(0.030, 0.095, 0.060), vec3(0.085, 0.19, 0.11), smoothstep(0.35, 0.65, c)); lag = mix(lag, vec3(0.24, 0.42, 0.40), smoothstep(0.60, 0.68, d) * 0.45 * cerca); lag = mix(lag, vec3(0.20, 0.34, 0.05), smoothstep(0.62, 0.67, c) * smoothstep(0.45, 0.6, d) * 0.8);
 	vec3 col = mix(rio, lag, quieta); esp *= 1.0 - quieta;
 	vec2 n = mix(vec2(a - 0.5, b - 0.5), vec2(c - 0.5, d - 0.5) * 0.5, quieta) * 0.55 * cerca; NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(n.x, 0.0, n.y, 0.0)).xyz);
+	float turbio = 0.0; float aro = 0.0;
+	if (pisa_agua.z > 0.0) {      // aros que se abren desde las piernas y el barro que se levanta del fondo
+		vec2 e = p - pisa_agua.xy; float l = length(e); float ra = pisa_agua.w * 1.5; float va = pisa_agua.z * smoothstep(ra, ra * 0.25, l) * (0.45 + 0.9 * smoothstep(0.35, 0.65, a)) * smoothstep(0.05, 0.25, l) * cerca;
+		float fa = l * 17.0 - TIME * 9.0 + (a - 0.5) * 4.0; NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(e.x, 0.0, e.y, 0.0)).xyz / max(l, 0.05) * cos(fa) * 0.30 * va);
+		aro = smoothstep(0.62, 0.95, sin(fa)) * va; turbio = pisa_agua.z * smoothstep(pisa_agua.w * 1.35, pisa_agua.w * 0.2, l + (b - 0.5) * 1.1);
+		col = mix(col, vec3(0.20, 0.145, 0.075), turbio * 0.80);
+	}
 	float nv = clamp(dot(VIEW, NORMAL), 0.0, 1.0);
 	ALBEDO = mix(col, vec3(0.86, 0.92, 0.93), esp) * mix(1.0, 0.55, night); EMISSION = mix(vec3(0.20, 0.34, 0.42), vec3(0.01, 0.02, 0.05), night) * pow(1.0 - nv, 4.0) * 0.6;
+	ALBEDO = mix(ALBEDO, vec3(0.62, 0.80, 0.82) * mix(1.0, 0.45, night), aro * 0.38);
 	if (cerca > 0.02 && flota.w > 0.01) {      // van con el agua y se juntan contra la orilla, donde casi no corre
 		float va = TIME * mix(0.85, 0.12, orilla) * (1.0 - quieta); vec2 g = vec2(UV.x + re.x * 0.8, UV.y - va) * 3.1; vec2 ce = floor(g); vec2 az = fract(sin(vec2(dot(ce, vec2(127.1, 311.7)), dot(ce, vec2(269.5, 183.3)))) * 43758.5);
 		float gi = az.x * 6.28 + TIME * 0.35 * (az.y - 0.5); vec2 q = fract(g) - 0.5 - (az - 0.5) * 0.5; q = vec2(q.x * cos(gi) - q.y * sin(gi), q.x * sin(gi) + q.y * cos(gi));
 		float pe = smoothstep(0.125, 0.095, length(q * vec2(1.0, 1.7) + vec2(0.0, q.x * q.x * 2.0))) * step(1.0 - flota.w * (0.16 + 0.5 * orilla), az.y) * cerca;
 		ALBEDO = mix(ALBEDO, flota.rgb * (0.75 + 0.35 * az.x) * mix(1.0, 0.4, night), pe); esp = max(esp, pe);
 	}
-	ROUGHNESS = mix(0.10, 0.8, esp); SPECULAR = 0.5; ALPHA = mix(mix(0.60, 0.92, 1.0 - nv * 0.7), 0.95, max(esp, quieta * 0.45));
+	ROUGHNESS = mix(0.10, 0.8, esp); SPECULAR = 0.5; ALPHA = mix(mix(0.60, 0.92, 1.0 - nv * 0.7), 0.95, max(max(esp, turbio * 0.9), quieta * 0.45));
 }
