@@ -164,6 +164,15 @@ func apply_quality() -> void:
 	_copos.amount_ratio = _rain.amount_ratio
 
 
+## El reloj corre siempre, pero la sombra no puede girar un poquito cuatro veces por segundo: cada giro vuelve a dibujar todos sus bordes y titilan.
+## Se queda quieta y pasa de a pasos de un tercio de grado; el cielo, el color y la fuerza de la luz siguen de corrido.
+const PASO_SOL := 0.35
+var _sol_fijo := Basis()
+func _quieta() -> void:
+	if sun.basis.z.angle_to(_sol_fijo.z) < deg_to_rad(PASO_SOL): sun.basis = _sol_fijo
+	else: _sol_fijo = sun.basis
+
+
 func _process(dt: float) -> void:
 	var g: Dictionary = KINDS[kind]
 	nevando = move_toward(nevando, _cae(), dt * 0.2)
@@ -343,6 +352,7 @@ func refresh() -> void:
 			sun.rotation_degrees = Vector3(-48, 205, 0)
 	else:
 		sun.rotation_degrees = Vector3(-maxf(el, 3.5), lerpf(100.0, -95.0, day), 0)
+	_quieta()
 	var e: float = f.call("energy") * lerpf(1.0, 0.75, float(not moon) * 0.0)
 	var edge := 1.0 if moon else smoothstep(0.0, 0.06, minf(day, 1.0 - day))
 	sun.light_energy = maxf(e * float(state.sun) * edge, 0.02) if not moon else lerpf(0.25, 0.55, smoothstep(0.6, 1.0, night)) * (1.0 - 0.5 * grey)
@@ -357,9 +367,10 @@ func refresh() -> void:
 	InstanceField.sun = sun.basis.z if sun.shadow_enabled else Vector3.ZERO
 	sun.light_cull_mask = 0xFFFFF if beam or not indoor else 0x0007F if sun_inside else 0x0007D
 	sun.shadow_opacity = (1.0 - grey * 0.45) * (0.7 if moon else 1.0)
-	# Sombra de contacto (PCSS del motor): nitida donde nace y mas abierta cuanto mas lejos esta lo que la da; con nubes, la fuente es mas ancha
-	sun.light_angular_distance = 0.5 if Estilo.mundo or GraphicsSettings.look < 2 else lerpf(0.9, 3.0, grey)
-	sun.shadow_blur = 0.0 if Estilo.mundo else 1.0 + grey * 2.0      # animé: borde limpio, sin el granulado del filtro
+	# El borde blando segun la distancia (PCSS del motor) partia en rayitas la sombra de los postes, y titilaban al moverse. Por la misma cantidad de
+	# lecturas, un filtro parejo mas ancho la deja continua (tests/dev/sombras.tscn). Con nubes se abre mas.
+	sun.light_angular_distance = 0.0 if not Estilo.mundo else 0.5
+	sun.shadow_blur = 0.0 if Estilo.mundo else (1.8 if GraphicsSettings.look >= 2 else 1.4) + grey * 1.6      # animé: borde limpio, sin el granulado del filtro
 	var lum := lerpf(1.0, 0.07, night)
 	var over := (Color(0.60, 0.65, 0.71) * lum).lerp(Color(0.145, 0.105, 0.145) * lerpf(0.22, 1.0, veil), night * 0.85)      # nubes bajas teñidas por la ciudad
 	var azul := hora_azul(hour) * (1.0 - grey) * lerpf(1.0, 0.55, veil)

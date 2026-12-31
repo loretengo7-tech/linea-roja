@@ -1,5 +1,11 @@
 # Estado real del proyecto
 
+### Sombras que titilaban
+- **El reloj ya no las hace bailar:** el sol giraba un poquito cuatro veces por segundo y cada giro volvía a dibujar todos los bordes. Ahora la dirección de la luz queda quieta y pasa de a 0,35 grados; el cielo y el color siguen de corrido (`WorldSky._quieta`).
+- **Postes y barandas:** el borde blando según la distancia partía sus sombras en rayitas que se movían al caminar. Se cambió por un filtro parejo un poco más ancho; en calidad alta usa el filtro medio.
+- **Comprobado:** `tests/dev/sombras.tscn` mide el ida y vuelta entre cuadros. Cámara quieta: 0,0074 antes, 0,0002 después. Las rayitas se ven continuas en las fotos de antes y después. Al girar y avanzar el número casi no cambia (0,061 → 0,063 y 0,028 → 0,026): ahí manda el borde de los objetos, no la sombra. Mirado en Shibuya de mañana y de tarde.
+- **Sin comprobar:** en un teléfono, ni cuánto cuesta el filtro medio en calidad alta. Los estilos animé y realista.
+
 ## La ciudad con días: obras, basura, expendedoras, aires, tifón y noticias
 
 - **Obras que terminan** (`src/shibuya/obras.gd`, `assets/calle/obras.json`): en 8 lugares hay 2 o 3 terrenos vacíos donde se pone el cerco, se hacen los cimientos, se levanta la estructura de madera, se tapa con andamios y queda una casa. Cada etapa dura unos días de juego y sale de la fecha: no se guarda nada. En horario de trabajo se oyen martillos (sonido propio, `tools/sonidos_barrio.py`). Los terrenos los busca `tests/dev/obras_busca.tscn`.

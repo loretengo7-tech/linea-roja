@@ -19,7 +19,7 @@ const PROFILES := [
 const BUDGET := [0.62, 1.05, 1.6, 2.8]
 ## Alcance del mobiliario, sombras suaves y filtrado anisotropico de cada nivel.
 const VIEW := [0.72, 0.86, 1.0, 1.15]
-const SOFT := [RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM]
+const SOFT := [RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM]
 const ANISO := [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_8X]
 
 var profile: Dictionary = PROFILES[2]
