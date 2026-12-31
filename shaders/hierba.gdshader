@@ -9,6 +9,7 @@ uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 season = vec3(1.0); uniform float radio = 30.0; uniform float anime = 0.0;
 uniform vec4 pisa[2];                // quien pasa: lugar y radio (a pie y el auto); el pasto se aparta y se aplasta
+uniform vec4 estela[4];              // dos autos que pasan: lugar y medio largo; rumbo (xz), fuerza y medio ancho
 uniform float rocio = 0.0;           // gotitas del amanecer en las puntas
 varying vec3 base; varying float h; varying float az;
 void vertex() {
@@ -20,6 +21,12 @@ void vertex() {
 	for (int i = 0; i < 2; i++) {
 		vec2 e = o.xz - pisa[i].xz; float cerca = pisa[i].w > 0.01 ? smoothstep(pisa[i].w, pisa[i].w * 0.35, length(e)) * step(abs(o.y - pisa[i].y), 1.6) : 0.0;
 		w.xz += normalize(e + vec2(1e-4)) * cerca * h * 0.22; w.y -= cerca * h * 0.72 * (w.y - o.y);
+	}
+	for (int i = 0; i < 4; i += 2) {      // se acuesta hacia donde va el auto, tiembla detras y vuelve
+		vec4 q = estela[i + 1]; if (q.z < 0.01) { continue; }
+		vec2 e = o.xz - estela[i].xz; float a = dot(e, q.xy); float l = abs(dot(e, vec2(-q.y, q.x))) - q.w; float m = estela[i].w;
+		float f = q.z * smoothstep(m + 1.5, m - 1.0, a) * smoothstep(-m - 13.0, -m, a) * smoothstep(4.2, 0.3, l) * step(abs(o.y - estela[i].y), 2.5);
+		float t = 0.75 + 0.35 * sin(TIME * 17.0 + az * 6.3 - a * 1.1); w.xz += (q.xy + normalize(e + vec2(1e-4)) * 0.35) * f * t * h * h * 0.24; w.y -= f * t * h * h * 0.10;
 	}
 	if (k < 0.01) { w = o - vec3(0.0, 5.0, 0.0); }
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(w, 1.0); VERTEX = (VIEW_MATRIX * vec4(w, 1.0)).xyz; NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(NORMAL.x * 0.45, 1.0, NORMAL.z * 0.45)), 0.0)).xyz);

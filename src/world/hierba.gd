@@ -97,6 +97,9 @@ static func _mata(hojas: int, tramos: int) -> ArrayMesh:
 
 ## Quien pasa por el pasto, a pie y en auto (lugar y radio; radio 0 = nadie).
 func pisa(a: Vector4, b: Vector4) -> void: _m.set_shader_parameter("pisa", [a, b])
+## Lo que pasa rapido al lado (lugar y largo; hacia donde y con cuanta fuerza): el aire que arrastra peina el pasto de la banquina.
+func estela(a: Array) -> void:
+	_m.set_shader_parameter("estela", a)
 func rocio(k: float) -> void: _m.set_shader_parameter("rocio", k)
 
 
@@ -220,6 +223,7 @@ func _sembrar(k: Vector2i, cuantas: int) -> void:
 	var ruta := Pais.ruta(me.x, me.z).x < 16.0
 	var agua := Pais.hay_agua(me.x, me.z) or Pais.orilla(me.x, me.z) or Pais.mojado(me.x, me.z) > 0.0
 	var pr := clampf(1.05 - b.r * 0.75, 0.0, 1.0) * clampf(1.4 - b.b * 3.0, 0.0, 1.0)
+	var nivel_ := Pais.nivel(me.x, me.z) if agua else -1000.0
 	var puestas := 0
 	if b.a < 0.3 and b.g < 0.42 and pr > 0.05 and not Pais.en_duna(me.x, me.z) and not Pais.en_neon(me.x, me.z) and Pais.placa(me.x, me.z, 6.0) == null:
 		var az := RandomNumberGenerator.new()
@@ -240,6 +244,7 @@ func _sembrar(k: Vector2i, cuantas: int) -> void:
 			v -= e
 			var w := e * 3 + a
 			var y := lerpf(lerpf(h[w], h[w + 1], u), lerpf(h[w + 3], h[w + 4], u), v)
+			if agua and y < nivel_ + 0.45 + g * 0.5: continue      # donde llega la ola es arena pelada
 			var dx := h[w + 1] - h[w]
 			var dz := h[w + 3] - h[w]
 			if dx * dx + dz * dz > 11.0:      # ladera empinada: es roca

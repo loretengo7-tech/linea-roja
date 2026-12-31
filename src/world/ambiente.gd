@@ -161,6 +161,27 @@ func tick(dt: float, cam: Transform3D, sky: WorldSky, campo: bool, quien := Vect
 	_bichos.global_position = Vector3(c.x, cam.origin.y - 0.6, c.z)
 
 
+## Los dos que mas aire mueven cerca de la camara: el propio y el mas proximo del transito. Los camiones y micros, el doble.
+func pasa(cam: Vector3, auto: Vehicle, transito: Array) -> void:
+	if not _pasto.visible: return
+	var a := [Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]
+	if auto and auto.linear_velocity.length() > 6.0:
+		var v := auto.linear_velocity
+		var u := Vector2(v.x, v.z).normalized()
+		a[0] = Vector4(auto.global_position.x, auto.global_position.y, auto.global_position.z, auto.config.size.z * 0.5)
+		a[1] = Vector4(u.x, u.y, smoothstep(6.0, 26.0, v.length()), auto.config.size.x * 0.5)
+	var cerca := 2500.0
+	for c: Dictionary in transito:
+		var x: Transform3D = c.xf
+		var d := x.origin.distance_squared_to(cam)
+		if d < cerca and float(c.v) > 6.0:
+			cerca = d
+			var u := Vector2(-x.basis.z.x, -x.basis.z.z).normalized()
+			a[2] = Vector4(x.origin.x, x.origin.y, x.origin.z, float(c.len) * 0.5)
+			a[3] = Vector4(u.x, u.y, smoothstep(5.0, 18.0, float(c.v)) * (1.0 + 0.8 * smoothstep(5.5, 9.0, float(c.len))), float(c.w) * 0.5)
+	_pasto.estela(a)
+
+
 func _on(p: GPUParticles3D, k: float) -> void:
 	var on := k > 0.05
 	if on != p.visible:

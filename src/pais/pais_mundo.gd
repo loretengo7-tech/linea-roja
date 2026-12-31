@@ -481,7 +481,7 @@ func _agua(r: Rect2, st: float, w: int, moja: PackedByteArray, hs: PackedFloat32
 					var hondo := y - hs[(z + 1) * (N + 3) + x + 1]
 					v.append(Vector3(x * st, y, z * st))
 					n.append(Vector3.UP)
-					k.append(Color(clampf(1.0 - hondo / 4.0, 0.0, 1.0), clampf(hondo * 0.3, 0.0, 0.7) if st < 5.0 else 0.0, 0))
+					k.append(Color(clampf(1.0 - hondo / 4.0, 0.0, 1.0), clampf(hondo * 0.3, 0.0, 0.7) if st < 5.0 else 0.0, clampf(-hondo, 0.0, 1.0)))      # azul = cuanto sobresale la arena: hasta ahi sube la ola
 			ix.append_array([id[a], id[a + 1], id[a + w], id[a + 1], id[a + w + 1], id[a + w]])
 	if ix.is_empty():
 		return []

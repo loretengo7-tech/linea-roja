@@ -95,6 +95,10 @@ rendering_device/driver.windows="vulkan"
 
 [shader_globals]
 
+oleada={
+"type": "vec2",
+"value": Vector2(0, 0.22)
+}
 espejo_y={
 "type": "float",
 "value": -100000.0

@@ -86,7 +86,7 @@ jobs:
           grep -q "RESULTADO apertura: .* 0 mal" apertura.log && ! grep -q "SCRIPT ERROR" apertura.log
       - name: Caídas y choques con física
         run: |
-          for p in caida golpes rinde cerros borde viento ciudad; do
+          for p in caida golpes rinde cerros borde viento ciudad naturaleza; do
             timeout 300 godot --headless --path . --fixed-fps 60 res://tests/${p}_test.tscn > $p.log 2>&1 || true
             grep -E "FALLA|RESULTADO|SCRIPT ERROR" $p.log
             grep -qE "RESULTADO $p: [1-9][0-9]* bien, 0 mal" $p.log

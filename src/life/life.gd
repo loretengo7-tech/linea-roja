@@ -408,7 +408,7 @@ func _tifon_de(tanda: int) -> float:
 	var cuanto := int(SaveSystem.setting("tifones"))
 	if tanda < 0 or cuanto == 0: return -1.0
 	var r := RandomNumberGenerator.new()
-	r.seed = hash([s.seed, tanda, "tifon"])
+	r.seed = hash([s.get("seed", 0), tanda, "tifon"])
 	var tira := r.randf()
 	var d := tanda * 10 + r.randi_range(3, 8)
 	var h := r.randi_range(8, 15)

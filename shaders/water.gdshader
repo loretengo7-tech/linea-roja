@@ -11,8 +11,14 @@ uniform vec3 sand : source_color = vec3(0.62, 0.52, 0.38);
 uniform sampler2D plano : hint_default_black, filter_linear, repeat_disable;      // lo que ve la camara espejada (src/graphics/reflejo_agua.gd)
 uniform float plano_k = 0.0; uniform float plano_y = 0.0;
 #endif
-varying vec3 wp; varying float crest;
-// COLOR.r = cercania de la orilla (1 = borde), COLOR.g = cuanto se levanta la malla (0 en las mallas gruesas)
+varying vec3 wp; varying float crest; varying float lamina;
+global uniform vec2 oleada;            // reloj de la ola y hasta donde sube (src/world/oleaje.gd)
+// La ola que trepa por la arena y vuelve: la misma cuenta que Oleaje.sube.
+float sube(vec2 p) {
+	float f = oleada.x / 7.5 + sin(p.x * 0.021) * 0.30 + sin(p.y * 0.017 + 1.0) * 0.36; float s = fract(f);
+	return oleada.y * (s < 0.34 ? smoothstep(0.0, 0.34, s) : 1.0 - smoothstep(0.34, 1.0, s)) * (0.68 + 0.32 * sin(floor(f) * 2.4));
+}
+// COLOR.r = cercania de la orilla (1 = borde), COLOR.g = cuanto se levanta la malla (0 en las mallas gruesas), COLOR.b = metros de arena por encima del agua
 // Oleaje: cuatro trenes de olas. Devuelve la pendiente (xy) y la altura (z), en metros.
 vec3 swell(vec2 p, float near) {
 	vec3 o = vec3(0.0); float mar = 1.0 + 1.1 * rain_amount;      // con temporal el mar se levanta
@@ -35,6 +41,10 @@ float cell(vec2 p) {      // distancia al borde entre celdas que se mueven: la r
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; crest = 0.0;
 	if (COLOR.g > 0.01) { crest = swell(wp.xz, 1.0).z * COLOR.g; VERTEX.y += crest; wp.y += crest; }
+	lamina = 1.0;
+	if (COLOR.r > 0.70 && abs(wp.y - crest + 1.6) < 0.5) {      // solo el mar
+		float u = sube(wp.xz) * smoothstep(0.70, 0.97, COLOR.r); crest += u; VERTEX.y += u; wp.y += u; lamina = u + (1.0 - COLOR.r) * 4.0 - COLOR.b;
+	}
 }
 void fragment() {
 	vec2 p = wp.xz; float shore = COLOR.r;
@@ -71,7 +81,8 @@ void fragment() {
 #endif
 	// Orilla: se ve la arena con la red de luz moviendose
 	if (edge > 0.01 && far < 160.0) {
-		vec2 q = p + n * 0.9; float w = smoothstep(0.11, 0.0, cell(q * 0.62)) + 0.5 * smoothstep(0.09, 0.0, cell(q * 1.13 + 4.0));
+		vec2 q = p + n * 1.6 + (texture(noise_tex, p * 0.09 + TIME * 0.01).rg - 0.5) * 2.2;      // torcida: derecha parecia barro rajado
+		float w = 0.55 * smoothstep(0.20, 0.0, cell(q * 0.95)) + 0.45 * smoothstep(0.22, 0.0, cell(q * 1.71 + 4.0));
 		vec3 bed = sand * (0.42 + 0.10 * texture(noise_tex, p * 0.11).r) * vec3(0.72, 0.95, 0.90) + vec3(0.20, 0.23, 0.18) * w * lit * close;
 		body = mix(body, bed, edge * (0.35 + 0.5 * nv));
 	}
@@ -79,10 +90,15 @@ void fragment() {
 	float lace = texture(noise_tex, p * 0.16 + n * 0.10 + TIME * 0.012).b; float lump = texture(noise_tex, p * 0.021 - TIME * 0.004).r;
 	float roll = fract(shore * 3.4 - TIME * 0.055 + lump * 0.55); float line = smoothstep(0.62, 0.97, roll) * (1.0 - smoothstep(0.985, 1.0, roll));
 	float foam = smoothstep(0.52, 0.90, shore) * line * smoothstep(0.62 - 0.40 * line, 0.72, lace + 0.25 * line);
-	foam += smoothstep(0.955, 0.995, shore) * smoothstep(0.38, 0.60, lace) * 0.8;
+	foam += smoothstep(0.955, 0.995, shore) * smoothstep(0.42, 0.62, lace) * 0.5;
 	foam += smoothstep(0.17, 0.27, sw.z) * smoothstep(0.56, 0.68, lace) * smoothstep(0.52, 0.66, lump) * 0.55 * (1.0 - edge);
 	foam += rain_amount * smoothstep(0.28, 0.66, sw.z) * smoothstep(0.38, 0.76, lace) * 0.9 * (1.0 - edge);      // borregos que rompen en las crestas
 	foam += rain_amount * smoothstep(0.50, 0.85, texture(noise_tex, vec2(dot(p, vec2(0.93, 0.36)) * 0.020, dot(p, vec2(-0.36, 0.93)) * 0.075) + n * 0.05 + TIME * vec2(-0.03, 0.0)).r) * smoothstep(0.45, 0.70, lace) * 0.30 * close;      // vetas de espuma peinadas por el viento
+	if (lamina < 0.12) {      // la ola sobre la arena: borde festoneado, una puntilla fina y espuma que se deshace detras
+		float fes = texture(noise_tex, p * 0.33).r * 0.6 + texture(noise_tex, p * 1.1 + 0.3).b * 0.4; float bo = lamina - (fes - 0.32) * 0.085;
+		if (bo < 0.0) { discard; }
+		foam *= smoothstep(0.02, 0.12, lamina) * 0.6; foam += smoothstep(0.010, 0.002, bo) * 0.85 + smoothstep(0.075, 0.0, bo) * smoothstep(0.50, 0.66, texture(noise_tex, p * 0.55 + TIME * 0.02).b) * 0.7;
+	}
 	foam = clamp(foam, 0.0, 1.0) * (1.0 - dist);
 	ALBEDO = mix(body, vec3(0.82, 0.86, 0.87), foam);
 	ROUGHNESS = mix(0.05 + 0.05 * (1.0 - close) + dist * 0.18 + 0.10 * rain_amount, 0.85, foam);

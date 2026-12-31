@@ -21,6 +21,9 @@ var _vivas := {}                       ## indices que se estan moviendo
 var _en := Vector3.INF
 var _faltan: Array = []
 var _racha := 0.0
+var quietos: Array = []                ## autos estacionados del lugar: [cual, donde, pintura]; bajo un arbol juntan hojas en el techo y el capo
+var _encima := {}                      ## lugar del auto -> indices de lo que tiene arriba
+static var _techos := {}               ## modelo -> puntos de la carroceria (tools/calle/posadero.gd): x, y, z y normal, de corrido
 
 
 ## Se llama desde el hilo que arma el barrio.
@@ -70,6 +73,7 @@ func tick(dt: float, cam: Vector3, pie: Vector3, auto: Vehicle, afuera: bool, we
 		_libres = range(tope - 1, -1, -1)
 		_pie.clear()
 		_vivas.clear()
+		_encima.clear()
 		_faltan.clear()
 		_mm.instance_count = tope
 		for i in tope: _mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), cam))
@@ -77,6 +81,7 @@ func tick(dt: float, cam: Vector3, pie: Vector3, auto: Vehicle, afuera: bool, we
 	if _en.distance_to(cam) > 5.0:
 		_en = cam
 		_elegir(cam)
+	_revisa_autos()
 	while not _faltan.is_empty():      # de a un arbol por cuadro: cada hoja busca su piso
 		_poner(_faltan.pop_front())
 		if not todo: break
@@ -111,6 +116,14 @@ func _soplar(dt: float, moja: float) -> void:
 		_vivas[i] = true
 
 
+## Lo que suelta el arbol que hay justo encima: [colores, cuanto, es petalo], o vacio.
+func copa(p: Vector3) -> Array:
+	for k: Vector3i in _pie:
+		var a: Vector3 = _pie[k][0]
+		if Vector2(a.x - p.x, a.z - p.z).length() < 3.6 and absf(a.y - p.y) < 2.5: return _pie[k][2]
+	return []
+
+
 func _elegir(cam: Vector3) -> void:
 	for k: Vector3i in _pie.keys():
 		if (_pie[k][0] as Vector3).distance_to(cam) > CERCA + 10.0:
@@ -119,6 +132,8 @@ func _elegir(cam: Vector3) -> void:
 				_vivas.erase(i)
 				_libres.append(i)
 				_mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), cam))
+			for o: Vector3 in _encima.keys():
+				if _encima[o][0] == k: _encima.erase(o)
 			_pie.erase(k)
 	_faltan.clear()
 	var c := Vector2i(floori(cam.x / CELDA), floori(cam.z / CELDA))
@@ -153,24 +168,79 @@ func _poner(e: Array) -> void:
 	var n := roundi(POR_ARBOL[clampi(GraphicsSettings.look, 0, 3)] * float(q[1]) * clampf(float(e[3]) * 1.3, 0.5, 1.4))
 	var l := []
 	var sp := get_world_3d().direct_space_state
-	for k in n:
+	var mas := 0
+	var junta := Vector3.ZERO
+	for k in 30:      # un banco o una maceta bajo la copa: ahi se juntan
+		var a := az.randf() * TAU
+		var p: Vector3 = e[1] + Vector3(cos(a), 0, sin(a)) * az.randf_range(0.7, 3.2)
+		var hit := sp.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.2, p + Vector3.UP * 0.28, 1))
+		if not hit.is_empty() and hit.normal.y > 0.95 and hit.position.y - e[1].y < 0.9 and not _bajo_auto(hit.position):
+			mas = n / 2
+			junta = Vector3(hit.position.x, e[1].y, hit.position.z)
+			break
+	for k in n + mas:
 		if _libres.is_empty():
 			break
 		var a := az.randf() * TAU
 		var r := 0.35 + 3.4 * pow(az.randf(), 0.7) * clampf(float(e[3]) * 1.2, 0.6, 1.3)
 		var p: Vector3 = e[1] + Vector3(cos(a) * r, 0, sin(a) * r)
+		if k >= n: p = junta + Vector3(az.randf_range(-0.55, 0.55), 0.0, az.randf_range(-0.55, 0.55))
 		var hit := sp.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.2, p + Vector3.DOWN * 1.6, 1))
-		if hit.is_empty() or hit.normal.y < 0.85:
+		if hit.is_empty() or hit.normal.y < 0.85 or _bajo_auto(hit.position):
 			continue
-		var i: int = _libres.pop_back()
-		var t: Color = q[0][az.randi() % q[0].size()]
-		t = t.lightened(az.randf() * 0.12) if az.randf() < 0.5 else t.darkened(az.randf() * 0.25)
-		t.a = 1.0 if q[2] else 0.0
-		_hojas[i] = [hit.position + Vector3(0, 0.012 + az.randf() * 0.012, 0), Vector3(az.randf_range(-0.25, 0.25), az.randf() * TAU, az.randf_range(-0.25, 0.25)), Vector3.ZERO, t, az.randf_range(0.75, 1.25) * (0.42 if q[2] else 1.0), hit.position.y]
-		_mm.set_instance_color(i, t)
-		_dibuja(i)
-		l.append(i)
-	_pie[e[0]] = [e[1], l]
+		l.append(_una(az, q, hit.position, Vector3.UP, hit.position.y))
+	for c: Array in quietos:      # los autos de abajo de la copa
+		var x: Transform3D = c[1]
+		var d := Vector2(x.origin.x - e[1].x, x.origin.z - e[1].z).length()
+		if d > 5.5 or absf(x.origin.y - e[1].y) > 1.5 or _encima.has(x.origin): continue
+		var s: Array = _spots(c[0])
+		var suyas := []
+		for j in roundi(n * 0.8 * smoothstep(5.5, 2.5, d)):
+			if _libres.is_empty() or s.is_empty(): break
+			var o := (az.randi() % (s.size() / 6)) * 6
+			var nn := (x.basis * Vector3(s[o + 3], s[o + 4], s[o + 5])).normalized()
+			suyas.append(_una(az, q, x * Vector3(s[o], s[o + 1], s[o + 2]) + Vector3(0, -0.004, 0), nn, x.origin.y))
+		_encima[x.origin] = [e[0], suyas]
+		l.append_array(suyas)
+	_pie[e[0]] = [e[1], l, q]
+
+
+func _una(az: RandomNumberGenerator, q: Array, p: Vector3, nn: Vector3, piso: float) -> int:
+	var i: int = _libres.pop_back()
+	var t: Color = q[0][az.randi() % q[0].size()]
+	t = t.lightened(az.randf() * 0.12) if az.randf() < 0.5 else t.darkened(az.randf() * 0.25)
+	t.a = 1.0 if q[2] else 0.0
+	var g := Vector3(az.randf_range(-0.25, 0.25), az.randf() * TAU, az.randf_range(-0.25, 0.25))
+	if nn.y < 0.999: g = (Basis(Quaternion(Vector3.UP, nn)) * Basis(Vector3.UP, g.y)).get_euler()
+	_hojas[i] = [p + nn * (0.012 + az.randf() * 0.012), g, Vector3.ZERO, t, az.randf_range(0.75, 1.25) * (0.42 if q[2] else 1.0), piso]
+	_mm.set_instance_color(i, t)
+	_dibuja(i)
+	return i
+
+
+static func _spots(id: String) -> Array:
+	if _techos.is_empty(): _techos = JSON.parse_string(FileAccess.get_file_as_string("res://assets/calle/posadero.json"))
+	return _techos.get(id, [])
+
+
+func _bajo_auto(p: Vector3) -> bool:
+	for c: Array in quietos:
+		var x: Transform3D = c[1]
+		if x.origin.distance_squared_to(p) < 9.0:
+			var q := x.affine_inverse() * p
+			if absf(q.x) < 0.85 and absf(q.z) < 2.0 and q.y < 1.9: return true
+	return false
+
+
+## Si un auto estacionado se fue, lo que tenia arriba cae.
+func _revisa_autos() -> void:
+	for o: Vector3 in _encima.keys():
+		if quietos.any(func(c: Array) -> bool: return (c[1] as Transform3D).origin == o): continue
+		for i: int in _encima[o][1]:
+			if _hojas[i] == null: continue
+			_hojas[i][2] = Vector3(randf_range(-0.8, 0.8), randf_range(0.1, 0.9), randf_range(-0.8, 0.8))
+			_vivas[i] = true
+		_encima.erase(o)
 
 
 func _dibuja(i: int) -> void:

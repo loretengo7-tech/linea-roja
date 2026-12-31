@@ -1,5 +1,15 @@
 # Estado real del proyecto
 
+## Detalles de naturaleza: la ola que borra pisadas, pétalos y copos que se posan, pasto que se acuesta
+
+- **Orilla del mar:** el agua sube por la arena y vuelve cada 7,5 s, con el borde festoneado y espuma fina (`src/world/oleaje.gd`, `shaders/water.gdshader`; la cuenta es la misma en los dos). Con temporal sube más. Las pisadas y ruedas que quedan debajo se borran. La red de luz del fondo ya no parece barro rajado, no crece pasto donde llega la ola y las pisadas en arena se ven más. `pais_mundo.gd` guarda en el azul del agua cuánto sobresale la arena.
+- **Pétalos y hojas sobre las cosas:** se juntan en bancos y macetas, y en el techo, el capó y los vidrios de los autos estacionados bajo un árbol (`hojarasca.gd`; puntos de cada modelo en `assets/calle/posadero.json`, hechos con `tools/calle/posadero.tscn`). Si el auto se va, caen. Los pétalos ahora son rosados: salían casi blancos.
+- **Sobre la persona:** hasta 7 pétalos u hojas al pasar bajo un árbol, y copos cuando nieva y no hay techo, en el pelo, los hombros y la ropa (`src/people/posado.gd`). Los copos se derriten, más rápido si no hace frío, y corriendo se cae todo.
+- **Pasto:** un auto o camión rápido lo acuesta al pasar y vuelve solo. Con el tren no se hizo: todas las vías son elevadas y abajo no hay pasto.
+- **Ya estaba:** polillas en los faroles, pétalos en los arroyos y la luna que se rompe en el agua (mirada en captura).
+- **Comprobado:** `naturaleza_test` 18 bien, viento 32, ciudad 19, golpes 9, cerros 130, Shibuya manejo 7, viajes en tren 0 mal, estilo 88, vida 59, guiones y sombreadores sin error. Capturas de la playa (mixto y animé), del auto, el banco, Akari y Ren, y del pasto.
+- **Sin comprobar:** FPS en un teléfono; la partida completa dibujada; la ola en las playas dentro de los barrios (Kamakura usa el agua del piso, sin ola). En animé la arena de la escena de prueba sale muy clara.
+
 ## 31/12 · Vida de la ciudad: ventanas, siluetas, luces de altura, cruces que suenan y aeropuerto (rama `claude/amazing-feynman-vlqsjo`, SIN publicar)
 
 Puntos de la auditoría: 142, 244, 245, 248 y «Tablero y densidad de Haneda».

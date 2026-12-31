@@ -321,7 +321,7 @@ static func _mar(b: MeshBuffer, xs: Array, zs: Array, playa: bool) -> void:
 		for x: float in xs:
 			var depth := CityPlan.WATER_Y - Terrain.height(x, z)
 			var near := smoothstep(1000.0, 780.0, absf(x)) * smoothstep(610.0, 540.0, z) if playa else 0.0
-			b.vert(Vector3(x, CityPlan.WATER_Y, z), Vector3.UP, Vector2.ZERO, Color(clampf(1.0 - depth / 4.0, 0.0, 1.0), clampf(0.3 + depth * 0.5, 0.0, 1.0) * near, 0))
+			b.vert(Vector3(x, CityPlan.WATER_Y, z), Vector3.UP, Vector2.ZERO, Color(clampf(1.0 - depth / 4.0, 0.0, 1.0), clampf(0.3 + depth * 0.5, 0.0, 1.0) * near, clampf(-depth, 0.0, 1.0)))
 	var nx := xs.size()
 	for j in zs.size() - 1:
 		for i in nx - 1:

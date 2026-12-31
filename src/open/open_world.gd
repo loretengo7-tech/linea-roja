@@ -38,6 +38,7 @@ var haces: Haces
 var volcables: Volcables
 var aleros: Aleros
 var hojarasca: Hojarasca
+var posado: Posado
 var chapuzon: Chapuzon
 var reflejo: ReflejoAgua
 var actions: WorldActions
@@ -183,6 +184,8 @@ func _ready() -> void:
 	add_child(haces)
 	hojarasca = Hojarasca.new()
 	add_child(hojarasca)
+	posado = Posado.new()
+	add_child(posado)
 	chapuzon = Chapuzon.new()
 	add_child(chapuzon)
 	reflejo = ReflejoAgua.new()
@@ -909,6 +912,8 @@ func _process(dt: float) -> void:
 		huellas.mojado = sky.wetness * (1.0 - sky.frio)
 		if fleet.driving: huellas.ruedas(fleet.driving, sky.frio)
 		else: huellas.suelta_ruedas()
+		aire.pasa(c.global_position, fleet.driving, traffic.list)
+		hojarasca.quietos = calles().parked if calles() else []
 		hojarasca.tick(dt, c.global_position, walker.global_position if walker.mode == Walker.Mode.FOOT and fleet.driving == null else Vector3.INF, fleet.driving, not ins and not tunnel, sky.wetness, false, traffic.list)
 		campo_sonoro.tick(dt, c.global_position, not ins and not tunnel, 0 if zone == "pais" else 1 if _es_pueblo() else 2, Life.season(), sky.hour, float(sky.state.get("rain", 0.0)), sky.wetness, sky.frio)
 		vaho.tick(dt, c.global_position, sky, walker.boca(), walker.mode != Walker.Mode.HIDDEN and fleet.driving == null, fleet.driving, p.y - (0.4 if fleet.driving else 0.0))
@@ -917,6 +922,7 @@ func _process(dt: float) -> void:
 		if not ins and not tunnel and sky.nevando < 0.05:
 			vaho.empapado = minf(1.0, vaho.empapado + 0.6 * chapuzon.tick(dt, c.global_position, sky.wetness, traffic.list, fleet.driving, walker.global_position if walker.mode == Walker.Mode.FOOT and fleet.driving == null else Vector3.INF, shib.folk if in_tokyo() and shib else null))
 		vaho.moja(dt, cae, walker.global_transform, walker.mode == Walker.Mode.FOOT and fleet.driving == null)
+		posado.tick(dt, walker.human if walker.mode == Walker.Mode.FOOT and fleet.driving == null else null, hojarasca.copa(walker.global_position) if not ins and not tunnel else [], 0.0 if ins or tunnel or sky.nevando < 0.05 or vaho.cubierto(dt, get_world_3d(), walker.global_position) else sky.nevando, sky.frio, walker.velocity.length())
 		aleros.tick(dt, c.global_position, sky, not ins and not tunnel)
 		var piso: Array = []
 		if fleet.driving: piso.append([fleet.driving.global_position, fleet.driving.linear_velocity, fleet.driving.config.size.z * 0.5, fleet.driving.config.size.x * 0.5 + 0.1])

@@ -14,6 +14,8 @@ var _pie := 1.0
 var _ultima := {}
 var _barro := {}       ## barro que trae cada rueda (0 a 3) y las suelas (9)
 var mojado := 0.0      ## cuanto esta mojado el piso: en seco la tierra no se pega
+var _playa := {}       ## marcas al alcance de la ola: cual -> [lugar, metros sobre el mar]
+var _tp := 0.0
 var _gotas := 0.0      ## agua que todavia traen las suelas
 
 
@@ -52,6 +54,14 @@ func tick(dt: float, borra: float) -> void:
 	_t += dt
 	_edad += dt * (1.0 + borra * 5.0)      # el reloj de las marcas corre mas rapido si nieva o llueve encima
 	_mat.set_shader_parameter("ahora", _edad)
+	_tp -= dt
+	if _tp <= 0.0 and not _playa.is_empty():      # la ola que llega las alisa
+		_tp = 0.1
+		for i: int in _playa.keys():
+			var e: Array = _playa[i]
+			if Oleaje.sube(e[0].x, e[0].z) > e[1]:
+				multimesh.set_instance_custom_data(i, Color(1, -1000000.0, 0, 0))
+				_playa.erase(i)
 
 
 func moja(k: float) -> void: _gotas = maxf(_gotas, k)
@@ -111,4 +121,8 @@ func _pon(p: Vector3, b: Basis, n: Vector3, tam: Vector2, que: int, k: float) ->
 	var g := Basis(Quaternion(Vector3.UP, n)) * b
 	multimesh.set_instance_transform(_n, Transform3D(Basis(g.x * tam.x, g.y, g.z * tam.y), p + n * 0.022))
 	multimesh.set_instance_custom_data(_n, Color(que, _edad, k, randf()))
+	_playa.erase(_n)
+	if que == 1 or que == 5:
+		var a := p.y - (Pais.MAR if Pais.NEON.has_point(Vector2(p.x, p.z)) else Pais.nivel(p.x, p.z))
+		if a < 0.4 and absf(p.y - a - Pais.MAR) < 0.5: _playa[_n] = [p, a]
 	_n = (_n + 1) % MAX

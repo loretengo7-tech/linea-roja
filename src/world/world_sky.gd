@@ -187,6 +187,7 @@ func _process(dt: float) -> void:
 	_sky_t = fmod(_sky_t + dt * (1.0 + 2.5 * float(state.wind)), 36000.0)
 	RenderingServer.global_shader_parameter_set("sky_t", _sky_t)
 	Viento.tick(dt, days, float(state.wind))
+	Oleaje.tick(dt, float(state.rain))
 	Vuelo.clima = 0.12 if indoor else 0.8 + 1.9 * Viento.fuerza + 0.5 * float(state.rain)
 	_meteor(dt)
 	_arcoiris(dt)

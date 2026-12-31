@@ -16,6 +16,7 @@ func _ready() -> void:
 	sky.set_process(false)
 	sky.open = 1.0
 	sky.env.sky.process_mode = Sky.PROCESS_MODE_QUALITY      # el del juego reparte la luz del cielo en muchos cuadros: con pocos, las sombras salen negras
+	if OS.has_environment("LUNA"): sky.days = WorldSky.MOON_DAYS * 0.5 - 3.0      # luna llena, y la camara mira hacia ella
 	sky.snap(float(a[1]), OS.get_environment("CLIMA") if OS.has_environment("CLIMA") else "clear")
 	Life.s["minutes"] = float(a[1]) * 60.0
 	var cam := Camera3D.new()
@@ -62,6 +63,7 @@ func _ready() -> void:
 		m._relevo()
 		cam.position = p
 		cam.rotation = Vector3(deg_to_rad(q[4] if q.size() > 4 else -4.0), deg_to_rad(-q[3]), 0)
+		if OS.has_environment("LUNA"): cam.rotation.y = atan2(-sky.moon_dir.x, -sky.moon_dir.z)
 		sky.follow(cam.global_transform, Vector3.ZERO, p)
 		sky.refresh()
 		get_viewport().disable_3d = false
@@ -73,6 +75,31 @@ func _ready() -> void:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s_%d.png" % [a[0], i - 2])
+		if OS.has_environment("OLA"):      # pisadas hacia el agua y la ola que va y viene: OLA=cuadros
+			var hu := Huellas.new()
+			add_child(hu)
+			var ad := -cam.global_basis.z
+			ad = Vector3(ad.x, 0, ad.z).normalized().rotated(Vector3.UP, -0.05)
+			for k in 34:
+				var w := p + ad * (1.6 + k * 0.62)
+				var g := Vector2(w.x - Pais.x0, w.z - Pais.z0) / 4.0      # la altura de la malla del suelo, que va cada 4 m
+				var e := g.floor()
+				var al := func(i: int, j: int) -> float: return Pais.height(Pais.x0 + (e.x + i) * 4.0, Pais.z0 + (e.y + j) * 4.0, 4.0)
+				g -= e
+				w.y = lerpf(lerpf(al.call(0, 0), al.call(1, 0), g.x), lerpf(al.call(0, 1), al.call(1, 1), g.x), g.y) + 0.01
+				if w.y > Pais.nivel(w.x, w.z): hu.pisada(w, atan2(ad.x, ad.z) + PI, Vector3.UP, "sand", 0.0, false, 1.2)
+			for f in int(OS.get_environment("OLA")):
+				for u in 6: hu.tick(0.125, 0.0) if u % 2 else Oleaje.tick(0.25, 0.0)      # tres cuartos de segundo por cuadro
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_jpg("%s_ola_%03d.jpg" % [a[0], f], 0.9)
+		if OS.has_environment("ESTELA"):      # un camion que pasa a 80 km/h, tres metros adelante de la camara: antes y durante
+			for q2 in 2:
+				var ad := -cam.global_basis.z
+				var la := cam.global_basis.x
+				var c2 := p + ad * 4.5
+				if q2 == 1: aire._pasto.estela([Vector4(c2.x - la.x * 1.5, Pais.suelo(c2.x, c2.z), c2.z - la.z * 1.5, 4.5), Vector4(la.x, la.z, 1.8, 1.2), Vector4.ZERO, Vector4.ZERO])
+				for f in 2: await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_jpg("%s_estela_%d.jpg" % [a[0], q2], 0.92)
 		var cu := {}
 		for c: Vector3i in m._nodos:
 			var ky := "%d%s%s" % [c.z, "v" if m._nodos[c].node.visible else "-", "*" if m._viejos.has(c) else ""]
