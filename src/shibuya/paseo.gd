@@ -130,8 +130,10 @@ func _lugares(r: RandomNumberGenerator, agua: Array, falta: int, radios: Vector2
 		var radio := r.randf_range(radios.x, radios.y)
 		if absf(c.x) > 465.0 or absf(c.y) > 405.0 or not _cabe(q, c, radio + aire):
 			continue
+		var playa := Playa.hay(_ward.id)
+		if playa and Playa.mar_adentro(_ward, c.x, c.y) < (Playa.ancho(c.x) + radio + 6.0 if aire > 0.0 else 8.0): continue      # los barcos no se suben a la arena
 		var w := Vector3(_ward.origin.x + c.x, 0, _ward.origin.z + c.y)
-		w.y = _ward.height(w.x, w.z) - float(e[1]) - 0.16
+		w.y = _ward.height(w.x, w.z) - float(e[1]) - 0.16 if not playa else Playa.nivel(_ward, c.x, c.y) - 0.1
 		if aire > 0.0 and (_p + _v + o).any(func(z: Array) -> bool: return (z[0] as Vector3).distance_to(w) < radio + float(z[1]) + aire + 1.5):
 			continue
 		o.append([w, radio, (paso / radio) * (1.0 if r.randf() < 0.5 else -1.0), r.randf() * TAU])

@@ -200,6 +200,7 @@ func address(p: Vector3) -> String:
 ## Que se pisa: calzada, callejon o vereda. Lo consultan el jugador y las ruedas.
 func surface(p: Vector3) -> String:
 	build_streets()
+	if Playa.pisa(self, p.x, p.z): return "sand"
 	if p.y > height(p.x, p.z) + 0.6:
 		return "sidewalk"
 	if _asphalt.is_empty():

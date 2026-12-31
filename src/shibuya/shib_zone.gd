@@ -48,10 +48,16 @@ func begin(w: Node3D, life := true) -> void:
 	map.aside = aside
 	map.unido = life
 	add_child(map)
-	_files = map.files() + Oclusores.files(ward.id) + ShibFolk.files() + Models.hojas()
+	_files = map.files() + Playa.archivos(ward.id) + Oclusores.files(ward.id) + ShibFolk.files() + Models.hojas()
 	_ask = Engine.get_process_frames() + 2
 	_todo.assign([map.prepare.bind(_air)])
+	if Playa.hay(ward.id): _todo.append(func() -> void: Playa.quita_muro(ward.id, map.pack.parts))
 	_todo.append(map.raise.bind(0, 1, _air))
+	if Playa.hay(ward.id):
+		_todo.append(func() -> void:
+			var pl := Playa.new()
+			add_child(pl)
+			pl.armar(ward))
 	_todo.append(func() -> void: map.add_child(Oclusores.de(ward.id, map.pack)))
 	_todo.append(Models.arma_hojas.bind(_air))
 	unido = life

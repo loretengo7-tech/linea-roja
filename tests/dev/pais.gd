@@ -40,6 +40,13 @@ func _ready() -> void:
 	var m := PaisMundo.new()
 	add_child(m)
 	m.build()
+	if OS.has_environment("BARRIO"):      # con ese lugar puesto, para ver como empalma con el campo
+		CityPlan.ensure()
+		ShibuyaPlan.use(OS.get_environment("BARRIO"))
+		var zona := ShibZone.new()
+		add_child(zona)
+		zona.build(self, false)
+		m.cargados([OS.get_environment("BARRIO")])
 	print("datos ", Time.get_ticks_msec() - t0, " ms")
 	for i in range(2, a.size()):
 		var q := a[i].split_floats(",")

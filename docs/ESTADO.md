@@ -1,5 +1,13 @@
 # Estado real del proyecto
 
+## Playa de Kamakura
+
+- **Qué cambió:** el muro que separaba el barrio del mar ahora es una playa de unos 30 m de ancho a lo largo de casi toda la costa (unos 800 m). La arena baja hasta el agua, hay oleaje, la ola moja la arena y borra las pisadas, se camina hasta el agua y se nada. Los dos arroyos salen al mar por la arena. Rocas en las puntas, troncos, sombrillas y tablas de surf.
+- **Dónde:** `src/shibuya/playa.gd` (cuentas y adornos), `tools/shibuya/playa.tscn` (hornea `assets/kamakura/playa.res`), `shaders/arena*.gdshader*`. Se engancha desde `shib_zone.gd`: no se tocaron las calles, `mallas.res`, `despejado.res`, `plano.json` ni `shibuya.gd`. Locales, casas y departamentos, iguales.
+- **Ojo:** si se rehacen `mallas.res` o `despejado.res` de Kamakura hay que volver a correr `godot --headless --path . res://tools/shibuya/playa.tscn`, o la costa queda con el suelo anterior.
+- **Comprobado:** `playa_test` 18 bien, 0 mal, con el mundo entero (bajar caminando del parque al agua en seis lugares, piso sin huecos, nadar); `shibuya_test manejo` 7/0; `naturaleza` 18/0; guiones y sombreadores sin errores. Mirada en los tres estilos y con el mar del país al lado.
+- **Sin comprobar:** FPS y memoria en un teléfono. De lejos, con el barrio sin cargar, el país sigue mostrando la bahía como un prado verde (ya era así: es la maqueta de `pais_mundo.gd`). Nadie toma sol ni se baña todavía.
+
 ## Animales del campo y plantas que se apartan
 
 - **Animales** (`src/world/fauna.gd`, `shaders/fauna.gdshader`, `shaders/libelula.gdshader`; mallas propias hechas por código): garzas blancas en arrozales y orillas, que picotean y levantan vuelo si alguien se acerca (13 m a pie, más lejos en auto); milanos que planean en círculos a más de 30 m; libélulas rojas en otoño y en las tardes de fines de verano; cardúmenes en los arroyos tranquilos, que se escapan. Se guardan con lluvia fuerte, nieve o de noche. En Bajo no hay.
