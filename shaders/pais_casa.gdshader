@@ -4,6 +4,7 @@ shader_type spatial;
 // 0.45, 0.55 y 0.65 son la version de lejos de los departamentos, oficinas y locales de Edificios: mismas medidas, y el cambio es de golpe.
 #include "res://shaders/city.gdshaderinc"
 #include "res://shaders/grow.gdshaderinc"
+#include "res://shaders/vela.gdshaderinc"
 uniform vec3 pared[32] : source_color; uniform vec3 tejas[32] : source_color; uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;      // PaisDetalle.TONOS
 varying flat vec3 c_p; varying flat vec3 c_t;
 varying vec3 lp; varying vec3 ln; varying vec3 dim; varying flat vec3 cu; varying vec3 wp;
@@ -48,7 +49,7 @@ void fragment() {
 		c *= (1.0 - 0.17 * smoothstep(0.56, 0.30, chorro) * smoothstep(0.40, 0.62, texture(ruido, pm * 0.021 + cu.z * 3.0).g)) * (0.84 + 0.30 * mancha) * mix(0.74, 1.0, smoothstep(0.0, 1.1, lp.y + mancha * 0.7 - 0.25));
 		vec3 vid = mix(vec3(0.035, 0.040, 0.045), vec3(0.19, 0.185, 0.17), step(0.72, hh)); vid = mix(vid, alu, marco * 0.9);      // vidrio oscuro que refleja el cielo, o la cortina
 		c = mix(c, vid, vent); ru = mix(ru, 0.07, vent * (1.0 - marco)); es = mix(es, 1.0, vent); c *= som;
-		e += mix(vec3(1.0, 0.72, 0.42), vec3(0.80, 0.92, 1.0), step(0.86, hh)) * vent * (1.0 - marco) * step(0.60, fract(hh * 17.0)) * night * 0.9;
+		e += mix(vec3(1.0, 0.72, 0.42), vec3(0.80, 0.92, 1.0), step(0.86, hh)) * vent * (1.0 - marco) * step(0.60, fract(hh * 17.0)) * despierto(fract(hh * 41.3 + 0.27), 1.0) * night * 0.9;
 	}
 	c *= mix(1.0, 0.72, wetness); ALBEDO = c; ROUGHNESS = ru; SPECULAR = es; EMISSION = e * corriente(wp) + c * vec3(0.05, 0.06, 0.11) * night;
 }

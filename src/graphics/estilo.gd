@@ -14,7 +14,7 @@ const GENTE := ["shib_people", "hero", "person", "person_hair", "kid", "crowd", 
 ## Variables de los sombreadores agregadas despues de la 2.1.2, con su valor de arranque: igual que en project.godot (lo comprueba tests/viento_test).
 const GLOBALES := {
 	"mundo_real": [RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 1.0], "espejo_y": [RenderingServer.GLOBAL_VAR_TYPE_FLOAT, -100000.0],
-	"sombra_nubes": [RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0], "viento": [RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.2], "helada": [RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0], "riada": [RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0],
+	"sombra_nubes": [RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0], "viento": [RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.2], "helada": [RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0], "riada": [RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0], "vela": [RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2.ONE],
 	"aire": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0.932, -0.362, 0, 0)], "sin_luz": [RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2.ZERO],
 }
 

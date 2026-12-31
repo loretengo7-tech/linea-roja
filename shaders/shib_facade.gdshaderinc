@@ -3,6 +3,7 @@
 // CUSTOM0 = semilla, estilo / 32 (mas 16 si da a la calle con local), semilla 2, tono.
 #include "res://shaders/city.gdshaderinc"
 #include "res://shaders/vidriera.gdshaderinc"
+#include "res://shaders/vela.gdshaderinc"
 #ifndef ANIME
 uniform sampler2D concrete_tex : source_color, filter_linear_mipmap, repeat_enable;
 #endif
@@ -192,6 +193,7 @@ void fragment() {
 		}
 		bool shut = shop && h2 > 0.80;                       // persiana baja: el local esta cerrado
 		float lit = shop ? float(!shut) : step(1.0 - litp * (0.65 + 0.7 * seed.z), cur > 0.4 ? mix(h, h3(vec3(id.y, 3.0, seed.w * 77.0)), 0.5) : h);
+		float hogar = st == 3 || st == 8 ? 1.0 : 0.0; if (!shop) { lit *= despierto(h3(vec3(id.yx + 3.0, seed.z * 71.0 + 1.0)), hogar); }
 		vec3 warm = h2 < 0.42 ? vec3(1.0, 0.74, 0.46) : (h2 < 0.88 ? vec3(0.84, 0.94, 1.0) : mix(acc.rgb, vec3(1.0), 0.25));
 		if (st == 3 || st == 8) { warm = h2 < 0.72 ? vec3(1.0, 0.76, 0.50) : vec3(0.90, 0.96, 1.0); }
 		vec2 rub = vec2(h3(vec3(floor(id.x / 2.0), seed.x * 47.0, 11.0)), h3(vec3(id.x, seed.z * 29.0, 3.0))); float mpp = max(fwidth(pm.x), fwidth(pm.y));
@@ -218,7 +220,20 @@ void fragment() {
 #endif
 		float cort = (!shop && !real && st != 0) ? step(0.52, h2) * step(1.0 - fract(h2 * 7.0) * 0.85, (f.y - lo.y) / (hi.y - lo.y)) : 0.0;     // cortina o persiana americana
 		room = mix(room, vec3(0.62, 0.58, 0.50) * (0.75 + 0.25 * step(0.35, fract(pm.y * 8.0))), cort);
-		vec3 inside = room * (shop ? mix(vec3(1.0), warm, 0.22) : warm) * lit;
+		float som = 0.0;
+#ifndef FAR
+		// Alguien detras de la cortina: en pocas ventanas y de a ratos. Pasa de un lado al otro, se queda y se va.
+		if (hogar * lit * night > 0.4 && !real && !foto && far < 0.6) {
+			float hs = h3(vec3(id + 5.0, seed.w * 43.0)); float ts = TIME * 0.045 + hs * 57.0; float turno = fract(ts); float hay = step(0.80, hs) * smoothstep(0.08, 0.14, turno) * smoothstep(0.62, 0.55, turno);
+			if (step(0.80, hs) > 0.5) { cort = 1.0; room = vec3(0.62, 0.58, 0.50) * (0.90 + 0.10 * sin(f.x * cs.x * 34.0 + hs * 9.0)); }
+			if (hay > 0.0) {
+				float anda = smoothstep(0.08, 0.26, turno) - smoothstep(0.46, 0.62, turno) * step(0.5, fract(ts * 0.37 + hs)); vec2 q = vec2((f.x - mix(lo.x - 0.05, 0.30 + 0.40 * fract(hs * 31.0), anda)) * cs.x, f.y * cs.y - 0.16);
+				float alto = 1.50 + 0.18 * fract(hs * 17.0); q.x += 0.02 * sin(TIME * 0.9 + hs * 20.0); vec2 cab = (q - vec2(0.0, alto)) / vec2(0.105, 0.135); float ho = 0.21 * smoothstep(alto - 0.10, alto - 0.34, q.y) + 0.045;
+				som = hay * max(1.0 - smoothstep(0.80, 1.25, length(cab)), (1.0 - smoothstep(ho - 0.03, ho + 0.05, abs(q.x))) * step(q.y, alto - 0.08));
+			}
+		}
+#endif
+		vec3 inside = room * (shop ? mix(vec3(1.0), warm, 0.22) : warm) * lit * (1.0 - 0.62 * som);
 #ifndef FAR
 		// Luz estable por ambiente. La cortina difunde la luz de la lámpara.
 		if (!shop) {
@@ -335,6 +350,7 @@ void fragment() {
 		vec3 avg = mix(vec3(0.34, 0.31, 0.27), warm * 0.3, 0.4) * (shop ? 1.6 : litp * (0.5 + seed.z) * 0.62) * (1.0 - blank) * (real ? win * 0.8 : 1.0) * (hi.x - lo.x) * (hi.y - lo.y) * 1.5;
 		// De lejos una ventana mide menos que un pixel: se agrupan en manzanas de 2, 4, 8... para que la fachada siga titilando y no quede de un solo color
 		if (far > 0.01 && !shop) { vec2 grp = exp2(ceil(log2(max(fw, vec2(0.5)) * 1.3))); float gh = h3(vec3(floor(g / grp) + 0.5, seed.x * 37.0)); float gh2 = h3(vec3(floor(g / grp).yx + 3.5, seed.z * 23.0)); float g3 = gh * gh * gh; avg *= 0.13 + 6.4 * g3 * g3 * gh * (1.0 - 0.7 * (1.0 - far) * (1.0 - e.y)); avg *= mix(vec3(1.25, 0.95, 0.66), vec3(0.80, 1.0, 1.22), step(0.55, gh2)); }
+		if (!shop) { avg *= mix(vela.y, vela.x, hogar); }
 		float reach = 1.0 + 1.5 * smoothstep(50.0, 260.0, length(vdir)) * night;      // la vista desde lo alto se expone para las luces, como una foto nocturna
 		emi += mix(inside * win * pw, avg * step(0.01, win + far), far) * mix(shop ? 0.20 : 0.035, 1.0, night) * reach;
 		if (dims.y > 70.0) {      // corona y balizas de las torres

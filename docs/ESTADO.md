@@ -1,5 +1,19 @@
 # Estado real del proyecto
 
+## 31/12 · Vida de la ciudad: ventanas, siluetas, luces de altura, cruces que suenan y aeropuerto (rama `claude/amazing-feynman-vlqsjo`, SIN publicar)
+
+Puntos de la auditoría: 142, 244, 245, 248 y «Tablero y densidad de Haneda».
+
+- **Ventanas que se apagan de a una** (`WorldSky.vela`, `shaders/vela.gdshaderinc`, global `vela`): las casas se van a dormir entre las 22 y la 1:30 y vuelven a prenderse desde las 5; las oficinas se vacían desde las 19. Vale para barrios, Ciudad Neón, casas y edificios del campo. Los negocios siguen con su horario.
+- **Siluetas** (`shib_facade.gdshaderinc`): en una de cada cinco ventanas de vivienda prendidas hay cortina, y de a ratos alguien pasa por detrás.
+- **Luces rojas de altura** (`src/world/balizas.gd`, `tools/calle/balizas.gd`, `assets/calle/balizas.json`): en las esquinas de los techos de 60 m o más. Si se rehornean los edificios de un barrio hay que volver a correr la herramienta.
+- **Cruces que suenan** (`src/shibuya/cruce_sonoro.gd`): «kakkō» hacia el este u oeste y «piyo» hacia el norte o sur; las dos puntas se contestan, solo con el hombrecito en verde y de 7 a 21. Sonidos propios (`tools/gen_audio_campo.py`).
+- **Aeropuertos** (`aeropuerto.gd`): el tablero muestra los vuelos que de verdad se venden, con hora actual y estado (a tiempo, embarcando, demorado, cancelado), y se lee de los dos lados. Hasta 48 pasajeros caminan entre la entrada, los mostradores, las puertas y las valijas; muchos con valija de ruedas. Bajo techo nadie corre ni abre el paraguas.
+- **Prueba nueva**: `tests/ciudad_test.tscn`. Para verlo: `tests/dev/aeropuerto.tscn`.
+- **Comprobado**: `check_scripts` 472 sin errores; `ciudad` 19, `viento` 32, `cerros` 130, `shibuya_test manejo` 7, `viajes_test avion` y `tren` 0 mal, `life_test` 59. Capturas miradas: terminal de Haneda por los dos lados del tablero, Shibuya de noche a las 20:30 y a las 3, en animé a las 22:30, y una vivienda de prueba con silueta.
+- **Arreglo de paso**: `Barre` podía soltar un lugar con campo de flores mientras otro hilo todavía lo calculaba (salió una vez como «Attempted to free a locked object» en `viajes_test avion`). Ahora espera (`PaisSitio.ocupado`).
+- **Sin comprobar**: en un teléfono (la gente del aeropuerto y las ventanas suman trabajo); los sonidos no se escucharon; no hay escaleras mecánicas ni planta de llegadas aparte.
+
 ## 31/12 · Clima, segunda tanda: tifones, calles anegadas, gente que busca reparo, ramas con peso y barro (rama `claude/amazing-feynman-vlqsjo`, SIN publicar)
 
 Puntos de la auditoría: 188 (tifones e inundaciones; los sismos no), 220, 225 y parte de la ropa según el tiempo.

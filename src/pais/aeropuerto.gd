@@ -171,6 +171,10 @@ func _process(dt: float) -> void:
 		_ruido.volume_db = lerpf(-20.0, 4.0, clampf((t / 8.0) if sale else 1.0 - (t - 74.0) / 10.0, 0.0, 1.0))
 	elif _ruido.playing:
 		_ruido.stop()
+	_tab_t -= dt
+	if _tab_t <= 0.0:
+		_tab_t = 1.5
+		if d < 260.0: _escribe_tablero()
 	_poblar(c)
 
 
@@ -217,6 +221,15 @@ func _sendas() -> void:
 	linea.call([Vector2(0, 40), Vector2(0, 52), Vector2(12, 64), Vector2(12, 66.5), Vector2(40, 66.5)])
 	linea.call([Vector2(-37.5, 40), Vector2(-37.5, 52), Vector2(-12, 53), Vector2(0, 52)])
 	linea.call([Vector2(37.5, 40), Vector2(37.5, 52), Vector2(12, 53)])
+	# adentro: del hall a los mostradores, por los costados a las tres puertas, y de la cinta de valijas a la calle
+	linea.call([Vector2(-37.5, 52), Vector2(-27, 56), Vector2(-14, 56), Vector2(-12, 53)])
+	linea.call([Vector2(37.5, 52), Vector2(27, 56), Vector2(14, 56), Vector2(12, 53)])
+	linea.call([Vector2(-14, 56), Vector2(-14, 67), Vector2(-9, 69.5), Vector2(0, 69.5), Vector2(9, 69.5), Vector2(12, 66.5)])
+	linea.call([Vector2(-14, 67), Vector2(-26, 67.2), Vector2(-40, 67.2), Vector2(-50, 74), Vector2(-50, 76)])
+	linea.call([Vector2(40, 66.5), Vector2(40, 69.0), Vector2(50, 74), Vector2(50, 76)])
+	linea.call([Vector2(0, 69.5), Vector2(0, 76)])
+	linea.call([Vector2(37.5, 52), Vector2(50, 57), Vector2(60, 58)])
+	linea.call([Vector2(-37.5, 52), Vector2(-50, 56), Vector2(-62, 57.5)])
 
 
 # ---------------------------------------------------------------- piezas
@@ -396,6 +409,61 @@ func _letras(s: String, at: Vector3, size: float) -> void:
 	(get_child(get_child_count() - 1) as Label3D).visibility_range_end = 700.0
 
 
+const FILAS_TABLERO := 6
+var _tablero: Array = []         ## por fila: hora, destino en japones, en español y estado; las dos caras seguidas
+var _tab_t := 0.0
+
+
+func _rotulo(at: Vector3, size: float, c: String, yaw: float) -> Label3D:
+	_words(" ", at, size, c, yaw)
+	return get_child(get_child_count() - 1)
+
+
+## Los proximos vuelos de este aeropuerto: [minuto, id, estado, color], por hora.
+static func proximos(id: String, ahora: float, cuantos := FILAS_TABLERO) -> Array:
+	var r: Array = []
+	for a: String in [""] + lista().map(func(s: Dictionary) -> String: return s.id):
+		if a == id: continue
+		for t: float in AirRide.salidas(id, a, ahora - AirRide.CIERRA, 3):
+			var e := ["定刻 A tiempo", "8ff0a0"]
+			if AirRide.reprograma(id, a, t) != t: e = ["欠航 Cancelado", "ff6a5a"]
+			elif Life.tiempo_en(t) == "storm": e = ["遅延 Demorado", "ffb347"]
+			elif t - ahora < 25.0: e = ["搭乗中 Embarcando", "6fd0ff"]
+			r.append([t, a, e[0], e[1]])
+	r.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	return r.slice(0, cuantos)
+
+
+func _escribe_tablero() -> void:
+	if _tablero.is_empty() or Life.s == null or not Life.s.has("minutes"): return
+	var l := proximos(sitio.id, Life.s.minutes)
+	for k in _tablero.size():
+		var f: Array = _tablero[k]
+		var i := k % (FILAS_TABLERO + 1) - 1
+		if i < 0:
+			_pone(f[0], Life.time_text(Life.s.minutes))
+			continue
+		var v: Array = l[i] if i < l.size() else []
+		var s := de(v[1]) if not v.is_empty() and v[1] != "" else {}
+		_pone(f[0], Life.time_text(v[0]) if v else " ")
+		_pone(f[1], (String(s.jp).trim_suffix("空港").trim_suffix("国際") if s else "ネオンシティ") if v else " ")
+		_pone(f[2], AirRide.nombre(v[1]) if v else " ")
+		_pone(f[3], v[2] if v else " ")
+		if v: (f[3] as Label3D).modulate = Color(v[3])
+
+
+func _pone(l: Label3D, t: String) -> void:
+	if l.text != t: l.text = t
+
+
+## La multitud de la terminal: valijas, y adentro no llueve.
+func pasajeros(f: ShibFolk) -> void:
+	f.cap = [10, 20, 34, 48][GraphicsSettings.level]
+	f.marco = marco(sitio).affine_inverse()
+	f.techado = Rect2(-79, -87, 158, 50)
+	f.con_valijas()
+
+
 func _interior() -> void:
 	var bla := col("f4f1ea", 1)
 	var azul := col("1f2b4a", 1)
@@ -419,25 +487,19 @@ func _interior() -> void:
 			_c(u + 1.72, 0.32, 59.8, 1.0, 0.34, 1.5, col("6d7078", 6))      # balanza de valijas
 			_c(u, 2.55, 60.0, 2.2, 0.5, 0.1, col("ffffff", 11) if false else col("3d6fd0", 3))
 			_words(["受付", "Check-in"][i % 2], Vector3(u, 2.55, -59.9), 0.26, "ffffff")
-	# tablero de salidas
+	# tablero de salidas, de los dos lados: los vuelos son los que se venden en el mostrador
 	_c(0, 5.0, 64.0, 15.0, 4.0, 0.35, col("15181f", 1))
-	_c(0, 6.72, 63.8, 14.8, 0.5, 0.06, col("e8b21c", 1))
-	_words("出発  Salidas", Vector3(-5.4, 6.72, -63.74), 0.36, "15181f")
-	var h := int(Life.hour()) if Life.s and not Life.s.is_empty() else 9
-	var i := 0
-	for s: Dictionary in lista():
-		if s.id == sitio.id:
-			continue
-		var y := 6.05 - i * 0.62
-		_words("%02d:%02d" % [(h + 1 + i / 2) % 24, [15, 50, 5, 40, 25][i]], Vector3(-6.2, y, -63.8), 0.36, "ffd36b")
-		_words(String(s.jp).trim_suffix("空港").trim_suffix("国際"), Vector3(-2.6, y, -63.8), 0.38, "f4f1ea")
-		_words(String(s.n).trim_prefix("Aeropuerto de ").trim_prefix("Aeropuerto "), Vector3(1.6, y, -63.8), 0.32, "c8d2e8")
-		_words("搭乗中 A tiempo", Vector3(5.4, y, -63.8), 0.26, "8ff0a0")
-		i += 1
-	_words("13:30", Vector3(-6.2, 6.05 - i * 0.62, -63.8), 0.36, "ffd36b")
-	_words("ネオンシティ", Vector3(-2.6, 6.05 - i * 0.62, -63.8), 0.36, "f4f1ea")
-	_words("Ciudad Neón", Vector3(1.6, 6.05 - i * 0.62, -63.8), 0.32, "c8d2e8")
-	_words("定刻 A tiempo", Vector3(5.4, 6.05 - i * 0.62, -63.8), 0.26, "8ff0a0")
+	for lado: float in [1.0, -1.0]:
+		var gira := 0.0 if lado > 0.0 else PI
+		var en := func(x: float, y: float) -> Vector3: return Vector3(x * lado, y, -64.0 + 0.27 * lado)
+		_c(0, 6.72, 64.0 - 0.2 * lado, 14.8, 0.5, 0.06, col("e8b21c", 1))
+		_words("出発  Salidas", en.call(-5.4, 6.72), 0.36, "15181f", gira)
+		var hora := _rotulo(en.call(5.6, 6.72), 0.36, "15181f", gira)
+		_tablero.append([hora])
+		for i in FILAS_TABLERO:
+			var y := 6.12 - i * 0.54
+			_tablero.append([_rotulo(en.call(-6.2, y), 0.36, "ffd36b", gira), _rotulo(en.call(-2.6, y), 0.38, "f4f1ea", gira), _rotulo(en.call(1.7, y), 0.37, "c8d2e8", gira), _rotulo(en.call(5.3, y), 0.31, "8ff0a0", gira)])
+	_escribe_tablero()
 	for s: float in [-1.0, 1.0]:
 		_tube(Vector3(7.0 * s, 0.1, -64.0), Vector3(7.0 * s, 9.5, -64.0), 0.12, 0.12, bla, 8)
 	# asientos frente al ventanal

@@ -58,7 +58,7 @@ func begin(w: Node3D, life := true) -> void:
 	_todo.append_array([func() -> void: graph = ShibGraph.of(ward), ward.warm.bind(_air), func() -> void:
 		street = ShibStreet.new()
 		add_child(street)
-		await street.build(_air), _signals, _wires, _rail, _shop_fronts, _limits, func() -> void:
+		await street.build(_air), _signals, _altas, _wires, _rail, _shop_fronts, _limits, func() -> void:
 		marks = NatureMarks.new() if ShibuyaPlan.is_far(ward.id) else ShibMarks.new()
 		add_child(marks)
 		await marks.setup(ward, _air), func() -> void:
@@ -196,6 +196,19 @@ func set_aside() -> void:
 # --------------------------------------------------------------- semaforos
 
 var _cabezales: Array = []       ## [lugar de las luces, ciclo], para los reflejos en el piso
+
+var _pia: CruceSonoro
+## Luces rojas de los edificios altos y el pitido de los cruces.
+func _altas() -> void:
+	var o := ward.origin
+	var b := Balizas.nodo(Balizas.de(ward.id))
+	if b:
+		add_child(b)
+		b.position = o
+	_pia = CruceSonoro.new()
+	_pia.graph = graph
+	add_child(_pia)
+
 
 func _signals() -> void:
 	var by: Array = [[[], []], [[], []]]
@@ -400,6 +413,7 @@ func tick(dt: float, t: float, p: Vector3, rain: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	map.sight(cam.global_position if cam else p)
 	folk.tick(dt, t, p, rain)
+	if _pia: _pia.tick(dt, t, cam.global_position if cam else p, Life.hour() if Life.active else 12.0)
 	if rail:
 		rail.move(t, p)
 	ShibKit.signal_material().set_shader_parameter("clock", t)

@@ -122,6 +122,7 @@ func gente(p: Vector3, dt: float, w: OpenWorld) -> void:
 			add_child(folk)
 			folk.setup(g)
 			folk.cap = [8, 14, 20, 28][GraphicsSettings.level]
+			if hechos[cual] is Aeropuerto: (hechos[cual] as Aeropuerto).pasajeros(folk)
 			folk.prime(p, w.sky.state.get("rain", 0.0))
 			Adelanto.suelta(ShibFolk.files())
 	if folk:

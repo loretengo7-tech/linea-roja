@@ -442,8 +442,15 @@ func refresh() -> void:
 	_mat.set_shader_parameter("tormenta", smoothstep(0.66, 0.94, float(state.grey)) * float(GraphicsSettings.look > 0) * (1.0 - nevando))
 	RenderingServer.global_shader_parameter_set("helada", helada())
 	RenderingServer.global_shader_parameter_set("sombra_nubes", (1.0 - night) * (1.0 - smoothstep(0.15, 0.6, grey)) * smoothstep(0.30, 0.60, float(state.cover)) * float(GraphicsSettings.look > 0))
+	RenderingServer.global_shader_parameter_set("vela", vela(hour))
 	RenderingServer.global_shader_parameter_set("indoors", indoor_light)
 	_night_props(lit)
+
+
+## Parte de las ventanas que sigue con luz: las casas se van a dormir entre las 22 y la 1:30, las oficinas se vacian desde las 19.
+static func vela(h: float) -> Vector2:
+	var n := h if h > 12.0 else h + 24.0      # corrido, de mediodia a mediodia
+	return Vector2(clampf(1.0 - 0.90 * smoothstep(21.8, 25.6, n) + 0.62 * smoothstep(28.8, 31.0, n) + 0.28 * smoothstep(31.0, 35.5, n), 0.0, 1.0), clampf(1.0 - 0.62 * smoothstep(19.0, 23.0, n) - 0.24 * smoothstep(23.0, 26.0, n) + 0.86 * smoothstep(30.0, 32.5, n), 0.0, 1.0))
 
 
 ## Escarcha: las madrugadas despejadas de invierno (y las de cualquier dia frio donde hay nieve). Se derrite a media mañana.

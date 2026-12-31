@@ -81,3 +81,10 @@ save('lluvia_chapa', golpes(6.5, 260, 260, 900, 120, .10, 300, 2600), .6, True)
 save('lluvia_paraguas', golpes(6.5, 190, 480, 1500, 210, .09, 900, 5200), .6, True)
 # gotera despues de llover
 L = np.zeros(int(.5 * SR)); u = T(.09); put(L, np.sin(fase(900 + 2600 * (u / .09) ** 2)) * np.sin(np.pi * u / .09), .02); u = T(.2); put(L, np.sin(TAU * 1500 * u) * np.exp(-u * 40), .10, .4); save('gota', L, .4)
+
+# señales de los cruces: dos notas de cuclillo y un piar corto, con timbre de parlante chico
+def nota(L, t0, d, f0, f1, g=1.):
+    u = T(d); f = f0 + (f1 - f0) * u / d; e = np.minimum(u / .012, 1) * np.exp(-u * 5.5 / d) ** .55 * np.minimum((d - u) / .03, 1)
+    put(L, (np.sin(fase(f)) + .28 * np.sin(2 * fase(f)) + .10 * np.sin(3 * fase(f))) * e, t0, g)
+L = np.zeros(int(.72 * SR)); nota(L, .0, .20, 1210, 1190); nota(L, .27, .36, 960, 945); save('cruce_kakko', bp(L, 500, 5000, 1), .55)
+L = np.zeros(int(.46 * SR)); nota(L, .0, .15, 2050, 2900); nota(L, .17, .20, 2750, 1950, .85); save('cruce_piyo', bp(L, 900, 7000, 1), .5)

@@ -63,6 +63,41 @@ var _k := 0
 var _dir := Vector3.FORWARD
 var _rain := false
 var _llueve := 0.0
+var viaje := false               ## es un aeropuerto: muchos llevan valija
+var marco := Transform3D.IDENTITY      ## del lugar techado, ya invertido
+var techado := Rect2()           ## en ese marco (x, z): ahi adentro no llueve
+var _val: MultiMeshInstance3D
+var _vmat: ShaderMaterial
+func _dentro(o: One) -> bool:
+	if not techado.has_area(): return false
+	var q := marco * o.a
+	return techado.has_point(Vector2(q.x, q.z))
+func _moja(o: One) -> bool: return _llueve > 0.55 and not _lleva(o) and not _dentro(o)
+
+
+## Muchos con valija de ruedas.
+func con_valijas() -> void:
+	viaje = true
+	_vmat = ShaderMaterial.new()
+	_vmat.shader = load("res://shaders/valija.gdshader")
+	_vmat.set_shader_parameter("reach", reach())
+	_val = _multi(_valija(), _vmat)
+
+
+static func _valija() -> ArrayMesh:
+	var b := MeshBuffer.new()
+	var caja := func(p: Vector3, s: Vector3, chapa: float) -> void:
+		var d := b.v.size()
+		b.box(Transform3D(Basis.IDENTITY, p), s, Color.WHITE, true)
+		for i in range(d, b.v.size()): b.uv2[i] = Vector2(chapa, 0)
+	caja.call(Vector3(0, 0.40, 0), Vector3(0.40, 0.62, 0.25), 1.0)
+	for s: float in [-1.0, 1.0]:
+		caja.call(Vector3(0.12 * s, 0.86, -0.06), Vector3(0.018, 0.36, 0.018), 0.0)
+		for z: float in [-1.0, 1.0]: caja.call(Vector3(0.15 * s, 0.045, 0.09 * z), Vector3(0.03, 0.09, 0.07), 0.0)
+	caja.call(Vector3(0, 1.04, -0.06), Vector3(0.27, 0.03, 0.03), 0.0)
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b.arrays())
+	return m
 var tifon := 0.0                 ## 0 a 1: casi nadie en la calle, y los paraguas no aguantan
 var _push := PackedVector4Array([Vector4(0, 0, -1, 0), Vector4(0, 0, -1, 0), Vector4(0, 0, -1, 0), Vector4(0, 0, -1, 0)])
 var _was := PackedVector4Array()
@@ -320,7 +355,7 @@ func _choose(o: One) -> void:
 			_stand(o, _rng.randf_range(6.0, 14.0), 2 if o.seed < 0.5 else 5)
 			return
 		o.techo = clock + 40.0
-	if _llueve > 0.55 and not _lleva(o):
+	if _moja(o):
 		if _off.is_empty() and _reparo(o): return
 	if not _rain and _rng.randf() < 0.035:
 		_stand(o, _rng.randf_range(6.0, 20.0), 5 if _rng.randf() < 0.2 else 7 if _rng.randf() < 0.3 else 3)
@@ -337,8 +372,8 @@ func _choose(o: One) -> void:
 	if o.cr >= 0:
 		_curb(o)
 	else:
-		_go(o, o.gait if _llueve < 0.55 or _lleva(o) else 2.7 + o.seed * 0.7)
-		if _llueve > 0.55 and not _lleva(o): o.clip = 10      # sin paraguas, al trote
+		_go(o, o.gait if not _moja(o) else 2.7 + o.seed * 0.7)
+		if _moja(o): o.clip = 10      # sin paraguas, al trote
 
 
 ## Con viento de tifon el paraguas se da vuelta: lo cierran.
@@ -373,7 +408,7 @@ func _go(o: One, speed: float, extra := Vector2.ZERO) -> void:
 	o.t0 = clock
 	o.t1 = clock + l / o.speed
 	_face(o, atan2(-d.x, -d.z) if l > 0.05 else o.yaw)
-	o.clip = 4 if _rain and _lleva(o) else 1 if o.speed > 1.42 else 0
+	o.clip = 4 if _rain and _lleva(o) and not _dentro(o) else 1 if o.speed > 1.42 else 0
 
 
 func _run(o: One) -> void:
@@ -551,7 +586,7 @@ func _stand(o: One, secs: float, clip: int, yaw := INF) -> void:
 	o.t0 = clock
 	o.t1 = clock + maxf(secs, 0.3)
 	_face(o, yaw if yaw < INF else o.yaw + _rng.randf_range(-1.6, 1.6))
-	o.clip = 6 if _rain and _lleva(o) else clip
+	o.clip = 6 if _rain and _lleva(o) and not _dentro(o) else clip
 
 
 func _face(o: One, y: float) -> void:
@@ -684,6 +719,9 @@ func tick(dt: float, now: float, p: Vector3, rain: float) -> void:
 		if _push != _was:
 			m.set_shader_parameter("push", _push)
 	_umat.set_shader_parameter("clock", clock)
+	if _vmat:
+		_vmat.set_shader_parameter("clock", clock)
+		_vmat.set_shader_parameter("push", _push)
 	_pies.material_override.set_shader_parameter("clock", clock)
 	if _push != _was:
 		_pies.material_override.set_shader_parameter("push", _push)
@@ -706,6 +744,7 @@ func _rebuild(eye: Vector3, f: Vector3) -> void:
 		lists.append([])
 	var wet: Array = []
 	var pies: Array = []
+	var valijas: Array = []
 	var split: float = [14.0, 20.0, 27.0, 38.0][GraphicsSettings.level]
 	var r := reach()
 	for o in folk:
@@ -717,12 +756,14 @@ func _rebuild(eye: Vector3, f: Vector3) -> void:
 			continue
 		lists[o.v * 2 + (0 if d < split else 1)].append(o)
 		if d < 52.0: pies.append(o)
-		if _rain and _lleva(o):
+		if _rain and o.clip in [4, 6]:
 			wet.append(o)
+		if viaje and o.seed < 0.62 and o.clip != 10 and o.down == 0: valijas.append(o)
 	for i in _info.size():
 		_fill(_near[i], lists[i * 2], true)
 		_fill(_far[i], lists[i * 2 + 1], true)
 	_fill(_umb, wet, false)
+	if _val: _fill(_val, valijas, false)
 	for i in pies.size(): (pies[i] as One).pie = i
 	_fill(_pies, pies, false)
 

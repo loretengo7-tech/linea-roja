@@ -14,6 +14,7 @@ uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
 global uniform float mundo_real;
 #endif
 #include "res://shaders/vidriera.gdshaderinc"
+#include "res://shaders/vela.gdshaderinc"
 varying flat vec3 base; varying flat vec3 cu; varying vec3 lp; varying vec3 ln; varying vec3 wp; varying vec3 vista;
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz; cu = INSTANCE_CUSTOM.xyz; base = pared[clamp(int(cu.y * 32.0), 0, 31)];
@@ -47,7 +48,7 @@ void fragment() {
 		bool local = k == 7; float alto_ = local ? max(m.y, 2.8) : 2.6; vec2 q0 = local ? q : q + vec2(0.4, UV2.y > 0.5 ? 0.0 : 0.9); vec2 sala = local ? vec2(m.x, alto_) : vec2(m.x + 0.8, alto_); float hondo = local ? 3.2 : 2.8;
 		vec3 tt = vec3((dl.x > 0.0 ? sala.x - q0.x : q0.x) / max(abs(dl.x), 1e-3), (dl.y > 0.0 ? sala.y - q0.y : q0.y) / max(abs(dl.y), 1e-3), hondo / dl.z);
 		float s = min(tt.x, min(tt.y, tt.z)); vec3 h = vec3(q0, 0.0) + dl * s; float prof = clamp(h.z / hondo, 0.0, 1.0);
-		float luz_ = night * step(local ? 0.12 : 0.56, fract(r1 * 7.7 + sem * 3.1)); vec3 cuarto; vec3 calida = r1 > 0.35 ? vec3(1.0, 0.80, 0.55) : vec3(0.86, 0.95, 1.0);
+		float luz_ = night * step(local ? 0.12 : 0.56, fract(r1 * 7.7 + sem * 3.1)) * (local ? 1.0 : despierto(fract(r1 * 23.3 + sem * 11.7), 1.0)); vec3 cuarto; vec3 calida = r1 > 0.35 ? vec3(1.0, 0.80, 0.55) : vec3(0.86, 0.95, 1.0);
 		if (local && UV2.y < 0.5) {
 			cuarto = s >= tt.z - 1e-3 ? shop_wall(clamp(fract(h.x / 3.0 * 0.999), 0.0, 1.0), h.y, r1, fw * 2.0) : s >= tt.y - 1e-3 ? (dl.y > 0.0 ? vec3(0.72) : vec3(0.36, 0.33, 0.30)) : shop_mean(r1, h.y / 3.0) * 0.8;
 			cuarto *= mix(0.30, 1.0, night) * mix(1.0, 0.75, prof); e = cuarto * night * 0.9 * step(0.12, fract(r1 * 7.7 + sem * 3.1)); luz_ = 0.0;

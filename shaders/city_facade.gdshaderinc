@@ -1,6 +1,7 @@
 #include "res://shaders/city.gdshaderinc"
 #include "res://shaders/city_led.gdshaderinc"
 #include "res://shaders/vidriera.gdshaderinc"
+#include "res://shaders/vela.gdshaderinc"
 #ifndef ANIME
 uniform sampler2D concrete_tex : source_color, filter_linear_mipmap, repeat_enable;
 #endif
@@ -84,6 +85,7 @@ void fragment() {
 		float h = h3(vec3(id, seed.x * 91.0)); float h2 = h3(vec3(id.yx + 7.0, seed.z * 53.0));
 		litp = min(litp * 1.35, 0.9);
 		float lit = step(1.0 - litp * (0.6 + 0.8 * seed.z), cur > 0.4 ? mix(h, h3(vec3(id.y, 3.0, seed.w * 77.0)), 0.45) : h);
+		float hogar = st == 1 || st == 4 ? 1.0 : 0.35; if (!shop) { lit *= despierto(h3(vec3(id.yx + 3.0, seed.z * 71.0 + 1.0)), hogar); }
 		vec3 warm = h2 < 0.45 ? vec3(1.0, 0.62, 0.30) : (h2 < 0.80 ? vec3(0.62, 0.84, 1.0) : (h2 < 0.92 ? accent * 0.9 + 0.1 : vec3(0.85, 0.35, 1.0)));
 		vec2 rub = vec2(h3(vec3(floor(id.x / 2.0), seed.x * 47.0, 11.0)), h3(vec3(id.x, seed.z * 29.0, 3.0))); float mpp = max(fwidth(pm.x), fwidth(pm.y));
 		float near_lamp = 1.0 - smoothstep(0.03, 0.11, max(fw.x, fw.y));      // de lejos los tubos del cielorraso titilan: se funden en el brillo medio
@@ -144,7 +146,7 @@ void fragment() {
 		rough = 0.9; sp = 0.2; metal = 0.0; if (!shop) { inside *= vec3(1.35, 1.15, 0.90); }
 #endif
 		float pw = 0.25 + 1.1 * h3(vec3(id.y, id.x, 5.0)); if (shop) { pw = 0.62 + 0.25 * h2; }
-		vec3 avg = mix(vec3(0.30, 0.25, 0.2), warm * 0.25, 0.4) * litp * (0.5 + seed.z) * 0.55 * (1.0 - service);
+		vec3 avg = mix(vec3(0.30, 0.25, 0.2), warm * 0.25, 0.4) * litp * (0.5 + seed.z) * 0.55 * (1.0 - service) * (shop ? 1.0 : mix(vela.y, vela.x, hogar));
 		emi += mix(inside * win * pw, avg, far) * mix(shop ? 0.22 : 0.06, 1.0, night);
 		// Iluminacion LED de la fachada (de dia queda apenas prendida la pantalla)
 		float on = smoothstep(0.12, 0.55, night);

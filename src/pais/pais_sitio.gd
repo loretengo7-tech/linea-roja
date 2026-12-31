@@ -787,6 +787,10 @@ func _glicina_domo() -> void:      ## la glicina vieja: una sola planta que hace
 
 ## Miles de flores: los lugares se calculan en otro hilo y las matas se suman de a unas pocas por cuadro.
 var _hilos: Array[int] = []
+## Otro hilo todavia esta calculando para este lugar: no se puede soltar (Barre pregunta).
+func ocupado() -> bool: return _hilos.any(func(t: int) -> bool: return not WorkerThreadPool.is_task_completed(t))
+
+
 func _exit_tree() -> void:
 	for t in _hilos: Warm.esperar(t)
 	_hilos.clear()

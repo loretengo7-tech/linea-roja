@@ -135,6 +135,10 @@ helada={
 "type": "float",
 "value": 0.0
 }
+vela={
+"type": "vec2",
+"value": Vector2(1, 1)
+}
 riada={
 "type": "float",
 "value": 0.0

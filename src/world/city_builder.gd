@@ -168,6 +168,13 @@ func _buildings() -> void:
 	var fronts: Array = []
 	var fcol: Array = []
 	var fcus: Array = []
+	var rojas: Array = []
+	for bd: Dictionary in CityPlan.buildings:
+		if bd.h < 60.0: continue
+		var top: Dictionary = bd.tiers.back()
+		for k in 4: rojas.append(Vector3(top.c.x + (top.s.x * 0.5 - 0.6) * (1 if k % 2 else -1), bd.h + 0.7, top.c.z + (top.s.z * 0.5 - 0.6) * (1 if k / 2 else -1)))
+	var bz := Balizas.nodo(rojas)
+	if bz: add_child(bz)
 	for bd: Dictionary in CityPlan.buildings:
 		var key := Vector2i(bd.block.x / 2, bd.block.y / 2)
 		if not groups.has(key):

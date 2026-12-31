@@ -43,6 +43,9 @@ func _process(_dt: float) -> void:
 		if n == null or n.is_queued_for_deletion():
 			_l.pop_front()
 			continue
+		if n.has_method("ocupado") and n.call("ocupado"):      # se intenta en otro cuadro; mientras, sigue otro
+			_l.append(_l.pop_front())
+			break
 		if n.get_child_count() == 0:
 			_l.pop_front()
 			n.free()

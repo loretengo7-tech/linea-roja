@@ -7,7 +7,7 @@ varying vec3 tono;
 void vertex() {
 	vec3 o = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; float d = distance(o, CAMERA_POSITION_WORLD);
 	float px = 2.0 * d / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y); float r = max(0.55, px * 2.6);
-	float t = fract(TIME * 0.85 + UV.x); float k = UV.y < 0.5 ? 1.0 : UV.y < 1.5 ? 2.6 * (step(t, 0.05) + step(abs(t - 0.13), 0.025)) : 2.0 * smoothstep(0.16, 0.0, abs(t - 0.5));
+	float t = fract(TIME * 0.85 + UV.x); float k = UV.y > 2.5 ? 1.7 * night * (0.12 + 0.88 * smoothstep(-0.35, 0.75, sin(TIME * 2.1 + UV.x * 6.283))) : UV.y < 0.5 ? 1.0 : UV.y < 1.5 ? 2.6 * (step(t, 0.05) + step(abs(t - 0.13), 0.025)) : 2.0 * smoothstep(0.16, 0.0, abs(t - 0.5));
 	tono = COLOR.rgb * k * mix(0.35, 1.6, night) * smoothstep(4.0, 16.0, d);
 	POSITION = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(o, 1.0) + vec4(UV2 * r, 0.0, 0.0));
 }
