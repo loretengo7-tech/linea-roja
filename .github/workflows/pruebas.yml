@@ -86,11 +86,14 @@ jobs:
           grep -q "RESULTADO apertura: .* 0 mal" apertura.log && ! grep -q "SCRIPT ERROR" apertura.log
       - name: Caídas y choques con física
         run: |
-          for p in caida golpes rinde cerros borde viento ciudad naturaleza fauna playa pies obras noticias mochila fiesta; do
+          for p in caida golpes rinde cerros borde viento ciudad naturaleza fauna playa pies obras noticias mochila fiesta parador; do
             timeout 300 godot --headless --path . --fixed-fps 60 res://tests/${p}_test.tscn > $p.log 2>&1 || true
             grep -E "FALLA|RESULTADO|SCRIPT ERROR" $p.log
             grep -qE "RESULTADO $p: [1-9][0-9]* bien, 0 mal" $p.log
           done
+          timeout 300 godot --headless --path . --fixed-fps 60 res://tests/parador_test.tscn -- campo > parador_campo.log 2>&1 || true
+          grep -E "FALLA|RESULTADO|SCRIPT ERROR" parador_campo.log
+          grep -qE "RESULTADO parador campo: [1-9][0-9]* bien, 0 mal" parador_campo.log
       - name: Historia
         run: |
           for p in $(seq -f "a%02g" 1 32) $(seq -f "c%02g" 1 11) carrera; do

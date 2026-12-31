@@ -205,6 +205,10 @@ Copiadas de proyectos MIT; cada carpeta lleva su licencia: [godot-skill-quality]
 
 Código, shaders, circuitos, Ciudad Neón, edificios, interiores, muebles, objetos, embarcaciones, helicóptero, gato, conejo, ave, pez, vegetación, carteles con marcas ficticias, iconos y los demás sonidos y músicas (sintetizados con `tools/gen_audio.py` y `tools/gen_audio_world.py`).
 
+## Estación de los paradores de ruta (`assets/pais/estacion.*`)
+
+"Gas station", Elbolilloduro, https://sketchfab.com/3d-models/gas-station-eeb913b90b4344ddbd7852f82a7ef160, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modificada con `tools/pais/estacion.py`: sin el paisaje, partes reubicadas, puertas abiertas, una sola hoja de fotos más chicas, envases borroneados y carteles redibujados en japonés.
+
 ## Objetos de la cultura japonesa (`assets/anime/japon/`)
 
 Modelos de Sketchfab reducidos, unidos en una sola textura y con el sombreado del juego (`tools/objetos_japon.py`).

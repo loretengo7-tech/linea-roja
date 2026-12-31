@@ -1,5 +1,14 @@
 # Estado real del proyecto
 
+## Paradores de ruta con una estación de servicio de verdad (31/12)
+
+- **Qué cambió:** hay doce paradores (michi no eki) al costado de las rutas del país (`assets/pais/paradores.json`, elegidos por `tools/pais/paradores.gd`). El terreno se empareja solo y hay carteles azules 400 m antes. La estación es un modelo de Sketchfab («Gas station», Elbolilloduro, CC BY 4.0, anotado en `LICENCIAS.md` y en los créditos): techo con cuatro surtidores, tienda y baños que se recorren por dentro, y cartel de precios. La primera versión, hecha a mano con cajas, se sacó.
+- `tools/pais/estacion.py` lo prepara: saca el paisaje, abre las puertas, redibuja los carteles en japonés, borronea los envases (tenían restos de marcas) y deja todo en un solo material (`shaders/estacion.gdshader`). Pesa 3,6 MB de malla y 0,9 MB de fotos; en memoria de video, unos 20 MB que se sueltan cuando no queda ninguno cerca.
+- Se carga combustible, se compra, se pide comida, se usa el baño, las máquinas y el mapa de la zona.
+- Frente a un parador ya no caen postes, barandas, paradas, rejas de arroz ni casas (`Paradores.frente`): antes había casas en dos de los doce.
+- **Cómo se comprobó:** `parador_test` 277 bien, 0 mal; `parador_test -- campo` 13 bien, 0 mal (y falla si se le saca el arreglo); `pais_test auto` 0 mal; cerros 130 y naturaleza 18, 0 mal; 518 guiones sin error. Visto dibujado de día, de noche y en estilo animé, dentro del país en los paradores 2, 4 y 7.
+- **Sin comprobar:** en un teléfono (FPS y memoria), y dibujados los otros nueve.
+
 - **Mano en la pared y sofás que se hunden (auditoría 106 y 116).** Caminando despacio pegado a una pared lisa, la mano de ese lado la va rozando (`src/people/mano.gd`; no lo hace corriendo, cargando algo, agachado, de la mano ni en primera persona; en Bajo no está). Los sofás, sillones y colchones de tela o cuero ceden donde uno se sienta y vuelven con un rebote (`src/world/hundido.gd`, `shaders/hunde.gdshaderinc`); los que son foto (`ph_…`) no se doblan. De paso: en 17 de 23 asientos blandos las piernas quedaban hasta 20 cm adentro del mueble; se corrieron los lugares de `Doing.SEATS` y ahora ninguna. **Comprobado:** dibujado con `apoyos_ver` y `sentada_ver`; `street_test usar` 9/0, `usar2` 9/0, `hijos` 18/0, viento 33/0, pies 7/0. **Sin comprobar:** teléfono; colchón y acostado, dibujados; paredes con relieve dentro del juego entero.
 
 ### Lo que se borra de a poco ya no puede quedar colgado

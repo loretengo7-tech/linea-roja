@@ -99,6 +99,15 @@ func run(act: String, d: Dictionary, v: Dictionary) -> bool:
 		"yatai":
 			var y: Array = YATAI[d.k]
 			ui.open("shop", {"type": "fastfood", "name": y[0], "stock": y[2], "eat": true})
+		"parador":
+			match d.k:
+				"local": ui.open("shop", {"type": "convenience", "name": "Mercado del parador «%s»" % d.n, "stock": Parador.STOCK})
+				"comedor": ui.open("shop", {"type": "fastfood", "name": "Comedor del parador «%s»" % d.n, "stock": Parador.MENU, "eat": true})
+				"bano":
+					_rest("", 4.0, func() -> void:
+						Life.needs.add("comfort", 14.0)
+						Life.notify("Listo para seguir", "Baño limpio y gratis, como en todos los paradores.", "good"))
+				"mapa": Life.notify("Ruta: " + String(d.r), Parador.que_hay(world.walker.global_position), "info")
 		"feria":
 			var f: Array = FERIA[d.k]
 			ui.open("shop", {"type": "fastfood", "name": f[0], "stock": f[1], "eat": true})

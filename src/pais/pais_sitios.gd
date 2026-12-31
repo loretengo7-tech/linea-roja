@@ -65,7 +65,7 @@ func tick(p: Vector3, dt: float) -> void:
 		_mira = 0.4
 		var cual: Dictionary = {}
 		var cd := INF
-		for s: Dictionary in Pais.sitios:
+		for s: Dictionary in Pais.sitios + Paradores.lista:
 			var d := dist(s, p)
 			var v: float = VE.get(s.id, LEJOS)
 			if hechos.has(s.id):
@@ -84,7 +84,7 @@ func tick(p: Vector3, dt: float) -> void:
 
 
 static func _nuevo(s: Dictionary) -> PaisSitio:
-	var o := Aeropuerto.new() if Aeropuerto.es(s) else SitioFotos.new() if SitioFotos.new_para(s) else PaisSitio.new()
+	var o := Parador.new() if Paradores.es(s) else Aeropuerto.new() if Aeropuerto.es(s) else SitioFotos.new() if SitioFotos.new_para(s) else PaisSitio.new()
 	o.sitio = s
 	return o
 
@@ -94,7 +94,7 @@ func build_now(p: Vector3) -> void:
 	if _arma:
 		_air.sigue.emit()
 		_arma = null
-	for s: Dictionary in Pais.sitios:
+	for s: Dictionary in Pais.sitios + Paradores.lista:
 		if not hechos.has(s.id) and dist(s, p) < float(VE.get(s.id, LEJOS)):
 			var o := _nuevo(s)
 			hechos[s.id] = o
@@ -137,6 +137,7 @@ func gente(p: Vector3, dt: float, w: OpenWorld) -> void:
 ## Punto de un hito, sobre el suelo.
 static func puntos() -> Array:
 	var o := []
+	for s: Dictionary in Paradores.lista: o.append_array(Parador.puntos_de_uso(s))
 	for s: Dictionary in Pais.sitios:
 		var w := SitioWard.new(s)
 		var l := Vector3(s.o[0], s.o[1], s.o[2])

@@ -18,6 +18,7 @@ func _ready() -> void:
 	sky.env.sky.process_mode = Sky.PROCESS_MODE_QUALITY      # el del juego reparte la luz del cielo en muchos cuadros: con pocos, las sombras salen negras
 	if OS.has_environment("LUNA"): sky.days = WorldSky.MOON_DAYS * 0.5 - 3.0      # luna llena, y la camara mira hacia ella
 	sky.snap(float(a[1]), OS.get_environment("CLIMA") if OS.has_environment("CLIMA") else "clear")
+	if not Life.s.has("index"): Life.new_game(3, {"name": "Prueba", "surname": "", "look": Look.default_look("f")}, "libre")
 	Life.s["minutes"] = float(a[1]) * 60.0
 	var cam := Camera3D.new()
 	add_child(cam)
@@ -53,7 +54,7 @@ func _ready() -> void:
 		var p := Vector3(q[0], 0, q[1])
 		if a[i].begins_with("@"):      # @sitio,adelante,costado,alto,giro,inclinacion : en el marco del sitio
 			var e := a[i].substr(1).split(",")
-			for s: Dictionary in Pais.sitios:
+			for s: Dictionary in Pais.sitios + Paradores.lista:
 				if s.id == e[0]:
 					var f := Vector2(s.f[0], s.f[1])
 					var l := Vector2(s.o[0], s.o[2]) + f * float(e[1]) + Vector2(-f.y, f.x) * float(e[2])
@@ -80,8 +81,14 @@ func _ready() -> void:
 			bichos.tick(0.6, cam.position, Vector3.ZERO, sky, true, [])
 			sky.follow(cam.global_transform, Vector3.ZERO, p)
 			await get_tree().process_frame
-		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("%s_%d.png" % [a[0], i - 2])
+		if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
+		if DisplayServer.get_name() != "headless": get_viewport().get_texture().get_image().save_png("%s_%d.png" % [a[0], i - 2])
+		if OS.has_environment("CERCA"):      # que hay a menos de tantos metros: CERCA=12
+			for n: Node in m.find_children("*", "GeometryInstance3D", true, false):
+				if n is MultiMeshInstance3D and n.multimesh:
+					for u in n.multimesh.instance_count:
+						var w: Vector3 = n.global_transform * n.multimesh.get_instance_transform(u).origin
+						if Vector2(w.x - p.x, w.z - p.z).length() < float(OS.get_environment("CERCA")): print("CERCA ", n.get_path(), " ", w.snapped(Vector3.ONE * 0.1), " ", (n.multimesh.mesh.get_aabb().size).snapped(Vector3.ONE * 0.1))
 		if OS.has_environment("OLA"):      # pisadas hacia el agua y la ola que va y viene: OLA=cuadros
 			var hu := Huellas.new()
 			add_child(hu)

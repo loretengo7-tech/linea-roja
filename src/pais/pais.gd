@@ -107,6 +107,7 @@ static func _leer() -> void:
 		tramos.append({"a": int(t.a), "b": int(t.b), "n": t.n, "i0": i0, "i1": i0 + n - 1})
 	_cruces()
 	_leer_sitios()
+	Paradores.leer()
 	_leer_arroyos()
 	_grafo()
 	_ok = true
@@ -586,6 +587,7 @@ static func height(x: float, z: float, paso := 4.0) -> float:
 				ancho = minf(ancho, lerpf(8.5 + paso * 0.5, 26.0, d / 40.0))
 		var bajo := lerpf(r.y + (peralte(int(r.z), r.w, x, z) if ancho < 26.0 else 0.0) - 0.22 - maxf(paso - 4.0, 0.0) * 0.05, h, smoothstep(ANCHO + 0.8 + minf(paso, 9.0) * 0.5, ancho, r.x))
 		h = bajo if pte[int(r.z)] == 0 else minf(h, bajo)      # bajo un puente el suelo queda donde esta, pero nunca lo tapa
+	h = Paradores.aplana(x, z, h)
 	var c := Vector2i(floori(x / 32.0), floori(z / 32.0))
 	if _ac.has(c) or _pa.has(c):
 		h = _cavar(x, z, h, r.x if r.x < 26.0 and pte[int(r.z)] == 0 else 99.0)

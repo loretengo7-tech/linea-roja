@@ -405,7 +405,7 @@ func _casas(r: Rect2, z: int, junto: bool, lejos: Dictionary, subs: Array, solid
 			if x < o.x or zz < o.y or x >= r.end.x or zz >= r.end.y or Pais.en_neon(x, zz) or junto and Pais.placa(x, zz, 11.0) != null or Pais.hay_agua(x, zz) or Pais.hay_agua(x + 9.0, zz + 9.0) or Pais.hay_agua(x - 9.0, zz - 9.0) or not Pais.seco(x, zz, 14.0):
 				continue
 			var ru := Pais.ruta(x, zz)
-			if ru.x < 13.5:
+			if ru.x < 13.5 or Paradores.frente(x, zz, 9.0):
 				continue
 			var y0 := INF
 			var y1 := -INF
@@ -473,7 +473,7 @@ func _casas(r: Rect2, z: int, junto: bool, lejos: Dictionary, subs: Array, solid
 				var k := _al(i, j, 21)
 				var x := (i + 0.2 + 0.6 * _al(i, j, 22)) * 32.0
 				var zz := (j + 0.2 + 0.6 * _al(i, j, 23)) * 32.0
-				if k > 0.30 or not r.has_point(Vector2(x, zz)) or Pais.bioma(x, zz).g < 0.6 or Pais.ruta(x, zz).x < 14.0 or Pais.hay_agua(x, zz) or Pais.en_neon(x, zz) or junto and Pais.placa(x, zz, 9.0) != null or not Pais.seco(x, zz, 9.0):
+				if k > 0.30 or not r.has_point(Vector2(x, zz)) or Pais.bioma(x, zz).g < 0.6 or Paradores.frente(x, zz, 9.0) or Pais.ruta(x, zz).x < 14.0 or Pais.hay_agua(x, zz) or Pais.en_neon(x, zz) or junto and Pais.placa(x, zz, 9.0) != null or not Pais.seco(x, zz, 9.0):
 					continue
 				var id: String = "kakashi" if k < 0.14 else "secado" if k < 0.24 else "invernadero"
 				var at := Vector3(x - o.x, Pais.height(x, zz) - (0.05 if id != "invernadero" else 0.25), zz - o.y)
@@ -494,6 +494,7 @@ static func _poste(k: int) -> Vector3:
 		return Vector3.INF
 	var lado := 1.0 if (int(t.i0) * 7) % 3 != 0 else -1.0
 	var p := Pais.pts[k] + Pais.rumbo(k).cross(Vector3.UP).normalized() * 6.5 * lado
+	if Paradores.frente(p.x, p.z): p = Pais.pts[k] * 2.0 - p      # frente a un parador el tendido cruza la ruta
 	if Pais.ruta(p.x, p.z).x < 5.9 or Pais.hay_agua(p.x, p.z) or Pais.en_neon(p.x, p.z) or Pais.placa(p.x, p.z, 1.0) != null:
 		return Vector3.INF
 	p.y = Pais.height(p.x, p.z)
@@ -540,6 +541,7 @@ func _costados(r: Rect2, z: int, subs: Array, solidos: Array, e: Dictionary) -> 
 					var q := a + der * 10.5 * s
 					var cae := a.y - Pais.height(q.x, q.z)
 					var m := a + der * (Pais.med[k] + Pais.ver[k] + 0.85) * s
+					if Paradores.frente(m.x, m.z): continue
 					if n > 2 and resta > 3 and (cae > 1.9 or Pais.hay_agua(q.x, q.z) or Pais.hay_agua(q.x + der.x * 6.0 * s, q.z + der.z * 6.0 * s)):
 						if Pais.ruta(m.x, m.z).x > Pais.ANCHO + 0.5:
 							var w := (Pais.pts[k + 1] + Pais.rumbo(k + 1).cross(Vector3.UP).normalized() * (Pais.med[k + 1] + Pais.ver[k + 1] + 0.85) * s) - m
@@ -565,7 +567,7 @@ func _costados(r: Rect2, z: int, subs: Array, solidos: Array, e: Dictionary) -> 
 						var avanza := dir * -v
 						var izq := Vector3.UP.cross(avanza).normalized()
 						var p := a + izq * 7.6
-						if Pais.ruta(p.x, p.z).x > 6.6 and not Pais.hay_agua(p.x, p.z):
+						if not Paradores.frente(p.x, p.z) and Pais.ruta(p.x, p.z).x > 6.6 and not Pais.hay_agua(p.x, p.z):
 							var l := Pais.destinos(int(q[1]), avanza, tramo_idx(t))
 							if not l.is_empty():
 								p.y = Pais.height(p.x, p.z)
@@ -575,7 +577,7 @@ func _costados(r: Rect2, z: int, subs: Array, solidos: Array, e: Dictionary) -> 
 								carteles.append([p - o, g, l])
 				if n % 97 == 40 and Pais.bioma(a.x, a.z).b < 0.6:      # parada de colectivo, Jizo con flores o espejo
 					var p := a - der * 8.2
-					if Pais.ruta(p.x, p.z).x > 7.6 and not Pais.hay_agua(p.x, p.z) and absf(Pais.height(p.x, p.z) - a.y) < 1.2:
+					if not Paradores.frente(p.x, p.z) and Pais.ruta(p.x, p.z).x > 7.6 and not Pais.hay_agua(p.x, p.z) and absf(Pais.height(p.x, p.z) - a.y) < 1.2:
 						p.y = Pais.height(p.x, p.z)
 						var id: String = ["parada", "jizo", "parada"][k % 3]
 						_mete(sub, id, p - o, atan2(a.x - p.x, a.z - p.z), Vector3.ONE, Color(0, 0, 0, 160.0))
