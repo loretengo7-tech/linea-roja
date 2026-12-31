@@ -387,6 +387,7 @@ func _manejo() -> void:
 	var g := ShibuyaPlan.height(car.global_position.x, car.global_position.z)
 	t("el auto apoya en la calle (%.2f)" % (car.global_position.y - g), absf(car.global_position.y - g) < 1.2)
 	t("estaciona sobre la calzada (%s)" % w.surface_at(car.global_position), w.surface_at(car.global_position) != "")
+	await _mirar(car)
 	# acelera derecho unos segundos
 	w.ui.input.enabled = false
 	var a := car.global_position
@@ -399,6 +400,39 @@ func _manejo() -> void:
 	car.linear_velocity = Vector3.ZERO
 	t("se baja", w.leave_car(true))
 	await firm("al bajar")
+
+
+## Vista interior: un dedo en un lugar sin botones mueve la mirada, con limites; los pedales y el volante siguen andando.
+func _mirar(car: Vehicle) -> void:
+	var antes: int = w.car_cam.mode
+	w.car_cam.set_mode(RaceCamera.Mode.COCKPIT)
+	await wait(0.3)
+	var tam := get_viewport().get_visible_rect().size
+	var p := Vector2(tam.x * 0.5, tam.y * 0.42)
+	var e := InputEventScreenTouch.new()
+	e.index = 3
+	e.pressed = true
+	e.position = p
+	get_viewport().push_input(e, true)
+	for k in 6:
+		var d := InputEventScreenDrag.new()
+		d.index = 3
+		d.position = p + Vector2(30 * (k + 1), 14 * (k + 1))
+		d.relative = Vector2(30, 14)
+		get_viewport().push_input(d, true)
+		await get_tree().process_frame
+	t("el dedo mueve la mirada (%.2f, %.2f)" % [w.car_cam._view, w.car_cam._view_up], absf(w.car_cam._view) > 0.2 and absf(w.car_cam._view_up) > 0.08)
+	for k in 60: w.car_cam.turn_view(Vector2(80, 80))
+	t("la mirada tiene tope", absf(w.car_cam._view) < 1.95 and w.car_cam._view_up > -0.2)
+	await wait(0.4)
+	t("la cabeza sigue adentro del auto", (car.global_transform.affine_inverse() * w.car_cam.global_position).distance_to(CabinaPropia.ojo(car.config)) < 0.35)
+	var u := InputEventScreenTouch.new()
+	u.index = 3
+	u.position = p
+	get_viewport().push_input(u, true)
+	t("al levantar el dedo queda suelta", w.car_cam._dedo < 0)
+	w.car_cam.set_mode(antes)
+	await wait(0.2)
 
 
 const WARDS := ["shibuya", "akihabara", "tokio"]

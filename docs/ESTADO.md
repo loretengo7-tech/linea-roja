@@ -8,7 +8,7 @@
 - **Cabeza** (`src/camera/cabeza_conductor.gd`): se va adelante al frenar, afuera en la curva y rebota según el piso (asfalto, vereda, tierra, pasto…); el volante también tiembla. Se apaga en Ajustes, «Movimiento de cabeza al manejar».
 - **Mirar alrededor:** deslizar en cualquier parte sin botones; con mouse o mando también. Vuelve sola a los 2 s de soltar si el auto anda.
 - Espejos: el resplandor daba errores y gastaba de más en vistas tan chicas; ahora no lo usan. Butacas del Veneno: tenían de color una imagen que es de relieve (se veían azules y violetas).
-- **Comprobado:** `autos` 250 bien, 0 mal (manos y butaca en todos los autos, reacción de la cabeza); `shibuya manejo` 7 bien; `check_scripts` sin errores. Visto en imágenes: los cinco importados y uno propio, mirando al frente, abajo y a los costados, con Akari y con Ren; un auto en cada estilo; el Veneno manejando en la ciudad con el mapa y los espejos andando.
+- **Comprobado:** `autos` 250 bien, 0 mal (manos y butaca en todos los autos, reacción de la cabeza); `shibuya manejo` 11 bien (incluye un dedo deslizando con toda la interfaz encima); `check_scripts` sin errores. Visto en imágenes: los cinco importados y uno propio, mirando al frente, abajo y a los costados, con Akari y con Ren; un auto en cada estilo; el Veneno manejando en la ciudad con el mapa y los espejos andando.
 - **Sin comprobar:** el dedo deslizando en un teléfono de verdad, si el movimiento marea, los FPS con espejos y mapa prendidos. Lluvia y limpiaparabrisas en el vidrio de los importados.
 
 ## 31/12 — Cierre de la tanda
