@@ -40,6 +40,7 @@ var vaho: Vaho
 var haces: Haces
 var volcables: Volcables
 var aleros: Aleros
+var playa_hora: PlayaHora
 var hojarasca: Hojarasca
 var posado: Posado
 var hundido := Hundido.new()
@@ -180,6 +181,7 @@ func _ready() -> void:
 	add_child(bichos)
 	fauna = Fauna.new()
 	add_child(fauna)
+	playa_hora = PlayaHora.de(self)
 	vaho = Vaho.new()
 	add_child(vaho)
 	aleros = Aleros.new()
@@ -1593,6 +1595,7 @@ func use_prompt(i := 0) -> void:
 # ------------------------------------------------------------- sucesos
 
 func _on_enter(v: Vehicle) -> void:
+	playa_hora.retira(fleet.uid)
 	walker.hide_away(true)
 	car_cam.attach(v)
 	if not v.has_meta("cam"):
@@ -1638,6 +1641,7 @@ func leave_car(force := false) -> bool:
 	var parked := fleet.driving
 	if parked and not force and fleet.can_leave():
 		_meter(parked)
+		playa_hora.deja(fleet.uid, parked)
 	var p := fleet.leave(force)
 	if not p.is_finite():
 		return false

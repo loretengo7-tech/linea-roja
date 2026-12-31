@@ -52,7 +52,7 @@ func _ready() -> void:
 			for q: Array in gente:
 				_mide(q[0], q[5], q[4], i, q[3], q[1].cuidado)
 	for r: Dictionary in filas:
-		var toca: bool = r.g in ["tapa_boca", "manos_boca", "mano_mejilla", "mano_nuca", "llora", "llora_rodillas", "seca_lagrima", "seca_frente", "tapa_sol"]
+		var toca: bool = r.g in ["tapa_boca", "manos_boca", "mano_mejilla", "mano_nuca", "llora", "llora_rodillas", "seca_lagrima", "seca_frente", "tapa_sol", "estornuda"]
 		var mal: bool = r.salto > 20.0 or r.mano > 3.6 or r.torso < -0.015 or r.cabeza < (0.075 if toca else 0.10)
 		malas += int(mal)
 		if mal or a.size() > 1:

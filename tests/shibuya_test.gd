@@ -711,3 +711,65 @@ func _sirena() -> void:
 	t("no atraviesa autos (%d cuadros)" % toca, toca < 20)
 	tr.urgencia.termina()
 	t("al irse, el transito vuelve a lo suyo", tr.list.all(func(o: Dictionary) -> bool: return not o.has("urg")))
+
+
+## Estacionamiento por hora: sube la placa, cobra una sola vez al volver y la ficha queda limpia.
+func _hora() -> void:
+	RenderingServer.render_loop_enabled = false      # solo hace falta dibujar para la foto (VER); necesita --fixed-fps
+	ShibuyaPlan.use("osaka")
+	w.teleport(ShibuyaPlan.arrival("osaka") + Vector3(0, 0.3, 0), 0.0)
+	await wait(3.0)
+	var a: Array = ShibuyaPlan.cur.data.autos[0]
+	var c: Dictionary = Life.s.cars[0]
+	var u := str(int(c.uid))
+	w.fleet.bring(u, 0.0, "")
+	await wait(1.0)
+	w.fleet.enter(u)
+	await wait(0.6)
+	var v := w.fleet.driving
+	t("esta manejando en Osaka", v != null and w.in_tokyo())
+	if v == null: return
+	t("en la calle no es un lugar", PlayaHora.lugar(ShibuyaPlan.arrival("osaka")).is_empty())
+	# un lugar libre entre las rayas
+	var f := Vector3(cos(a[2]), 0, sin(a[2]))
+	var r := Vector3(-f.z, 0, f.x)
+	var at := Vector3.INF
+	for i in ShibuyaPlan.cur.data.autos.size():
+		a = ShibuyaPlan.cur.data.autos[i]
+		f = Vector3(cos(a[2]), 0, sin(a[2]))
+		r = Vector3(-f.z, 0, f.x)
+		for k in int(a[3]):
+			var q: Vector3 = ShibuyaPlan.at(a[0], a[1]) + r * (k - a[3] * 0.5 + 0.5) * 2.6
+			q.y = ShibuyaPlan.height(q.x, q.z)
+			if not at.is_finite() and w.shib.street.parked.all(func(e: Array) -> bool: return (e[1] as Transform3D).origin.distance_to(q) > 2.0): at = q
+		if at.is_finite(): break
+	t("hay un lugar libre", at.is_finite())
+	w.fleet.place(v, Transform3D(Basis(Vector3.UP, atan2(f.x, f.z)), at + Vector3.UP * 0.3))
+	await wait(1.5)
+	t("queda dentro de las rayas (%s)" % PlayaHora.lugar(v.global_position).get("id", ""), not PlayaHora.lugar(v.global_position).is_empty())
+	var plata: float = Life.bank.total()
+	t("se baja", w.leave_car())
+	t("queda anotado en la ficha", c.has("playa"))
+	await wait(5.5)
+	var pl: Array = w.playa_hora._placas.get(u, [])
+	t("sube la placa", pl.size() == 3 and pl[1] == 1.0)
+	if OS.has_environment("VER") and pl.size():
+		var cam := Camera3D.new()
+		add_child(cam)
+		cam.look_at_from_position(v.global_transform * Vector3(2.6, 1.0, 4.4), v.global_transform * Vector3(0, 0.3, 0.6))
+		cam.make_current()
+		w.walker.global_position = v.global_transform * Vector3(-2.2, 0.2, 1.5)
+		RenderingServer.render_loop_enabled = true
+		for i in 6: await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(OS.get_environment("VER"))
+		RenderingServer.render_loop_enabled = false
+	Life.s.minutes += 70.0
+	plata = Life.bank.total()
+	w.fleet.enter(u)
+	await wait(1.0)
+	var pago := plata - Life.bank.total()
+	t("cobra tres medias horas (%.1f)" % pago, absf(pago - PlayaHora.MEDIA * 3.0) < 0.05)
+	t("una sola vez", not c.has("playa"))
+	await wait(2.5)
+	t("la placa baja y se va", w.playa_hora._placas.is_empty())
+	t("un dia entero tiene tope", PlayaHora.precio(1400.0) == PlayaHora.TOPE and PlayaHora.precio(10.0) == PlayaHora.MEDIA)

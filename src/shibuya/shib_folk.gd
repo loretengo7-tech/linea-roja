@@ -517,21 +517,38 @@ func _sigue_dobles() -> void:
 
 var _aviso := 0.0
 ## Un auto en marcha contra la multitud: quien esta adelante sale corriendo y a quien alcanza lo tira. Devuelve a los que tiro.
+var _cerca: Array[One] = []
+var _cerca_t := 0.0
+var _solo := false              ## `panic` mira solo a los de `_cerca`
+var _cerca_r := 0.0
+var _cerca_en := Vector3.INF
 func choca(car: Vehicle, dt: float) -> Array[One]:
 	var out: Array[One] = []
 	var v := car.linear_velocity * Vector3(1, 0, 1)
 	var sp := v.length()
 	if sp < 5.5: return out
+	var donde := car.global_position
+	_cerca_t -= dt
+	if _cerca_t <= 0.0 or donde.distance_squared_to(_cerca_en) > _cerca_r * _cerca_r * 0.09:      # solo se miran los que el auto puede alcanzar en este ratito
+		_cerca_t = 0.2
+		_cerca_en = donde
+		_cerca_r = 12.0 + sp * 1.3
+		_cerca.clear()
+		for o in folk:
+			if at(o).distance_squared_to(donde) < _cerca_r * _cerca_r: _cerca.append(o)
 	_aviso -= dt
 	if _aviso <= 0.0:
 		_aviso = 0.15
-		panic(car.global_position + v * 0.75, 1.7)
+		if not _cerca.is_empty():
+			_solo = true
+			panic(donde + v * 0.75, 1.7)
+			_solo = false
 	var inv := car.global_transform.affine_inverse()
 	var half := car.config.size * 0.5
-	for o in folk:
+	for o in _cerca:
 		if o.i < 0 or o.down in [1, 2]: continue
 		var q := at(o)
-		if absf(q.x - car.global_position.x) > 4.0 or absf(q.z - car.global_position.z) > 4.0: continue
+		if absf(q.x - donde.x) > 4.0 or absf(q.z - donde.z) > 4.0: continue
 		var l := inv * q
 		if absf(l.x) > half.x + 0.25 or absf(l.z) > half.z + 0.3 or absf(l.y) > 1.8: continue
 		if escolar(o): continue
@@ -547,7 +564,7 @@ func _drop_cross(o: One) -> void:
 
 ## Los que estan cerca de algo peligroso salen corriendo para el otro lado.
 func panic(p: Vector3, r: float) -> void:
-	for o in folk:
+	for o in (_cerca if _solo else folk):
 		if o.i < 0 or o.down in [1, 2]:
 			continue
 		var q := at(o)

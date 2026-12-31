@@ -1,5 +1,12 @@
 # Estado real del proyecto
 
+## 31/12 — Estacionamientos por hora que cobran, y menos trabajo por cuadro manejando
+
+- **Estacionamiento por hora** (`src/open/playa_hora.gd`): en los 240 de Osaka, Yokohama, Nagoya, Hiroshima, Sapporo y Fukuoka se deja el auto entre las rayas, sube la placa amarilla que traba la rueda y al volver se cobra una sola vez (¥300 cada media hora, con tope por día). Queda guardado con el auto. Es el sistema japonés de placas, no de barrera ni de plataformas.
+- **Rendimiento:** manejando entre la multitud se miraba a toda la gente en cada cuadro para saber si el auto tocaba a alguien; ahora, solo a los que están cerca. Esa parte bajó de 530 a 109 µs por cuadro, y los cuadros que pasaban de 0,7 ms, de 96 a 3 en 10 s. `open_world.gd` entero, en auto por Shibuya: de unos 1.600 a unos 1.200 µs.
+- Toda la tanda de fin de año (autos, pies, cielo, urgencias) medida contra la versión de antes, en la misma máquina: a pie, 1.107 → 985 µs; en auto, sin cambio antes de este arreglo. **Son números de la máquina de pruebas, sin placa de video: en un teléfono no se midió nada.**
+- **Comprobado:** `shibuya_test hora` 11 bien (nueva), los casos generales de `run.sh` sin fallas, y las demás pruebas de barrio, país, calle, autos y naturaleza. `noticias_test` pasó de su límite de tiempo con la máquina cargada (13,5 ms); se repite sola.
+
 ## 31/12 — Cielo de tormenta pintado (estilo animé)
 
 - Con lluvia, tormenta o nublado el cielo animé tenía las nubes de buen tiempo teñidas de gris. Ahora tiene su propio cielo a pinceladas (`cielo_tormenta.webp`, de una foto CC0; se rehace con `tools/estilo/cielo_tormenta.py`), en dos capas que corren a distinta velocidad, con cortinas de lluvia a lo lejos y relámpagos que prenden la nube. También en las carreras.
