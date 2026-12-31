@@ -7,7 +7,22 @@ const AT := "school_0"
 const START := 8.5
 ## [desde, hasta, que pasa]
 const DAY := [[7.5, 8.5, "arrive"], [8.5, 10.0, "class"], [10.0, 10.333, "break"], [10.333, 11.833, "class"], [11.833, 12.667, "lunch"], [12.667, 14.167, "class"], [14.167, 16.0, "club"], [16.0, 16.8, "leave"]]
-const NAMES := {"arrive": "Entrada", "class": "Clase", "break": "Recreo", "lunch": "Almuerzo", "club": "Clubes", "leave": "Salida", "": "Fuera de horario"}
+const NAMES := {"arrive": "Entrada", "class": "Clase", "break": "Recreo", "lunch": "Almuerzo", "club": "Clubes", "leave": "Salida", "fiesta": "Día de fiesta", "": "Fuera de horario"}
+## Las fechas del año escolar japones: [mes (0 = enero), dia] -> [cual, nombre, cartel, que se dice]
+const FIESTAS := {
+	[2, 20]: ["graduacion", "Graduación", "卒業式", "Se despide el último curso. Hay fotos en la puerta."],
+	[3, 8]: ["ingreso", "Ceremonia de ingreso", "入学式", "Empieza el año escolar. Hay fotos en la puerta."],
+	[5, 6]: ["deportes", "Festival deportivo", "大運動会", "Rojos contra blancos. Se puede correr."],
+	[9, 12]: ["deportes", "Festival deportivo", "大運動会", "Rojos contra blancos. Se puede correr."],
+	[10, 3]: ["cultura", "Festival cultural", "文化祭", "Los cursos ponen puestos de comida y juegos."],
+}
+const FIESTA_H := [9.0, 15.0]
+
+
+## Lo que se festeja ese dia, [] si nada.
+static func fiesta(day := -1) -> Array:
+	var f := Life.date(day)
+	return FIESTAS.get([int(f.month), int(f.day)], [])
 const FEE := 180.0
 
 
@@ -38,7 +53,7 @@ func near(p: Vector3) -> String:
 
 
 static func schools() -> Array: return CityPlan.venues.keys().filter(func(k: String) -> bool: return CityPlan.venues[k].type == "school")
-func school_day(day := -1) -> bool: return (Life.day() if day < 0 else day) % 7 < 5
+func school_day(day := -1) -> bool: return (Life.day() if day < 0 else day) % 7 < 5 and fiesta(day).is_empty()
 
 
 func level() -> String:
@@ -49,6 +64,11 @@ func level() -> String:
 ## Momento del dia escolar: {kind, i (numero de clase 0-2), from, to}.
 func now(h := -1.0) -> Dictionary:
 	h = Life.hour() if h < 0.0 else h
+	if not fiesta().is_empty():      # se entra mas tarde, no hay clases y se sale temprano
+		for e: Array in [[8.0, FIESTA_H[0], "arrive"], [FIESTA_H[0], FIESTA_H[1], "fiesta"], [FIESTA_H[1], 16.0, "leave"]]:
+			if h >= e[0] and h < e[1]:
+				return {"kind": e[2], "i": -1, "from": e[0], "to": e[1]}
+		return {"kind": "", "i": -1, "from": 0.0, "to": 24.0}
 	if not school_day():
 		return {"kind": "", "i": -1, "from": 0.0, "to": 24.0}
 	var n := -1
@@ -123,6 +143,10 @@ func befriend(id: String, v: float) -> void:
 
 ## Al terminar el dia: faltas, boletin de los viernes y beca.
 func on_day(new_day: int) -> void:
+	for e: Array in [[new_day + 1, "Mañana"], [new_day, "Hoy"]]:
+		var f := fiesta(e[0])
+		if not f.is_empty():
+			Life.message("Secretaría 事務室", "%s: %s %s, de 9 a 15. %s No hay clases." % [e[1], f[1], f[2], f[3]])
 	if not enrolled():
 		return
 	var c := d()

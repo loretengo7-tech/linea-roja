@@ -23,6 +23,7 @@ var out := Vector3.BACK          ## hacia donde mira la puerta
 var at := LifeCampus.AT
 var rural := false
 var busy := false
+var fiesta: FiestaEscolar        ## lo armado en la puerta en los dias de fiesta
 var _rng := RandomNumberGenerator.new()
 var _near := false
 var _t := 0.0
@@ -80,6 +81,20 @@ func _process(dt: float) -> void:
 			_change(k)
 		if phase != "" and kids.size() < limit():
 			_grow()
+		var f := LifeCampus.fiesta() if _near and Life.hour() > 7.0 and Life.hour() < 17.0 else []
+		var que := "" if f.is_empty() else String(f[0])
+		if que != (fiesta.cual if fiesta else ""):
+			if fiesta: fiesta.queue_free()
+			fiesta = null
+			if que != "":
+				fiesta = FiestaEscolar.new()
+				add_child(fiesta)
+				fiesta.armar(que, rural, func(x: float, z: float) -> Vector3:
+					var p2 := _lado(x, z)
+					p2.y = _floor(p2)
+					return p2)
+				if phase == "fiesta":
+					for i in kids.size(): _send(kids[i], i, true)
 	if kids.is_empty():
 		return
 	for i in kids.size():
@@ -156,6 +171,13 @@ func _send(k: Kid, i: int, now: bool) -> void:
 				elif not k.h.visible or k.pose == "sit_table" or k.pos.distance_to(into) > 45.0:
 					k.pos = into
 			k.pose = ["idle2", "talk", "drink" if phase == "lunch" else "phone", "talk", "stretch" if phase == "club" else "talk", "idle"][i % 6]
+		"fiesta":
+			k.want = "yard"
+			var q := _puesto_fiesta(i)
+			k.pose = q[1]
+			k.way = [q[0]]
+			if now: k.pos = q[0]
+			elif not k.h.visible or k.pose == "sit_table": k.pos = into
 		"leave":
 			k.want = "out"
 			if now:
@@ -185,8 +207,9 @@ func _step(k: Kid, dt: float, i: int, eye: Vector3) -> void:
 		if phase == "class" and world.insides.at == at:      # el jugador ya esta adentro: no los ve entrar
 			k.way.clear()
 			return
-		if phase == "class" or phase == "arrive" and Life.hour() > 8.35:
+		if phase == "class" or phase == "arrive" and Life.hour() > (8.85 if fiesta else 8.35):
 			v = 3.4                    # tarde: a correr
+		if phase == "fiesta" and fiesta and fiesta.cual == "deportes" and i < 4 and k.wait <= 0.0: v = 4.6 + (i % 2) * 0.35 + 0.3 * sin(Life.hour() * 90.0 + i)
 		if d.length() < 0.35:
 			k.way.pop_front()
 			if k.way.is_empty() and k.want == "yard":
@@ -210,6 +233,8 @@ func _step(k: Kid, dt: float, i: int, eye: Vector3) -> void:
 			k.h.play("sit_table")
 	elif k.want == "out":
 		k.h.visible = false
+	elif phase == "fiesta" and fiesta and fiesta.cual == "deportes" and i < 4 and k.wait <= 0.0:
+		_correr(k, i)
 	else:
 		k.h.visible = true
 		if k.pos.distance_squared_to(eye) < 5.0 and not k.pal.is_empty():      # saluda al que se acerca
@@ -221,7 +246,35 @@ func _step(k: Kid, dt: float, i: int, eye: Vector3) -> void:
 	k.h.rotation.y = k.yaw
 
 
+## Donde se para cada uno en la fiesta, y haciendo que.
+func _puesto_fiesta(i: int) -> Array:
+	match fiesta.cual if fiesta else "":
+		"deportes":
+			if i < 4: return [fiesta.pista[0] + (_lado(0.0, 1.0) - _lado(0.0, 0.0)) * ((i % 2) * 1.5 - 0.75) + (fiesta.pista[1] - fiesta.pista[0]).normalized() * (i / 2) * -1.1, "idle"]
+			return [_lado((i - 7.5) * 1.35, (3.4 if rural else 15.0) + 2.0), ["cheer", "clap", "idle2"][i % 3]]
+		"cultura":
+			if fiesta.puestos.size() > i / 4: return [fiesta.puestos[i / 4] + (_lado(1.0, 0.0) - _lado(0.0, 0.0)) * ((i % 4) * 0.8 - 1.2) + (_lado(0.0, 1.0) - _lado(0.0, 0.0)) * (0.5 * (i % 2)), ["idle", "talk", "eat", "idle2"][i % 4]]
+	return [_lado(((i % 6) - 2.5) * 1.05 + (0.35 if i > 5 else 0.0), 3.2 + (i / 6) * 1.15), "clap" if i % 4 == 1 else "idle"]
+
+
+## Los corredores van y vuelven por la pista; al llegar festejan un momento.
+func _correr(k: Kid, i: int) -> void:
+	var a: Vector3 = _puesto_fiesta(i)[0]
+	var va: Vector3 = fiesta.pista[1] - fiesta.pista[0]
+	var ida := (k.pos - a).dot(va) < va.length_squared() * 0.5
+	k.way = [a + va * 0.96 if ida else a]
+	k.wait = 1.6 + (i / 2) * 5.0
+	k.pose = "cheer" if i % 2 == int(Life.hour() * 60.0) % 2 else "idle2"
+
+
 func _yaw_to(k: Kid, i: int) -> float:
+	if phase == "fiesta" and fiesta:
+		if fiesta.cual == "deportes":
+			if i < 4:
+				var va: Vector3 = fiesta.pista[1] - fiesta.pista[0]
+				return atan2(-va.x, -va.z)
+			return atan2(out.x, out.z)
+		return atan2(out.x, out.z)      # mirando a la puerta, o al puesto
 	var o := _yard(i ^ 1) - k.pos
 	return atan2(-o.x, -o.z)
 
@@ -231,12 +284,69 @@ func _yaw_to(k: Kid, i: int) -> float:
 func prompts(o: Array, p: Vector3) -> void:
 	if phase == "" or busy:
 		return
+	if phase == "fiesta" and fiesta: _ofrece_fiesta(o, p)
 	for k in kids:
 		if not k.pal.is_empty() and k.h.visible and k.way.is_empty() and k.pos.distance_to(p) < 1.9:
 			o.append({"text": "Hablar con " + String(k.pal.name).get_slice(" ", 0), "act": "campus", "data": {"do": "pal", "id": k.pal.id}, "pos": k.pos + Vector3.UP, "d": k.pos.distance_to(p), "pri": 2})
 
 
+const YATAI := [["yakisoba", 500.0, {"hunger": 30.0}], ["wataame", 300.0, {"hunger": 6.0, "stress": -6.0}], ["takoyaki", 500.0, {"hunger": 24.0}]]
+
+func _ofrece_fiesta(o: Array, p: Vector3) -> void:
+	var hecho: bool = int(Life.campus.d().get("fiesta", -1)) == Life.day()
+	match fiesta.cual:
+		"deportes":
+			var a: Vector3 = fiesta.pista[0]
+			if not hecho and a.distance_to(p) < 3.0:
+				o.append({"text": "Correr los 100 metros", "act": "campus", "data": {"do": "correr"}, "pos": a + Vector3.UP, "d": a.distance_to(p), "pri": -1})
+		"cultura":
+			for i in fiesta.puestos.size():
+				var a: Vector3 = fiesta.puestos[i]
+				if a.distance_to(p) < 1.9: o.append({"text": "Comprar %s · %s" % [YATAI[i][0], Life.money(Life.yen(YATAI[i][1]))], "act": "campus", "data": {"do": "yatai", "i": i}, "pos": a + Vector3.UP, "d": a.distance_to(p), "pri": -1})
+		_:
+			var a := _lado(0.0, 1.6)
+			if not hecho and a.distance_to(p) < 3.0:
+				o.append({"text": "Sacarse la foto del curso", "act": "campus", "data": {"do": "foto"}, "pos": a + Vector3.UP, "d": a.distance_to(p), "pri": -1})
+
+
+func _festeja(d: Dictionary) -> void:
+	match d.do:
+		"yatai":
+			var q: Array = YATAI[clampi(int(d.i), 0, 2)]
+			if not Life.bank.pay(Life.yen(q[1]), "Festival cultural"):
+				Life.notify("No te alcanza", "Cuesta %s." % Life.money(Life.yen(q[1])), "warn")
+				return
+			for n: String in q[2]: Life.needs.add(n, q[2][n])
+			world.walker.act("eat", 2.0)
+			AudioManager.ui("eat", -8.0)
+		"foto":
+			Life.campus.d()["fiesta"] = Life.day()
+			world.walker.act("photo", 2.0)
+			AudioManager.ui("ui_tap", -8.0)
+			Life.needs.add("stress", -10.0)
+			for k in kids:
+				if not k.pal.is_empty(): Life.campus.befriend(k.pal.id, 2.0)
+			Life.notify(LifeCampus.fiesta()[1], "Salieron todos en la foto.", "good")
+		"correr":
+			busy = true
+			world.actions.busy = true
+			var r := await _play("beat", {"title": "100 metros: a los pasos", "rounds": 18})
+			busy = false
+			world.actions.busy = false
+			if not is_inside_tree() or not Life.active: return
+			Life.campus.d()["fiesta"] = Life.day()
+			Life.needs.add("energy", -8.0)
+			Life.needs.add("stress", -8.0)
+			var puesto := 1 if r > 0.85 else 2 if r > 0.6 else 3 if r > 0.35 else 4
+			if puesto < 4: Life.add_rep(2.0 - puesto * 0.5)
+			Life.notify("Saliste %dº" % puesto, ["", "¡Ganaste la carrera para tu equipo!", "Por un pecho.", "Al podio.", "Lo importante es correr."][puesto], "good" if puesto < 4 else "info")
+	Life.touch()
+
+
 func use(d: Dictionary) -> void:
+	if d.do in ["yatai", "foto", "correr"]:
+		_festeja(d)
+		return
 	match d.do:
 		"pal": _pal(d.id)
 		"desk": _desk()

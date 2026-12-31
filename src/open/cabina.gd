@@ -68,7 +68,7 @@ static func _carrito() -> Node3D:
 	b.box(Transform3D(Basis.IDENTITY, Vector3(0, 0.98, 0)), Vector3(ANCHO + 0.02, 0.03, 0.64), Color(0.20, 0.22, 0.27))
 	for i in 3: b.box(Transform3D(Basis.IDENTITY, Vector3(0, 0.26 + i * 0.27, 0.313)), Vector3(ANCHO - 0.05, 0.23, 0.01), gris * 1.12)
 	for i in 2: for j in 4:      # latas y botellitas: dos cajas cruzadas, de ocho caras
-		for k in 2: g.box(Transform3D(Basis(Vector3.UP, k * PI * 0.25), Vector3(-0.09 + i * 0.075, 1.05, -0.22 + j * 0.075)), Vector3(0.042, 0.11 + 0.004 * k, 0.042), [Color("2f7d4a"), Color("d9a21b"), Color("c8402f"), Color("e9e4d8")][j])
+		for k in 2: g.box(Transform3D(Basis(Vector3.UP, k * PI * 0.25), Vector3(-0.09 + i * 0.075, 1.05, -0.22 + j * 0.075)), Vector3(0.042, 0.11 + 0.004 * k, 0.042), [Color("2f7d4a"), Color("d9a21b"), Color("c8402f"), Color("e9e4d8")][j].srgb_to_linear())
 	b.box(Transform3D(Basis.IDENTITY, Vector3(0.10, 1.09, 0.12)), Vector3(0.10, 0.19, 0.13), Color(0.80, 0.82, 0.84))
 	for x: float in [-0.13, 0.13]: for z: float in [-0.25, 0.25]: b.box(Transform3D(Basis.IDENTITY, Vector3(x, 0.04, z)), Vector3(0.03, 0.08, 0.06), Color(0.05, 0.05, 0.06))
 	var m := MeshInstance3D.new()

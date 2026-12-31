@@ -1,5 +1,10 @@
 # Estado real del proyecto
 
+### Fiestas de la escuela por calendario
+- Fechas japonesas en `LifeCampus.FIESTAS`: graduación (21 de marzo), ingreso (9 de abril), festival deportivo (7 de junio y 13 de octubre) y festival cultural (4 de noviembre). Aviso el día antes y ese mismo día; no hay clases ni faltas.
+- En la puerta de cualquier escuela, de 7 a 17 (`src/open/fiesta_escolar.gd`): tela roja y blanca, cartel, arco de flores, banderines, pista y toldos, o tres puestos de comida. De 9 a 15 los chicos posan, corren, alientan o comen. Se puede sacar la foto del curso, correr los 100 metros o comprar yakisoba, wataame y takoyaki.
+- **Comprobado:** `fiesta_test` 0 mal y capturas en `tests/dev/fiesta_ver` (patio liso). **Sin comprobar:** verlo dibujado frente a cada escuela real; las de los pueblos tienen patio chico y puede quedar algo encima de una maceta.
+
 ### Vuelos con turbulencia y servicio a bordo
 - `src/open/cabina.gd`: pozos de aire (más fuertes con lluvia o tifón), cartel de cinturones que se enciende con su campanita, y alguien que pasa con el carrito: frena en tu fila y se puede pedir té, jugo o un onigiri. Con turbulencia el carrito se detiene.
 - **Comprobado:** `viajes_test avion` 0 mal en ida y vuelta (turbulencia 0,63; pasa el carrito y sirve; sin saltos) y capturas de la cabina (`tests/dev/cabina_ver`). **Sin comprobar:** que la sacudida no moleste en un teléfono; un vuelo con tifón.
