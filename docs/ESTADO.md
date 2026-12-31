@@ -1,5 +1,11 @@
 # Estado real del proyecto
 
+## 31/12 — Cierre de la tanda
+
+- `noticias_test` sola pasa. Visto el relámpago sobre el cielo de tormenta pintado, y las letras 救急 / 消防 de las camionetas.
+- `gestos_test`: `estornuda` usa el límite de los gestos que tocan la cara, como `tapa_boca`.
+- **Queda sin hacer:** estacionamiento de plataformas; revisar si las dos capas de la pollera se cruzan (va con los personajes).
+
 ## 31/12 — Estacionamientos por hora que cobran, y menos trabajo por cuadro manejando
 
 - **Estacionamiento por hora** (`src/open/playa_hora.gd`): en los 240 de Osaka, Yokohama, Nagoya, Hiroshima, Sapporo y Fukuoka se deja el auto entre las rayas, sube la placa amarilla que traba la rueda y al volver se cobra una sola vez (¥300 cada media hora, con tope por día). Queda guardado con el auto. Es el sistema japonés de placas, no de barrera ni de plataformas.

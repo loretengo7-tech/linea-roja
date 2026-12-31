@@ -55,7 +55,7 @@ func _ready() -> void:
 		l.shaded = false
 		l.layers = 2
 		l.visibility_range_end = 45.0
-		l.position = Vector3(0, 0, -0.135 if k == 0 else 0.135)
+		l.position = Vector3(0, 0, -0.15 if k == 0 else 0.15)
 		l.rotation.y = PI if k == 0 else 0.0
 		add_child(l)
 		_letras.append(l)
