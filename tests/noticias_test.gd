@@ -46,5 +46,33 @@ func _ready() -> void:
 	for i in 20: NewsScreen.headlines()
 	var us := (Time.get_ticks_usec() - t) / 20
 	_ok(us < 12000, "armar los titulares cuesta poco", "%.1f ms" % (us / 1000.0))
+	# el frente cruza el pais: lo que pasa en Osaka llega a Tokio horas despues, y el aviso acierta tambien lejos
+	var ad := Frentes.de("osaka")
+	var igual := true
+	for k in 60:
+		var mm := 9000.0 + k * 170.0
+		if "storm" in Life.events.today(int(mm / 1440.0)) or "storm" in Life.events.today(int((mm + ad) / 1440.0)) or Life._en_tifon(mm) >= 0.0 or Life._en_tifon(mm + ad) >= 0.0: continue
+		igual = igual and Life.tiempo_en(mm, ad) == Life.tiempo_en(mm + ad, 0.0)
+	_ok(igual and ad > 120.0, "el tiempo de Osaka llega a Tokio %d min despues" % int(ad))
+	_ok(Frentes.de("fukuoka") > ad and Frentes.de("sapporo") < -60.0 and Frentes.de("shibuya") == 0.0, "Fukuoka antes que Osaka, Sapporo despues que Tokio")
+	var clima0: Variant = Life.s.weather
+	var hora0: float = Life.s.minutes
+	Life.s.weather = ""
+	var mal := 0
+	var n_ll := 0
+	for id: String in ["osaka", "sapporo", "tokio"]:
+		Life.adelanto = Frentes.de(id)
+		for d in range(2, 26):
+			Life.s.minutes = d * 1440.0 + 613.0
+			var r := Life.proxima_lluvia()
+			if r.is_empty() or r.a - r.de > 2000.0: continue
+			n_ll += 1
+			for q: Array in [[r.de + 1.0, true], [r.a + 1.0, false]]:
+				Life.s.minutes = q[0]
+				if (Life.weather() in ["drizzle", "rain", "storm"]) != q[1]: mal += 1
+	Life.adelanto = 0.0
+	Life.s.weather = clima0
+	Life.s.minutes = hora0
+	_ok(mal == 0 and n_ll > 20, "el aviso de lluvia acierta en cada ciudad (%d avisos, %d mal)" % [n_ll, mal])
 	print("RESULTADO noticias: %d bien, %d mal" % [_bien, _mal])
 	get_tree().quit(_mal)

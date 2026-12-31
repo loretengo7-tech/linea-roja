@@ -368,6 +368,7 @@ func _weather(b: VBoxContainer, _a: Dictionary) -> void:
 	ui.note(b, "Ahora: %s · %s" % [LifeUI.clima(), Life.SEASONS[Life.season()]], UITheme.TEXT, 28)
 	ui.note(b, Life.aviso_lluvia(), UITheme.TEXT)
 	b.add_child(Radar.new())
+	ui.note(b, "Ahora en el país: " + ", ".join(Frentes.boletin().map(func(e: Array) -> String: return "%s %s" % [ShibuyaPlan.infos[e[0]].name if e[0] != "shibuya" else "Tokio", LifeUI.WEATHER_NAMES[e[1]].to_lower()])) + ".")
 	for d in 4:
 		var o := []
 		for k: int in ([0, 2, 4, 6] if d else [0, 2, 4, 6].filter(func(q: int) -> bool: return q + 2 > int(Life.hour() / 3.0))):
@@ -425,7 +426,7 @@ func _hotel(b: VBoxContainer, a: Dictionary) -> void:
 static func _tonight(d: int) -> String:
 	var n := WorldSky.night_of(d)
 	var o := [WorldSky.moon_name(d + 0.92)]
-	if Life.forecast(d, 7) not in ["clear", "partly", "wind"]:
+	if Life.tiempo_en(d * 1440.0 + 1350.0) not in ["clear", "partly", "wind"]:
 		o.append("cielo tapado")
 	else:
 		if n.galaxy: o.append("se ve una galaxia")

@@ -665,6 +665,7 @@ func _enter_zone(z: String) -> void:
 	side = queda
 	zone = z
 	Life.bag.lugar = z
+	if z != "pais": Life.adelanto = Frentes.de(z)
 	shib = now
 	if z != "":
 		ShibuyaPlan.use(z)
@@ -1010,6 +1011,7 @@ func _arroyo(p: Vector3, afuera: bool) -> void:
 
 
 func _environment(p: Vector3) -> void:
+	if zone == "pais": Life.adelanto = Frentes.en(p.x, p.z)
 	sky.hour = Life.hour()
 	sky.days = Life.s.minutes / 1440.0
 	sky.kind = Life.weather()

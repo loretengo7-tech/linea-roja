@@ -376,20 +376,24 @@ func forecast(d: int, block: int) -> String:
 func proxima_lluvia() -> Dictionary:
 	const MOJA := ["drizzle", "rain", "storm"]
 	var o := {}
-	for k in 49:
-		var m: float = s.minutes if k == 0 else (floorf(s.minutes / 60.0) + k) * 60.0
+	var ts := Frentes.cortes(s.minutes, 48, adelanto)
+	for k in ts.size():
+		var m := float(ts[k])
 		var w := weather() if k == 0 else tiempo_en(m)
 		if w in MOJA:
 			if o.is_empty(): o = {"de": m, "que": w}
 			elif w == "storm" or o.que == "drizzle": o.que = w
-			o["a"] = (floorf(m / 60.0) + 1.0) * 60.0
+			o["a"] = float(ts[k + 1]) if k + 1 < ts.size() else (floorf(m / 60.0) + 1.0) * 60.0
 		elif not o.is_empty():
 			break
 	return o
 
 
+## Cuanto antes que en Shibuya pasa el frente por donde esta el jugador, en minutos (ver Frentes). Lo pone el mundo al cambiar de lugar.
+var adelanto := 0.0
 ## Que tiempo va a hacer en un minuto de la partida, con las alertas de tormenta incluidas. Lo usan el cielo, la tele y el telefono.
-func tiempo_en(m: float) -> String:
+## `ad` es el lugar (Frentes.de); sin el, donde esta el jugador. Tifones y alertas valen para todo el pais a la misma hora.
+func tiempo_en(m: float, ad := INF) -> String:
 	var u := _en_tifon(m)
 	if u >= 0.0 and u <= TIFON_DURA:
 		return "cloudy" if absf(u - TIFON_OJO) < 0.42 else "rain" if u < 1.5 or u > TIFON_DURA - 1.0 else "storm"
@@ -397,7 +401,8 @@ func tiempo_en(m: float) -> String:
 	var h := fposmod(m, 1440.0) / 60.0
 	if h >= LifeEvents.KINDS.storm[2] and h < LifeEvents.KINDS.storm[3] and "storm" in events.today(d):
 		return "storm"
-	return forecast(d, int(h / 3.0))
+	var ma := maxf(m + (adelanto if ad == INF else ad), 0.0)
+	return forecast(int(ma / 1440.0), int(fposmod(ma, 1440.0) / 180.0))
 
 
 const TIFON_DURA := 11.0         ## horas

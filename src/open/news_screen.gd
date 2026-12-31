@@ -35,6 +35,8 @@ static func headlines() -> Array:
 	var nx := Life.tiempo_en((Life.day() + 1) * 1440.0 + 870.0)
 	o.append(["EL CLIMA", "%s en la ciudad. Mañana: %s" % [LifeUI.clima(), String(LifeUI.WEATHER_NAMES[nx]).to_lower()]])
 	o.append(["EL TIEMPO", Life.aviso_lluvia()])
+	var llueve := Frentes.boletin().filter(func(e: Array) -> bool: return e[1] in ["drizzle", "rain", "storm"]).map(func(e: Array) -> String: return "Tokio" if e[0] == "shibuya" else String(ShibuyaPlan.infos[e[0]].name))
+	o.append(["EN EL PAÍS", "El sol acompaña de Fukuoka a Sapporo" if llueve.is_empty() else "Llueve en " + (", ".join(llueve.slice(0, -1)) + " y " if llueve.size() > 1 else "") + llueve[-1]])
 	for h: Array in Cronica.hechos().slice(0, 6):
 		o.append([h[0], h[1]])
 	for id: String in Life.events.today():

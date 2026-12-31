@@ -1,5 +1,11 @@
 # Estado real del proyecto
 
+### El mal tiempo cruza el país
+- **Frentes que viajan** (`src/life/frentes.gd`): la lluvia entra por el oeste. Lo que moja Fukuoka llega a Osaka unas horas después, después a Tokio y al final a Sapporo. Sale del mismo pronóstico de siempre, leído antes o después según el lugar: no se sortea de nuevo ni se guarda nada en la partida. En Shibuya no cambia nada. Tifones y alertas siguen siendo a la misma hora para todos.
+- **Todo dice lo mismo:** cielo, aviso del teléfono, radar, tablero de los aeropuertos y tele usan el tiempo del lugar donde estás. El teléfono y la tele suman cómo está en las grandes ciudades.
+- **Comprobado:** `noticias_test` 12/0 (71 avisos en Osaka, Sapporo y Tokio: la lluvia empieza y termina cuando se dijo), `detalles_test` 152/0, `viento_test` 33/0, `red_test`.
+- **Sin comprobar:** cómo se ve el cambio al viajar en auto de una región a otra.
+
 ### Sombras que titilaban
 - **El reloj ya no las hace bailar:** el sol giraba un poquito cuatro veces por segundo y cada giro volvía a dibujar todos los bordes. Ahora la dirección de la luz queda quieta y pasa de a 0,35 grados; el cielo y el color siguen de corrido (`WorldSky._quieta`).
 - **Postes y barandas:** el borde blando según la distancia partía sus sombras en rayitas que se movían al caminar. Se cambió por un filtro parejo un poco más ancho; en calidad alta usa el filtro medio.

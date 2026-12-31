@@ -230,7 +230,7 @@ func run(act: String, d: Dictionary, pos := Vector3.ZERO) -> void:
 
 
 func _news() -> String:
-	var o := ["Mañana: %s." % LifeUI.WEATHER_NAMES[Life.forecast(Life.day() + 1, 4)]]
+	var o := ["Mañana: %s." % LifeUI.WEATHER_NAMES[Life.tiempo_en((Life.day() + 1) * 1440.0 + 810.0)]]
 	for id: String in Life.events.today():
 		o.append("Hoy en la ciudad: %s." % LifeEvents.KINDS[id][0])
 	var h := Cronica.hechos()

@@ -21,12 +21,13 @@ func _process(dt: float) -> void:
 static func franjas(horas := 12.0) -> Array:
 	var o := []
 	var m: float = Life.s.minutes
-	for k in int(horas) + 1:
-		var t: float = m if k == 0 else (floorf(m / 60.0) + k) * 60.0
+	var ts := Frentes.cortes(m, int(horas), Life.adelanto)
+	for k in ts.size():
+		var t := float(ts[k])
 		var w: String = Life.weather() if k == 0 else Life.tiempo_en(t)
 		if w not in ["drizzle", "rain", "storm"]:
 			continue
-		var fin := ((floorf(t / 60.0) + 1.0) * 60.0 - m) / 60.0
+		var fin := ((float(ts[k + 1]) if k + 1 < ts.size() else (floorf(t / 60.0) + 1.0) * 60.0) - m) / 60.0
 		if not o.is_empty() and o[-1][2] == w and absf(o[-1][1] - (t - m) / 60.0) < 0.01:
 			o[-1][1] = fin
 		else:
