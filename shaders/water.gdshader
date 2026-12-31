@@ -38,6 +38,7 @@ float cell(vec2 p) {      // distancia al borde entre celdas que se mueven: la r
 	}
 	return sqrt(b) - sqrt(a);
 }
+global uniform vec4 luna;              // hacia donde esta y cuanto alumbra
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; crest = 0.0;
 	if (COLOR.g > 0.01) { crest = swell(wp.xz, 1.0).z * COLOR.g; VERTEX.y += crest; wp.y += crest; }
@@ -105,6 +106,13 @@ void fragment() {
 	SPECULAR = 0.5;
 	METALLIC = 0.0;
 	EMISSION = body * 0.05 * lit;
+	if (luna.w > 0.01) {      // el camino de la luna: brilla cada pedacito de ola que queda justo en el angulo para espejarla; las olas lo rompen y lo mueven
+		vec3 v = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz; vec3 h = v + luna.xyz; vec2 va = normalize(v.xz + vec2(1e-4));
+		vec2 fino = texture(n_tex, p * 0.83 + TIME * vec2(0.05, -0.07)).rg + texture(n_tex, p.yx * 1.9 - TIME * vec2(0.09, 0.06)).rg - 1.0;
+		vec2 falta = h.xz / max(h.y, 0.02) - n * 1.3; vec2 q = vec2(dot(falta, va) * 0.42, dot(falta, vec2(-va.y, va.x)));      // a lo largo de la mirada se estira
+		float base = exp(-dot(q, q) / 0.022); q += fino * mix(0.42, 0.95, close); float chispa = smoothstep(0.10, 0.0, dot(q, q) * mix(6.0, 9.0, close)) * mix(1.0, 0.8, close);
+		EMISSION += vec3(0.80, 0.88, 1.0) * (base * 0.035 + chispa * (0.10 + base) * 1.1) * luna.w * (1.0 - foam);
+	}
 #ifndef ANIME
 	if (plano_k > 0.0 && abs(wp.y - crest - plano_y) < 0.4) {      // reflejo plano: la orilla y el cielo, corridos por cada ola
 		vec2 uv = vec2(SCREEN_UV.x, 1.0 - SCREEN_UV.y) + vec2(n.x, -abs(n.y) * 1.6) * mix(0.055, 0.020, dist) * smoothstep(0.5, 12.0, far);

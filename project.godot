@@ -107,6 +107,10 @@ oleada={
 "type": "vec2",
 "value": Vector2(0, 0.22)
 }
+luna={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 0)
+}
 espejo_y={
 "type": "float",
 "value": -100000.0

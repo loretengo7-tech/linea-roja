@@ -449,6 +449,7 @@ func refresh() -> void:
 	if omen > 0.001:
 		_redden(omen * lerpf(0.55, 1.0, night), c.call("zenith"), c.call("horizon"))
 	RenderingServer.global_shader_parameter_set("wetness", wetness)
+	RenderingServer.global_shader_parameter_set("luna", Vector4(moon_dir.x, moon_dir.y, moon_dir.z, lit_part * night * (1.0 - grey) * smoothstep(1.0, 7.0, mh)))
 	RenderingServer.global_shader_parameter_set("night", lit)
 	RenderingServer.global_shader_parameter_set("rain_amount", state.rain)
 	_mat.set_shader_parameter("tormenta", smoothstep(0.66, 0.94, float(state.grey)) * float(GraphicsSettings.look > 0) * (1.0 - nevando))

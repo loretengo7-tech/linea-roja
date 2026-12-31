@@ -1,5 +1,10 @@
 # Estado real del proyecto
 
+### El camino de la luna sobre el mar
+- `shaders/water.gdshader` (y su versión animé) con la variable global nueva `luna`: brilla cada pedacito de ola que queda en el ángulo justo para espejarla, así que el reflejo se rompe y se mueve con el oleaje. Depende de la fase y se apaga con nubes.
+- **Comprobado:** capturas con luna llena en el estilo mixto y en el animé; `viento_test` 33/0. **Sin comprobar:** costo en teléfono (dos lecturas de textura más, solo de noche con luna).
+- **Cierre suelto:** la prueba del viaje en avión se cerró una vez (señal 11) al armar el terreno de llegada; repetida seis veces no volvió a pasar. Sin causa confirmada: puede ser propio de correr sin pantalla.
+
 ### Aires acondicionados que gotean en verano
 - `src/shibuya/goteo.gd` y `shaders/goteo.gdshader`: los aparatos de los pasillos que están prendidos en verano cuelgan una gota y dejan mojado el piso de adelante. Un solo dibujo por barrio; fuera del verano no se dibuja.
 - **Comprobado:** capturas en Takayama y Shibuya, al sol y a la sombra. **Sin comprobar:** en teléfono.
