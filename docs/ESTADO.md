@@ -1,5 +1,10 @@
 # Estado real del proyecto
 
+### Optimización: sombras de contacto de la multitud
+- Cada persona de la multitud tiene su lugar fijo en la malla y se mueve la mitad por cuadro (`ContactShadows._multitud`). Los autos y conocidos siguen al día en todos los cuadros.
+- **Medido** (`tests/dev/cpu -- 8 18 barrio_pie`, misma máquina): sombras de 240 a 178 µs; guiones de 3,01 a 2,82 ms por cuadro. Antes de todo lo agregado esta noche eran 2,69 ms: lo nuevo cuesta unos 0,13 ms.
+- **Comprobado:** la sombra más corrida quedó a 2,6 cm de su persona (1772 muestras). **Sin comprobar:** en un teléfono.
+
 ### Optimización: subir y bajar del avión sin congelarse
 - El campo alrededor de la pista se armaba de un saque. Ahora se arma en otros hilos detrás del fundido (`OpenWorld.pais_listo`), con el juego en pausa.
 - **Medido** con `tests/dev/viaje_medido` (Haneda → Shin-Chitose, misma máquina, sin placa de video): el peor cuadro al embarcar bajó de 1023 a 76 ms y al bajar de 736 a 55 ms; el fundido dura hasta 5 s más en esa máquina. Con otro programa corriendo a la vez dio 131 y 151 ms. `viajes_test avion` 0 mal.

@@ -46,12 +46,14 @@ func _process(_dt: float) -> void:
 	if _cap != MAX[lv]:
 		_cap = MAX[lv]
 		multimesh.instance_count = _cap
+		_vuelta = 0
 	_far = REACH[lv]
 	_eye = cam.global_position
 	_n = 0
 	var k := lerpf(0.55, 0.80, world.sky.night)
 	var w: Walker = world.walker
 	var lejos := _far * _far
+	if world.shib and world.shib.visible: _multitud(k)
 	for h: Human in get_tree().get_nodes_in_group("gente"):
 		var p := h.global_position
 		if p.distance_squared_to(_eye) > lejos or not h.is_visible_in_tree():
@@ -63,19 +65,6 @@ func _process(_dt: float) -> void:
 			f = clampf(1.0 - (p.y - _fy) * 0.45, 0.15, 1.0)
 			p.y = _fy
 		_put(p, h.global_rotation.y, 0.19, 0.16, 0.52, k * f)
-	if world.shib and world.shib.visible:
-		_vuelta -= 1
-		if _vuelta <= 0 or _de != world.shib.folk or _eye.distance_squared_to(_desde) > 36.0:      # son cientos: se elige cada tanto quienes estan cerca, con margen
-			_vuelta = 10
-			_de = world.shib.folk
-			_desde = _eye
-			_cerca.clear()
-			for o: ShibFolk.One in _de.folk:
-				if o.slot >= 0 and _de.at(o).distance_squared_to(_eye) < (_far + 9.0) * (_far + 9.0):
-					_cerca.append(o)
-		for o: ShibFolk.One in _cerca:
-			if o.slot >= 0:
-				_put(world.shib.folk.at(o), 0.0, 0.18, 0.15, 0.50, k)
 	for c: Dictionary in world.traffic.list:
 		var xf: Transform3D = c.xf
 		if xf.origin.distance_squared_to(_eye) > lejos:
@@ -86,6 +75,28 @@ func _process(_dt: float) -> void:
 		return
 	multimesh.visible_instance_count = _n
 	custom_aabb = AABB(_eye - Vector3.ONE * _far * 1.2, Vector3.ONE * _far * 2.4)
+
+
+## Los de la multitud van primero y cada uno en su lugar fijo: asi alcanza con mover la mitad por cuadro (a paso de hombre son 2 cm).
+func _multitud(k: float) -> void:
+	_vuelta -= 1
+	var todos: bool = _vuelta <= 0 or _de != world.shib.folk or _eye.distance_squared_to(_desde) > 36.0
+	if todos:      # son cientos: se elige cada tanto quienes estan cerca, con margen
+		_vuelta = 10
+		_de = world.shib.folk
+		_desde = _eye
+		_cerca.clear()
+		var r := (_far + 9.0) * (_far + 9.0)
+		for o: ShibFolk.One in _de.folk:
+			if o.slot >= 0 and _de.at(o).distance_squared_to(_eye) < r:
+				_cerca.append(o)
+				if _cerca.size() >= _cap * 3 / 4: break      # siempre queda lugar para los autos y los conocidos
+	for i in range(0 if todos else _vuelta % 2, _cerca.size(), 1 if todos else 2):
+		var o: ShibFolk.One = _cerca[i]
+		_n = i
+		if o.slot >= 0: _put(_de.at(o), 0.0, 0.18, 0.15, 0.50, k)
+		if _n == i: RenderingServer.multimesh_instance_set_custom_data(_rid, i, Color(0, 0, 0, 0))
+	_n = _cerca.size()
 
 
 func _put(p: Vector3, yaw: float, hx: float, hz: float, soft: float, k: float) -> void:
