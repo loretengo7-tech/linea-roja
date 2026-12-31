@@ -626,6 +626,24 @@ func _do(n: String, t: float) -> void:
 		human.anim.seek(m[2])
 
 
+const TROPIEZO := 0.75
+var _trop := 0.0
+var _trop_lado := 1.0
+var _y0 := 0.0
+var _dy := 0.0
+var _escalon_t := 9.0
+## Corriendo fuerte, un cordon o un desnivel suelto a veces hace tropezar. Una escalera no: ahi se ve venir cada peldaño. `azar`: 0 a 1.
+func tropieza(dy: float, v: float, dt: float, azar: float) -> bool:
+	_escalon_t += dt
+	var golpe := absf(dy - _dy)      # una cuesta sube parejo; un escalon, de golpe
+	_dy = lerpf(_dy, dy, 0.25)
+	if golpe < 0.055 or golpe > 0.5:
+		return false
+	var suelto := _escalon_t > 1.4
+	_escalon_t = 0.0
+	return suelto and v > 4.6 and _trop <= 0.0 and azar < 0.35
+
+
 ## El cuerpo acompaña: se inclina al acelerar y hacia adentro de la curva.
 func _tilt(dt: float, flat: Vector3) -> void:
 	var v := flat.length()
@@ -635,7 +653,16 @@ func _tilt(dt: float, flat: Vector3) -> void:
 	_v0 = v
 	var on := is_on_floor() and v > 1.8 and not first_person and (_mv_t <= 0.0 or _mv == "land_run")
 	var goal := Vector2(clampf(gain * 0.010, -0.09, 0.13), clampf(turn * v * 0.016, -0.20, 0.20)) if on else Vector2.ZERO
-	_lean = _lean.lerp(goal, 1.0 - exp(-dt * 7.0))
+	if on and tropieza(global_position.y - _y0, v, dt, randf()):
+		_trop = TROPIEZO
+		_trop_lado = -1.0 if randf() < 0.5 else 1.0
+		dusty.emit(0.5)
+	_y0 = global_position.y
+	_trop = maxf(0.0, _trop - dt)
+	if on and _trop > 0.0:      # se va para adelante de golpe y se endereza de a poco, con un vaiven al otro lado
+		var u := 1.0 - _trop / TROPIEZO
+		goal += Vector2(0.36 * sin(PI * pow(u, 0.45)), _trop_lado * 0.22 * sin(TAU * u) * (1.0 - u))
+	_lean = _lean.lerp(goal, 1.0 - exp(-dt * (7.0 if _trop <= 0.0 else 13.0)))
 	human.rotation.x = -_lean.x
 	human.rotation.z = _lean.y
 

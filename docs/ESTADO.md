@@ -1,5 +1,9 @@
 # Estado real del proyecto
 
+### Tropiezos al esprintar
+- Esprintando, un cordón o un desnivel suelto a veces (35 %) hace perder el equilibrio: el cuerpo se va 20° para adelante y se endereza. No quita el control ni pasa en escaleras ni en primera persona.
+- **Comprobado:** corriendo por Ciudad Neón, 2 tropiezos en 10 carreras; `caida_test`, `pies_test` y `mochila_test` sin fallas. `viajes_test tren` y `taxi2` 0 mal. **Sin comprobar:** cómo se ve dibujado.
+
 ### Fiesta escolar vista en un pueblo real
 - Los puestos dejan a la vista la entrada y el cartel. `FIESTA=cultura ZONA=ouchi` en `tests/dev/shib` la muestra.
 - **Comprobado:** captura en Ōuchi-juku y `fiesta_test` 17 bien. Playa y obras revisadas también en animé y realista. **Sin comprobar:** los otros tres pueblos con escuela y la ciudad, dibujados.
