@@ -29,6 +29,16 @@ func _init() -> void:
 		for q: Dictionary in plano.venues + plano.houses:
 			for d: float in [0.0, -3.0, -6.0, -9.0]:
 				usos.append(Vector3(q.x + q.ox * d, 0, q.z + q.oz * d))
+		# Este ajuste manual se limita a fachadas sin interior. Rechazar el
+		# plano si el área de alguno de los retiros alcanza una entrada o fondo.
+		for r: Array in plano.get("retiros", []):
+			var centro := Vector3(r[0], 0, r[1])
+			var radio := Vector2(r[4], maxf(r[5], r[6]) + 4.0).length()
+			for u in usos:
+				if u.distance_to(centro) <= radio + 4.0:
+					push_error("Retiro junto a un interior de %s en %s" % [id, centro])
+					quit(1)
+					return
 		var cajas: Array[AABB] = []
 		esquinas = []
 		origen = w.origin
@@ -66,7 +76,10 @@ func _init() -> void:
 			var m: Variant = _sin(k.get_slice("_", 0), pack.parts[k], cajas)
 			if m != null or elevado.has(k):
 				o.parts[k] = m if m != null else elevado[k]
+		_retiros(w, pack.parts, o.parts, plano)
 		_nivelar(w, pack.parts, o.parts)
+		if plano.has("retiros"):
+			_relleno(w, o.parts, plano.retiros)
 		var to := "res://assets/%s/despejado.res" % id
 		if o.parts.is_empty():
 			if FileAccess.file_exists(to): DirAccess.remove_absolute(to)
@@ -429,13 +442,84 @@ func _nivelar(w: Ward, piezas: Dictionary, cambios: Dictionary) -> void:
 				tocado = true
 		if not tocado:
 			continue
-		if fisica:
-			var forma := ConcavePolygonShape3D.new()
-			forma.backface_collision = m.backface_collision
-			forma.set_faces(v)
-			cambios[k] = forma
-		else:
-			a[Mesh.ARRAY_VERTEX] = v
-			var nuevo := ArrayMesh.new()
-			nuevo.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, m.surface_get_format(0) & ((0xFFF << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES))
-			cambios[k] = nuevo
+		cambios[k] = _pieza(m, v, a)
+
+
+func _pieza(m: Resource, v: PackedVector3Array, a: Array) -> Resource:
+	if m is ConcavePolygonShape3D:
+		var forma := ConcavePolygonShape3D.new()
+		forma.backface_collision = m.backface_collision
+		forma.set_faces(v)
+		return forma
+	a[Mesh.ARRAY_VERTEX] = v
+	var nuevo := ArrayMesh.new()
+	nuevo.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, m.surface_get_format(0) & ((0xFFF << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES))
+	return nuevo
+
+
+## Retiros cortos de la fachada a cada lado de una calle local. El plano
+## indica el origen y la dirección de la cuadra, semilargo y retiro por lado.
+func _retiros(w: Ward, piezas: Dictionary, cambios: Dictionary, plano: Dictionary) -> void:
+	if not plano.has("retiros"):
+		return
+	for k: String in piezas:
+		var tipo := k.get_slice("_", 0)
+		if tipo not in ["solido", "edif", "sombra", "replica", "cartel", "anim"]:
+			continue
+		var m: Resource = cambios.get(k, piezas[k])
+		var fisica := m is ConcavePolygonShape3D
+		var a: Array = [] if fisica else m.surface_get_arrays(0)
+		var v: PackedVector3Array = m.get_faces() if fisica else a[Mesh.ARRAY_VERTEX]
+		var tocado := false
+		for r: Array in plano.retiros:
+			var o := Vector2(r[0], r[1])
+			var f := Vector2(r[2], r[3]).normalized()
+			var n := Vector2(-f.y, f.x)
+			if not fisica:
+				var b: AABB = m.get_aabb()
+				if not Rect2(b.position.x, b.position.z, b.size.x, b.size.z).grow(r[4] + 10).has_point(o):
+					continue
+			for i in v.size():
+				var u := Vector2(v[i].x, v[i].z) - o
+				if absf(u.dot(f)) > r[4]: continue
+				var x := u.dot(n)
+				var retiro: float = r[5] if x < 0 else r[6]
+				if retiro <= 0 or absf(x) >= retiro + 4.0: continue
+				# Los aleros y los porches son piezas planas, pero pertenecen
+				# a la fachada. Conservar solo el suelo a la cota de la calle.
+				if fisica and absf(v[i].y - w.height(v[i].x + w.origin.x, v[i].z + w.origin.z)) < 0.18:
+					continue
+				var d := maxf(0.0, (retiro + 4.0 - absf(x)) * retiro / (retiro + 4.0))
+				v[i] += Vector3(n.x, 0, n.y) * signf(x) * d
+				tocado = true
+		if tocado:
+			cambios[k] = _pieza(m, v, a)
+
+
+## La huella de algunos edificios era un hueco en el terreno. Extender el
+## suelo debajo del retiro, con su colisión y sin tapar la pintura existente.
+func _relleno(w: Ward, cambios: Dictionary, retiros: Array) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for r: Array in retiros:
+		var origen_local := Vector2(r[0], r[1])
+		var f := Vector2(r[2], r[3]).normalized()
+		var n := Vector2(-f.y, f.x)
+		var izq := ceili(r[5] + 4.0) if r[5] else 0
+		var der := ceili(r[6] + 4.0) if r[6] else 0
+		var largo := ceili(r[4])
+		for i in range(-largo, largo):
+			for j in range(-izq, der):
+				var pts := PackedVector3Array()
+				for d: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN]:
+					var q := origen_local + f * (i + d.x) + n * (j + d.y)
+					var h := w.height(q.x + w.origin.x, q.y + w.origin.z)
+					pts.append(Vector3(q.x, h - 0.035, q.y))
+				for a: int in [0, 1, 2, 0, 2, 3]:
+					st.set_normal(Vector3.UP)
+					st.set_uv(Vector2(1 if absf(j + 0.5) < 3 else 2, 0))
+					st.add_vertex(pts[a])
+	st.index()
+	var suelo := st.commit()
+	cambios["suelo_retiros"] = suelo
+	cambios["solido_retiros"] = suelo.create_trimesh_shape()

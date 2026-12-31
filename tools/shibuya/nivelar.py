@@ -73,6 +73,18 @@ def nivelar(lugar, calles):
         tramo = next(t for t in pais['tramos'] if pais['nodos'][t['b']][3] == 'onomichi/e_31')
         tramo['p'][-29:-3:3] = [80.45, 82.18, 83.93, 85.67, 87.43, 89.18, 90.94, 92.68, 94.32]
         lado.write_text(json.dumps(pais, ensure_ascii=False, separators=(',', ':')))
+    # e_59 y e_61 entran por el este, casi a nivel en los últimos metros.
+    if lugar == 'kanazawa' and {41, 53}.issubset(calles):
+        lado = Path('assets/pais/pais.json')
+        pais = json.loads(lado.read_text())
+        este = pais['lugares'][lugar]['lados']['e'][0]
+        for j, cota, interior in [(23, 42.3, 41.4), (24, 40.15, 39.65), (25, 39.55, 38.6),
+                                  (26, 36.5, 35.1), (29, 35.5, 35.0), (30, 37.1, 36.95),
+                                  (31, 37.65, 37.85), (32, 41.6, 42.0)]:
+            este[len(este) - 1 - j] = cota
+            nuevo[(j + 1)*nx - 1] = cota
+            nuevo[(j + 1)*nx - 2] = interior
+        lado.write_text(json.dumps(pais, ensure_ascii=False, separators=(',', ':')))
     r['anterior'] = [[int(i), h[i]] for i in np.flatnonzero(h != nuevo)]
     r['h'] = nuevo.tolist()
     archivo.write_text(json.dumps(plano, ensure_ascii=False, separators=(',', ':')))
