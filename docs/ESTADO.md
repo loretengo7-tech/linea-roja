@@ -1,5 +1,9 @@
 # Estado real del proyecto
 
+### Expendedoras encendidas también en animé
+- La luz de adentro y la de la vereda estaban salteadas en ese estilo. Obras revisadas en animé y realista: se ven bien.
+- **Comprobado:** capturas de noche en Takayama. **Sin comprobar:** teléfono.
+
 ### Optimización: sombras de contacto de la multitud
 - Cada persona de la multitud tiene su lugar fijo en la malla y se mueve la mitad por cuadro (`ContactShadows._multitud`). Los autos y conocidos siguen al día en todos los cuadros.
 - **Medido** (`tests/dev/cpu -- 8 18 barrio_pie`, misma máquina): sombras de 240 a 178 µs; guiones de 3,01 a 2,82 ms por cuadro. Antes de todo lo agregado esta noche eran 2,69 ms: lo nuevo cuesta unos 0,13 ms.

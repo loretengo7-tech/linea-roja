@@ -145,8 +145,8 @@ func build(air: Pausa = null) -> void:
 		var at := _spot(v)
 		var yaw := atan2(cos(v[2]), sin(v[2]))
 		_box("jp_expendedora%d" % int(v[3]), at, yaw)
+		if not Models.lite: field.add("luz_expendedora", luz_maquina(), Transform3D(Basis(Vector3.UP, yaw), at), 1, Color.TRANSPARENT, false)
 		if not Estilo.mundo and not Models.lite:
-			field.add("luz_expendedora", luz_maquina(), Transform3D(Basis(Vector3.UP, yaw), at), 1, Color.TRANSPARENT, false)
 			field.add("marco_expendedora", _detalle_maquina(), Transform3D(Basis(Vector3.UP, yaw), at), 0, Color.TRANSPARENT, false)
 		machines.append([at, yaw, int(v[3])])
 	await _estaciona(ShibuyaPlan.data.get("autos", []), air)
@@ -337,7 +337,7 @@ func _mesh(id: String, m: Mesh) -> Mesh:
 		if id.begins_with("jp_expendedora"):
 			for s in _lit[id].get_surface_count():
 				var v := _lit[id].surface_get_material(s) as ShaderMaterial
-				if v and v.shader.resource_path.ends_with("surface.gdshader"):
+				if v and v.shader.get_shader_uniform_list().any(func(u: Dictionary) -> bool: return u.name == "vitrina"):
 					v = v.duplicate()
 					v.set_shader_parameter("vitrina", 1.0)
 					_lit[id].surface_set_material(s, v)
