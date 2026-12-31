@@ -25,6 +25,7 @@ func build(w: Node3D, life := true) -> void:
 
 
 var ward: Ward
+var paseadores: Paseadores
 var done := false
 var unido := false                    ## es parte del pais: alrededor esta el campo, no un horizonte de utileria
 var aside := false                    ## se arma como barrio de al lado
@@ -81,7 +82,10 @@ func begin(w: Node3D, life := true) -> void:
 		crowd = ShibCrowd.new()
 		crowd.graph = graph
 		add_child(crowd)
-		crowd.setup(world)])
+		crowd.setup(world), func() -> void:
+		paseadores = Paseadores.new()
+		add_child(paseadores)
+		paseadores.setup(ward, graph)])
 
 
 ## Avanza el armado durante `ms` milisegundos como mucho (un paso puede pasarse). Devuelve si ya termino.
@@ -180,7 +184,7 @@ func set_active(on: bool) -> void:
 		CityGlow.town()
 	visible = on
 	process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
-	for n: Node3D in [traffic, crowd, folk]:
+	for n: Node3D in [traffic, crowd, folk, paseadores]:
 		if n:
 			n.visible = true
 			n.process_mode = Node.PROCESS_MODE_INHERIT
@@ -191,7 +195,7 @@ func set_aside() -> void:
 	map.light_aside()
 	visible = true
 	process_mode = Node.PROCESS_MODE_INHERIT      # apagado del todo tambien perderia el piso y las paredes
-	for n: Node3D in [traffic, crowd, folk]:
+	for n: Node3D in [traffic, crowd, folk, paseadores]:
 		if n == traffic and world.zone == "pais":      # desde la ruta se ven los autos del lugar
 			continue
 		if n:
@@ -419,6 +423,7 @@ func tick(dt: float, t: float, p: Vector3, rain: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	map.sight(cam.global_position if cam else p)
 	folk.tick(dt, t, p, rain)
+	if paseadores: paseadores.tick(dt, p, rain)
 	if _pia: _pia.tick(dt, t, cam.global_position if cam else p, Life.hour() if Life.active else 12.0)
 	if rail:
 		rail.move(t, p)

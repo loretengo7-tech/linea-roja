@@ -1,5 +1,13 @@
 # Estado real del proyecto
 
+## Gente en la playa y vecinos que pasean al perro
+
+- Kamakura: la multitud ahora también camina por la arena, por dos paseos a lo largo de la playa. Los puntos de peatones de antes conservan su número.
+- De día y con buen tiempo hay gente sentada bajo las sombrillas, mirando el mar, sacando fotos, y chicos vestidos que juegan en la orilla con un adulto al lado.
+- En todos los barrios, a la mañana y a la tardecita, algunos vecinos pasean al perro con la correa (uno a tres según la calidad; ninguno en Bajo ni con lluvia). No cruzan la calle.
+- El pasto ya no asoma por encima de la arena.
+- Comprobado: `playa_test -- gente` 15 bien, 0 mal; capturas en estilo mixto. Sin medir en un teléfono.
+
 ## Playa de Kamakura
 
 - **Qué cambió:** el muro que separaba el barrio del mar ahora es una playa de unos 30 m de ancho a lo largo de casi toda la costa (unos 800 m). La arena baja hasta el agua, hay oleaje, la ola moja la arena y borra las pisadas, se camina hasta el agua y se nada. Los dos arroyos salen al mar por la arena. Rocas en las puntas, troncos, sombrillas y tablas de surf.

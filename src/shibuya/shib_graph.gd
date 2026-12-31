@@ -80,6 +80,7 @@ func _build() -> void:
 	for i in range(0, g.size(), 3):
 		ways[int(g[i])].append_array([int(g[i + 1]), int(g[i + 2])])
 		ways[int(g[i + 1])].append_array([int(g[i]), int(g[i + 2])])
+	if Playa.hay(ward.id): Playa.sendas(self)
 	# Distancia al gran cruce por las veredas: la multitud tiende a ir hacia el
 	hub.resize(ped.size())
 	hub.fill(1e6)

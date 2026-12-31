@@ -74,6 +74,7 @@ func _read() -> void:
 func height(x: float, z: float) -> float:
 	if _h.is_empty():
 		_read()
+	if z - origin.z > 50.0 and Playa.pisa(self, x, z): return Playa.arena(self, x - origin.x, z - origin.z)
 	var gx := clampf((x - origin.x - _rx) / _g, 0.0, _nx - 1.001)
 	var gz := clampf((origin.z - z - _rn) / _g, 0.0, _ny - 1.001)
 	var i := int(gx)

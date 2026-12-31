@@ -181,13 +181,14 @@ func _sembrar_prado(k: Vector2i, cuantas: int) -> void:
 	var hi := -INF
 	var puestas := 0
 	var g: PackedByteArray = _prados[k]
+	var costa: Ward = ShibuyaPlan.wards.get(_barrio) if Playa.hay(_barrio) else null
 	for i in cuantas:
 		var x := az.randf() * LADO
 		var z := az.randf() * LADO
 		var giro := az.randf() * TAU
 		var s := az.randf_range(0.65, 1.1)
 		var y := g.decode_s16((int(z * 2.0) * 16 + int(x * 2.0)) * 2)
-		if y == 0:
+		if y == 0 or costa and Playa.pisa(costa, n.position.x + x, n.position.z + z):
 			continue
 		if y < 0:
 			var verde := _verde(n.position.x + x, n.position.z + z)

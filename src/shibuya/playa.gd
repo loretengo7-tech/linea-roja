@@ -109,6 +109,32 @@ static func agua(w: Ward, x: float, z: float) -> float:
 static func archivos(id: String) -> Array: return ["res://assets/%s/playa.res" % id, "res://shaders/arena.gdshader", "res://shaders/arena_borde.gdshader"] if hay(id) else []
 
 
+## Suma al plano de peatones dos paseos a lo largo de la playa. No se unen a las veredas: en el medio esta la ruta de la costa. Van al final: los puntos de antes conservan su numero.
+static func sendas(g: ShibGraph) -> void:
+	var w := g.ward
+	var suma := func(x: float, d: float) -> int:
+		g.ped.append(Vector2(x, d - mar_adentro(w, x, 0.0)))
+		g.ways.append(PackedInt32Array())
+		g._walk.append(48)
+		return g.ped.size() - 1
+	var une := func(a: int, b: int) -> void:
+		g.ways[a] = g.ways[a] + PackedInt32Array([b, -1])
+		g.ways[b] = g.ways[b] + PackedInt32Array([a, -1])
+	var ult := [-1, -1]
+	for i in 85:
+		var x := -378.0 + i * 9.0
+		if BOCAS[w.id].any(func(b: Array) -> bool: return absf(x - float(b[0])) < 10.0):
+			ult = [-1, -1]
+			continue
+		var a: int = suma.call(x, 8.0 + sin(x * 0.05) * 1.5)
+		var b: int = suma.call(x, ancho(x) - 5.5)
+		if ult[0] >= 0:
+			une.call(ult[0], a)
+			une.call(ult[1], b)
+		if i % 4 == 1: une.call(a, b)
+		ult = [a, b]
+
+
 # ---------------------------------------------------------------- en el mundo
 
 var ward: Ward
@@ -156,6 +182,12 @@ func armar(w: Ward) -> void:
 func _en(x: float, d: float, giro: float, e: float, hunde := 0.0) -> Transform3D:
 	var z := d - mar_adentro(ward, x, 0.0)
 	return Transform3D(Basis(Vector3.UP, giro).scaled(Vector3.ONE * e), ward.origin + Vector3(x, arena(ward, x, z) - hunde, z))
+
+
+## Donde esta la sombrilla de ese x, medida desde el origen del barrio.
+static func sombrilla(w: Ward, x: float) -> Transform3D:
+	var z := 12.0 + 3.0 * sin(x) - mar_adentro(w, x, 0.0)
+	return Transform3D(Basis(Vector3.UP, x), Vector3(x, arena(w, x, z), z))
 
 
 ## Rocas en las puntas, troncos que trajo el mar, sombrillas y tablas de surf clavadas. Nada tapa el paso.

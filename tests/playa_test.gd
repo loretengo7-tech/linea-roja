@@ -24,6 +24,12 @@ func piso(x: float, d: float) -> float:
 	return r.position.y - Playa.arena(wd, x, z) if r else INF
 
 
+func piso_y(p: Vector3) -> float:
+	p.x += 0.13      # justo en la union de dos triangulos el rayo puede pasar de largo
+	var r := w.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.5, p + Vector3.DOWN * 8.0, 1))
+	return r.position.y if r else -99.0
+
+
 func _ready() -> void:
 	SaveSystem.path = "user://test_playa.json"
 	Life.dir = "user://playa_"
@@ -51,7 +57,7 @@ func _ready() -> void:
 				donde = "%.0f, %.0f" % [x, d]
 	t("la arena se pisa donde se ve (peor %.2f en %s)" % [peor, donde], peor < 0.9)
 	# caminar derecho al mar desde el parque, en varios lugares
-	for x: float in [-330.0, -150.0, 8.0, 100.0, 230.0, 320.0]:
+	for x: float in [-330.0, -150.0, 8.0, 100.0, 230.0, 320.0] if not "gente" in OS.get_cmdline_user_args() else []:
 		var z0 := -Playa.mar_adentro(wd, x, 0.0)
 		w.teleport(wd.at(x, z0 - 7.0, 0.4), PI)
 		await wait(0.4)
@@ -83,6 +89,43 @@ func _ready() -> void:
 	t("y se nada (%s)" % Walker.Mode.keys()[w.walker.mode], w.walker.mode != Walker.Mode.FOOT)
 	t("en la arena seca no hay agua", w.water_at(wd.at(-60.0, 8.0 - Playa.mar_adentro(wd, -60.0, 0.0))) < -900.0)
 	t("en la calle de la costa tampoco", w.water_at(wd.at(-60.0, 40.0)) < -900.0)
+	# la gente
+	var g := ShibGraph.of(wd)
+	var viejos: int = wd.data.ped.size() / 2
+	var mojados := 0
+	var hondos := 0
+	for i in range(viejos, g.ped.size()):
+		var s := g.spot(i)
+		if absf(s.y - piso_y(s)) > 0.12:
+			hondos += 1
+			printerr("    ", (s - wd.origin).snappedf(0.1), " piso ", piso_y(s) - wd.origin.y)
+		if w.water_at(s) > s.y: mojados += 1
+	t("los paseos de la playa van por la arena (%d puntos, %d con el piso lejos, %d en el agua)" % [g.ped.size() - viejos, hondos, mojados], g.ped.size() - viejos > 120 and hondos == 0 and mojados == 0)
+	t("los puntos de antes no cambian de numero", g.ped[viejos - 1].is_equal_approx(Vector2(wd.data.ped[-2], wd.data.ped[-1])))
+	t("perros a la manana y no con lluvia ni de madrugada", Paseadores.perros(8.0, 0.0) >= Paseadores.perros(13.0, 0.0) and Paseadores.perros(8.0, 0.6) == 0 and Paseadores.perros(3.0, 0.0) == 0)
+	t("playeros de dia y con buen tiempo", Paseadores.hay_playeros(14.0, 0.0) and not Paseadores.hay_playeros(21.0, 0.0) and not Paseadores.hay_playeros(14.0, 0.5))
+	var pa: Paseadores = w.shib.paseadores if w.shib else null
+	t("el barrio tiene paseadores", pa != null)
+	if pa:
+		pa._ya = true
+		var cerca := wd.at(-60.0, 20.0 - Playa.mar_adentro(wd, -60.0, 0.0))
+		for i in 12: pa._playeros(cerca, true)
+		for i in 6: pa._perros(cerca, 2)
+		pa._ya = false
+		t("hay gente en la arena (%d) y perros (%d)" % [pa._sit.size(), pa._duo.size()], pa._sit.size() >= 3 and pa._duo.size() == 2)
+		var lejos := 0.0
+		for h: Human in pa._sit.values(): lejos = maxf(lejos, absf(h.global_position.y - piso_y(h.global_position)))
+		t("parados sobre la arena (%.2f)" % lejos, lejos < 0.1)
+		var de: Vector3 = pa._duo[0][0].global_position
+		var correa := 0.0
+		for i in 600:
+			for d: Array in pa._duo:
+				pa._anda(d, 1.0 / 60.0, Vector3.INF)
+				correa = maxf(correa, d[0].global_position.distance_to(d[1].global_position))
+		t("el perro va con la correa (%.1f m) y avanzan (%.1f m)" % [correa, de.distance_to(pa._duo[0][0].global_position)], correa < 2.6 and de.distance_to(pa._duo[0][0].global_position) > 2.0)
+		for i in 3: pa._playeros(cerca + Vector3(900, 0, 0), true)
+		pa._perros(cerca + Vector3(900, 0, 0), 2)
+		t("lejos se van todos", pa._sit.is_empty() and pa._duo.is_empty())
 	Life.running = false
 	Life.active = false
 	printerr("RESULTADO playa: %d bien, %d mal" % [ok, bad])

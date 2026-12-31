@@ -64,6 +64,12 @@ func _ready() -> void:
 		z.noche = s.night
 		z.load_around(cam.position)
 		z.folk.prime(cam.position, float(s.state.rain))
+		Life.s.minutes = float(p[1]) * 60.0
+		if z.paseadores == null:
+			z.paseadores = Paseadores.new()
+			z.add_child(z.paseadores)
+			z.paseadores.setup(z.ward, z.graph)
+		z.paseadores.llena(cam.position, float(s.state.rain))
 		for i in 6 if p.size() < 10 or p[9] == "clear" else 16:
 			get_viewport().disable_3d = i < 4
 			clock += 1.0 if i < 4 else 0.02
