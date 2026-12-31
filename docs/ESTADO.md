@@ -1,5 +1,12 @@
 # Estado real del proyecto
 
+## Los pies apoyan en las cuestas y en los escalones
+
+- `src/people/pies.gd`: busca el piso debajo de cada pie, dobla la rodilla que haga falta, baja la cadera hasta el pie más bajo y acuesta la suela según la pendiente. En lo plano no toca nada.
+- Lo usan el protagonista, quien lo acompaña y los vecinos de la playa y de los perros. En Bajo está apagado; más allá de 14 m tampoco trabaja.
+- Comprobado con `pies_test` (nuevo, 7 bien, 0 mal): de costado en una cuesta de 16°, de 27 mm de error a 2; en una escalera, de 162 mm a 2; caminando la rodilla no salta. También `caida`, `naturaleza`, `playa` y `shibuya manejo`.
+- La multitud liviana no lo tiene (no lleva esqueleto).
+
 ## Lo que hace la gente cuando no hace nada
 
 - `src/open/ocio.gd`: a los nueve segundos de estar quieto, el protagonista hace gestos según el día: tirita, se frota las manos o estornuda con frío (o con la ropa mojada); se abanica o se seca la frente en verano; se hace visera con la mano si pega el sol; bosteza de noche; mira la muñeca, el cielo o se estira. Al llegar a un reparo después de mojarse se sacude el agua. Al caminar lo deja enseguida.

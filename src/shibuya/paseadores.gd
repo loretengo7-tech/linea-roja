@@ -110,6 +110,7 @@ func _pone(i: int, t: Transform3D) -> Human:
 	var h := Human.create(l, true)
 	add_child(h)
 	h.global_transform = t
+	if GraphicsSettings.level > 1: Pies.en(h)
 	h.play(e[3] if h.knows(e[3]) else "idle", r.randf_range(0.85, 1.1))
 	return h
 
@@ -142,6 +143,7 @@ func _perros(p: Vector3, quiere: int) -> void:
 		h.global_position = q
 		m.global_position = q + Vector3(0.5, 0, 0.5)
 		h.play("walk")
+		if GraphicsSettings.level > 1: Pies.en(h)
 		var d := [h, m, i, -1, i, c, 0.0]
 		_sigue(d)
 		_duo.append(d)

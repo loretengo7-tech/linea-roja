@@ -80,7 +80,7 @@ static func _pose(k: PoseBaker, n: String, u: float) -> void:
 			e = smoothstep(0.0, 0.38, u) * (1.0 - smoothstep(0.62, 1.0, u))
 			var x := lerpf(0.02, -0.115, smoothstep(0.30, 0.68, u))
 			k.turn("Neck", Vector3(0.05 * e, -0.08 * e, 0))
-			_arm(k, "R", de.lerp(k.at("Head") + Vector3(x - 0.07, 0.095, 0.135), e) + Vector3(-0.05, 0, 0.17) * sin(e * PI), Vector3(-1, -0.5, 0.3), Vector3(0, -1, 0.1).normalized().slerp(Vector3(0.9, 0.35, 0.1).normalized(), e))
+			_arm(k, "R", de.lerp(k.at("Head") + Vector3(x - 0.07, 0.100, 0.153), e) + Vector3(-0.05, 0, 0.17) * sin(e * PI), Vector3(-1, -0.5, 0.3), Vector3(0, -1, 0.1).normalized().slerp(Vector3(0.9, 0.35, 0.1).normalized(), e))
 		"sostiene":      # algo entre las dos manos, delante de la panza
 			for q: Array in [["L", 1.0], ["R", -1.0]]:
 				_arm(k, q[0], k.at("Spine2") + Vector3(q[1] * 0.105, -0.21 + 0.004 * s, 0.27), Vector3(q[1], -0.7, -0.5), Vector3(-q[1] * 0.25, 0.25, 0.9))

@@ -569,6 +569,7 @@ func crear(who: String) -> Node3D:
 		if who == "akari" and step.get("puesta", "") == "mar_sola":
 			aspecto.top = "465498"      # índigo para separarlo de la piel al atardecer
 		n = Human.create(aspecto, true)
+		if GraphicsSettings.level > 1: Pies.en.call_deferred(n)
 	n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	world.add_child(n)
 	if who == "akari" and not con_sombra():      # nadie mas la ve: no hace sombra

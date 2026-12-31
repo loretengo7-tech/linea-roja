@@ -104,6 +104,7 @@ func set_look(l: Dictionary) -> void:
 	else:
 		human.apply(l)
 	human.set_shadow(true)
+	if GraphicsSettings.level > 0: Pies.en(human)
 	if GraphicsSettings.level > 0: Vuelo.en(human)      # en Bajo queda la brisa, que no cuesta
 
 
