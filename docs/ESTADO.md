@@ -1,5 +1,9 @@
 # Estado real del proyecto
 
+### Lo que se borra de a poco ya no puede quedar colgado
+- Una sola vez, al volver en avión, `Barre` quiso borrar algo que otro hilo estaba usando y lo perdía de la lista. Ahora queda anotado y se prueba de nuevo.
+- **Comprobado:** `viajes_test avion` 0 mal. El aviso no se pudo repetir a propósito, así que no está probado que esa fuera toda la causa.
+
 ### Tropiezos al esprintar
 - Esprintando, un cordón o un desnivel suelto a veces (35 %) hace perder el equilibrio: el cuerpo se va 20° para adelante y se endereza. No quita el control ni pasa en escaleras ni en primera persona.
 - **Comprobado:** corriendo por Ciudad Neón, 2 tropiezos en 10 carreras; `caida_test`, `pies_test` y `mochila_test` sin fallas. `viajes_test tren` y `taxi2` 0 mal. **Sin comprobar:** cómo se ve dibujado.

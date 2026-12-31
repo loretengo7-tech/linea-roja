@@ -47,7 +47,7 @@ func _process(_dt: float) -> void:
 			_l.append(_l.pop_front())
 			break
 		if n.get_child_count() == 0:
-			_l.pop_front()
+			_l.append(_l.pop_front())      # si en este instante lo esta usando otro hilo, free() falla: queda anotado y se prueba despues
 			n.free()
 			continue
 		var h := n.get_child(-1)
