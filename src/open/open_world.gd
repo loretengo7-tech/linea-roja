@@ -1062,6 +1062,8 @@ func _corte() -> void:
 	var c := Life.corte(ShibuyaPlan.cur.id if in_tokyo() else zone)
 	var antes := Corriente.cuanto
 	Corriente.poner(c)
+	if c.x > 0.005 or antes > 0.005:
+		for id: String in insides.live: insides.live[id].hay_luz()
 	if not Life.active: return
 	if antes < 0.05 and c.x > 0.4:
 		sky.relampago()

@@ -607,7 +607,17 @@ static func roji(id: String) -> Mesh:
 		t.set_shader_parameter("tendida", 1.0)
 		_roji["ropa"] = Tela.partir(_roji["ropa"], 2)
 		_roji["ropa"].surface_set_material(0, t)
+		var ac := s.duplicate() as ShaderMaterial      # el ventilador gira en los que estan prendidos
+		ac.set_shader_parameter("aspas", 0.12)
+		_roji["aire"].surface_set_material(0, ac)
 	return _roji[id]
+
+
+## Cuantos aires acondicionados estan prendidos, 0 a 1: muchos en verano y en invierno, casi ninguno en primavera.
+static func aires(k: float) -> void: (roji("aire").surface_get_material(0) as ShaderMaterial).set_shader_parameter("aspas", k)
+static func aires_a(estacion: int, h: float) -> float:
+	var noche := h > 23.5 or h < 6.0
+	return [0.55, 0.10, 0.85, 0.12][estacion] * (0.75 if noche else 1.0)
 
 
 ## El mismo arbol con la copa florecida.

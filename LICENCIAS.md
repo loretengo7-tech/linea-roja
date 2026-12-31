@@ -274,7 +274,7 @@ Modelos de Sketchfab con licencia libre, armados con `tools/bosque.py` (modifica
 | [Fallen Log / Mossy Tree Log - Low Poly](https://sketchfab.com/3d-models/fallen-log-mossy-tree-log-low-poly-f8a3e230ad4a4b4fa98e5bd16e45e723) | wallstreetgoat | CC BY 4.0 |
 | [Nature Vegetation Pack](https://sketchfab.com/3d-models/nature-vegetation-pack-c257b444645542da867fce0cf221e52d) | AnderArts | CC BY 4.0 |
 
-El sonido del arroyo (`assets/audio/arroyo.ogg`) está hecho por síntesis con `tools/pais/sonido_arroyo.py`. La melodía de las cinco (melodía propia), la campana del templo, el furin y los ruidos de casa (`melodia_cinco`, `campana_templo`, `furin`, `casa_*`) también son síntesis, con `tools/sonidos_barrio.py`.
+El sonido del arroyo (`assets/audio/arroyo.ogg`) está hecho por síntesis con `tools/pais/sonido_arroyo.py`. La melodía de las cinco (melodía propia), la campana del templo, el furin , los martillazos de las obras y los ruidos de casa (`melodia_cinco`, `campana_templo`, `furin`, `casa_*`) también son síntesis, con `tools/sonidos_barrio.py`.
 
 ## Aeropuertos, aviones y festival de verano
 

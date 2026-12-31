@@ -146,6 +146,7 @@ func build(air: Pausa = null) -> void:
 		var yaw := atan2(cos(v[2]), sin(v[2]))
 		_box("jp_expendedora%d" % int(v[3]), at, yaw)
 		if not Estilo.mundo and not Models.lite:
+			field.add("luz_expendedora", luz_maquina(), Transform3D(Basis(Vector3.UP, yaw), at), 1, Color.TRANSPARENT, false)
 			field.add("marco_expendedora", _detalle_maquina(), Transform3D(Basis(Vector3.UP, yaw), at), 0, Color.TRANSPARENT, false)
 		machines.append([at, yaw, int(v[3])])
 	await _estaciona(ShibuyaPlan.data.get("autos", []), air)
@@ -333,6 +334,13 @@ var _lit: Dictionary = {}
 func _mesh(id: String, m: Mesh) -> Mesh:
 	if not _lit.has(id):
 		_lit[id] = WorldMaterials.street(m)
+		if id.begins_with("jp_expendedora"):
+			for s in _lit[id].get_surface_count():
+				var v := _lit[id].surface_get_material(s) as ShaderMaterial
+				if v and v.shader.resource_path.ends_with("surface.gdshader"):
+					v = v.duplicate()
+					v.set_shader_parameter("vitrina", 1.0)
+					_lit[id].surface_set_material(s, v)
 	return _lit[id]
 
 
@@ -435,6 +443,26 @@ func lamps(p: Vector3) -> Array:
 
 
 ## Una sola malla compartida por los tres colores, sólo para la vista cercana.
+## Vidrio iluminado y luz en la vereda: una sola pieza para todas las maquinas (shaders/expendedora.gdshader).
+static var _luz_maq: ArrayMesh
+static func luz_maquina() -> Mesh:
+	if _luz_maq:
+		return _luz_maq
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	var v := PackedVector3Array(); var u := PackedVector2Array(); var u2 := PackedVector2Array(); var c := PackedColorArray(); var n := PackedVector3Array()
+	for q: Array in [[Vector3(-0.45, 0.80, 0.4175), Vector3(0.90, 0, 0), Vector3(0, 0.92, 0), 0.0], [Vector3(-1.25, 0.03, 0.40), Vector3(2.5, 0, 0), Vector3(0, 0, 1.9), 1.0]]:
+		for e: Vector2 in [Vector2(0, 0), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0), Vector2(0, 1), Vector2(1, 1)]:
+			v.append(q[0] + q[1] * e.x + q[2] * e.y); u.append(e); u2.append(Vector2(q[3], 0)); c.append(Color.WHITE); n.append(Vector3.UP if q[3] > 0.5 else Vector3.BACK)
+	a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_TEX_UV] = u; a[Mesh.ARRAY_TEX_UV2] = u2; a[Mesh.ARRAY_COLOR] = c
+	_luz_maq = ArrayMesh.new()
+	_luz_maq.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	var s := ShaderMaterial.new()
+	s.shader = load("res://shaders/expendedora.gdshader")
+	_luz_maq.surface_set_material(0, s)
+	return _luz_maq
+
+
 func _detalle_maquina() -> Mesh:
 	const CLAVE := "marco_expendedora"
 	if _lit.has(CLAVE):

@@ -62,6 +62,17 @@ func _hora(h: int) -> void:
 	if hd == 10 and d == Life.day():
 		for e: String in Life.events.today():
 			_pone("akai", "Hoy: %s. De %02d a %02d h. %s" % [LifeEvents.KINDS[e][0], LifeEvents.KINDS[e][2], int(LifeEvents.KINDS[e][3]) % 24, LifeEvents.KINDS[e][4]], h, g, {"ir": e})
+	var m := h * 60.0
+	var g2 := RandomNumberGenerator.new()
+	g2.seed = hash([Life.s.seed, h, "hechos"])
+	if Life.tifon(m) > 0.0 and Life.tifon(m - 60.0) <= 0.0 and not Life._manda():
+		_pone("akai", "Llegó el tifón. Trenes con demora, vuelos cancelados y negocios con la persiana baja hasta que pase.", h, g2)
+	var va: Array[String] = []; var vuelve: Array[String] = []      # apagones de verdad, y cuando terminan, tambien
+	for z: String in ShibuyaPlan.infos:
+		var hay := Life.corte(z, m).x > 0.03
+		if hay != (Life.corte(z, m - 60.0).x > 0.03): (va if hay else vuelve).append(String(ShibuyaPlan.infos[z].name))
+	if not va.is_empty(): _pone("akai", "Sin luz en %s: cayó un rayo y ya hay cuadrillas trabajando." % Cronica.junta(va), h, g2)
+	if not vuelve.is_empty(): _pone("akai", "Volvió la luz en %s." % Cronica.junta(vuelve), h, g2)
 	var cuantas := 0 if g.randf() < (0.75 if hd < 6 else 0.35) else 1
 	for i in cuantas:
 		var o := _posibles(h, hd, d)

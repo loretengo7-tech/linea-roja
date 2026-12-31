@@ -510,7 +510,8 @@ static func hours(v: Dictionary) -> Array:
 	return h
 
 
-static func open_now(v: Dictionary, hour: float) -> bool: return _entre(hours(v), hour)
+static func open_now(v: Dictionary, hour: float) -> bool: return _entre(hours(v), hour) and not (Life.cierran_por_tifon() and not siempre(v))
+static func siempre(v: Dictionary) -> bool: return hours(v)[1] - hours(v)[0] >= 24
 
 
 ## "Abre a las 9:00".

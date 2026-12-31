@@ -12,7 +12,8 @@ uniform float clear = 0.0;
 uniform int kind = 0;
 uniform float dirt = 0.0;
 uniform float street = 0.0;      // 1 en el mobiliario de la calle: de noche recibe la luz de los frentes y faroles
-varying vec3 wp;
+uniform float vitrina = 0.0;     // expendedoras: los tubos alumbran lo que hay detras del vidrio
+varying vec3 wp; varying float adentro;
 // Relieve sin tangentes guardadas: se deducen de como cambia la UV en pantalla
 vec3 bump(vec3 n, vec3 p, vec2 uv, vec2 g) {
 	vec3 a = dFdx(p), b = dFdy(p); vec2 u = dFdx(uv), v = dFdy(uv);
@@ -22,6 +23,7 @@ vec3 bump(vec3 n, vec3 p, vec2 uv, vec2 g) {
 	return normalize(n - (t * g.x - k * g.y) * q);
 }
 void vertex() {
+	adentro = vitrina * step(0.78, VERTEX.y) * step(VERTEX.y, 1.70) * step(0.31, VERTEX.z) * step(VERTEX.z, 0.405) * step(abs(VERTEX.x), 0.452);
 	VERTEX *= grow(INSTANCE_CUSTOM.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX);
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
@@ -58,7 +60,8 @@ void fragment() {
 		c = mix(c, vec3(0.13, 0.10, 0.07), dirt * smoothstep(0.75 - dirt * 0.6, 1.0, d + dirt * 0.3));
 		r = mix(r, 0.9, dirt * 0.7);
 	}
-	if (street > 0.0 && night > 0.02) { EMISSION = city_light(wp, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz)) * (c * 0.9 + metallic * 0.03); }
+	if (adentro > 0.5) { EMISSION = c * night * 1.5 * corriente(wp); }
+	else if (street > 0.0 && night > 0.02) { EMISSION = city_light(wp, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz)) * (c * 0.9 + metallic * 0.03); }
 #ifdef ANIME
 	c = (street > 0.0 ? vivo(c, 1.15) : alegre(c)) * (1.0 + 0.10 * (1.0 - metallic)) + metallic * c * 0.5 * smoothstep(0.55, 0.60, NORMAL.y * 0.5 + 0.5);      // el metal, con una banda clara arriba
 	float canto = smoothstep(0.70, 0.76, 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0)); EMISSION += c * canto * 0.16;

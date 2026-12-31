@@ -1,5 +1,18 @@
 # Estado real del proyecto
 
+## La ciudad con días: obras, basura, expendedoras, aires, tifón y noticias
+
+- **Obras que terminan** (`src/shibuya/obras.gd`, `assets/calle/obras.json`): en 8 lugares hay 2 o 3 terrenos vacíos donde se pone el cerco, se hacen los cimientos, se levanta la estructura de madera, se tapa con andamios y queda una casa. Cada etapa dura unos días de juego y sale de la fecha: no se guarda nada. En horario de trabajo se oyen martillos (sonido propio, `tools/sonidos_barrio.py`). Los terrenos los busca `tests/dev/obras_busca.tscn`.
+- **Expendedoras** (`shaders/expendedora.gdshader`): de noche estaban apagadas. Ahora tienen tubos, las botellas se ven iluminadas, el vidrio refleja, en verano se empaña, y la luz cae en la vereda. Con un corte se apagan.
+- **Aires acondicionados**: gira el ventilador; cuántos andan depende de la estación.
+- **Basura**: lunes, miércoles y viernes a las 9 pasa la recolección y las bolsas desaparecen hasta la noche.
+- **Tifón**: los negocios bajan la persiana, menos los de 24 horas; un episodio de la historia en marcha los encuentra abiertos.
+- **Corte de luz**: ahora también apaga las luces y la tele de adentro de las casas.
+- **Noticias con hechos de la partida** (`src/life/cronica.gd`): apagones, trenes con demora, vuelos cancelados, obras, resultados de carreras y persecuciones, en Canal 9 y en Akai Noticias. Lo que ya terminó deja de anunciarse.
+- **Nieve**: donde se pisa, el borde queda gris y con barro, y de día moja el piso.
+- Comprobado: `obras_test` (nuevo, 12 bien), `noticias_test` (nuevo, 9), `ciudad_test` (21), `viento_test` (33), `red_test` (37), `check_scripts` sin errores. Los 24 terrenos se miraron uno por uno en capturas (estilo mixto).
+- Sin comprobar: en un teléfono, el sonido de la obra escuchado por alguien, y los estilos animé y realista.
+
 ## Los pies apoyan en las cuestas y en los escalones
 
 - `src/people/pies.gd`: busca el piso debajo de cada pie, dobla la rodilla que haga falta, baja la cadera hasta el pie más bajo y acuesta la suela según la pendiente. En lo plano no toca nada.

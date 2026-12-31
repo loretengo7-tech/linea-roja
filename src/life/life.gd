@@ -425,6 +425,20 @@ func _en_tifon(m: float) -> float:
 	return -1.0
 
 
+## Con el tifon encima los negocios no abren, salvo los de 24 horas: desde la primera hora hasta que termina, tambien durante el ojo.
+## Un episodio de la historia en marcha los encuentra abiertos. Se pregunta por cada local: se calcula una vez por hora de juego.
+var historia := false
+var _cierre := [-1, false]
+func cierran_por_tifon() -> bool:
+	if not active or historia or _manda(): return false
+	var hora := int(s.minutes / 60.0)
+	var k := hash(Vector3i(hora, int(s.get("seed", 0)), int(SaveSystem.setting("tifones"))))
+	if _cierre[0] != k:
+		var u := _en_tifon(hora * 60.0)
+		_cierre = [k, u >= 1.0 and u < TIFON_DURA]
+	return _cierre[1]
+
+
 ## El proximo tifon que empieza dentro de esos minutos, o -1.
 func proximo_tifon(dentro: float, m := -1.0) -> float:
 	if m < 0.0: m = s.minutes

@@ -76,7 +76,21 @@ func _ready() -> void:
 		sube = sube or x > antes + 0.0001
 		antes = x
 	ver("la luz vuelve de a poco y vuelve toda", not sube and fin - ejemplo < 140.0, fin - ejemplo)
+	var casa := Interior.new()
+	add_child(casa)
+	for i in 1600:      # un lugar que quedo a oscuras
+		casa.global_position = Vector3((i % 40) * 25.0, 0, (i / 40) * 25.0)
+		if Corriente.en(casa.global_position) < 0.01: break
+	casa.plan = {"lights": [[0, 0, 0, 1.0]]}
+	var foco := OmniLight3D.new()
+	casa.add_child(foco)
+	casa.lights.append(foco)
+	casa.set_lights(true)
+	var apagado := foco.visible
 	Corriente.poner(Vector2.ZERO)
+	casa.hay_luz()
+	ver("adentro de las casas se apaga y vuelve con la misma fuerza", not apagado and foco.visible and foco.light_energy > 0.5, [apagado, foco.light_energy])
+	casa.queue_free()
 	ver("sin corte hay luz en todos lados", Corriente.en(Vector3(812, 0, -44)) == 1.0)
 	# lo que una app vieja no trae en su project.godot se agrega al arrancar: la lista tiene que coincidir con el proyecto
 	const BASE := ["wetness", "night", "city_k", "city_glow", "city_face", "rain_amount", "sky_t", "shib_light", "shib_at", "shib_light2", "shib_at2", "shib_alt", "shib_snow", "indoors", "shib_neon", "sky_open", "sky_at", "pint_piso", "pint_pared"]

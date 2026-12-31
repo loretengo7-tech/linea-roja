@@ -59,3 +59,12 @@ while t < 7.6:
 for i, k in enumerate((523.25, 659.26, 783.99, 1046.5)): pon(o, 7.9 + i * .17, golpe(k, 1.3, [(1, .3, .35, 0), (2, .12, .2, 0)], .01))
 guarda('casa_tele', bajo(o, 1900), .5)
 t = seg(1.1); e = np.interp(t, [0, .08, .62, .70, 1.1], [0, 1, .8, 0, 0]); o = banda(ruido(1.1), 300, 2100) * e * (1 + .6 * np.sin(2 * np.pi * 31 * t)); pon(o, .70, golpe(160, .3, [(1, 3, .05, 0), (2.3, 1.6, .03, 0)])); guarda('casa_puerta', o, .6)
+# Obra: tandas de martillo sobre madera, cada una con su compas, y una sierra circular a lo lejos
+o = np.zeros(int(9 * HZ)); t0 = .2
+for n, paso, f in [(5, .34, 420), (4, .31, 455), (6, .36, 405)]:
+    for i in range(n):
+        g = golpe(f * (1 + .02 * i), .22, [(1, 1, .035, 0), (2.7, .6, .018, 1), (5.3, .4, .010, 0)], .001); pon(o, t0, g, .7 + .3 * (i % 2)); t0 += paso
+    t0 += .75
+s_ = 2.2; e = np.interp(seg(s_), [0, .35, 1.7, 2.2], [0, 1, .85, 0]); f = 620 + 260 * np.interp(seg(s_), [0, .4, .8, 1.7, 2.2], [0, 1, .7, .75, 0])
+si = np.sign(np.sin(2 * np.pi * np.cumsum(f) / HZ)) * .25 + banda(ruido(s_), 1800, 5200) * .3; pon(o, 6.6, bajo(si, 3800) * e, .35)
+guarda('obra', o, .7)

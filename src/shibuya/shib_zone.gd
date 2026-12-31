@@ -26,6 +26,7 @@ func build(w: Node3D, life := true) -> void:
 
 var ward: Ward
 var paseadores: Paseadores
+var obras: Obras
 var done := false
 var unido := false                    ## es parte del pais: alrededor esta el campo, no un horizonte de utileria
 var aside := false                    ## se arma como barrio de al lado
@@ -68,7 +69,11 @@ func begin(w: Node3D, life := true) -> void:
 		await street.build(_air), _signals, _altas, _wires, _rail, _shop_fronts, _limits, func() -> void:
 		marks = NatureMarks.new() if ShibuyaPlan.is_far(ward.id) else ShibMarks.new()
 		add_child(marks)
-		await marks.setup(ward, _air), func() -> void:
+		await marks.setup(ward, _air)
+		if not Obras.sitios(ward.id).is_empty():
+			obras = Obras.new()
+			add_child(obras)
+			obras.arma(ward), func() -> void:
 		folk = ShibFolk.new()
 		add_child(folk)
 		await folk.setup(graph, _air)])
@@ -353,8 +358,17 @@ func set_front(id: String, on: bool) -> void:
 
 
 ## Persianas: cada local abre y cierra con su horario.
-func on_hour() -> void: world_hour(Life.hour())
+## Lunes, miercoles y viernes pasa el camion a las nueve: la vereda queda limpia hasta que a la noche vuelven a sacar las bolsas.
+static func recogida(dia: int, h: float) -> bool: return dia in [0, 2, 4] and h >= 9.0 and h < 19.0
+
+
+func on_hour() -> void:
+	world_hour(Life.hour())
+	if obras: obras.dia(Life.day() - Life.START_DAY)
 func world_hour(h: float) -> void:
+	(ShibStreet.luz_maquina().surface_get_material(0) as ShaderMaterial).set_shader_parameter("humedad", 1.0 if Life.active and Life.season() == 2 else 0.0)
+	Models.aires(Models.aires_a(Life.season() if Life.active else 2, h))
+	if street and street.field: street.field.guardar("roji_basura", Life.active and recogida(Life.weekday(), h))
 	for v: Dictionary in ward.data.venues:
 		var id := "%s_%d" % [map.ward.info.ids[0], int(v.cel)]
 		var e: Array = _front[id]
@@ -424,6 +438,7 @@ func tick(dt: float, t: float, p: Vector3, rain: float) -> void:
 	map.sight(cam.global_position if cam else p)
 	folk.tick(dt, t, p, rain)
 	if paseadores: paseadores.tick(dt, p, rain)
+	if obras: obras.tick(dt, p, rain)
 	if _pia: _pia.tick(dt, t, cam.global_position if cam else p, Life.hour() if Life.active else 12.0)
 	if rail:
 		rail.move(t, p)

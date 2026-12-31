@@ -146,7 +146,7 @@ func run(act: String, d: Dictionary, pos := Vector3.ZERO) -> void:
 			var cv: Dictionary = CityPlan.venues[d.id]
 			var ot := CityPlan.nearest_open(pos, cv.type, Life.hour())
 			var hay: bool = not ot.is_empty() and ot.id != cv.id and CityPlan.open_now(ot, Life.hour())
-			Life.notify(cv.name + " está cerrado", "Hoy ya cerró: " + CityPlan.opens(cv) + "." + (" Abierto ahora: %s, a %d m." % [ot.name, int(ot.out.distance_to(pos))] if hay else ""), "info")
+			Life.notify(cv.name + " está cerrado", ("Cerrado por el tifón." if Life.cierran_por_tifon() else "Hoy ya cerró: " + CityPlan.opens(cv) + ".") + (" Abierto ahora: %s, a %d m." % [ot.name, int(ot.out.distance_to(pos))] if hay else ""), "info")
 		"jobs": ui.open("jobs", {})
 		"job_office":
 			ui.open("jobs", {"only": "office"})
@@ -233,6 +233,8 @@ func _news() -> String:
 	var o := ["Mañana: %s." % LifeUI.WEATHER_NAMES[Life.forecast(Life.day() + 1, 4)]]
 	for id: String in Life.events.today():
 		o.append("Hoy en la ciudad: %s." % LifeEvents.KINDS[id][0])
+	var h := Cronica.hechos()
+	if not h.is_empty(): return h[randi() % mini(h.size(), 4)][1] + "."
 	o.append("El índice inmobiliario está en %d %%." % int(Life.s.index.property * 100.0))
 	return o.pick_random()
 

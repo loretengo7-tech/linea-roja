@@ -12,7 +12,12 @@ uniform float aviso = 0.0;              // paso a nivel cerrandose: los focos ti
 uniform sampler2DArray mat_c : source_color, filter_linear_mipmap_anisotropic, repeat_enable;      // estilo realista: los materiales con foto de las casas
 varying vec3 wp; varying vec3 wn; varying flat float kind; varying flat float seed;
 uniform float tendida = 0.0;            // ropa colgada de un caño: flamea, y cuando llueve la entran
+uniform float aspas = 0.0;              // aires acondicionados: parte de ellos con el ventilador en marcha
 void vertex() {
+	if (aspas > 0.0 && COLOR.b > COLOR.r + 0.12 && VERTEX.z > 0.06) {      // las aspas son lo unico azul de la pieza
+		vec3 mo = MODEL_MATRIX[3].xyz; float az = fract(sin(dot(mo.xz, vec2(12.99, 78.23))) * 4375.85); vec2 q = VERTEX.xy - vec2(-0.141, 0.371);
+		if (az < aspas && length(q) < 0.26) { float g = -TIME * (7.0 + 5.0 * fract(az * 17.0)) * corriente(mo); VERTEX.xy = vec2(-0.141, 0.371) + mat2(vec2(cos(g), sin(g)), vec2(-sin(g), cos(g))) * q; }
+	}
 	if (tendida > 0.5 && VERTEX.z > 0.495 && VERTEX.z < 0.505 && VERTEX.y < 0.0205) {
 		vec3 mo = MODEL_MATRIX[3].xyz; float az = fract(sin(dot(mo.xz, vec2(12.99, 78.23)) + mo.y) * 4375.85); float s = soplo(mo.xz); float y = max(0.02 - VERTEX.y, 0.0);
 		vec3 d = (vec3(aire.x, 0.0, aire.y) * mat3(MODEL_MATRIX)) / length(MODEL_MATRIX[1].xyz);

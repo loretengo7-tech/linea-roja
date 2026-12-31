@@ -9,7 +9,10 @@ const SEE := 170.0                ## desde aca se arma lo que hay en un lugar
 
 var world: OpenWorld
 var panel: StoryPanel
-var on := false
+var on := false:
+	set(v):
+		on = v
+		Life.historia = v
 var ch := {}
 var st := 0
 var step := {}

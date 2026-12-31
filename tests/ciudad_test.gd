@@ -34,6 +34,15 @@ func _ready() -> void:
 		if tf < 0.0: tf = Life._tifon_de(k)
 	var t := Aeropuerto.proximos("haneda", tf + 240.0)
 	ver("con tifon salen cancelados", t.any(func(v: Array) -> bool: return String(v[2]).contains("Cancelado")), t.map(func(v: Array) -> String: return v[2]))
+	var tienda := {"id": "x1", "type": "clothes"}; var kiosco := {"id": "x2", "type": "convenience"}
+	var abre := func(horas: float) -> Array:
+		Life.s.minutes = tf + horas * 60.0
+		var h: Array = CityPlan.hours(tienda)
+		return [CityPlan.open_now(tienda, h[0] + 1.0), CityPlan.open_now(kiosco, 3.0)]
+	ver("con el tifon cierran los negocios y quedan los de 24 horas", abre.call(-3.0) == [true, true] and abre.call(3.0) == [false, true] and abre.call(5.5) == [false, true] and abre.call(14.0) == [true, true], [abre.call(-3.0), abre.call(3.0), abre.call(14.0)])
+	Life.historia = true
+	ver("un episodio en marcha los encuentra abiertos", abre.call(3.0) == [true, true])
+	Life.historia = false
 	# la terminal armada
 	var o := Aeropuerto.new()
 	o.sitio = s

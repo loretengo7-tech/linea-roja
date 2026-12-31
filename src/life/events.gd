@@ -65,7 +65,7 @@ func _tifon() -> void:
 	elif faltan == 3:
 		Life.notify("Tifón en 3 horas", "Guardá el auto y buscá dónde pasarlo. Los trenes van a andar con demora.", "warn")
 	var u := Life._en_tifon(m)
-	if u == 0.0: Life.notify("Llegó el tifón", "Lo peor empieza en unas cuatro horas.", "bad")
+	if u == 0.0: Life.notify("Llegó el tifón", "Lo peor empieza en unas cuatro horas. En un rato los negocios bajan la persiana; quedan abiertos los de 24 horas.", "bad")
 	elif u == 5.0: Life.notify("Se acerca el ojo del tifón", "Va a aflojar un rato. Después vuelve con la misma fuerza.", "warn")
 	elif u == Life.TIFON_DURA: Life.notify("Pasó el tifón", "El agua de las calles tarda unas horas en irse.", "good")
 
@@ -134,6 +134,8 @@ func finish_race(position_: int, value: float, km: float, damage: float) -> Dict
 		Life.deed.emit("win", {})
 		Life.stat("race_wins")
 	Life.stat("races")
+	if place <= 3 and position_ > 0:
+		Cronica.anota("CARRERAS", "%s %s %s" % [Life.s.name, ["ganó", "quedó en el segundo puesto de", "quedó en el tercer puesto de"][place - 1], r.name], "carrera_" + id)
 	Life.gain("racing", [0, 40, 28, 20][place] if place <= 3 else 9)
 	Life.gain("driving", 14.0)
 	Life.add_rep(4.0 if place == 1 else 1.5)

@@ -222,7 +222,7 @@ func _scan() -> void:
 	home = it.id if it and not _quads.is_empty() else ""
 	if home != was and home != "" and _online():
 		_ask.rpc(home)
-	var want: String = state(home).ch if home != "" and state(home).on else ""
+	var want: String = state(home).ch if home != "" and state(home).on and Corriente.en(it.global_position) > 0.5 else ""
 	if want != channel:
 		_play(want, 0)
 

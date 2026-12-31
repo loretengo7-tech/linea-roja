@@ -76,7 +76,7 @@ func take(at: Vector3, r: float, ok: Callable) -> Array:
 	var c := key(at)
 	var n := ceili(r / cell)
 	for id: String in _keys:
-		if not ok.call(id):
+		if not ok.call(id) or _items[id].get("guardado", false):
 			continue
 		var twin := "lejos_" + id.trim_prefix("arbol_") if id.begins_with("arbol_") else ""
 		for dz in range(-n, n + 1):
@@ -155,7 +155,7 @@ func key(p: Vector3) -> Vector2i:
 ## Transformaciones de un modelo en la celda del punto (para ocultar una instancia o buscar la mas cercana).
 func near(id: String, p: Vector3, r := 1) -> Array:
 	var out: Array = []
-	if _items.has(id):
+	if _items.has(id) and not _items[id].get("guardado", false):
 		var k := key(p)
 		for dz in range(-r, r + 1):
 			for dx in range(-r, r + 1):

@@ -110,6 +110,11 @@ func _face() -> String:
 	return "%s/%s/%s" % [world.fleet.uid if world.fleet.driving else "", l.get("outfit", ""), l.get("top", "")]
 
 
+func _zona() -> String:
+	var n := ShibuyaPlan.name_of(world.focus())
+	return n if n != "" else "la ruta"
+
+
 func clear(msg := "") -> void:
 	var was := stars
 	stars = 0
@@ -354,6 +359,7 @@ func bust() -> void:
 		return
 	_busy = true
 	var n := stars
+	Cronica.anota("POLICIALES", "La policía cerró una persecución en %s" % _zona(), "persecucion")
 	await world.ui.fade(func() -> void:
 		world.ui.close()
 		world.jobs.abort("")

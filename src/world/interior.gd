@@ -936,12 +936,25 @@ func _dies(n: Node) -> bool:
 func is_live() -> bool: return _live
 
 
+var luz := 1.0                         ## electricidad en ese lugar (src/world/corriente.gd)
+func hay_luz() -> void:
+	var k := Corriente.en(global_position)
+	if is_equal_approx(k, luz): return
+	luz = k
+	for i in lights.size():
+		lights[i].visible = lit and luz > 0.02
+		lights[i].light_energy = float(lights[i].get_meta("e", lights[i].light_energy)) * luz
+
+
 func set_lights(on: bool, tint := "", level := 1.0) -> void:
 	lit = on
+	luz = Corriente.en(global_position) if is_inside_tree() else 1.0
 	for i in lights.size():
 		var e: Array = plan.lights[i]
-		lights[i].visible = on
-		lights[i].light_energy = float(e[3]) * level * (0.62 if grid else 1.2)
+		lights[i].visible = on and luz > 0.02
+		var fuerza := float(e[3]) * level * (0.62 if grid else 1.2)
+		lights[i].set_meta("e", fuerza)
+		lights[i].light_energy = fuerza * luz
 		if tint != "":
 			lights[i].light_color = Color(tint)
 
