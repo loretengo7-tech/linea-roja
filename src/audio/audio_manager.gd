@@ -52,6 +52,22 @@ func _ready() -> void:
 	_pared.cutoff_hz = 20000.0
 	AudioServer.add_bus_effect(af, _pared)
 	AudioServer.set_bus_effect_enabled(af, 0, false)
+	# Ruidos de adentro de las casas: pasan por la pared, o por la ventana abierta si hace calor
+	var ca := AudioServer.bus_count
+	AudioServer.add_bus(ca)
+	AudioServer.set_bus_name(ca, "Casas")
+	AudioServer.set_bus_send(ca, "Outside")
+	_ventana = AudioEffectLowPassFilter.new()
+	_ventana.cutoff_hz = 900.0
+	AudioServer.add_bus_effect(ca, _ventana)
+	# Eco del lugar: anden, tunel, terminal, callejon
+	for b: String in ["FX", "Outside", "Voice"]:
+		var e := AudioEffectReverb.new()
+		e.wet = 0.0
+		e.predelay_feedback = 0.15
+		AudioServer.add_bus_effect(AudioServer.get_bus_index(b), e)
+		_ecos.append([AudioServer.get_bus_index(b), AudioServer.get_bus_effect_count(AudioServer.get_bus_index(b)) - 1, e, {"FX": 1.0, "Outside": 0.8, "Voice": 0.45}[b]])
+		AudioServer.set_bus_effect_enabled(_ecos[-1][0], _ecos[-1][1], false)
 	_habla = _player("Voice")
 	_habla.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_music = _player("Music")
@@ -209,7 +225,26 @@ func set_pared(k: float) -> void:
 	AudioServer.set_bus_effect_enabled(af, 0, _pared.cutoff_hz < 19000.0)
 
 
+var _ecos: Array = []            ## [bus, efecto, reverb, cuanto le toca]
+var _ventana: AudioEffectLowPassFilter
+func set_ventana(abierta: bool) -> void: _ventana.cutoff_hz = 3600.0 if abierta else 850.0
+
+
+## Eco del lugar (Eco lo mide). Con cero se apaga el efecto: no gasta.
+func set_eco(cuanto: float, tam := 0.6, blando := false) -> void:
+	for e: Array in _ecos:
+		var va := cuanto * float(e[3])
+		if AudioServer.is_bus_effect_enabled(e[0], e[1]) != (va > 0.008): AudioServer.set_bus_effect_enabled(e[0], e[1], va > 0.008)
+		var r: AudioEffectReverb = e[2]
+		r.wet = va
+		r.room_size = tam
+		r.damping = 0.8 if blando else 0.35
+	(AudioServer.get_bus_effect(AudioServer.get_bus_index("Engine"), 0) as AudioEffectReverb).wet = cuanto
+
+
 func set_tunnel(amount: float) -> void:
+	set_eco(amount * 0.28, 0.62)
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Ambient"), linear_to_db(maxf(pow(SaveSystem.setting("vol_ambient"), 2.0), 0.0001)) - amount * 14.0)
 	var rv := AudioServer.get_bus_effect(AudioServer.get_bus_index("Engine"), 0) as AudioEffectReverb
 	rv.wet = amount * 0.32
 	_ambient.pitch_scale = 1.0

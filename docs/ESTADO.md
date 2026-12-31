@@ -1,5 +1,14 @@
 # Estado real del proyecto
 
+## Sonido del barrio: eco, la melodía de las cinco, campanas y casas
+
+- **Eco según el lugar** (`src/audio/eco.gd`): mide techo y paredes con cinco rayos dos veces por segundo. Un andén o un túnel retumban, una pieza casi nada, a cielo abierto se apaga el efecto. Antes el túnel solo tenía eco en las carreras; en el mundo abierto no.
+- **17:00** (16:30 en invierno): suena por el altavoz municipal una melodía propia. **6:00 y 18:00**: campana del templo en los lugares que tienen uno. No suena si se durmió o se cargó la partida.
+- Desde la vereda se oyen platos, cuchillo, aspiradora, televisor, ducha y puertas corredizas, saliendo de una pared de verdad. En primavera y verano, con la ventana abierta, más claros; en un corte de luz no hay televisor ni aspiradora.
+- Furin en verano cuando corre aire; mar de fondo en la playa de Kamakura; en los pueblos, bosque en vez de ciudad. En el túnel ya no se oye la lluvia.
+- Todo hecho por síntesis (`tools/sonidos_barrio.py`), 0,3 MB.
+- Comprobado: `detalles_test` 146 bien, 0 mal. **Nadie lo escuchó todavía**: los volúmenes están puestos por cálculo.
+
 ## Gente en la playa y vecinos que pasean al perro
 
 - Kamakura: la multitud ahora también camina por la arena, por dos paseos a lo largo de la playa. Los puntos de peatones de antes conservan su número.

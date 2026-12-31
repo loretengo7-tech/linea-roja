@@ -29,6 +29,7 @@ var cam: WorldCamera
 var car_cam: RaceCamera
 var huellas: Huellas
 var campo_sonoro: CampoSonoro
+var eco := Eco.new()
 var post: PostFX
 var aire: Ambiente
 var cables: Cables
@@ -417,6 +418,7 @@ func _exit_tree() -> void:
 	if Life.active:
 		Life.save_game()
 	AudioManager.set_rain(0.0)
+	AudioManager.set_eco(0.0)
 	for k in ["wetness", "rain_amount", "night"]:
 		RenderingServer.global_shader_parameter_set(k, 0.0)
 
@@ -920,6 +922,8 @@ func _process(dt: float) -> void:
 		aire.pasa(c.global_position, fleet.driving, traffic.list)
 		hojarasca.quietos = calles().parked if calles() else []
 		hojarasca.tick(dt, c.global_position, walker.global_position if walker.mode == Walker.Mode.FOOT and fleet.driving == null else Vector3.INF, fleet.driving, not ins and not tunnel, sky.wetness, false, traffic.list)
+		campo_sonoro.donde = zone
+		eco.tick(dt, get_world_3d(), c.global_position, tunnel, insides.houses.has(insides.at))
 		campo_sonoro.tick(dt, c.global_position, not ins and not tunnel, 0 if zone == "pais" else 1 if _es_pueblo() else 2, Life.season(), sky.hour, float(sky.state.get("rain", 0.0)), sky.wetness, sky.frio)
 		vaho.tick(dt, c.global_position, sky, walker.boca(), walker.mode != Walker.Mode.HIDDEN and fleet.driving == null, fleet.driving, p.y - (0.4 if fleet.driving else 0.0))
 		var cae := float(sky.state.get("rain", 0.0)) if not ins and not tunnel and fleet.driving == null and sky.nevando < 0.05 else 0.0
@@ -1015,22 +1019,25 @@ func _environment(p: Vector3) -> void:
 	var inside := insides.at != "" or fleet.driving != null
 	AudioManager.set_pared(0.0 if not inside else 1.0 if insides.at != "" else 0.35)
 	AudioManager.set_techo("chapa" if fleet.driving and not fleet.driving.config.two_wheels and insides.at == "" and not tunnel else "", rain)
-	AudioManager.set_rain(rain * (0.25 if inside else 1.0) if rain > 0.1 else 0.0)
+	AudioManager.set_rain(rain * (0.25 if inside else 1.0) if rain > 0.1 and not tunnel else 0.0)
 	Life.needs.exposed = rain if not inside and p.y < 60.0 else 0.0
 	var a := "city"
 	if insides.at != "":
 		a = "crowd" if CityPlan.venues.has(insides.at) and CityPlan.venues[insides.at].type in ["restaurant", "bar", "club", "fastfood", "supermarket", "arcade", "airport"] else ""
 	elif zone == "pais":
 		a = "coast" if Pais.hay_agua(p.x + 60.0, p.z) or Pais.hay_agua(p.x - 60.0, p.z) or Pais.hay_agua(p.x, p.z + 60.0) or Pais.hay_agua(p.x, p.z - 60.0) else "forest"
+	elif tunnel:
+		a = ""
 	elif in_tokyo():
-		a = "city"
+		var l := p - shib.ward.origin if shib and shib.ward else Vector3.ZERO
+		a = "coast" if shib and shib.ward and Playa.hay(shib.ward.id) and Playa.mar_adentro(shib.ward, l.x, l.z) > -40.0 else "forest" if _es_pueblo() else "city"
 	elif p.z > 375.0:
 		a = "coast"
 	elif p.z < -530.0 or absf(p.x) > 740.0:
 		a = "forest"
 	if a != _amb:
 		_amb = a
-		AudioManager.play_ambient(a, -9.0 if a != "city" else -12.0)
+		AudioManager.play_ambient(a, -12.0 if a == "city" else -17.0 if a == "forest" and in_tokyo() else -9.0)
 	if in_tokyo():
 		shib.murmur(p, insides.at == "")
 	_arroyo(p, zone == "pais" and insides.at == "")
