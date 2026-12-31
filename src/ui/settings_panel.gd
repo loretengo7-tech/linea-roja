@@ -81,6 +81,7 @@ func _refresh() -> void:
 			_toggle("Resolución dinámica", "dynamic_resolution", "Baja la resolución 3D cuando el teléfono no llega o se calienta")
 			_toggle("Toma de la técnica definitiva", "power_cut", "Primer plano del personaje antes del ataque; un toque la saltea")
 			_toggle("Espejos que reflejan", "mirrors", "Refleja la habitación en el espejo que estás mirando; en Ultra, también la orilla en el agua")
+			_toggle("Movimiento de cabeza al manejar", "mov_cabeza", "En la vista interior la cabeza reacciona al freno, las curvas y los pozos. Apagalo si te marea")
 			_toggle("Sombra en los rincones", "ao", "Oscurece juntas, esquinas y el pie de las cosas. Solo en calidad Ultra")
 			_toggle("Desenfoque de movimiento", "motion_blur", "Solo en calidad Alto y Ultra")
 			_toggle("Menos destellos", "menos_destellos", "Relámpagos, disparos y técnicas sin fogonazos ni parpadeos")

@@ -7,6 +7,9 @@ uniform float rpm = 0.0;      // 0 a 1 del maximo
 uniform int cambio = 1;
 uniform float luces = 0.0;
 uniform sampler2D atras : source_color, filter_linear, repeat_disable, hint_default_black;      // lo que hay detras del auto, solo el espejo del medio
+uniform sampler2D mapa_tex : source_color, filter_linear, repeat_disable, hint_default_black;      // el minimapa del juego
+uniform float hay_mapa = 0.0;
+uniform float razon = 1.8;
 uniform float hay_atras = 0.0;
 uniform sampler2D atras_i : source_color, filter_linear, repeat_disable, hint_default_black;      // y lo de los costados, para los de afuera
 uniform sampler2D atras_d : source_color, filter_linear, repeat_disable, hint_default_black;
@@ -76,15 +79,16 @@ void fragment() {
 		e *= ama * 0.9; a = vec3(0.006);
 	}
 	else if (q == 5) {      // navegador
-		vec2 p = (UV - 0.5) * vec2(1.8, 1.0); r = 0.15;
+		vec2 p = (UV - 0.5) * vec2(razon, 1.0); r = 0.15;
 		vec2 g = p * 3.2 + vec2(0.0, 0.7); g = vec2(g.x / (1.45 - p.y), g.y / (1.25 - p.y * 0.6));
 		vec2 c = abs(fract(g * 1.6) - 0.5); float manz = h2(floor(g * 1.6));
 		vec3 mapa = mix(vec3(0.035, 0.055, 0.075), vec3(0.05, 0.085, 0.07), step(0.75, manz));
 		mapa = mix(mapa, vec3(0.16, 0.19, 0.23), smoothstep(0.44, 0.46, max(c.x, c.y)));
 		mapa = mix(mapa, vec3(0.10, 0.50, 0.95), smoothstep(0.06, 0.045, abs(p.x)) * step(p.y, 0.20) + smoothstep(0.05, 0.035, abs(p.y - 0.20)) * step(0.0, p.x));
 		vec2 f = p + vec2(0.0, 0.22); mapa = mix(mapa, vec3(1.0), step(abs(f.x) * 1.7, 0.09 - f.y) * step(-0.05 + abs(f.x) * 0.5, f.y));
+		if (hay_mapa > 0.5) mapa = texture(mapa_tex, vec2(UV.x, 1.0 - UV.y)).rgb;
 		mapa = mix(mapa, vec3(0.015, 0.02, 0.03), step(0.36, p.y));
-		mapa += vec3(0.7, 0.8, 0.9) * numero((p - vec2(-0.62, 0.43)) * vec2(22.0, 24.0), int(vel * 3.6 + 0.5), 3);
+		mapa += vec3(0.7, 0.8, 0.9) * numero((p - vec2(0.28 - razon * 0.5, 0.43)) * vec2(22.0, 24.0), int(vel * 3.6 + 0.5), 3);
 		e = mapa * (0.75 - 0.35 * luces); a = vec3(0.01);
 	}
 	else if (q == 6) { a = pintura; r = 0.28; s = 0.5; CLEARCOAT = 1.0; CLEARCOAT_ROUGHNESS = 0.05; }

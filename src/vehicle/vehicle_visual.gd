@@ -87,6 +87,13 @@ func _setup_standard(body: Node3D, names: Dictionary) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if lod == 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if lod == 1:   # De cerca la sombra la proyecta esta malla liviana, no la de 100 mil triangulos
 			_shadow_proxy(src, body, LOD_NEAR)
+	if names.has("Volante"):      # lo separa tools/volante_aparte.gd al importar
+		_column = _take(names["Volante"], body)
+		_column.name = "Volante"
+		_column.position = names["Volante"].position
+		_column.visibility_range_end = LOD_NEAR + 0.4
+		_column.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_axis = CabinaPropia.eje(CabinaPropia.DE[config.id].volante[1])
 	for k in 4:
 		var front := k < 2
 		var side := -1.0 if k % 2 == 0 else 1.0
@@ -272,6 +279,12 @@ func _material_for(m: Material) -> Material:
 	if role.begins_with("tex_"):
 		var s := m as BaseMaterial3D
 		s.vertex_color_use_as_albedo = true   # Oclusion horneada
+		if role == "tex_m11" and s.albedo_texture:      # butacas del Veneno: esa imagen es el relieve del carbono forjado, no su color
+			s.normal_enabled = true
+			s.normal_texture = s.albedo_texture
+			s.albedo_texture = null
+			s.albedo_color = Color(0.045, 0.047, 0.052)
+			s.roughness = 0.42
 		if role in ["tex_lights", "tex_lamp"]:
 			s.emission_enabled = true
 			s.emission_texture = s.albedo_texture
@@ -335,7 +348,7 @@ func set_golpes(l: Array) -> void:
 
 
 func _astilla() -> void:
-	if _puesto == null: return
+	if _puesto == null or _puesto.vidrio == null: return
 	var peor := 0.0
 	var x := 0.0
 	for g: Array in abolladuras:
@@ -414,6 +427,7 @@ func seat_driver(h: Human) -> void:
 	_manos = null
 	if not config.two_wheels:
 		_manos = AlVolante.en(h, self)
+		if _manos: _manos.asiento = CabinaPropia.asiento(config)
 		_agarra()
 
 
@@ -421,13 +435,19 @@ func seat_driver(h: Human) -> void:
 var _manos: AlVolante
 func _agarra() -> void:
 	if not is_instance_valid(_manos): return
-	if _puesto and _puesto.visible:
+	if _puesto and _puesto.visible and _puesto.volante:
 		_manos.aro = _puesto.volante.transform.orthonormalized()
 		_manos.aro.basis = Basis(Vector3.RIGHT, -0.42)
 		_manos.radio = 0.178
+		_manos.grosor = Vector2(0.0145, 0.0155)
 	elif _column:
 		_manos.aro = Transform3D(Basis(Quaternion(Vector3.BACK, _axis)), _column.position)
 		_manos.radio = _column.mesh.get_aabb().size.x * 0.5 - 0.012
+		if CabinaPropia.DE.has(config.id):
+			var a: Array = CabinaPropia.DE[config.id].aro
+			_manos.radio = a[0]
+			_manos.grosor = a[2]
+			_manos.aro.origin += _axis * float(a[1])
 	else:
 		_manos.queue_free()
 		_manos = null
@@ -542,16 +562,22 @@ func set_brake(on: bool) -> void:
 		_update_tail()
 
 
+## Cuanto gira el volante que se ve. Llega hasta donde los brazos acompañan sin soltarlo: mano y aro giran siempre juntos.
+const GIRO_MAX := 1.4
+var _giro_volante := 0.0
+var tiembla := 0.0      ## cuanto sacude el piso, 0 a 1 (CabezaConductor)
 func sync(v: Vehicle, dt: float) -> void:
 	for k in 4:
 		var w := v.wheels[k]
 		pose_wheel(k, w.offset, v.steer_angle if w.front else 0.0, w.spin)
 		if w.grounded: _aplasta(k, w)
-	if is_instance_valid(_manos): _manos.giro = clampf(-v.steer_angle * 5.0, -2.6, 2.6)
+	_giro_volante = lerpf(_giro_volante, GIRO_MAX * tanh(-v.steer_angle * 5.0 / GIRO_MAX), 1.0 - exp(-dt * 16.0))
+	if tiembla > 0.01: _giro_volante += (CabezaConductor._ruido(Time.get_ticks_msec() * 0.021) * 0.030) * tiembla      # el piso se siente en el aro, y las manos con el
+	if is_instance_valid(_manos): _manos.giro = _giro_volante
 	if _column:
-		_column.basis = Basis(_axis, clampf(-v.steer_angle * 5.0, -2.6, 2.6))
+		_column.basis = Basis(_axis, _giro_volante)
 	if _puesto and _puesto.visible:
-		_puesto.volante.basis = Basis(Vector3.RIGHT, -0.42) * Basis(Vector3.BACK, clampf(-v.steer_angle * 5.0, -2.6, 2.6))
+		if _puesto.volante: _puesto.volante.basis = Basis(Vector3.RIGHT, -0.42) * Basis(Vector3.BACK, _giro_volante)
 		_puesto.marca(v.speed, v.drive_train.rpm, config.redline, v.drive_train.gear, headlights_on)
 		_puesto.hamaca(dt, v.linear_velocity)
 		_puesto.sopla(dt, v.speed, v.wetness)
@@ -627,6 +653,14 @@ func set_interior_view(on: bool) -> void:
 						m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 						_sombra.add_child(m)
 			_sombra.visible = on
+	elif CabinaPropia.DE.has(config.id):      # interior propio: se le suman relojes, mapa y espejos que andan
+		if on and _puesto == null:
+			_puesto = Puesto.crear_propia(config, CabinaPropia.DE[config.id], _color)
+			add_child(_puesto)
+			_puesto.marca(0.0, 0.0, 1.0, 1, headlights_on)
+		if _puesto: _puesto.visible = on
+	for r: String in ["trim", "metal", "paint2", "rubber"]:      # adentro, los brillos duros del dibujo encandilan
+		(_static_material(r) as ShaderMaterial).set_shader_parameter("brillo", 0.12 if on else 1.0)
 	if is_instance_valid(driver):
 		driver.visible = not on
 		if is_instance_valid(_manos):
@@ -635,11 +669,25 @@ func set_interior_view(on: bool) -> void:
 			if _puesto:      # desde adentro se le ven los brazos: el cuerpo va donde estan los ojos
 				driver.visible = true
 				driver.transform = seat_for(driver)
-				_manos.cuello_en = config.cockpit_camera + Vector3(0, -0.23, -0.02) if on else Vector3.INF
+				_manos.cuello_en = Vector3.INF
+				if not on: driver.desde_sus_ojos(Vector3.ZERO, Vector3.ZERO)
+				if on:      # el cuello, abajo de los ojos; y del tamaño justo para que la cadera apoye en el almohadon
+					var ojo := CabinaPropia.ojo(config)
+					var torso := driver.alto_hueso("drive", "Neck") - driver.alto_hueso("drive", "L Thigh")
+					var cadera := AlVolante.apoyo(_manos.asiento, ojo.z - 0.06) + AlVolante.APOYA
+					var k := driver.transform.basis.get_scale().y
+					if torso > 0.2: k = clampf((ojo.y - 0.26 - cadera) / torso, 0.86, 1.12)
+					driver.transform.basis = driver.transform.basis.orthonormalized().scaled(Vector3.ONE * k)
+					var sube := clampf(ojo.y - 0.33 - cadera, torso * k * 0.72, torso * k)
+					var largo := torso * k * 1.05
+					var ang := acos(clampf(sube / largo, 0.0, 1.0))
+					_manos.recostado = maxf(ang - 0.35, 0.0)
+					_manos.cuello_en = Vector3(ojo.x, cadera + sube, ojo.z + maxf(sin(ang) * largo - 0.06, 0.07))
 	if on and _cabin == null:   # Luz tenue de cabina: sin ella el tablero queda en negro
 		_cabin = OmniLight3D.new()
 		_cabin.omni_range = 2.2
-		_cabin.light_energy = 0.9
+		_cabin.light_energy = 0.5
+		_cabin.omni_attenuation = 0.35      # pareja: cerca del hombro quemaba
 		_cabin.light_specular = 0.0
 		_cabin.light_color = Color(0.92, 0.95, 1.0)
 		_cabin.light_cull_mask = 2

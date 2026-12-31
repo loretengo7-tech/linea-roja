@@ -34,6 +34,8 @@ uniform vec3 ojo_en = vec3(0.034, 0.045, 0.09);      // centro del ojo derecho d
 varying vec3 lp;
 #endif
 uniform float empareja = 0.0;      // cabeza de otro modelo: el cuello y el escote toman el tono parejo de esa piel (cuanto, en COLOR.g; lo pone cabeza.gd)
+uniform vec4 tapado = vec4(0.0);      // desde sus propios ojos: hacia donde va el muslo y hasta donde lo cubre la pollera
+uniform vec3 tapado_en = vec3(0.0);
 varying float parejo; varying float dos; varying vec3 wp; varying flat float zone; varying float cara; varying vec3 sombra;
 void vertex() {
 #ifdef ROSTRO
@@ -53,7 +55,11 @@ void vertex() {
 #ifndef ROSTRO
 	VERTEX = volar(VERTEX, COLOR.r * 8.0);
 #endif
-	parejo = empareja * COLOR.g; zone = pelo ? 4.0 : COLOR.r * 8.0; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+	parejo = empareja * COLOR.g; zone = pelo ? 4.0 : COLOR.r * 8.0; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+#ifndef ROSTRO
+	if (tapado.w != 0.0 && dot(VERTEX - tapado_en, tapado.xyz) < tapado.w) { VERTEX = vec3(sqrt(-abs(tapado.w) - 1.0)); }      // la camara esta en los ojos de esta persona: la piel que va debajo de la ropa no se dibuja, asi no asoma ni la traspasa
+#endif
+}
 vec3 paint(vec3 c, vec4 t, vec3 r, float k, float f) {
 	float l = dot(c, vec3(0.3, 0.5, 0.2)) / max(dot(r, vec3(0.3, 0.5, 0.2)), 0.02);
 	return mix(c, t.rgb * clamp(mix(1.0, l, f), 0.12, 2.2), t.a * k);

@@ -20,6 +20,9 @@ var _shake := 0.0
 var _init_done := false
 var _accel := 0.0
 var _t := 0.0
+var cabeza := CabezaConductor.new()
+var _mira := 0.0             ## hacia donde lleva la vista la curva
+var _dedo := -1              ## el que desliza para mirar
 
 
 func _init() -> void:
@@ -43,6 +46,10 @@ func attach(v: Vehicle) -> void:
 
 func set_mode(m: int) -> void:
 	mode = m as Mode
+	_view = 0.0
+	_view_up = 0.0
+	cabeza.suelta()
+	vehicle.visual.tiembla = 0.0
 	if mode == Mode.COCKPIT and not vehicle.config.has_interior:
 		mode = Mode.HOOD
 	_init_done = false
@@ -53,8 +60,22 @@ func set_mode(m: int) -> void:
 ## Mirar alrededor del auto; a los dos segundos de soltar vuelve atras solo.
 func turn_view(d: Vector2) -> void:
 	_view = wrapf(_view - d.x * 0.0036, -PI, PI)
-	_view_up = clampf(_view_up + d.y * 0.0024, -0.12, 0.75)
+	if mode == Mode.COCKPIT:      # sentado: de hombro a hombro, y del techo a la palanca de cambios
+		_view = clampf(_view, -1.9, 1.9)
+		# de costado el hombro no deja bajar tanto la cabeza
+		_view_up = clampf(_view_up - d.y * 0.0030, lerpf(-0.80, -0.16, smoothstep(0.8, 1.5, absf(_view))), 0.60)
+	else: _view_up = clampf(_view_up + d.y * 0.0024, -0.12, 0.75)
 	_view_t = 2.0
+
+
+## En el telefono: deslizar en cualquier parte sin botones mueve la vista.
+func _unhandled_input(e: InputEvent) -> void:
+	if not current or Pc.on: return
+	if e is InputEventScreenTouch:
+		if e.pressed: _dedo = e.index
+		elif not e.pressed and e.index == _dedo: _dedo = -1
+	elif e is InputEventScreenDrag and e.index == _dedo:
+		turn_view(e.relative)
 
 
 func next() -> void:
@@ -66,7 +87,7 @@ func _process(dt: float) -> void:
 	if vehicle == null or not is_instance_valid(vehicle):
 		return
 	_t += dt
-	_view_t -= dt
+	_view_t = 2.0 if _dedo >= 0 else _view_t - dt
 	if _view_t < 0.0 and absf(vehicle.speed) > 4.0:
 		_view = lerp_angle(_view, 0.0, 1.0 - exp(-dt * 3.0))
 		_view_up = lerpf(_view_up, 0.0, 1.0 - exp(-dt * 3.0))
@@ -89,6 +110,7 @@ func _process(dt: float) -> void:
 	var amp := _shake * 0.05 + k * k * 0.0035 + nit * 0.004
 	if vehicle.wheels[2].surface not in ["asphalt"] and vehicle.wheels[2].grounded:
 		amp += 0.010 * clampf(sp / 25.0, 0.0, 1.0)
+	if mode == Mode.COCKPIT: amp = _shake * 0.03      # adentro ya sacude la cabeza
 	h_offset = sin(_t * 47.0) * amp + sin(_t * 31.7) * amp * 0.6
 	v_offset = cos(_t * 53.0) * amp + sin(_t * 29.3) * amp * 0.6
 
@@ -135,24 +157,37 @@ func _libre(desde: Vector3, hasta: Vector3, dt: float) -> Vector3:
 	return desde.lerp(hasta, _corto)
 
 
-func _mounted(dt: float, xf: Transform3D, k: float) -> void:
+var _firme := Basis.IDENTITY
+func _mounted(dt: float, xf: Transform3D, _k: float) -> void:
 	var c := vehicle.config
-	var p: Vector3 = [c.hood_camera, c.bumper_camera, c.cockpit_camera][mode - 2]
+	var p: Vector3 = [c.hood_camera, c.bumper_camera, CabinaPropia.ojo(c)][mode - 2]
 	var b := xf.basis.orthonormalized()
 	# El horizonte acompana solo una parte del balanceo de la carroceria
 	var f := -b.z
 	var up := b.y.lerp(Vector3.UP, 0.35).normalized()
 	var head := 0.0
 	if mode == Mode.COCKPIT:
-		head = -vehicle.steer_angle * 0.45
-		p += Vector3(0, 0, -_accel * 0.04)
+		var suave: bool = SaveSystem.setting("mov_cabeza")
+		if suave:
+			var w := vehicle.wheels[0] if vehicle.wheels[0].grounded else vehicle.wheels[1]
+			cabeza.anda(dt, b, vehicle.linear_velocity, w.surface, w.grounded)
+		else: cabeza.suelta()
+		vehicle.visual.tiembla = cabeza.tiembla
+		_mira = lerpf(_mira, -vehicle.steer_angle * 0.55, 1.0 - exp(-dt * 5.0))      # la vista entra a la curva, sin saltar con cada toque
+		var atras := PI if look_back else 0.0
+		var lad := cabeza.ladeo()
+		var ojo := Basis(Vector3.UP, _mira + _view + atras) * Basis(Vector3.RIGHT, _view_up - 0.055 + lad.x)
+		# lo rapido (pozos, balanceo) se queda en la carroceria: los ojos siguen la calle
+		if not _init_done or _firme.x.dot(b.x) < 0.7 or _firme.z.dot(b.z) < 0.7: _firme = b
+		_firme = _firme.slerp(b, 1.0 - exp(-dt * 14.0)).orthonormalized()
+		_init_done = true
+		global_basis = (_firme * Basis(Vector3.BACK, lad.z) * ojo).orthonormalized()
+		global_position = xf * (p + cabeza.ojos(ojo))
+		return
 	head += _view
 	var want := Basis.looking_at(f.rotated(up, head) if not look_back else -f, up)
-	if mode == Mode.COCKPIT: want = want * Basis(Vector3.RIGHT, -0.055)      # asi entran los relojes
 	if not _init_done:
 		global_basis = want
 	_init_done = true
 	global_basis = global_basis.orthonormalized().slerp(want, 1.0 - exp(-dt * 24.0))
 	global_position = xf * p
-	if mode == Mode.COCKPIT:
-		global_position += b.y * sin(_t * 9.0) * 0.0015 * k

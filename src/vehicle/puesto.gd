@@ -28,6 +28,64 @@ static func crear(cfg: VehicleConfig, carroceria: Array[MeshInstance3D], pintura
 	return p
 
 
+## Para los autos con interior propio: solo los relojes, el mapa y los tres espejos, puestos sobre los del modelo.
+static func crear_propia(cfg: VehicleConfig, d: Dictionary, pintura: Color) -> Puesto:
+	var p := Puesto.new()
+	p.mat = ShaderMaterial.new()
+	p.mat.shader = preload("res://shaders/puesto.gdshader")
+	p.mat.set_shader_parameter("pintura", pintura)
+	p._largo = cfg.size.z
+	var re: Array = d.relojes
+	p._plano(re[0], re[1], Basis(Vector3.RIGHT, -deg_to_rad(re[2])), RELOJES, Color(0.01, 0.01, 0.012), 0.7)
+	var ma: Array = d.mapa
+	var b := Basis(Vector3.UP, d.giro) * Basis(Vector3.RIGHT, -deg_to_rad(ma[2]))
+	if d.has("marco"):
+		p._caja(ma[0] - b.z * 0.007, Vector3(ma[1].x + 0.014, ma[1].y + 0.014, 0.012), b, PLASTICO, Color(0.012, 0.012, 0.014), 0.8)
+		p._caja(ma[0] - b.y * (ma[1].y * 0.5 + 0.02) - b.z * 0.012, Vector3(0.05, 0.06, 0.010), b, PLASTICO, Color(0.012, 0.012, 0.014), 0.6)
+	p._plano(ma[0], ma[1], b, PANTALLA, Color(0.02, 0.02, 0.03), 0.9)
+	p._razon = ma[1].x / ma[1].y
+	p.mat.set_shader_parameter("razon", p._razon)
+	var es: Array = d.espejo
+	var la: Array = d.lados
+	for k in 3:
+		var de := p._t.size()
+		if k == 0: p._plano(es[0], es[1], Basis(Vector3.UP, es[3]) * Basis(Vector3.RIGHT, -deg_to_rad(es[2])), ESPEJO, Color(0.75, 0.80, 0.85), 1.0)
+		else:
+			var s := -1.0 if k == 1 else 1.0
+			p._plano(la[0] * Vector3(s, 1, 1), la[1], Basis(Vector3.UP, -s * la[3]) * Basis(Vector3.RIGHT, -deg_to_rad(la[2])), ESPEJO, Color(0.75, 0.80, 0.85), 1.0)
+		for q in range(de, p._t.size()): p._t[q].y = k + 1.0
+	p._afuera = la[0]
+	p._suelta(p, p.mat)
+	p._colgante(es[0] + Vector3(0, -(es[1] as Vector2).y * 0.5 + 0.022, 0.006), 0.035)
+	return p
+
+
+## El mapa de la pantalla es el de verdad: el mismo minimapa del juego, dibujado cada varios cuadros en una vista chica.
+var _razon := 0.245 / 0.135
+var _mapa: CityMap
+var _vmapa: SubViewport
+func _navega() -> void:
+	if _mapa == null:
+		var w := get_parent()
+		while w and not w is OpenWorld: w = w.get_parent()
+		if w == null: return
+		_vmapa = SubViewport.new()
+		_vmapa.size = Vector2i(int(192 * _razon), 192)
+		_vmapa.disable_3d = true
+		_vmapa.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		add_child(_vmapa)
+		_mapa = CityMap.new()
+		_mapa.world = w
+		_mapa.scale_px = 0.75
+		_mapa.size = _vmapa.size
+		_mapa.process_mode = Node.PROCESS_MODE_DISABLED
+		_vmapa.add_child(_mapa)
+		mat.set_shader_parameter("mapa_tex", _vmapa.get_texture())
+		mat.set_shader_parameter("hay_mapa", 1.0)
+	_mapa._process(1.0)
+	_vmapa.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
 func marca(vel: float, rpm: float, tope: float, cambio: int, luces: bool) -> void:
 	mat.set_shader_parameter("vel", vel)
 	mat.set_shader_parameter("rpm", clampf(rpm / maxf(tope, 1.0), 0.0, 1.08))
@@ -35,7 +93,7 @@ func marca(vel: float, rpm: float, tope: float, cambio: int, luces: bool) -> voi
 	mat.set_shader_parameter("luces", 1.0 if luces else 0.0)
 
 
-## Espejo del medio con el transito de verdad: una segunda camara detras del auto, chica y cuadro por medio. Solo en Ultra: dibuja la calle otra vez.
+## Espejo del medio con el transito de verdad: una segunda camara detras del auto, chica y de a ratos. Desde el nivel Medio: dibuja la calle otra vez.
 var _vp: SubViewport
 var _ojo: Camera3D
 var _cuadro := 0
@@ -63,12 +121,15 @@ func sopla(dt: float, vel: float, mojado: float) -> void:
 func astilla(x: float, k: float) -> void:
 	vidrio.set_shader_parameter("grieta", Vector3(x, 0.16, k))
 func _process(_dt: float) -> void:
-	var va := is_visible_in_tree() and GraphicsSettings.level >= 3 and bool(SaveSystem.setting("mirrors")) and get_viewport().get_camera_3d() != null
+	_cuadro += 1
+	if _cuadro % 6 == 2 and is_visible_in_tree(): _navega()
+	var va := is_visible_in_tree() and GraphicsSettings.level >= 1 and bool(SaveSystem.setting("mirrors")) and get_viewport().get_camera_3d() != null
 	if va and _vp == null:
 		_vp = SubViewport.new()
 		_vp.size = Vector2i(444, 100)
 		_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		_vp.positional_shadow_atlas_size = 0
+		_igual(_vp)
 		add_child(_vp)
 		_vp.world_3d = get_world_3d()
 		_ojo = Camera3D.new()
@@ -82,6 +143,7 @@ func _process(_dt: float) -> void:
 			q.size = Vector2i(236, 148)
 			q.render_target_update_mode = SubViewport.UPDATE_DISABLED
 			q.positional_shadow_atlas_size = 0
+			_igual(q)
 			add_child(q)
 			q.world_3d = get_world_3d()
 			var o := Camera3D.new()
@@ -93,17 +155,48 @@ func _process(_dt: float) -> void:
 			mat.set_shader_parameter("atras_" + l, q.get_texture())
 	if _vp == null: return
 	mat.set_shader_parameter("hay_atras", float(va))
-	_cuadro += 1
-	if va and _cuadro % 4 == 1:      # se turnan: nunca se dibuja mas de una vista extra por cuadro
-		var k := (_cuadro / 4) % 2
+	var cada: int = [8, 6, 4, 2][GraphicsSettings.level]      # en los niveles bajos el espejo se refresca menos veces
+	if va and _cuadro % 24 == 2 or va and _aire_atras == null: _ambiente()
+	if va and _cuadro % (cada * 2) == 1:      # se turnan: nunca se dibuja mas de una vista extra por cuadro
+		var k := (_cuadro / (cada * 2)) % 2
 		var s := -1.0 if k == 0 else 1.0
 		var xa := get_parent_node_3d().get_global_transform_interpolated()
 		(_lados[k][1] as Camera3D).global_transform = xa * Transform3D(Basis(Vector3.UP, PI + s * 0.20) * Basis(Vector3.RIGHT, -0.06), Vector3(s * _afuera.x, _afuera.y, _afuera.z))
 		(_lados[k][0] as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
-	if va and _cuadro % 2 == 0:
+	if va and _cuadro % cada == 0:
+		_ojo.far = 260.0 if cada == 2 else 140.0
 		var xf := get_parent_node_3d().get_global_transform_interpolated()
 		_ojo.global_transform = xf * Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -0.02), Vector3(0, 1.25, _largo * 0.5 + 0.15))
 		_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## El mismo aire que afuera pero sin resplandor, que en una vista tan chica no tiene donde achicarse.
+var _aire_atras: Environment
+var _props: PackedStringArray = []
+func _ambiente() -> void:
+	var de := get_world_3d().environment
+	if de == null: return
+	if _aire_atras == null:
+		_aire_atras = de.duplicate()
+		_aire_atras.glow_enabled = false
+		for p: Dictionary in de.get_property_list():
+			if int(p.usage) & PROPERTY_USAGE_STORAGE and not String(p.name).begins_with("glow") and not String(p.name).begins_with("resource"): _props.append(p.name)
+		_ojo.environment = _aire_atras
+		for l: Array in _lados: (l[1] as Camera3D).environment = _aire_atras
+	for n: String in _props:
+		var x: Variant = de.get(n)
+		if _aire_atras.get(n) != x: _aire_atras.set(n, x)
+
+
+## Mismo formato que la pantalla: si no, cada material se prepara de nuevo para el espejo (tirones y memoria).
+func _igual(q: SubViewport) -> void:
+	var p := get_tree().root
+	q.msaa_3d = p.msaa_3d
+	q.screen_space_aa = p.screen_space_aa
+	q.use_hdr_2d = p.use_hdr_2d
+	q.use_debanding = p.use_debanding
+	q.scaling_3d_scale = 0.95      # distinto de 1: asi va por el mismo camino que la pantalla
+	q.mesh_lod_threshold = maxf(p.mesh_lod_threshold, 2.0)
 
 
 func _arma(cfg: VehicleConfig, carroceria: Array[MeshInstance3D]) -> void:
@@ -168,6 +261,12 @@ func _arma(cfg: VehicleConfig, carroceria: Array[MeshInstance3D]) -> void:
 	_tubo([em + Vector3(0, 0.02, -0.02), Vector3(0, e.y + yt - 0.015, e.z - 0.46)], [Vector2(0.008, 0.008), Vector2(0.014, 0.014)], PLASTICO, negro, 0.7)
 	# asientos (el propio no: la camara esta ahi), luneta
 	_asiento(Vector3(-e.x, e.y - 0.62, e.z + 0.16), 0.25, gris)
+	var bu := CabinaPropia.asiento(cfg)      # la de quien maneja: solo el almohadon, que el respaldo queda detras de los ojos
+	_elipse(Vector3(e.x, e.y - 0.775, e.z - 0.02), Vector3(0.24, 0.085, 0.27), Basis.IDENTITY, CUERO, gris, 0.4, 0.35)
+	var py: float = bu.piso
+	_caja(Vector3(0, py - 0.01, e.z - 0.30), Vector3(w * 2.0, 0.02, 1.5), Basis.IDENTITY, TELA, negro * 1.3, 0.5)
+	for x: float in [-0.13, 0.0, 0.12]:
+		_caja(Vector3(e.x + x, py + 0.10, float(bu.pedal) - 0.05), Vector3(0.055, 0.11 if x < 0.1 else 0.17, 0.012), Basis(Vector3.RIGHT, -0.5), METAL, Color(0.30, 0.30, 0.32), 0.7)
 	_asiento(Vector3(0, e.y - 0.62, e.z + 1.05), w - 0.10, gris)
 	_perfil([Vector2(1.62, -0.24), Vector2(1.15, -0.22), Vector2(1.08, -0.30)], e, w, -w, TELA, negro, 0.5)
 	_perfil([Vector2(-0.80, -1.0), Vector2(0.0, -1.02), Vector2(1.2, -1.0)], e, w, -w, TELA, negro, 0.25)
@@ -227,15 +326,15 @@ var amuleto: Node3D
 var _ang := Vector2.ZERO
 var _vang := Vector2.ZERO
 var _antes := Vector3.ZERO
-func _colgante(em: Vector3) -> void:
+func _colgante(em: Vector3, sube := 0.0) -> void:
 	amuleto = Node3D.new()
 	amuleto.position = em + Vector3(0, -0.026, 0.004)
 	add_child(amuleto)
-	_tubo([Vector3.ZERO, Vector3(0, -0.055, 0)], [Vector2(0.0011, 0.0011), Vector2(0.0011, 0.0011)], TELA, Color(0.85, 0.80, 0.68), 0.9)
-	_elipse(Vector3(0, -0.060, 0), Vector3(0.006, 0.004, 0.004), Basis.IDENTITY, TELA, Color(0.85, 0.80, 0.68), 0.9)
-	_caja(Vector3(0, -0.087, 0), Vector3(0.030, 0.044, 0.006), Basis.IDENTITY, TELA, Color(0.46, 0.035, 0.050), 0.9)
-	_caja(Vector3(0, -0.066, 0), Vector3(0.024, 0.006, 0.0066), Basis.IDENTITY, TELA, Color(0.62, 0.46, 0.13), 0.9)
-	_caja(Vector3(0, -0.089, 0), Vector3(0.010, 0.028, 0.0068), Basis.IDENTITY, TELA, Color(0.80, 0.74, 0.60), 0.9)
+	_tubo([Vector3.ZERO, Vector3(0, sube - 0.055, 0)], [Vector2(0.0011, 0.0011), Vector2(0.0011, 0.0011)], TELA, Color(0.85, 0.80, 0.68), 0.9)
+	_elipse(Vector3(0, sube - 0.060, 0), Vector3(0.006, 0.004, 0.004), Basis.IDENTITY, TELA, Color(0.85, 0.80, 0.68), 0.9)
+	_caja(Vector3(0, sube - 0.087, 0), Vector3(0.030, 0.044, 0.006), Basis.IDENTITY, TELA, Color(0.46, 0.035, 0.050), 0.9)
+	_caja(Vector3(0, sube - 0.066, 0), Vector3(0.024, 0.006, 0.0066), Basis.IDENTITY, TELA, Color(0.62, 0.46, 0.13), 0.9)
+	_caja(Vector3(0, sube - 0.089, 0), Vector3(0.010, 0.028, 0.0068), Basis.IDENTITY, TELA, Color(0.80, 0.74, 0.60), 0.9)
 	_suelta(amuleto, mat)
 
 

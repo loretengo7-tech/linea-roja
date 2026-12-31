@@ -17,6 +17,7 @@ uniform bool cuelga = false;
 instance uniform vec4 inercia = vec4(0.0);          // torso y pollera: corrimiento, y giro alrededor del cuerpo
 instance uniform vec4 manga_i = vec4(0.0);
 instance uniform vec4 manga_d = vec4(0.0);
+instance uniform vec4 recuesta = vec4(0.0);         // sentada en un auto: angulo de la cadera y donde esta (alto, fondo)
 varying vec3 wp;
 void suma(int i, vec4 p, inout vec3 v, inout vec3 n) {
 	if (p.w < 0.004) { return; }
@@ -27,8 +28,15 @@ void vertex() {
 	int i = int(UV2.x * 4096.0 + 0.5) - 1;
 	if (tela && i >= 0) {
 		vec3 n = NORMAL * (1.0 - clamp(paso.w + paso_b.w, 0.0, 1.0));
-		suma(i, paso, VERTEX, n);
-		suma(i, paso_b, VERTEX, n);
+		vec3 v0 = VERTEX, d = vec3(0.0);
+		suma(i, paso, d, n);
+		suma(i, paso_b, d, n);
+		if (recuesta.x != 0.0) {
+			float g = recuesta.x * (1.0 - smoothstep(0.06, 0.20, v0.y - recuesta.y - 0.9 * abs(v0.z - recuesta.z)));      // de la cintura para arriba el torso sigue derecho
+			mat2 r = mat2(vec2(cos(g), sin(g)), vec2(-sin(g), cos(g)));
+			d.yz = r * d.yz; n.yz = r * n.yz;
+		}
+		VERTEX = v0 + d;
 		NORMAL = normalize(n + vec3(0.0, 0.0001, 0.0));
 	}
 	if (cuelga) {

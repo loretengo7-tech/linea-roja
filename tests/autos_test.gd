@@ -64,12 +64,35 @@ func _ready() -> void:
 			await _espera(4)
 			_es(h.visible and not v._manos.sin_cabeza, "%s en %s: al salir de la vista interior vuelve la cabeza" % [quien, id])
 			v.free()
+	# En todos los autos las manos llegan al aro y no lo sueltan en todo el giro, por afuera y por adentro
+	for id: String in VehicleRegistry.all_ids():
+		if VehicleRegistry.config(id).two_wheels: continue
+		v = VehicleVisual.new()
+		add_child(v)
+		v.setup(VehicleRegistry.config(id))
+		v.seat_driver(Human.create(StoryRun.look_of("akari").duplicate(true), false))
+		if v._manos == null:
+			_es(false, id + ": sin manos en el volante")
+			v.free()
+			continue
+		v.set_interior_view(true)
+		for i in 12: await get_tree().process_frame
+		var peor := 0.0
+		for g: float in [0.0, VehicleVisual.GIRO_MAX, -VehicleVisual.GIRO_MAX]:
+			v._manos.giro = g
+			for i in 6: await get_tree().process_frame
+			peor = maxf(peor, maxf(v._manos.corto.L, v._manos.corto.R))
+		_es(v._manos.hundido < 0.02, "%s: las piernas no atraviesan la butaca (%.1f cm)" % [id, v._manos.hundido * 100.0])
+		_es(peor < 0.012, "%s: agarrado en todo el giro (%.1f cm)" % [id, peor * 100.0])
+		_es(v._puesto != null and v._puesto.mat != null, id + ": tablero, mapa y espejos")
+		v.free()
 	for id: String in VehicleVisual.PISO:
 		v = VehicleVisual.new()
 		add_child(v)
 		v.setup(VehicleRegistry.config(id))
 		_es(v.get_node_or_null("Body/Piso") != null, id + ": piso cerrado")
 		v.free()
+	_cabeza()
 	print("RESULTADO autos: %d bien, %d mal" % [ok, mal])
 	get_tree().quit(1 if mal else 0)
 
@@ -80,3 +103,36 @@ func _agarra(que: String, v: VehicleVisual) -> void:
 		var p: Vector3 = m.aro.affine_inverse() * (m.ultimo[i] as Vector3)
 		var fuera := Vector2(Vector2(p.x, p.y).length() - m.radio * m.aro.basis.x.length(), p.z).length()
 		_es(fuera < 0.14, "%s: mano %d a %.3f m del aro" % [que, i, fuera])
+
+
+## La cabeza de quien maneja: al frenar se va adelante, en la curva para afuera, el empedrado sacude mas que el asfalto, y vuelve sola.
+func _cabeza() -> void:
+	var c := CabezaConductor.new()
+	var v := Vector3(0, 0, -25)
+	for i in 60: c.anda(1.0 / 60.0, Basis.IDENTITY, v, "asphalt", true)
+	var liso := absf(c.corre.z) + absf(c.corre.x)
+	_es(liso < 0.012, "cabeza: a velocidad pareja queda en su lugar (%.1f mm)" % (liso * 1000.0))
+	for i in 20:
+		v.z += 9.0 / 60.0
+		c.anda(1.0 / 60.0, Basis.IDENTITY, v, "asphalt", true)
+	_es(c.corre.z < -0.02, "cabeza: al frenar se va adelante (%.1f cm)" % (c.corre.z * 100.0))
+	for i in 90: c.anda(1.0 / 60.0, Basis.IDENTITY, v, "asphalt", true)
+	_es(absf(c.corre.z) < 0.012, "cabeza: despues vuelve")
+	for i in 20:      # curva a la derecha
+		v.x += 8.0 / 60.0
+		c.anda(1.0 / 60.0, Basis.IDENTITY, v, "asphalt", true)
+	_es(c.corre.x < -0.015, "cabeza: en la curva a la derecha se va a la izquierda")
+	var sacude := {}
+	for piso: String in ["asphalt", "dirt", "curb"]:
+		c = CabezaConductor.new()
+		var suma := 0.0
+		var pico := 0.0
+		for i in 400:
+			c.anda(1.0 / 60.0, Basis.IDENTITY, Vector3(0, 0, -14), piso, true)
+			suma += absf(c.corre.y)
+			pico = maxf(pico, c.corre.abs().y)
+		sacude[piso] = suma / 400.0
+		_es(pico <= CabezaConductor.TOPE.y + 0.0001, "cabeza: %s no pasa el tope (medio %.2f mm, pico %.1f mm)" % [piso, suma * 2.5, pico * 1000.0])
+	_es(sacude.dirt > sacude.asphalt * 3.0, "cabeza: la tierra sacude mas que el asfalto")
+	c.anda(1.0 / 60.0, Basis.IDENTITY, Vector3(900, 0, 0), "asphalt", true)
+	_es(c.corre.length() < 0.09, "cabeza: moverlo de lugar no la dispara")

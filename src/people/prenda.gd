@@ -71,6 +71,14 @@ static func en(h: Human, cuerpo: String, m: Array[GeometryInstance3D]) -> void:
 		(m[0].material_override as ShaderMaterial).set_shader_parameter("cuelga", true)
 		p._cuelga = true
 	h.add_child(p)
+	h.prenda = p
+
+
+## En el auto la cadera se recuesta con la butaca: el corrimiento de la pollera, guardado con la cadera derecha, gira igual.
+var _recostada := false
+func recuesta(ang: float, cadera: Vector3) -> void:
+	_recostada = ang != 0.0
+	for m in mallas: m.set_instance_shader_parameter("recuesta", Vector4(ang, cadera.y, cadera.z, 0.0))
 
 
 ## Inercia: [hueso, cuanto rebota (rad/s), amortiguacion, tope en metros]
@@ -142,6 +150,7 @@ func _renglon(i: int, fase: float) -> Vector3:
 func _process(dt: float) -> void:
 	if human == null or human.anim == null or not mallas[0].is_visible_in_tree():
 		return
+	if _recostada and human.current not in EN_AUTO: recuesta(0.0, Vector3.ZERO)      # se bajo
 	if _cuelga:
 		_inercia(dt)
 	var i: int = MARCHAS.get(human.current, -1)

@@ -9,6 +9,7 @@ const LOD1 := 9.0
 const FAR := 85.0
 
 var look: Dictionary = {}
+var prenda: Prenda
 var skeleton: Skeleton3D
 var anim: AnimationPlayer
 var gait: Dictionary = {}          ## velocidad natural de cada ciclo, para que los pies no patinen
@@ -536,6 +537,23 @@ func eyes_lit(c: Color) -> void:
 
 ## Linea de contorno, compartida: solo en calidad Alta o Ultra (duplica el dibujo de los que estan cerca).
 static var _ink: ShaderMaterial
+## La camara esta en sus ojos: la piel que va debajo de la ropa no se dibuja (del medio del muslo para atras). Solo quien lleva la ropa aparte.
+## `muslo`: de la cadera a la rodilla, en las medidas del esqueleto; cero la vuelve a mostrar.
+func desde_sus_ojos(cadera: Vector3, muslo: Vector3) -> void:
+	if prenda == null: return
+	var largo := muslo.length()
+	for n in skeleton.get_children():
+		if n is MeshInstance3D and String(n.name).begins_with("Body"):
+			var m := n.material_override as ShaderMaterial
+			if m == null: continue
+			m.set_shader_parameter("tapado_en", cadera)
+			m.set_shader_parameter("tapado", Vector4(muslo.x / largo, muslo.y / largo, muslo.z / largo, largo * 0.73) if largo > 0.01 else Vector4.ZERO)
+			if largo > 0.01 and n.material_overlay:
+				n.set_meta("borde", n.material_overlay)
+				n.material_overlay = null
+			elif largo <= 0.01 and n.has_meta("borde"): n.material_overlay = n.get_meta("borde")
+
+
 static func _outline() -> ShaderMaterial:
 	if GraphicsSettings.level < 2:
 		return null
