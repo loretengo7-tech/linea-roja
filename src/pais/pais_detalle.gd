@@ -419,7 +419,7 @@ func _casas(r: Rect2, z: int, junto: bool, lejos: Dictionary, subs: Array, solid
 			if x < o.x or zz < o.y or x >= r.end.x or zz >= r.end.y or Pais.en_neon(x, zz) or junto and Pais.placa(x, zz, 11.0) != null or Pais.hay_agua(x, zz) or Pais.hay_agua(x + 9.0, zz + 9.0) or Pais.hay_agua(x - 9.0, zz - 9.0) or not Pais.seco(x, zz, 14.0):
 				continue
 			var ru := Pais.ruta(x, zz)
-			if ru.x < 13.5 or Paradores.frente(x, zz, 9.0):
+			if ru.x < 13.5 or not Pais.libre(x, zz) or Paradores.frente(x, zz, 9.0):
 				continue
 			var y0 := INF
 			var y1 := -INF
@@ -445,7 +445,8 @@ func _casas(r: Rect2, z: int, junto: bool, lejos: Dictionary, subs: Array, solid
 			if b.b > 0.62 and k > 0.62:
 				var s := Vector3(12.0 + 2.0 * _al(i, j, 11), 11.0 + 28.0 * pow(_al(i, j, 12), 2.0) * smoothstep(0.6, 1.0, b.b), 12.0 + 2.0 * _al(i, j, 13))
 				if z == 3:
-					s *= Vector3(1.7, 1.0, 1.7)
+					var ancho := minf(1.7, (ru.x - Pais.ANCHO - 0.75) / (Vector2(s.x, s.z).length() * 0.5))      # de lejos se agrandan, pero sin meterse en la ruta
+					s *= Vector3(ancho, 1.0, ancho)
 				var ed := Edificios.de(s.y, _al(i, j, 18))
 				s.y = Edificios.alto(ed)
 				var tono := (20.0 + int(_al(i, j, 16) * 12.0) + 0.5) / 32.0
@@ -487,7 +488,7 @@ func _casas(r: Rect2, z: int, junto: bool, lejos: Dictionary, subs: Array, solid
 				var k := _al(i, j, 21)
 				var x := (i + 0.2 + 0.6 * _al(i, j, 22)) * 32.0
 				var zz := (j + 0.2 + 0.6 * _al(i, j, 23)) * 32.0
-				if k > 0.30 or not r.has_point(Vector2(x, zz)) or Pais.bioma(x, zz).g < 0.6 or Paradores.frente(x, zz, 9.0) or Pais.ruta(x, zz).x < 14.0 or Pais.hay_agua(x, zz) or Pais.en_neon(x, zz) or junto and Pais.placa(x, zz, 9.0) != null or not Pais.seco(x, zz, 9.0):
+				if k > 0.30 or not Pais.libre(x, zz) or not r.has_point(Vector2(x, zz)) or Pais.bioma(x, zz).g < 0.6 or Paradores.frente(x, zz, 9.0) or Pais.ruta(x, zz).x < 14.0 or Pais.hay_agua(x, zz) or Pais.en_neon(x, zz) or junto and Pais.placa(x, zz, 9.0) != null or not Pais.seco(x, zz, 9.0):
 					continue
 				var id: String = "kakashi" if k < 0.14 else "secado" if k < 0.24 else "invernadero"
 				var at := Vector3(x - o.x, Pais.height(x, zz) - (0.05 if id != "invernadero" else 0.25), zz - o.y)

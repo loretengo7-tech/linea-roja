@@ -405,11 +405,19 @@ func _physics_process(dt: float) -> void:
 			want_jump = false
 			return
 		var k := lerpf(0.9, 1.0, minf(vig, 1.0))
-		velocity.y = IMPULSO * k
+		var impulso := IMPULSO
+		# Aumentar el impulso solo frente a un obstaculo alcanzable. Probar la
+		# capsula completa arriba y adelante, sin teleportar ni ignorar el techo.
+		if want.length_squared() > 0.5 and not human.carry:
+			var paso := want.normalized() * clampf(flat.length() * 0.36, 0.75, 2.7)
+			var arriba := Vector3.UP * 1.51
+			if test_move(global_transform.translated(Vector3.UP * 1.10), paso) and not test_move(global_transform, arriba) and not test_move(global_transform.translated(arriba), paso):
+				impulso = 6.25
+		velocity.y = impulso * k
 		_air = 0.2
 		_salto = true
 		_salto_y = global_position.y
-		_do(("jump_run" if human.lead() else "jump_run_r") if flat.length() > 2.4 else "jump_up", VUELO * k + 0.03)
+		_do(("jump_run" if human.lead() else "jump_run_r") if flat.length() > 2.4 else "jump_up", VUELO * k * impulso / IMPULSO + 0.03)
 		dusty.emit(0.5)
 		Life.needs.add("stamina", -5.0)
 	want_jump = false

@@ -1,5 +1,13 @@
 # Estado real del proyecto
 
+## 31/12 — PR 12, 13, 14 y 17 revisados: qué se tomó y qué no
+
+- **PR 12 (movimiento):** tomadas las poses de salto (recoge las piernas, los brazos empujan) y la reacción del cuerpo al chocar. No se tomó el viento relativo: ya lo hace `Vuelo`.
+- **PR 14 (paisaje):** tomado casi entero: techos de paja con fibras, hojas con puntas iluminadas, veta en las machiya, nieve que ya no sale quemada, estratos en la roca. No se tomó su canal: el actual es posterior.
+- **PR 17 (nieve y accesos):** tomados el salto que se adapta a un obstáculo alcanzable, las casas que respetan los caminos y los volúmenes lejanos que no invaden la ruta. No se tomaron los frentes de edificio (hay modelos completos desde entonces) ni los rebajes de terreno: están medidos sobre una altura que después cambió.
+- **PR 13 (faroles):** no se tomó: corre postes en posiciones medidas antes de los arreglos de calles que vinieron después, y esos arreglos ya despejan los accesos.
+- **Comprobado:** borde 20, cerros 130, caída 13, parador campo 13, guiones sin error. Shirakawa mirado antes y después en estilo realista.
+
 ## 31/12 — Pies en cuestas y escaleras, tropiezo, paradores revisados
 
 - **Pies** (`src/people/pies.gd`): el alto del piso se sigue en el mundo y no respecto del cuerpo; el pie apoyado queda clavado mientras se sube. Caminando en una cuesta de 16° el pie se hundía hasta 47 mm y ahora 4. En escaleras, si la punta ya está sobre el peldaño de arriba, el pie entero sube a esa altura.
