@@ -714,6 +714,9 @@ func _suelta(z: String) -> void:
 ## Con la pantalla tapada, antes de un traslado largo: suelta lo de aca y arma lo de alla repartido en cuadros, sin congelar el juego.
 func prepara(p: Vector3) -> void:
 	var z := zone_of(p)
+	if z == "pais" and tierra and zone in ["", "pais"]:
+		await pais_listo(p)
+		return
 	if z == zone or z in ["", "pais"] or side and side.ward.id == z and side.done:
 		return
 	var estaba := get_tree().paused
@@ -732,6 +735,22 @@ func prepara(p: Vector3) -> void:
 	var t0 := Time.get_ticks_msec()
 	while not side.work(30.0) and Time.get_ticks_msec() - t0 < 45000:
 		await get_tree().process_frame
+	get_tree().paused = estaba
+
+
+## El campo alrededor de un punto, en otros hilos y de a poco: subir al avion y bajar congelaban medio segundo.
+func pais_listo(p: Vector3) -> void:
+	var estaba := get_tree().paused
+	get_tree().paused = true
+	tierra.build()
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 8000:
+		tierra.update(p)
+		tierra.sitios.tick(p, 0.2)
+		var q0 := Time.get_ticks_usec()
+		while tierra.sitios._arma and Time.get_ticks_usec() - q0 < 12000: tierra.sitios.tick(p, 0.0)      # detras del fundido se puede ir mas rapido
+		await get_tree().process_frame
+		if tierra.quieto() and tierra.sitios._arma == null and Time.get_ticks_msec() - t0 > 80: break
 	get_tree().paused = estaba
 
 

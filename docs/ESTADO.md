@@ -1,5 +1,12 @@
 # Estado real del proyecto
 
+### Optimización: subir y bajar del avión sin congelarse
+- El campo alrededor de la pista se armaba de un saque. Ahora se arma en otros hilos detrás del fundido (`OpenWorld.pais_listo`), con el juego en pausa.
+- **Medido** con `tests/dev/viaje_medido` (Haneda → Shin-Chitose, misma máquina, sin placa de video): el peor cuadro al embarcar bajó de 1023 a 76 ms y al bajar de 736 a 55 ms; el fundido dura hasta 5 s más en esa máquina. Con otro programa corriendo a la vez dio 131 y 151 ms. `viajes_test avion` 0 mal.
+- **Sin comprobar:** el tiempo del fundido en un teléfono. Quedan picos de 30 a 90 ms en vuelo cuando el terreno cambia de detalle.
+- `piso_test` 30 bien, `action_test escuela` 24 bien, `life_test` 59/59, `audit_homes` 702 combinaciones sin problemas.
+- `piso_test` mostró errores de «RID» en `ShibZone._collect` al cargar en varios hilos sin pantalla. Puede ser la misma causa de la caída única vista al aterrizar; no está confirmado ni se vio con pantalla.
+
 ### Fiestas de la escuela por calendario
 - Fechas japonesas en `LifeCampus.FIESTAS`: graduación (21 de marzo), ingreso (9 de abril), festival deportivo (7 de junio y 13 de octubre) y festival cultural (4 de noviembre). Aviso el día antes y ese mismo día; no hay clases ni faltas.
 - En la puerta de cualquier escuela, de 7 a 17 (`src/open/fiesta_escolar.gd`): tela roja y blanca, cartel, arco de flores, banderines, pista y toldos, o tres puestos de comida. De 9 a 15 los chicos posan, corren, alientan o comen. Se puede sacar la foto del curso, correr los 100 metros o comprar yakisoba, wataame y takoyaki.

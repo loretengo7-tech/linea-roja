@@ -149,6 +149,9 @@ func _avion(a: String, b: String) -> void:
 		if i < 0:
 			return
 		w.use_prompt(i)
+	for i in 1200:
+		if w.ride.on and r.volando(): break
+		await get_tree().process_frame
 	await _sec(2.5)
 	t("avion %s: voy arriba" % n, w.ride.on and r.volando() and w.walker.mode == Walker.Mode.HIDDEN)
 	if not r.volando():

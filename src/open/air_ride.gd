@@ -267,10 +267,13 @@ static func _pista(id: String, hacia: Vector3, sale: bool) -> Array:
 	return [o - d * 285.0 if sale else o + d * 210.0, d, m.origin.y + 0.10]
 
 
-func _en(s: float) -> Vector3:
-	var c: Curve3D = _vuelo.p
-	var p := c.sample_baked(clampf(s, 0.0, _vuelo.largo), true)
-	var y: PackedFloat32Array = _vuelo.y
+func _en(s: float) -> Vector3: return _punto(_vuelo, s)
+
+
+static func _punto(ruta: Dictionary, s: float) -> Vector3:
+	var c: Curve3D = ruta.p
+	var p := c.sample_baked(clampf(s, 0.0, ruta.largo), true)
+	var y: PackedFloat32Array = ruta.y
 	var k := clampf(s / 20.0, 0.0, y.size() - 1.001)
 	p.y = lerpf(y[int(k)], y[int(k) + 1], k - int(k))
 	return p
@@ -289,6 +292,7 @@ func _despega() -> void:
 	_busy = true
 	AudioManager.ui("bus_door", -6.0)
 	var dice: Array = [""]
+	var ruta := trazar(ticket.from, ticket.to)
 	await world.ui.fade(func() -> void:
 		dice[0] = _espera()
 		var de: String = world.insides.at
@@ -297,7 +301,7 @@ func _despega() -> void:
 		world.insides.at = ""
 		world.walker.stand()
 		world.on_place(de, "")
-		_vuelo = trazar(ticket.from, ticket.to)
+		_vuelo = ruta
 		_u = 0.0 if ticket.from != "" else 420.0
 		_v = 0.0 if ticket.from != "" else 80.0
 		_t = 0.0
@@ -324,7 +328,7 @@ func _despega() -> void:
 			_lado = 1.0 if dir.cross(Vector3.UP).dot(f - medio) > 0.0 else -1.0
 		if float(ticket.get("lado", 0.0)) != 0.0: _lado = signf(float(ticket.lado))      # el que eligio al comprar
 		_mira()
-		_hum.play(), 0.5)
+		_hum.play(), 0.5, _punto(ruta, 0.0 if ticket.from != "" else 420.0))
 	_busy = false
 	if dice[0] != "": Life.notify("赤い夜航空", dice[0], "warn")
 	Life.notify("赤い夜航空 · Vuelo a " + nombre(ticket.to), "Abrochate el cinturón: mirá por la ventanilla.", "good")
@@ -584,7 +588,7 @@ func _llegar() -> void:
 		Life.stat("trips")
 		world.sky.snap(Life.hour(), Life.weather())
 		ride.to_name = nombre(z)
-		ride._arrived(), 0.7)
+		ride._arrived(), 0.7, baja_en(ticket.to)[0])
 	_busy = false
 
 

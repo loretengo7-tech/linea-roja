@@ -9,6 +9,7 @@ var _lentos := []
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS      # tambien mide mientras se arma algo con el juego en pausa
 	process_priority = -1000
 	process_physics_priority = -1000
 	var a := OS.get_cmdline_user_args() + PackedStringArray(["haneda", "chitose"]).slice(OS.get_cmdline_user_args().size())
@@ -17,6 +18,7 @@ func _ready() -> void:
 	Life.new_game(0, {"name": "Ana", "surname": "Paz", "look": Look.default_look()}, "vida")
 	Life.bank.earn(90000.0, "prueba")
 	w = load("res://scenes/open_world.tscn").instantiate()
+	w.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(w)
 	if not w.is_ready_to_show: await w.ready_to_show
 	_va("ciudad")
@@ -35,6 +37,7 @@ func _ready() -> void:
 	await _seg(1.0)
 	_va("embarcar")
 	r.use_gate()
+	while not r.volando(): await get_tree().process_frame
 	await _seg(2.0)
 	_va("despegar")
 	while r.volando() and r._u < float(r._vuelo.despega) + 1500.0: await get_tree().process_frame

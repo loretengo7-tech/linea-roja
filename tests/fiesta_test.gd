@@ -3,11 +3,13 @@ extends Node
 
 var w: OpenWorld
 var bad := 0
+var ok_n := 0
 
 
 func t(what: String, ok: bool) -> void:
 	print(("bien  " if ok else "FALLA ") + what)
 	bad += int(not ok)
+	ok_n += int(ok)
 
 
 func _sec(s: float) -> void:
@@ -68,5 +70,5 @@ func _ready() -> void:
 	Life.s.minutes = dia(4, 14) * 1440.0 + 9.5 * 60.0
 	await _sec(3.0)
 	t("al otro dia no queda nada", w.campus.fiesta == null)
-	print("RESULTADO fiesta: %d mal" % bad)
+	print("RESULTADO fiesta: %d bien, %d mal" % [ok_n, bad])
 	get_tree().quit(bad)
