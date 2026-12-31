@@ -285,6 +285,7 @@ func use(d: Dictionary) -> void:
 		"train": train.use(d)
 		"air": air.use_gate()
 		"lado": air.otro_lado()
+		"pedir": if air.cabina: air.cabina.pedir(String(d.get("q", "")))
 
 
 func prompts(o: Array, p: Vector3) -> void:

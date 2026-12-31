@@ -36,6 +36,7 @@ var _giro := 0.0
 var _vel := Vector3.ZERO
 var _avisos := 0
 var _gente: Array = []
+var cabina: Cabina
 
 
 func setup(w: OpenWorld, r: Ride) -> void:
@@ -179,6 +180,7 @@ func riding_prompts(o: Array) -> void:
 	o.append({"text": "Saltear el vuelo", "act": "ride", "data": {"do": "skip"}, "d": 0.0, "pri": 0})
 	o.append({"text": "Ver desde afuera" if world.cam.mode == WorldCamera.Mode.FIRST else "Volver al asiento", "act": "ride", "data": {"do": "view"}, "d": 0.0, "pri": 1})
 	if world.cam.mode == WorldCamera.Mode.FIRST:
+		if cabina: cabina.prompts(o)
 		o.append({"text": "Cambiar de ventanilla", "act": "ride", "data": {"do": "lado"}, "d": 0.0, "pri": 2})
 
 
@@ -353,6 +355,9 @@ func _armar() -> void:
 	_nave.add_child(_luz)
 	_hacer_nubes()
 	_sentar()
+	cabina = Cabina.new()
+	_nave.add_child(cabina)
+	cabina.armar(PISO, _asiento_z(), CZ + Z0 - 0.2, CZ + Z0 + 13.5 * PASO_FILA, hash([ticket.from, ticket.to, Life.day()]))
 
 
 func _asiento_z() -> float: return CZ + Z0 + (_fila + 0.62) * PASO_FILA
@@ -496,6 +501,11 @@ func _ubica(dt: float) -> void:
 	var t := Time.get_ticks_msec() * 0.001
 	var piso := clampf(_v / 60.0, 0.0, 1.0) * (1.0 - smoothstep(0.4, 3.0, alto))      # ruedas en la pista
 	p.y += sin(t * 31.0) * 0.012 * piso + (sin(t * 0.7) * 0.5 + sin(t * 1.9) * 0.12) * smoothstep(40.0, 200.0, alto)
+	if is_instance_valid(cabina) and dt > 0.0:
+		var s: Dictionary = world.sky.state
+		var e := cabina.tick(dt, _u > float(_vuelo.despega) + 1500.0 and rest > 2400.0, clampf(float(s.get("rain", 0.0)) * 0.9 + world.sky.tifon * 0.5, 0.0, 1.2))
+		p.y += e.x
+		b = b * Basis(Vector3.RIGHT, e.y) * Basis(Vector3.BACK, e.z)
 	_vel = dir * _v
 	_nave.global_transform = Transform3D(b, p)
 	var fp := world.cam.mode == WorldCamera.Mode.FIRST
@@ -503,6 +513,7 @@ func _ubica(dt: float) -> void:
 	_dentro.visible = fp
 	for h: Human in _gente:
 		h.visible = fp
+	if is_instance_valid(cabina): cabina.visible = fp
 	_tren.visible = not fp and alto < 60.0
 	_luz.light_energy = 0.7 if world.sky.dark() else 1.5
 	world.cam.nave = b if fp else Basis.IDENTITY
@@ -595,5 +606,6 @@ func _clear() -> void:
 			n.queue_free()
 	_nave = null
 	_nubes = null
+	cabina = null
 	_gente = []
 	ticket = {}

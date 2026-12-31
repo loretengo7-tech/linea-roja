@@ -1,5 +1,9 @@
 # Estado real del proyecto
 
+### Vuelos con turbulencia y servicio a bordo
+- `src/open/cabina.gd`: pozos de aire (más fuertes con lluvia o tifón), cartel de cinturones que se enciende con su campanita, y alguien que pasa con el carrito: frena en tu fila y se puede pedir té, jugo o un onigiri. Con turbulencia el carrito se detiene.
+- **Comprobado:** `viajes_test avion` 0 mal en ida y vuelta (turbulencia 0,63; pasa el carrito y sirve; sin saltos) y capturas de la cabina (`tests/dev/cabina_ver`). **Sin comprobar:** que la sacudida no moleste en un teléfono; un vuelo con tifón.
+
 ### Cortinas con brisa, pasto que peina el tren y mochilas con peso
 - **Cortinas de casa:** se inflan cuando las ventanas están abiertas (de día, sin lluvia ni frío; en verano hasta más tarde) y se aquietan al cerrar. Variable global nueva `brisa`; `Viento.ventanas` decide. De paso, **el paño derecho salía negro** desde siempre (tenía la sombra horneada al revés): corregido en `Models._cortina`.
 - **Tren:** el pasto de al lado de la vía se acuesta a su paso y vuelve, igual que con los autos pero más fuerte.

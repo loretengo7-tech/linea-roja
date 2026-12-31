@@ -161,6 +161,8 @@ func _avion(a: String, b: String) -> void:
 	var gira := 0.0
 	var b0: Basis = r._nave.global_basis
 	var toque := 0.0
+	var pozo := 0.0
+	var te := false
 	while w.ride.on and s < 400.0:
 		await get_tree().process_frame
 		s += 1.0 / 60.0
@@ -168,6 +170,13 @@ func _avion(a: String, b: String) -> void:
 			if r._busy or not r.volando():
 				continue
 			break
+		pozo = maxf(pozo, r.cabina.sacude)
+		if r.cabina.junto and not te and w.cam.mode == WorldCamera.Mode.FIRST:
+			w._find()
+			var q := _prompt("Pedir té")
+			if q >= 0:
+				w.use_prompt(q)
+				te = r.cabina.servido
 		var p: Vector3 = r._nave.global_position
 		salto = maxf(salto, p.distance_to(antes_p))
 		gira = maxf(gira, b0.get_rotation_quaternion().angle_to(r._nave.global_basis.get_rotation_quaternion()))
@@ -179,6 +188,9 @@ func _avion(a: String, b: String) -> void:
 		if b != "" and r._u > float(r._vuelo.toca):
 			toque = maxf(toque, absf(p.y - Aeropuerto.marco(Aeropuerto.de(b)).origin.y))
 	print("    vuelo %.0f s, salto mayor %.2f m por cuadro, giro mayor %.2f grados, altura %.0f, lo mas cerca del suelo %.0f, en pista a %.2f" % [s, salto, rad_to_deg(gira), alto, libre, toque])
+	print("    turbulencia mayor %.2f" % pozo)
+	t("avion %s: hay algun pozo de aire" % n, pozo > 0.25 and pozo <= 1.4)
+	t("avion %s: pasa el carrito y me sirve" % n, te)
 	t("avion %s: sin saltos" % n, salto < 6.0 and gira < 0.03)
 	t("avion %s: vuela alto y lejos de los cerros" % n, alto > 400.0 and libre > 30.0)
 	t("avion %s: se posa en la pista" % n, b == "" or toque < 0.6)
