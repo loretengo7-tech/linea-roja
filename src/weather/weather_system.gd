@@ -152,6 +152,8 @@ func _a_lo_anime(time: String, grey: float, over: Color, sol: float, m: ShaderMa
 	m.set_shader_parameter("pano_" + ["dia", "tarde", "noche"][k], load("res://assets/estilo/cielo_%s.webp" % ["dia", "tarde", "noche"][k]))
 	m.set_shader_parameter("momento", [Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)][k])
 	m.set_shader_parameter("tinte", Vector4(over.r, over.g, over.b, smoothstep(0.10, 1.0, grey) * 0.90))
+	m.set_shader_parameter("pano_tormenta", load("res://assets/estilo/cielo_tormenta.webp"))
+	m.set_shader_parameter("nube", smoothstep(0.25, 0.70, grey))
 	m.set_shader_parameter("giro", 0.147 + atan2(sun.basis.z.x, sun.basis.z.z) / TAU)
 	m.set_shader_parameter("horizon", ([Color(0.56, 0.80, 0.90), Color(0.98, 0.72, 0.52), Color(0.20, 0.30, 0.55)][k] as Color).lerp(over, grey))
 	sun.light_color = ([Color(1.0, 0.945, 0.84), Color(1.0, 0.72, 0.48), Color(0.62, 0.70, 1.0)][k] as Color).lerp(Color(0.85, 0.89, 0.95), grey * 0.7)

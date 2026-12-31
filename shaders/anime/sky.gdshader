@@ -39,6 +39,8 @@ uniform vec2 wind = vec2(0.0011, 0.0004);
 uniform sampler2D pano_dia : source_color, filter_linear, repeat_enable;
 uniform sampler2D pano_tarde : source_color, filter_linear, repeat_enable;
 uniform sampler2D pano_noche : source_color, filter_linear, repeat_enable;
+uniform sampler2D pano_tormenta : source_color, filter_linear, repeat_enable;
+uniform float nube = 0.0;                        // cuanto tapa el cielo de nubes pintadas
 uniform vec3 momento = vec3(1.0, 0.0, 0.0);      // cuanto hay de cada uno
 uniform vec4 tinte = vec4(0.0);                  // nublado, tormenta o noche roja: se lleva el color
 uniform float giro = 0.0;                        // el sol pintado del atardecer queda donde esta el sol de verdad
@@ -47,7 +49,16 @@ vec3 pintado(vec3 d) {
 	if (momento.x > 0.004) { c += textureLod(pano_dia, g, 0.0).rgb * momento.x; }
 	if (momento.y > 0.004) { c += textureLod(pano_tarde, vec2(giro - u, g.y), 0.0).rgb * momento.y; }
 	if (momento.z > 0.004) { c += textureLod(pano_noche, g, 0.0).rgb * momento.z; }
-	return mix(c, (dot(c, vec3(0.3, 0.5, 0.2)) * 1.25 + 0.34) * tinte.rgb * vec3(1.02, 1.03, 1.12), tinte.a);
+	c = mix(c, (dot(c, vec3(0.3, 0.5, 0.2)) * 1.25 + 0.34) * tinte.rgb * vec3(1.02, 1.03, 1.12), tinte.a);
+	if (nube > 0.004) {      // nublado y tormenta: dos vueltas del mismo cielo, la de adelante mas rapida; con tormenta, mas hondo
+		vec3 a = textureLod(pano_tormenta, vec2(u + sky_t * 0.00022, g.y), 0.0).rgb;
+		float l = textureLod(pano_tormenta, vec2(0.37 - u * 2.0 - sky_t * 0.0005, g.y * 0.92 + 0.02), 0.0).g;
+		a = mix(a, vec3(0.50, 0.55, 0.66), 0.42 * (1.0 - tormenta)) * (0.86 + 0.34 * l);
+		a += vec3(0.42, 0.50, 0.78) * rayo.w * smoothstep(0.25, 0.65, a.g) * (0.12 + 0.88 * pow(max(dot(normalize(d.xz + 1e-5), normalize(rayo.xy + 1e-4)), 0.0), 6.0));
+		a = mix(a, vec3(dot(a, vec3(0.3, 0.5, 0.2))) * vec3(0.98, 1.0, 1.04), 0.30);
+		c = mix(c, a * dot(tinte.rgb, vec3(0.3, 0.5, 0.2)) * mix(2.0, 1.75, tormenta), nube);
+	}
+	return c;
 }
 #endif
 const float MOON_R = 0.025;
@@ -168,7 +179,7 @@ void sky() {
 	float cover = 0.0;
 #ifdef ANIME
 	if (d.y >= 0.0) {
-		vec3 c = pintado(d); cover = smoothstep(0.10, 0.34, dot(c, vec3(0.33))) * momento.z;
+		vec3 c = pintado(d); c = mix(c, horizon, nube * smoothstep(0.075, 0.0, d.y) * 0.85); cover = max(smoothstep(0.10, 0.34, dot(c, vec3(0.33))) * momento.z, nube);
 		col = c + sun_c * mie * haze * 0.35 * (1.0 - tinte.a) + beyond * (1.0 - cover);
 	}
 #else
@@ -209,12 +220,17 @@ void sky() {
 		col = mix(col, cloud_lit, ci * 0.55 * fade);
 		col = mix(col, cc, cover);
 	} else col += beyond;
+#endif
 	if (tormenta > 0.01 && !AT_CUBEMAP_PASS && d.y > -0.02 && d.y < 0.30) {      // a lo lejos se ve llover: cortinas inclinadas que cuelgan de la nube
 		float az = atan(d.z, d.x) * 0.31831 + d.y * 0.10 + sky_t * 0.0004;
 		float cor = smoothstep(0.40, 0.66, textureLod(cloud_tex, vec2(az, 0.13), 3.0).r) * (0.75 + 0.5 * (textureLod(cloud_tex, vec2(az * 14.0, d.y * 0.25 + 0.4), 1.0).g - 0.5));
-		col = mix(col, mix(cloud_dark, horizon, 0.45) * 0.72, clamp(cor, 0.0, 1.0) * smoothstep(0.30, 0.08, d.y) * smoothstep(-0.02, 0.07, d.y) * 0.70 * tormenta);
-	}
+#ifdef ANIME
+		vec3 agua = mix(vec3(0.27, 0.32, 0.45) * dot(tinte.rgb, vec3(0.3, 0.5, 0.2)) * 1.5, horizon, 0.25);
+#else
+		vec3 agua = mix(cloud_dark, horizon, 0.45) * 0.72;
 #endif
+		col = mix(col, agua, clamp(cor, 0.0, 1.0) * smoothstep(0.30, 0.08, d.y) * smoothstep(-0.02, 0.07, d.y) * 0.70 * tormenta);
+	}
 	if (arco > 0.005 && !AT_CUBEMAP_PASS && d.y > -0.02) {      // 42 grados alrededor del punto opuesto al sol, el rojo por fuera; el segundo, mas palido y al reves
 		float an = degrees(acos(clamp(-mu, -1.0, 1.0)));
 		float x1 = (an - 40.2) / 2.2; float x2 = (53.6 - an) / 3.2;

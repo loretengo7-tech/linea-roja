@@ -1,5 +1,11 @@
 # Estado real del proyecto
 
+## 31/12 — Cielo de tormenta pintado (estilo animé)
+
+- Con lluvia, tormenta o nublado el cielo animé tenía las nubes de buen tiempo teñidas de gris. Ahora tiene su propio cielo a pinceladas (`cielo_tormenta.webp`, de una foto CC0; se rehace con `tools/estilo/cielo_tormenta.py`), en dos capas que corren a distinta velocidad, con cortinas de lluvia a lo lejos y relámpagos que prenden la nube. También en las carreras.
+- La luna ya no se ve a través de la tormenta, el horizonte se funde con la bruma y el mar animé se pone de plomo con temporal.
+- **Comprobado:** dibujado de día, al atardecer y de noche, en Shibuya y en la playa de Kamakura. `shibuya_test via0` 12 bien, `pais_test auto` 0 mal. **Sin comprobar:** el relámpago dibujado sobre este cielo, y el costo en un teléfono.
+
 ## 31/12 — Ambulancias y bomberos en el tránsito; baldosas con relieve; gestos sin saltos
 
 - **Urgencias** (`src/open/urgencia.gd`): cada 4 a 9 minutos pasa una ambulancia o una camioneta de bomberos con sirena y luces. No espera el semáforo (lo cruza despacio), va por el medio, y los demás se corren a la izquierda y aflojan. Si viene atrás de quien maneja, avisa.

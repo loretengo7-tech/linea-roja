@@ -103,6 +103,9 @@ void fragment() {
 		foam *= smoothstep(0.02, 0.12, lamina) * 0.6; foam += smoothstep(0.010, 0.002, bo) * 0.85 + smoothstep(0.075, 0.0, bo) * smoothstep(0.50, 0.66, texture(noise_tex, p * 0.55 + TIME * 0.02).b) * 0.7;
 	}
 	foam = clamp(foam, 0.0, 1.0) * (1.0 - dist);
+#ifdef ANIME
+	body = mix(body, mix(vec3(dot(body, vec3(0.25, 0.55, 0.20))), body, 0.42) * vec3(0.74, 0.80, 0.86), 0.9 * rain_amount);      // con temporal el agua se pone de plomo
+#endif
 	ALBEDO = mix(body, vec3(0.82, 0.86, 0.87), foam);
 	ROUGHNESS = mix(0.05 + 0.05 * (1.0 - close) + dist * 0.18 + 0.10 * rain_amount, 0.85, foam);
 	SPECULAR = 0.5;

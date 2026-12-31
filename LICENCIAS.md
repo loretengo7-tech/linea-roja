@@ -45,6 +45,7 @@ Se redujeron triángulos, se unieron texturas y se adaptaron al esqueleto del ju
 | Texturas base de terreno | cc0textures.com, vía demo de hterrain | CC0 |
 | Piedras de río de arroyos, bosque y playa («Lowpoly Rocks - Free Download») | [norgeotloic](https://sketchfab.com/3d-models/c5da5675001f4bec9ecfbc8343453417) | CC BY 4.0 |
 | Iluminación del garaje (ferndale_studio_04) | Poly Haven | CC0 |
+| Cielo de tormenta del estilo animé (`cielo_tormenta.webp`, a partir de overcast_soil_puresky, pasado a pinceladas) | Poly Haven | CC0 |
 | 237 muebles y objetos fotorrealistas (piezas `ph_`), varias fotos de comida de las etiquetas y texturas de madera, piedra, tela y revoque | [Poly Haven](https://polyhaven.com) | CC0 |
 | Comidas y máquinas de arcade (piezas `cm_` y `kn_`) | [Kenney](https://kenney.nl): Food Kit, Mini Arcade y Mini Market | CC0 |
 | Edificios, calles y relieve de Shibuya, Akihabara y Tokio (modificados: malla reducida, relieve corregido, pasajes, locales e interiores inventados) | 「3D都市モデル（Project PLATEAU）渋谷区・千代田区・台東区・文京区・中央区・港区（2025年度）」（国土交通省）（https://www.mlit.go.jp/plateau/）を加工して作成 | CC BY 4.0 |
