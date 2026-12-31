@@ -1,5 +1,14 @@
 # Estado real del proyecto
 
+### La terminal del aeropuerto se mueve
+- **Escaleras mecánicas** (`src/pais/terminal_mov.gd`): una sube y otra baja, con escalones que se mueven y llevan de verdad a quien se para encima. Llegan a un balcón nuevo que mira al hall y, por un puente con baranda, a la terraza de los aviones, que antes solo tenía la escalera de afuera (sigue estando).
+- **Control de seguridad** a los dos lados del tablero: arco, máquina de rayos, bandejas y personal. No traba el paso.
+- **Cinta de valijas:** ahora gira. Hay gente esperando y uno a tres pasajeros que suben, miran la pista y vuelven.
+- **Muros de los costados:** quedaba una cuña abierta entre el muro y el techo por la que se veía el cielo; se cerró.
+- Vale para todos los aeropuertos, porque comparten la terminal. No cambió ningún punto de compra ni de embarque.
+- **Comprobado:** `tests/dev/terminal_ver.tscn`: un cuerpo quieto llega arriba en 15,1 s y abajo en 15,6 s, y caminando por el puente se llega a la terraza. `ciudad_test` 21/0. Mirado en fotos de Haneda.
+- **Sin comprobar:** con el personaje del jugador y su cámara, los otros aeropuertos, los estilos animé y realista, un teléfono. Falta ascensor y separar las llegadas.
+
 ### El mal tiempo cruza el país
 - **Frentes que viajan** (`src/life/frentes.gd`): la lluvia entra por el oeste. Lo que moja Fukuoka llega a Osaka unas horas después, después a Tokio y al final a Sapporo. Sale del mismo pronóstico de siempre, leído antes o después según el lugar: no se sortea de nuevo ni se guarda nada en la partida. En Shibuya no cambia nada. Tifones y alertas siguen siendo a la misma hora para todos.
 - **Todo dice lo mismo:** cielo, aviso del teléfono, radar, tablero de los aeropuertos y tele usan el tiempo del lugar donde estás. El teléfono y la tele suman cómo está en las grandes ciudades.

@@ -50,13 +50,13 @@ func armar(air: Pausa = null) -> void:
 	name = "Sitio_" + String(sitio.id)
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_here = marco(sitio)
-	for f: Callable in [_suelos, _pista, _terminal, _interior, _mangas, _terraza, _torre_control, _hangares, _cercos]:
+	for f: Callable in [_suelos, _pista, _terminal, _interior, _balcon, _control, _mangas, _terraza, _torre_control, _hangares, _cercos]:
 		if air and air.corto(): await air.sigue
 		_b = MeshBuffer.new()
 		_solid = []
 		_vidrio = MeshBuffer.new()
 		f.call()
-		_place(_here, LEJOS_AIRE if f != _interior else 260.0)
+		_place(_here, LEJOS_AIRE if f not in [_interior, _balcon, _control] else 260.0)
 		if not _vidrio.empty():
 			var n := MeshInstance3D.new()
 			n.mesh = Models.mesh_from({WorldMaterials.get_role("glass"): _vidrio})
@@ -86,6 +86,9 @@ func armar(air: Pausa = null) -> void:
 	_ruido.max_distance = 900.0
 	_avion.add_child(_ruido)
 	_ciclo = randf() * 60.0
+	var mov := TerminalMov.new()
+	add_child(mov)
+	mov.armar(_pieza(_un_escalon), _pieza(_una_valija), _here)
 	_sendas()
 	listo = true
 
@@ -179,7 +182,7 @@ func _process(dt: float) -> void:
 
 
 ## Gente de la terminal: se suma de a uno cuando estoy cerca.
-const LUGARES := [[-30.5, -61.2, 0.0, "idle"], [-23.5, -61.2, 0.0, "idle"], [30.5, -61.2, 0.0, "idle"], [-63.0, -61.4, 0.0, "idle"], [1.8, -78.3, 0.0, "idle"], [-26.0, -54.4, PI, "idle"], [-20.0, -73.0, PI, "sit"], [-18.2, -73.0, PI, "sit"], [18.5, -73.0, PI, "sit"],
+const LUGARES := [[-30.5, -61.2, 0.0, "idle"], [-23.5, -61.2, 0.0, "idle"], [30.5, -61.2, 0.0, "idle"], [-63.0, -61.4, 0.0, "idle"], [15.5, -67.4, 0.0, "idle"], [62.0, -58.5, PI, "phone_text"], [-15.5, -67.4, 0.0, "idle"], [56.5, -58.6, PI, "idle"], [1.8, -78.3, 0.0, "idle"], [-26.0, -54.4, PI, "idle"], [-20.0, -73.0, PI, "sit"], [-18.2, -73.0, PI, "sit"], [18.5, -73.0, PI, "sit"],
 	[32.0, -73.0, PI, "sit"], [8.0, -57.0, 2.7, "phone_text"], [-6.0, -78.0, PI, "idle"]]
 
 func _poblar(c: Camera3D) -> void:
@@ -193,7 +196,7 @@ func _poblar(c: Camera3D) -> void:
 	if Engine.get_process_frames() % 5 == 0:      # donde se actua una escena no queda nadie parado en el medio
 		for h: Human in _gente:
 			h.visible = h.global_position.distance_to(ShibFolk.corte) > 7.0
-	if _gente.size() < LUGARES.size() - (3 - GraphicsSettings.level) * 2 and Engine.get_process_frames() % 6 == 0:
+	if _gente.size() < LUGARES.size() - (3 - GraphicsSettings.level) * 3 and Engine.get_process_frames() % 6 == 0:
 		var e: Array = LUGARES[_gente.size()]
 		var r := RandomNumberGenerator.new()
 		r.seed = hash([sitio.id, _gente.size()])
@@ -218,14 +221,14 @@ func _sendas() -> void:
 				o.append(_here * a.lerp(b, float(k) / n))
 		sendas.append(o)
 	linea.call([Vector2(-66, 40), Vector2(66, 40)])
-	linea.call([Vector2(0, 40), Vector2(0, 52), Vector2(12, 64), Vector2(12, 66.5), Vector2(40, 66.5)])
+	linea.call([Vector2(0, 40), Vector2(0, 52), Vector2(14, 63.6), Vector2(14, 68.6), Vector2(20, 68.8), Vector2(40, 66.5)])
 	linea.call([Vector2(-37.5, 40), Vector2(-37.5, 52), Vector2(-12, 53), Vector2(0, 52)])
 	linea.call([Vector2(37.5, 40), Vector2(37.5, 52), Vector2(12, 53)])
 	# adentro: del hall a los mostradores, por los costados a las tres puertas, y de la cinta de valijas a la calle
 	linea.call([Vector2(-37.5, 52), Vector2(-27, 56), Vector2(-14, 56), Vector2(-12, 53)])
 	linea.call([Vector2(37.5, 52), Vector2(27, 56), Vector2(14, 56), Vector2(12, 53)])
-	linea.call([Vector2(-14, 56), Vector2(-14, 67), Vector2(-9, 69.5), Vector2(0, 69.5), Vector2(9, 69.5), Vector2(12, 66.5)])
-	linea.call([Vector2(-14, 67), Vector2(-26, 67.2), Vector2(-40, 67.2), Vector2(-50, 74), Vector2(-50, 76)])
+	linea.call([Vector2(-14, 56), Vector2(-14, 68.4), Vector2(-9, 69.5), Vector2(0, 69.5), Vector2(9, 69.5), Vector2(14, 68.6)])
+	linea.call([Vector2(-14, 68.4), Vector2(-20, 69.0), Vector2(-26, 67.2), Vector2(-40, 67.2), Vector2(-50, 74), Vector2(-50, 76)])
 	linea.call([Vector2(40, 66.5), Vector2(40, 69.0), Vector2(50, 74), Vector2(50, 76)])
 	linea.call([Vector2(0, 69.5), Vector2(0, 76)])
 	linea.call([Vector2(37.5, 52), Vector2(50, 57), Vector2(60, 58)])
@@ -392,9 +395,17 @@ func _terminal() -> void:
 		_c(u, 3.62, 41.4, 7.0, 0.05, 0.4, col("fff2cf", 3))
 		_words(["国内線 到着", "出発ロビー", "国内線 出発"][k], Vector3(u, 4.25, -38.6), 0.62, "f8f4ea")
 		_c(u, 4.25, 38.75, 5.2, 0.9, 0.16, col("1f2b4a", 1))
-	for s: float in [-1.0, 1.0]:      # muros de los costados
-		_c(75.0 * s, 5.0, 62.2, 0.4, 10.0, 36.6, bla, true)
-		_c(75.25 * s, 6.4, 62.2, 0.1, 1.2, 30.0, col("c8242c", 1))
+	_c(-75.0, 5.0, 62.2, 0.4, 10.0, 36.6, bla, true)      # muros de los costados; el derecho tiene el paso a la terraza
+	_c(-75.25, 6.4, 62.2, 0.1, 1.2, 30.0, col("c8242c", 1))
+	for r: Array in [[43.9, 70.5, 0.0, 10.0], [73.5, 80.5, 0.0, 10.0], [70.5, 73.5, 0.0, 4.15], [70.5, 73.5, 6.9, 10.0]]:
+		_c(75.0, (r[2] + r[3]) * 0.5, (r[0] + r[1]) * 0.5, 0.4, r[3] - r[2], r[1] - r[0], bla, true)
+	for s: float in [-1.0, 1.0]:      # del muro al techo quedaba una cuña abierta por la que se veia el cielo
+		for i in 12:
+			var va := 43.9 + 36.6 * i / 12.0
+			var alto := maxf(_techo(va), _techo(va + 3.05)) + 0.2
+			_c(75.0 * s, (9.9 + alto) * 0.5, va + 1.525, 0.4, alto - 9.9, 3.05, bla)
+	_c(75.25, 6.4, 58.6, 0.1, 1.2, 22.8, col("c8242c", 1))
+	_c(75.25, 6.4, 75.5, 0.1, 1.2, 3.0, col("c8242c", 1))
 	# el nombre, grande, sobre el alero
 	_letras(sitio.jp, Vector3(0, _techo(38.0) + 2.6, -39.0), 3.6)
 	_letras(NOMBRE.get(sitio.id, "AIRPORT"), Vector3(0, _techo(38.0) + 0.95 + 0.25, -38.2), 0.9)
@@ -543,14 +554,15 @@ func _interior() -> void:
 		_c(-66.0 + q * 0.75, 1.2, 59.5, 0.5, 0.2, 0.4, col(["f4f1ea", "e85a4a", "f4a8c0", "f2c21a"][az.randi() % 4], 1))
 	# cinta de equipaje y valijas
 	_c(60.0, 0.4, 62.0, 11.0, 0.5, 5.0, col("6d7078", 6), true)
-	_c(60.0, 0.68, 62.0, 8.2, 0.1, 2.2, bla)
+	_c(60.0, 0.655, 62.0, 10.6, 0.02, 4.6, col("23262e", 1))      # la banda de goma; las valijas las mueve TerminalMov
+	_c(60.0, 0.78, 62.0, 6.6, 0.24, 1.9, bla)
+	_c(60.0, 1.20, 62.0, 4.6, 0.62, 0.5, azul)
+	for s: float in [1.0, -1.0]:
+		_words("ようこそ  Bienvenidos", Vector3(60.0, 1.20, -62.0 + 0.27 * s), 0.34, "f8f4ea", 0.0 if s > 0.0 else PI)
 	_c(60.0, 3.2, 64.8, 6.0, 0.8, 0.2, azul)
 	_words("手荷物受取  Equipaje", Vector3(60.0, 3.2, -64.65), 0.42, "f8f4ea")
 	for s: float in [-1.0, 1.0]:
 		_tube(Vector3(60.0 + 2.8 * s, 0.1, -64.8), Vector3(60.0 + 2.8 * s, 2.8, -64.8), 0.06, 0.06, bla, 6)
-	for q in 11:
-		var a := q * TAU / 11.0
-		_box(Vector3(60.0 + cos(a) * 4.7, 0.92, -62.0 + sin(a) * 1.8), Vector3(0.34, 0.6, 0.85), col(["2f5fae", "c8242c", "e0a020", "3c6a4a", "4a4550", "d87a9a"][q % 6], 1), a)
 	for q: Array in [[-20.6, 71.6, "e0a020"], [32.9, 71.5, "2f5fae"], [8.7, 57.4, "d87a9a"], [-26.9, 54.0, "3c6a4a"]]:      # las de la gente
 		_c(q[0], 0.52, q[1], 0.46, 0.68, 0.28, col(q[2], 1))
 		_c(q[0], 1.0, q[1] + 0.1, 0.3, 0.3, 0.04, col("4a4550", 1))
@@ -623,7 +635,15 @@ func _terraza() -> void:
 	var x0 := TERRAZA.x - 11.8
 	var x1 := TERRAZA.x + 11.8
 	baranda.call(Vector3(x0, y, -82.8), Vector3(x1, y, -82.8))
-	baranda.call(Vector3(x0, y, -57.2), Vector3(x0, y, -82.8))
+	baranda.call(Vector3(x0, y, -57.2), Vector3(x0, y, -70.4))      # queda abierto el puente que viene de la terminal
+	baranda.call(Vector3(x0, y, -73.6), Vector3(x0, y, -82.8))
+	_c((75.0 + x0) * 0.5, y - 0.15, 72.0, x0 - 75.0 + 0.5, 0.30, 3.2, g, true)
+	_c((75.0 + x0) * 0.5, y + 0.005, 72.0, x0 - 75.0 + 0.4, 0.02, 3.0, p)
+	for v: float in [70.4, 73.6]:
+		baranda.call(Vector3(75.2, y, -v), Vector3(x0, y, -v))
+		_c((75.0 + x0) * 0.5, y + 2.75, v, x0 - 75.0, 0.12, 0.12, g)
+		for u: float in [75.3, x0]: _beam(Vector3(u, y, -v), Vector3(u, y + 2.75, -v), 0.10, g)
+	_c((75.0 + x0) * 0.5, y + 2.85, 72.0, x0 - 75.0 + 0.4, 0.10, 3.6, col("c8242c", 1))
 	baranda.call(Vector3(x1, y, -57.2), Vector3(x1, y, -82.8))
 	baranda.call(Vector3(x0, y, -57.2), Vector3(TERRAZA.x - 3.1, y, -57.2))
 	baranda.call(Vector3(TERRAZA.x + 3.1, y, -57.2), Vector3(x1, y, -57.2))
@@ -639,6 +659,112 @@ func _terraza() -> void:
 	_words("Terraza para ver aviones", Vector3(TERRAZA.x, y + 2.6, -58.86), 0.22, "c8d2e8")
 	for s: float in [-1.0, 1.0]:
 		_beam(Vector3(TERRAZA.x + 4.3 * s, y, -59.0), Vector3(TERRAZA.x + 4.3 * s, y + 3.4, -59.0), 0.12, g)
+
+
+func _un_escalon() -> void:
+	_box(Vector3(0, -0.10, -TerminalMov.PASO * 0.5), Vector3(TerminalMov.ANCHO - 0.04, 0.20, TerminalMov.PASO), col("8a8e98", 6))
+	for i in 9: _box(Vector3(-0.44 + i * 0.11, 0.004, -TerminalMov.PASO * 0.5), Vector3(0.05, 0.012, TerminalMov.PASO - 0.05), col("4a4d56", 1))
+	_box(Vector3(0, 0.006, -0.02), Vector3(TerminalMov.ANCHO - 0.06, 0.014, 0.035), col("f2c21a", 1))
+
+
+## Acostada en la cinta; el color lo pone cada una.
+func _una_valija() -> void:
+	_box(Vector3(0, 0.13, 0), Vector3(0.74, 0.26, 0.48), Color(1, 1, 1, col("ffffff", 1).a))
+	for s: float in [-0.2, 0.0, 0.2]: _box(Vector3(s, 0.263, 0), Vector3(0.05, 0.014, 0.44), Color(0.72, 0.72, 0.74, col("ffffff", 1).a))
+	_box(Vector3(0.39, 0.13, 0), Vector3(0.05, 0.05, 0.18), Color(0.25, 0.25, 0.28, col("ffffff", 1).a))
+	for s: float in [-0.18, 0.18]: _box(Vector3(-0.39, 0.13, s), Vector3(0.06, 0.07, 0.06), Color(0.2, 0.2, 0.22, col("ffffff", 1).a))
+
+
+## Las escaleras mecanicas, el balcon que mira al hall y el paso a la terraza.
+func _balcon() -> void:
+	var y := TerminalMov.PISO + TerminalMov.ALTO
+	var v0 := TerminalMov.V0
+	var v1 := TerminalMov.V1
+	var g := col("dfe2e6", 1)
+	var goma := col("23262e", 1)
+	var piso := col("e9e4da", 5)
+	var inox := col("9aa0aa", 6)
+	# el balcon
+	_c(70.7, y - 0.17, (v1 + 79.4) * 0.5, 8.2, 0.34, 79.4 - v1, piso, true)
+	_c(70.7, y - 0.36, (v1 + 79.4) * 0.5, 8.3, 0.10, 79.4 - v1 + 0.1, col("b98a5a", 4))
+	_raya(72.0, 72.0, 6.0, 0.4, col("f2c21a", 1), y)
+	for v: float in [70.0, 78.6]:
+		_tube(Vector3(67.0, 0.1, -v), Vector3(67.0, y - 0.35, -v), 0.20, 0.17, g, 10)
+		_wall(Vector3(67.0, 2.0, -v), Vector3(0.4, 4.0, 0.4))
+	var baranda := func(a: Vector3, b: Vector3) -> void:
+		_vidrio.box(Transform3D(Basis.looking_at((b - a).normalized()), (a + b) * 0.5 + Vector3.UP * 0.55), Vector3(0.04, 1.0, a.distance_to(b)), Color.WHITE, true)
+		_beam(a + Vector3.UP * 1.1, b + Vector3.UP * 1.1, 0.09, inox)
+		_solid.append([Transform3D(Basis.looking_at((b - a).normalized()), (a + b) * 0.5 + Vector3.UP * 0.7), Vector3(0.12, 1.4, a.distance_to(b))])
+	var su := TerminalMov.SUBE_U
+	var ba := TerminalMov.BAJA_U
+	var w := TerminalMov.ANCHO * 0.5 + 0.16
+	baranda.call(Vector3(66.65, y, -v1), Vector3(66.65, y, -79.3))
+	baranda.call(Vector3(66.65, y, -79.3), Vector3(74.7, y, -79.3))
+	baranda.call(Vector3(66.65, y, -v1 - 0.04), Vector3(su - w, y, -v1 - 0.04))
+	baranda.call(Vector3(su + w, y, -v1 - 0.04), Vector3(ba - w, y, -v1 - 0.04))
+	baranda.call(Vector3(ba + w, y, -v1 - 0.04), Vector3(74.7, y, -v1 - 0.04))
+	# cada escalera: caja, dos costados de vidrio con pasamanos y las placas de las puntas
+	var a := v0 + TerminalMov.LLANO
+	var b := v1 - TerminalMov.LLANO
+	var pend := Vector3(0, TerminalMov.ALTO, -(b - a))
+	for u: float in [su, ba]:
+		var medio := Vector3(u, 0.15 + TerminalMov.ALTO * 0.5, -(a + b) * 0.5)
+		var ba_ := Basis.looking_at(pend.normalized())
+		_b.box(Transform3D(ba_, medio - ba_.y * 0.42), Vector3(TerminalMov.ANCHO + 0.36, 0.36, pend.length() + 0.5), inox)
+		for s: float in [-1.0, 1.0]:
+			var x := u + w * s
+			_b.box(Transform3D(ba_, Vector3(x, medio.y, medio.z) - ba_.y * 0.02), Vector3(0.22, 0.42, pend.length() + 0.1), inox)
+			_vidrio.box(Transform3D(ba_, Vector3(x, medio.y, medio.z) + ba_.y * 0.52), Vector3(0.03, 0.76, pend.length()), Color.WHITE, true)
+			_c(x, 0.30, (v0 + a) * 0.5 - 0.1, 0.22, 0.34, TerminalMov.LLANO + 0.3, inox)
+			_c(x, y + 0.10, (v1 + b) * 0.5, 0.22, 0.34, TerminalMov.LLANO, inox)
+			var q := [Vector3(x, 0.55, -v0 + 0.30), Vector3(x, 1.02, -v0 + 0.22), Vector3(x, 1.08, -a), Vector3(x, y + 0.95, -b), Vector3(x, y + 0.95, -v1 + 0.02), Vector3(x, y + 0.45, -v1 - 0.08)]
+			for k in q.size() - 1: _beam(q[k], q[k + 1], 0.09, goma)
+			_solid.append([Transform3D(ba_, Vector3(x, medio.y + 0.55, medio.z)), Vector3(0.16, 1.5, pend.length() + 1.2)])
+		_c(u, 0.155, v0 - 0.45, TerminalMov.ANCHO + 0.5, 0.03, 1.1, inox)
+		_raya(u, v0 - 1.15, TerminalMov.ANCHO + 0.5, 0.30, col("f2c21a", 1), 0.150)
+		_c(u, y + 0.005, v1 + 0.40, TerminalMov.ANCHO + 0.5, 0.03, 0.9, inox)
+	_wall(Vector3((su + ba) * 0.5, 1.0, -(b + v1) * 0.5), Vector3(4.6, 2.0, 0.3))      # abajo de las escaleras no se pasa
+	_c((su + ba) * 0.5, 3.1, v0 - 0.8, 5.2, 0.7, 0.14, col("1f2b4a", 1))
+	for s: float in [-1.0, 1.0]: _tube(Vector3((su + ba) * 0.5 + 2.5 * s, 0.1, -v0 + 0.8), Vector3((su + ba) * 0.5 + 2.5 * s, 3.4, -v0 + 0.8), 0.05, 0.05, g, 6)
+	_words("展望デッキ  Terraza", Vector3((su + ba) * 0.5, 3.18, -v0 + 0.89), 0.30, "f8f4ea")
+	_words("↑ sube                    baja ↓", Vector3((su + ba) * 0.5, 2.88, -v0 + 0.89), 0.17, "f2c21a")
+	_c(74.7, y + 2.9, 72.0, 0.12, 0.5, 3.0, col("1f2b4a", 1))
+	_words("展望デッキ →", Vector3(74.62, y + 2.9, -72.0), 0.28, "f8f4ea", -PI * 0.5)
+	for v: float in [76.2, 77.8]:      # dos bancos para mirar la pista
+		_c(73.6, y + 0.42, v, 1.8, 0.08, 0.5, col("b98a5a", 4))
+		_c(73.6, y + 0.2, v, 1.4, 0.36, 0.3, inox)
+		_wall(Vector3(73.6, y + 0.25, -v), Vector3(1.8, 0.5, 0.5))
+
+
+## Control de seguridad: el arco, la cinta de rayos con sus bandejas y la mesa. Queda a los dos lados del tablero, sobre el camino a las puertas.
+func _control() -> void:
+	var bla := col("f4f1ea", 1)
+	var inox := col("9aa0aa", 6)
+	var osc := col("2a2f3a", 1)
+	for k in 2:
+		var u := -14.0 if k == 0 else 14.0
+		var v := 65.6
+		var s := -1.0 if k == 0 else 1.0      # la maquina queda del lado de afuera
+		for e: float in [-1.0, 1.0]: _c(u + 0.95 * e, 1.25, v, 0.16, 2.2, 0.55, bla, true)
+		_c(u, 2.42, v, 2.06, 0.26, 0.55, bla)
+		_c(u, 2.42, v - 0.285, 0.9, 0.10, 0.02, col("6fe08a", 3))
+		_raya(u, v - 1.5, 1.7, 0.16, col("f2c21a", 1), 0.150)
+		var m := u + 2.5 * s
+		_c(m, 0.80, v, 1.0, 0.10, 5.2, osc)
+		for q in 4: _c(m, 0.45, v - 2.3 + q * 1.53, 0.9, 0.62, 0.10, inox)
+		_wall(Vector3(m, 0.6, -v), Vector3(1.05, 1.0, 5.2))
+		_c(m, 1.30, v + 0.2, 1.24, 0.92, 1.9, col("c9d0da", 1))
+		_c(m, 1.12, v - 0.76, 0.86, 0.52, 0.03, osc)      # cortina de tiras
+		for q in 7: _c(m - 0.36 + q * 0.12, 1.12, v - 0.78, 0.09, 0.5, 0.012, col("4a4f5c", 1))
+		_c(m, 1.12, v + 1.16, 0.86, 0.52, 0.03, osc)
+		_c(m + 0.3 * s, 2.0, v + 0.2, 0.56, 0.4, 0.06, osc)
+		_c(m + 0.3 * s, 2.0, v + 0.165, 0.50, 0.33, 0.01, col("4fa0d8", 3))
+		for q: Array in [[-1.6, "8a9ab0"], [-2.2, "8a9ab0"], [1.9, "8a9ab0"]]:      # bandejas con cosas
+			_c(m, 0.88, v + float(q[0]), 0.62, 0.05, 0.46, col(q[1], 1))
+			_c(m - 0.1, 0.95, v + float(q[0]), 0.26, 0.12, 0.3, col(["c8242c", "3c6a4a", "e0a020"][int(absf(float(q[0])) * 2.0) % 3], 1))
+		_c(u + 0.6 * s, 3.15, v, 4.6, 0.6, 0.12, col("1f2b4a", 1))
+		_words("保安検査場  Control", Vector3(u + 0.6 * s, 3.15, -v + 0.08), 0.30, "f8f4ea")
+		for e: float in [-1.65, 2.85]: _tube(Vector3(u + e * s, 0.1, -v), Vector3(u + e * s, 3.4, -v), 0.05, 0.05, inox, 6)
 
 
 func _torre_control() -> void:
