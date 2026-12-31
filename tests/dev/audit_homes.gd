@@ -49,6 +49,7 @@ func _tight(g: HomeGrid, recs: Array, t: String, st: String, fails: Dictionary) 
 		f.g = g
 		f.s = HomeFurnish.SETS.nordic
 		f._begin(r)
+		f._body -= 0.002      # las posiciones se guardan redondeadas al milimetro: justo en el borde de una celda daba distinto que al amueblar
 		var doors := f.ways.size()
 		var mine := []
 		for e: Dictionary in recs:

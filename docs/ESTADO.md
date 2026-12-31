@@ -1,5 +1,11 @@
 # Estado real del proyecto
 
+### Casas mejor amuebladas
+- **Comedores con sillas:** ninguno de los 104 comedores (13 estilos por plano) tenía sillas. La silla entra un poco debajo de la mesa y el control de «no encimar» las rechazaba todas. Ahora cada mesa tiene por lo menos dos.
+- **Ambientes grandes que se veían vacíos:** dúplex, mansión y casa moderna suman muebles de su mismo estilo: contra la pared si hay lugar y, si es todo vidrio, sillones que miran afuera con mesita, lámpara o planta. No cambia el orden de las viviendas.
+- **Comprobado:** `audit_homes`: 702 combinaciones, 0 problemas (antes 8): se pasa por todas las puertas y nada se encima. Mirado en fotos en dúplex, casa moderna y mansión.
+- **Sin comprobar:** en una partida vieja, las casas que ya guardaron sus muebles quedan como estaban.
+
 ### La terminal del aeropuerto se mueve
 - **Escaleras mecánicas** (`src/pais/terminal_mov.gd`): una sube y otra baja, con escalones que se mueven y llevan de verdad a quien se para encima. Llegan a un balcón nuevo que mira al hall y, por un puente con baranda, a la terraza de los aviones, que antes solo tenía la escalera de afuera (sigue estando).
 - **Control de seguridad** a los dos lados del tablero: arco, máquina de rayos, bandejas y personal. No traba el paso.

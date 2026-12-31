@@ -35,6 +35,7 @@ static func make(grid: HomeGrid, style: String, seed_: int) -> Array:
 		f._begin(r)
 		var from := f.out.size()
 		f.call("_" + String(r.k)) if f.has_method("_" + String(r.k)) else f._hall()
+		f._completa(from)
 		f._dress(from)
 	f._outdoors()
 	for e: Dictionary in f.out:
@@ -628,6 +629,42 @@ func _arts(n := 1) -> void:
 			_hang(id)
 
 
+const MINIMO := 0.16      ## parte del piso con muebles por debajo de la cual un ambiente grande se ve vacio
+
+## Los estilos de muebles chicos dejaban peladas las habitaciones grandes: se suma de a una pieza de su propio estilo contra la pared hasta el minimo.
+## Usa su propio azar: no cambia nada de lo que ya estaba ni de los ambientes que siguen.
+func _completa(from: int) -> void:
+	if not cur.k in ["living", "lounge", "dining"] or cur.cells.size() < 16 or cur.get("irori", false):
+		return
+	var area := float(cur.cells.size())
+	var hay := func() -> float:
+		var t := 0.0
+		for e: Dictionary in out.slice(from):
+			var b := box_of(e.id)
+			if b.position.y < 0.5 and b.size.y > 0.06: t += b.size.x * b.size.z
+		return t / area
+	if hay.call() >= MINIMO:
+		return
+	var antes := rng.state
+	var de: Array = {"dining": ["shelf", "chest", "console", "arm", "plant", "floor", "buffet"], "lounge": ["chest", "shelf", "arm", "console", "plant", "small"]}.get(cur.k, ["shelf", "chest", "console", "arm", "small", "plant", "floor", "shelf"])
+	for k: String in de:
+		var id := pick(k)
+		var c := _wall(id, "corner" if k in ["plant", "floor", "arm"] else "any", {"glass": box_of(id).end.y < 1.0} if k in ["arm", "chest", "console", "small"] else {"tall": true})
+		if c.is_empty(): continue
+		if k in ["chest", "console"]: _hang(pick("art"), c)
+		elif k == "arm": _tag("side", _beside(c, pick("side"), 1.0, 0.08) or _beside(c, pick("side"), -1.0, 0.08))
+		if hay.call() >= MINIMO: break
+	# Casi todo vidrio y sin paredes donde apoyar: sillones que miran afuera, con su mesita y su lampara
+	var c0 := _mid()
+	for k: String in ["arm", "small", "arm", "arm"]:
+		if hay.call() >= MINIMO: break
+		var c := _island(pick(k), {}, {"p": Vector3(c0.x, 0, c0.y)})
+		if c.is_empty(): continue
+		_tag("side", _beside(c, pick("side"), 1.0, 0.08) or _beside(c, pick("side"), -1.0, 0.08))
+		_beside(c, pick("floor" if k == "small" else "plant"), -1.0, 0.1) or _beside(c, pick("plant"), 1.0, 0.1)
+	rng.state = antes
+
+
 # ---------------------------------------------------------------- ambientes
 
 func _living() -> void:
@@ -987,20 +1024,27 @@ func _table(big: bool) -> bool:
 				_tag("table")
 				var bs := Basis(Vector3.UP, deg_to_rad(rot))
 				var ch: String = pick("chair")
+				var fr := box_of(ch).end.z - 0.045      # cuanto se corre la silla para que el asiento apenas entre
+				var caja: Array = []      # la silla entra un poco debajo de la mesa: contra ella no se prueba, contra todo lo demas si
+				for b: Array in boxes:
+					if (b[0] as Rect2).is_equal_approx(rect(id, p.x, p.y, rot)): caja = b
+				boxes.erase(caja)
+				var van := out.size()
 				var seat := func(x: float, z: float, t: float) -> void:
 					var q := bs * Vector3(x, 0, z)
 					_put(ch, p.x + q.x, p.y + q.z, wrapf(rot + t, -180.0, 180.0))
 				if id in ["table_round", "table_small", "ph_mesa_redonda_g"]:
-					var q := a.size.x * 0.5 + 0.12
+					var q := a.size.x * 0.5 + fr
 					seat.call(0.0, -q, 0.0); seat.call(0.0, q, 180.0); seat.call(-q, 0.0, 90.0); seat.call(q, 0.0, -90.0)
 				else:
 					var n := 3 if a.size.x > 2.1 else 2 if a.size.x > 1.3 else 1
 					for i in n:
 						var x := (i - (n - 1) * 0.5) * a.size.x * 0.3
-						seat.call(x, -(a.size.z * 0.5 + 0.13), 0.0)
-						seat.call(x, a.size.z * 0.5 + 0.13, 180.0)
-					if a.size.x > 2.1:
-						seat.call(-(a.size.x * 0.5 + 0.12), 0.0, 90.0); seat.call(a.size.x * 0.5 + 0.12, 0.0, -90.0)
+						seat.call(x, -(a.size.z * 0.5 + fr), 0.0)
+						seat.call(x, a.size.z * 0.5 + fr, 180.0)
+					if a.size.x > 2.1 or out.size() - van < 2:
+						seat.call(-(a.size.x * 0.5 + fr), 0.0, 90.0); seat.call(a.size.x * 0.5 + fr, 0.0, -90.0)
+				if not caja.is_empty(): boxes.append(caja)
 				_ceil(s.dine, p, true)
 				return true
 	return false
