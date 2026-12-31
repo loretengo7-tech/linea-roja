@@ -42,6 +42,7 @@ var volcables: Volcables
 var aleros: Aleros
 var hojarasca: Hojarasca
 var posado: Posado
+var hundido := Hundido.new()
 var chapuzon: Chapuzon
 var reflejo: ReflejoAgua
 var actions: WorldActions
@@ -918,6 +919,7 @@ func _process(dt: float) -> void:
 		_env_t = 0.25
 		_environment(p)
 	_fade_lamps(dt)
+	hundido.tick(dt, walker)
 	var here := insides.current()
 	var ins := here != null and here.covered(focus())
 	sky.indoor = ins or tunnel

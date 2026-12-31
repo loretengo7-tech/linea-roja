@@ -1,5 +1,7 @@
 # Estado real del proyecto
 
+- **Mano en la pared y sofás que se hunden (auditoría 106 y 116).** Caminando despacio pegado a una pared lisa, la mano de ese lado la va rozando (`src/people/mano.gd`; no lo hace corriendo, cargando algo, agachado, de la mano ni en primera persona; en Bajo no está). Los sofás, sillones y colchones de tela o cuero ceden donde uno se sienta y vuelven con un rebote (`src/world/hundido.gd`, `shaders/hunde.gdshaderinc`); los que son foto (`ph_…`) no se doblan. De paso: en 17 de 23 asientos blandos las piernas quedaban hasta 20 cm adentro del mueble; se corrieron los lugares de `Doing.SEATS` y ahora ninguna. **Comprobado:** dibujado con `apoyos_ver` y `sentada_ver`; `street_test usar` 9/0, `usar2` 9/0, `hijos` 18/0, viento 33/0, pies 7/0. **Sin comprobar:** teléfono; colchón y acostado, dibujados; paredes con relieve dentro del juego entero.
+
 ### Lo que se borra de a poco ya no puede quedar colgado
 - Una sola vez, al volver en avión, `Barre` quiso borrar algo que otro hilo estaba usando y lo perdía de la lista. Ahora queda anotado y se prueba de nuevo.
 - **Comprobado:** `viajes_test avion` 0 mal. El aviso no se pudo repetir a propósito, así que no está probado que esa fuera toda la causa.

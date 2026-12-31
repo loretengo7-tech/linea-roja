@@ -14,6 +14,7 @@ uniform float dirt = 0.0;
 uniform float street = 0.0;      // 1 en el mobiliario de la calle: de noche recibe la luz de los frentes y faroles
 uniform float vitrina = 0.0;     // expendedoras: los tubos alumbran lo que hay detras del vidrio
 uniform float cuelga = 0.0;      // cortinas de casa: COLOR.a = hacia donde miran (dos bits) y cuanto cuelga cada punto
+#include "res://shaders/hunde.gdshaderinc"
 global uniform float brisa;      // cuanto entra por las ventanas abiertas
 varying vec3 wp; varying float adentro;
 // Relieve sin tangentes guardadas: se deducen de como cambia la UV en pantalla
@@ -33,12 +34,17 @@ void vertex() {
 	}
 	VERTEX *= grow(INSTANCE_CUSTOM.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX);
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if ((kind == 1 || kind == 4) && hunde.w != 0.0) { vec2 no; VERTEX.y -= cede(wp, normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz), no); }
 }
 void fragment() {
 	float occ = clamp(max(COLOR.r, max(COLOR.g, COLOR.b)) * 6.0, 0.15, 1.0);
 	vec3 c = COLOR.rgb;
 	if (tint.a > 0.0) c = mix(c, tint.rgb * clamp(dot(c, vec3(0.33)) * 1.6 + 0.15, 0.0, 1.3), tint.a);
 	float r = roughness;
+	if ((kind == 1 || kind == 4) && hunde.w != 0.0) {      // la luz marca el hueco aunque el almohadon tenga pocos puntos
+		vec2 g; vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float k = cede(wp, nw, g);
+		NORMAL = normalize(NORMAL - (VIEW_MATRIX * vec4(g.x, 0.0, g.y, 0.0)).xyz * 1.6); c *= 1.0 - clamp(k * 5.0, 0.0, 0.3);
+	}
 	float near = clamp(1.0 + (VERTEX.z + 2.5) / 6.0, 0.0, 1.0);
 	if (kind > 0) {
 		float l = kind == 1 ? 18.0 : kind == 2 ? 17.0 : kind == 3 ? 4.0 : 19.0;

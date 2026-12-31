@@ -15,6 +15,7 @@ const GENTE := ["shib_people", "hero", "person", "person_hair", "kid", "crowd", 
 const GLOBALES := {
 	"quien": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "pisa_agua": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],
 	"brisa": [RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0],
+	"hunde": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],
 	"luna": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 1, 0, 0)],
 	"oleada": [RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2(0, 0.22)],
 	"mundo_real": [RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 1.0], "espejo_y": [RenderingServer.GLOBAL_VAR_TYPE_FLOAT, -100000.0],
