@@ -879,3 +879,64 @@ func set_shadow(on: bool) -> void:
 	for n in skeleton.get_children():
 		if n is MeshInstance3D and not String(n.name).begins_with("Hair"):
 			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## A que alto queda un hueso al empezar una animacion, en metros desde el origen de la persona. Los cuerpos no son todos iguales: con esto se los sienta a la altura que va.
+func alto_hueso(cual: String, hueso: String) -> float:
+	if skeleton == null or not knows(cual): return 0.0
+	var a := anim.get_animation(cual)
+	var i := skeleton.find_bone("Bip01 " + hueso)
+	var t := Transform3D.IDENTITY
+	while i >= 0:
+		var b := skeleton.get_bone_rest(i)
+		for k in a.get_track_count():
+			if a.track_get_path(k).get_concatenated_subnames() != skeleton.get_bone_name(i): continue
+			if a.track_get_type(k) == Animation.TYPE_POSITION_3D: b.origin = a.position_track_interpolate(k, 0.0) * skeleton.motion_scale
+			elif a.track_get_type(k) == Animation.TYPE_ROTATION_3D: b.basis = Basis(a.rotation_track_interpolate(k, 0.0)).scaled_local(b.basis.get_scale())
+		t = b * t
+		i = skeleton.get_bone_parent(i)
+	var n: Node = skeleton
+	while n != self and n is Node3D:
+		t = (n as Node3D).transform * t
+		n = n.get_parent()
+	return t.origin.y
+
+
+## Quien maneja acusa el choque: el cuerpo sigue por inercia, primero el pecho y despues la cabeza (idea del PR 12).
+class ReaccionChoque extends SkeletonModifier3D:
+	var impulso := Vector2.ZERO
+	var tiempo := 0.0
+
+	func _process_modification_with_delta(dt: float) -> void:
+		tiempo += dt
+		if tiempo > 0.68:
+			active = false
+			return
+		var sk := get_skeleton()
+		if sk == null: return
+		for parte: String in ["Spine", "Spine1", "Neck"]:
+			var i := sk.find_bone("Bip01 " + parte)
+			if i < 0: continue
+			var cuello := parte == "Neck"
+			var t := maxf(0.0, tiempo - (0.038 if cuello else 0.0))
+			var pulso := sin(14.0 * t) * exp(-6.8 * t) * (0.36 if cuello else 0.23)
+			var pose := sk.get_bone_global_pose(i)
+			pose.basis = Basis.from_euler(Vector3(impulso.x, 0, impulso.y) * pulso) * pose.basis
+			sk.set_bone_global_pose(i, pose)
+
+
+func impacto(normal: Vector3, velocidad: float) -> void:
+	if skeleton == null or velocidad < 3.0 or current not in ["drive", "ride"]: return
+	var local := global_basis.orthonormalized().inverse() * normal
+	var golpe := Vector2(local.z, -local.x).limit_length() * smoothstep(2.0, 12.0, velocidad)
+	var r := skeleton.get_node_or_null("ReaccionChoque") as ReaccionChoque
+	if r == null:
+		r = ReaccionChoque.new()
+		r.name = "ReaccionChoque"
+		skeleton.add_child(r)
+		skeleton.move_child(r, 0)      # antes que las manos: siguen agarradas al volante
+	elif r.active and r.tiempo < 0.12 and r.impulso.length_squared() >= golpe.length_squared():
+		return
+	r.impulso = golpe
+	r.tiempo = 0.0
+	r.active = true

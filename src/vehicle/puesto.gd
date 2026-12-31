@@ -40,6 +40,28 @@ var _vp: SubViewport
 var _ojo: Camera3D
 var _cuadro := 0
 var _largo := 4.0
+var _lados: Array = []            ## [vista, camara] de los espejos de afuera, izquierdo y derecho
+var _afuera := Vector3.ZERO       ## donde esta el espejo de afuera, sin el signo del lado
+var hojas := 0.0                  ## hojas trabadas contra el parabrisas al subir
+var _aire := 0.0
+var _barre := 0.0
+
+
+## Hojas del parabrisas: el aire de la marcha las va soltando y la escobilla las corre.
+func sopla(dt: float, vel: float, mojado: float) -> void:
+	if hojas <= 0.0: return
+	_aire = minf(_aire + dt * smoothstep(5.0, 22.0, absf(vel)) * 0.35, 1.0)
+	if mojado > 0.05: _barre = minf(_barre + dt * 0.45, 1.2)
+	vidrio.set_shader_parameter("hojas", hojas)
+	vidrio.set_shader_parameter("aire", _aire)
+	vidrio.set_shader_parameter("barre", _barre)
+	vidrio.set_shader_parameter("marcha", absf(vel))
+	if _aire >= 1.0 and _barre >= 1.2: hojas = 0.0
+
+
+## Un golpe fuerte de frente astilla el vidrio. `x`: hacia que lado pego.
+func astilla(x: float, k: float) -> void:
+	vidrio.set_shader_parameter("grieta", Vector3(x, 0.16, k))
 func _process(_dt: float) -> void:
 	var va := is_visible_in_tree() and GraphicsSettings.level >= 3 and bool(SaveSystem.setting("mirrors")) and get_viewport().get_camera_3d() != null
 	if va and _vp == null:
@@ -55,9 +77,29 @@ func _process(_dt: float) -> void:
 		_ojo.cull_mask = 0xFFFFF & ~4
 		_vp.add_child(_ojo)
 		mat.set_shader_parameter("atras", _vp.get_texture())
+		for l: String in ["i", "d"]:      # y los de afuera: cada uno mira hacia atras por su lado
+			var q := SubViewport.new()
+			q.size = Vector2i(236, 148)
+			q.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			q.positional_shadow_atlas_size = 0
+			add_child(q)
+			q.world_3d = get_world_3d()
+			var o := Camera3D.new()
+			o.fov = 24.0
+			o.far = 200.0
+			o.cull_mask = _ojo.cull_mask
+			q.add_child(o)
+			_lados.append([q, o])
+			mat.set_shader_parameter("atras_" + l, q.get_texture())
 	if _vp == null: return
 	mat.set_shader_parameter("hay_atras", float(va))
 	_cuadro += 1
+	if va and _cuadro % 4 == 1:      # se turnan: nunca se dibuja mas de una vista extra por cuadro
+		var k := (_cuadro / 4) % 2
+		var s := -1.0 if k == 0 else 1.0
+		var xa := get_parent_node_3d().get_global_transform_interpolated()
+		(_lados[k][1] as Camera3D).global_transform = xa * Transform3D(Basis(Vector3.UP, PI + s * 0.20) * Basis(Vector3.RIGHT, -0.06), Vector3(s * _afuera.x, _afuera.y, _afuera.z))
+		(_lados[k][0] as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
 	if va and _cuadro % 2 == 0:
 		var xf := get_parent_node_3d().get_global_transform_interpolated()
 		_ojo.global_transform = xf * Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -0.02), Vector3(0, 1.25, _largo * 0.5 + 0.15))
@@ -75,7 +117,7 @@ func _arma(cfg: VehicleConfig, carroceria: Array[MeshInstance3D]) -> void:
 	_perfil([Vector2(-1.02, -0.300), Vector2(-0.92, -0.285), Vector2(-0.78, -0.280), Vector2(-0.68, -0.288), Vector2(-0.635, -0.305), Vector2(-0.62, -0.330)], e, -w, w, PLASTICO, negro, 0.75)
 	_perfil([Vector2(-0.62, -0.330), Vector2(-0.625, -0.36), Vector2(-0.64, -0.44)], e, -w, w, CUERO, gris, 0.55)
 	_perfil([Vector2(-0.64, -0.44), Vector2(-0.62, -0.455), Vector2(-0.60, -0.50), Vector2(-0.64, -0.62), Vector2(-0.72, -0.78), Vector2(-0.80, -1.0)], e, -w, w, PLASTICO, negro, 0.4)
-	_caja(e + Vector3(0, -0.437, -0.628), Vector3(w * 2.0, 0.007, 0.02), Basis.IDENTITY, METAL, Color(0.5, 0.5, 0.52), 0.6)
+	_caja(Vector3(0, e.y - 0.437, e.z - 0.628), Vector3((w - 0.05) * 2.0, 0.007, 0.02), Basis.IDENTITY, METAL, Color(0.5, 0.5, 0.52), 0.6)
 	# visera y reloj
 	var r := Basis(Vector3.RIGHT, -0.42)
 	_perfil([Vector2(-0.84, -0.283), Vector2(-0.72, -0.252), Vector2(-0.63, -0.243), Vector2(-0.580, -0.249), Vector2(-0.574, -0.256), Vector2(-0.580, -0.262), Vector2(-0.64, -0.268)], e, e.x - 0.205, e.x + 0.205, PLASTICO, negro, 0.8, 0.05)
@@ -108,7 +150,10 @@ func _arma(cfg: VehicleConfig, carroceria: Array[MeshInstance3D]) -> void:
 		var sp := Vector3(s * (w + 0.20), e.y - 0.235, e.z - 0.72)
 		var gir := Basis(Vector3.UP, -s * 0.30)
 		_elipse(sp + gir * Vector3(0, 0, -0.052), Vector3(0.112, 0.076, 0.068), gir, PINTURA, Color.WHITE, 0.9)
+		_afuera = Vector3(absf(sp.x), sp.y, sp.z)
+		var de := _t.size()
 		_plano(sp + gir * Vector3(0, 0, 0.019), Vector2(0.185, 0.115), gir, ESPEJO, Color(0.75, 0.80, 0.85), 1.0)
+		for k in range(de, _t.size()): _t[k].y = 2.0 if s < 0.0 else 3.0
 		_tubo([sp + Vector3(-s * 0.08, -0.05, -0.03), Vector3(s * (w - 0.01), e.y - 0.31, e.z - 0.76)], [Vector2(0.022, 0.03), Vector2(0.026, 0.035)], PLASTICO, negro, 0.8)
 	_perfil([Vector2(-0.425, yt - 0.020), Vector2(-0.41, yt - 0.028), Vector2(-0.36, yt - 0.010), Vector2(-0.10, yt + 0.030), Vector2(0.5, yt + 0.045), Vector2(1.10, yt + 0.005)], e, w - 0.12, -w + 0.12, TECHO, claro, 0.55)
 	for s: float in [-1.0, 1.0]:

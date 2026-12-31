@@ -53,8 +53,25 @@ func setup(cfg: VehicleConfig, custom: Dictionary = {}) -> void:
 		_setup_raw(body, model)
 	model.queue_free()
 	_add_cabin(body)
+	if PISO.has(cfg.id): _tapa_abajo(body, PISO[cfg.id])
 	_add_contact_shadow()
 	apply_custom(custom)
+
+
+## Modelos que venian abiertos por abajo: [alto, ancho, desde, hasta] de la chapa del piso.
+const PISO := {"ryu_mk4": [0.20, 1.36, -1.95, 2.0], "koto_kei": [0.36, 0.86, -1.35, 1.40]}
+func _tapa_abajo(body: Node3D, d: Array) -> void:
+	var q := BoxMesh.new()
+	q.size = Vector3(d[1], 0.03, float(d[3]) - float(d[2]))
+	var mi := MeshInstance3D.new()
+	mi.name = "Piso"
+	mi.mesh = q
+	mi.layers = 2
+	mi.position = Vector3(0, d[0], (float(d[3]) + float(d[2])) * 0.5)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 40.0
+	mi.material_override = _static_material("rubber")
+	body.add_child(mi)
 
 
 ## Modelo procesado con tools/import_car.py.
@@ -296,6 +313,74 @@ func set_wear(dirt: float, damage: float) -> void:
 		paint_mat.set_shader_parameter("damage", damage)
 
 
+## Golpes en su lugar: la chapa se hunde y se raya ahi, y el vidrio de cerca se astilla. [x, y, z, radio] en el espacio del auto; los guarda la ficha del auto.
+var abolladuras: Array = []
+var _vidrio: ShaderMaterial      ## el vidrio es de todos los autos: el golpeado estrena el suyo
+func set_golpes(l: Array) -> void:
+	if l == abolladuras: return
+	abolladuras = l.duplicate(true)
+	var v := PackedVector4Array()
+	for i in 6: v.append(Vector4(l[i][0], l[i][1], l[i][2], l[i][3]) if i < l.size() else Vector4.ZERO)
+	if _vidrio == null and not l.is_empty() and pack_mat == null:
+		var comun := _static_material("glass")
+		_vidrio = comun.duplicate()
+		for n: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+			for s in n.get_surface_override_material_count():
+				if n.get_surface_override_material(s) == comun: n.set_surface_override_material(s, _vidrio)
+	for m: ShaderMaterial in [paint_mat, pack_mat, _vidrio]:
+		if m:
+			m.set_shader_parameter("golpe", v)
+			m.set_shader_parameter("golpes", mini(l.size(), 6))
+	_astilla()
+
+
+func _astilla() -> void:
+	if _puesto == null: return
+	var peor := 0.0
+	var x := 0.0
+	for g: Array in abolladuras:
+		if g[2] < -config.size.z * 0.3 and g[3] > maxf(peor, 0.42):
+			peor = g[3]
+			x = g[0]
+	_puesto.astilla(clampf(x * 0.6, -0.5, 0.5), smoothstep(0.40, 0.75, peor))
+
+
+## De donde vino el golpe (`normal`: hacia donde empujo al auto, en el mundo) a un lugar de la carroceria. Uno cerca de otro lo agranda.
+func golpear(normal: Vector3, fuerza: float) -> Array:
+	var d := -(global_basis.orthonormalized().inverse() * normal)
+	d.y = 0.0
+	if d.length() < 0.2: return abolladuras
+	d = d.normalized()
+	var m := Vector2(config.size.x * 0.5, config.size.z * 0.5)
+	var t := minf(m.x / maxf(absf(d.x), 0.001), m.y / maxf(absf(d.z), 0.001))
+	var p := Vector3(d.x * t, 0.0, d.z * t)
+	if absf(d.z) * m.x > absf(d.x) * m.y: p.x = clampf(p.x + randf_range(-0.35, 0.35) * m.x, -m.x, m.x)
+	else: p.z = clampf(p.z + randf_range(-0.25, 0.25) * m.y, -m.y, m.y)
+	p.y = clampf(config.size.y * randf_range(0.36, 0.52), 0.42, 1.0)
+	var r := clampf(0.22 + fuerza * 0.045, 0.28, 0.72)
+	var l := abolladuras.duplicate(true)
+	for g: Array in l:
+		if Vector3(g[0], g[1], g[2]).distance_to(p) < 0.45:
+			g[3] = snappedf(minf(maxf(float(g[3]), r) + 0.05, 0.80), 0.01)
+			set_golpes(l)
+			return abolladuras
+	l.append([snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01), snappedf(r, 0.01)])
+	while l.size() > 6:      # el mas chico deja su lugar
+		var k := 0
+		for i in l.size() - 1:
+			if l[i][3] < l[k][3]: k = i
+		l.remove_at(k)
+	set_golpes(l)
+	return abolladuras
+
+
+## Suciedad, daño y golpes tal como estan en la ficha del auto. Con la chapa reparada los golpes se van.
+func desgaste(c: Dictionary) -> void:
+	set_wear(float(c.dirt), clampf(1.0 - float(c.body) / 100.0, 0.0, 1.0))
+	if float(c.body) > 99.0: c.erase("golpes")
+	set_golpes(c.get("golpes", []))
+
+
 ## Asientos, tablero y volante de los modelos que venian huecos (tools/car_cabins.py).
 var _column: Node3D
 var _axis := Vector3.BACK
@@ -326,6 +411,26 @@ func seat_driver(h: Human) -> void:
 	add_child(h)
 	h.transform = seat_for(h)
 	h.play("ride" if config.two_wheels else "drive")
+	_manos = null
+	if not config.two_wheels:
+		_manos = AlVolante.en(h, self)
+		_agarra()
+
+
+## Donde esta el volante que se ve: el de la cabina del modelo o, mirando desde adentro, el del puesto de manejo.
+var _manos: AlVolante
+func _agarra() -> void:
+	if not is_instance_valid(_manos): return
+	if _puesto and _puesto.visible:
+		_manos.aro = _puesto.volante.transform.orthonormalized()
+		_manos.aro.basis = Basis(Vector3.RIGHT, -0.42)
+		_manos.radio = 0.178
+	elif _column:
+		_manos.aro = Transform3D(Basis(Quaternion(Vector3.BACK, _axis)), _column.position)
+		_manos.radio = _column.mesh.get_aabb().size.x * 0.5 - 0.012
+	else:
+		_manos.queue_free()
+		_manos = null
 
 
 ## Lugar del conductor (o del acompañante) respecto del auto, para esa persona.
@@ -343,6 +448,8 @@ func seat_for(h: Human, mate := false) -> Transform3D:
 		t.origin.x = -t.origin.x
 	elif h._sex == "f":
 		t.origin += Vector3(0, -0.03, -0.12) * t.basis.get_scale().y
+	var cuello := h.alto_hueso("drive", "Neck") * t.basis.get_scale().y
+	if cuello > 0.4: t.origin.y += clampf(config.cockpit_camera.y - 0.20 - t.origin.y - cuello, 0.0, 0.24)      # quien es de cuerpo bajo levanta el asiento: si no, por la ventanilla solo asoma el pelo
 	return t
 
 
@@ -439,12 +546,15 @@ func sync(v: Vehicle, dt: float) -> void:
 	for k in 4:
 		var w := v.wheels[k]
 		pose_wheel(k, w.offset, v.steer_angle if w.front else 0.0, w.spin)
+		if w.grounded: _aplasta(k, w)
+	if is_instance_valid(_manos): _manos.giro = clampf(-v.steer_angle * 5.0, -2.6, 2.6)
 	if _column:
 		_column.basis = Basis(_axis, clampf(-v.steer_angle * 5.0, -2.6, 2.6))
 	if _puesto and _puesto.visible:
 		_puesto.volante.basis = Basis(Vector3.RIGHT, -0.42) * Basis(Vector3.BACK, clampf(-v.steer_angle * 5.0, -2.6, 2.6))
 		_puesto.marca(v.speed, v.drive_train.rpm, config.redline, v.drive_train.gear, headlights_on)
 		_puesto.hamaca(dt, v.linear_velocity)
+		_puesto.sopla(dt, v.speed, v.wetness)
 	if _head_light and headlights_on:      # el haz acompaña a la curva y se levanta un poco con la velocidad
 		_giro_faro = lerpf(_giro_faro, clampf(v.steer_angle * 0.65, -0.24, 0.24) * smoothstep(1.0, 6.0, v.speed), 1.0 - exp(-dt * 5.0))
 		_head_light.rotation = Vector3(deg_to_rad(lerpf(-2.6, -1.8, smoothstep(8.0, 30.0, v.speed))), -_giro_faro, 0)
@@ -466,6 +576,17 @@ func pose_wheel(k: int, offset: float, steer: float, spin: float) -> void:
 	_spinners[k].basis = Basis(Vector3.RIGHT, -fmod(spin, TAU))
 
 
+## La goma cede con la carga y se tuerce hacia afuera de la curva: menos aire y mas peso, mas panza.
+func _aplasta(k: int, w: Wheel) -> void:
+	var carga := clampf(w.load / maxf(w.rest_load, 1.0), 0.0, 2.6)
+	var baja := (0.012 + 0.018 * carga) * (0.6 if w.surface in ["dirt", "grass", "sand"] else 1.0)      # en blando se hunde el piso, no la goma
+	var ladea := clampf(w.fy / maxf(w.rest_load, 1.0), -1.2, 1.2) * 0.045
+	var p := wheels[k]
+	var b := p.basis
+	p.basis = Basis(b.x * (1.0 + baja * 0.8), b.y * (1.0 - baja) + b.x * ladea, b.z * (1.0 + baja * 0.35))
+	p.position.y -= w.radius * baja
+
+
 ## Vista interior: sin capas que tapen la camara.
 ## Ruedas de un auto que maneja otro telefono: solo se conoce la velocidad.
 var _roll := 0.0
@@ -479,6 +600,7 @@ func turn_wheels(v: float, dt: float) -> void:
 
 ## Los autos cuyo modelo no trae un interior de verdad usan el puesto de manejo armado (src/vehicle/puesto.gd): la carroceria solo deja su sombra.
 var _puesto: Puesto
+var hojas_vidrio := 0.0      ## hojas que habia contra el parabrisas al subir (Fleet)
 func set_interior_view(on: bool) -> void:
 	(_static_material("glass") as ShaderMaterial).set_shader_parameter("base", 0.08 if on else 0.48)
 	if TrafficKit.cabin(config.model_path.get_base_dir().get_file()) != null:
@@ -489,6 +611,8 @@ func set_interior_view(on: bool) -> void:
 			_puesto = Puesto.crear(config, caja, _color)
 			add_child(_puesto)
 			_puesto.marca(0.0, 0.0, 1.0, 1, headlights_on)
+			_puesto.hojas = hojas_vidrio
+			_astilla()
 		if _puesto:
 			_puesto.visible = on
 			$Body.visible = not on
@@ -505,6 +629,13 @@ func set_interior_view(on: bool) -> void:
 			_sombra.visible = on
 	if is_instance_valid(driver):
 		driver.visible = not on
+		if is_instance_valid(_manos):
+			_manos.sin_cabeza = on
+			_agarra()
+			if _puesto:      # desde adentro se le ven los brazos: el cuerpo va donde estan los ojos
+				driver.visible = true
+				driver.transform = seat_for(driver)
+				_manos.cuello_en = config.cockpit_camera + Vector3(0, -0.23, -0.02) if on else Vector3.INF
 	if on and _cabin == null:   # Luz tenue de cabina: sin ella el tablero queda en negro
 		_cabin = OmniLight3D.new()
 		_cabin.omni_range = 2.2

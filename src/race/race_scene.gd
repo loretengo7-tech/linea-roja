@@ -140,7 +140,7 @@ func _spawn_cars() -> void:
 		player.power_scale = f.power
 		player.grip_scale = f.grip
 		player.brake_scale = f.brake
-		player.visual.set_wear(float(own.dirt), clampf(1.0 - float(own.body) / 100.0, 0.0, 1.0))
+		player.visual.desgaste(own)
 	player.is_player = true
 	player.assist_steer = SaveSystem.setting("steer_assist")
 	player.assist_tc = SaveSystem.setting("traction_control")

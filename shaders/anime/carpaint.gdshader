@@ -18,8 +18,9 @@ uniform float wet : hint_range(0, 1) = 0.0;
 uniform float dirt = 0.0;
 uniform float damage = 0.0;
 #include "res://shaders/city.gdshaderinc"
+#include "res://shaders/golpes.gdshaderinc"
 varying vec3 opos; varying vec3 wp;
-void vertex() { opos = VERTEX; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() { opos = VERTEX; if (golpes > 0) { VERTEX += hundir(VERTEX); } wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	vec3 base = paint;
 	float met = metallic;
@@ -57,6 +58,12 @@ void fragment() {
 		float rs = smoothstep(1.02 - damage * 0.55, 1.08 - damage * 0.5, sc + dn * 0.35);
 		ALBEDO = mix(mix(ALBEDO, vec3(0.13, 0.10, 0.07), k), vec3(0.16, 0.06, 0.03), rs);
 		ROUGHNESS = mix(ROUGHNESS, 0.88, max(k, rs)); CLEARCOAT *= 1.0 - max(k, rs);
+	}
+	if (golpes > 0) {
+		vec3 ra = rayado(opos); vec3 px_ = dFdx(VERTEX), py_ = dFdy(VERTEX); vec3 r1_ = cross(py_, NORMAL), r2_ = cross(NORMAL, px_); float de_ = dot(px_, r1_);
+		vec3 gr_ = sign(de_) * (dFdx(ra.z) * r1_ + dFdy(ra.z) * r2_);
+		NORMAL = normalize(abs(de_) * NORMAL - gr_ * 0.055 * ra.y);
+		ALBEDO = mix(ALBEDO * (1.0 - 0.25 * ra.y), vec3(0.20, 0.20, 0.21), ra.x); ROUGHNESS = mix(mix(ROUGHNESS, 0.42, ra.y * 0.6), 0.45, ra.x); METALLIC = mix(METALLIC, 0.55, ra.x); CLEARCOAT *= 1.0 - max(ra.x, ra.y * 0.5);
 	}
 	// Relleno minimo: de noche la silueta del auto no se pierde
 	EMISSION = (base + 0.03) * (0.6 + 0.4 * dot(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz)) * COLOR.r * night * 0.10;

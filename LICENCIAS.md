@@ -43,6 +43,7 @@ Se redujeron triángulos, se unieron texturas y se adaptaron al esqueleto del ju
 |---|---|---|
 | Texturas base de suelo y roca | ambientCG (Ground037, Rock023) | CC0 |
 | Texturas base de terreno | cc0textures.com, vía demo de hterrain | CC0 |
+| Piedras de río de arroyos, bosque y playa («Lowpoly Rocks - Free Download») | [norgeotloic](https://sketchfab.com/3d-models/c5da5675001f4bec9ecfbc8343453417) | CC BY 4.0 |
 | Iluminación del garaje (ferndale_studio_04) | Poly Haven | CC0 |
 | 237 muebles y objetos fotorrealistas (piezas `ph_`), varias fotos de comida de las etiquetas y texturas de madera, piedra, tela y revoque | [Poly Haven](https://polyhaven.com) | CC0 |
 | Comidas y máquinas de arcade (piezas `cm_` y `kn_`) | [Kenney](https://kenney.nl): Food Kit, Mini Arcade y Mini Market | CC0 |

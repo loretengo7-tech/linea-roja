@@ -1,5 +1,15 @@
 # Estado real del proyecto
 
+## 31/12 — Autos: golpes, manos al volante, espejos; piedras de río; PR 20
+
+- **Golpes que se ven** (`shaders/golpes.gdshaderinc`): cada choque fuerte hunde la chapa donde pegó, la raya hasta el metal y astilla el parabrisas si fue de frente. Hasta 6 por auto, guardados en la partida (`golpes` en el auto); en el taller se van.
+- **Manos al volante** (`src/vehicle/al_volante.gd`): quien maneja agarra el aro con los dedos cerrados y acompaña el giro, visto de afuera y desde adentro (se ven los brazos y la ropa). Los cuerpos más bajos levantan el asiento: antes Akari quedaba hundida y solo asomaba el pelo. Al chocar, el cuerpo sigue por inercia (del PR 12).
+- **Espejos de afuera** que reflejan de verdad en Ultra, con gotas si llueve; hojas en el parabrisas según la estación y si había árboles, que se vuelan al andar; gomas que se aplastan. Dos autos venían abiertos por abajo (Ryu Mk4 y Koto Kei): cerrados.
+- **Piedras de río** (`tools/rocas.py`, modelo de norgeotloic, CC BY 4.0) en el lugar de las angulosas, en arroyos, bosque y playa, con musgo, nieve y mojado. El agua del arroyo ya no brilla de más con lluvia.
+- **PR 20 sumado** (calles de Kanazawa): puestos, locales y casas idénticos.
+- **Comprobado:** `autos_test` 112 bien (nuevo), golpes 9, manejo 7, usar 9, naturaleza 18, playa 27, fauna 23, casos generales sin fallas, guiones sin error. Mirado dibujado en los estilos realista y animé.
+- **Sin comprobar:** cuánto cuestan los espejos de afuera en un teléfono (por eso solo en Ultra).
+
 ## Arroyos: la corriente rodea las piedras, lluvia y crecida (31/12)
 
 - **Qué cambió** (puntos 131 a 134 de la auditoría): las ocho piedras más cercanas metidas en el agua desvían la corriente, juntan espuma del lado de arriba, dejan una estela en V y un remanso atrás (`shaders/arroyo.gdshader`, `src/world/arroyo.gd`). Con lluvia se ve el aro de cada gota. Después de una lluvia fuerte el agua se pone marrón, opaca y más espumosa, y tarda en aclararse. En la orilla es más transparente.

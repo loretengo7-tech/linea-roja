@@ -36,6 +36,18 @@ static func anota(p: Vector3, especie: String, escala: float) -> void:
 	_cerrojo.unlock()
 
 
+static func arbol_cerca(p: Vector3, radio: float) -> bool:
+	var si := false
+	_cerrojo.lock()
+	var c := Vector2i(floori(p.x / CELDA), floori(p.z / CELDA))
+	for j in range(-1, 2):
+		for i in range(-1, 2):
+			for q: Array in _hay.get(c + Vector2i(i, j), {}).values():
+				if Vector2(q[0].x - p.x, q[0].z - p.z).length() < radio: si = true
+	_cerrojo.unlock()
+	return si
+
+
 func _init() -> void:
 	name = "Hojarasca"
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF

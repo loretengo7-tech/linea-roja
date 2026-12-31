@@ -89,7 +89,7 @@ func _show(c: Dictionary) -> void:
 	var vis := VehicleVisual.new()
 	add_child(vis)
 	vis.setup(VehicleRegistry.config(c.model), c.custom)
-	vis.set_wear(float(c.dirt), clampf(1.0 - float(c.body) / 100.0, 0.0, 1.0))
+	vis.desgaste(c)
 	vis.position = bay(int(c.get("bay", 0)))
 	_lighten(vis)
 	var s := vis.config.size

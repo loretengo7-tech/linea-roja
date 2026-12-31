@@ -67,4 +67,6 @@ void fragment() {
 		ALBEDO = mix(ALBEDO, flota.rgb * (0.75 + 0.35 * az.x) * mix(1.0, 0.4, night), pe); esp = max(esp, pe);
 	}
 	EMISSION *= 1.0 - 0.7 * crecida; ROUGHNESS = mix(mix(0.10, 0.55, crecida), 0.8, esp); SPECULAR = mix(0.5, 0.14, crecida * (1.0 - quieta)); ALPHA = mix(mix(0.60, 0.92, 1.0 - nv * 0.7) * mix(1.0, 0.50, smoothstep(0.55, 1.0, COLOR.g) * (1.0 - quieta)), 0.95, max(max(esp, max(turbio, crecida * 0.95) * 0.9), quieta * 0.45));
+	float ll = clamp(rain_amount * 1.4, 0.0, 1.0);      // con lluvia el cielo es gris y la superficie esta picada: refleja mucho menos
+	ALBEDO *= 1.0 - 0.38 * ll; EMISSION *= 1.0 - 0.7 * ll; ROUGHNESS = max(ROUGHNESS, 0.42 * ll); SPECULAR *= 1.0 - 0.72 * ll;
 }

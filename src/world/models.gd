@@ -574,6 +574,21 @@ static func bosque(id: String) -> Mesh:
 			k.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, f)
 			k.surface_set_material(0, s)
 			_bosque[nom] = k
+		s.set_shader_parameter("rocas", load("res://assets/anime/bosque/rocas.webp"))      # piedras de rio escaneadas (tools/rocas.py) en el lugar de las angulosas
+		s.set_shader_parameter("rocas_n", load("res://assets/anime/bosque/rocas_n.webp"))
+		var ro := (load("res://assets/anime/bosque/rocas.glb") as PackedScene).instantiate()
+		for n: MeshInstance3D in ro.find_children("*", "MeshInstance3D", true, false):
+			var f := n.mesh.surface_get_arrays(0)
+			var blanco := PackedColorArray()
+			blanco.resize((f[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+			blanco.fill(Color(1, 1, 1, 0))      # no las mueve el viento
+			f[Mesh.ARRAY_COLOR] = blanco
+			f[Mesh.ARRAY_TANGENT] = null
+			var k := ArrayMesh.new()
+			k.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, f)
+			k.surface_set_material(0, s)
+			_bosque[String(n.name)] = k
+		ro.free()
 	return _bosque[id]
 
 

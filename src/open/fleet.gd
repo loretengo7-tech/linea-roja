@@ -233,7 +233,7 @@ func _spawn(c: Dictionary, xf: Transform3D) -> Vehicle:
 	v.controls_enabled = false
 	v.set_meta("uid", id)
 	cars[id] = v
-	v.visual.set_wear(float(c.dirt), clampf(1.0 - float(c.body) / 100.0, 0.0, 1.0))
+	v.visual.desgaste(c)
 	v.visual.set_wetness(world.sky.wetness)
 	_apply(c, v)
 	_wake[id] = 2.0
@@ -346,6 +346,7 @@ func enter(id: String) -> void:
 	_skid._vehicles = one
 	rider = Human.create(Life.s.look)
 	driving.visual.seat_driver(rider)
+	driving.visual.hojas_vidrio = _hojas_en(driving.global_position)
 	if driving.config.two_wheels:
 		rider.wear_helmet(Color(0.6, 0.04, 0.03))
 	_apply(c, driving)
@@ -353,6 +354,17 @@ func enter(id: String) -> void:
 		Life.notify("No arranca", "Sin combustible." if float(c.fuel) <= 0.0 else "Batería agotada.", "bad")
 	AudioManager.at(self, "car_door", driving.global_position, -4.0)
 	entered.emit(driving)
+
+
+## Cuantas hojas hay contra el parabrisas de un auto que estuvo parado ahi: segun la estacion y si hay arboles encima.
+func _hojas_en(p: Vector3) -> float:
+	if _bajo_techo(p): return 0.0
+	var k: float = [0.10, 0.25, 0.15, 0.95][Life.season()]
+	return k if Hojarasca.arbol_cerca(p, 7.0) else k * 0.35
+
+
+func _bajo_techo(p: Vector3) -> bool:
+	return not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 2.6, p + Vector3.UP * 12.0, 1)).is_empty()
 
 
 func can_leave() -> bool: return driving != null and absf(driving.speed) < 2.5
@@ -520,7 +532,7 @@ func _physics_process(dt: float) -> void:
 	_apply(c, v)
 	v.wetness = world.sky.wetness
 	v.visual.set_wetness(v.wetness)
-	v.visual.set_wear(float(c.dirt), clampf(1.0 - float(c.body) / 100.0, 0.0, 1.0))
+	v.visual.desgaste(c)
 	if world.sky.wetness > 0.7:
 		c.dirt = maxf(0.0, float(c.dirt) - 0.0006)
 	if auto_lights and lights != world.sky.dark():
@@ -533,6 +545,7 @@ func _physics_process(dt: float) -> void:
 func _on_impact(s: float, _p: Vector3, _n: Vector3, v: Vehicle) -> void:
 	if v != driving or world.safe_t > 0.0:
 		return
+	if is_instance_valid(rider): rider.impacto(_n, s)
 	if s > 2.0:
 		Haptics.pulse(int(clampf(s * 9.0, 15, 90)), clampf(s / 9.0, 0.3, 1.0), 120)
 	if s > 2.6:
@@ -540,7 +553,8 @@ func _on_impact(s: float, _p: Vector3, _n: Vector3, v: Vehicle) -> void:
 		Life.garage.crash(rec(), k)
 		smooth = maxf(0.0, smooth - k * 0.35)
 		last_hit = 3.0
-		v.visual.set_wear(float(rec().dirt), clampf(1.0 - float(rec().body) / 100.0, 0.0, 1.0))
+		rec().golpes = v.visual.golpear(_n, s)
+		v.visual.desgaste(rec())
 		if float(rec().body) <= 9.0 and s > 5.0:
 			world.combat._light(v, Combat.FUSE)
 		if s > 8.5:
@@ -698,7 +712,7 @@ func refresh_visual(id: String) -> void:
 		var c := rec(id)
 		var v: Vehicle = cars[id]
 		v.visual.apply_custom(c.custom)
-		v.visual.set_wear(float(c.dirt), clampf(1.0 - float(c.body) / 100.0, 0.0, 1.0))
+		v.visual.desgaste(c)
 		_apply(c, v)
 
 

@@ -8,6 +8,9 @@ uniform int cambio = 1;
 uniform float luces = 0.0;
 uniform sampler2D atras : source_color, filter_linear, repeat_disable, hint_default_black;      // lo que hay detras del auto, solo el espejo del medio
 uniform float hay_atras = 0.0;
+uniform sampler2D atras_i : source_color, filter_linear, repeat_disable, hint_default_black;      // y lo de los costados, para los de afuera
+uniform sampler2D atras_d : source_color, filter_linear, repeat_disable, hint_default_black;
+global uniform float rain_amount;
 varying flat float parte; varying flat float medio;
 
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -86,7 +89,20 @@ void fragment() {
 	}
 	else if (q == 6) { a = pintura; r = 0.28; s = 0.5; CLEARCOAT = 1.0; CLEARCOAT_ROUGHNESS = 0.05; }
 	else if (q == 7) { m = 1.0; r = 0.04; vec2 b = abs(UV - 0.5) * 2.0; float bo = pow(b.x, 6.0) + pow(b.y, 6.0); a = mix(a, vec3(0.01), smoothstep(0.80, 0.86, bo)); if (bo > 1.0) discard;
-		if (medio > 0.5 && hay_atras > 0.5) { e = texture(atras, vec2(1.0 - UV.x, 1.0 - UV.y)).rgb * smoothstep(0.86, 0.80, bo) / 1.4; a = vec3(0.01); m = 0.0; r = 0.2; } }
+		vec2 mo = vec2(0.0); float ag = 0.0;
+		if (medio > 1.5 && rain_amount > 0.02) {      // gotas en los espejos de afuera: unas quietas y otras que resbalan de a saltos dejando estela
+			for (int c = 0; c < 2; c++) {
+				vec2 gp = UV * vec2(9.0, 6.0) * (1.0 + 0.7 * float(c)); float cx = floor(gp.x); float ve = 0.25 + h2(vec2(cx, float(c) + 3.0)); float tt = TIME * 0.5 * ve + h2(vec2(cx, 9.0)) * 7.0;
+				gp.y += floor(tt) * 0.61 + smoothstep(0.55, 1.0, fract(tt)) * 0.61; vec2 id = floor(gp); vec2 d = fract(gp) - 0.5 - (vec2(h2(id), h2(id + 7.0)) - 0.5) * 0.4;
+				float ra = 0.13 + 0.17 * h2(id + 3.0); float k = step(h2(id + 5.0), 0.25 + 0.5 * rain_amount) * smoothstep(ra, ra * 0.7, length(d * vec2(1.0, 0.85)));
+				mo += d / ra * k; ag = max(ag, k); ag = max(ag, 0.25 * smoothstep(0.05, 0.02, abs(d.x)) * step(0.0, d.y) * step(h2(id + 5.0), 0.25 + 0.5 * rain_amount));
+			}
+			NORMAL = normalize(NORMAL + vec3(mo * 0.7, 0.0)); r = mix(r, 0.12, ag);
+		}
+		if (medio > 1.5 && hay_atras > 0.5 && bo < 0.86) {
+			vec2 uvm = vec2(1.0 - UV.x, 1.0 - UV.y) - mo * 0.35; e = (medio < 2.5 ? texture(atras_i, uvm).rgb : texture(atras_d, uvm).rgb) * smoothstep(0.86, 0.80, bo) * (1.0 - 0.25 * ag) / 1.4; a = vec3(0.01); m = 0.0; r = 0.2;
+		}
+		if (medio > 0.5 && medio < 1.5 && hay_atras > 0.5) { e = texture(atras, vec2(1.0 - UV.x, 1.0 - UV.y)).rgb * smoothstep(0.86, 0.80, bo) / 1.4; a = vec3(0.01); m = 0.0; r = 0.2; } }
 	ALBEDO = a; ROUGHNESS = r; METALLIC = m; SPECULAR = s; EMISSION = e * 1.4;
 	AO = q == 6 || q == 7 ? 1.0 : COLOR.a * 0.62; AO_LIGHT_AFFECT = 0.25;
 }

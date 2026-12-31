@@ -1,14 +1,23 @@
 shader_type spatial;
 render_mode specular_schlick_ggx, cull_disabled;
 #include "res://shaders/pack_car.gdshaderinc"
+#include "res://shaders/golpes.gdshaderinc"
 uniform vec4 paint : source_color = vec4(0.5, 0.5, 0.5, 1.0);
 uniform float metallic = 0.5; uniform float gloss = 0.9; uniform float brake = 0.0; uniform float lit = 0.0; uniform float turn = 0.0; uniform float dirt = 0.0; uniform float damage = 0.0; uniform float wet = 0.0;
 varying float code;
-void vertex() { code = UV2.x; lx = VERTEX.x; lp = VERTEX; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() { code = UV2.x; lx = VERTEX.x; lp = VERTEX; if (golpes > 0) { VERTEX += hundir(VERTEX); } wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	vec3 a; float ro; float me; float cc; vec3 e;
 	shade(UV, code, paint.rgb, metallic, gloss, brake, lit, turn, dirt, damage, NORMAL, VIEW, a, ro, me, cc, e);
 	ALBEDO = a; ROUGHNESS = mix(ro, ro * 0.6, wetness); METALLIC = me; CLEARCOAT = cc; CLEARCOAT_ROUGHNESS = 0.05;
+	if (golpes > 0) {
+		vec3 ra = rayado(lp); vec3 px_ = dFdx(VERTEX), py_ = dFdy(VERTEX); vec3 r1_ = cross(py_, NORMAL), r2_ = cross(NORMAL, px_); float de_ = dot(px_, r1_);
+		vec3 gr_ = sign(de_) * (dFdx(ra.z) * r1_ + dFdy(ra.z) * r2_);
+		NORMAL = normalize(abs(de_) * NORMAL - gr_ * 0.055 * ra.y);
+		ALBEDO = mix(ALBEDO * (1.0 - 0.25 * ra.y), vec3(0.20, 0.20, 0.21), ra.x); ROUGHNESS = mix(mix(ROUGHNESS, 0.42, ra.y * 0.6), 0.45, ra.x); METALLIC = mix(METALLIC, 0.55, ra.x); CLEARCOAT *= 1.0 - max(ra.x, ra.y * 0.5);
+		if (int(code + 0.5) == 1) { float as_ = astillado(lp); ALBEDO = mix(ALBEDO, vec3(0.62, 0.66, 0.68), as_); ROUGHNESS = mix(ROUGHNESS, 0.7, as_); METALLIC = 0.0; }
+		else if (int(code + 0.5) >= 2) { e *= 1.0 - smoothstep(0.35, 0.75, ra.y); }
+	}
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	EMISSION = e + city_light(wp, wn) * (a + 0.02);
 	if (night * city_k > 0.02 && cc > 0.05) {
