@@ -1,5 +1,11 @@
 # Estado real del proyecto
 
+### Cortinas con brisa, pasto que peina el tren y mochilas con peso
+- **Cortinas de casa:** se inflan cuando las ventanas están abiertas (de día, sin lluvia ni frío; en verano hasta más tarde) y se aquietan al cerrar. Variable global nueva `brisa`; `Viento.ventanas` decide. De paso, **el paño derecho salía negro** desde siempre (tenía la sombra horneada al revés): corregido en `Models._cortina`.
+- **Tren:** el pasto de al lado de la vía se acuesta a su paso y vuelve, igual que con los autos pero más fuerte.
+- **Mochilas** (`src/people/mochila.gd`): rebotan con cada paso, se despegan al frenar y nunca entran en la espalda. Solo a menos de 22 m.
+- **Comprobado:** captura del departamento con brisa; `mochila_test` 4/0 (se abre 2,5 grados, 22 mm de recorrido); `viento_test` 33/0. **Sin comprobar:** el pasto junto al tren no se miró dibujado; teléfono.
+
 ### El camino de la luna sobre el mar
 - `shaders/water.gdshader` (y su versión animé) con la variable global nueva `luna`: brilla cada pedacito de ola que queda en el ángulo justo para espejarla, así que el reflejo se rompe y se mueve con el oleaje. Depende de la fase y se apaga con nubes.
 - **Comprobado:** capturas con luna llena en el estilo mixto y en el animé; `viento_test` 33/0. **Sin comprobar:** costo en teléfono (dos lecturas de textura más, solo de noche con luna).

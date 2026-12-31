@@ -107,6 +107,10 @@ oleada={
 "type": "vec2",
 "value": Vector2(0, 0.22)
 }
+brisa={
+"type": "float",
+"value": 0.0
+}
 luna={
 "type": "vec4",
 "value": Vector4(0, 1, 0, 0)

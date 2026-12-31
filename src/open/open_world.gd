@@ -1018,6 +1018,7 @@ func _environment(p: Vector3) -> void:
 	sky.frio = float(shib.ward.info.get("nieve", 0.0)) if in_tokyo() and shib else 0.0
 	var tf := Life.tifon() if sky.kind in ["storm", "rain", "cloudy"] and sky.frio < 0.3 else 0.0
 	sky.tifon = move_toward(sky.tifon, tf, 0.05)
+	Viento.brisa = move_toward(Viento.brisa, Viento.ventanas(Life.season(), sky.hour, float(sky.state.get("rain", 0.0)), sky.frio) * float(sky.tifon < 0.05), 0.06)
 	if not Riada.fijo: Riada.poner(Life.riada() if sky.frio < 0.3 else 0.0)
 	if shib and shib.folk: shib.folk.tifon = sky.tifon
 	var rain: float = sky.state.get("rain", 0.0)

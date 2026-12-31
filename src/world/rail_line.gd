@@ -48,6 +48,8 @@ var _ground: RefCounted
 var _t := 0.0
 var _roar: AudioStreamPlayer3D
 var _pasa := Doppler.new()
+static var pasa := Transform3D()       ## el coche mas cercano y a cuanto va (0 si esta lejos): el pasto se acuesta con su aire
+static var pasa_v := 0.0
 var _doors: MultiMeshInstance3D
 var _board: Label3D
 var _said := ""
@@ -495,6 +497,7 @@ func move(t: float, p: Vector3) -> void:
 		return
 	var near := INF
 	var at := Vector3.ZERO
+	var quien: Array = []
 	for e: Array in trains:
 		var k: Dictionary = e[4]
 		var far: float = k.len
@@ -517,6 +520,9 @@ func move(t: float, p: Vector3) -> void:
 			if d < near:
 				near = d
 				at = x.origin
+				quien = e
+				pasa = x
+	pasa_v = absf(progress(quien, since(quien) + 0.05) - progress(quien, since(quien))) * 20.0 if near < 60.0 else 0.0
 	_roar.global_position = at if near < 400.0 else p
 	_roar.volume_db = -80.0 if near > 165.0 else -3.0
 	_roar.pitch_scale = _pasa.tono(minf(near, 400.0), get_process_delta_time())

@@ -870,7 +870,7 @@ static func tint_piece(mi: MeshInstance3D, tint: String) -> void:
 	var c := Color(tint)
 	var src := Models.furn_roles(mi.mesh)
 	for s in mi.mesh.get_surface_count():
-		if src[s] in ["tint", "fabric", "leather", "wood", "paint", "emit", "marble"]:
+		if src[s] in ["tint", "cortina", "fabric", "leather", "wood", "paint", "emit", "marble"]:
 			mi.set_surface_override_material(s, WorldMaterials.get_role(src[s], c))
 
 

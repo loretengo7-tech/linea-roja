@@ -179,6 +179,11 @@ func pasa(cam: Vector3, auto: Vehicle, transito: Array) -> void:
 			var u := Vector2(-x.basis.z.x, -x.basis.z.z).normalized()
 			a[2] = Vector4(x.origin.x, x.origin.y, x.origin.z, float(c.len) * 0.5)
 			a[3] = Vector4(u.x, u.y, smoothstep(5.0, 18.0, float(c.v)) * (1.0 + 0.8 * smoothstep(5.5, 9.0, float(c.len))), float(c.w) * 0.5)
+	if RailLine.pasa_v > 5.0:      # el tren le gana a los autos: mueve mucho mas aire y su cola es larga
+		var x := RailLine.pasa
+		var u := Vector2(-x.basis.z.x, -x.basis.z.z).normalized()
+		a[2] = Vector4(x.origin.x, x.origin.y, x.origin.z, ShibKit.CAR_L * 1.5)
+		a[3] = Vector4(u.x, u.y, smoothstep(5.0, 16.0, RailLine.pasa_v) * 2.2, 1.5)
 	_pasto.estela(a)
 
 

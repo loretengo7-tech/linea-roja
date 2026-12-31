@@ -89,12 +89,19 @@ func _ready() -> void:
 	var s := WorldSky.new()
 	add_child(s)
 	s.snap(float(a[4]), "clear")
+	if OS.has_environment("BRISA"): Viento.brisa = float(OS.get_environment("BRISA"))
 	var cam := Camera3D.new()
 	cam.fov = float(a[5]) if a.size() > 5 else 68.0
 	add_child(cam)
 	var k := 1
 	for i in [2] + range(6, a.size() - 1, 2):
 		var pq := _pair(p, a[i], a[i + 1])
+		if a[i] == "@cortina":      # de frente a una cortina, desde adentro (BRISA=0 a 1)
+			for f: Dictionary in recs:
+				if f.id == "curtain_open":
+					var x := Interior.xf_of(f)
+					pq = [x * Vector3(float(a[i + 1]), 1.5, 2.9), x * Vector3(0.0, 1.15, 0.0)]
+					break
 		cam.look_at_from_position(pq[0], pq[1], Vector3.UP if absf((pq[1] - pq[0]).normalized().y) < 0.98 else Vector3.FORWARD)
 		s.indoor = n.covered(cam.position)
 		s.indoor_light = 1.0 if s.indoor else 0.0

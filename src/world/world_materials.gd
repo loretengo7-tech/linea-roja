@@ -24,7 +24,7 @@ static func get_role(role: String, tint := Color(0, 0, 0, 0)) -> Material:
 
 
 static func _role(role: String, tint: Color) -> Material:
-	var use_tint := tint.a > 0.0 and role in ["tint", "fabric", "leather", "wood", "paint", "emit", "marble"]
+	var use_tint := tint.a > 0.0 and role in ["tint", "cortina", "fabric", "leather", "wood", "paint", "emit", "marble"]
 	var key := role + (tint.to_html() if use_tint else "")
 	if _cache.has(key):
 		return _cache[key]
@@ -100,7 +100,7 @@ static func _role(role: String, tint: Color) -> Material:
 			s.shader = preload("res://shaders/surface.gdshader")
 			var p: Array = {
 				"matte": [0.0, 0.78, 0.0, 0], "gloss": [0.0, 0.26, 0.35, 0], "metal": [0.88, 0.36, 0.0, 0], "chrome": [1.0, 0.08, 0.0, 0],
-				"fabric": [0.0, 0.92, 0.0, 1], "tint": [0.0, 0.7, 0.0, 1], "wood": [0.0, 0.48, 0.15, 2], "marble": [0.0, 0.12, 0.5, 3], "leather": [0.0, 0.42, 0.15, 4],
+				"fabric": [0.0, 0.92, 0.0, 1], "tint": [0.0, 0.7, 0.0, 1], "cortina": [0.0, 0.7, 0.0, 1], "wood": [0.0, 0.48, 0.15, 2], "marble": [0.0, 0.12, 0.5, 3], "leather": [0.0, 0.42, 0.15, 4],
 				"rubber": [0.0, 0.86, 0.0, 0], "paint": [0.35, 0.3, 0.9, 0],
 			}.get(role, [0.0, 0.7, 0.0, 0])
 			s.set_shader_parameter("metallic", p[0])
@@ -108,6 +108,7 @@ static func _role(role: String, tint: Color) -> Material:
 			s.set_shader_parameter("clear", p[2])
 			s.set_shader_parameter("kind", p[3])
 			_mats(s)
+			if role == "cortina": s.set_shader_parameter("cuelga", 1.0)
 			if use_tint:
 				s.set_shader_parameter("tint", tint)
 			out = s

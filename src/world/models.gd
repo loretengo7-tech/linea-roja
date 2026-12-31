@@ -89,10 +89,37 @@ static func furn_data(id: String) -> Array:
 				var k := int(s[2])
 				out.append([s[0], b.slice(o, o + n * 12).to_vector3_array(), b.slice(o + n * 12, o + n * 24).to_vector3_array(), b.slice(o + n * 24, o + n * 40).to_color_array(), b.slice(o + n * 40, o + n * 48).to_vector2_array(), b.slice(o + n * 48, o + n * 48 + k * 4).to_int32_array()])
 				o += n * 48 + k * 4
+		if id == "curtain_open": _cortina(out)
 		_furn_raw[id] = out
 	var r: Array = _furn_raw[id]      # se lee con el cerrojo puesto: otro hilo puede estar vaciando la lista
 	_lock.unlock()
 	return r
+
+
+## Las cortinas de casa se inflan con la brisa: el alfa del color guarda cuanto cuelga cada punto (0 arriba, 63/255 abajo; HomePack le suma hacia donde miran).
+static func _cortina(d: Array) -> void:
+	for s: Array in d:
+		if s[0] != "tint": continue
+		s[0] = "cortina"
+		var v: PackedVector3Array = s[1]
+		var c: PackedColorArray = s[3]
+		var nn: PackedVector3Array = s[2]
+		var izq := {}      # el paño derecho traia las dos caras cruzadas, y con eso su sombra horneada en negro: se toma la del izquierdo
+		for i in v.size():
+			if v[i].x < 0.0: izq[Vector4i(roundi(v[i].x * -200.0), roundi(v[i].y * 50.0), roundi((v[i].z + (0.004 if nn[i].z < 0.0 else 0.0)) * 200.0), int(nn[i].z > 0.0))] = c[i]
+		for i in v.size():
+			if v[i].x > 0.0: c[i] = izq.get(Vector4i(roundi(v[i].x * 200.0), roundi(v[i].y * 50.0), roundi((v[i].z + (0.004 if nn[i].z > 0.0 else 0.0)) * 200.0), int(nn[i].z > 0.0)), c[i])
+		for i in c.size(): c[i].a = roundf(clampf((2.40 - v[i].y) / 2.40, 0.0, 1.0) * 63.0) / 255.0
+		s[3] = c
+		var ix: PackedInt32Array = s[5]      # y se descruzan
+		var ya := {}
+		for i in range(0, ix.size(), 3):
+			var de := 1.0 if (v[ix[i + 2]] - v[ix[i]]).cross(v[ix[i + 1]] - v[ix[i]]).z > 0.0 else -1.0
+			for k in 3:
+				if v[ix[i + k]].x > 0.0 and not ya.has(ix[i + k]):
+					ya[ix[i + k]] = true
+					v[ix[i + k]].z += de * 0.004
+		s[1] = v
 
 
 ## Olvida los vertices ya usados (la malla de la placa sigue viva).

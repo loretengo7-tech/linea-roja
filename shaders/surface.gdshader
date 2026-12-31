@@ -13,6 +13,8 @@ uniform int kind = 0;
 uniform float dirt = 0.0;
 uniform float street = 0.0;      // 1 en el mobiliario de la calle: de noche recibe la luz de los frentes y faroles
 uniform float vitrina = 0.0;     // expendedoras: los tubos alumbran lo que hay detras del vidrio
+uniform float cuelga = 0.0;      // cortinas de casa: COLOR.a = hacia donde miran (dos bits) y cuanto cuelga cada punto
+global uniform float brisa;      // cuanto entra por las ventanas abiertas
 varying vec3 wp; varying float adentro;
 // Relieve sin tangentes guardadas: se deducen de como cambia la UV en pantalla
 vec3 bump(vec3 n, vec3 p, vec2 uv, vec2 g) {
@@ -24,6 +26,11 @@ vec3 bump(vec3 n, vec3 p, vec2 uv, vec2 g) {
 }
 void vertex() {
 	adentro = vitrina * step(0.78, VERTEX.y) * step(VERTEX.y, 1.70) * step(0.31, VERTEX.z) * step(VERTEX.z, 0.405) * step(abs(VERTEX.x), 0.452);
+	if (cuelga > 0.5 && brisa > 0.001) {      // se inflan para adentro con cada bocanada y vuelven; arriba las sostiene el barral
+		float w = floor(COLOR.a * 255.0 + 0.5); float g = floor(w / 64.0) * 1.5707963; float h = mod(w, 64.0) / 63.0; vec3 mo = MODEL_MATRIX[3].xyz; float fa = dot(mo.xz, vec2(0.7, 1.3)) + g;
+		float largo = dot(VERTEX.xz, vec2(cos(g), -sin(g))); float s = TIME * 0.9 + fa + largo * 0.35; float boca = 0.5 + 0.5 * sin(s) * sin(s * 0.37 + 1.0);
+		float in_ = brisa * h * h * (0.07 + 0.30 * boca * boca) * (1.0 + 0.22 * sin(TIME * 2.6 + largo * 5.0 - h * 4.0)); VERTEX += vec3(sin(g), 0.0, cos(g)) * in_; VERTEX.y += in_ * in_ * 0.35;
+	}
 	VERTEX *= grow(INSTANCE_CUSTOM.w, MODEL_MATRIX, MAIN_CAM_INV_VIEW_MATRIX);
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }

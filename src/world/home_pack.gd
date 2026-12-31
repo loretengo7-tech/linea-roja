@@ -4,7 +4,7 @@ extends RefCounted
 ## `gather` arma los vertices (se puede correr en otro hilo) y `mesh` los sube a la placa.
 ## Al decorar se usan nodos sueltos (Interior.add_piece); al terminar se vuelven a juntar.
 
-const TINTED := ["tint", "fabric", "leather", "wood", "paint", "emit", "marble"]
+const TINTED := ["tint", "cortina", "fabric", "leather", "wood", "paint", "emit", "marble"]
 
 
 ## recs: registros del mismo ambiente. Devuelve {rol: [posiciones, normales, colores, uv, indices]} en coordenadas de la casa.
@@ -29,6 +29,11 @@ static func gather(recs: Array) -> Dictionary:
 				for i in col.size():      # misma cuenta que el tinte del material, resuelta por vertice
 					var c := col[i]
 					col[i] = tc * (clampf((c.r + c.g + c.b) * 0.528 + 0.15, 0.0, 1.3) if role != "emit" else 1.0)
+					if role == "cortina": col[i].a = c.a
+			if role == "cortina":      # hacia que lado se infla: el cuarto de vuelta, en los dos bits de arriba
+				var lado := posmod(roundi(float(f.rot) / 90.0), 4) * 64.0 / 255.0
+				col = col.duplicate()
+				for i in col.size(): col[i].a += lado
 			o[2].append_array(col)
 			o[3].append_array(s[4] as PackedVector2Array)
 			var ix: PackedInt32Array = (s[5] as PackedInt32Array).duplicate()

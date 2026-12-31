@@ -11,6 +11,13 @@ static var _canal := Vector3(1, 0, 0)  ## calle entre edificios: eje (x, z) y cu
 static var _va := Vector3(1, 0, 0)
 static var _libre := PackedFloat32Array([200, 200, 200, 200, 200, 200, 200, 200])
 static var _rayo := 0
+static var brisa := 0.0                ## 0 a 1: cuan abiertas estan las ventanas de casa (mueve las cortinas)
+
+
+## De dia y con buen tiempo la gente abre; con frio, lluvia o de noche cierra (en verano, mas tarde).
+static func ventanas(estacion: int, h: float, lluvia: float, frio: float) -> float:
+	if estacion == 0 or frio > 0.2 or lluvia > 0.05: return 0.0
+	return 1.0 if h > 6.5 and h < (22.5 if estacion == 2 else 18.5) else 0.0
 const LEJOS := 60.0
 
 
@@ -45,6 +52,7 @@ static func tick(dt: float, dias: float, cuanto: float) -> void:
 	corrio += hacia * (2.5 + 11.0 * fuerza) * dt
 	corrio = Vector2(fposmod(corrio.x, VUELTA), fposmod(corrio.y, VUELTA))
 	RenderingServer.global_shader_parameter_set("viento", fuerza)
+	RenderingServer.global_shader_parameter_set("brisa", brisa * (0.45 + 0.55 * minf(fuerza, 1.0)))
 	RenderingServer.global_shader_parameter_set("aire", Vector4(hacia.x, hacia.y, corrio.x, corrio.y))
 
 

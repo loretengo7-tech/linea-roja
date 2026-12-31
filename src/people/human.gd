@@ -669,7 +669,7 @@ func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 			bone = "Bip01 L Forearm"
 			at = skeleton.get_bone_global_rest(skeleton.find_bone("Bip01 L Hand")).origin
 	var att := attach(bone)
-	var mi := MeshInstance3D.new()
+	var mi := Mochila.new() if id == "backpack" else MeshInstance3D.new()
 	mi.mesh = _acc[id]
 	mi.layers = 2
 	mi.visibility_range_end = 40.0
@@ -692,6 +692,7 @@ func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 		if look.get("a_hair", "") == "akai":      # peinado mas pegado a la cabeza
 			at += Vector3(-0.004, 0.0, -0.016)
 	mi.transform = rest.affine_inverse() * Transform3D(basis_at, at)
+	if mi is Mochila: mi.colgar(mi.transform)
 	att.add_child(mi)
 	if id in ["hebilla", "gargantilla"]:
 		var c := StandardMaterial3D.new()
