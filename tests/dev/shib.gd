@@ -63,6 +63,20 @@ func _ready() -> void:
 		z.world_hour(float(p[1]))
 		z.noche = s.night
 		if OS.has_environment("DIA") and z.obras: z.obras.dia(int(OS.get_environment("DIA")) + 7 * a[1].split(";").find(q))
+		if OS.has_environment("FIESTA") and get_node_or_null("fiesta") == null:      # FIESTA=cultura: lo que se arma en la escuela del lugar
+			var e: Dictionary = CityPlan.venues.values().filter(func(v: Dictionary) -> bool: return v.type == "school" and v.front.distance_to(cam.position) < 80.0)[0]
+			var ca := CampusWorld.new()
+			var f := FiestaEscolar.new()
+			f.name = "fiesta"
+			add_child(f)
+			ca.door = e.front
+			ca.out = -Vector3(sin(e.yaw), 0, cos(e.yaw))
+			for i in 4: await get_tree().physics_frame
+			f.armar(OS.get_environment("FIESTA"), true, func(x: float, y: float) -> Vector3:
+				var q2 := ca._lado(x, y)
+				var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(q2 + Vector3.UP * 1.4, q2 + Vector3.DOWN * 3.0, 1))
+				return h.position if not h.is_empty() else q2)
+			ca.free()
 		if OS.has_environment("VERANO") and z.goteo:
 			z.goteo.hora(2, 0.85)
 			Models.aires(0.85)

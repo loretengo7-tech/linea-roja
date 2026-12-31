@@ -1,5 +1,9 @@
 # Estado real del proyecto
 
+### Fiesta escolar vista en un pueblo real
+- Los puestos dejan a la vista la entrada y el cartel. `FIESTA=cultura ZONA=ouchi` en `tests/dev/shib` la muestra.
+- **Comprobado:** captura en Ōuchi-juku y `fiesta_test` 17 bien. Playa y obras revisadas también en animé y realista. **Sin comprobar:** los otros tres pueblos con escuela y la ciudad, dibujados.
+
 ### Expendedoras encendidas también en animé
 - La luz de adentro y la de la vereda estaban salteadas en ese estilo. Obras revisadas en animé y realista: se ven bien.
 - **Comprobado:** capturas de noche en Takayama. **Sin comprobar:** teléfono.

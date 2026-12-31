@@ -37,7 +37,7 @@ func armar(que: String, chico: bool, lugar: Callable) -> void:
 		"cultura":
 			var z := 2.6 if chico else 9.0
 			for i in 3:
-				var x := (i - 1) * (6.0 if chico else 7.5) + (0.0 if i != 1 else 3.2)
+				var x: float = ([-6.0, 4.0, 6.6] if chico else [-7.5, 4.6, 8.6])[i]      # la entrada y el cartel quedan a la vista
 				_puesto(lugar.call(x, z), PUESTOS[i])
 				puestos.append(lugar.call(x, z + 1.35))
 			_banderines(lugar, ancho, 5.4 if chico else 12.0)
