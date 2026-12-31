@@ -1,5 +1,12 @@
 # Estado real del proyecto
 
+## Lo que hace la gente cuando no hace nada
+
+- `src/open/ocio.gd`: a los nueve segundos de estar quieto, el protagonista hace gestos según el día: tirita, se frota las manos o estornuda con frío (o con la ropa mojada); se abanica o se seca la frente en verano; se hace visera con la mano si pega el sol; bosteza de noche; mira la muñeca, el cielo o se estira. Al llegar a un reparo después de mojarse se sacude el agua. Al caminar lo deja enseguida.
+- Los mismos gestos los hacen quienes acompañan, quienes esperan para cruzar y la gente de la playa. En Bajo, los demás no.
+- Seis animaciones nuevas en `PoseDrama`, dibujadas acá: `estornuda`, `tapa_sol`, `sacude_agua`, `frota_manos`, `abanica`, `seca_frente`.
+- Comprobado: `gestos_test` con las siete, sin manos adentro del cuerpo ni saltos; `detalles_test`; capturas de frente y de costado (`tests/dev/gestos_ver.tscn`).
+
 ## Sonido del barrio: eco, la melodía de las cinco, campanas y casas
 
 - **Eco según el lugar** (`src/audio/eco.gd`): mide techo y paredes con cinco rayos dos veces por segundo. Un andén o un túnel retumban, una pieza casi nada, a cielo abierto se apaga el efecto. Antes el túnel solo tenía eco en las carreras; en el mundo abierto no.

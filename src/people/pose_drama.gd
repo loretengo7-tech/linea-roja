@@ -12,6 +12,8 @@ const P := {
 	"abre_manos": ["idle", 5.2, 20, true], "mano_nuca": ["idle", 3.8, 16, true], "aprieta_manos": ["idle", 4.0, 14, true], "aprieta_ropa": ["idle", 4.0, 14, true],
 	"mano_cintura": ["idle", 4.6, 16, true], "se_inclina": ["idle", 4.2, 16, true], "manos_boca": ["idle", 3.6, 14, true], "abraza_sola": ["idle", 4.4, 14, true],
 	"punos": ["idle", 3.6, 14, true], "mano_mejilla": ["idle", 4.2, 14, true], "mira_manos": ["idle", 4.6, 14, true],
+	"estornuda": ["idle", 2.3, 28, false], "tapa_sol": ["idle", 4.2, 14, true], "sacude_agua": ["idle", 2.4, 34, false], "frota_manos": ["idle", 2.0, 20, true],
+	"abanica": ["idle", 1.6, 18, true], "seca_frente": ["idle", 3.4, 28, false],
 	"sostiene": ["idle", 4.4, 14, true], "muestra": ["idle", 3.6, 14, true], "tiene": ["idle", 4.6, 14, true],
 }
 
@@ -40,6 +42,45 @@ static func _pose(k: PoseBaker, n: String, u: float) -> void:
 			for q: Array in [["L", 1.0, 0.0], ["R", -1.0, PI * 0.8]]:
 				var o := 0.5 + 0.5 * sin(a + q[2])
 				_arm(k, q[0], c + Vector3(q[1] * (0.17 + 0.07 * o), 0.10 + 0.07 * o, 0.22 + 0.04 * o), Vector3(q[1], -0.7, -0.6), Vector3(q[1] * (0.05 + 0.40 * o), 0.10 + 0.15 * o, 1))
+		"estornuda":      # toma aire con la cabeza atras, la mano llega justo, y el envion dobla el cuerpo
+			var toma := smoothstep(0.02, 0.34, u) * (1.0 - smoothstep(0.38, 0.45, u))
+			var golpe := smoothstep(0.39, 0.46, u) * (1.0 - smoothstep(0.52, 0.90, u))
+			k.turn("Spine", Vector3(0.12 * golpe - 0.03 * toma, 0, 0))
+			k.turn("Spine1", Vector3(0.18 * golpe - 0.06 * toma, 0.05 * golpe, 0))
+			k.turn("Neck", Vector3(0.22 * golpe - 0.16 * toma, 0, 0))
+			k.turn("Head", Vector3(0.14 * golpe - 0.10 * toma, 0, 0))
+			var sube := smoothstep(0.10, 0.36, u) * (1.0 - smoothstep(0.66, 0.96, u))
+			var de := k.at("R Hand")
+			_arm(k, "R", de.lerp(k.at("Head") + Vector3(-0.070, -0.125, 0.125), sube) + Vector3(0, 0, 0.16 * sin(sube * PI)), Vector3(-0.8, -1, 0.1), Vector3(0, -1, 0.1).lerp(Vector3(0.62, 0.75, 0.02), sube))
+		"tapa_sol":      # visera con la mano, mirando a lo lejos
+			k.turn("Neck", Vector3(-0.05, 0.10 * s, 0))
+			_arm(k, "R", k.at("Head") + Vector3(-0.130, 0.110 + 0.003 * s, 0.120), Vector3(-1, -0.25, 0.35), Vector3(0.93, 0.10, 0.34))
+		"sacude_agua":      # sacude las manos hacia abajo y despues la cabeza
+			var m := smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.50, 0.64, u))
+			var t := sin(u * TAU * 7.0) * m
+			var c := smoothstep(0.52, 0.62, u) * (1.0 - smoothstep(0.84, 0.98, u))
+			k.turn("Spine1", Vector3(0.10 * m + 0.08 * c, 0, 0))
+			k.turn("Neck", Vector3(0.12 * m + 0.14 * c, 0.24 * c * sin(u * TAU * 5.0), 0))
+			for q: Array in [["L", 1.0], ["R", -1.0]]:
+				var de := k.at(q[0] + " Hand")
+				_arm(k, q[0], de.lerp(k.at("Pelvis") + Vector3(q[1] * 0.25, 0.08 + 0.055 * t, 0.27), m), Vector3(q[1], -0.4, -0.7), Vector3(q[1] * 0.1, -1, 0.1).lerp(Vector3(q[1] * 0.25, -0.75 + 0.35 * t, 0.7), m))
+		"frota_manos":      # las manos juntas se frotan delante del pecho
+			k.turn("Spine1", Vector3(0.05, 0, 0))
+			k.turn("Neck", Vector3(0.14, 0, 0))
+			var r := 0.022 * sin(a * 4.0)
+			var c := k.at("Spine2") + Vector3(0, -0.10, 0.215)
+			_arm(k, "L", c + Vector3(0.036, -0.04 + r, r * 0.6), Vector3(1, -1, -0.1), Vector3(-0.22, 1, 0.45))
+			_arm(k, "R", c + Vector3(-0.036, -0.04 - r, -r * 0.6), Vector3(-1, -1, -0.1), Vector3(0.22, 1, 0.45))
+		"abanica":      # se da aire con la mano
+			k.turn("Neck", Vector3(-0.06, 0.05, 0.04))
+			var r := sin(a * 3.0)
+			_arm(k, "R", k.at("Head") + Vector3(-0.17, -0.13 + 0.006 * r, 0.19), Vector3(-1, -1, 0), Vector3(0.42 + 0.30 * r, 0.9, -0.18 - 0.20 * r))
+		"seca_frente":      # el dorso de la mano cruza la frente
+			var de := k.at("R Hand")
+			e = smoothstep(0.0, 0.38, u) * (1.0 - smoothstep(0.62, 1.0, u))
+			var x := lerpf(0.02, -0.115, smoothstep(0.30, 0.68, u))
+			k.turn("Neck", Vector3(0.05 * e, -0.08 * e, 0))
+			_arm(k, "R", de.lerp(k.at("Head") + Vector3(x - 0.07, 0.095, 0.135), e) + Vector3(-0.05, 0, 0.17) * sin(e * PI), Vector3(-1, -0.5, 0.3), Vector3(0, -1, 0.1).normalized().slerp(Vector3(0.9, 0.35, 0.1).normalized(), e))
 		"sostiene":      # algo entre las dos manos, delante de la panza
 			for q: Array in [["L", 1.0], ["R", -1.0]]:
 				_arm(k, q[0], k.at("Spine2") + Vector3(q[1] * 0.105, -0.21 + 0.004 * s, 0.27), Vector3(q[1], -0.7, -0.5), Vector3(-q[1] * 0.25, 0.25, 0.9))

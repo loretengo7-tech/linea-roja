@@ -39,6 +39,7 @@ var speed := 0.0
 var water := -1000.0             ## altura de la superficie del agua en el lugar
 var ground: Object
 var surface := "asphalt"
+var ocio := ""                   ## gesto que hace solo cuando se lo deja quieto (Ocio)
 var stance := ""                 ## que hace quieto (mirar el telefono, acunar...) en vez de esperar
 var hand_in_hand := false        ## alguien va de la mano: se camina a paso de dos
 var pull := Vector3.ZERO         ## hacia donde tira quien va de la mano
@@ -456,6 +457,8 @@ func _physics_process(dt: float) -> void:
 	else:
 		if stance != "" and speed < 0.12 and not crouched and not loaded:
 			human.play(stance)
+		elif ocio != "" and speed < 0.12 and not crouched and not loaded:
+			human.play(ocio, 1.0, 0.35)
 		else:
 			human.locomote(speed, crouched, loaded)
 			if strafe and _back and speed > 0.12:

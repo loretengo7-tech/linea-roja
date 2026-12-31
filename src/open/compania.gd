@@ -144,7 +144,7 @@ func _andar(dt: float, w: Walker) -> void:
 		if m.length() > 0.2:
 			h.rotation.y = lerp_angle(h.rotation.y, atan2(-m.x, -m.z), 1.0 - exp(-dt * 4.0))
 		if _quieta > 7.0 and _quieta < 7.0 + dt * 1.5:
-			h.play(["manos_atras", "mira_cielo", "idle2", "stretch"][randi() % 4])
+			h.play("manos_atras" if randf() < 0.3 else Ocio.elige(_az)[0], 1.0, 0.35)
 		elif _quieta < 0.3 or _quieta > 17.0:
 			h.play("idle")
 			_quieta = 0.3 if _quieta > 17.0 else _quieta
@@ -152,6 +152,7 @@ func _andar(dt: float, w: Walker) -> void:
 			h.rostro.mira = a + Vector3.UP * 1.55
 
 
+var _az := RandomNumberGenerator.new()
 ## Comentarios del lugar, sin repetir hasta agotarlos.
 func _hablar(dt: float) -> void:
 	if run.holds() or run._busy != "" or world.ui.blocked():

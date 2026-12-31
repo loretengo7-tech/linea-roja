@@ -332,7 +332,7 @@ func _step(k: Walk, dt: float, p: Vector3, rain: float, v: Vehicle) -> void:
 			k.h.play("phone")
 			_wait(k, dt, rain)
 		"wait":
-			k.h.play("idle")
+			k.h.play(Ocio.rato(k.h, "idle", Time.get_ticks_msec() * 0.001), 1.0, 0.3)
 			k.t -= dt
 			if _may_cross(k):
 				k.state = "cross"

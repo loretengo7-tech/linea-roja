@@ -44,6 +44,27 @@ func _ready() -> void:
 	ok(AudioServer.is_bus_effect_enabled(fx, AudioServer.get_bus_effect_count(fx) - 1), "el eco se prende")
 	AudioManager.set_eco(0.0)
 	ok(not AudioServer.is_bus_effect_enabled(fx, AudioServer.get_bus_effect_count(fx) - 1), "y afuera se apaga del todo")
+	# gestos de quien espera
+	var g := func(e: Dictionary, moj := 0.0) -> Array: return Ocio.lista(e, moj).map(func(q: Array) -> String: return q[0])
+	var base := {"hora": 12.0, "estacion": 1, "llueve": 0.0, "sol": 1.0, "nieve": 0.0, "adentro": false}
+	var con := func(d: Dictionary) -> Dictionary: return base.merged(d, true)
+	ok("frio" in g.call(con.call({"estacion": 0})) and not "abanica" in g.call(con.call({"estacion": 0})), "en invierno tirita")
+	ok("abanica" in g.call(con.call({"estacion": 2})) and not "frio" in g.call(con.call({"estacion": 2})), "en verano se abanica")
+	ok("frota_manos" in g.call(base, 0.8), "mojado tiene frio")
+	ok("tapa_sol" in g.call(base) and not "tapa_sol" in g.call(con.call({"adentro": true})) and not "tapa_sol" in g.call(con.call({"hora": 22.5})), "la mano de visera, solo con sol")
+	var wk := Walker.new()
+	var oc := Ocio.new()
+	for i in 60 * 14: oc.tick(1.0 / 60.0, wk, true, 0.0)
+	ok(oc._quieto > 13.0, "cuenta el rato quieto")
+	var hizo := false
+	for i in 60 * 30:
+		oc.tick(1.0 / 60.0, wk, true, 0.0)
+		hizo = hizo or wk.ocio != ""
+	ok(hizo, "hace algun gesto")
+	wk.speed = 1.0
+	oc.tick(0.016, wk, true, 0.0)
+	ok(wk.ocio == "", "al caminar lo deja")
+	wk.free()
 	# huellas
 	ok(Huellas.suelo("asphalt", Vector3.ZERO, 1.0) == -1 and Huellas.suelo("grass", Vector3.ZERO, 1.0) == 0 and Huellas.suelo("sand", Vector3.ZERO, 0.0) == 1, "en que piso queda huella")
 	var h := Huellas.new()

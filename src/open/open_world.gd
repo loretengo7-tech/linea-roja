@@ -30,6 +30,7 @@ var car_cam: RaceCamera
 var huellas: Huellas
 var campo_sonoro: CampoSonoro
 var eco := Eco.new()
+var ocio := Ocio.new()
 var post: PostFX
 var aire: Ambiente
 var cables: Cables
@@ -923,6 +924,8 @@ func _process(dt: float) -> void:
 		hojarasca.quietos = calles().parked if calles() else []
 		hojarasca.tick(dt, c.global_position, walker.global_position if walker.mode == Walker.Mode.FOOT and fleet.driving == null else Vector3.INF, fleet.driving, not ins and not tunnel, sky.wetness, false, traffic.list)
 		campo_sonoro.donde = zone
+		Ocio.dia = {"hora": sky.hour, "estacion": Life.season(), "llueve": float(sky.state.get("rain", 0.0)), "sol": float(sky.state.get("sun", 1.0)) * (1.0 - sky.night), "nieve": sky.frio, "adentro": ins or tunnel or vaho._cubierto and float(sky.state.get("rain", 0.0)) > 0.08}
+		ocio.tick(dt, walker, pie and walker.stance == "" and not walker.busy() and not walker.loaded and not walker.crouched and not walker.first_person and walker.human.hold == null and not ui.blocked() and (story == null or not story.holds()), vaho.empapado)
 		eco.tick(dt, get_world_3d(), c.global_position, tunnel, insides.houses.has(insides.at))
 		campo_sonoro.tick(dt, c.global_position, not ins and not tunnel, 0 if zone == "pais" else 1 if _es_pueblo() else 2, Life.season(), sky.hour, float(sky.state.get("rain", 0.0)), sky.wetness, sky.frio)
 		vaho.tick(dt, c.global_position, sky, walker.boca(), walker.mode != Walker.Mode.HIDDEN and fleet.driving == null, fleet.driving, p.y - (0.4 if fleet.driving else 0.0))

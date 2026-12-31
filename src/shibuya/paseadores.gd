@@ -51,6 +51,8 @@ func tick(dt: float, p: Vector3, lluvia: float) -> void:
 		_perros(p, perros(h, lluvia, tifon()))
 		if Playa.hay(ward.id): _playeros(p, hay_playeros(h, lluvia, tifon()))
 	for d: Array in _duo: _anda(d, dt, p)
+	for i: int in _sit:
+		if PLAYEROS[i][3] == "idle" and float(PLAYEROS[i][4]) < 0.0: _sit[i].play(Ocio.rato(_sit[i], "idle", Time.get_ticks_msec() * 0.001), 1.0, 0.35)
 
 
 ## Todos de una vez, aunque se los vea aparecer: al llegar a un lugar, con la pantalla tapada.
