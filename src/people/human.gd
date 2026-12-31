@@ -940,3 +940,34 @@ func impacto(normal: Vector3, velocidad: float) -> void:
 	r.impulso = golpe
 	r.tiempo = 0.0
 	r.active = true
+
+
+## Al tropezar el torso se va para adelante, la cabeza se levanta para mirar y los brazos salen a buscar el equilibrio. `u`: 0 a 1.
+class Tropezon extends SkeletonModifier3D:
+	var u := 0.0
+	var lado := 1.0
+
+	func _process_modification() -> void:
+		var sk := get_skeleton()
+		if sk == null or u <= 0.0 or u >= 1.0: return
+		var k := sin(PI * pow(u, 0.5))
+		for q: Array in [["Spine", Vector3(0.20, 0, 0)], ["Spine1", Vector3(0.18, 0.12 * lado, 0.10 * lado)], ["Head", Vector3(-0.34, 0, 0)], ["L UpperArm", Vector3(-0.55, 0, 0.95 + 0.35 * lado)], ["R UpperArm", Vector3(-0.55, 0, -0.95 + 0.35 * lado)]]:
+			var i := sk.find_bone("Bip01 " + q[0])
+			if i < 0: continue
+			var t := sk.get_bone_global_pose(i)
+			t.basis = Basis.from_euler((q[1] as Vector3) * k) * t.basis
+			sk.set_bone_global_pose(i, t)
+
+
+func tropezon(u: float, lado: float) -> void:
+	if skeleton == null: return
+	var r := skeleton.get_node_or_null("Tropezon") as Tropezon
+	if r == null:
+		if u >= 1.0: return
+		r = Tropezon.new()
+		r.name = "Tropezon"
+		skeleton.add_child(r)
+		skeleton.move_child(r, 0)
+	r.u = u
+	r.lado = lado
+	r.active = u < 1.0

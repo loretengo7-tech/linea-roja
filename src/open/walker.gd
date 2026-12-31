@@ -659,16 +659,21 @@ func _tilt(dt: float, flat: Vector3) -> void:
 		_trop_lado = -1.0 if randf() < 0.5 else 1.0
 		dusty.emit(0.5)
 	_y0 = global_position.y
-	_trop = maxf(0.0, _trop - dt)
+	if _trop > 0.0:
+		_trop = maxf(0.0, _trop - dt)
+		human.tropezon(1.0 - _trop / TROPIEZO if on else 1.0, _trop_lado)
 	if on and _trop > 0.0:      # se va para adelante de golpe y se endereza de a poco, con un vaiven al otro lado
 		var u := 1.0 - _trop / TROPIEZO
-		goal += Vector2(0.36 * sin(PI * pow(u, 0.45)), _trop_lado * 0.22 * sin(TAU * u) * (1.0 - u))
+		goal += Vector2(0.20 * sin(PI * pow(u, 0.45)), _trop_lado * 0.22 * sin(TAU * u) * (1.0 - u))
 	_lean = _lean.lerp(goal, 1.0 - exp(-dt * (7.0 if _trop <= 0.0 else 13.0)))
 	human.rotation.x = -_lean.x
 	human.rotation.z = _lean.y
 
 
 func _straight() -> void:
+	if _trop > 0.0:
+		_trop = 0.0
+		human.tropezon(1.0, 1.0)
 	_mv_t = 0.0
 	_pushed = false
 	if _lean != Vector2.ZERO:

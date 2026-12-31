@@ -10,6 +10,8 @@ var lejos := 14.0                 ## a mas distancia de la camara no vale la pen
 var _b := {}
 var _pie := {"L": Vector3.INF, "R": Vector3.INF}      ## donde lo pone la animacion, en el mundo
 var _alto := {"L": 0.0, "R": 0.0}
+var _piso := {"L": INF, "R": INF}                    ## alto del piso debajo de cada pie, en el mundo: asi el pie apoyado queda clavado aunque el cuerpo suba
+var _punta := {"L": Vector3.INF, "R": Vector3.INF}
 var _normal := {"L": Vector3.UP, "R": Vector3.UP}
 var _cadera := 0.0
 var _k := 0.0
@@ -26,6 +28,7 @@ static func en(h: Human) -> Pies:
 			if p._b[l + n] < 0:
 				p.free()
 				return null
+		p._b[l + "Toe0"] = h.skeleton.find_bone("Bip01 %s Toe0" % l)
 	p._b.Pelvis = h.skeleton.find_bone("Bip01 Pelvis")
 	h.skeleton.add_child(p)
 	h.skeleton.move_child(p, 0)      # antes que el cuerpo, la ropa y el pelo, que miran donde quedaron las piernas
@@ -54,14 +57,28 @@ func _physics_process(dt: float) -> void:
 		var n := Vector3.UP
 		var p: Vector3 = _pie[l]
 		if si and p.is_finite():
-			var r := s.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, y + 0.60, p.z), Vector3(p.x, y - TOPE - 0.1, p.z), 1))
-			if not r.is_empty() and (r.normal as Vector3).y > 0.6 and absf(r.position.y - y) < TOPE:
+			var r := _rayo(s, p, y)
+			if not r.is_empty():
 				h = r.position.y - y
 				n = r.normal
+			var pu: Vector3 = _punta[l]
+			if pu.is_finite():      # la punta ya esta sobre el escalon de arriba: el pie entero va a esa altura, no adentro del filo
+				var r2 := _rayo(s, pu, y)
+				if not r2.is_empty() and (r2.normal as Vector3).y > 0.985 and r2.position.y - y > h + 0.07:
+					h = r2.position.y - y
+					n = r2.normal
 		va[l] = h
 		_normal[l] = (_normal[l] as Vector3).lerp(n, 1.0 - exp(-12.0 * dt)).normalized()
-		_alto[l] = lerpf(_alto[l], h, 1.0 - exp(-(16.0 if h > _alto[l] else 11.0) * dt))
-	_cadera = lerpf(_cadera, clampf(minf(va.L, va.R), -0.30, 0.10), 1.0 - exp(-9.0 * dt))
+		var q: float = _piso[l]
+		if absf(q - y - h) > TOPE + 0.06 or not si: q = y + h      # recien aparece o lo movieron de lugar
+		_piso[l] = move_toward(q, y + h, (3.4 if y + h > q else 2.2) * dt)      # una cuesta la sigue sin atraso; un escalon lo toma en un par de cuadros
+		_alto[l] = clampf(_piso[l] - y, -TOPE, TOPE) if si else lerpf(_alto[l], 0.0, 1.0 - exp(-11.0 * dt))
+	_cadera = lerpf(_cadera, clampf(minf(va.L, va.R), -0.30, 0.10), 1.0 - exp(-14.0 * dt))
+
+
+func _rayo(s: PhysicsDirectSpaceState3D, p: Vector3, y: float) -> Dictionary:
+	var r := s.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, y + 0.60, p.z), Vector3(p.x, y - TOPE - 0.1, p.z), 1))
+	return r if not r.is_empty() and (r.normal as Vector3).y > 0.6 and absf(r.position.y - y) < TOPE else {}
 
 
 func _process_modification_with_delta(_dt: float) -> void:
@@ -72,6 +89,7 @@ func _process_modification_with_delta(_dt: float) -> void:
 	for l: String in ["L", "R"]:
 		pose[l] = sk.get_bone_global_pose(_b[l + "Foot"])
 		_pie[l] = g * (pose[l] as Transform3D).origin
+		if _b[l + "Toe0"] >= 0: _punta[l] = g * sk.get_bone_global_pose(_b[l + "Toe0"]).origin
 	if _k <= 0.0 or absf(_alto.L) < 0.008 and absf(_alto.R) < 0.008 and absf(_cadera) < 0.008: return
 	var inv := g.affine_inverse()
 	var arriba := inv.basis * Vector3.UP      # un metro del mundo, en las medidas del esqueleto

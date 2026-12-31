@@ -1,5 +1,12 @@
 # Estado real del proyecto
 
+## 31/12 — Pies en cuestas y escaleras, tropiezo, paradores revisados
+
+- **Pies** (`src/people/pies.gd`): el alto del piso se sigue en el mundo y no respecto del cuerpo; el pie apoyado queda clavado mientras se sube. Caminando en una cuesta de 16° el pie se hundía hasta 47 mm y ahora 4. En escaleras, si la punta ya está sobre el peldaño de arriba, el pie entero sube a esa altura.
+- **Tropiezo**: además de inclinarse, el torso se va para adelante, la cabeza se levanta y los brazos buscan equilibrio. Mirado dibujado.
+- **Revisado sin cambios**: los 12 paradores vistos dibujados; la pose «se inclina» ya no salta (medido cuadro por cuadro en las transiciones); la puerta de Residencias Jinnan (Shibuya) anda de frente, de costado y corriendo: solo frena a quien viene muy cruzado contra la esquina del edificio vecino.
+- **Comprobado:** `pies_test` 10 bien (suma caminar en cuesta y escalera), `caida_test` 13 bien.
+
 ## 31/12 — Autos: golpes, manos al volante, espejos; piedras de río; PR 20
 
 - **Golpes que se ven** (`shaders/golpes.gdshaderinc`): cada choque fuerte hunde la chapa donde pegó, la raya hasta el metal y astilla el parabrisas si fue de frente. Hasta 6 por auto, guardados en la partida (`golpes` en el auto); en el taller se van.
