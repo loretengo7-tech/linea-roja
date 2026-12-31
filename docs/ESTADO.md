@@ -1,5 +1,9 @@
 # Estado real del proyecto
 
+### Aires acondicionados que gotean en verano
+- `src/shibuya/goteo.gd` y `shaders/goteo.gdshader`: los aparatos de los pasillos que están prendidos en verano cuelgan una gota y dejan mojado el piso de adelante. Un solo dibujo por barrio; fuera del verano no se dibuja.
+- **Comprobado:** capturas en Takayama y Shibuya, al sol y a la sombra. **Sin comprobar:** en teléfono.
+
 ### Trenes y aviones que cambian de tono al pasar
 - `src/audio/doppler.gd`: el tren que cruza y el avión que despega o llega suenan agudos cuando vienen y graves cuando se van. Usa la distancia a quien escucha, así sirve para un tren entero.
 - **Comprobado:** `noticias_test` 13/0 (a 25 m/s: 1,11 al venir y 0,91 al irse). **Sin comprobar:** escucharlo.

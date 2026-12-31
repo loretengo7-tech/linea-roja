@@ -63,6 +63,9 @@ func _ready() -> void:
 		z.world_hour(float(p[1]))
 		z.noche = s.night
 		if OS.has_environment("DIA") and z.obras: z.obras.dia(int(OS.get_environment("DIA")) + 7 * a[1].split(";").find(q))
+		if OS.has_environment("VERANO") and z.goteo:
+			z.goteo.hora(2, 0.85)
+			Models.aires(0.85)
 		z.load_around(cam.position)
 		z.folk.prime(cam.position, float(s.state.rain))
 		Life.s.minutes = float(p[1]) * 60.0

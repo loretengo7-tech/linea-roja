@@ -27,6 +27,7 @@ func build(w: Node3D, life := true) -> void:
 var ward: Ward
 var paseadores: Paseadores
 var obras: Obras
+var goteo: Goteo
 var done := false
 var unido := false                    ## es parte del pais: alrededor esta el campo, no un horizonte de utileria
 var aside := false                    ## se arma como barrio de al lado
@@ -73,7 +74,10 @@ func begin(w: Node3D, life := true) -> void:
 		if not Obras.sitios(ward.id).is_empty():
 			obras = Obras.new()
 			add_child(obras)
-			obras.arma(ward), func() -> void:
+			obras.arma(ward)
+		goteo = Goteo.new()
+		add_child(goteo)
+		goteo.poner(ShibuyaPlan.data), func() -> void:
 		folk = ShibFolk.new()
 		add_child(folk)
 		await folk.setup(graph, _air)])
@@ -368,6 +372,7 @@ func on_hour() -> void:
 func world_hour(h: float) -> void:
 	(ShibStreet.luz_maquina().surface_get_material(0) as ShaderMaterial).set_shader_parameter("humedad", 1.0 if Life.active and Life.season() == 2 else 0.0)
 	Models.aires(Models.aires_a(Life.season() if Life.active else 2, h))
+	if goteo: goteo.hora(Life.season() if Life.active else 0, Models.aires_a(Life.season() if Life.active else 2, h))
 	if street and street.field: street.field.guardar("roji_basura", Life.active and recogida(Life.weekday(), h))
 	for v: Dictionary in ward.data.venues:
 		var id := "%s_%d" % [map.ward.info.ids[0], int(v.cel)]
