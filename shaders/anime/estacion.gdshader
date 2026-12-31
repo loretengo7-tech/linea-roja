@@ -14,7 +14,7 @@ void fragment() {
 #ifdef ANIME
 	c = mix(texture(hoja, u, 2.0).rgb, plano(texture(hoja, u, 0.6).rgb, 5.0), 0.6); c = alegre(c);
 #endif
-	float arriba = 0.75 + 0.25 * wn.y;
+	float arriba = 0.95 + 0.05 * wn.y;
 	ALBEDO = c; ROUGHNESS = mix(0.72, 0.5, COLOR.g); SPECULAR = 0.35;
-	EMISSION = c * (COLOR.r * mix(0.45, 2.2, night) + COLOR.g * arriba * mix(0.22, 0.62, night) * vec3(1.0, 0.97, 0.90)) + c * city_light(wp, wn) * 0.6;
+	EMISSION = c * (COLOR.r * mix(0.45, 2.2, night) + COLOR.g * arriba * mix(0.22, 0.60, night) * vec3(1.0, 0.97, 0.90)) + c * city_light(wp, wn) * 0.6;
 }

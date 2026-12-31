@@ -49,6 +49,9 @@ def foto(m):
     t = m.get("pbrMetallicRoughness", {}).get("baseColorTexture"); v = d["bufferViews"][d["images"][d["textures"][t["index"]]["source"]]["bufferView"]]
     im = Image.open(io.BytesIO(bb[v["byteOffset"]:v["byteOffset"] + v["byteLength"]])).convert("RGB"); k = m["name"]
     if k in BORRAR: im = im.resize((max(64, im.width // 3), max(64, im.height // 3)), Image.LANCZOS).filter(ImageFilter.GaussianBlur(0.7))
+    if k.startswith("Refrigerador"):      # las etiquetas se parecian a gaseosas de verdad: otro color y sin letras
+        h, q, v = im.resize((64, 170), Image.LANCZOS).filter(ImageFilter.GaussianBlur(0.8)).convert("HSV").split()
+        im = Image.merge("HSV", (h.point(lambda t: (t + 78) % 256), q.point(lambda t: int(t * 0.8)), v)).convert("RGB")
     if k == "6twelve.001":
         im = Image.new("RGB", (512, 512), "#1f5fae"); q = ImageDraw.Draw(im); q.rounded_rectangle((38, 38, 474, 474), 40, outline="white", width=14)
         for t, s, y in [("道の駅", 132, 200), ("営業中", 74, 350)]: im.paste(l := letra(t, s, "white", (420, 150)), (46, y - 75), l)

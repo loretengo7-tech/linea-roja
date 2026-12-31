@@ -171,6 +171,7 @@ func _estacion() -> void:
 		add_child(n)
 	_luz(Vector3(-14.4, _y(-14.4) + 5.6, -15.0), 17.0, 7.0)
 	_luz(Vector3(5.5, _y(5.5) + 3.3, -15.6), 9.0, 2.5)
+	_luz(Vector3(5.5, _y(5.5) + 3.2, -21.5), 9.0, 2.0)
 
 
 func _choque() -> void:
