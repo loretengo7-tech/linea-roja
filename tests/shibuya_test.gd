@@ -674,3 +674,40 @@ func _pueblo() -> void:
 		if town._train[0].visible:
 			cerca = minf(cerca, absf(town._u - (w.walker.global_position.x - ViaTown.O.x)) - 13.4)
 	t("con alguien en la via el tren frena antes (a %.1f m)" % cerca, cerca > 0.3 and town._train[0].visible)
+
+
+## Pasa una ambulancia: los demas se corren, no espera los semaforos y no atraviesa a nadie.
+func _sirena() -> void:
+	w.teleport(ShibuyaPlan.arrival() + Vector3(0, 0.3, 0), 0.0)
+	await wait(2.0)
+	var tr := w.traffic
+	t("hay transito (%d)" % tr.list.size(), tr.list.size() > 5)
+	t("sale una ambulancia", tr.urgencia.sale("ambulancia", true))
+	var c := tr.urgencia.auto
+	var quieta := 0.0
+	var peor := 0.0
+	var toca := 0
+	var ceden := {}
+	var anduvo := 0.0
+	var n := 0
+	for i in 60 * 40:
+		var antes: Vector3 = c.xf.origin
+		await get_tree().physics_frame
+		if tr.urgencia.auto.is_empty():
+			break
+		n += 1
+		var d := antes.distance_to(c.xf.origin)
+		if d < 5.0: anduvo += d
+		quieta = quieta + 1.0 / 60.0 if c.v < 0.4 else 0.0
+		peor = maxf(peor, quieta)
+		for o: Dictionary in tr.list:
+			if o.has("cede"): ceden[o.get("roll")] = true
+			if o == c or o.has("gone"): continue
+			var v: Vector3 = (c.xf as Transform3D).affine_inverse() * (o.xf as Transform3D).origin
+			if absf(v.x) < (c.w + o.w) * 0.5 - 0.25 and absf(v.z) < (c.len + o.len) * 0.5 - 0.3 and absf(v.y) < 2.0: toca += 1
+	t("se la ve andar (%d cuadros, %.0f m, %.0f km/h)" % [n, anduvo, anduvo / maxf(1.0, n) * 216.0], anduvo > 40.0)
+	t("le abren paso (%d)" % ceden.size(), ceden.size() > 0)
+	t("no se queda trabada (%.1f s)" % peor, peor < 9.0)
+	t("no atraviesa autos (%d cuadros)" % toca, toca < 20)
+	tr.urgencia.termina()
+	t("al irse, el transito vuelve a lo suyo", tr.list.all(func(o: Dictionary) -> bool: return not o.has("urg")))

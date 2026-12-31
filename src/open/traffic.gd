@@ -26,9 +26,11 @@ var _spawn_t := 0.0
 var _horn := 0.0
 var _voice: Array[AudioStreamPlayer3D] = []
 var crash := Crash.new(self)
+var urgencia: Urgencia
 
 
 func setup(w: Node3D) -> void:
+	if urgencia == null: urgencia = Urgencia.de(self)
 	world = w
 	streets = w.streets
 	_rng.randomize()
@@ -180,6 +182,7 @@ func _physics_process(dt: float) -> void:
 			_look(c, dt * every, obs)
 		_drive(c, dt)
 	crash.distract(p, dt)
+	if urgencia: urgencia.tick(dt)
 	if _tick & 1:
 		_assign_bodies(p)
 	_fresh = true
@@ -269,6 +272,11 @@ func _mira(c: Dictionary, dt: float, obs: Array) -> void:
 	var lead := _ahead(c)
 	var want: float = lead[0]
 	var stop: float = lead[1]
+	if c.has("urg") and stop < INF:      # en rojo no espera: cruza despacio
+		want = 6.5 if stop < 16.0 else want
+		stop = INF
+	elif c.has("cede"):      # viene una sirena: a un costado y despacio
+		want = minf(want, 2.6)
 	var here: Vector3 = c.xf.origin
 	var fw: Vector3 = -c.xf.basis.z
 	var near := INF
@@ -287,6 +295,7 @@ func _mira(c: Dictionary, dt: float, obs: Array) -> void:
 			if side < c.w * 0.5 + 1.6:
 				stop = minf(stop, al - c.len * 0.5 - o.len * 0.5 - 1.4)
 			continue
+		if c.has("urg") and o.has("cede") and o.get("lat", 0.0) < -0.7 and c.get("lat", 0.0) > 0.7: continue      # ya se le corrio
 		if side < (1.7 if same > 0.3 else 1.3 + al * 0.02) and (same > -0.3):
 			stop = minf(stop, al - (o.len + c.len) * 0.5 - 1.6 + o.v * (0.9 if same > 0.5 else 0.0))
 			near = minf(near, al)
@@ -349,6 +358,14 @@ func _drive(c: Dictionary, dt: float) -> void:
 func _place(c: Dictionary, dt: float) -> void:
 	var was: Vector3 = c.xf.basis.z
 	c.xf = _pose(c, c.u)
+	if c.has("cede") or c.has("urg") or c.has("lat"):
+		if c.has("cede"):
+			c.cede -= dt
+			if c.cede <= 0.0: c.erase("cede")
+		var va := -0.95 if c.has("cede") else 1.15 if c.has("urg") else 0.0
+		c["lat"] = move_toward(c.get("lat", 0.0), va, dt * clampf(c.v * 0.22, 0.45 if c.has("cede") else 0.0, 1.3))
+		c.xf.origin += c.xf.basis.x * c.lat
+		if va == 0.0 and absf(c.lat) < 0.001: c.erase("lat")
 	if c.has("off"):
 		c.off_k -= dt * clampf(c.v * 0.16, 0.0, 0.6)
 		c.xf = c.xf * Transform3D.IDENTITY.interpolate_with(c.off, smoothstep(0.0, 1.0, c.off_k))

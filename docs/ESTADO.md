@@ -1,5 +1,12 @@
 # Estado real del proyecto
 
+## 31/12 — Ambulancias y bomberos en el tránsito; baldosas con relieve; gestos sin saltos
+
+- **Urgencias** (`src/open/urgencia.gd`): cada 4 a 9 minutos pasa una ambulancia o una camioneta de bomberos con sirena y luces. No espera el semáforo (lo cruza despacio), va por el medio, y los demás se corren a la izquierda y aflojan. Si viene atrás de quien maneja, avisa.
+- **Baldosas y ladrillos de la vereda**: cada pieza tiene el canto gastado y quedó apenas torcida (solo de cerca, estilos realista y mixto, no en Bajo). Es una cuenta, no una textura más.
+- **Gestos:** la mano ya no pega un salto al volver de atrás del cuerpo: lo rodea (`Cuerpo.Cuidado`). Era el pendiente de «se inclina».
+- **Comprobado:** `shibuya_test sirena` 7 bien (nuevo), `gestos_test` entero sin problemas, guiones y sombreadores sin error. Vistas dibujadas la vereda de Shibuya y las dos camionetas.
+
 ## 31/12 — PR 12, 13, 14 y 17 revisados: qué se tomó y qué no
 
 - **PR 12 (movimiento):** tomadas las poses de salto (recoge las piernas, los brazos empujan) y la reacción del cuerpo al chocar. No se tomó el viento relativo: ya lo hace `Vuelo`.

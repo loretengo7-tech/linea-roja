@@ -23,6 +23,13 @@ varying vec3 wpos;
 varying flat float kind;
 varying float nev;      // cuanta nieve por altura (solo el horizonte)
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; kind = UV.x; nev = UV.y; }
+#if !defined(ANIME) && !defined(LITE)
+vec2 bisel(vec2 p, vec2 s, float j) {      // canto gastado de cada pieza: inclina la luz junto a la junta, solo de cerca; y cada una quedo apenas torcida
+	vec2 t = p / s; t.x += 0.5 * step(1.0, mod(t.y, 2.0)); vec2 f = fract(t); vec2 w = fwidth(p / s); float cerca = 1.0 - smoothstep(0.10, 0.55, max(w.x, w.y));
+	vec2 cu = 1.0 - smoothstep(vec2(0.0), vec2(j * 1.6 + 0.004), min(f, 1.0 - f) * s);
+	return (sign(f - 0.5) * cu * 0.55 + (vec2(chash(floor(t) + 3.1), chash(floor(t) + 8.7)) - 0.5) * 0.10) * cerca;
+}
+#endif
 vec3 pave(vec2 p, vec2 s, vec3 a, vec3 b, float j) {      // baldosas trabadas
 	vec2 t = p / s; t.x += 0.5 * step(1.0, mod(t.y, 2.0)); vec2 f = fract(t); vec2 w = fwidth(p / s); float jn = max(1.0 - smoothstep(0.0, j / s.x + w.x, min(f.x, 1.0 - f.x)), 1.0 - smoothstep(0.0, j / s.y + w.y, min(f.y, 1.0 - f.y)));
 	float fade = 1.0 - clamp(max(w.x, w.y) * 1.5, 0.0, 1.0);
@@ -68,8 +75,16 @@ void shib_surface(vec3 wn, out vec3 alb, out vec3 n, out float rough, out float 
 #endif
 		if (k >= 7) { float worn = 0.62 + 0.38 * smoothstep(0.34, 0.55, mid.b + nh.b * 0.3); alb = mix(alb, k == 7 ? vec3(0.56) : vec3(0.62, 0.38, 0.07), worn); rough = 0.5; }
 		dip = 0.10;
-	} else if (k == 2) { alb = pave(p, vec2(0.60, 0.30), vec3(0.17, 0.167, 0.16), vec3(0.245, 0.235, 0.22), 0.012) * (0.62 + 0.6 * mac.r); rough = 0.78; dip = 0.04; }
-	else if (k == 10) { vec2 q = mat2(vec2(0.77, 0.64), vec2(-0.64, 0.77)) * p; float st = step(0.86, fract(q.y / 5.0)); alb = mix(pave(q, vec2(0.30, 0.15), vec3(0.19, 0.135, 0.115), vec3(0.27, 0.205, 0.17), 0.010), vec3(0.28, 0.272, 0.25), st * 0.8) * (0.62 + 0.6 * mac.r); rough = 0.74; dip = 0.06; }
+	} else if (k == 2) { alb = pave(p, vec2(0.60, 0.30), vec3(0.17, 0.167, 0.16), vec3(0.245, 0.235, 0.22), 0.012) * (0.62 + 0.6 * mac.r); rough = 0.78; dip = 0.04;
+#if !defined(ANIME) && !defined(LITE)
+		n.xz = n.xz * 0.5 + bisel(p, vec2(0.60, 0.30), 0.012);
+#endif
+	}
+	else if (k == 10) { vec2 q = mat2(vec2(0.77, 0.64), vec2(-0.64, 0.77)) * p; float st = step(0.86, fract(q.y / 5.0)); alb = mix(pave(q, vec2(0.30, 0.15), vec3(0.19, 0.135, 0.115), vec3(0.27, 0.205, 0.17), 0.010), vec3(0.28, 0.272, 0.25), st * 0.8) * (0.62 + 0.6 * mac.r); rough = 0.74; dip = 0.06;
+#if !defined(ANIME) && !defined(LITE)
+		n.xz = n.xz * 0.5 + bisel(q, vec2(0.30, 0.15), 0.010) * mat2(vec2(0.77, 0.64), vec2(-0.64, 0.77));
+#endif
+	}
 	else if (k == 9) { vec2 f = fract(p / 0.10) - 0.5; float d = smoothstep(0.32, 0.22, length(f)) * (1.0 - clamp(fwidth(p.x) * 14.0, 0.0, 1.0)); alb = vec3(0.52, 0.35, 0.05) * (0.6 + 0.4 * mac.r) * (0.85 + 0.25 * d); n.xz += f * d * 2.0; rough = 0.7; }
 #ifdef ANIME
 	else if (k == 3) { vec2 s = fract(p / 4.0); alb = vec3(0.285, 0.272, 0.252) * (0.70 + 0.55 * mac.r) * (1.0 - 0.35 * step(min(s.x, s.y), 0.008)) * (1.0 - 0.22 * smoothstep(0.55, 0.8, mid.g)); rough = 0.8; }      // patio de cemento claro

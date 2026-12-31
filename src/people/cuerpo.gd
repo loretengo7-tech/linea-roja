@@ -66,7 +66,9 @@ class Cuidado extends SkeletonModifier3D:
 		var z2 := lerpf(a[2], b[2], t)
 		return Vector3(lerpf(a[0], b[0], t), (z1 + z2) * 0.5, (z1 - z2) * 0.5) * k
 
-	func _process_modification() -> void:
+	var _ang := {}
+
+	func _process_modification_with_delta(dt: float) -> void:
 		var sk := get_skeleton()
 		if sk == null:
 			return
@@ -80,12 +82,20 @@ class Cuidado extends SkeletonModifier3D:
 				# torso y falda, con el grosor de la palma de margen; en las puntas el margen entra de a poco
 				var p := pecho.affine_inverse() * palma - _pecho.origin
 				var o := contorno(p.y)
+				if o.x <= 0.0 and vuelta == 0: _ang.erase(l)
 				if o.x > 0.0:
 					var m := 0.014 * k * smoothstep(0.09, 0.03, p.y / k)
 					var r := Vector2(o.x + m, o.y + m)
 					var q := Vector2(p.x / r.x, (p.z - o.z) / r.y)
-					if q.length() < 1.0:
-						q = q.normalized() if q.length() > 0.05 else Vector2(0.4, 1.0 if p.z >= 0.0 else -1.0).normalized()
+					# Al pasar de atras del cuerpo a adelante la mano lo rodea: el lado por el que asoma no puede cambiar de golpe
+					var meta := q.angle() if q.length() > 0.05 else Vector2(0.4, 1.0 if p.z >= 0.0 else -1.0).angle()
+					if vuelta == 0:
+						if not _ang.has(l) and q.length() < 1.0: _ang[l] = meta
+						if _ang.has(l):
+							_ang[l] = rotate_toward(_ang[l], meta, dt * 7.0)
+							if q.length() >= 1.0 and absf(angle_difference(_ang[l], meta)) < 0.02: _ang.erase(l)
+					if q.length() < 1.0 or _ang.has(l) and q.length() < 1.6:
+						q = Vector2.from_angle(_ang.get(l, meta)) * maxf(1.0, q.length())
 						va = pecho * (_pecho.origin + Vector3(q.x * r.x, p.y, q.y * r.y + o.z))
 				# cabeza: la palma se apoya en la piel
 				var c := cab.affine_inverse() * palma - (_cab.origin + Vector3(0, 0.065, 0.015) * k)
