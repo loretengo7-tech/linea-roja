@@ -636,7 +636,7 @@ func _frieren() -> void:
 	t("pijama", shown.call("Home") and not shown.call("Dress") and not shown.call("Cape") and not shown.call("Extra"))
 	Life.save_game()
 	Life.close()
-	t("el armario queda guardado", Life.load_game(0) and Look.hero(Life.s.look) == "frieren" and Look.wears(Life.s.look, "h_home") and not Look.wears(Life.s.look, "h_cape"))
+	t("la partida vieja con ese personaje pasa a Ella o Él", Life.load_game(0) and Look.hero(Life.s.look) == "" and String(Life.s.look.get("sex", "")) in ["f", "m"])
 	var a: AABB = h.skeleton.get_node("Body_LOD0").get_aabb()
 	t("altura %.2f m" % a.end.y, a.end.y > 1.45 and a.end.y < 1.7)
 	for id: String in Look.HEROES:      # los demas personajes siguen armandose

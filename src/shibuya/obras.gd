@@ -58,7 +58,7 @@ func tick(dt: float, p: Vector3, lluvia: float) -> void:
 	_t -= dt
 	if _t > 0.0: return
 	_t = 1.5
-	if not trabajan(Life.weekday(), Life.hour()) or lluvia > 0.5 or _martillo and _martillo.playing: return
+	if Life.s.is_empty() or not trabajan(Life.weekday(), Life.hour()) or lluvia > 0.5 or _martillo and _martillo.playing: return
 	for o: Array in _de:
 		var at := (o[0] as Node3D).global_position
 		if o[1] in [CIMIENTOS, ESTRUCTURA, ANDAMIOS] and at.distance_to(p) < 60.0:

@@ -10,6 +10,9 @@ Segunda tanda de fallas vistas por el dueño en un iPhone.
 - **Terminal de los aeropuertos** (`src/pais/terminal_edificio.gd`, `shaders/terminal.gdshader`): nueva, igual en los cinco. Techo blanco con claraboyas, cerchas, piso de granito con reflejos calculados, mostradores, máquinas para hacer el trámite, dos pisos de locales, sala de espera, puertas, marquesina y grullas de papel. Los puntos donde se compra, se embarca y se sube no se movieron. No apareció una terminal entera con licencia libre que se viera bien: el edificio es diseño propio. Los mostradores, los asientos, los carritos, las mangas y el tractor son modelos CC BY de Sketchfab, aligerados (`tools/pais/aeropuerto_piezas.py`; los originales están en la rama `claude/aeropuerto-sketchfab`).
 - **Nieve y lluvia adentro de la terminal** (`WorldSky.tapas`, `shaders/techado.gdshaderinc`): ya no entran.
 - **Valijas** (`src/shibuya/shib_folk.gd`, `tests/dev/bake_people.gd`): quien lleva una la agarra de la manija.
+- **Vuelos cortos** (`src/open/cabina.gd`): en Sendai-Haneda la turbulencia no llegaba a aparecer.
+- **Ropa** (`src/people/prenda.gd`): al cambiar de ropa quedaba preguntando por una malla que ya no estaba (680 errores en `caida_test`, de antes).
+- **Actualización** (`tools/ci/aligera.py`): los modelos que no cambiaron ya no viajan de nuevo y las mallas van mejor comprimidas. Los juegos instalados rechazan paquetes de más de 1.500 MiB: el flujo ahora lo controla, y desde esta versión el tope es 2.000.
 - **Comprobado:** @@PRUEBAS@@ Capturas de Yotsuya, Kamakura y de la terminal en los tres estilos, de día y de noche.
 - **Sin comprobar:** todo esto en un teléfono. Lo que más puede pesar en FPS son los interiores con fondo y el relieve de las casas; si hace falta, baja con la calidad de gráficos.
 

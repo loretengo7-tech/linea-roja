@@ -15,7 +15,7 @@ const PUBLIC := "res://data/firma_publica.pem"
 const INFO := "res://data/version.json"
 const REPO := "loretengo7-tech/linea-roja"
 const CHUNK := 4 * 1024 * 1024
-const MAX_BYTES := 1500 * 1024 * 1024
+const MAX_BYTES := 2000 * 1024 * 1024      # GitHub no acepta archivos de mas de 2048. La 2.1.6 y las de antes rechazan lo que pase de 1500
 const PIECE := 48 * 1024             ## tramo por Wi-Fi
 const WINDOW := 12
 

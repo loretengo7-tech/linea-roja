@@ -26,7 +26,7 @@ env:
 jobs:
   paquete:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 120
     steps:
       # La misma firma del APK (cache privada de Actions, nunca en el repositorio)
       - uses: actions/cache/restore@v4
@@ -89,13 +89,18 @@ jobs:
           gh release view "v$V" > /dev/null 2>&1 && V="$V.${{ github.run_number }}"
           bash tools/ci/version.sh "$V"
           umask 077; openssl pkcs12 -in ~/firma/firma.keystore -passin file:"$HOME/firma/clave" -nocerts -nodes 2>/dev/null | openssl pkey > "$RUNNER_TEMP/k.pem"
+          C=$(gh release view "base-$B" --json targetCommitish -q .targetCommitish); git fetch -q --depth 1 origin "$C"
+          python3 -m venv "$RUNNER_TEMP/venv" && "$RUNNER_TEMP/venv/bin/pip" install -q zstandard==0.23.0
           SUBIR=()
           # un paquete para los telefonos y otro para la PC: cambian las texturas
           for par in "Android:" "Windows:-pc"; do
             PRE="${par%%:*}"; SUF="${par#*:}"; P="akai-$B-$V$SUF.pck"; M="build/manifiesto$SUF"
             gh release download "base-$B" -p "base-$B$SUF.pck" -D build || { echo "::warning::La base $B no tiene paquete para $PRE"; continue; }
+            # Las app ya instaladas no aceptan un paquete de mas de 1500 MiB: se saca lo que no cambio y se aprietan las mallas
+            "$RUNNER_TEMP/venv/bin/python" tools/ci/aligera.py "build/base-$B$SUF.pck" "$C"
             godot --headless --path . --export-patch "$PRE" "build/$P" --patches "build/base-$B$SUF.pck"
             python3 -I tools/pck.py "build/$P" | head -12
+            [ "$(stat -c %s "build/$P")" -lt 1572864000 ] || { echo "::error::$P pesa $(stat -c %s "build/$P"): los juegos instalados lo rechazan"; exit 1; }
             python3 - "$B" "$P" "$M.json" <<'FIN'
           import hashlib, json, os, sys
           b, p, m = sys.argv[1:]; v = json.load(open('data/version.json')); h = hashlib.sha256()
@@ -107,6 +112,7 @@ jobs:
             openssl dgst -sha256 -sign "$RUNNER_TEMP/k.pem" -out "$M.firma" "$M.json"
             openssl dgst -sha256 -verify data/firma_publica.pem -signature "$M.firma" "$M.json"
             SUBIR+=("build/$P" "$M.json" "$M.firma")
+            rm -f "build/base-$B$SUF.pck"      # son 2 GB y el disco de la maquina es justo
           done
           rm -f "$RUNNER_TEMP/k.pem"; [ ${#SUBIR[@]} -gt 0 ]
           gh release create "v$V" "${SUBIR[@]}" --latest --target "$GITHUB_SHA" --title "Actualización $V" --notes-file <(cat docs/NOVEDADES.txt 2>/dev/null || true)
