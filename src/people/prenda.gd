@@ -159,7 +159,7 @@ func _renglon(i: int, fase: float) -> Vector3:
 
 
 func _process(dt: float) -> void:
-	if human == null or human.anim == null or not mallas[0].is_visible_in_tree():
+	if human == null or human.anim == null or not is_instance_valid(mallas[0]) or not mallas[0].is_visible_in_tree():      # al cambiarse de ropa la malla se va antes que este nodo
 		return
 	if _recostada and human.current not in EN_AUTO: recuesta(0.0, Vector3.ZERO)      # se bajo
 	if _cuelga:

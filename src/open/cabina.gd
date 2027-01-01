@@ -27,7 +27,7 @@ var _clima := 0.0
 var _n := FastNoiseLite.new()
 
 
-func armar(piso: float, asiento: float, desde: float, hasta: float, semilla: int) -> void:
+func armar(piso: float, asiento: float, desde: float, hasta: float, semilla: int, dura := INF) -> void:
 	position.y = piso
 	_asiento = asiento
 	_z = desde
@@ -36,7 +36,7 @@ func armar(piso: float, asiento: float, desde: float, hasta: float, semilla: int
 	_n.frequency = 0.35
 	var r := RandomNumberGenerator.new()
 	r.seed = semilla
-	var a := r.randf_range(14.0, 22.0)
+	var a := minf(r.randf_range(14.0, 22.0), maxf((asiento - desde) / 0.75 + 2.5, dura - 6.0))      # en un vuelo corto el pozo llega antes, pero despues del carrito
 	_pozos = [[a, a + r.randf_range(6.0, 9.0), r.randf_range(0.35, 0.65)]]
 	_luz = Label3D.new()
 	_luz.text = "シートベルト着用"
@@ -93,7 +93,7 @@ func _pone() -> void:
 ## `crucero`: ya se estabilizo y todavia no baja. `clima`: 0 despejado, 1 temporal. Devuelve lo que hay que sumarle a la nave: (sube, cabecea, ladea).
 func tick(dt: float, crucero: bool, clima: float) -> Vector3:
 	_clima = move_toward(_clima, clima, dt * 0.25)
-	if crucero: _t += dt
+	if crucero or _t > 0.0: _t += dt      # en los vuelos cortos el pozo agarra al empezar a bajar
 	var q := _clima * 0.75
 	for e: Array in _pozos:
 		if _t > e[0] and _t < e[1]: q += float(e[2]) * smoothstep(0.0, 1.2, minf(_t - e[0], e[1] - _t))

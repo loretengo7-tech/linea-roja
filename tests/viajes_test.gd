@@ -243,7 +243,8 @@ func _pasajes() -> void:
 	await _sec(2.5)
 	t("pasajes: vuela", r.volando())
 	r.skip()
-	await _sec(3.0)
+	var t0 := Time.get_ticks_msec()      # la carga va por reloj, no por cuadros: sin pantalla 3 s simulados pueden ser medio segundo
+	while r._busy and Time.get_ticks_msec() - t0 < 20000: await get_tree().process_frame
 	t("pasajes: al llegar queda usado", AirRide.pasaje().is_empty() and r.ticket.is_empty() and r.step == "")
 
 

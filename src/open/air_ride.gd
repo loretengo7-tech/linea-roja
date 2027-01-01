@@ -361,7 +361,7 @@ func _armar() -> void:
 	_sentar()
 	cabina = Cabina.new()
 	_nave.add_child(cabina)
-	cabina.armar(PISO, _asiento_z(), CZ + Z0 - 0.2, CZ + Z0 + 13.5 * PASO_FILA, hash([ticket.from, ticket.to, Life.day()]))
+	cabina.armar(PISO, _asiento_z(), CZ + Z0 - 0.2, CZ + Z0 + 13.5 * PASO_FILA, hash([ticket.from, ticket.to, Life.day()]), (float(_vuelo.toca) - float(_vuelo.despega) - 3900.0) / float(_vuelo.crucero))
 
 
 func _asiento_z() -> float: return CZ + Z0 + (_fila + 0.62) * PASO_FILA
