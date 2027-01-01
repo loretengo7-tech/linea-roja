@@ -1,5 +1,18 @@
 # Estado real del proyecto
 
+## Redes sociales con fotos y página para comprar autos y motos
+
+- **Mado** (窓), la red de fotos, app nueva en el teléfono y en la computadora: va con el celular parado (`AkaiPhone.app(u, true)`): historias, foto a lo ancho, barra abajo, explorar en cuadrícula, perfiles, «me gusta» con dos toques, comentarios, «Ir ahí» (marca el lugar en el mapa) y subir las fotos propias. Usa las mismas cuentas y los mismos seguidos que Tanzaku.
+- **Lo berreta, a propósito:** avisos de «oferta relámpago» entre las fotos que llevan a un vehículo real de Rueda Libre a su precio de siempre (el «antes» es inventado y lo dice), y una ruleta con un giro por día que paga hasta ¥1.500; el auto no sale nunca y las bases lo dicen.
+- **50 fotos sacadas adentro del juego** (`assets/red`, con `tests/dev/fotografo.tscn`), como las sacaría una persona con el celular: a la altura de los ojos, torcidas, selfies con el brazo estirado, el plato, la moto. Las de gente de la historia aparecen recién después de conocerla.
+- **Foto viva** (`src/open/foto_viva.gd`): al abrir Mado en la calle, alguien cercano puede haber sacado una foto en ese momento y quien juega sale de fondo. Un solo cuadro, una cada cinco horas del juego como mucho; se guardan cinco.
+- **Tanzaku**: las publicaciones con foto nunca la mostraban porque `assets/red` no existía. Ahora sí.
+- **Rueda Libre**: los autos y las motos de la concesionaria con su foto, avisos de usados de la gente (cambian cada dos días, se puede pedir rebaja una vez), y vender los propios esperando ofertas. Lo comprado queda estacionado cerca.
+- **Gorras y gorros**: el pelo asomaba por adentro en toda la gente de estilo animé; ahora se recorta (`gorro` en `person_anime.gdshaderinc`) y la gorra, que quedaba unos 9 cm por encima del cráneo, va calzada según el alto de cada cabeza.
+- Tanzaku, Mado y Rueda Libre están en la primera página del teléfono; Propiedades, Mascotas y Hoteles pasaron a la segunda.
+- **Cómo se comprobó:** `red_test` 78 bien, 0 mal antes de sumar la comprobación de la computadora, que se corrió aparte; `action_test akai` 19/0, `check_scripts` 537 guiones y 186 sombreadores sin error, menú 45/0, guardado 7/0, reglas 13/0, estilo 89/0, ropero 105/0, misiones, mochila, gestos y vida sin fallas. Se miraron las capturas de las pantallas, y la foto viva en una calle de Osaka.
+- **Sin comprobar:** en un teléfono, cuánto tarda el cuadro de la foto viva en iPhone. La foto de la página no cambia con el color elegido. Los estilos mixto y realista no se miraron. Algunos autos y una furgoneta conservan el modelo que ya tenían, con sus defectos.
+
 ### Hoshi: personaje nuevo, y ropa y peinado que se cambian desde el teléfono
 
 - **Hoshi** (nombre provisorio): modelo propio del dueño, con su cara, su pelo degradé con estrellitas, su musculosa YORU y su jean ancho. El VRM no está en el repositorio. Conversión: clase `Estrella` en `tools/build_vroid.py` (vuelve a separar las láminas por partes) y `tools/estilo/hoshi_vrm.py` (pelo con sus 15 cadenas de huesos). 44 gestos. Entera: unos 45.000 triángulos de cerca, 9.000 de lejos.

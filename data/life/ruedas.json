@@ -1,0 +1,33 @@
+{
+ "frases": {
+  "mal": [
+   "Anda. Hace un ruido, pero es un ruido simpático.",
+   "Lo vendo como está. Mirálo como está.",
+   "Para alguien que sepa. O que quiera aprender rápido.",
+   "Tiene historia. Casi toda en el paragolpes.",
+   "No acepto cambios por bicicletas. Ya me pasó."
+  ],
+  "medio": [
+   "Uso diario, siempre dormido bajo techo. Yo también.",
+   "Lo vendo porque en casa ya no entra nada más.",
+   "Gasta poco y nunca me dejó. Bueno, una vez.",
+   "Service al día. Tengo todos los papelitos.",
+   "Mi pareja dice que es él o ella. Se va el vehículo."
+  ],
+  "bien": [
+   "Casi nuevo. Lo saqué los domingos, con sol y sin hojas.",
+   "Impecable. Lo lavo más que a mí.",
+   "Único dueño. Me da pena, no lo mires mucho.",
+   "Ni una raya. Traé una lupa si querés.",
+   "Lo compré para viajar y descubrí que me gusta el tren."
+  ]
+ },
+ "ofertas": [
+  "¿Sigue disponible? Paso hoy.",
+  "Tengo la plata en la mano.",
+  "Lo vi en la calle y me gustó. ¿Cerramos?",
+  "Es para mi hermano. Le va a encantar.",
+  "No lo pienso mucho porque si no, no compro nada."
+ ],
+ "color": {}
+}

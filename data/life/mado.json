@@ -1,0 +1,606 @@
+{
+ "posts": [
+  {
+   "de": "daiki",
+   "t": "Salí de la oficina. Llovía. Me quedé mirando el cruce tres semáforos enteros.",
+   "f": "cruce_noche",
+   "z": "shibuya",
+   "c": [
+    [
+     "yui",
+     "Yo entro a esta hora. Nos cruzamos sin saludar."
+    ]
+   ],
+   "h": [
+    20,
+    24
+   ]
+  },
+  {
+   "de": "maru",
+   "t": "Hoy ensayo en la vidriera grande. Si pasás, no me mires. O sí.",
+   "f": "selfie_maru",
+   "z": "shibuya",
+   "cap": "a02",
+   "c": [
+    [
+     "mei",
+     "¡Ese peinado!"
+    ]
+   ]
+  },
+  {
+   "de": "mei",
+   "t": "Franco. Crepe. Más crepe.",
+   "f": "amigas_cruce",
+   "z": "shibuya",
+   "c": [
+    [
+     "nori",
+     "Crepe no es ramen. 7."
+    ]
+   ]
+  },
+  {
+   "de": "nori",
+   "t": "Puesto nuevo cerca de la estación. Vuelvo mañana. Y pasado.",
+   "f": "puesto_shibuya",
+   "z": "shibuya",
+   "c": [
+    [
+     "ciro",
+     "El caldo lo hice yo. No digas nada."
+    ]
+   ],
+   "h": [
+    18,
+    23
+   ]
+  },
+  {
+   "de": "mei",
+   "t": "Entro a las seis. El cielo no ayuda a querer entrar.",
+   "f": "akiba_tarde",
+   "z": "akihabara",
+   "h": [
+    17,
+    19
+   ]
+  },
+  {
+   "de": "noa",
+   "t": "Récord nuevo. No digo en qué máquina para que nadie lo toque.",
+   "f": "selfie_noa",
+   "z": "akihabara",
+   "c": [
+    [
+     "denji",
+     "Yo sé en cuál."
+    ]
+   ]
+  },
+  {
+   "de": "denji",
+   "t": "La máquina de la esquina volvió a andar. Le faltaba una moneda del ochenta y cuatro.",
+   "f": "akiba_rara",
+   "z": "akihabara",
+   "cap": "a03"
+  },
+  {
+   "de": "hide",
+   "t": "¿ESTO SALE DERECHO? MI NIETA DICE QUE SÍ",
+   "f": "puerta_tokio",
+   "z": "tokio",
+   "c": [
+    [
+     "tomoe",
+     "Sale torcido, Hideo."
+    ]
+   ],
+   "h": [
+    7,
+    10
+   ]
+  },
+  {
+   "de": "rinko",
+   "t": "Un día en casa. Mañana, mochila.",
+   "f": "selfie_rinko",
+   "z": "tokio"
+  },
+  {
+   "de": "daiki",
+   "t": "Hoy salí con luz. CON LUZ.",
+   "f": "torre_dedo",
+   "z": "tokio",
+   "c": [
+    [
+     "yui",
+     "Felicitaciones, de verdad."
+    ]
+   ]
+  },
+  {
+   "de": "genji",
+   "t": "La ruta de la playa. El camión todavía anda.",
+   "f": "costa_tren",
+   "z": "kamakura",
+   "cap": "a05"
+  },
+  {
+   "de": "rinko",
+   "t": "Me senté a mirar el mar cinco minutos. Hace dos horas.",
+   "f": "kamakura_mar",
+   "z": "kamakura",
+   "c": [
+    [
+     "mora",
+     "Así empiezan todos."
+    ]
+   ]
+  },
+  {
+   "de": "hoshi",
+   "t": "Salí a probar las gomas nuevas y terminé acá. Las gomas, bien.",
+   "f": "selfie_hoshi",
+   "z": "kamakura",
+   "c": [
+    [
+     "bruno",
+     "¿Y el tiempo?"
+    ]
+   ]
+  },
+  {
+   "de": "hoshi",
+   "t": "Miren quién posa mejor que yo.",
+   "f": "moto_hoshi",
+   "z": "kamakura",
+   "c": [
+    [
+     "tito",
+     "Limpiá esa cadena."
+    ]
+   ]
+  },
+  {
+   "de": "lian",
+   "t": "Se prendieron todos menos uno. Siempre es otro.",
+   "f": "faroles_yoko",
+   "z": "yokohama",
+   "cap": "a06"
+  },
+  {
+   "de": "eva",
+   "t": "A dos cuadras de esta esquina hay un departamento con balcón. Dejo esto por acá.",
+   "f": "esquina_yoko",
+   "z": "yokohama",
+   "c": [
+    [
+     "daiki",
+     "¿Cuánto?"
+    ],
+    [
+     "eva",
+     "Escribime."
+    ]
+   ]
+  },
+  {
+   "de": "nao",
+   "t": "Siempre le doy la espalda para sacar la montaña. Hoy me di vuelta.",
+   "f": "fuji",
+   "z": "fuji",
+   "cap": "a07"
+  },
+  {
+   "de": "rinko",
+   "t": "La única luz del pueblo vende café caliente a ciento veinte.",
+   "f": "maquina_fuji",
+   "z": "fuji",
+   "c": [
+    [
+     "yui",
+     "Mi competencia."
+    ]
+   ]
+  },
+  {
+   "de": "gael",
+   "t": "Cuatrocientos escalones. Subí dos veces porque en la primera no grabé.",
+   "f": "selfie_gael",
+   "z": "fuji",
+   "c": [
+    [
+     "mora",
+     "Nadie te lo pidió, Gael."
+    ]
+   ]
+  },
+  {
+   "de": "sayo",
+   "t": "Tres pares de huellas. Dos ya las conozco.",
+   "f": "kamikochi",
+   "z": "kamikochi",
+   "cap": "a09"
+  },
+  {
+   "de": "rinko",
+   "t": "Me perdí a propósito y salió bien.",
+   "f": "kioto_calle",
+   "z": "kioto"
+  },
+  {
+   "de": "tsuki",
+   "t": "Ya cerraron los puestos. Ahora empieza lo lindo.",
+   "f": "kioto_plaza",
+   "z": "kioto",
+   "cap": "a16"
+  },
+  {
+   "de": "eva",
+   "t": "Casa de cien años, piso de madera, cero humedad. Mentira, un poco de humedad.",
+   "f": "selfie_eva",
+   "z": "kioto"
+  },
+  {
+   "de": "soji",
+   "t": "No sé quién los viste. Cambian de ropa más que yo.",
+   "f": "palos_colores",
+   "z": "arashiyama",
+   "cap": "a17"
+  },
+  {
+   "de": "tito",
+   "t": "Entró en cajas. Sale andando. No pregunten cuántas horas.",
+   "f": "auto_tito",
+   "z": "akihabara",
+   "c": [
+    [
+     "bruno",
+     "¿Cuántas horas?"
+    ]
+   ]
+  },
+  {
+   "de": "bruno",
+   "t": "Esta noche, el de siempre. El que llega segundo paga.",
+   "f": "auto_bruno",
+   "z": "tokio",
+   "c": [
+    [
+     "hoshi",
+     "Andá preparando la billetera."
+    ]
+   ],
+   "h": [
+    18,
+    22
+   ]
+  },
+  {
+   "de": "nori",
+   "t": "8,5. Le saco medio punto porque se me empañaron los anteojos.",
+   "f": "ramen_nori",
+   "z": "tokio",
+   "c": [
+    [
+     "ciro",
+     "¿8,5? Bloqueado."
+    ]
+   ]
+  },
+  {
+   "de": "mora",
+   "t": "Mi desayuno, en la vereda de otro café. Estudio a la competencia.",
+   "f": "cafe_mora",
+   "z": "tokio",
+   "c": [
+    [
+     "gael",
+     "¿Y el agua?"
+    ]
+   ],
+   "h": [
+    8,
+    11
+   ]
+  },
+  {
+   "de": "mei",
+   "t": "Uno para mí y uno para la foto. Los dos son para mí.",
+   "f": "boba_mei",
+   "z": "akihabara"
+  },
+  {
+   "de": "kai",
+   "t": "Volví. Con pescado, por una vez.",
+   "f": "ine",
+   "z": "ine",
+   "cap": "a19"
+  },
+  {
+   "de": "rinko",
+   "t": "Los únicos peces que vi en todo el día.",
+   "f": "koinobori",
+   "z": "ine",
+   "c": [
+    [
+     "kai",
+     "Ey."
+    ]
+   ]
+  },
+  {
+   "de": "hana",
+   "t": "Movida, como todas las buenas.",
+   "f": "miyajima",
+   "z": "miyajima",
+   "cap": "a24"
+  },
+  {
+   "de": "jo",
+   "t": "Mi público de hoy: un semáforo y una paloma. La paloma se rió.",
+   "f": "osaka_canal",
+   "z": "osaka",
+   "cap": "a21"
+  },
+  {
+   "de": "ciro",
+   "t": "Viaje de trabajo. El trabajo es comer.",
+   "f": "selfie_ciro",
+   "z": "osaka",
+   "c": [
+    [
+     "nori",
+     "¿Necesitás ayudante?"
+    ]
+   ]
+  },
+  {
+   "de": "nori",
+   "t": "Takoyaki no es ramen pero 9.",
+   "f": "takoyaki",
+   "z": "osaka",
+   "c": [
+    [
+     "jo",
+     "Se te quemó la lengua, ¿no?"
+    ],
+    [
+     "nori",
+     "Zi."
+    ]
+   ]
+  },
+  {
+   "de": "taketo",
+   "t": "Este lo techamos el año pasado. Aguantó todo.",
+   "f": "shirakawa",
+   "z": "shirakawa",
+   "cap": "a13"
+  },
+  {
+   "de": "snow",
+   "t": "Me hace falta nieve para trabajar. Encontré.",
+   "f": "selfie_nieve",
+   "z": "shirakawa",
+   "cap": "a29"
+  },
+  {
+   "de": "lena",
+   "t": "Vine por una vaca. La vaca está bien. Yo tengo los pies mojados.",
+   "f": "lena_nieve",
+   "z": "shirakawa",
+   "c": [
+    [
+     "tito",
+     "¿Y la vaca cuánto pagó?"
+    ]
+   ]
+  },
+  {
+   "de": "mizuki",
+   "t": "Un solo árbol para toda esa agua. Le alcanza.",
+   "f": "oze",
+   "z": "oze",
+   "cap": "a28"
+  },
+  {
+   "de": "sota",
+   "t": "Vine a dibujar el jardín. Dibujé a una señora que dibujaba el jardín.",
+   "f": "selfie_sota",
+   "z": "kanazawa",
+   "c": [
+    [
+     "rinko",
+     "Mostrá el dibujo."
+    ]
+   ]
+  },
+  {
+   "de": "yae",
+   "t": "Una rama rota, pero la otra floreció igual.",
+   "f": "kanazawa",
+   "z": "kanazawa",
+   "cap": "a14"
+  },
+  {
+   "de": "aki",
+   "t": "La cuesta, de bajada. De subida no saco fotos porque no puedo respirar.",
+   "f": "onomichi",
+   "z": "onomichi",
+   "cap": "a22"
+  },
+  {
+   "de": "gatos",
+   "t": "Delegación de Onomichi: había seis acá hace un segundo.",
+   "f": "piedra_gato",
+   "z": "onomichi",
+   "c": [
+    [
+     "aki",
+     "Están en la librería."
+    ]
+   ]
+  },
+  {
+   "de": "gin",
+   "t": "El primero de la noche. Siempre el mismo.",
+   "f": "ginzan",
+   "z": "ginzan",
+   "cap": "a27"
+  },
+  {
+   "de": "rinko",
+   "t": "No siento los dedos. Vale la pena. Creo.",
+   "f": "selfie_gin",
+   "z": "ginzan",
+   "c": [
+    [
+     "mei",
+     "¡Abrigate!"
+    ]
+   ]
+  },
+  {
+   "de": "gatos",
+   "t": "Este no se mueve hace once años. Ejemplar.",
+   "f": "gato_yotsuya",
+   "z": "yotsuya",
+   "c": [
+    [
+     "hide",
+     "ES DE YESO"
+    ]
+   ]
+  },
+  {
+   "de": "kiku",
+   "t": "Otra vez en flor. Este año tengo con quién mirarlo.",
+   "f": "kiku_cerezo",
+   "z": "yotsuya",
+   "cap": "a01",
+   "c": [
+    [
+     "tomoe",
+     "Muy bien escrito, Kiku."
+    ]
+   ]
+  },
+  {
+   "de": "yui",
+   "t": "Las tres y doce. Vendí un paraguas y no llueve.",
+   "f": "yui_noche",
+   "z": "yotsuya",
+   "c": [
+    [
+     "daiki",
+     "Fui yo."
+    ]
+   ],
+   "h": [
+    3,
+    5
+   ]
+  },
+  {
+   "de": "yui",
+   "t": "Salgo. Buenos días a todos los que entran.",
+   "f": "selfie_yui",
+   "z": "yotsuya",
+   "c": [
+    [
+     "sota",
+     "Buenas noches, Yui."
+    ]
+   ],
+   "h": [
+    6,
+    9
+   ]
+  },
+  {
+   "de": "snow",
+   "t": "Lugar elegido. Mañana empiezo a tallar.",
+   "f": "nieve_sapporo",
+   "z": "sapporo",
+   "cap": "a29"
+  }
+ ],
+ "vivas": {
+  "de": [
+   "mei",
+   "sota",
+   "yui",
+   "daiki",
+   "nori",
+   "rinko",
+   "noa",
+   "mora"
+  ],
+  "t": [
+   "Probando la cámara nueva.",
+   "{zona}, hace un minuto.",
+   "Salió alguien atrás, perdón.",
+   "La luz de ahora. No esperaba nada y mirá.",
+   "Camino a casa por {zona}.",
+   "No sé quién es, pero combina con la calle.",
+   "Foto movida número cuatro mil.",
+   "Le quería sacar al cielo. Me distraje."
+  ],
+  "c": [
+   "¿Quién es la persona de atrás?",
+   "¡Yo paso por ahí todos los días!",
+   "Torcida. Me gusta igual.",
+   "¿Eso es ahora? Voy.",
+   "Salió alguien y ni se enteró."
+  ]
+ },
+ "comentarios": {
+  "gen": [
+   "Quiero ir ya.",
+   "Qué luz.",
+   "¿Dónde es exactamente?",
+   "Guardada para el próximo viaje.",
+   "Torcida, como corresponde.",
+   "Pasé por ahí ayer y no lo vi así.",
+   "Me dio hambre.",
+   "Me dio frío de solo mirarla.",
+   "Fondo de pantalla.",
+   "¿La sacaste vos?",
+   "Jajaja, esa cara.",
+   "Avisame la próxima y voy."
+  ],
+  "yo": [
+   "¡Por fin subís una!",
+   "Qué buena.",
+   "¿Me llevás la próxima?",
+   "Te vi pasar hoy.",
+   "Me encanta.",
+   "Avisá cuando estés por acá."
+  ],
+  "foto": [
+   "Qué foto.",
+   "La luz, por favor.",
+   "¿Con qué teléfono?",
+   "Esta la imprimo."
+  ],
+  "vacio": [
+   "¿A quién mirás en la foto?",
+   "¿Por qué hay lugar para dos?",
+   "Linda foto. ¿Quién la sacó?",
+   "Sale raro, como si faltara alguien."
+  ]
+ },
+ "avisos": [
+  "¡ÚLTIMAS 2 UNIDADES! (hay 400)",
+  "★★★★★ «Llegó.» — Comprador verificado",
+  "3.482 personas lo están mirando. Una sos vos.",
+  "Mi cuñado compró uno y todavía me habla.",
+  "El vendedor llora. El gerente también.",
+  "Envío GRATIS* (*el envío se paga).",
+  "★★★★☆ «Es igual a la foto, pero más grande.»",
+  "Si lo ves más barato, no nos avises."
+ ]
+}

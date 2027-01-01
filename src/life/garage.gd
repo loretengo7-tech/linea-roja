@@ -84,7 +84,7 @@ func value(c: Dictionary) -> float:
 	return snappedf((base * Life.s.index.cars * (0.22 + 0.62 * q) * maxf(0.55, 1.0 - float(c.km) / 260000.0) + up), 10.0)
 
 
-func sell(uid: String) -> bool:
+func sell(uid: String, por := -1.0) -> bool:
 	var c := car(uid)
 	if c.is_empty():
 		return false
@@ -94,7 +94,7 @@ func sell(uid: String) -> bool:
 	Life.s.cars.erase(c)
 	if Life.s.car == uid:
 		Life.s.car = str(int(Life.s.cars[0].uid)) if not Life.s.cars.is_empty() else ""
-	Life.bank.earn(value(c), "Venta: " + title(c))
+	Life.bank.earn(value(c) if por < 0.0 else por, "Venta: " + title(c))
 	Life.gain("trade", 20.0)
 	Life.save_game()
 	return true

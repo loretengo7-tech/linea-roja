@@ -613,10 +613,24 @@ func _dress(n: MeshInstance3D, m: Material) -> void:
 
 
 ## Accesorio modelado en el espacio de la cabeza/torso (metros); queda pegado al hueso.
-const ANIME_ACC := {"cap": [Vector3(1.46, 1.55, 1.56), Vector3(0, 0.030, -0.030)], "beanie": [Vector3(1.42, 1.42, 1.46), Vector3(0, 0.020, 0.0)], "headphones": [Vector3(1.30, 1.12, 1.2), Vector3(0, 0.0, 0.0)], "visor": [Vector3(1.12, 1.05, 1.08), Vector3(0, 0, -0.006)],
+const ANIME_ACC := {"cap": [Vector3(1.42, 0.98, 1.42), Vector3(0, 0.029, -0.018)], "beanie": [Vector3(1.40, 1.0, 1.41), Vector3(0, 0.026, -0.002)], "headphones": [Vector3(1.30, 1.12, 1.2), Vector3(0, 0.0, 0.0)], "visor": [Vector3(1.12, 1.05, 1.08), Vector3(0, 0, -0.006)],
 	"backpack": [Vector3(0.74, 0.88, 0.82), Vector3(0, 0, 0.0)]}
 static var _hilo: StandardMaterial3D
 const PUNO_LARGO := ["f_blanco", "f_urbana", "f_buzo", "m_urbano", "m_buzo", "f_tejido"]      ## la manga tapa la muneca
+## El pelo por encima del borde de la gorra no se dibuja.
+func _bajo_gorro(g: MeshInstance3D) -> void:
+	var b := g.mesh.get_aabb()
+	var borde := (g.transform * Vector3(0, b.position.y + b.size.y * BORDE[0 if b.size.z > b.size.x * 1.15 else 1], 0))
+	for n: Node in skeleton.find_children("Hair_LOD*", "MeshInstance3D", true, false):
+		var p: MeshInstance3D = n
+		if p.material_override is ShaderMaterial:
+			p.material_override.set_shader_parameter("gorro", (p.transform.affine_inverse() * borde).y)
+			if b.size.z > b.size.x * 1.15:      # adelante corta mas abajo: la visera baja
+				p.material_override.set_shader_parameter("visera", (p.transform.affine_inverse() * (g.transform * Vector3(0, 0, 0.0))).z)
+			p.material_overlay = null
+
+
+const BORDE := [0.22, 0.12]      ## gorra, gorro: a que parte de su alto queda el borde
 func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 	if _acc.is_empty():
 		var root := (load("res://assets/models/accessories.glb") as PackedScene).instantiate() if ResourceLoader.exists("res://assets/models/accessories.glb") else null
@@ -704,6 +718,10 @@ func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 	if Estilo.anime and Look.hero(look) == "":      # cabezas mas grandes, con mas pelo, y hombros angostos
 		var k: Array = ANIME_ACC.get(id, [Vector3.ONE, Vector3.ZERO])
 		basis_at = basis_at.scaled(k[0])
+		if id in ["cap", "beanie"]:      # hay cabezas mas altas
+			var i: Dictionary = _infos.get("anime_" + String(look.get("a_cara", look.get("a_body", ""))), {})
+			if i.has("top"):
+				basis_at = basis_at.scaled(Vector3(1, clampf((float(i.top) - float(i.eye_z)) / 0.139, 1.0, 1.2), 1))
 		at += k[1]
 	if id == "hebilla":      # apoyada sobre el pelo largo, que crece con la cabeza de cada cuerpo
 		var k: float = float(_infos.get("anime_" + String(look.get("a_cara", look.get("a_body", ""))), {}).get("k", 0.96))
@@ -711,6 +729,7 @@ func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 		if look.get("a_hair", "") == "akai":      # peinado mas pegado a la cabeza
 			at += Vector3(-0.004, 0.0, -0.016)
 	mi.transform = rest.affine_inverse() * Transform3D(basis_at, at)
+	if id in ["cap", "beanie"] and Estilo.anime: _bajo_gorro(mi)
 	if mi is Mochila: mi.colgar(mi.transform)
 	att.add_child(mi)
 	if id in ["hebilla", "gargantilla"]:

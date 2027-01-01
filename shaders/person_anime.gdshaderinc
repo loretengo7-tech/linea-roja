@@ -16,6 +16,7 @@ uniform vec3 hair_ref = vec3(0.3);
 uniform vec3 skin_ref = vec3(0.8, 0.55, 0.42);
 uniform vec3 iris_ref = vec3(0.2);
 uniform bool pelo = false;
+uniform float gorro = 100.0; uniform float visera = 100.0;      // con gorra o gorro puesto, el pelo que queda adentro no se dibuja: si no, asoma por los costados
 uniform vec4 laca : source_color = vec4(0.0);        // color de la banda de brillo del pelo; la forma va en la transparencia del dibujo
 uniform vec4 mechon : source_color = vec4(0.0);      // segundo color del pelo
 uniform int mecha = 1;      // 1 un mechon adelante, 2 las puntas, 3 por dentro
@@ -37,7 +38,9 @@ uniform float empareja = 0.0;      // cabeza de otro modelo: el cuello y el esco
 uniform vec4 tapado = vec4(0.0);      // desde sus propios ojos: hacia donde va el muslo y hasta donde lo cubre la pollera
 uniform vec3 tapado_en = vec3(0.0);
 varying float parejo; varying float dos; varying vec3 wp; varying flat float zone; varying float cara; varying vec3 sombra;
+varying float alto_pelo;
 void vertex() {
+	alto_pelo = VERTEX.y + max(VERTEX.z - visera, 0.0) * 0.5;
 #ifdef ROSTRO
 	lp = VERTEX;
 	int zv = int(COLOR.r * 8.0 + 0.5);
@@ -65,6 +68,7 @@ vec3 paint(vec3 c, vec4 t, vec3 r, float k, float f) {
 	return mix(c, t.rgb * clamp(mix(1.0, l, f), 0.12, 2.2), t.a * k);
 }
 void fragment() {
+	if (pelo && alto_pelo > gorro) { discard; }
 	vec4 t = texture(tex, UV); int z = int(zone + 0.25); vec3 c = t.rgb;
 	bool borde = fract(zone + 0.25) > 0.5;      // tela de borde dibujado: se recorta por la transparencia
 	if (borde) { if (t.a < 0.5) { discard; } t.a = clamp((t.a - 0.52) * 2.1, 0.0, 1.0); }

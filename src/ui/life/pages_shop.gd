@@ -559,12 +559,15 @@ func _car_page(a: Dictionary, off: float) -> void:
 	ui.buttons(b, [["Comprar al contado · " + Life.money(p), _buy_new.bind(m, col, false, off), true], ["Financiar · anticipo " + Life.money(p * 0.3), _buy_new.bind(m, col, true, off)], ["Prueba de manejo", _test_drive.bind(m, col)]])
 
 
-func _buy_new(m: String, col: String, fin: bool, off: float) -> void:
+func _buy_new(m: String, col: String, fin: bool, off: float) -> void: _delivered(compra_nuevo(m, col, fin, off))
+
+
+func compra_nuevo(m: String, col: String, fin: bool, off: float) -> Dictionary:
 	var was: float = Life.s.index.cars
 	Life.s.index.cars = was * off
 	var c := Life.garage.buy(m, col, fin)
 	Life.s.index.cars = was
-	_delivered(c)
+	return c
 
 
 func _delivered(c: Dictionary) -> void:

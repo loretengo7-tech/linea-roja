@@ -15,7 +15,8 @@ func _ready() -> void:
 	var fotos: Array[Image] = []
 	for s: String in a[2].split(";"):
 		var k := s.split(":")
-		var look: Dictionary = StoryRun.look_of(a[1]).duplicate(true)
+		var look: Dictionary = (Insides.npc_look(a[1]) if Life.data.npcs.has(a[1]) else Gente.look(a[1]) if Gente.LISTA.has(a[1]) else StoryRun.look_of(a[1])).duplicate(true)
+		if OS.get_environment("ACC") != "": look.acc = Array(OS.get_environment("ACC").split(","))
 		if k[0] != "": look.a_body = k[0]
 		if k.size() > 1 and k[1] != "": look.a_hair = k[1]
 		var h := Human.create(look, false); add_child(h)

@@ -70,7 +70,7 @@ func setup(w: OpenWorld) -> void:
 	_veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_veil)
-	for m: LifePages in [PagesShop.new(), PagesHome.new(), PagesCity.new(), PagesPhone.new(), PagesFun.new(), PagesFamily.new(), PagesTele.new(), PagesManga.new(), PagesRed.new(), PagesPC.new(), PagesGuia.new()]:
+	for m: LifePages in [PagesShop.new(), PagesHome.new(), PagesCity.new(), PagesPhone.new(), PagesFun.new(), PagesFamily.new(), PagesTele.new(), PagesManga.new(), PagesRed.new(), PagesMado.new(), PagesRuedas.new(), PagesPC.new(), PagesGuia.new()]:
 		m.ui = self
 		m.world = w
 		_mods.append(m)

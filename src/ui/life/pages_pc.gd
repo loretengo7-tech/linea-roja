@@ -4,7 +4,7 @@ extends LifePages
 ## y ademas tiene las suyas: navegador, subtitulado (trabajo), fotos, dibujo, buscaminas y notas.
 
 const PROPIAS := [["web", "Navegador", "2f6fd0"], ["tanzaku", "Tanzaku", "d0446e"], ["subs", "Subtitular", "8a6d2f"], ["fotos", "Fotos", "3f9aa8"], ["dibujo", "Dibujo", "e0873a"], ["minas", "Buscaminas", "55595f"], ["notas", "Notas", "b8952f"]]
-const DEL_TELE := ["msgs", "contacts", "bank", "shop", "manga", "props", "jobs", "biz", "maps", "calendar", "weather", "races", "cars", "friends", "family", "story", "missions"]
+const DEL_TELE := ["msgs", "contacts", "bank", "shop", "manga", "props", "jobs", "biz", "maps", "calendar", "weather", "races", "mado", "ruedas", "cars", "friends", "family", "story", "missions"]
 const PAGA := 9.0                 ## por renglon bien subtitulado
 const TURNO := 6                  ## renglones por encargo
 const POR_DIA := 3

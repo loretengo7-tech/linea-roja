@@ -13,6 +13,7 @@ const PER := 12
 
 static var view := ""             ## "" cerrado, "home" o "app"
 static var current: AkaiPhone
+static var vertical := false      ## la aplicacion abierta va con el telefono parado
 static var sheet := 0             ## pagina del inicio
 static var recents: Array = []
 static var _used := -1.0e9
@@ -125,7 +126,7 @@ class Dots extends Control:
 
 # ---------------------------------------------------------------- armar
 
-static func _new(u: LifeUI, land: bool) -> AkaiPhone:
+static func _new(u: LifeUI, land: bool, ancho_v := 0.56) -> AkaiPhone:
 	var p := AkaiPhone.new()
 	p.ui = u
 	p.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -133,7 +134,7 @@ static func _new(u: LifeUI, land: bool) -> AkaiPhone:
 	u._screen.add_child(p)
 	var vp := u.root.size
 	var m := UITheme.safe_margins(u.root)
-	var s := Vector2(maxf(vp.x * 0.66, 820.0), vp.y - 22.0) if land else Vector2((vp.y - 22.0) * 0.56, vp.y - 22.0)
+	var s := Vector2(maxf(vp.x * 0.66, 820.0), vp.y - 22.0) if land else Vector2((vp.y - 22.0) * ancho_v, vp.y - 22.0)
 	s.x = minf(s.x, vp.x - m.x - m.z)
 	p._rect = Rect2(Vector2(vp.x - m.z - s.x - 6.0, 11.0), s)
 	p.device = Control.new()
@@ -187,9 +188,12 @@ func _back_of(tex: Texture2D, dim: float) -> void:
 
 
 ## Aplicacion acostada: devuelve donde poner el contenido.
-static func app(u: LifeUI) -> Control:
+## `parado`: la aplicacion se usa con el telefono vertical.
+static func app(u: LifeUI, parado := false) -> Control:
 	var was := view
-	var p := _new(u, true)
+	var antes := vertical
+	vertical = parado
+	var p := _new(u, not parado, 0.62)
 	var bg := Panel.new()
 	bg.add_theme_stylebox_override("panel", UITheme.box(Color(UITheme.INK, 0.985), 30, 0, UITheme.LINE, Vector2.ZERO))
 	bg.size = p.inner.size
@@ -198,11 +202,16 @@ static func app(u: LifeUI) -> Control:
 	var hold := Control.new()
 	hold.position = Vector2(26, 38)
 	hold.size = p.inner.size - Vector2(26 + 22, 38 + 24)
+	if parado:
+		hold.position = Vector2(0, 40)
+		hold.size = p.inner.size - Vector2(0, 40 + 18)
 	hold.mouse_filter = MOUSE_FILTER_IGNORE
 	p.inner.add_child(hold)
 	p._trim()
 	view = "app"
-	if was == "home":
+	if was == "home" and parado or was == "app" and antes != parado:
+		p._fade(hold)
+	elif was == "home":
 		p._turn(hold)
 	elif was == "":
 		p._rise()
@@ -215,7 +224,7 @@ static func home(u: LifeUI, a: PagesPhone) -> void:
 	p.apps = a
 	p._home()
 	view = "home"
-	if was == "app":
+	if was == "app" and not vertical:
 		p._turn(null)
 	elif was == "":
 		p._rise()
@@ -548,6 +557,11 @@ func _rise() -> void:
 
 
 ## Gira entre parado y acostado.
+func _fade(c: Control) -> void:
+	c.modulate.a = 0.0
+	c.create_tween().tween_property(c, "modulate:a", 1.0, 0.16)
+
+
 func _turn(content: Control) -> void:
 	var vp := ui.root.size
 	var land := content != null

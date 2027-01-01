@@ -2,7 +2,7 @@ class_name PagesPhone
 extends LifePages
 ## Telefono: cada aplicacion usa los mismos sistemas que los locales.
 
-const APPS := [["maps", "Mapas", "2f9e6e"], ["bank", "Banco", "2f6fd0"], ["props", "Propiedades", "c0508a"], ["cars", "Vehículos", "c9302c"], ["jobs", "Empleos", "8a6d2f"], ["shop", "Delivery", "d0802f"], ["pets", "Mascotas", "3f9aa8"], ["races", "Carreras", "FF4A1C"], ["weather", "Clima", "4a86c8"], ["hotel", "Hoteles", "7a4a9a"], ["calendar", "Calendario", "b0413a"], ["msgs", "Mensajes", "3aa85a"], ["camera", "Cámara", "55595f"], ["biz", "Negocios", "6a4fc0"], ["smart", "Mi casa", "4f8f8a"], ["help", "Asistencia", "b8952f"], ["friends", "Amigos", "7a54b8"], ["duo", "Juntos", "d0446e"], ["family", "Familia", "e0873a"], ["contacts", "Contactos", "587a3a"], ["missions", "Objetivos", "9a5a2f"], ["story", "Historia", "8e0a10"], ["arms", "Armería", "3a3f55"], ["school", "Escuela", "2f7a9a"], ["red", "Tanzaku", "d0446e"], ["manga", "Mangas", "b8327a"], ["os", "Ajustes", "4a4d57"]]
+const APPS := [["maps", "Mapas", "2f9e6e"], ["bank", "Banco", "2f6fd0"], ["cars", "Vehículos", "c9302c"], ["jobs", "Empleos", "8a6d2f"], ["red", "Tanzaku", "d0446e"], ["mado", "Mado", "ff5a2a"], ["ruedas", "Rueda Libre", "1f8a5a"], ["shop", "Delivery", "d0802f"], ["weather", "Clima", "4a86c8"], ["races", "Carreras", "FF4A1C"], ["props", "Propiedades", "c0508a"], ["pets", "Mascotas", "3f9aa8"], ["hotel", "Hoteles", "7a4a9a"], ["calendar", "Calendario", "b0413a"], ["msgs", "Mensajes", "3aa85a"], ["camera", "Cámara", "55595f"], ["biz", "Negocios", "6a4fc0"], ["smart", "Mi casa", "4f8f8a"], ["help", "Asistencia", "b8952f"], ["friends", "Amigos", "7a54b8"], ["duo", "Juntos", "d0446e"], ["family", "Familia", "e0873a"], ["contacts", "Contactos", "587a3a"], ["missions", "Objetivos", "9a5a2f"], ["story", "Historia", "8e0a10"], ["arms", "Armería", "3a3f55"], ["school", "Escuela", "2f7a9a"], ["manga", "Mangas", "b8327a"], ["os", "Ajustes", "4a4d57"]]
 
 
 class AppIcon extends Button:
@@ -65,6 +65,15 @@ class AppIcon extends Button:
 				line.call([Vector2(-17, -21), Vector2(17, -21), Vector2(17, 21), Vector2(-17, 21), Vector2(-17, -21)], 4.0)
 				for y in [-10, 0, 10]:
 					line.call([Vector2(-9, y), Vector2(9, y)], 3.0)
+			"mado":      # una ventana con el sol
+				line.call([Vector2(-22, -22), Vector2(22, -22), Vector2(22, 22), Vector2(-22, 22), Vector2(-22, -22)], 5.0)
+				draw_circle(o + Vector2(8, -7), 6.5, w)
+				line.call([Vector2(-20, 15), Vector2(-7, -1), Vector2(3, 10), Vector2(9, 4), Vector2(20, 15)], 4.0)
+			"ruedas":
+				draw_arc(o, 20, 0, TAU, 40, w, 7.0, true)
+				draw_circle(o, 5, w)
+				for i in 5:
+					line.call([Vector2.from_angle(i * TAU / 5.0 - PI * 0.5) * 5.0, Vector2.from_angle(i * TAU / 5.0 - PI * 0.5) * 18.0], 3.5)
 			"red":      # la tira de papel de los deseos, colgada
 				line.call([Vector2(0, -27), Vector2(0, -19)], 3.0)
 				line.call([Vector2(-12, -19), Vector2(12, -19), Vector2(12, 24), Vector2(-12, 24), Vector2(-12, -19)], 4.0)
@@ -168,7 +177,7 @@ func phone(a: Dictionary) -> void:
 
 
 func unread() -> int: return Life.s.msgs.filter(func(m: Dictionary) -> bool: return not m.read).size()
-func badge(id: String) -> int: return unread() if id == "msgs" else world.net.share.unread() if id == "contacts" else Life.s.bills.size() if id == "bank" else Life.red.nuevas() if id == "red" else 0
+func badge(id: String) -> int: return unread() if id == "msgs" else world.net.share.unread() if id == "contacts" else Life.s.bills.size() if id == "bank" else Life.red.nuevas() if id == "red" else Life.mado.nuevas() if id == "mado" else Life.ruedas.esperan() if id == "ruedas" else 0
 
 
 func launch(id: String) -> void:
@@ -189,6 +198,8 @@ func _launch(id: String) -> void:
 		"family": ui.open("family", {})
 		"manga": ui.open("mangas", {})
 		"red": ui.open("tanzaku", {})
+		"mado": ui.open("mado", {})
+		"ruedas": ui.open("ruedas", {})
 		_: ui.open("phone", {"app": id})
 
 

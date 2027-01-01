@@ -69,7 +69,7 @@ class Marca extends Button:
 				draw_line(o + Vector2(-11, -7), o + Vector2(11, -7), c, 2.2, true)
 
 
-func _cuenta(p: Dictionary) -> Dictionary:
+static func _cuenta(p: Dictionary) -> Dictionary:
 	if p.de == "yo":
 		return {"n": Life.full_name(), "u": Life.red.usuario(), "k": "私", "c": "d0446e"}
 	if String(p.de).begins_with("@"):
@@ -250,7 +250,7 @@ func _nuevo(b: VBoxContainer, a: Dictionary) -> void:
 ## Rutas de las fotos para publicar: las ultimas de la camara y las del album.
 static func archivos() -> Array:
 	var o := []
-	var l: Array = Array(DirAccess.get_files_at("user://fotos")).filter(func(x: String) -> bool: return x.ends_with(".png"))
+	var l: Array = (Array(DirAccess.get_files_at("user://fotos")) if DirAccess.dir_exists_absolute("user://fotos") else []).filter(func(x: String) -> bool: return x.ends_with(".png"))
 	l.sort()
 	l.reverse()
 	for x: String in l.slice(0, 8):
