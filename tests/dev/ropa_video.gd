@@ -28,8 +28,8 @@ func _ready() -> void:
 	add_child(piso)
 	var gente: Array[Human] = []
 	for k in 2:
-		var l: Dictionary = StoryRun.look_of("akari").duplicate(true)
-		l.merge({"a_body": a[1], "a_de": l.get("outfit", ""), "top": "", "acc": []}, true)
+		var l: Dictionary = Gente.look(Gente.PROTA[k]) if a[1] == "prota" else StoryRun.look_of("akari").duplicate(true)      # "prota": Ella y Él, los dos con tela suelta
+		if a[1] != "prota": l.merge({"a_body": a[1], "a_de": l.get("outfit", ""), "top": "", "acc": []}, true)
 		var h := Human.create(l)
 		add_child(h)
 		h.position.x = 0.72 - 1.44 * k
@@ -37,13 +37,13 @@ func _ready() -> void:
 		gente.append(h)
 	for z in 3: await get_tree().process_frame
 	var p := gente[0].get_node_or_null("Prenda")
-	if p: p.set_process(false)
+	if p and a[1] != "prota": p.set_process(false)
 	var cam := Camera3D.new()
 	cam.fov = 25
 	add_child(cam)
 	for k in 2:
 		var t := Label3D.new()
-		t.text = ["SIN NEDO", "CON NEDO"][k]
+		t.text = (["ELLA", "ÉL"] if a[1] == "prota" else ["SIN NEDO", "CON NEDO"])[k]
 		t.font_size = 40
 		t.pixel_size = 0.0022
 		t.outline_size = 10

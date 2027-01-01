@@ -1,5 +1,13 @@
 # Estado real del proyecto
 
+## Memoria de texturas e historia completa con los protagonistas nuevos (1/1/2027)
+
+- **Memoria:** 83 texturas de personajes, peinados, conjuntos, casas de pueblo, avión y festival iban sin comprimir. Ahora van comprimidas para placa (ASTC en teléfonos). Todas juntas pasan de 313 a 98 MB de datos; en una partida hay cargada solo una parte, así que el ahorro real depende de lo que se vea.
+- **Procesador** (máquina de pruebas libre, manejando por Shibuya): los guiones tardan 2,8 ms por cuadro de media y 7,4 ms en el peor de 720. Los picos de 15 a 30 ms que aparecían antes eran de correr varias pruebas a la vez.
+- **Redes:** la selfie de Hoshi usa su aspecto de siempre; antes salía con la cara de la protagonista.
+- **Comprobado:** los 32 episodios principales, de a01 a a32, con los protagonistas nuevos, sin fallas ni errores de guion; casos generales (menu, touch, rules, save, flow, trial, free, physics) sin fallas. Caras, cuatro conjuntos, Akari y una calle de Kioto mirados con las texturas comprimidas.
+- **Sin comprobar:** memoria y cuadros por segundo en un teléfono. Los capítulos c01 a c11 no se corrieron con los protagonistas nuevos.
+
 ## Ella y Él, los dos protagonistas, y toda su ropa con tela suelta (1 de enero de 2027)
 
 - **Quién se juega:** solo los dos modelos del dueño, `prota_f` (cuerpo `f_hoshi`) y `prota_m` (cuerpo `m_ren`, armado con `tools/build_vroid.py` y `tools/estilo/ren_vrm.py`). El nombre lo escribe cada uno. Ren, el hermano de Akari, pasa a usar el aspecto que tenía el jugador, con los ojos dorados y las mismas voces. La corredora Hoshi tiene otro aspecto.
