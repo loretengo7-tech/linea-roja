@@ -37,5 +37,8 @@ Las seis ciudades grandes (Osaka, Sapporo, Yokohama, Nagoya, Fukuoka e Hiroshima
   azaleas, setos, cercos, espejos de esquina, transformadores y carteleras. Se apoya en `assets/anime/roji/{barrio,verde}.glb` (hechos con `tools/barrio_piezas.py`).
 - `miradas.py <carpeta>`: tira miradas desde la altura de los ojos contra la malla y cuenta las que se cuelan por un hueco del piso.
 - `techos.py <carpeta> <plano.json> [mirar]`: anota en `tapados` los faroles, postes, árboles y cables que atravesarían una autopista elevada, un puente o un alero.
+- `muros.gd` y `relieves.py <muros> <barrio> …`: saca las paredes de la malla y reparte balcones, aleros, rejas, toldos y letreros en `assets/<barrio>/relieve.bin`. Se corre después de hornear un barrio o de mover letreros y postes.
+- `rotulos.py`: los 32 letreros de los locales que no se visitan (nombres inventados), en el mismo orden que `../vitrinas.gd`.
+- `lineas.gd -- saca`, `lineas.py` y `lineas.gd -- pone`: cortan la raya blanca en las bocas de los pasajes y la alisan (`assets/<barrio>/lineas.bin`). **Va último**, después de `ejes.gd` y `despejar.gd`: guarda números de vértice, así que si se hornea de nuevo un barrio hay que rehacerlo.
 - `../pais/fuji.py`: monte Fuji con las alturas oficiales del GSI (地理院タイル).
 Orden: `barrio.py` → `hornear.gd` → `vaciar` → `luces.py` → `nevar` → `techos.py`.
