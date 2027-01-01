@@ -1,5 +1,14 @@
 # Estado real del proyecto
 
+## Paquete de iPhone mas liviano (1/1/2027)
+
+- La primera compilacion de prueba (53089654771) salio bien pero pesaba 1,73 GB; el limite es 1,5 GB. Cambios, sin sacar nada:
+  - Mangas, fotos de Mado, miniaturas y pantallas de carga ya venian comprimidos y se guardaban de nuevo sin perdida: 98 MB menos en total. Diferencia media de 1 sobre 255.
+  - Tela suelta guardada con precision de un cuarto de milimetro: de 36 a 23 MB.
+  - `tools/recomprime.py`: mallas de las ciudades y modelos importados en bloques de 1 MB en vez de 4 KB. Mismo contenido byte por byte; Kioto 20,8 -> 16,5 MB, modelos 190 -> 125 MB. Cargar Kioto paso de 138 a 128 ms. Lo corre `ios.yml` solo en la compilacion de prueba: desde `main` todavia no, para no cambiar las actualizaciones publicadas.
+- **Comprobado:** ropero, autos, red y a01 sin fallas con los modelos recomprimidos.
+- **Sin comprobar:** el peso final del IPA y el tiempo de carga en un telefono.
+
 ## Luna blanca hasta que se pone roja, y filmador del tráiler (1/1/2027)
 
 - **Apertura:** en el muelle, la luz de la luna era roja desde el principio y teñía de rosa el pelo de Akari. Ahora es blanca azulada y se vuelve roja junto con la luna. El menú sigue igual (ahí la luna ya está roja).

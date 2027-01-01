@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/kiku.webp-9d371aba9ec6c9b43d6463d91c53c30c.ct
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

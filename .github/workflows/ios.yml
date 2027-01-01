@@ -107,6 +107,8 @@ jobs:
             sed -i '' 's/config\/name="Akai Yoru"/config\/name="Akai Yoru Prueba"/;s/^base=\([0-9]*\)$/base=9\1/' project.godot
             grep -q com.linearoja.prueba export_presets.cfg && grep -q 'Akai Yoru Prueba' project.godot
             bash tools/ci/version.sh prueba
+            # Mallas de las ciudades en bloques grandes: lo mismo, con un quinto menos de peso
+            python3 -m venv "$RUNNER_TEMP/venv" && "$RUNNER_TEMP/venv/bin/pip" install -q zstandard==0.23.0 && "$RUNNER_TEMP/venv/bin/python" tools/recomprime.py
           fi
           GODOT=~/godot/Godot.app/Contents/MacOS/Godot LIMITE=7200 ESTRICTO=1 bash tools/ci/exportar.sh --export-release iOS "build/ios/$APP.xcodeproj"
           test -s "build/ios/$APP.pck"
