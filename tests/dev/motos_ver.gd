@@ -1,5 +1,5 @@
 extends Node3D
-## Motos de cerca: -- archivo.png columnas vista id,id,...   (vista: lado, tres, atras, arriba, calle, frente). GIRO=radianes QUIEN=akari ESTILO=... ; con QUIEN tambien: mano, cola, ojo
+## Motos de cerca: -- archivo.png columnas vista id,id,...   (vista: lado, tres, atras, arriba, calle, frente). GIRO=radianes QUIEN=akari ESTILO=... ; con QUIEN tambien: mano, cola, ojo, casco, casco2; CASCO=1 se lo pone
 func _ready() -> void:
 	RenderingServer.render_loop_enabled = false
 	var a := OS.get_cmdline_user_args()
@@ -49,11 +49,12 @@ func _ready() -> void:
 			v.setup(VehicleRegistry.config(ids[i]))
 			v.apply_custom({})
 			n = v
-			if OS.has_environment("QUIEN"): v.seat_driver(Human.create(StoryRun.look_of(OS.get_environment("QUIEN")).duplicate(true), false))
+			if OS.has_environment("QUIEN"): v.seat_driver(Human.create(_quien(OS.get_environment("QUIEN")), false))
+			if OS.has_environment("CASCO"): v.driver.wear_helmet(Color(0.6, 0.04, 0.03))      # como lo lleva quien juega
 			if OS.has_environment("GIRO"):
 				for k in 2: v.pose_wheel(k, 0.0, float(OS.get_environment("GIRO")), 0.0)
 		var H := 0.62 if not OS.has_environment("QUIEN") else 0.8
-		var p: Array = {"lado": [Vector3(6, H, 0), Vector3(0, H, 0)], "tres": [Vector3(3.0, 1.7, -3.4), Vector3(0, H - 0.05, 0)], "atras": [Vector3(-2.6, 1.6, 3.6), Vector3(0, H, 0)], "arriba": [Vector3(0.01, 6.5, 0), Vector3(0, 0, 0)], "calle": [Vector3(3.0, 1.7, -3.4), Vector3(0, H, 0)], "frente": [Vector3(0.0, 1.0, -6.0), Vector3(0, H, 0)], "mano": [Vector3(1.5, 1.75, -0.9), Vector3(0.28, 0.95, -0.25)], "cola": [Vector3(0.9, 1.0, 3.2), Vector3(0, 0.95, 0.2)], "ojo": [Vector3.ZERO, Vector3.FORWARD]}[a[2]]
+		var p: Array = {"lado": [Vector3(6, H, 0), Vector3(0, H, 0)], "tres": [Vector3(3.0, 1.7, -3.4), Vector3(0, H - 0.05, 0)], "atras": [Vector3(-2.6, 1.6, 3.6), Vector3(0, H, 0)], "arriba": [Vector3(0.01, 6.5, 0), Vector3(0, 0, 0)], "calle": [Vector3(3.0, 1.7, -3.4), Vector3(0, H, 0)], "frente": [Vector3(0.0, 1.0, -6.0), Vector3(0, H, 0)], "mano": [Vector3(1.5, 1.75, -0.9), Vector3(0.28, 0.95, -0.25)], "cola": [Vector3(0.9, 1.0, 3.2), Vector3(0, 0.95, 0.2)], "ojo": [Vector3.ZERO, Vector3.FORWARD], "casco": [Vector3(2.2, 1.6, -0.9), Vector3(0, 1.3, -0.15)], "casco2": [Vector3(-1.5, 1.9, 1.9), Vector3(0, 1.3, -0.15)]}[a[2]]
 		cam.fov = 76.0 if a[2] == "ojo" else float(OS.get_environment("FOV")) if OS.has_environment("FOV") else (21.0 if not OS.has_environment("QUIEN") else 28.0)
 		cam.look_at_from_position(p[0], p[1], Vector3.UP if a[2] != "arriba" else Vector3.FORWARD)
 		if a[2] == "ojo": (n as VehicleVisual).set_interior_view(true)
@@ -71,3 +72,11 @@ func _ready() -> void:
 		n.queue_free()
 	hoja.save_png(a[0])
 	get_tree().quit()
+
+
+## Un personaje por nombre: los de Gente.LISTA o los de la historia. PELO=largo_b le cambia el peinado, ROPA=f_urbana el conjunto.
+func _quien(id: String) -> Dictionary:
+	var l: Dictionary = Gente.look(id) if Gente.LISTA.has(id) else StoryRun.look_of(id).duplicate(true)
+	if OS.has_environment("PELO"): l.a_hair = OS.get_environment("PELO")
+	if OS.has_environment("ROPA"): l.a_body = OS.get_environment("ROPA")
+	return l

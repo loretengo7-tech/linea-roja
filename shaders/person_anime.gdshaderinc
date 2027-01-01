@@ -20,6 +20,7 @@ uniform vec3 skin_ref = vec3(0.8, 0.55, 0.42);
 uniform vec3 iris_ref = vec3(0.2);
 uniform bool pelo = false;
 uniform float gorro = 100.0; uniform float visera = 100.0;      // con gorra o gorro puesto, el pelo que queda adentro no se dibuja: si no, asoma por los costados
+uniform bool con_casco = false; uniform mat4 casco; uniform mat4 casco_inv;      // casco de moto puesto (src/people/casco.gd): del pelo al casco y de vuelta
 uniform vec4 laca : source_color = vec4(0.0);        // color de la banda de brillo del pelo; la forma va en la transparencia del dibujo
 uniform vec4 mechon : source_color = vec4(0.0);      // segundo color del pelo
 uniform int mecha = 1;      // 1 un mechon adelante, 2 las puntas, 3 por dentro
@@ -42,6 +43,18 @@ uniform vec4 tapado = vec4(0.0);      // desde sus propios ojos: hacia donde va 
 uniform vec3 tapado_en = vec3(0.0);
 varying float parejo; varying float dos; varying vec3 wp; varying flat float zone; varying float cara; varying vec3 sombra;
 varying float alto_pelo;
+#ifndef ROSTRO
+// El pelo que taparia el casco se mete adentro; el largo sale por el hueco del cuello y vuelve a abrirse de a poco. Los mechones de adelante van atras.
+vec3 bajo_casco(vec3 v) {
+	vec3 p = (casco * vec4(v, 1.0)).xyz; float r = length(vec3(p.x / 0.121, max(p.y, 0.0) / 0.138, p.z / 0.134));
+	if (p.y > -0.05) { if (r > 1.0) { p.xz /= r; p.y = p.y > 0.0 ? p.y / r : p.y; } }
+	else {
+		float b = -0.05 - p.y; float lim = b < 0.06 ? mix(1.0, 0.66, b / 0.06) : 0.66 + (b - 0.06) * 5.0; if (r > lim) { p.xz *= lim / r; }
+		float ad = mix(0.134, 0.0, smoothstep(0.0, 0.05, b)) - max(b - 0.06, 0.0) * 0.25; p.z = min(p.z, ad);
+	}
+	return (casco_inv * vec4(p, 1.0)).xyz;
+}
+#endif
 void vertex() {
 	alto_pelo = VERTEX.y + max(VERTEX.z - visera, 0.0) * 0.5;
 #ifdef ROSTRO
@@ -59,6 +72,7 @@ void vertex() {
 		dos = mecha == 1 ? smoothstep(0.030, 0.034, VERTEX.x) * smoothstep(0.066, 0.062, VERTEX.x) * step(0.02, VERTEX.z) : mecha == 2 ? smoothstep(0.02, -0.07, VERTEX.y) : step(NORMAL.z, 0.2) * step(VERTEX.y, 0.10) * step(length(VERTEX.xz), 0.095);
 	}
 #ifndef ROSTRO
+	if (con_casco) { VERTEX = bajo_casco(VERTEX); }
 	tela_mueve(UV2, VERTEX, NORMAL); VERTEX = volar(VERTEX, COLOR.r * 8.0);
 #endif
 	parejo = empareja * COLOR.g; zone = pelo ? 4.0 : COLOR.r * 8.0; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

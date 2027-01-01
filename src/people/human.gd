@@ -736,6 +736,7 @@ func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 	mi.transform = rest.affine_inverse() * Transform3D(basis_at, at)
 	if id in ["cap", "beanie"] and Estilo.anime: _bajo_gorro(mi)
 	if mi is Mochila: mi.colgar(mi.transform)
+	if bone == "Bip01 Head": mi.set_meta("en_cabeza", id)
 	att.add_child(mi)
 	if id in ["hebilla", "gargantilla"]:
 		var c := StandardMaterial3D.new()
@@ -764,38 +765,32 @@ func _accessory(id: String, tint := Color(0, 0, 0, 0)) -> void:
 		mi.set_surface_override_material(s, WorldMaterials.for_slot(mi.mesh.surface_get_material(s), tint))
 
 
-## Casco de moto pegado a la cabeza: calota, mentonera y visor.
-static var _helm: Dictionary = {}
+## Casco de moto: la malla la arma Casco. El pelo entra adentro y lo que la persona lleve en la cabeza se guarda.
 func wear_helmet(col: Color) -> void:
-	var key := col.to_html(false)
-	if not _helm.has(key):
-		var g := MeshBuffer.new()
-		var d := MeshBuffer.new()
-		const N := 18
-		const M := 11
-		for part in 2:      # 0 calota, 1 visor
-			var b: MeshBuffer = d if part else g
-			var base := b.v.size()
-			for j in M + 1:
-				for i in N + 1:
-					var a := TAU * i / N
-					var e := lerpf(-0.95, PI * 0.5, float(j) / M) if part == 0 else lerpf(-0.22, 0.42, float(j) / M)
-					if part:
-						a = lerpf(-1.15, 1.15, float(i) / N) + PI * 0.5
-					var r := Vector3(0.143, 0.158, 0.168) * (1.012 if part else 1.0)
-					var n := Vector3(cos(a) * cos(e), sin(e), sin(a) * cos(e))
-					var chin := maxf(0.0, n.z) * maxf(0.0, -n.y) * 0.05      # la mentonera sale hacia adelante
-					b.vert(n * r + Vector3(0, 0, chin), n, Vector2(float(i) / N, float(j) / M), Color(0.012, 0.014, 0.018) if part else (col if absf(n.x) > 0.16 or n.y < 0.2 else col.lerp(Color(0.85, 0.85, 0.85), 0.8)))
-			for j in M:
-				for i in N:
-					var p := base + j * (N + 1) + i
-					b.quad(p + 1, p, p + N + 1, p + N + 2)
-		_helm[key] = Models.mesh_from({WorldMaterials.get_role("gloss"): g, WorldMaterials.get_role("glassdark"): d})
+	var hueso := skeleton.find_bone("Bip01 Head")
 	var mi := MeshInstance3D.new()
-	mi.mesh = _helm[key]
+	mi.mesh = Casco.malla(col)
 	mi.layers = 2
-	var rest := skeleton.get_bone_global_rest(skeleton.find_bone("Bip01 Head"))
-	mi.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY, Vector3(0, _eye.x + 0.035, -_eye.y - 0.085))
+	mi.transform = skeleton.get_bone_global_rest(hueso).affine_inverse() * Transform3D(Basis.IDENTITY, Vector3(0, _eye.x, -_eye.y) + Casco.CENTRO)
+	for n: Node in skeleton.find_children("Hair_LOD*", "MeshInstance3D", true, false):
+		var p: MeshInstance3D = n
+		var m := p.material_override as ShaderMaterial
+		if m == null or m.shader != preload("res://shaders/person_anime.gdshader"):
+			p.visible = false
+			continue
+		var q := p.transform      # hasta la articulacion de la cabeza: el pelo con rebote cuelga de su propio esqueleto
+		var k := p.get_parent() as Node3D
+		while k and not k is BoneAttachment3D:
+			q = k.transform * q
+			k = k.get_parent() as Node3D
+		m.set_shader_parameter("con_casco", true)
+		m.set_shader_parameter("casco", mi.transform.affine_inverse() * q)
+		m.set_shader_parameter("casco_inv", q.affine_inverse() * mi.transform)
+		p.material_overlay = null
+	for n: Node in skeleton.get_children():
+		if n is BoneAttachment3D and n.bone_name == "Bip01 Head":
+			for g: Node in n.get_children():
+				if g.has_meta("en_cabeza"): g.visible = false
 	attach("Bip01 Head").add_child(mi)
 	_casco = mi
 
