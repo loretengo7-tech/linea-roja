@@ -20,7 +20,7 @@ void vertex() {
 	float clip = floor(INSTANCE_CUSTOM.w); float seed = fract(INSTANCE_CUSTOM.w);
 	float t = max(clock - INSTANCE_CUSTOM.x, 0.0); float sp = INSTANCE_CUSTOM.y;
 	bool once = clip > 7.5 && clip < 9.5;      // 8 cae, 9 se levanta: una sola vez, sin fase propia; 10 corre
-	float ph = once ? min(t * (clip < 8.5 ? 1.2 : 0.7), 0.999) : fract(seed + (sp > 0.01 ? t * sp / (clip > 9.5 ? stride.y * 2.1 : clip > 0.5 ? stride.y : stride.x) : t * 0.17));
+	float ph = once ? min(t * (clip < 8.5 ? 1.2 : 0.7), 0.999) : fract(seed + (sp > 0.01 ? t * sp / (clip > 10.5 ? stride.x : clip > 9.5 ? stride.y * 2.1 : clip > 0.5 ? stride.y : stride.x) : t * 0.17));
 	float go = once ? sp * (1.0 - exp(-4.0 * t)) * 0.25 : sp * t;
 	float y = base + clip * 25.0 + ph * 24.0; vec2 px = 1.0 / vec2(textureSize(bones, 0));
 	vec4 p = vec4(VERTEX, 1.0); vec3 n = NORMAL; vec3 v = vec3(0.0); vec3 m = vec3(0.0);

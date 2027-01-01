@@ -31,6 +31,7 @@ class One:
 	var brolly := false
 	var mm: MultiMesh
 	var slot := -1
+	var val := -1                ## y su valija
 	var pie := -1                ## su lugar entre las sombras de contacto
 	var techo := 0.0             ## hasta cuando no vuelve a buscar reparo
 	var bajo := false            ## va hacia un alero, o ya esta debajo
@@ -72,6 +73,8 @@ func _dentro(o: One) -> bool:
 	if not techado.has_area(): return false
 	var q := marco * o.a
 	return techado.has_point(Vector2(q.x, q.z))
+## Va con una valija en la mano izquierda (acciones 11 al andar y 12 parado): no lleva paraguas ni mira el telefono.
+func _con_valija(o: One) -> bool: return viaje and o.seed < 0.62
 func _moja(o: One) -> bool: return _llueve > 0.55 and not _lleva(o) and not _dentro(o)
 
 
@@ -86,15 +89,27 @@ func con_valijas() -> void:
 
 static func _valija() -> ArrayMesh:
 	var b := MeshBuffer.new()
-	var caja := func(p: Vector3, s: Vector3, chapa: float) -> void:
+	var caja := func(p: Vector3, s: Vector3, chapa: float, canto := 0.0) -> void:
 		var d := b.v.size()
-		b.box(Transform3D(Basis.IDENTITY, p), s, Color.WHITE, true)
+		if canto > 0.0:      # cantos redondeados: dos cajas cruzadas y las esquinas a 45 grados
+			b.box(Transform3D(Basis.IDENTITY, p), Vector3(s.x - canto * 2.0, s.y, s.z), Color.WHITE, true)
+			b.box(Transform3D(Basis.IDENTITY, p), Vector3(s.x, s.y - canto * 2.0, s.z), Color.WHITE, true)
+			for x: float in [-1.0, 1.0]:
+				for y: float in [-1.0, 1.0]:
+					b.box(Transform3D(Basis(Vector3.BACK, PI * 0.25), p + Vector3((s.x * 0.5 - canto) * x, (s.y * 0.5 - canto) * y, 0)), Vector3(canto * 1.414, canto * 1.414, s.z), Color.WHITE, true)
+		else:
+			b.box(Transform3D(Basis.IDENTITY, p), s, Color.WHITE, true)
 		for i in range(d, b.v.size()): b.uv2[i] = Vector2(chapa, 0)
-	caja.call(Vector3(0, 0.40, 0), Vector3(0.40, 0.62, 0.25), 1.0)
+	caja.call(Vector3(0, 0.39, 0.062), Vector3(0.40, 0.60, 0.115), 1.0, 0.05)
+	caja.call(Vector3(0, 0.39, -0.062), Vector3(0.40, 0.60, 0.115), 1.0, 0.05)
+	caja.call(Vector3(0, 0.39, 0), Vector3(0.385, 0.585, 0.02), 0.0, 0.05)      # el cierre
+	for x: float in [-0.13, -0.065, 0.0, 0.065, 0.13]:      # nervios de la chapa
+		for z: float in [-1.0, 1.0]: caja.call(Vector3(x, 0.39, 0.122 * z), Vector3(0.022, 0.50, 0.012), 1.0)
+	caja.call(Vector3(0, 0.705, 0.03), Vector3(0.13, 0.022, 0.03), 0.0)      # manija corta de arriba
 	for s: float in [-1.0, 1.0]:
-		caja.call(Vector3(0.12 * s, 0.86, -0.06), Vector3(0.018, 0.36, 0.018), 0.0)
-		for z: float in [-1.0, 1.0]: caja.call(Vector3(0.15 * s, 0.045, 0.09 * z), Vector3(0.03, 0.09, 0.07), 0.0)
-	caja.call(Vector3(0, 1.04, -0.06), Vector3(0.27, 0.03, 0.03), 0.0)
+		caja.call(Vector3(0.10 * s, 0.86, -0.06), Vector3(0.016, 0.36, 0.016), 0.0)
+		for z: float in [-1.0, 1.0]: caja.call(Vector3(0.15 * s, 0.045, 0.085 * z), Vector3(0.032, 0.09, 0.075), 0.0)
+	caja.call(Vector3(0, 1.04, -0.06), Vector3(0.22, 0.030, 0.034), 0.0)
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b.arrays())
 	return m
@@ -372,8 +387,8 @@ func _choose(o: One) -> void:
 	if o.cr >= 0:
 		_curb(o)
 	else:
-		_go(o, o.gait if not _moja(o) else 2.7 + o.seed * 0.7)
-		if _moja(o): o.clip = 10      # sin paraguas, al trote
+		_go(o, o.gait if not _moja(o) or _con_valija(o) else 2.7 + o.seed * 0.7)
+		if _moja(o) and not _con_valija(o): o.clip = 10      # sin paraguas, al trote
 
 
 ## Con viento de tifon el paraguas se da vuelta: lo cierran.
@@ -408,7 +423,7 @@ func _go(o: One, speed: float, extra := Vector2.ZERO) -> void:
 	o.t0 = clock
 	o.t1 = clock + l / o.speed
 	_face(o, atan2(-d.x, -d.z) if l > 0.05 else o.yaw)
-	o.clip = 4 if _rain and _lleva(o) and not _dentro(o) else 1 if o.speed > 1.42 else 0
+	o.clip = 11 if _con_valija(o) else 4 if _rain and _lleva(o) and not _dentro(o) else 1 if o.speed > 1.42 else 0
 
 
 func _run(o: One) -> void:
@@ -603,7 +618,7 @@ func _stand(o: One, secs: float, clip: int, yaw := INF) -> void:
 	o.t0 = clock
 	o.t1 = clock + maxf(secs, 0.3)
 	_face(o, yaw if yaw < INF else o.yaw + _rng.randf_range(-1.6, 1.6))
-	o.clip = 6 if _rain and _lleva(o) and not _dentro(o) else clip
+	o.clip = 12 if _con_valija(o) else 6 if _rain and _lleva(o) and not _dentro(o) else clip
 
 
 func _face(o: One, y: float) -> void:
@@ -688,6 +703,12 @@ func _write(o: One) -> void:
 	if o.pie >= 0:
 		_pies.multimesh.set_instance_transform(o.pie, _xf(o))
 		_pies.multimesh.set_instance_custom_data(o.pie, _custom(o))
+	if o.val >= 0:      # arranca y frena con su dueño; si se cae o corre, la suelta y deja de dibujarse
+		var va := o.clip in [11, 12]
+		var h: Array = _info[o.v].valija[1 if o.clip == 12 else 0]
+		_val.multimesh.set_instance_transform(o.val, _xf(o) if va else Transform3D(Basis.from_scale(Vector3.ONE * 0.001), o.a - Vector3.UP * 20.0))
+		_val.multimesh.set_instance_custom_data(o.val, _custom(o))
+		_val.multimesh.set_instance_color(o.val, Color(h[0], h[1], h[2], fposmod(o.seed * 7.0, 1.0)))
 
 
 func tick(dt: float, now: float, p: Vector3, rain: float) -> void:
@@ -767,6 +788,7 @@ func _rebuild(eye: Vector3, f: Vector3) -> void:
 	for o in folk:
 		o.slot = -1
 		o.pie = -1
+		o.val = -1
 		var v := at(o) - eye
 		var d := v.length()
 		if d > r + 3.0 or d > 7.0 and v.dot(f) < d * 0.2 or o.i < 0 or _estorba(o):
@@ -775,7 +797,9 @@ func _rebuild(eye: Vector3, f: Vector3) -> void:
 		if d < 52.0: pies.append(o)
 		if _rain and o.clip in [4, 6]:
 			wet.append(o)
-		if viaje and o.seed < 0.62 and o.clip != 10 and o.down == 0: valijas.append(o)
+		if o.clip in [11, 12]:
+			o.val = valijas.size()
+			valijas.append(o)
 	for i in _info.size():
 		_fill(_near[i], lists[i * 2], true)
 		_fill(_far[i], lists[i * 2 + 1], true)
@@ -808,7 +832,7 @@ func _fill(n: MultiMeshInstance3D, l: Array, own: bool) -> void:
 			o.mm = mm
 			o.slot = i
 		else:                                       # el paraguas necesita saber donde va la mano
-			var h: Array = _info[o.v].hand
+			var h: Array = _info[o.v].hand if n != _val else _info[o.v].valija[1 if o.clip == 12 else 0]
 			buf[k + 12] = h[0]; buf[k + 13] = h[1]; buf[k + 14] = h[2]; buf[k + 15] = fposmod(o.seed * 7.0, 1.0)
 		buf[k + 16] = o.t0
 		buf[k + 17] = o.speed if o.walking else o.slide if o.down == 1 and n == _pies else 0.0

@@ -1,5 +1,6 @@
 shader_type spatial;
-// Valijas con ruedas de los pasajeros: el mismo movimiento que su dueño (shib_people), atras de la mano. Quieto queda parada; andando se inclina.
+// Valijas con ruedas de los pasajeros: el mismo movimiento que su dueño (shib_people), con la manija justo en la mano de su dueño (COLOR = donde agarra,
+// de las acciones 11 y 12 de la gente). Andando va inclinada, con las ruedas en el piso; quieto queda parada.
 render_mode specular_disabled;
 #include "res://shaders/city.gdshaderinc"
 uniform float clock = 0.0;
@@ -8,9 +9,11 @@ uniform vec4 push[4];
 varying vec3 wp; varying flat float cual; varying float chapa;
 void vertex() {
 	float t = max(clock - INSTANCE_CUSTOM.x, 0.0); float sp = INSTANCE_CUSTOM.y; cual = fract(INSTANCE_CUSTOM.w * 13.7); chapa = UV2.x;
-	vec3 v = VERTEX; vec3 m = NORMAL; float a = 0.42 * step(0.05, sp); float s = sin(a); float k = cos(a);
+	vec3 v = VERTEX; vec3 m = NORMAL; vec3 ma = COLOR.xyz; bool anda = sp > 0.05;
+	float L = anda ? 1.04 : ma.y; if (v.y > 0.80) { v.y += L - 1.04; }      // la manija se estira o se guarda hasta la mano
+	float a = anda ? acos(clamp(ma.y / length(vec2(L, 0.04)), 0.0, 1.0)) + atan(0.04 / L) : 0.0; float s = sin(a); float k = cos(a);
 	v = vec3(v.x, v.y * k + v.z * s, v.z * k - v.y * s); m = vec3(m.x, m.y * k + m.z * s, m.z * k - m.y * s);
-	v += vec3(0.27, 0.0, sp > 0.05 ? 0.62 : 0.10);
+	v += vec3(ma.x, 0.10 * s, ma.z + 0.06 * k + L * s);
 	float g = INSTANCE_CUSTOM.z * (1.0 - smoothstep(0.0, 0.45, t)); s = sin(g); k = cos(g); v.xz = vec2(v.x * k + v.z * s, v.z * k - v.x * s); m.xz = vec2(m.x * k + m.z * s, m.z * k - m.x * s);
 	float sc = length(MODEL_MATRIX[1].xyz); vec3 at = MODEL_MATRIX[3].xyz - MODEL_MATRIX[2].xyz / sc * sp * t; vec2 off = vec2(0.0);
 	for (int i = 0; i < 4; i++) { vec2 d = at.xz - push[i].xy; float l = length(d); if (l < push[i].z && abs(at.y - push[i].w) < 2.5) { off += (l > 0.01 ? d / l : vec2(1.0, 0.0)) * (push[i].z - l); } }

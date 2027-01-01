@@ -2,6 +2,7 @@ shader_type particles;
 // Las gotas nacen arriba de la camara y mueren en lo primero que tocan (GPUParticlesCollisionHeightField3D): techos, aleros, toldos o el piso.
 // Donde pegan sale una salpicadura. La que ya nace debajo de un techo muere sin salpicar.
 render_mode disable_velocity;
+#include "res://shaders/techado.gdshaderinc"
 uniform vec3 caja = vec3(15.0, 1.5, 19.0);
 uniform vec3 vel = vec3(1.0, -24.0, 0.0);
 uniform float tam = 1.0;        // gota fina de la llovizna o gota gorda del aguacero
@@ -22,6 +23,8 @@ void start() {
 void process() {
 	COLOR = vec4(1.0 - min(DELTA, 0.5), 1.0, 1.0, CUSTOM.w > 0.0 ? 1.0 : 0.0);      // r: cuanto avanza en este cuadro; se dibuja donde ya se sabe que no choco (rain.gdshader)
 	CUSTOM.w += DELTA;
+	if (bajo_tapa(TRANSFORM[3].xyz)) { ACTIVE = false; }
+	else
 	if (COLLIDED) {
 		if (salpica && CUSTOM.w > 0.05) {
 			mat4 t = mat4(1.0);

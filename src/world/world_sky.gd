@@ -450,6 +450,7 @@ func refresh() -> void:
 		_redden(omen * lerpf(0.55, 1.0, night), c.call("zenith"), c.call("horizon"))
 	RenderingServer.global_shader_parameter_set("wetness", wetness)
 	RenderingServer.global_shader_parameter_set("luna", Vector4(moon_dir.x, moon_dir.y, moon_dir.z, lit_part * night * (1.0 - grey) * smoothstep(1.0, 7.0, mh)))
+	de_noche = lit
 	RenderingServer.global_shader_parameter_set("night", lit)
 	RenderingServer.global_shader_parameter_set("rain_amount", state.rain)
 	_mat.set_shader_parameter("tormenta", smoothstep(0.66, 0.94, float(state.grey)) * float(GraphicsSettings.look > 0) * (1.0 - nevando))
@@ -648,12 +649,9 @@ func _build_rain() -> void:
 	_copos.process_material = cp
 	var cq := QuadMesh.new()
 	cq.size = Vector2(0.075, 0.075)
-	var cm := sm.duplicate() as StandardMaterial3D
-	cm.albedo_color = Color(0.97, 0.98, 1.0, 0.95)
-	cm.proximity_fade_enabled = false
-	cm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
-	cm.distance_fade_min_distance = 0.6
-	cm.distance_fade_max_distance = 2.0
+	var cm := ShaderMaterial.new()
+	cm.shader = load("res://shaders/copo.gdshader")
+	cm.set_shader_parameter("tex", preload("res://assets/textures/glow.png"))
 	cq.material = cm
 	_copos.draw_pass_1 = cq
 	_copos.layers = 4
@@ -663,6 +661,34 @@ func _build_rain() -> void:
 	if _techo:
 		cp.collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT
 	add_child(_copos)
+	_mojan = [m, cm]
+	if _mcae: _mojan.append(_mcae)
+
+
+## Lugares techados grandes y abiertos a la vista (la terminal de un aeropuerto): {nombre: [del mundo a la caja, media caja]}.
+static var tapas := {}
+static var de_noche := 0.0      ## lo mismo que `night` de los sombreadores
+var _mojan: Array = []
+static func tapado(p: Vector3) -> bool:
+	for t: Array in tapas.values():
+		var q: Vector3 = ((t[0] as Transform3D) * p).abs()
+		var m: Vector3 = t[1]
+		if q.x < m.x and q.y < m.y and q.z < m.z: return true
+	return false
+
+
+## La caja mas cercana a la camara va a los sombreadores de lluvia y nieve.
+func _tapar(at: Vector3) -> void:
+	var mejor: Array = [Transform3D.IDENTITY, Vector3.ZERO]
+	var d := 400.0
+	for t: Array in tapas.values():
+		var l := ((t[0] as Transform3D) * at).length()
+		if l < d:
+			d = l
+			mejor = t
+	for m: ShaderMaterial in _mojan:
+		m.set_shader_parameter("tapa_inv", mejor[0])
+		m.set_shader_parameter("tapa_med", mejor[1])
 
 
 ## En OpenGL no hay choque de particulas por alturas: ahi la lluvia es la de siempre.
@@ -717,6 +743,7 @@ var _techo_n := 0
 ## Sigue a la camara. `velocity` inclina la lluvia al manejar.
 func follow(cam: Transform3D, velocity: Vector3, ground: Vector3) -> void:
 	var on: bool = state.rain > 0.08 and not indoor
+	if on or nevando > 0.05: _tapar(cam.origin)
 	_rain.emitting = on
 	if _techo == null:
 		_splash.emitting = on and ground.y < 60.0
@@ -739,7 +766,7 @@ func follow(cam: Transform3D, velocity: Vector3, ground: Vector3) -> void:
 		pc.direction = (Vector3(0.0, -1.35, 0.0) + lleva * 4.5).normalized()
 		pc.initial_velocity_min = 1.0 + lleva.length() * 3.4
 		pc.initial_velocity_max = 1.9 + lleva.length() * 5.2
-		_copos.transparency = 1.0 - clampf(nevando * 1.3, 0.0, 1.0)
+		(_mojan[1] as ShaderMaterial).set_shader_parameter("cuanto", clampf(nevando * 1.3, 0.0, 1.0))
 	if not on:
 		return
 	var f := -cam.basis.z

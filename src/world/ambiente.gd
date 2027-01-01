@@ -14,6 +14,7 @@ var _mh: ShaderMaterial
 var _celda := Vector2i(1 << 20, 0)
 var _verde := 0.0
 var _t := 0.0
+var _dentro := false
 var _pasto := Hierba.new()
 var todo := false                      ## siembra todo el pasto de una vez (capturas)
 
@@ -121,15 +122,19 @@ static func _az(i: int, j: int, k: int) -> float:
 ## Llamar en cada cuadro. `campo` = la camara esta al aire libre en el pais.
 func tick(dt: float, cam: Transform3D, sky: WorldSky, campo: bool, quien := Vector3.INF, auto := Vector4.ZERO, barrio: Ward = null) -> void:
 	var hay: bool = campo and GraphicsSettings.look > 0 and not sky.indoor
+	var dentro := WorldSky.tapado(cam.origin)      # en la terminal de un aeropuerto no hay polen ni hojas volando
 	if hay or barrio: _pasto.lugar(barrio.id if barrio else "", barrio.origin if barrio else Vector3.ZERO)
 	_pasto.tick(cam.origin, hay or barrio != null and not sky.indoor, todo)
 	if _pasto.visible:
 		_pasto.pisa(Vector4(quien.x, quien.y, quien.z, 0.55) if quien.is_finite() and auto.w == 0.0 else Vector4.ZERO, auto)
 		_pasto.rocio(smoothstep(4.6, 5.6, sky.hour) * smoothstep(8.6, 6.8, sky.hour) * float(float(sky.state.get("rain", 0.0)) < 0.1))
 	_t -= dt
+	if dentro != _dentro:
+		_dentro = dentro
+		_t = 0.0
 	if _t <= 0.0:
 		_t = 0.3
-		if hay:
+		if hay and not dentro:
 			var b := Pais.bioma(cam.origin.x, cam.origin.z)
 			_verde = clampf(b.r * 1.3 + b.g * 0.4, 0.0, 1.0) * (1.0 - b.a)
 		else:

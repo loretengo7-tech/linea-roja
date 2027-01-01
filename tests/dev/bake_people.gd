@@ -2,7 +2,7 @@ extends Node
 ## Hornea la multitud liviana: malla unica por persona (cuerpo, cara y pelo) y los huesos de cada accion en una textura.
 ## Uso: godot --headless --path . tests/dev/bake_people.tscn
 
-const CLIPS := [["walk", 24], ["walk_fast", 24], ["idle", 24], ["phone", 24], ["walk+umbrella", 24], ["photo", 24], ["idle+umbrella", 24], ["talk", 24], ["u_knock", 24], ["u_up", 24], ["u_sprint", 24]]
+const CLIPS := [["walk", 24], ["walk_fast", 24], ["idle", 24], ["phone", 24], ["walk+umbrella", 24], ["photo", 24], ["idle+umbrella", 24], ["talk", 24], ["u_knock", 24], ["u_up", 24], ["u_sprint", 24], ["walk+valija", 24], ["idle+valija", 24]]
 ## GENTE=anime hornea la del estilo anime (tools/gente_anime.py); sin eso, la realista (correr con ESTILO=realista).
 static var OUT := "res://assets/anime/gente/" if OS.get_environment("GENTE") == "anime" else "res://assets/shibuya/gente/"
 
@@ -59,10 +59,18 @@ func _ready() -> void:
 		# Cuadros de cada accion
 		var base := rows.size()
 		var hand: Array = []
+		var agarra: Array = [Vector3.INF, Vector3.INF]
 		for c: Array in CLIPS:
 			var nm0: String = c[0].get_slice("+", 0)
 			var arm := {}
-			if "+" in c[0]:                      # camina con una accion y lleva el brazo de otra
+			var lleva: bool = c[0].ends_with("+valija")      # la mano izquierda va en la manija de la valija, atras al andar y al costado parado
+			var dedos := {}
+			if lleva:
+				h.anim.play("umbrella", 0.0)
+				h.anim.seek(0.4, true)
+				for b in sk.get_bone_count():
+					if sk.get_bone_name(b).begins_with("Bip01 L Finger"): dedos[b] = sk.get_bone_pose_rotation(b)
+			elif "+" in c[0]:                      # camina con una accion y lleva el brazo de otra
 				h.anim.play(c[0].get_slice("+", 1), 0.0)
 				h.anim.seek(0.4, true)
 				for b in sk.get_bone_count():
@@ -74,6 +82,9 @@ func _ready() -> void:
 				h.anim.seek(an.length * (minf(f / float(c[1]), 0.999) if nm0 in ["u_knock", "u_up"] else (f % int(c[1])) / float(c[1])), true)      # las de una sola vez terminan en su ultima pose
 				for b: int in arm:
 					sk.set_bone_pose_rotation(b, arm[b])
+				if lleva:
+					for b: int in dedos: sk.set_bone_pose_rotation(b, dedos[b])
+					agarra[1 if nm0 == "idle" else 0] = _agarra(sk, nm0 == "idle", agarra[1 if nm0 == "idle" else 0])
 				if c[0] == "walk+umbrella" and f == 0:
 					var q := sk.get_bone_global_pose(sk.find_bone("Bip01 L Hand")).origin
 					hand = [-q.x, q.y, -q.z]
@@ -133,7 +144,7 @@ func _ready() -> void:
 		mf.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, fa, [], {}, fmt)
 		res.parts["cerca_%d" % i] = m
 		res.parts["lejos_%d" % i] = mf
-		info.append({"base": base, "sex": e.sex, "walk": h.gait.walk, "walk_fast": h.gait.walk_fast, "stride": h.anim.get_animation("walk").length * h.gait.walk, "stride_fast": h.anim.get_animation("walk_fast").length * h.gait.walk_fast, "hand": hand, "k": (h.get_node("Pivot") as Node3D).scale.y})
+		info.append({"base": base, "sex": e.sex, "walk": h.gait.walk, "walk_fast": h.gait.walk_fast, "stride": h.anim.get_animation("walk").length * h.gait.walk, "stride_fast": h.anim.get_animation("walk_fast").length * h.gait.walk_fast, "hand": hand, "valija": agarra.map(func(q: Vector3) -> Array: return [-q.x, q.y, -q.z]), "k": (h.get_node("Pivot") as Node3D).scale.y})
 		print(i, " ", e.outfit, " tri ", near.size() / 3, " / ", far.size() / 3, " verts ", st.v.size(), " / ", sm.v.size(), " huesos ", used.size(), " paso ", info[i].stride)
 		h.queue_free()
 	var w := bones * 3
@@ -148,6 +159,40 @@ func _ready() -> void:
 	f.store_string(JSON.stringify({"clips": CLIPS, "gente": info}, " "))
 	print("listo")
 	get_tree().quit()
+
+
+## Lleva el brazo izquierdo hasta la manija y la deja quieta en `fijo` durante toda la accion (INF: la elige). Devuelve donde agarra.
+static func _agarra(sk: Skeleton3D, parado: bool, fijo: Vector3) -> Vector3:
+	var iu := sk.find_bone("Bip01 L UpperArm")
+	var ifo := sk.find_bone("Bip01 L Forearm")
+	var ih := sk.find_bone("Bip01 L Hand")
+	var u := sk.get_bone_global_pose(iu)
+	var fo := sk.get_bone_global_pose(ifo)
+	var ha := sk.get_bone_global_pose(ih)
+	var l1 := u.origin.distance_to(fo.origin)
+	var l2 := fo.origin.distance_to(ha.origin)
+	var palma := 0.085                # de la muñeca al hueco de la mano cerrada
+	var dir := (Vector3(0.30, -0.90, 0.22) if parado else Vector3(0.16, -0.80, -0.50)).normalized()
+	if not fijo.is_finite(): fijo = u.origin + dir * ((l1 + l2) * (0.90 if parado else 0.96) + palma)
+	var at := fijo - (fijo - u.origin).normalized() * palma
+	var d := at - u.origin
+	var l := clampf(d.length(), 0.1, (l1 + l2) * 0.995)
+	d = d.normalized()
+	var ca := clampf((l1 * l1 + l * l - l2 * l2) / (2.0 * l1 * l), -1.0, 1.0)
+	var polo := Vector3(0.25, 0.0, -1.0)      # el codo apunta para atras
+	polo = (polo - d * polo.dot(d)).normalized()
+	var codo := u.origin + (d * ca + polo * sqrt(1.0 - ca * ca)) * l1
+	var q1 := Quaternion((fo.origin - u.origin).normalized(), (codo - u.origin).normalized())
+	sk.set_bone_global_pose(iu, Transform3D(Basis(q1) * u.basis, u.origin))
+	var q2 := Quaternion((ha.origin - fo.origin).normalized(), (at - codo).normalized())
+	sk.set_bone_global_pose(ifo, Transform3D(Basis(q2) * fo.basis, codo))
+	# la mano sigue al antebrazo y gira para que la palma mire hacia atras y los dedos cierren sobre la barra
+	var b := Basis(q2) * ha.basis
+	var eje := (fijo - at).normalized()
+	b = Basis(Quaternion((b * (ha.basis.inverse() * (ha.origin - fo.origin).normalized())).normalized(), eje)) * b
+	b = Basis(eje, float(OS.get_environment("GIRO")) if OS.has_environment("GIRO") else -1.35) * b
+	sk.set_bone_global_pose(ih, Transform3D(b, at))
+	return fijo
 
 
 ## Piezas de la persona listas para hornear: [arreglos, huesos (nombre), poses de enlace, UV]. El pelo anime va rigido con la cabeza.
