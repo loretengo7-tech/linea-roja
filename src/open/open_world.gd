@@ -102,7 +102,7 @@ func _ready() -> void:
 	GraphicsSettings.adaptive = false
 	if not Life.active:             # abierta directamente desde el editor
 		if not Life.load_game(maxi(Life.latest_slot(), 0)):
-			Life.new_game(0, {"name": "Alex", "surname": "Vega", "look": Look.default_look()}, "vida")
+			Life.new_game(0, {"name": "Alex", "surname": "Vega", "look": Gente.look(Gente.PROTA[1])}, "vida")
 	Life.bag.lugar = ""
 	CityPlan.ensure()
 	var lee := WorkerThreadPool.add_task(Pais.ensure)      # el relieve del pais se lee en otro hilo

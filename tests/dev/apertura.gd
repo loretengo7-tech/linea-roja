@@ -6,7 +6,7 @@ func _ready() -> void:
 	Life.dir = "user://apertura_"
 	SaveSystem.data.settings.quality = 3
 	GraphicsSettings.apply()
-	Life.new_game(0, {"name": "Ana", "surname": "Paz", "look": Look.default_look().merged(Gente.LISTA.nagi_f, true)}, "vida")
+	Life.new_game(0, {"name": "Ana", "surname": "Paz", "look": Gente.look("prota_f")}, "vida")
 	if "final" in a:      # fotos de muestra en el album
 		for i in 32:
 			var id := "a%02d" % (i + 1)

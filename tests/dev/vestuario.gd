@@ -1,7 +1,7 @@
 extends Node3D
 ## Una persona de la historia con distintas ropas y peinados.  -- salida.png quien "cuerpo:pelo:vista:animacion[:animo[:segundos]];..." columnas
 ## vista: frente, tres, lado, atras, cara, cara3, nuca.  Vacio = lo suyo.
-const V := {"moto": [145.0, 0.8, 4.6], "moto_atras": [60.0, 0.9, 4.6], "detras": [30.0, 0.35, 1.5], "piernas": [145.0, 0.35, 1.3], "frente": [180.0, 0.86, 3.3], "tres": [145.0, 0.86, 3.3], "lado": [90.0, 0.86, 3.3], "atras": [0.0, 0.86, 3.3], "cara": [180.0, 1.44, 0.95], "cara3": [140.0, 1.44, 0.95], "nuca": [20.0, 1.35, 1.5]}
+const V := {"moto": [145.0, 0.8, 4.6], "moto_atras": [60.0, 0.9, 4.6], "detras": [30.0, 0.35, 1.5], "piernas": [145.0, 0.35, 1.3], "frente": [180.0, 0.86, 3.3], "tres": [145.0, 0.86, 3.3], "lado": [90.0, 0.86, 3.3], "atras": [0.0, 0.86, 3.3], "cara": [180.0, 1.44, 0.95], "cara3": [140.0, 1.44, 0.95], "nuca": [20.0, 1.35, 1.5], "boca": [140.0, 1.56, 0.42], "cuello": [165.0, 1.46, 0.5]}
 
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()

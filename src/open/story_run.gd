@@ -151,6 +151,8 @@ static func dicho(t: String) -> String: return t.replace("*", "").replace("{yo}"
 
 
 static func look_of(who: String) -> Dictionary:
+	if who == "yo":
+		return Life.s.look
 	var c := Life.story.cast(who)
 	if c.has("hero"):
 		var h: String = c.hero

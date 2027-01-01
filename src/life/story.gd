@@ -19,9 +19,24 @@ func rec() -> Dictionary:
 func book() -> Dictionary: return Life.data.story
 func chapters() -> Array: return book().chapters
 func side() -> Array: return book().side
-func cast(who: String) -> Dictionary: return book().cast.get(who, {})
+## "yo" es quien juega: lo suyo es lo que trae Ella o Él (src/people/gente.gd); en una partida vieja, nada.
+func cast(who: String) -> Dictionary:
+	if who == "yo":
+		var k := Gente.prota(Life.s.look)
+		return Gente.LISTA[k] if k != "" else {"name": Life.s.name, "sex": Life.s.look.get("sex", "m"), "hair": int(Life.s.look.get("hair", 0))}
+	return book().cast.get(who, {})
 ## Conjunto que se le eligio a alguien de la historia desde el telefono; vacio = el suyo.
-func ropa(who: String) -> Dictionary: return rec().get("ropa", {}).get(who, {})
+func ropa(who: String) -> Dictionary:
+	if who == "yo":
+		var a := Look.anime(Life.s.look)
+		return {"a_body": a.body, "a_hair": a.hair, "hair": int(Life.s.look.get("hair", 0))}
+	return rec().get("ropa", {}).get(who, {})
+## Pasa a jugar con Ella o con Él. La plata, la casa, la historia y todo lo demas siguen igual.
+func encarnar(id: String) -> void:
+	var l := Gente.look(id)
+	l.acc = Life.s.look.get("acc", l.acc)
+	Life.s.look = l
+	Life.look_changed.emit()
 func vestir(who: String, cuerpo: String) -> void: _elige(who, {"a_body": cuerpo})
 ## Peinado y su color (lugar en Look.ANIME_HAIRS). El propio vuelve con su color de siempre.
 func peinar(who: String, pelo: String, color: int) -> void:
@@ -29,6 +44,18 @@ func peinar(who: String, pelo: String, color: int) -> void:
 
 
 func _elige(who: String, que: Dictionary) -> void:
+	if who == "yo":
+		var l: Dictionary = Life.s.look
+		if que.has("a_body"):
+			l.a_body = que.a_body
+			l.a_de = l.outfit
+			for k: String in ["top", "bottom", "shoes"]: l[k] = ""      # cada conjunto con sus colores
+		else:
+			l.a_hair = que.a_hair
+			l.hair_style = 0
+			l.hair = que.hair if que.hair >= 0 else cast(who).get("hair", 0)
+		Life.look_changed.emit()
+		return
 	var r: Dictionary = rec().get_or_add("ropa", {})
 	var o: Dictionary = r.get(who, {})
 	for k: String in que:

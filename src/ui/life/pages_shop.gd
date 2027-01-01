@@ -261,7 +261,8 @@ func _wear(a: Dictionary, buying: bool) -> void:
 	if Estilo.anime and cat == "outfit" and not buying:
 		var look: Dictionary = Life.s.look
 		var now: String = Look.anime(look).body
-		for k: String in Look.ANIME_F if look.sex == "f" else Look.ANIME_M:
+		var suyo: Array = [Gente.LISTA[Gente.prota(look)].a_body] if Gente.prota(look) != "" else []
+		for k: String in suyo + (Look.ANIME_F if look.sex == "f" else Look.ANIME_M):
 			n += 1
 			ui.row(b, Look.ANIME_BODY_NAMES[k], "Puesto" if k == now else "Tuyo", [["Puesto" if k == now else "Usar", act(func() -> void:
 				look.a_body = k

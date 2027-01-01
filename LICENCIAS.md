@@ -82,7 +82,8 @@ El juego muestra estas atribuciones en **Ajustes → Créditos**.
 | Gente: peinado de gala | ["【Anime Character】Emily (Free/Dress/Unity 3D)"](https://sketchfab.com/3d-models/8c64c70dc8e14cfab11bdc1bffb3ec78), alex94i60 | CC BY 4.0 |
 | Gente: abrigo, capa y vestido de noche | Sakurada Fumiriya, Sendagaya Shino y Darkness Shibu, modelos de muestra de VRoid (pixiv) | CC0 |
 | Gente: ropa urbana y marinera | AvatarSample_A, AvatarSample_B y AvatarSample_C, VRoid (pixiv) | Condiciones de los modelos de muestra de VRoid: uso libre para todos, también comercial |
-| Hoshi: cuerpo, cara, pelo y ropa | Modelo armado por el dueño del proyecto sobre Vivi y Sendagaya Shino, modelos de muestra de VRoid (pixiv). El archivo VRM original no está en el repositorio | Propio, sobre las condiciones de los modelos de muestra de VRoid (uso libre, también comercial) |
+| Protagonista (ella): cuerpo, cara, pelo y ropa (`f_hoshi`, `pelo_hoshi`) | Modelo armado por el dueño del proyecto sobre Vivi y Sendagaya Shino, modelos de muestra de VRoid (pixiv). El archivo VRM original no está en el repositorio | Propio, sobre las condiciones de los modelos de muestra de VRoid (uso libre, también comercial) |
+| Protagonista (él): cuerpo, cara, pelo y ropa (`m_ren`, `pelo_ren`) | Modelo armado por el dueño del proyecto sobre Sakurada Fumiriya, modelo de muestra de VRoid (pixiv). El archivo VRM original no está en el repositorio | Propio, sobre las condiciones de los modelos de muestra de VRoid (uso libre, también comercial) |
 | Yukatas | Modeladas para este juego con `tools/build_vroid.py`, sobre los cuerpos CC0 de VRoid | Propias |
 | Autos comunes (cinco modelos) | ["Traffic Car Pack"](https://sketchfab.com/3d-models/916a8b149ae24d8b8c9cf12d4a1c64d4), JUSTGAME | CC BY 4.0 |
 | Kei cuadrado | ["Daihatsu Move Conte (Low Poly)"](https://sketchfab.com/3d-models/eff914331c194de0abe20a33d2c3a2c3), NNXST | CC BY 4.0 |

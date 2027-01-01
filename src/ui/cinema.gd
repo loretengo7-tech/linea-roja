@@ -9,7 +9,7 @@ static var SHOTS: Array = REAL
 const ANIME := [
 	["hoshimi", "akari", "Hoshimi-chō", "星見町", 1.0],
 	["puente", "yo", "Puente de la Bahía", "橋", -1.0],
-	["akihabara", "", "Akihabara", "電気街", 1.0],
+	["akihabara", "ella", "Akihabara", "電気街", 1.0],
 	["ciudad", "ren", "Ciudad", "赤い夜", -1.0],
 	["shibuya", "kiku", "Shibuya", "渋谷", 1.0],
 	["isla", "farolero", "Isla Umihoshi", "海星島", -1.0],
@@ -19,7 +19,7 @@ const ANIME := [
 const REAL := [
 	["shibuya", "kiku", "Shibuya", "渋谷", 1.0],
 	["puente", "yo", "Puente de la Bahía", "橋", -1.0],
-	["akihabara", "", "Akihabara", "電気街", 1.0],
+	["akihabara", "ella", "Akihabara", "電気街", 1.0],
 	["ciudad", "ren", "Ciudad", "赤い夜", -1.0],
 	["tokio", "akari", "Tokio", "東京", 1.0],
 	["mall", "", "Centro comercial", "電車メガモール", -1.0],

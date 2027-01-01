@@ -1,5 +1,17 @@
 # Estado real del proyecto
 
+## Ella y Él, los dos protagonistas, y toda su ropa con tela suelta (1 de enero de 2027)
+
+- **Quién se juega:** solo los dos modelos del dueño, `prota_f` (cuerpo `f_hoshi`) y `prota_m` (cuerpo `m_ren`, armado con `tools/build_vroid.py` y `tools/estilo/ren_vrm.py`). El nombre lo escribe cada uno. Ren, el hermano de Akari, pasa a usar el aspecto que tenía el jugador, con los ojos dorados y las mismas voces. La corredora Hoshi tiene otro aspecto.
+- **Ropa y corte cuando quieras:** en el teléfono, aplicación de la historia, para quien juega y para Akari. Ahí mismo se pasa de Ella a Él sin perder la partida. Las partidas viejas no cambian solas.
+- **Tela suelta:** `tools/estilo/viva.py` mueve con nedo-blender (afuera del juego; no va en el repositorio) los 22 conjuntos de fábrica y del prota y las 4 prendas de hombre de la tienda, en las cinco marchas (quieto, paseo, caminar, trotar, correr). `shaders/tela_viva.gdshaderinc` y `src/people/prenda.gd` la reproducen solo en quien se ve de cerca y no es de la multitud. Sentado, manejando o saltando la tela vuelve al cuerpo. Las polleras siguen con su física en vivo.
+- **Sentados:** las manos se apoyan en el muslo (`src/people/separa.gd`); antes se hundían en el pantalón ancho.
+- **Error arreglado, tránsito:** un vehículo que entraba a un barrio podía quedar marcado como moto sin serlo y daba un error por cuadro (3.232 en una corrida de `story_test a01`), y una moto podía llegar sin conductor. `shib_traffic.gd` y `pais_zona.gd`.
+- **Menú y carga:** figuras nuevas de Él, Ella, Ren y Akari.
+- **iPhone:** `ios.yml` corrido a mano desde otra rama deja el IPA en un borrador que solo ve el dueño, con otro identificador. Desde `main` sigue igual.
+- **Comprobado:** `ropero` 148/0, `autos` 388/0, `red` 79/0, `apertura` 10 personajes, `story_test` a01 55/0, a02 66/0, a05 54/0, a09 43/0, a17 53/0, a31 41/0; `check_scripts` sin errores; capturas de los dos caminando, corriendo y sentados con la mayoría de los conjuntos.
+- **Sin comprobar:** el costo en un teléfono; el resto de los capítulos con los protas nuevos; la tela en saltos y peleas.
+
 ## Redes sociales con fotos y página para comprar autos y motos
 
 - **Mado** (窓), la red de fotos, app nueva en el teléfono y en la computadora: va con el celular parado (`AkaiPhone.app(u, true)`): historias, foto a lo ancho, barra abajo, explorar en cuadrícula, perfiles, «me gusta» con dos toques, comentarios, «Ir ahí» (marca el lugar en el mapa) y subir las fotos propias. Usa las mismas cuentas y los mismos seguidos que Tanzaku.

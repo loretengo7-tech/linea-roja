@@ -167,6 +167,8 @@ func llega_de_afuera(from: Dictionary, salida: String) -> void:
 	var c := _make(Vector2i.ZERO, Vector2i.ZERO, 0.0)
 	for k in ["m", "len", "w", "h", "r", "roll", "who", "col", "dirt", "v", "xf"]:
 		c[k] = from[k]
+	c.erase("moto")      # la marca es del modelo que llega, no del que salio sorteado
+	if TrafficKit.es_moto(c.m): c["moto"] = true
 	c["e"] = a[0]
 	c["s"] = 1 - int(a[1])
 	c["k"] = 0

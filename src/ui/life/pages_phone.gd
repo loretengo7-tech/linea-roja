@@ -522,7 +522,7 @@ func _story(b: VBoxContainer, a: Dictionary) -> void:
 			ui.close()
 			Game.change_scene("res://scenes/final.tscn"), not Life.s.get("final", false)]])
 	if Estilo.anime:
-		ui.row(b, "Ropa y peinado", "Akari y Hoshi: elegí qué se ponen, el corte y el color de pelo.", [["Elegir", func() -> void: ui.open("phone", {"app": "story", "ropa": "akari"}), true]])
+		ui.row(b, "Ropa y peinado", "Vos y Akari: elegí qué se ponen, el corte y el color de pelo.", [["Elegir", func() -> void: ui.open("phone", {"app": "story", "ropa": "yo"}), true]])
 	if not r.fotos.is_empty():
 		ui.row(b, "Álbum de Akari", "%d de %d lugares" % [r.fotos.size(), Life.story.chapters().size()], [["Ver", func() -> void: ui.open("phone", {"app": "story", "album": true}), true]])
 	var f := run.mate_ready()
@@ -555,7 +555,7 @@ func _story(b: VBoxContainer, a: Dictionary) -> void:
 const ACTOS := [[1, "Acto 1 · La chica que nadie ve"], [7, "Acto 2 · Lo que guardan las montañas"], [16, "Acto 3 · Mil puertas rojas"], [22, "Acto 4 · El mar en silencio"], [26, "Acto 5 · La nieve no hace ruido"], [31, "Acto 6 · La segunda noche roja"]]
 
 
-const ROPERO := ["akari", "hoshi"]      ## a quienes se les elige ropa y peinado
+const ROPERO := ["yo", "akari"]      ## a quienes se les elige ropa y peinado
 
 
 ## El guardarropa de alguien de la historia: lo suyo, los conjuntos del juego, las prendas compradas, los cortes de pelo y su color.
@@ -564,7 +564,7 @@ func _ropa(b: VBoxContainer, a: Dictionary) -> void:
 	var c := Life.story.cast(who)
 	var pelo: bool = a.get("pelo", false)
 	var va := func(quien: String, p: bool) -> void: ui.open("phone", {"app": "story", "ropa": quien, "pelo": p})
-	ui.buttons(b, ROPERO.map(func(k: String) -> Array: return [Life.story.cast(k).name, va.bind(k, pelo), k == who]))
+	ui.buttons(b, ROPERO.map(func(k: String) -> Array: return ["Vos" if k == "yo" else Life.story.cast(k).name, va.bind(k, pelo), k == who]))
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_child(PagesFamily.Preview.new(Human.create(StoryRun.look_of(who)), 380.0, 1.7).encuadra(1.36 if pelo else 0.86, 1.75 if pelo else 3.95))
@@ -575,12 +575,18 @@ func _ropa(b: VBoxContainer, a: Dictionary) -> void:
 		if who == "akari":
 			world.story.comp.cambiarse()
 		Life.touch())
+	if who == "yo":
+		var soy := Gente.prota(Life.s.look)
+		ui.buttons(b, Gente.PROTA.map(func(k: String) -> Array: return [Gente.LISTA[k].name, cambio.call(Life.story.encarnar.bind(k)), k == soy]))
+		if Look.hero(Life.s.look) != "":
+			ui.note(b, "Elegí a Ella o a Él para cambiar la ropa y el corte.")
+			return
 	var hoy := Life.story.ropa(who)
 	if pelo:
 		_cortes(b, who, c, hoy, cambio)
 		return
 	var suyo: String = c.get("a_body", "")
-	var l: Array = [suyo]
+	var l: Array = [suyo] if suyo != "" else []
 	l.append_array((Look.ANIME_F if c.sex == "f" else Look.ANIME_M).filter(func(k: String) -> bool: return k != suyo))
 	for id: String in Life.data.clothes:
 		var p: Dictionary = Life.data.clothes[id]
@@ -598,7 +604,7 @@ func _cortes(b: VBoxContainer, who: String, c: Dictionary, hoy: Dictionary, camb
 	var ahora: String = hoy.get("a_hair", suyo)
 	var color := int(hoy.get("hair", c.get("hair", 0)))
 	if ahora == suyo:
-		ui.note(b, "Con su peinado de siempre lleva su color. Elegí otro corte para teñirla.")
+		ui.note(b, "Con el peinado de siempre va su color de siempre. Elegí otro corte para teñirlo.")
 	else:
 		var h := HFlowContainer.new()
 		h.add_theme_constant_override("h_separation", 10)
@@ -614,7 +620,7 @@ func _cortes(b: VBoxContainer, who: String, c: Dictionary, hoy: Dictionary, camb
 				q.add_theme_stylebox_override(s, UITheme.box((tonos[i] as Color).linear_to_srgb(), 26, 4 if i == color else 0, UITheme.ACCENT, Vector2.ZERO))
 			q.pressed.connect(cambio.call(Life.story.peinar.bind(who, ahora, i)))
 			h.add_child(q)
-	var l: Array = [suyo]
+	var l: Array = [suyo] if suyo != "" else []
 	l.append_array(Look.ANIME_HAIR.filter(func(k: String) -> bool: return k != suyo and not k in Look.PELO_PROPIO))
 	for k: String in l:
 		ui.row(b, Look.ANIME_HAIR_NAMES[k], "Lo suyo" if k == suyo else "", [["Puesto" if k == ahora else "Usar", cambio.call(Life.story.peinar.bind(who, k, color)), k == ahora]])

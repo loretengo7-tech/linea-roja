@@ -385,7 +385,7 @@ func _otra_cabeza(cuerpo: String, cara: String, m: ShaderMaterial, suya: Diction
 	return h
 
 
-const PELO_DE := {"akai": "f_akai", "hoshi": "f_hoshi"}      # en su propia cabeza calza justo
+const PELO_DE := {"akai": "f_akai", "hoshi": "f_hoshi", "ren": "m_ren"}      # en su propia cabeza calza justo
 const HOLGURA := {"akai": 1.075, "hoshi": 1.075, "rodetes": 1.045, "corto_c": 1.09, "lacio": 1.065, "largo_a": 1.09, "largo_b": 1.125, "f_miko": 1.10, "f_rosa": 1.02, "f_blusa": 1.01}      # peinados que dejaban ver la coronilla y cuerpos de cabeza mas grande (medido cuero cabelludo contra pelo en las 420 combinaciones)
 func _apply_anime(l: Dictionary) -> void:
 	var a := Look.anime(l)
@@ -428,22 +428,27 @@ func _apply_anime(l: Dictionary) -> void:
 		_face = _otra_cabeza(a.body, a.cara, m, suya)
 	var ink := _outline()
 	var prendas: Array[GeometryInstance3D] = []
+	var viva: bool = not npc and not Look.ROPA.has(a.body) and Prenda.enciende(m, a.body)      # la tela de fabrica, suelta
+	if viva and ink:
+		ink = ink.duplicate()
+		Prenda.enciende(ink, a.body)
 	var pm: ShaderMaterial = Prenda.material(a.body, String(l.get("top", ""))) if Look.ROPA.has(a.body) else null
 	for n in skeleton.get_children():
 		if n is MeshInstance3D:
 			var p := String(n.name).begins_with("Ropa")
 			_dress(n, pm if p else n.get_meta("cabeza", m))
-			if p:
+			if p or viva and String(n.name).begins_with("Body"):
 				prendas.append(n)
-			elif ink and String(n.name).ends_with("LOD0"):
+			if ink and not p and String(n.name).ends_with("LOD0"):
 				n.material_overlay = ink
 	if not prendas.is_empty() and not npc:
 		Prenda.en.call_deferred(self, a.body, prendas)
 	var abre: float = Look.ROPA.get(a.body, {}).get("separa", 14.0 if not npc and a.body in Look.ANIME_FALDA else 0.0)
-	if abre > 0.0:
+	if abre > 0.0 or not npc and Look.PROPIOS.has(a.body):
 		var br := Separa.new()
 		br.human = self
 		br.grados = abre
+		br.muslo = {"m_ren": 0.125, "f_hoshi": 0.150}.get(a.body, 0.0)
 		br.cierra = Look.ROPA.get(a.body, {}).get("cierra", 0.0)
 		skeleton.add_child(br)
 	if not npc:

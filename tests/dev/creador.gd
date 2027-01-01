@@ -4,7 +4,7 @@ func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	var giro := 0.25
 	var p := CreatorPanel.new()
-	p.look = Look.default_look(a[1])
+	p.look = Gente.look("prota_" + a[1])
 	if a.size() > 4:
 		p.look.merge({"a_body": a[3], "a_de": p.look.outfit, "a_hair": a[4], "hair": 6}, true)
 	if a.size() > 5:

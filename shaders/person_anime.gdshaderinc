@@ -2,6 +2,9 @@
 #include "res://shaders/city.gdshaderinc"
 #include "res://shaders/tope.gdshaderinc"
 #include "res://shaders/vuelo.gdshaderinc"
+#ifndef ROSTRO
+#include "res://shaders/tela_viva.gdshaderinc"
+#endif
 uniform sampler2D tex : source_color, filter_linear_mipmap;
 uniform vec4 top : source_color = vec4(0.0);
 uniform vec4 bottom : source_color = vec4(0.0);
@@ -56,7 +59,7 @@ void vertex() {
 		dos = mecha == 1 ? smoothstep(0.030, 0.034, VERTEX.x) * smoothstep(0.066, 0.062, VERTEX.x) * step(0.02, VERTEX.z) : mecha == 2 ? smoothstep(0.02, -0.07, VERTEX.y) : step(NORMAL.z, 0.2) * step(VERTEX.y, 0.10) * step(length(VERTEX.xz), 0.095);
 	}
 #ifndef ROSTRO
-	VERTEX = volar(VERTEX, COLOR.r * 8.0);
+	tela_mueve(UV2, VERTEX, NORMAL); VERTEX = volar(VERTEX, COLOR.r * 8.0);
 #endif
 	parejo = empareja * COLOR.g; zone = pelo ? 4.0 : COLOR.r * 8.0; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 #ifndef ROSTRO

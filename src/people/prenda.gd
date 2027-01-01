@@ -1,6 +1,6 @@
 class_name Prenda
 extends Node
-## Ropa con modelo propio (tools/estilo/ropa.py). La tela suelta sigue la simulacion de nedo de la marcha que se esta viendo; en las demas poses
+## Ropa con modelo propio (tools/estilo/ropa.py) y conjuntos de fabrica (tools/estilo/viva.py). La tela suelta sigue la simulacion de nedo de la marcha que se esta viendo; en las demas poses
 ## (sentado, manejando, peleando) vuelve de a poco a ir pegada al cuerpo. Encima va la inercia en vivo de lo que cuelga.
 
 const DIR := "res://assets/anime/ropa/"
@@ -54,6 +54,17 @@ static func material(cuerpo: String, tinte := "") -> ShaderMaterial:
 		m.set_shader_parameter("corre", t.corre)
 		m.set_shader_parameter("normales", t.normales)
 	return m
+
+
+## Lo mismo para los conjuntos de fabrica y los del prota (tools/estilo/viva.py), que van en la malla del cuerpo. false si ese no trae tela suelta.
+static func enciende(m: ShaderMaterial, cuerpo: String) -> bool:
+	var t := tela(cuerpo)
+	if t.is_empty():
+		return false
+	m.set_shader_parameter("tela", true)
+	m.set_shader_parameter("corre", t.corre)
+	m.set_shader_parameter("tela_n", t.normales)
+	return true
 
 
 ## Mueve la tela de esta persona. No hace falta si la prenda no tiene nada suelto.

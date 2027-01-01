@@ -1,11 +1,14 @@
 class_name Gente
 ## Personajes listos para elegir: cada uno es un aspecto completo armado con assets/anime. Despues se le puede cambiar todo.
-## El protagonista de la historia es Nagi (凪, calma del mar): el mechon rojo y el hilo en la muneca no se los puso nadie que recuerde.
+## Quien juega es siempre uno de los dos modelos del dueño, ella o el (PROTA); el nombre lo escribe cada uno. Nagi fue el aspecto anterior:
+## queda para las partidas viejas, y Ren, el hermano de Akari, usa el de el (data/life/story.json).
 
-const PROTA := ["nagi_f", "nagi_m"]
+const PROTA := ["prota_f", "prota_m"]
 const LISTA := {
-	"nagi_f": {"name": "Nagi", "sex": "f", "a_body": "f_urbana", "a_hair": "largo_a", "hair": 0, "eyes": 9, "skin": 0, "top": "2a2c36", "mechon": "d01424", "acc": ["hilo"], "age": 20, "frase": "Protagonista. Despertó con un hilo rojo en la muñeca."},
-	"nagi_m": {"name": "Nagi", "sex": "m", "a_body": "m_urbano", "a_hair": "corto_c", "hair": 0, "eyes": 9, "skin": 0, "top": "2b2d38", "bottom": "1d1f28", "mechon": "d01424", "acc": ["hilo"], "age": 20, "frase": "Protagonista. Despertó con un hilo rojo en la muñeca."},
+	"prota_f": {"name": "Ella", "sex": "f", "a_body": "f_hoshi", "a_cara": "f_hoshi", "a_hair": "hoshi", "hair": 0, "eyes": 2, "skin": 0, "acc": ["hilo"], "age": 20, "frase": "Protagonista. Despertó con un hilo rojo en la muñeca."},
+	"prota_m": {"name": "Él", "sex": "m", "a_body": "m_ren", "a_cara": "m_ren", "a_hair": "ren", "hair": 0, "eyes": 12, "skin": 0, "acc": ["hilo"], "age": 20, "frase": "Protagonista. Despertó con un hilo rojo en la muñeca."},
+	"nagi_f": {"name": "Nagi", "sex": "f", "a_body": "f_urbana", "a_hair": "largo_a", "hair": 0, "eyes": 9, "skin": 0, "top": "2a2c36", "mechon": "d01424", "acc": ["hilo"], "age": 20, "frase": "Despertó con un hilo rojo en la muñeca."},
+	"nagi_m": {"name": "Nagi", "sex": "m", "a_body": "m_urbano", "a_hair": "corto_c", "hair": 0, "eyes": 9, "skin": 0, "top": "2b2d38", "bottom": "1d1f28", "mechon": "d01424", "acc": ["hilo"], "age": 20, "frase": "Despertó con un hilo rojo en la muñeca."},
 	"sora": {"name": "Sora", "sex": "f", "a_body": "f_marina", "a_hair": "largo_b", "hair": 13, "eyes": 2, "skin": 0, "mechon": "f0a8c8", "mecha": 2, "age": 19, "frase": "Baila en la calle y nunca llega a horario."},
 	"hikari": {"name": "Hikari", "sex": "f", "a_body": "f_capa", "a_hair": "shino", "hair": 4, "eyes": 11, "skin": 0, "age": 19, "frase": "Estudia fotografía y colecciona amaneceres."},
 	"yozora": {"name": "Yozora", "sex": "f", "a_body": "f_noche", "a_hair": "oscuro", "hair": 15, "eyes": 8, "skin": 0, "age": 24, "frase": "Toca el piano cuando no la escucha nadie."},
@@ -41,7 +44,7 @@ static func look(id: String) -> Dictionary:
 	var e: Dictionary = LISTA[id]
 	var l := Look.default_look(e.sex)
 	for k: String in e:
-		if l.has(k):
+		if l.has(k) or k == "a_cara":
 			l[k] = e[k].duplicate() if e[k] is Array else e[k]
 	l.a_de = l.outfit
 	return l
@@ -59,5 +62,13 @@ static func cual(l: Dictionary) -> String:
 				ok = false
 				break
 		if ok:
+			return id
+	return ""
+
+
+## El protagonista que es este aspecto, con cualquier ropa o corte; "" en las partidas viejas.
+static func prota(l: Dictionary) -> String:
+	for id: String in PROTA:
+		if l.get("a_cara", "") == LISTA[id].a_cara and Look.hero(l) == "":
 			return id
 	return ""

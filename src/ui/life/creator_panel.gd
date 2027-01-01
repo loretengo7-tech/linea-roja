@@ -1,11 +1,11 @@
 class_name CreatorPanel
 extends Control
-## Protagonista: Nagi, ella o el, con su pelo y su ropa a eleccion. Sirve para partida nueva y peluqueria.
+## Protagonista: Ella o Él, los dos modelos del dueño, con su pelo y su ropa a eleccion. Sirve para partida nueva y peluqueria.
 ## Los demas personajes ya no se eligen (pedido del dueño): siguen existiendo en la ciudad y en la historia, y las partidas viejas conservan el suyo.
 
 signal closed(ok: bool)
 
-var look: Dictionary = Gente.look("nagi_m")
+var look: Dictionary = Gente.look("prota_m")
 var barber := false
 var who := {"name": "", "surname": ""}
 var mode := "vida"
@@ -187,12 +187,13 @@ func _random() -> void:
 	if barber:
 		for k in ["hair", "hair_style", "beard"]:
 			look[k] = n[k]
-		look.a_hair = Look.ANIME_HAIR[r.randi() % Look.ANIME_HAIR.size()] if look.sex == "f" else "corto"
-	else:      # siempre Nagi: cambia el pelo y la ropa
-		look = Gente.look("nagi_f" if look.sex == "f" else "nagi_m")
+		look.a_hair = _cortes()[r.randi() % _cortes().size()] if look.sex == "f" or Gente.prota(look) != "" else "corto"
+	else:      # siempre uno de los dos: cambia el pelo y la ropa
+		look = Gente.look("prota_f" if look.sex == "f" else "prota_m")
 		look.hair = n.hair
-		look.a_hair = Look.ANIME_HAIR[r.randi() % Look.ANIME_HAIR.size()] if look.sex == "f" else String(look.a_hair)
-		var ropa: Array = Look.ANIME_F if look.sex == "f" else Look.ANIME_M
+		var cortes := _cortes()
+		look.a_hair = cortes[r.randi() % cortes.size()]
+		var ropa := _conjuntos()
 		look.a_body = ropa[r.randi() % ropa.size()]
 		look.a_de = look.outfit
 	_apply()
@@ -220,10 +221,10 @@ func _fill() -> void:
 			_title("Protagonista de la historia")
 			var g := _flow()
 			var now := Gente.cual(look)
-			if now == "" and hid == "":      # con otro pelo u otra ropa sigue siendo Nagi
-				now = "nagi_f" if look.sex == "f" else "nagi_m"
+			if now == "" and hid == "":      # con otro pelo u otra ropa sigue siendo quien es
+				now = "prota_f" if look.sex == "f" else "prota_m"
 			for k: String in Gente.PROTA:
-				g.add_child(_who("Nagi (ella)" if k == "nagi_f" else "Nagi (él)", now == k, _be.bind(k)))
+				g.add_child(_who(Gente.LISTA[k].name, now == k, _be.bind(k)))
 			if now != "":
 				_note(Gente.LISTA[now].frase)
 		"Cuerpo":
@@ -250,7 +251,7 @@ func _fill() -> void:
 		"Pelo":
 			if Estilo.anime:
 				var now: String = "" if int(look.hair_style) == 3 else Look.anime(look).hair
-				_pick("Peinado", Look.ANIME_HAIR.map(func(k: String) -> Array: return [Look.ANIME_HAIR_NAMES[k], k]) + [["Rapado", ""]], now, func(k: String) -> void:
+				_pick("Peinado", _cortes().map(func(k: String) -> Array: return [Look.ANIME_HAIR_NAMES[k], k]) + [["Rapado", ""]], now, func(k: String) -> void:
 					look.hair_style = 3 if k == "" else 0
 					look.a_hair = k if k != "" else "corto")
 				_colors("Color de pelo", Look.ANIME_HAIRS + Look.HAIRS.slice(Look.ANIME_HAIRS.size()), "hair")
@@ -274,7 +275,7 @@ func _fill() -> void:
 			for i in 7:
 				o.append(["Conjunto %d" % (i + 1), f[i]])
 			if Estilo.anime:
-				_pick("Conjunto", (Look.ANIME_F if look.sex == "f" else Look.ANIME_M).map(func(k: String) -> Array: return [Look.ANIME_BODY_NAMES[k], k]), Look.anime(look).body, func(k: String) -> void:
+				_pick("Conjunto", _conjuntos().map(func(k: String) -> Array: return [Look.ANIME_BODY_NAMES[k], k]), Look.anime(look).body, func(k: String) -> void:
 					look.a_body = k
 					look.a_de = look.outfit)
 			else:
@@ -295,6 +296,17 @@ func _who(n: String, on: bool, f: Callable) -> Control:
 	var c := Chip.make(n, on, f, 0)
 	c.custom_minimum_size = Vector2(150, 64)
 	return c
+
+
+## Los cortes y los conjuntos que se ofrecen: primero lo suyo; los peinados hechos para otra cabeza, no.
+func _cortes() -> Array:
+	var suyo: String = Gente.LISTA.get(Gente.prota(look), {}).get("a_hair", "")
+	return ([suyo] if suyo != "" else []) + Look.ANIME_HAIR.filter(func(k: String) -> bool: return not k in Look.PELO_PROPIO)
+
+
+func _conjuntos() -> Array:
+	var suyo: String = Gente.LISTA.get(Gente.prota(look), {}).get("a_body", "")
+	return ([suyo] if suyo != "" else []) + (Look.ANIME_F if look.sex == "f" else Look.ANIME_M)
 
 
 ## Toma uno de los personajes listos.

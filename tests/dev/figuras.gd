@@ -8,6 +8,7 @@ const WHO := {
 	"akari": ["idle", 0.9, -22.0, 1.36, 2.1, "ff5a3a", "ffd9a0"],
 	"ren": ["idle", 0.4, 24.0, 1.46, 2.1, "ff2a18", "3a7bff"],
 	"yo": ["idle", 1.4, -20.0, 1.42, 2.1, "ffd23a", "2ad4ff"],
+	"ella": ["idle", 1.1, 22.0, 1.34, 2.1, "ff4a8a", "2ad4ff"],
 	"kiku": ["idle", 0.6, 22.0, 1.26, 2.0, "ffb05a", "ff3a1c"],
 	"farolero": ["idle", 0.8, -24.0, 1.50, 2.2, "ffb05a", "8a5cff"],
 }
@@ -19,6 +20,7 @@ func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	Life.new_game(3, {"name": "Alex", "surname": "Vega", "look": Look.default_look()}, "libre")
 	GraphicsSettings.level = 3
+	if OS.get_environment("ESTILO") != "": Estilo.set("anime", OS.get_environment("ESTILO") != "realista")
 	for k: String in a[1].split(","):
 		await _one(k, a[0])
 	get_tree().quit()
@@ -64,7 +66,7 @@ func _one(k: String, dir: String) -> void:
 	v.add_child(cam)
 	if WHO.has(k):
 		var q: Array = WHO[k]
-		var look: Dictionary = StoryRun.look_of(k) if k != "yo" else Gente.look("nagi_m")
+		var look: Dictionary = StoryRun.look_of(k) if not k in ["yo", "ella"] else Gente.look("prota_m" if k == "yo" else "prota_f")
 		if a.size() > 2:      # probar otros rasgos: {"face": 3}
 			look.merge(JSON.parse_string(a[2]), true)
 		var h := Human.create(look)

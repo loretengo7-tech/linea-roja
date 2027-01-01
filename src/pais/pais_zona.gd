@@ -140,6 +140,8 @@ class PaisTransito extends ShibTraffic:
 			var c := _make(Vector2i.ZERO, Vector2i.ZERO, 0.0)
 			for k in ["m", "len", "w", "h", "r", "roll", "who", "col", "dirt", "v", "xf"]:
 				c[k] = from[k]
+			c.erase("moto")      # la marca es del modelo que llega, no del que salio sorteado
+			if TrafficKit.es_moto(c.m): c["moto"] = true
 			var path := graph.path(a[0], s, 0)
 			c["off"] = ShibGraph.along(path, 0.0).affine_inverse() * (from.xf as Transform3D)      # entra sin salto: se acomoda andando
 			c["off_k"] = 1.0

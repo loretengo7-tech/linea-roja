@@ -19,10 +19,11 @@ CUERPOS = {   # vrm del cuerpo, vrm de la cara, sexo, altura
  'm_abrigo': ('fumiriya', 'fumiriya', 'm', 1.78), 'm_urbano': ('muestra_c', 'muestra_c', 'm', 1.75), 'f_capa': ('shino', 'shino', 'f', 1.60), 'f_urbana': ('muestra_a', 'muestra_a', 'f', 1.61), 'f_marina': ('muestra_b', 'muestra_b', 'f', 1.63),
  'f_akai': ('akai', 'akai', 'f', 1.66),      # modelo del dueño: cuerpo, cara y pelo tal cual; la ropa la hace tools/estilo/tejido_akari.py
  'f_hoshi': ('estrella', 'estrella', 'f', 1.64),      # otro modelo del dueño: entero, con su ropa; el pelo lo hace tools/estilo/hoshi_vrm.py
+ 'm_ren': ('ren', 'ren', 'm', 1.77),      # el prota hombre, del dueño; el pelo lo hace tools/estilo/hoshi_vrm.py
  'f_noche': ('oscura', 'oscura', 'f', 1.62), 'f_miko': ('youko', 'youko', 'f', 1.61)}
 # recien baniado: sin ropa que se vea, con una toalla larga hecha sobre el cuerpo (lo que queda debajo no se dibuja). <sexo>_toalla_<cuerpo de la misma cara>
 CUERPOS.update({f'{k[0]}_toalla_{k[2:]}': ('base_female' if k[0] == 'f' else 'base_male', *CUERPOS[k][1:]) for k in ('f_uni', 'f_verde', 'f_rosa', 'f_blanco', 'm_uni', 'm_buzo', 'f_colegio', 'f_blusa', 'f_yukata', 'm_colegio', 'm_cardigan', 'm_yukata')})
-PROPIOS = ('f_akai', 'f_hoshi')      # con sus colores, tres falanges por dedo y sin reducir la cara
+PROPIOS = ('f_akai', 'f_hoshi', 'm_ren')      # con sus colores, tres falanges por dedo y sin reducir la cara
 RECORTE = ('m_abrigo', 'm_urbano', 'f_capa', 'f_urbana', 'f_marina', 'f_noche', 'f_miko', 'm_cardigan')
 PELOS = {'bob': 'avatarsample_d_0', 'rodetes': 'avatarsample_e', 'melena': 'avatarsample_f', 'coleta': 'avatarsample_g', 'colitas': 'hairsample_female', 'corto': 'hairsample_male', 'lacio': 'arisa', 'hongo': 'megumi', 'alta': 'janna', 'mechon': 'mia', 'revuelto': 'souta', 'lado': 'akira', 'capas': 'youko', 'ondas': 'fumiriya', 'shino': 'shino', 'largo_a': 'muestra_a', 'largo_b': 'muestra_b', 'corto_c': 'muestra_c', 'oscuro': 'oscura', 'maya': 'maya', 'gala': 'emily'}
 PIEZAS = ('FaceMouth', 'EyeWhite', 'FaceEyeline', 'FaceEyelash', 'FaceBrow', 'EyeIris', 'EyeHighlight', 'Face_00')
@@ -148,7 +149,20 @@ class Estrella(Vrm):
         return o
 
 
-def abre(n): return Estrella(n) if n == 'estrella' else (Viejo if n == 'akai' else Vrm if b'J_Bip_C_Hips' in open(f'{SRC}/{n}/m.glb', 'rb').read(3000000) else Sk)(n)
+class RenEl(Estrella):
+    """El otro modelo del dueño: cada prenda con su lamina; algunas laminas se reparten en dos mallas. El rapado va con el pelo."""
+    DE = {**{k: Estrella.DE[k] for k in ('Cara', 'CaraDetalle')}, **{k: (lambda n: lambda u, v: np.full(len(u), n))(n) for k, n in {'Piel': 'Body', 'Remera': 'Tops', 'Jean': 'Bottoms', 'Zapatillas': 'Shoes', 'Accesorios': 'Accessory', 'Cinto': 'Cinto', 'Bolsillos': 'Bolsillos'}.items()}}
+    def parts(s, mesh):
+        o = []
+        for nd in s.j['nodes']:      # una primitiva por vez
+            if 'mesh' not in nd or not s.j['meshes'][nd['mesh']]['name'].startswith(mesh): continue
+            me = s.j['meshes'][nd['mesh']]; todas = me['primitives']
+            for q in todas: me['primitives'] = [q]; o += Estrella.parts(s, mesh)
+            me['primitives'] = todas
+        return o
+
+
+def abre(n): return RenEl(n) if n == 'ren' else Estrella(n) if n == 'estrella' else (Viejo if n == 'akai' else Vrm if b'J_Bip_C_Hips' in open(f'{SRC}/{n}/m.glb', 'rb').read(3000000) else Sk)(n)
 def ojo(v): return v.fix(v.world[next(i for i, n in enumerate(v.name) if n == 'J_Adj_L_FaceEye')]) - v.J['Head']
 def uni(v):
     """Tamanio de cabeza de un avatar de Sketchfab en medidas de los de VRoid (vienen en escalas distintas)."""
@@ -328,7 +342,7 @@ def yukata(cu, h, sex, J):
     B, U, TT = tubo(R, (0, 1), np.linspace(.40, .99, NZ)); im2 = img; pieza('Falda', B, U, TT, {'Pelvis': np.ones(len(B))}, im2)
     # 5. faja y monio
     hi, lo = (zc + .062 * h, zc - .012 * h) if f else (zc + .022 * h, zc - .022 * h); bt = X; R = []; q = np.concatenate([bt[(bt[:, 2] > lo - .02 * h) & (bt[:, 2] < hi + .02 * h) & (np.abs(bt[:, 0]) < xs)][:, :2], R[0][:, :2] if R else B[:NA, :2]]); r = ((q - [0, cy]) @ D.T).max(0) + .009 * h; k = np.array([min(r[j] / max(D[j] @ D[m], 1e-3) for j in range(NA) if D[j] @ D[m] > .2) for m in range(NA)]); ring = np.column_stack([D * k[:, None] + [0, cy], np.zeros(NA)])
-    R = [ring * [.93, .93, 1] + [0, cy * .07, hi], ring + [0, 0, hi - .003 * h], ring + [0, 0, (hi + lo) / 2], ring + [0, 0, lo + .003 * h], ring * [.93, .93, 1] + [0, cy * .07, lo]]; B, U, TT = tubo(R, (0, .7), np.array([.02, .08, .5, .92, .98])); ob = Image.new('RGBA', (128, 128), (206, 72, 84, 255) if f else (58, 60, 76, 255)); a_ = np.array(ob); a_[56:72, :, :3] = (236, 190, 110) if f else (110, 114, 140); ob = Image.fromarray(a_); one = 'Spine'; pieza('Bottoms', B, U, TT, {one: np.ones(len(B))}, ob)
+    R = [ring * [.93, .93, 1] + [0, cy * .07, hi], ring + [0, 0, hi - .003 * h], ring + [0, 0, (hi + lo) / 2], ring + [0, 0, lo + .003 * h], ring * [.93, .93, 1] + [0, cy * .07, lo]]; B, U, TT = tubo(R, (0, .7), np.array([.02, .08, .5, .92, .98])); ob = Image.new('RGBA', (128, 128), (206, 72, 84, 255) if f else (58, 60, 76, 255)); a_ = np.array(ob); a_[56:72, :, :3] = (236, 190, 110) if f else (110, 114, 140); ob = Image.fromarray(a_); one = 'Spine' if f else 'Pelvis'; pieza('Bottoms', B, U, TT, {one: np.ones(len(B))}, ob)
     if f:
         yb = ring[:, 1].max(); zm = (hi + lo) / 2 + .012 * h
         for x0, sx, sy, sz, tl in ((-.052 * h, .050 * h, .017 * h, .034 * h, .28), (.052 * h, .050 * h, .017 * h, .034 * h, -.28), (0, .016 * h, .022 * h, .020 * h, 0), (-.03 * h, .017 * h, .008 * h, .062 * h, -.16), (.03 * h, .017 * h, .008 * h, .062 * h, .16)):
@@ -371,7 +385,7 @@ def cuerpo(id, cara=False):
     # --- piezas y zonas
     P2 = []
     for k, m, V, N, U, W, sp, T in raw + face:
-        kind = next((c for c in ('FaceMouth', 'EyeWhite', 'FaceEyeline', 'FaceEyelash', 'FaceBrow', 'EyeIris', 'EyeHighlight', 'Face_00', 'HairBack', 'Body', 'Tops', 'Onepice', 'Bottoms', 'Shoes', 'Accessory') if c in k), k)
+        kind = next((c for c in ('FaceMouth', 'EyeWhite', 'FaceEyeline', 'FaceEyelash', 'FaceBrow', 'EyeIris', 'EyeHighlight', 'Face_00', 'HairBack', 'Body', 'Tops', 'Onepice', 'Bottoms', 'Shoes', 'Accessory', 'Cinto', 'Bolsillos') if c in k), k)
         P2.append(dict(kind=kind, V=(V - [0, 0, z0]) * s, N=N, U=U, W=W, sp=sp, T=T, M=M.get(k), im=vb.img(m) if (k, m) in [(r[0], r[1]) for r in raw] else vf.img(m)))
     P2 = [p for p in P2 if p['kind'] != 'HairBack']; YU = id.endswith('_yukata') and '_toalla' not in id
     if id == 'f_akai': P2 = [p for p in P2 if p['kind'] not in ('Tops', 'Onepice', 'Bottoms', 'Accessory')]
@@ -408,15 +422,30 @@ def cuerpo(id, cara=False):
         for i in used if '_toalla' not in id else []:
             v, n = p['V'][i], p['N'][i]; hit = tree.ray_cast(Vector(v - n * .004), Vector(n), .05)
             if hit[0] is None and (.44 if any(q['kind'] == 'Calza' for q in P2) else .30) * h < v[2] < .60 * h: hit = tree.ray_cast(Vector(v), Vector((v[0] * .0 + n[0], n[1], 0)).normalized() if abs(n[2]) < .95 else Vector((0, 1, 0)), .30)
-            cov[i] = hit[0] is not None
+            cov[i] = hit[0] is not None and not (id == 'm_ren' and v[2] > J['Neck'][2] - .03 and abs(v[0]) < .13)      # bajo el cuello alto queda el cuello: con otra ropa se ve
         # se conserva una franja de un triangulo alrededor de lo visible
         T = p['T']; vis = ~cov[T].all(1); near = np.zeros(len(p['V']), bool); near[T[vis]] = True; p['T'] = T[near[T].any(1)]; print('   piel', len(T), '->', len(p['T']))
+    if id == 'm_ren' and not cara:      # la cadenita, siempre por encima de la tela
+        t = next(p for p in P2 if p['kind'] == 'Tops'); tr = BVHTree.FromPolygons(t['V'].tolist(), t['T'].tolist())
+        for p in P2:
+            if p['kind'] != 'Accessory': continue
+            p['V'] = p['V'].copy(); q = p['V']; us = np.unique(p['T']); D = np.zeros(len(q)); D[:] = 9; NR = np.zeros_like(q)
+            for i in us:
+                c, n, _, dist = tr.find_nearest(Vector(q[i]), .05)
+                if c is not None: D[i] = (Vector(q[i]) - c).dot(n); NR[i] = n
+            d = np.array([D[us[((q[us] - x) ** 2).sum(1) < .0001]].min() for x in q[us]]); q[us] += NR[us] * np.where(d < 1, np.clip(.0035 - d, 0, .03), 0)[:, None]; print('   cadenita', int((d < .0035).sum()), 'de', len(us))
+    if id == 'm_ren':      # los dientes, un poco atras: con la boca cerrada asomaban entre los labios
+        for p in P2:
+            if p['kind'] == 'FaceMouth': p['V'] = p['V'] + [0, .014, 0]
     # --- atlas
     cell = {'Body': (0, 0, 512), 'Tops': (512, 0, 512), 'Onepice': (512, 0, 512), 'Face_00': (0, 512, 512), 'Bottoms': (512, 512, 256), 'Shoes': (768, 512, 256), 'EyeIris': (512, 768, 128), 'EyeWhite': (640, 768, 128), 'EyeHighlight': (512, 896, 128), 'FaceMouth': (640, 896, 128), 'FaceEyelash': (768, 768, 128), 'FaceEyeline': (896, 768, 128), 'FaceBrow': (768, 896, 128), 'Accessory': (896, 896, 128), 'Falda': (512, 0, 512), 'Calza': (1016, 1016, 8)}
     zone = {'Body': 5, 'Face_00': 5, 'Tops': 1, 'Onepice': 1, 'Bottoms': 2, 'Shoes': 3, 'EyeIris': 7, 'EyeHighlight': 6, 'FaceEyelash': 8, 'FaceEyeline': 6, 'FaceBrow': 8, 'EyeWhite': 0, 'FaceMouth': 0, 'Accessory': 0, 'Falda': 1, 'Calza': 0}
     for k in ('Tops', 'Onepice', 'Bottoms', 'Shoes', 'Accessory'): cell[k + '_borde'] = cell[k]; zone[k + '_borde'] = zone[k] + .5      # media zona = con recorte
     L2 = 1024
     if id == 'f_hoshi': cell.update({'Bottoms': (0, 0, 512), 'Body': (512, 512, 256)}); cell = {k: tuple(2 * x for x in c) for k, c in cell.items()}; L2 = 2048      # su ropa tiene mucho dibujo: lamina doble y el jean en el lugar grande
+    if id == 'm_ren': cell.update({'Bottoms': (512, 0, 512), 'Tops': (512, 512, 256), 'Accessory': (896, 896, 64), 'Cinto': (960, 896, 64), 'EyeHighlight': (960, 960, 64), 'Bolsillos': (512, 896, 128)}); zone.update({'Cinto': 0, 'Bolsillos': 2}); cell = {k: tuple(2 * x for x in c) for k, c in cell.items()}; L2 = 2048
+    if id == 'm_ren':      # dos mallas con la misma lamina: el mismo recorte para las dos
+        for k in {p['kind'] for p in P2}: q = np.concatenate([p['U'][np.unique(p['T'])] for p in P2 if p['kind'] == k]); [p.update(lohi=(np.clip(q.min(0) - .004, 0, 1), np.clip(q.max(0) + .004, 0, 1))) for p in P2 if p['kind'] == k]
     A = np.zeros((L2, L2, 4), np.uint8); ref = {}
     for p in P2:
         x, y, c = cell[p['kind']]; z = int(zone[p['kind']]); im = p['im'] or Image.new('RGBA', (8, 8), (255, 255, 255, 255))
@@ -509,7 +538,7 @@ def cuerpo(id, cara=False):
     for b in arm.data.edit_bones: m = mt4[b.name]; m.translation = inv @ Vector(Q[b.name[6:]]); b.matrix = m
     bpy.ops.object.mode_set(mode='OBJECT')
     objs = []
-    L0 = {'Body': 1., 'Shoes': 1., 'Face_00': 1., 'FaceMouth': .4} if id == 'f_akai' else {'Body': .9, 'Tops': .8, 'Bottoms': .8, 'Shoes': .5, 'Accessory': .6, 'Face_00': 1., 'FaceMouth': .5} if id == 'f_hoshi' else {'Body': .55, 'Tops': .75, 'Onepice': .85, 'Bottoms': .6, 'Shoes': .55, 'Face_00': .85, 'FaceMouth': .25, 'Accessory': .5}; L1 = {'Body': .14 if id != 'f_akai' else .2, 'Tops': .24, 'Onepice': .28, 'Bottoms': .24, 'Shoes': .16, 'Tops_borde': .5, 'Onepice_borde': .5, 'Bottoms_borde': .5, 'Face_00': .22, 'FaceEyeline': .3, 'FaceEyelash': .3, 'FaceBrow': .3, 'EyeIris': .3, 'EyeWhite': 1., 'Accessory': .2, 'Falda': .35, 'Calza': .5}
+    L0 = {'Body': 1., 'Shoes': 1., 'Face_00': 1., 'FaceMouth': .4} if id == 'f_akai' else {'Body': .7, 'Tops': .6, 'Bottoms': .42, 'Shoes': .45, 'Accessory': .6, 'Face_00': 1., 'FaceMouth': .5} if id == 'f_hoshi' else {'Body': .7, 'Tops': .5, 'Bottoms': .40, 'Shoes': .45, 'Accessory': .5, 'Cinto': .6, 'Bolsillos': .35, 'Face_00': 1., 'FaceMouth': .5} if id == 'm_ren' else {'Body': .55, 'Tops': .75, 'Onepice': .85, 'Bottoms': .6, 'Shoes': .55, 'Face_00': .85, 'FaceMouth': .25, 'Accessory': .5}; L1 = {'Body': .14 if id != 'f_akai' else .2, 'Tops': .24, 'Onepice': .28, 'Bottoms': .24, 'Shoes': .16, 'Tops_borde': .5, 'Onepice_borde': .5, 'Bottoms_borde': .5, 'Face_00': .22, 'FaceEyeline': .3, 'FaceEyelash': .3, 'FaceBrow': .3, 'EyeIris': .3, 'EyeWhite': 1., 'Accessory': .2, 'Falda': .35, 'Calza': .5}
     for lod, K in ((0, L0), (1, L1)):
         part = []
         for p in P2:

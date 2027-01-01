@@ -83,7 +83,7 @@ func _ready() -> void:
 	_shape.shape = _caps
 	_shape.position.y = 0.86
 	add_child(_shape)
-	set_look(Life.s.look if Life.active else Look.default_look())
+	set_look(Life.s.look if Life.active else Gente.look(Gente.PROTA[1]))
 
 
 ## La boca, con -Z hacia donde mira: de ahi sale el aliento.

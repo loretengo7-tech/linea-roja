@@ -637,7 +637,7 @@ static func _mota(g: Node3D, o: Vector3, caja: Vector3, c: Color, n: int, tam: V
 # ---------------------------------------------------------------- gente
 
 func _protagonista() -> Human:
-	var l: Dictionary = (Life.s.look if Life.active else Look.default_look()).duplicate(true)
+	var l: Dictionary = (Life.s.look if Life.active else Gente.look(Gente.PROTA[1])).duplicate(true)
 	if not "hilo" in l.get("acc", []):
 		l.acc = Array(l.get("acc", [])) + ["hilo"]
 	var h := Human.create(l, true)

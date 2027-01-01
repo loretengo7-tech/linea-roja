@@ -101,7 +101,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/ios && touch build/.gdignore
-          bash tools/ci/version.sh
+          if [ "$GITHUB_REF" = refs/heads/main ]; then bash tools/ci/version.sh
+          else      # de prueba: otra app, al lado de la publicada, que no toma las actualizaciones generales
+            sed -i '' 's/com.linearoja.juego/com.linearoja.prueba/g' export_presets.cfg
+            sed -i '' 's/config\/name="Akai Yoru"/config\/name="Akai Yoru Prueba"/;s/^base=\([0-9]*\)$/base=9\1/' project.godot
+            grep -q com.linearoja.prueba export_presets.cfg && grep -q 'Akai Yoru Prueba' project.godot
+            bash tools/ci/version.sh prueba
+          fi
           GODOT=~/godot/Godot.app/Contents/MacOS/Godot LIMITE=7200 ESTRICTO=1 bash tools/ci/exportar.sh --export-release iOS "build/ios/$APP.xcodeproj"
           test -s "build/ios/$APP.pck"
           N=$(python3 -I -c "import sys; sys.path.insert(0, 'tools'); from pck import indice; print(sum('shader_cache' in k for k in indice(sys.argv[1])))" "build/ios/$APP.pck")
@@ -142,9 +148,17 @@ jobs:
 
       # Directo a Releases: los artefactos de Actions tienen un cupo chico y cuando se llena la corrida falla con la app ya compilada
       - name: Dejarlo en Releases
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash tools/ci/subir_app.sh build/AkaiYoru-sin-firmar.ipa
+
+      # Desde otra rama: un borrador que solo ve el dueño. Nunca toca la Release publica
+      - name: Dejarlo en un borrador de prueba
+        if: github.ref != 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "prueba-${{ github.run_id }}" "build/$IPA" --target "$GITHUB_SHA" --draft --title "iPhone · prueba $(date +%d/%m)" --notes "IPA sin firmar, con identificador propio. No es una actualización general."
 
       - name: Guardar el registro si falla
         if: failure()
