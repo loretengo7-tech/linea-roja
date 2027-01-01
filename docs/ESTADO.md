@@ -1,5 +1,10 @@
 # Estado real del proyecto
 
+## La compilacion de prueba crea su borrador al principio (1/1/2027)
+
+- La corrida 53098060284 compiló y verificó el IPA (1,5 GB, `.pck` de 2545 MB contra 2622) pero GitHub devolvió 403 al crear el borrador y el archivo se perdió. Causa más probable: el borrador apuntaba a un commit que tocaba `.github`; la corrida anterior, con el mismo permiso y un commit que no lo tocaba, pudo. Ahora no apunta a un commit y se crea antes de compilar.
+- **Sin comprobar:** la subida final, hasta que termine la próxima corrida.
+
 ## Vestidor del telefono en dos columnas (1/1/2027)
 
 - La figura queda fija a la izquierda y las prendas, cortes y colores corren a la derecha: antes la figura tapaba la lista en un teléfono horizontal. Al elegir, la lista queda donde estaba.
