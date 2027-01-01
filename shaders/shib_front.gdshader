@@ -16,17 +16,10 @@ void vertex() {
 void fragment() {
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	float px = max(length(fwidth(p)), 0.0005); float aa = px * 0.8;
-	float top = min(2.95, sz.y - 0.6); float kind = (q.x + 0.5) / 16.0;
+	float top = min(2.95, sz.y - 0.6); float kind = (q.x + 0.5) / 32.0;
 	vec3 d = normalize(vd + vec3(1e-5)); d.z = max(d.z, 0.02);
-	// Sala de 3,4 m de fondo repetida cada 5 m de frente
-	float n = max(1.0, floor(sz.x / 5.0 + 0.5)); float cw = sz.x / n; float cx = mod(p.x, cw);
-	vec3 o = vec3(cx, p.y, 0.0); vec3 inv = 1.0 / (d + vec3(equal(d, vec3(0.0))) * 1e-4);
-	float tx = ((d.x > 0.0 ? cw : 0.0) - o.x) * inv.x; float ty = ((d.y > 0.0 ? 3.0 : 0.0) - o.y) * inv.y; float tz = 3.4 * inv.z;
-	float t = min(tx, min(ty, tz)); vec3 h = o + d * t; vec3 room;
-	if (t == tz) { room = shop_wall(clamp(h.x / cw, 0.0, 1.0), h.y, kind, px * 1.4); }
-	else if (t == tx) { room = shop_mean(kind, h.y * 0.33) * 0.8; }
-	else if (d.y < 0.0) { room = shop_mean(kind, 0.1) * (0.55 + 0.1 * step(0.5, fract(h.x * 0.8)) ); }
-	else { room = vec3(0.9, 0.86, 0.78) * (0.35 + 1.4 * step(0.35, fract(h.x * 0.7)) * step(0.4, fract(h.z * 0.6))); }
+	float n = max(1.0, floor(sz.x / 6.8 + 0.5)); float es = n * SALA.x / sz.x; float cx = mod(p.x * es, SALA.x);
+	vec3 room = q.y > 0.5 ? vitrina(vec3(cx, p.y, 0.0), d * vec3(es, 1.0, 1.0), vec2(0.0, SALA.x), kind, px, 10) : vec3(0.0);
 	float fr = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 4.0);
 	// Marcos: zocalo, dintel, parantes y la puerta corrediza al medio
 	float door = abs(p.x - sz.x * 0.5); float post = abs(mod(p.x - sz.x * 0.5 + 0.8, 1.6) - 0.8);

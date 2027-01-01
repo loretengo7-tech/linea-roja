@@ -17,6 +17,7 @@ var replica_mat: ShaderMaterial
 var anim_mat: ShaderMaterial
 var _shade: StandardMaterial3D
 var _wet := false
+var relieves: Relieves            ## balcones, toldos y aires de las casas
 var unido := false                ## alrededor esta el pais (src/pais), no hace falta horizonte de utileria
 var _solids: Dictionary = {}      ## parte -> StaticBody3D
 
@@ -35,7 +36,7 @@ const COMUNES := ["res://shaders/shib_facade.gdshader", "res://shaders/shib_faca
 ## Lo pesado que conviene leer en otro hilo antes de armar el barrio.
 func files() -> Array:
 	var dir := "res://assets/%s/" % ward.id
-	var all := [dir + "mallas.res", dir + "luz.png", dir + "cielo.png", dir + "neon.png", dir + "carteles.png", "res://assets/textures/vidrieras.webp"]
+	var all := [dir + "mallas.res", dir + "luz.png", dir + "cielo.png", dir + "neon.png", dir + "carteles.png", Estilo.vitrinas()]
 	return all + [dir + "replicas.webp", dir + "fachadas.webp", dir + "despejado.res", dir + "rayas.res"].filter(func(f: String) -> bool: return ResourceLoader.exists(f)) + StreetScreens.files() + COMUNES
 
 
@@ -55,15 +56,31 @@ func prepare(air: Pausa = null) -> void:
 		pack.parts.merge(load(dir + "despejado.res").parts, true)
 	if ResourceLoader.exists(dir + "rayas.res"):      # avenidas con las rayas centradas en su cantero (tools/shibuya/ejes.gd)
 		pack.parts.merge(load(dir + "rayas.res").parts, true)
+	_lineas(dir + "lineas.bin")
 	await _materials(air)
 	_see = pack.parts.get("vista", {})
 	if not _see.is_empty():
 		for i in _see.names.size():
 			_bit[_see.names[i]] = i
+	relieves = Relieves.new(ward.id)
+	add_child(relieves)
 	if air and air.corto(): await air.sigue
 	apply_quality()
 	if not GraphicsSettings.profile_changed.is_connected(apply_quality):
 		GraphicsSettings.profile_changed.connect(apply_quality)
+
+
+## La raya blanca de los callejones, alisada y sin meterse en las bocas de los pasajes (tools/shibuya/lineas.gd): solo los vertices que cambian.
+func _lineas(ruta: String) -> void:
+	if not FileAccess.file_exists(ruta): return
+	var f := FileAccess.open_compressed(ruta, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	var o: Dictionary = f.get_var() if f else {}
+	for k: String in o:
+		var m: ArrayMesh = pack.parts.get(k)
+		if m == null: continue
+		for t: Array in o[k]:
+			m.surface_update_vertex_region(0, int(t[0]) * 12, (t[1] as PackedVector3Array).to_byte_array())
+			m.surface_update_attribute_region(0, int(t[0]) * 8, (t[2] as PackedVector2Array).to_byte_array())
 
 
 ## Agrega una parte de las mallas: la `i` de `n`.
@@ -140,7 +157,7 @@ func _materials(air: Pausa = null) -> void:
 	facade.shader = load("res://shaders/shib_facade.gdshader")
 	for k: Array in [["concrete_tex", "concrete_albedo"], ["greeble_tex", "greeble"], ["noise_tex", "noise"]]:
 		facade.set_shader_parameter(k[0], load("res://assets/textures/%s.png" % k[1]))
-	facade.set_shader_parameter("shop_tex", load("res://assets/textures/vidrieras.webp"))
+	facade.set_shader_parameter("shop_tex", load(Estilo.vitrinas()))
 	var fach := "res://assets/%s/fachadas.webp" % ward.id
 	if ResourceLoader.exists(fach):
 		facade.set_shader_parameter("fachada_tex", load(fach))
@@ -202,6 +219,7 @@ var _row := -2
 ## Esconde lo que tapan los edificios (tools/shibuya/vista.py lo calcula de antemano para cada baldosa de calle) y le pone a cada
 ## manzana la fachada que corresponde a su distancia. Desde un balcon o volando no hay nada tapado de antemano: se ve todo.
 func sight(eye: Vector3) -> void:
+	relieves.sigue(eye)
 	if eye.distance_squared_to(_seen_at) < 9.0:
 		return
 	_seen_at = eye
@@ -242,6 +260,7 @@ func wet(w: float) -> void:
 
 func apply_quality() -> void:
 	_seen_at = Vector3.INF
+	facade.set_shader_parameter("relieve", Relieves.hasta() if FileAccess.file_exists(Relieves.archivo(ward.id)) else 0.0)
 	GraphicsSettings.shade(facade, "res://shaders/shib_facade.gdshader" if GraphicsSettings.look > 1 else "res://shaders/shib_facade_lite.gdshader")
 	var ssr: bool = GraphicsSettings.profile.ssr > 0 and _wet
 	GraphicsSettings.shade(ground, "res://shaders/shib_ground%s.gdshader" % ("_ssr" if ssr else "_lite" if GraphicsSettings.look < 2 else ""))

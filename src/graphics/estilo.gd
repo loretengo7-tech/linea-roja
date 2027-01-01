@@ -6,7 +6,7 @@ extends Node
 signal cambio
 
 const DIR := "res://shaders/anime/"
-const LISTA := ["city_facade", "city_facade_cut", "city_facade_far", "city_facade_lite", "city_ground", "city_ground_lite", "city_ground_ssr", "shib_facade", "shib_facade_cut", "shib_facade_far", "shib_facade_lite", "shib_ground", "shib_ground_lite", "shib_ground_ssr", "shib_front", "shib_replica", "hito", "via", "tunnel", "facade", "ground", "road", "road_ssr", "terrain", "pais", "pais_ruta", "pais_casa", "edificio", "estacion", "concrete", "curb", "interior", "shib_people", "hero", "person", "person_hair", "kid", "crowd", "fur", "shib_signal", "traffic_signal", "shib_umbrella", "photo", "photo_cut", "goods", "surface", "carpaint", "car_part", "car_driver", "carbon", "pack_car", "pack_traffic", "traffic_car", "foliage", "sky", "post", "water", "pool"]
+const LISTA := ["city_facade", "city_facade_cut", "city_facade_far", "city_facade_lite", "city_ground", "city_ground_lite", "city_ground_ssr", "shib_facade", "shib_facade_cut", "shib_facade_far", "shib_facade_lite", "shib_ground", "shib_ground_lite", "shib_ground_ssr", "shib_front", "shib_replica", "hito", "via", "tunnel", "facade", "ground", "road", "road_ssr", "terrain", "pais", "pais_ruta", "pais_casa", "edificio", "estacion", "concrete", "curb", "interior", "shib_people", "hero", "person", "person_hair", "kid", "crowd", "fur", "shib_signal", "traffic_signal", "shib_umbrella", "photo", "photo_cut", "goods", "relieve", "surface", "carpaint", "car_part", "car_driver", "carbon", "pack_car", "pack_traffic", "traffic_car", "foliage", "sky", "post", "water", "pool"]
 
 ## Los que siguen siendo anime en el estilo mixto (mundo realista, gente anime).
 const GENTE := ["shib_people", "hero", "person", "person_hair", "kid", "crowd", "fur", "shib_umbrella", "car_driver"]
@@ -62,6 +62,11 @@ func _init() -> void:
 		_vivos.append(s)
 	for n: String in ["arbol_real", "arbol_lejos", "bosque", "pueblo", "pueblo_tex"]:
 		_vivos.append(load("res://shaders/" + n + ".gdshader"))
+
+
+## Interiores de los locales que se ven desde la calle (tools/vitrinas.gd), con la gente y los colores del estilo puesto.
+func vitrinas() -> String:
+	return "res://assets/textures/vitrinas_%s.webp" % ("realista" if not anime else "anime" if mundo else "mixto")
 
 
 ## La apertura, el final y el menu se pintaron con la luz del estilo anime: la conservan mientras estan en pantalla (+1 al entrar, -1 al salir).

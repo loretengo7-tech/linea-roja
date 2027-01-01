@@ -89,13 +89,17 @@ void fragment() {
 		vec3 warm = h2 < 0.45 ? vec3(1.0, 0.62, 0.30) : (h2 < 0.80 ? vec3(0.62, 0.84, 1.0) : (h2 < 0.92 ? accent * 0.9 + 0.1 : vec3(0.85, 0.35, 1.0)));
 		vec2 rub = vec2(h3(vec3(floor(id.x / 2.0), seed.x * 47.0, 11.0)), h3(vec3(id.x, seed.z * 29.0, 3.0))); float mpp = max(fwidth(pm.x), fwidth(pm.y));
 		float near_lamp = 1.0 - smoothstep(0.03, 0.11, max(fw.x, fw.y));      // de lejos los tubos del cielorraso titilan: se funden en el brillo medio
+#ifndef FAR
+		vec3 local_ = vec3(0.0);
+		if (shop) { float es = SALA.x / cs.x * 0.5; vec3 dv = normalize(vdir + vec3(1e-5)); local_ = vitrina(vec3((mod(id.x, 2.0) + f.x) * cs.x * es, f.y * cs.y * 0.80, 0.0), dv * vec3(es, 0.80, 1.0), vec2(0.0, mod(id.x, 2.0) < 0.5 && id.x > floor(dims.x / cs.x + 0.5) - 1.5 ? SALA.x * 0.5 : SALA.x), rub.x, mpp, mpp > 0.045 ? 5 : 9); }
+#endif
 #if defined(ANIME) && !defined(FAR)
-		vec3 room = shop ? shop_wall(f.x, f.y * cs.y * 0.80, rub.x, mpp) : cuarto_pintado((f - lo) / (hi - lo), accent, h, h2, id);
+		vec3 room = shop ? local_ : cuarto_pintado((f - lo) / (hi - lo), accent, h, h2, id, (hi - lo) * cs, -1);
 #elif defined(FAR)
 		vec3 room = shop ? shop_mean(rub.x, f.y * 1.2) : mix(vec3(0.42, 0.38, 0.34), vec3(0.28, 0.33, 0.38), h2) * (0.45 + 0.75 * f.y);
 #elif defined(LITE)
 		vec3 room = mix(vec3(0.42, 0.38, 0.34), vec3(0.28, 0.33, 0.38), h2) * (0.45 + 0.75 * f.y);
-		if (shop) { room = shop_wall(f.x, f.y * cs.y * 0.80, rub.x, mpp); }
+		if (shop) { room = local_; }
 #else
 		vec3 d = normalize(vdir);
 		vec3 rm = vec3(cs, shop ? 3.4 : 4.2); vec3 o = vec3(f * cs, 0.0);
@@ -108,9 +112,9 @@ void fragment() {
 		if (hy && d.y > 0.0) { room += vec3(1.7) * near_lamp * step(abs(fract(hp.x * 0.55) - 0.5), 0.07) * step(abs(fract(hp.z * 0.5) - 0.5), 0.36); }
 		if (!hy) {
 			vec2 wu = vec2(hz ? hp.x : hp.z + 7.0, hp.y); vec2 fu = floor(wu * vec2(2.2, 2.6)); float fh = h3(vec3(fu.x, h * 57.0, h2 * 9.0));
-			if (shop) { float u = hp.x / cs.x; room = hz ? shop_wall(u, hp.y * 0.80, rub.x, mpp * 1.3) : shop_mean(rub.x, hp.y * 0.27) * (0.62 + 0.25 * step(0.06, fract(hp.z * 0.9))); }
-			else { room *= mix(1.0, 0.18 + 0.4 * fh, step(hp.y, 0.7 + 1.3 * fh)); room += accent * 0.9 * step(0.93, fh) * step(abs(hp.y - 1.7), 0.35); }
+			if (!shop) { room *= mix(1.0, 0.18 + 0.4 * fh, step(hp.y, 0.7 + 1.3 * fh)); room += accent * 0.9 * step(0.93, fh) * step(abs(hp.y - 1.7), 0.35); }
 		}
+		if (shop) { room = local_; }
 #endif
 		float blind = step(0.66, h2) * step(1.0 - fract(h2 * 7.0) * 0.8, (f.y - lo.y) / (hi.y - lo.y)) * float(!shop);
 		room = mix(room, vec3(0.55, 0.52, 0.46) * (0.7 + 0.3 * step(0.35, fract(pm.y * 9.0))), blind);

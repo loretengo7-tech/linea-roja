@@ -50,7 +50,7 @@ void fragment() {
 		float s = min(tt.x, min(tt.y, tt.z)); vec3 h = vec3(q0, 0.0) + dl * s; float prof = clamp(h.z / hondo, 0.0, 1.0);
 		float luz_ = night * step(local ? 0.12 : 0.56, fract(r1 * 7.7 + sem * 3.1)) * (local ? 1.0 : despierto(fract(r1 * 23.3 + sem * 11.7), 1.0)); vec3 cuarto; vec3 calida = r1 > 0.35 ? vec3(1.0, 0.80, 0.55) : vec3(0.86, 0.95, 1.0);
 		if (local && UV2.y < 0.5) {
-			cuarto = s >= tt.z - 1e-3 ? shop_wall(clamp(fract(h.x / 3.0 * 0.999), 0.0, 1.0), h.y, r1, fw * 2.0) : s >= tt.y - 1e-3 ? (dl.y > 0.0 ? vec3(0.72) : vec3(0.36, 0.33, 0.30)) : shop_mean(r1, h.y / 3.0) * 0.8;
+			float es = m.x > 4.5 ? SALA.x * max(floor(m.x / SALA.x + 0.5), 1.0) / m.x : 1.0; cuarto = vitrina(vec3(mod(q.x * es, SALA.x), q.y, 0.0), dl * vec3(es, 1.0, 1.0), vec2(0.0, min(m.x * es, SALA.x)), r1, fw, 9); prof = 0.0;
 			cuarto *= mix(0.30, 1.0, night) * mix(1.0, 0.75, prof); e = cuarto * night * 0.9 * step(0.12, fract(r1 * 7.7 + sem * 3.1)); luz_ = 0.0;
 		} else {
 			cuarto = s >= tt.y - 1e-3 ? (dl.y > 0.0 ? vec3(0.62) : vec3(0.34, 0.24, 0.16)) : mix(vec3(0.62, 0.58, 0.50), vec3(0.42, 0.46, 0.50), step(0.5, fract(r1 * 5.0)));

@@ -74,8 +74,8 @@ void fragment() {
 			float fh = hash(vec3(fu.x, h * 57.0, h2 * 9.0));
 			room *= mix(1.0, 0.18 + 0.4 * fh, step(hp.y, 0.7 + 1.3 * fh) * float(!shop));
 			if (shop) {
-				float rub = hash(vec3(floor(id.x / 2.0), seed.x * 47.0, 11.0)); float u = hp.x / cs.x; float mpp = max(fwidth(pm.x), fwidth(pm.y));
-				room = hz ? shop_wall(u, hp.y * 0.88, rub, mpp * 1.3) : shop_mean(rub, hp.y * 0.28) * 0.75;
+				float rub = hash(vec3(floor(id.x / 2.0), seed.x * 47.0, 11.0)); float mpp = max(fwidth(pm.x), fwidth(pm.y)); float es = SALA.x / cs.x * 0.5;
+				room = vitrina(vec3((mod(id.x, 2.0) + f.x) * cs.x * es, f.y * cs.y * 0.88, 0.0), d * vec3(es, 0.88, 1.0), vec2(0.0, SALA.x), rub, mpp, 8);
 			}
 		}
 		float blind = float(!shop) * step(0.62, h2) * step(1.0 - fract(h2 * 7.0) * 0.8, (f.y - lo.y) / (hi.y - lo.y));

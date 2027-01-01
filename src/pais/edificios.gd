@@ -39,7 +39,7 @@ static func material() -> ShaderMaterial:
 		_mat = ShaderMaterial.new()
 		_mat.shader = load("res://shaders/edificio.gdshader")
 		_mat.set_shader_parameter("mat_c", load("res://assets/textures/interior_c.webp"))
-		_mat.set_shader_parameter("shop_tex", load("res://assets/textures/vidrieras.webp"))
+		_mat.set_shader_parameter("shop_tex", load(Estilo.vitrinas()))
 		_mat.set_shader_parameter("letras", load("res://assets/textures/signs.png"))
 		_mat.set_shader_parameter("ruido", load("res://assets/textures/noise.png"))
 	return _mat

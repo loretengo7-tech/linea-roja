@@ -181,9 +181,11 @@ const CARS := 5
 
 # --------------------------------------------------------------- frentes
 
-const SIGHT := {"convenience": 0, "supermarket": 0, "cienyen": 0, "zakka": 13, "donki": 0, "cafe": 1, "clothes": 2, "discos": 4, "libros": 4, "manga": 4, "mangacafe": 4, "pharmacy": 5, "ramen": 6, "izakaya": 6, "electronics": 7, "arcade": 7,
-	"dulces": 8, "flores": 9, "barber": 10, "anime": 12, "gacha": 12, "restaurant": 14, "fastfood": 14, "sushi": 14, "bar": 14, "realty": 15, "bank": 15, "lobby": 15, "hotel": 15, "koban": 15, "furniture": 13, "petshop": 12, "gym": 10}
-const SIGHT_T := {"zapatillas": 3, "gal": 11, "urbano": 11, "kawaii": 11, "cosplay": 11, "kimono": 2, "panaderia": 8, "donas": 8, "joyas": 13, "lentes": 13, "cosmetica": 5, "libros": 4, "manga": 4, "pachinko": 7, "vr": 7, "cine": 7, "karaoke": 7, "club": 7, "livehouse": 7, "barra": 14}
+const SIGHT := {"convenience": 0, "supermarket": 30, "cienyen": 24, "zakka": 15, "donki": 30, "cafe": 2, "clothes": 6, "discos": 12, "libros": 12, "manga": 4, "mangacafe": 4, "pharmacy": 5, "ramen": 1, "izakaya": 7, "electronics": 19, "arcade": 23,
+	"dulces": 8, "flores": 3, "barber": 9, "anime": 4, "gacha": 17, "restaurant": 31, "fastfood": 16, "sushi": 10, "bar": 28, "realty": 22, "bank": 22, "lobby": 22, "hotel": 22, "koban": 22, "furniture": 25, "petshop": 18, "gym": 9, "purikura": 23}
+const SIGHT_T := {"zapatillas": 13, "gal": 6, "urbano": 6, "kawaii": 6, "cosplay": 6, "kimono": 27, "panaderia": 8, "donas": 8, "wagashi": 14, "dagashi": 14, "sake": 24, "manos": 25, "recuerdos": 15, "matcha": 20, "helados": 29, "taiyaki": 29, "crepes": 29,
+	"tempura": 21, "karaage": 21, "curry": 26, "gyudon": 26, "soba": 16, "udon": 16, "okonomi": 31, "takoyaki": 31, "taberna": 28, "yokocho": 28, "figuras": 11, "monstruos": 11, "cartas": 11, "joyas": 19, "lentes": 19, "camara": 19, "cosmetica": 5, "libros": 12, "manga": 4,
+	"pachinko": 23, "vr": 23, "garras": 23, "ritmo": 23, "cine": 23, "karaoke": 28, "club": 28, "livehouse": 28, "depachika": 30, "chuka": 1}
 
 
 static func sight(v: Dictionary) -> float:
@@ -196,6 +198,6 @@ static func front_mesh() -> ArrayMesh:
 	var b := MeshBuffer.new()
 	b.quad_pts(Vector3(-0.5, 0, 0), Vector3(0.5, 0, 0), Vector3(0.5, 1, 0), Vector3(-0.5, 1, 0))
 	var m := _shader("shib_front")
-	m.set_shader_parameter("shop_tex", load("res://assets/textures/vidrieras.webp"))
+	m.set_shader_parameter("shop_tex", load(Estilo.vitrinas()))
 	_cache["front"] = _done(b, m)
 	return _cache.front
