@@ -52,5 +52,5 @@ cockpit_camera = Vector3(0, 1.74, 0.05)
 hood_camera = Vector3(0, 1.23, -0.46)
 bumper_camera = Vector3(0, 0.6, -1.11)
 has_interior = true
-headlights = Vector3(0.02, 0.97, -0.67)
+headlights = Vector3(0.02, 0.87, -0.72)
 exhausts = PackedVector3Array(0.16, 0.35, 0.81)

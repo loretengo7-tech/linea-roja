@@ -44,5 +44,42 @@ func _ready() -> void:
 		a.set_rain(0.0)
 		await get_tree().create_timer(0.25).timeout
 	ver.call("para de llover", not a._rain.playing)
+	# la radio: cada tema existe y dura lo que dice, avanza sola, calla con la historia y se apaga al bajar
+	for e: Array in Radio.EMISORAS:
+		for x: Array in e[2]:
+			var s: AudioStream = load(Radio.DIR + x[0] + ".ogg")
+			ver.call("%s: %s" % [e[0], x[2]], s != null and absf(s.get_length() - x[1]) < 0.6)
+	var fin: float = Radio.EMISORAS[0][2][0][1]
+	var base := 0.0
+	while Radio.al_aire(1, base)[0] != 0 or Radio.al_aire(1, base)[1] > 1.0: base += 0.5
+	ver.call("al terminar un tema sigue el otro", Radio.al_aire(1, base + fin - 2.0)[0] == 0 and Radio.al_aire(1, base + fin + 1.0)[0] == 1)
+	a.play_music("")
+	SaveSystem.data["settings"]["radio"] = 1
+	var f := Fleet.new()
+	add_child(f)
+	f.set_process(false); f.set_physics_process(false)
+	a.radio.fleet = f
+	await get_tree().create_timer(0.6).timeout
+	ver.call("sin nadie al volante no suena", not a.radio.sonando())
+	f.driving = Vehicle.new(); f.engine_on = true
+	await get_tree().create_timer(1.6).timeout
+	var q := Radio.al_aire(1)
+	ver.call("al volante suena el tema al aire, por donde va (%.1f y %.1f s)" % [a.radio._p.get_playback_position(), q[1]], a.radio.sonando() and a.radio.tema == q[0] and absf(a.radio._p.get_playback_position() - q[1]) < 1.5 and a.radio._p.volume_db > -8.0)
+	a.play_music("hist_akari")
+	await get_tree().create_timer(1.2).timeout
+	ver.call("calla con la musica de la historia", a.radio._p.volume_db < -50.0)
+	a.play_music("")
+	await get_tree().create_timer(1.5).timeout
+	ver.call("y vuelve", a.radio._p.volume_db > -8.0)
+	var vistos := []
+	for i in 5:
+		vistos.append(a.radio.siguiente()[0])
+		await get_tree().create_timer(0.7).timeout
+		ver.call("cambia a " + vistos[i], a.radio.sonando() == (Radio.puesta() > 0))
+	ver.call("cinco posiciones distintas", vistos.size() == 5 and vistos.count("Radio apagada") == 1)
+	f.engine_on = false
+	await get_tree().create_timer(1.4).timeout
+	ver.call("sin motor se calla", not a.radio.sonando())
+	f.driving.free(); f.driving = null
 	print("RESULTADO musica: %d mal" % mal[0])
 	get_tree().quit(mal[0])

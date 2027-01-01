@@ -614,6 +614,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		KEY_G: world.fleet.toggle_engine()
 		KEY_Q: world.fleet.set_turn(-1)
 		KEY_T: world.fleet.set_turn(1)
+		KEY_N: hud.cambia_radio()
 		KEY_X when mode == "foot" and not blocked(): world.arsenal.draw(not world.arsenal.out)
 		KEY_R when mode == "foot" and not blocked(): world.arsenal.press(2)
 		KEY_B when mode == "foot" and not blocked(): world.arsenal.press(3)

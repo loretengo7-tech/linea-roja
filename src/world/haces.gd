@@ -70,7 +70,7 @@ func tick(ojo: Vector3, sky: WorldSky, listas: Array, mio: Vehicle) -> void:
 		return
 	var o := []
 	if mio and mio.visual.headlights_on:
-		o.append([-1.0, mio.visual.global_transform, mio.config.size.z * 0.48, mio.config.size.x * 0.36, mio.config.headlights.y])
+		o.append([-1.0, mio.visual.global_transform, -mio.config.headlights.z if mio.config.two_wheels else mio.config.size.z * 0.48, mio.config.size.x * 0.36, mio.config.headlights.y])
 	for l: Array in listas:
 		for c: Dictionary in l:
 			if c.has("gone") or c.has("left"): continue      # vacio o abandonado: sin luces

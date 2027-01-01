@@ -1,5 +1,13 @@
 # Estado real del proyecto
 
+## Radio del vehiculo y faros de las motos (1/1/2027)
+
+- **Radio** (`src/audio/radio.gd`): cuatro emisoras (Lluvia, Neón, Sakura y Asfalto) con 16 temas libres, 19 MB nuevos en `assets/audio/radio`. Botón «Radio» al manejar (tecla N en PC) y en Ajustes, Sonido. Siguen al aire aunque nadie las escuche; bajan cuando alguien habla y callan con la música de la historia, sin motor o al bajarse. El archivo se trae en otro hilo.
+- **Faros de las 23 motos:** el brillo salía hasta medio metro delante de la moto porque la posición se sacaba del largo. Medido en cada modelo; ahora es un solo destello pegado al faro. `tools/motos.py` todavía calcula la posición vieja: si se rehace una moto hay que volver a medirla.
+- **Tráiler:** filmado entero con `tests/dev/filmador.tscn` y la apertura. El filmador ahora ladea el auto con la calle.
+- **Comprobado:** música 0 mal (archivos, duración, avance, historia, motor), autos 388/0, guiones 540 sin errores, pantalla de manejo vista en captura, brillo visto en la Yoru 1000.
+- **Sin comprobar:** la radio y su volumen contra el motor en un teléfono; el brillo de las otras 22 motos, mirado solo por medida.
+
 ## Paquete de iPhone mas liviano (1/1/2027)
 
 - La primera compilacion de prueba (53089654771) salio bien pero pesaba 1,73 GB; el limite es 1,5 GB. Cambios, sin sacar nada:

@@ -151,12 +151,19 @@ Las demás casas, el santuario, los árboles y los sombreadores del estilo son p
 | Música del menú 3 | "Hot Springs Town", Kistol | CC0 |
 | Música del menú 4 | "Shinrin-Yoku", Varon Kein | CC BY 4.0 |
 | Música de las carreras | "Determination - Anime Style Music", HydroGene | CC0 |
+| Radio, Lluvia FM | "Japanese Lofi HipHop Track", pickentcode; "Shinsei", obscure music; "A cup of tea" y "Rainy Forest" ("Lofi Compilation"), TAD | CC0 |
+| Radio, Neón FM | "Midnight Drive", congusbongus; "Synth Wave by Alex", Pro Sensory | CC0 |
+| Radio, Neón FM | "Chillwave Nightdrive" y "Maximum Overdrive", Bogart VGM (https://www.facebook.com/BogartVGM/) | CC BY 3.0 |
+| Radio Sakura | "Sakura (Variation)", WuxiaScrub | CC BY 4.0 |
+| Radio Sakura | "Kamogawa Nightbreak", Ruskerdax (primeros 190 segundos) | CC0 |
+| Radio, Asfalto FM | "Midnight Cruiser", Zane Little Music; "Hyper Ultra Racing", cynicmusic | CC0 |
+| Radio, Asfalto FM | "Funkorama", Kevin MacLeod (incompetech.com) | CC BY 3.0 |
 | Botones, monedas, cerradura y puerta | "Interface Sounds" y "50 RPG sound effects", Kenney (kenney.nl) | CC0 |
 | Campanitas (botones, teléfono, notas) | "Glass Bell Sounds", Varkalandar | CC BY 3.0 |
 | Aviso de logro | "UI-Accept or Forward", ViRiX (David McKee) | CC BY 3.0 |
 | Brillo | "Shimmer glitter magic", The Berklee College of Music | CC BY 3.0 |
 
-Las músicas del menú y de las carreras tienen el volumen igualado; los sonidos están recortados, afinados y mezclados con `tools/musica_sonidos.py`. La música de la historia (`hist_*`) es original (`tools/musica_historia.py`), tocada con las grabaciones de "Salamander Grand Piano", de Alexander Holm (CC BY 3.0), en la versión de [Tone.js](https://github.com/Tonejs/audio), y con las cuerdas de [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), de Versilian Studios (CC0).
+Las músicas del menú, de las carreras y de la radio (`assets/audio/radio`, recomprimidas) tienen el volumen igualado; los sonidos están recortados, afinados y mezclados con `tools/musica_sonidos.py`. La música de la historia (`hist_*`) es original (`tools/musica_historia.py`), tocada con las grabaciones de "Salamander Grand Piano", de Alexander Holm (CC BY 3.0), en la versión de [Tone.js](https://github.com/Tonejs/audio), y con las cuerdas de [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), de Versilian Studios (CC0).
 
 ## La tele
 

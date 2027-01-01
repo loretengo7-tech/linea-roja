@@ -143,7 +143,7 @@ func setup(w: OpenWorld) -> void:
 	_car.offset_left = -m.z
 	_car.offset_top = m.y + 84
 	add_child(_car)
-	for e: Array in [["phone", "Tel.", func() -> void: ui.open("phone")], ["engine", "Motor", func() -> void: world.fleet.toggle_engine()], ["lights", "Luces", func() -> void: world.fleet.toggle_lights()], ["l", "", func() -> void: world.fleet.set_turn(-1)], ["h", "", func() -> void: world.fleet.set_turn(2)], ["r", "", func() -> void: world.fleet.set_turn(1)], ["horn", "Bocina", func() -> void: world.fleet.horn()]]:
+	for e: Array in [["phone", "Tel.", func() -> void: ui.open("phone")], ["engine", "Motor", func() -> void: world.fleet.toggle_engine()], ["lights", "Luces", func() -> void: world.fleet.toggle_lights()], ["l", "", func() -> void: world.fleet.set_turn(-1)], ["h", "", func() -> void: world.fleet.set_turn(2)], ["r", "", func() -> void: world.fleet.set_turn(1)], ["radio", "Radio", cambia_radio], ["horn", "Bocina", func() -> void: world.fleet.horn()]]:
 		var b := HudIcon.make(e[0], e[1], e[2], 22.0)
 		_car.add_child(b)
 		_car_b[e[0]] = b
@@ -212,6 +212,12 @@ func _shadow(l: Label) -> Label:
 	l.add_theme_constant_override("shadow_offset_y", 2)
 	l.add_theme_constant_override("shadow_offset_x", 1)
 	return l
+
+
+func cambia_radio() -> void:
+	if world.fleet.driving == null: return
+	var a := AudioManager.radio.siguiente()
+	toast(a[0], a[1], "info")
 
 
 func set_mode(mode: String, busy: bool) -> void:
@@ -322,6 +328,7 @@ func _process(dt: float) -> void:
 		_fuel_l.text = "%.0f %s" % [float(c.fuel), "kWh" if sp.fuel == "eléctrico" else "L"]
 		_car_b.engine.modulate = Color.WHITE if world.fleet.engine_on else Color(1, 0.5, 0.45)
 		_car_b.lights.modulate = Color(0.6, 0.85, 1) if v.visual.headlights_on else Color.WHITE
+		_car_b.radio.modulate = Color.WHITE if Radio.puesta() > 0 else Color(1, 1, 1, 0.5)
 		for e: Array in [["l", -1], ["h", 2], ["r", 1]]:
 			_car_b[e[0]].modulate = Color(1, 0.8, 0.2) if world.fleet.turn == e[1] else Color.WHITE
 	_place_t -= 0.2

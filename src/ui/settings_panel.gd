@@ -131,6 +131,7 @@ func _refresh() -> void:
 				_slider(q[0], q[1], 0.0, 1.0, "%d %%", 100.0)
 			_toggle("Música en el menú", "music_menu", "")
 			_choice("Tema del menú", "menu_song", [["Van rotando", 0], ["Piano", 1], ["Koto", 2], ["Termas", 3], ["Bosque", 4]], "Oath, Arukas Bloom, Hot Springs Town y Shinrin-Yoku")
+			_choice("Radio del vehículo", "radio", [["Apagada", 0], ["Lluvia", 1], ["Neón", 2], ["Sakura", 3], ["Asfalto", 4]], "También con el botón Radio mientras manejás")
 			_toggle("Música en la historia", "music_story", "Piano y cuerdas en las escenas")
 			_toggle("Música en carrera", "music_race", "")
 		5: _update()

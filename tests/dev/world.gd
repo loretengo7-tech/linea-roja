@@ -12,7 +12,7 @@ func _ready() -> void:
 	SaveSystem.data.settings.quality = 2
 	SaveSystem.data.settings.fps = 60
 	GraphicsSettings.apply()
-	Life.new_game(3, {"name": "Alex", "surname": "Vega", "look": Look.default_look()}, "libre" if a.size() > 2 else "vida")
+	Life.new_game(3, {"name": "Alex", "surname": "Vega", "look": Gente.look(Gente.PROTA[1])}, "libre" if a.size() > 2 else "vida")
 	var t := Time.get_ticks_msec()
 	get_viewport().disable_3d = true
 	RenderingServer.render_loop_enabled = false

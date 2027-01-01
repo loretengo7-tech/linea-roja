@@ -76,6 +76,12 @@ func _draw() -> void:
 		"h":
 			draw_polyline([Vector2(0, -11), Vector2(11, 8), Vector2(-11, 8), Vector2(0, -11), Vector2(2, -7.5)], w, 2.4, true)
 			draw_polyline([Vector2(0, -4), Vector2(5, 4.6), Vector2(-5, 4.6), Vector2(0, -4), Vector2(1, -2.2)], w, 1.8, true)
+		"radio":
+			_box(Rect2(-12, -5, 24, 16), w)
+			draw_line(Vector2(-8, -5), Vector2(6, -13), w, 2.0, true)
+			draw_arc(Vector2(-5, 3), 3.8, 0, TAU, 20, w, 2.0, true)
+			draw_line(Vector2(3, 0), Vector2(9, 0), w, 2.0, true)
+			draw_line(Vector2(3, 6), Vector2(9, 6), w, 2.0, true)
 		"horn":
 			draw_colored_polygon([Vector2(-10, -3), Vector2(-4, -3), Vector2(4, -10), Vector2(4, 10), Vector2(-4, 3), Vector2(-10, 3)], w)
 			draw_arc(Vector2(4, 0), 5, -1.0, 1.0, 12, w, 2.0, true)

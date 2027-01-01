@@ -79,6 +79,7 @@ func _saca(ruta: String, f: Dictionary, _p: Vector3) -> void:
 			if autos.is_empty():
 				var h: Human = g[0]
 				var k: Transform3D = donde.call(u + g[2], g[1])
+				for o: Array in gente: k.origin.y = maxf(k.origin.y, (donde.call(u + o[2], o[1]) as Transform3D).origin.y)      # los que van juntos pisan a la misma altura: no toda vereda tiene choque
 				g[4] = k.origin.y if is_nan(g[4]) else lerpf(g[4], k.origin.y, 0.3)
 				k.origin.y = g[4]
 				h.global_transform = Transform3D(Basis.looking_at(-k.basis.z.slide(Vector3.UP).normalized(), Vector3.UP), k.origin)
@@ -88,7 +89,9 @@ func _saca(ruta: String, f: Dictionary, _p: Vector3) -> void:
 			var k: Transform3D = donde.call(u + a[2], a[1])
 			var b: float = a[5].wheelbase() * 0.5
 			var ya := _piso(k.origin - k.basis.z * b); var yb := _piso(k.origin + k.basis.z * b)
-			w.global_transform = Transform3D(Basis.looking_at(-k.basis.z.slide(Vector3.UP).normalized(), Vector3.UP) * Basis(Vector3.RIGHT, atan2(ya - yb, b * 2.0)), Vector3(k.origin.x, (ya + yb) * 0.5, k.origin.z))
+			var q := Basis.looking_at(-k.basis.z.slide(Vector3.UP).normalized(), Vector3.UP) * Basis(Vector3.RIGHT, atan2(ya - yb, b * 2.0))
+			if not a[5].two_wheels: q = q * Basis(Vector3.BACK, atan2(_piso(k.origin + k.basis.x * 0.8) - _piso(k.origin - k.basis.x * 0.8), 1.6))      # y se ladea con la calle
+			w.global_transform = Transform3D(q, Vector3(k.origin.x, (ya + yb) * 0.5, k.origin.z))
 			a[3] += v / FPS / 0.33
 			for r in w.wheels.size(): w.pose_wheel(r, 0.0, 0.0, a[3])
 		var x := clampf(float(i - pre) / maxf(n - 1, 1), 0.0, 1.0)

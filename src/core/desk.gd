@@ -4,7 +4,7 @@ extends Node
 
 const HINTS := [["Moverse", "W A S D"], ["Mirar", "Mouse"], ["Correr / saltar / agacharse", "Shift / Espacio / C"], ["Usar lo que tenés adelante", "E, F, Y"], ["Soltar el mouse", "Alt (mantener)"], ["Teléfono, mochila, mapa", "P, I, M"], ["Gestos, cámara, menú", "J, V, Esc"],
 	["Sacar armas o poderes", "X"], ["Atacar / apuntar", "Clic izquierdo / derecho"], ["Recargar o tercer poder", "R"], ["Técnica definitiva", "B"], ["Cambiar arma", "Rueda o Q (mantener)"],
-	["Manejar", "W A S D, Espacio freno de mano, Shift nitro"], ["Luces, bocina, motor", "L, H, G"], ["Giros", "Q, T"], ["Enderezar el auto / cámara", "R / C"], ["Pantalla completa", "F11"]]
+	["Manejar", "W A S D, Espacio freno de mano, Shift nitro"], ["Luces, bocina, motor, radio", "L, H, G, N"], ["Giros", "Q, T"], ["Enderezar el auto / cámara", "R / C"], ["Pantalla completa", "F11"]]
 const PAD := [["Moverse / mirar", "Palancas"], ["Saltar / agacharse", "A / B"], ["Usar", "X, Y"], ["Atacar / apuntar", "RT / LT"], ["Sacar arma / cambiar", "RB / LB"], ["Correr / técnica definitiva", "Apretar palanca izquierda / derecha"], ["Mapa, teléfono, mochila, recargar", "Cruceta"], ["Menú", "Start"], ["En los menús", "La palanca mueve el puntero, A elige, B cierra"]]
 
 var on := OS.has_feature("akai_pc") or "--pc" in OS.get_cmdline_user_args()

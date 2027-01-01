@@ -353,6 +353,7 @@ func enter(id: String) -> void:
 	if not engine_on:
 		Life.notify("No arranca", "Sin combustible." if float(c.fuel) <= 0.0 else "Batería agotada.", "bad")
 	AudioManager.at(self, "car_door", driving.global_position, -4.0)
+	AudioManager.radio.fleet = self
 	entered.emit(driving)
 
 

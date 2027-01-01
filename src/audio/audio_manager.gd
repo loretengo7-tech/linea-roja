@@ -12,6 +12,7 @@ var _pared: AudioEffectLowPassFilter
 var _ui: AudioStreamPlayer
 var _habla: AudioStreamPlayer     ## voces de la historia, de a una
 var _clave := ""
+var radio := Radio.new()
 var _cache := {}
 var _music_name := ""
 var _tw := {}
@@ -71,6 +72,7 @@ func _ready() -> void:
 	_habla = _player("Voice")
 	_habla.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_music = _player("Music")
+	add_child(radio)
 	_music.finished.connect(_menu)
 	_ambient = _player("Ambient")
 	_rain = _player("Outside")
@@ -198,6 +200,10 @@ func voz_suena() -> bool: return AudioServer.get_bus_peak_volume_left_db(AudioSe
 
 ## Volumen de la voz en este instante, 0 a 1.
 func voz_fuerte() -> float: return clampf((AudioServer.get_bus_peak_volume_left_db(AudioServer.get_bus_index("Voice"), 0) + 36.0) / 28.0, 0.0, 1.0)
+
+
+## Hay un tema puesto por la historia, el menu o la carrera.
+func con_musica() -> bool: return _music_name != ""
 
 
 ## Musica de la historia: suena mientras dure la escena o el episodio; vacio = vuelve el silencio.

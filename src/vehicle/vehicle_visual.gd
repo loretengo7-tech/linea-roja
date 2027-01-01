@@ -548,12 +548,14 @@ func set_headlights(on: bool, real_light: bool) -> void:
 			cerca.light_cull_mask = _head_light.light_cull_mask
 			_head_light.add_child(cerca)
 	if on and _glow_sprites.is_empty():
+		var moto := config.two_wheels      # un solo faro, pegado al vidrio; en autos uno por lado
 		for i in 4:
+			if moto and i % 2 == 1: continue
 			var head := i < 2
 			var sx := -1.0 if i % 2 == 0 else 1.0
 			var mi := MeshInstance3D.new()
 			var q := QuadMesh.new()
-			q.size = Vector2.ONE * (0.9 if head else 0.75)
+			q.size = Vector2.ONE * (0.9 if head else 0.75) * (0.7 if moto else 1.0)
 			mi.mesh = q
 			var m := ShaderMaterial.new()
 			m.shader = preload("res://shaders/light_glow.gdshader")
@@ -563,7 +565,8 @@ func set_headlights(on: bool, real_light: bool) -> void:
 			mi.material_override = m
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.layers = 4
-			mi.position = Vector3(sx * config.headlights.x, config.headlights.y, config.headlights.z - 0.12) if head else Vector3(sx * config.headlights.x, config.headlights.y + 0.12, config.size.z * 0.5 + 0.05)
+			mi.position = Vector3(sx * config.headlights.x, config.headlights.y, config.headlights.z - (0.03 if moto else 0.12)) if head else Vector3(sx * config.headlights.x, config.headlights.y + 0.12, config.size.z * 0.5 + 0.05)
+			if moto: mi.position.x = 0.0
 			add_child(mi)
 			_glow_sprites.append(mi)
 	for g in _glow_sprites:
@@ -579,7 +582,7 @@ func _update_tail() -> void:
 		pack_mat.set_shader_parameter("lit", 1.0 if headlights_on else 0.0)
 	tail_mat.emission_energy_multiplier = 7.0 if _brake else (1.6 if headlights_on else 0.12)
 	for i in _glow_sprites.size():
-		if i >= 2:
+		if i >= (1 if config.two_wheels else 2):
 			(_glow_sprites[i].material_override as ShaderMaterial).set_shader_parameter("color", Color(1.0, 0.06, 0.03, 0.7 if _brake else 0.28))
 
 
