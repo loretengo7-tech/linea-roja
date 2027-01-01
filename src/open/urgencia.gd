@@ -124,11 +124,22 @@ func tick(dt: float) -> void:
 	var f := fmod(_t, 0.64) / 0.64
 	for k in 2: _luces[k].scale = Vector3.ONE * (0.25 + 1.0 * pow(maxf(0.0, sin((f + 0.5 * k) * TAU)), 2.0))
 	var ade := -xf.basis.z
+	var enfrente := false
+	var pasando := false
 	for c: Dictionary in transito.list:
 		if c.has("urg") or c.has("free"): continue
 		var v: Vector3 = c.xf.origin - xf.origin
 		var al := v.dot(ade)
-		if al > -9.0 and al < ANTES and absf(v.dot(xf.basis.x)) < 10.0 and absf(v.y) < 4.0: c["cede"] = 1.2
+		var lx := v.dot(xf.basis.x)
+		if al > -9.0 and al < ANTES and absf(lx) < 10.0 and absf(v.y) < 4.0:
+			var mano: float = (-c.xf.basis.z as Vector3).dot(ade)
+			if not c.has("cede") or mano > 0.99 and al > 6.0:      # el del carril de la derecha se queda en el suyo: si se corria a la izquierda se le iba encima
+				c["lado"] = 0.0 if mano > 0.3 and lx + float(auto.get("lat", 0.0)) - float(c.get("lat", 0.0)) > 2.2 else -1.0
+			c["cede"] = 1.2
+			# en una curva el de enfrente queda cruzado: ahi la ambulancia vuelve a su carril hasta que pasa
+			if mano < -0.3 and mano > -0.985 and al > -5.0 and absf(lx + float(auto.get("lat", 0.0))) < 5.5: enfrente = true
+			if mano > 0.3 and absf(al) < 11.0 and absf(lx) < 3.0: pasando = true
+	auto["enfrente"] = enfrente and not pasando
 	# Si la trae atras quien juega manejando, se le avisa una sola vez
 	var mio: Vehicle = transito.world.fleet.driving if transito.world.get("fleet") else null
 	if mio and not _aviso:

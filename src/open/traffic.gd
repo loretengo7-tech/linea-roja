@@ -297,7 +297,8 @@ func _mira(c: Dictionary, dt: float, obs: Array) -> void:
 			if side < c.w * 0.5 + 1.6:
 				stop = minf(stop, al - c.len * 0.5 - o.len * 0.5 - 1.4)
 			continue
-		if c.has("urg") and o.has("cede") and o.get("lat", 0.0) < -0.7 and c.get("lat", 0.0) > 0.7: continue      # ya se le corrio
+		if c.has("urg") and o.has("cede") and al < (c.len + o.len) * 0.5: continue      # ya va a la par: frenar ahi lo dejaba encima mas tiempo
+		if c.has("urg") and o.has("cede") and same > 0.96 and o.get("lat", 0.0) < -0.7 and c.get("lat", 0.0) > 0.7: continue      # ya se le corrio (el que esta doblando, todavia no)
 		if side < (1.7 if same > 0.3 else 1.3 + al * 0.02) and (same > -0.3):
 			stop = minf(stop, al - (o.len + c.len) * 0.5 - 1.6 + o.v * (0.9 if same > 0.5 else 0.0))
 			near = minf(near, al)
@@ -364,7 +365,7 @@ func _place(c: Dictionary, dt: float) -> void:
 		if c.has("cede"):
 			c.cede -= dt
 			if c.cede <= 0.0: c.erase("cede")
-		var va := -0.95 if c.has("cede") else 1.15 if c.has("urg") else 0.0
+		var va: float = 0.95 * float(c.get("lado", -1.0)) if c.has("cede") else (0.1 if c.get("enfrente", false) else 1.15) if c.has("urg") else 0.0
 		c["lat"] = move_toward(c.get("lat", 0.0), va, dt * clampf(c.v * 0.22, 0.45 if c.has("cede") else 0.0, 1.3))
 		c.xf.origin += c.xf.basis.x * c.lat
 		if va == 0.0 and absf(c.lat) < 0.001: c.erase("lat")

@@ -714,32 +714,40 @@ func _pueblo() -> void:
 func _sirena() -> void:
 	w.teleport(ShibuyaPlan.arrival() + Vector3(0, 0.3, 0), 0.0)
 	await wait(2.0)
+	# la llegada cae en el carril y la ambulancia no pisa a nadie: se quedaba esperando a la persona. Se la sube fuera del paso
+	w.walker.process_mode = Node.PROCESS_MODE_DISABLED
+	w.walker.global_position.y += 9.0
 	var tr := w.traffic
 	t("hay transito (%d)" % tr.list.size(), tr.list.size() > 5)
-	t("sale una ambulancia", tr.urgencia.sale("ambulancia", true))
-	var c := tr.urgencia.auto
-	var quieta := 0.0
+	var salio := 0
 	var peor := 0.0
 	var toca := 0
 	var ceden := {}
 	var anduvo := 0.0
 	var n := 0
-	for i in 60 * 40:
-		var antes: Vector3 = c.xf.origin
-		await get_tree().physics_frame
-		if tr.urgencia.auto.is_empty():
-			break
-		n += 1
-		var d := antes.distance_to(c.xf.origin)
-		if d < 5.0: anduvo += d
-		quieta = quieta + 1.0 / 60.0 if c.v < 0.4 else 0.0
-		peor = maxf(peor, quieta)
-		for o: Dictionary in tr.list:
-			if o.has("cede"): ceden[o.get("roll")] = true
-			if o == c or o.has("gone"): continue
-			var v: Vector3 = (c.xf as Transform3D).affine_inverse() * (o.xf as Transform3D).origin
-			if absf(v.x) < (c.w + o.w) * 0.5 - 0.25 and absf(v.z) < (c.len + o.len) * 0.5 - 0.3 and absf(v.y) < 2.0: toca += 1
-	t("se la ve andar (%d cuadros, %.0f m, %.0f km/h)" % [n, anduvo, anduvo / maxf(1.0, n) * 216.0], anduvo > 40.0)
+	for _k in 6:      # un recorrido puede ser corto o no cruzarse con nadie: sale otra
+		if salio > 0 and n >= 60 * 40 or not tr.urgencia.sale("ambulancia", true): break
+		salio += 1
+		var c := tr.urgencia.auto
+		var quieta := 0.0
+		for i in 60 * 40:
+			var antes: Vector3 = c.xf.origin
+			await get_tree().physics_frame
+			if tr.urgencia.auto.is_empty():
+				break
+			n += 1
+			var d := antes.distance_to(c.xf.origin)
+			if d < 5.0: anduvo += d
+			quieta = quieta + 1.0 / 60.0 if c.v < 0.4 else 0.0
+			peor = maxf(peor, quieta)
+			for o: Dictionary in tr.list:
+				if o.has("cede"): ceden[o.get("roll")] = true
+				if o == c or o.has("gone") or i < 90: continue      # recien convertida puede estar pegada a otro
+				var v: Vector3 = (c.xf as Transform3D).affine_inverse() * (o.xf as Transform3D).origin
+				if absf(v.x) < (c.w + o.w) * 0.5 - 0.25 and absf(v.z) < (c.len + o.len) * 0.5 - 0.3 and absf(v.y) < 2.0: toca += 1
+		await wait(0.5)
+	t("sale una ambulancia", salio > 0)
+	t("se la ve andar (%d salidas, %d cuadros, %.0f m, %.0f km/h)" % [salio, n, anduvo, anduvo / maxf(1.0, n) * 216.0], anduvo > 40.0)
 	t("le abren paso (%d)" % ceden.size(), ceden.size() > 0)
 	t("no se queda trabada (%.1f s)" % peor, peor < 9.0)
 	t("no atraviesa autos (%d cuadros)" % toca, toca < 20)

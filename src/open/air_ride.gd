@@ -507,7 +507,7 @@ func _ubica(dt: float) -> void:
 	p.y += sin(t * 31.0) * 0.012 * piso + (sin(t * 0.7) * 0.5 + sin(t * 1.9) * 0.12) * smoothstep(40.0, 200.0, alto)
 	if is_instance_valid(cabina) and dt > 0.0:
 		var s: Dictionary = world.sky.state
-		var e := cabina.tick(dt, _u > float(_vuelo.despega) + 1500.0 and rest > 2400.0, clampf(float(s.get("rain", 0.0)) * 0.9 + world.sky.tifon * 0.5, 0.0, 1.2))
+		var e := cabina.tick(dt, _u > float(_vuelo.despega) + 1500.0 and rest > 2400.0, clampf(float(s.get("rain", 0.0)) * 0.9 + world.sky.tifon * 0.5, 0.0, 1.2)) * smoothstep(1.5, 45.0, alto)      # apoyado en la pista no flota, ni con temporal
 		p.y += e.x
 		b = b * Basis(Vector3.RIGHT, e.y) * Basis(Vector3.BACK, e.z)
 	_vel = dir * _v
