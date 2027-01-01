@@ -7,7 +7,7 @@ CASO=${1%@*}; GPU=swangle_indirect; case $1 in *@*) GPU=${1#*@};; esac; APK=$CAS
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 # Menos pixeles (aca no hay placa de video). Se fija antes de arrancar: cambiarlo despues reinicia las aplicaciones abiertas
 INI="$ANDROID_AVD_HOME/prueba.avd/config.ini"
-sed -i -E '/^hw\.lcd\.(width|height|density)|^skin\./d' "$INI"; printf 'hw.lcd.width=432\nhw.lcd.height=960\nhw.lcd.density=180\n' >> "$INI"
+sed -i -E '/^disk\.dataPartition\.size|^hw\.lcd\.(width|height|density)|^skin\./d' "$INI"; printf 'disk.dataPartition.size=14G\nhw.lcd.width=432\nhw.lcd.height=960\nhw.lcd.density=180\n' >> "$INI"
 emulator -avd prueba -no-window -no-audio -no-snapshot -no-boot-anim -gpu $GPU -memory 4096 -cores 4 > emulador.log 2>&1 &
 timeout 180 adb wait-for-device || { echo "El emulador no arranco:"; tail -60 emulador.log; exit 1; }
 for i in $(seq 1 100); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done

@@ -24,7 +24,8 @@ jobs:
           F="Godot_v${GODOT_VERSION}-stable_linux.x86_64"
           curl -fL --retry 4 -o g.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/$F.zip"
           unzip -q g.zip -d "$RUNNER_TEMP" && rm g.zip
-          sudo mv "$RUNNER_TEMP/$F" /usr/local/bin/godot
+          sudo mv "$RUNNER_TEMP/$F" /usr/local/bin/godot-motor
+          sudo install -m 755 tools/ci/godot_repite.sh /usr/local/bin/godot
       - uses: actions/cache@v4
         with:
           path: .godot/imported
@@ -57,12 +58,15 @@ jobs:
           done
       - name: Shibuya
         run: |
+          mal=""
           for p in viaje locales0 locales1 locales2 locales3 locales4 locales5 locales6 locales7 locales8 hogares1 hogares2 usos0 usos1 torres0 torres1 torres2 casas trabajos manejo sirena hora carrera via0 via1 barrio0 barrio1 barrio2 pueblo; do
             timeout 300 godot --headless --path . --fixed-fps 60 res://tests/shibuya_test.tscn -- $p > shibuya.log 2>&1 || true
             grep -E "FALLA|RESULTADO" shibuya.log || { echo "$p: se cerro sin resultado"; tail -45 shibuya.log; }
-            grep -qE "RESULTADO shibuya $p: [0-9]+ bien, 0 mal" shibuya.log
+            grep -qE "RESULTADO shibuya $p: [0-9]+ bien, 0 mal" shibuya.log || mal="$mal $p"
           done
+          [ -z "$mal" ] || { echo "::error::Shibuya:$mal"; exit 1; }
       - name: Taxi, trenes y puertas de los locales
+        if: ${{ !cancelled() }}      # una falla anterior no deja sin correr lo demas
         run: |
           for p in taxi taxi2 tren tren2 tren3 saltos avion avion2 avion3 pasajes; do
             timeout 400 godot --headless --path . --fixed-fps 60 res://tests/viajes_test.tscn -- $p > viajes.log 2>&1 || true
@@ -70,6 +74,7 @@ jobs:
             grep -qE "RESULTADO viajes: 0 mal" viajes.log
           done
       - name: Las 19 ciudades y pueblos, y la cultura japonesa
+        if: ${{ !cancelled() }}      # una falla anterior no deja sin correr lo demas
         run: |
           for p in auto osaka,kioto,sapporo yokohama,nagoya,fukuoka hiroshima,kanazawa,furukawa shirakawa,fuji,takayama ginzan,kinosaki,onomichi otaru,kamakura,yotsuya,suwa; do
             timeout 560 godot --headless --path . --fixed-fps 60 res://tests/lugares_test.tscn -- $p > lugares.log 2>&1 || true
@@ -80,11 +85,13 @@ jobs:
           grep -E "FALLA|RESULTADO|SCRIPT ERROR" cultura.log
           grep -qE "RESULTADO.* 0 mal" cultura.log
       - name: Apertura con cada clase de personaje
+        if: ${{ !cancelled() }}      # una falla anterior no deja sin correr lo demas
         run: |
           timeout 300 godot --headless --path . --fixed-fps 60 res://tests/apertura_test.tscn > apertura.log 2>&1 || true
           grep -E "FALLA|RESULTADO|SCRIPT ERROR" apertura.log
           grep -q "RESULTADO apertura: .* 0 mal" apertura.log && ! grep -q "SCRIPT ERROR" apertura.log
       - name: Caídas y choques con física
+        if: ${{ !cancelled() }}      # una falla anterior no deja sin correr lo demas
         run: |
           for p in caida golpes autos rinde cerros borde viento ciudad naturaleza fauna playa pies obras noticias mochila fiesta parador; do
             timeout 300 godot --headless --path . --fixed-fps 60 res://tests/${p}_test.tscn > $p.log 2>&1 || true
@@ -95,6 +102,7 @@ jobs:
           grep -E "FALLA|RESULTADO|SCRIPT ERROR" parador_campo.log
           grep -qE "RESULTADO parador campo: [1-9][0-9]* bien, 0 mal" parador_campo.log
       - name: Historia
+        if: ${{ !cancelled() }}      # una falla anterior no deja sin correr lo demas
         run: |
           for p in $(seq -f "a%02g" 1 32) $(seq -f "c%02g" 1 11) carrera; do
             timeout 400 godot --headless --path . --fixed-fps 60 res://tests/story_test.tscn -- $p > historia.log 2>&1 || true
@@ -102,6 +110,7 @@ jobs:
             grep -qE "RESULTADO historia $p: [1-9][0-9]* bien, 0 mal" historia.log
           done
       - name: Empleos y vehículos
+        if: ${{ !cancelled() }}      # una falla anterior no deja sin correr lo demas
         run: |
           for p in empleos1 empleos2 empleos3 empleos4 empleos5 vehiculos; do
             timeout 300 godot --headless --path . --fixed-fps 60 res://tests/systems_test.tscn -- $p > empleos.log 2>&1 || true
@@ -109,6 +118,7 @@ jobs:
             grep -qE "SISTEMAS $p: [0-9]+ bien, 0 mal" empleos.log
           done
       - name: Dos partidas conectadas
+        if: ${{ !cancelled() }}      # una falla anterior no deja sin correr lo demas
         run: |
           # Corre en tiempo real y depende de la velocidad de la máquina: cada parte tiene un segundo intento
           for p in "" salidas juntos familia tele historia carrera; do
@@ -122,8 +132,10 @@ jobs:
             [ "$n" = 2 ]
           done
       - name: Actualización de punta a punta
+        if: ${{ !cancelled() }}      # una falla anterior no deja sin correr lo demas
         run: bash tests/actualizar.sh
       - name: Vida y recorrido completo
+        if: ${{ !cancelled() }}      # una falla anterior no deja sin correr lo demas
         run: |
           timeout 900 godot --headless --path . --fixed-fps 60 res://tests/life_test.tscn 2>&1 | tee vida.log | tail -15
           grep -qE "VIDA ([0-9]+)/\1$" vida.log
