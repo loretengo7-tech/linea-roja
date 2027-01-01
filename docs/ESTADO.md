@@ -1,5 +1,12 @@
 # Estado real del proyecto
 
+## Luna blanca hasta que se pone roja, y filmador del tráiler (1/1/2027)
+
+- **Apertura:** en el muelle, la luz de la luna era roja desde el principio y teñía de rosa el pelo de Akari. Ahora es blanca azulada y se vuelve roja junto con la luna. El menú sigue igual (ahí la luna ya está roja).
+- **Herramientas:** `tests/dev/filmador.tscn` filma cuadro por cuadro a los protagonistas caminando, corriendo o manejando por una calle de cualquier lugar; `trailer.tscn` acepta `YO=prota_m|prota_f`.
+- **Comprobado:** tomas del muelle antes y después; casos del menú sin fallas.
+- **Sin comprobar:** en un teléfono.
+
 ## Memoria de texturas e historia completa con los protagonistas nuevos (1/1/2027)
 
 - **Memoria:** 83 texturas de personajes, peinados, conjuntos, casas de pueblo, avión y festival iban sin comprimir. Ahora van comprimidas para placa (ASTC en teléfonos). Todas juntas pasan de 313 a 98 MB de datos; en una partida hay cargada solo una parte, así que el ahorro real depende de lo que se vea.

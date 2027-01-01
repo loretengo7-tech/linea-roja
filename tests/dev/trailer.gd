@@ -11,7 +11,7 @@ func _ready() -> void:
 	Life.dir = "user://trailer_"
 	SaveSystem.data.settings.quality = 3
 	GraphicsSettings.apply()
-	Life.new_game(3, {"name": "Alex", "surname": "Vega", "look": Look.default_look()}, "vida")
+	Life.new_game(3, {"name": "Alex", "surname": "Vega", "look": Gente.look(OS.get_environment("YO") if OS.has_environment("YO") else Gente.PROTA[0])}, "vida")
 	s = load("res://scenes/apertura.tscn").instantiate()
 	add_child(s)
 	if not s.is_ready_to_show:

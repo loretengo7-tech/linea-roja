@@ -120,7 +120,9 @@ var _mats: Array[ShaderMaterial] = []      ## los que cambian con la luna y los 
 
 
 ## 1 = la noche roja; 0 = la noche de siempre, con la luna blanca.
+var _contra: DirectionalLight3D      ## la luz de la luna: blanca hasta que se pone roja
 func roja(k: float) -> void:
+	if _contra: _contra.light_color = Color(0.70, 0.79, 1.0).lerp(Color(1.0, 0.30, 0.26), k)
 	for m in _mats: m.set_shader_parameter("roja", k)
 
 
@@ -158,6 +160,7 @@ func _ready() -> void:
 		dl.light_color = l[1]
 		dl.light_energy = l[2]
 		add_child(dl)
+		if _contra == null: _contra = dl
 		dl.look_at_from_position(l[0] * 10.0, Vector3.ZERO)
 	cam = Camera3D.new()
 	cam.fov = 32.0
