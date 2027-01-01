@@ -4,6 +4,9 @@ extends "res://tests/dev/fotografo.gd"
 ## {n, zona, segs, hora, clima, calle: cual de las mas largas (0 la mas larga), s: 0 o 1 el sentido, desde: metros, corre: metros hacia la derecha del carril,
 ##  quien: [[id, derecha, adelante, gesto fijo o ""]], v: metros por segundo, auto: modelo, color, dos: [modelo, derecha, adelante, color],
 ##  cam/cam2: [derecha, alto, adelante] respecto del que va, mira/mira2: [derecha, alto, adelante], fov, fov2, quieta: la camara no lo sigue, gente: false sin multitud}
+##  en: [x, z, rumbo] en metros del lugar en vez de calle: camina en linea recta desde ahi (arena, pasto, una plaza). ropa: {..} se suma al aspecto de todos (a_body, a_hair, hair...).
+##  playa: [x, metros hacia el agua desde la costa, rumbo], lo mismo sobre la arena.
+##  PARADO=1: cuadro vertical; los campos "fov_p" y "cam_p"/"cam2_p" valen solo ahi
 const FPS := 24.0
 var _e: Array = []
 
@@ -27,8 +30,12 @@ func _saca(ruta: String, f: Dictionary, _p: Vector3) -> void:
 	var via: Dictionary = z.graph.path(_e[int(f.get("calle", 0)) % _e.size()][1], int(f.get("s", 0)), 0)
 	var u0: float = f.get("desde", 20.0)
 	var hora: float = f.get("hora", 15.0)
+	var parado := OS.has_environment("PARADO")
+	for k: String in ["cam", "cam2", "mira", "mira2", "fov", "fov2"]:
+		if parado and f.has(k + "_p"): f[k] = f[k + "_p"]
+	if f.has("playa"): f.en = [f.playa[0], Playa.costa(z.ward)[int((float(f.playa[0]) + 480.0) / Playa.PASO)] + float(f.playa[1]), f.playa[2]]
 	var donde := func(u: float, d := 0.0) -> Transform3D:
-		var t := ShibGraph.along(via, u)
+		var t := ShibGraph.along(via, u) if not f.has("en") else Transform3D(Basis(Vector3.UP, -deg_to_rad(float(f.en[2]))), z.ward.at(float(f.en[0]), float(f.en[1]), 0.0)).translated_local(Vector3.FORWARD * (u - float(f.get("desde", 20.0))))
 		t.origin += t.basis.x * (float(f.get("corre", 0.0)) + d)
 		if not f.has("auto"): t.origin.y = _piso(t.origin)
 		return t
@@ -50,7 +57,7 @@ func _saca(ruta: String, f: Dictionary, _p: Vector3) -> void:
 	add_child(frente); extra.append(frente)
 	var gente: Array = []
 	for q: Array in f.get("quien", []):
-		var h := _quien(q[0])
+		var h := _quien(q[0], f.get("ropa", {}))
 		if not autos.is_empty():
 			extra.erase(h); remove_child(h)
 			(autos[gente.size()][0] as VehicleVisual).seat_driver(h)

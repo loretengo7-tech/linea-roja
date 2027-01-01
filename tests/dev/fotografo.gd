@@ -41,9 +41,10 @@ func _ready() -> void:
 	get_tree().quit()
 
 
-func _quien(w: String) -> Human:
+func _quien(w: String, mas := {}) -> Human:
 	var l: Dictionary = Insides.npc_look(w) if Life.data.npcs.has(w) else StoryRun.look_of(w) if not Life.story.cast(w).is_empty() else Gente.look(w)
-	var h := Human.create(l.duplicate(true), false); add_child(h); extra.append(h)
+	l = l.duplicate(true); l.merge(mas, true)
+	var h := Human.create(l, false); add_child(h); extra.append(h)
 	return h
 
 

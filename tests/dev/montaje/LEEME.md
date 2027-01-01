@@ -18,3 +18,7 @@ Las tomas salen del juego, cuadro por cuadro (24 por segundo), y se montan con f
 4. **Montar:** `python3 tests/dev/montaje/montar.py /tmp/tomas /tmp/trailer.mp4` (menos de un minuto). Orden de tomas, voces con su subtítulo y músicas: `guion.py`.
 
 Las voces son las de la apertura, ya grabadas: su texto no se cambia.
+
+## A medio hacer (sin probar)
+
+El tráiler largo se canceló antes de filmar. `carrera_video` (carreras), `vida_video` (teléfono, ropero, radio), los agregados de `filmador.gd` (`en`, `playa`, `ropa`, `PARADO`) y las tomas `t_*.json` y `carrera_*.json` están escritos pero nunca se corrieron.
