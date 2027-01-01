@@ -43,7 +43,7 @@ jobs:
           xcodebuild -showsdks | grep -i iphoneos
 
       # Se crea vacio al principio: si GitHub no deja, se sabe en un minuto y no despues de compilar una hora.
-      # Sin --target: un borrador apuntado a un commit que toca .github se rechaza con 403
+      # Sin --target: con el, GitHub devolvio 403 una vez (corrida 53098060284)
       - name: Borrador de prueba vacio
         if: github.ref != 'refs/heads/main'
         env:
