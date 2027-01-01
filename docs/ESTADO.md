@@ -1,5 +1,11 @@
 # Estado real del proyecto
 
+## Solo Ella y Él, también en partidas viejas (1/1/2027)
+
+- Una partida guardada con uno de los personajes completos que ya no se eligen (`assets/heroes`) pasa a Ella o Él al cargarla; nombre, edad, plata, ropa comprada y avance quedan igual. Esos archivos y los tres conjuntos de prueba de Akari siguen en el repositorio pero no se exportan: unos 27 MB menos de descarga.
+- **Comprobado:** conversión de tres partidas (dos con personaje viejo, una normal que no cambia).
+- **Sin comprobar:** cargar una partida vieja de verdad desde un teléfono.
+
 ## Radio del vehiculo y faros de las motos (1/1/2027)
 
 - **Radio** (`src/audio/radio.gd`): cuatro emisoras (Lluvia, Neón, Sakura y Asfalto) con 16 temas libres, 19 MB nuevos en `assets/audio/radio`. Botón «Radio» al manejar (tecla N en PC) y en Ajustes, Sonido. Siguen al aire aunque nadie las escuche; bajan cuando alguien habla y callan con la música de la historia, sin motor o al bajarse. El archivo se trae en otro hilo.

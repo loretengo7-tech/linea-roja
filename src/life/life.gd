@@ -185,6 +185,11 @@ func _migrate(d: Dictionary) -> Dictionary:
 	for k: String in data.skills:
 		if not d.skills.has(k):
 			d.skills[k] = 0.0
+	# Quien habia elegido un personaje de los que ya no se pueden usar sigue siendo el o ella; nombre, edad y todo lo demas quedan
+	if d.look.get("hero", "") != "":
+		var edad := int(d.look.get("age", Look.AGE))
+		d.look = Gente.look("prota_f" if d.look.get("sex", "m") == "f" else "prota_m")
+		d.look.age = maxi(edad, 18)
 	d.version = VERSION
 	return d
 

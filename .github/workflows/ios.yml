@@ -132,7 +132,7 @@ jobs:
           SRC="build/dd/Build/Products/Release-iphoneos/$APP.app"
           rm -rf build/Payload && mkdir -p build/Payload
           cp -R "$SRC" build/Payload/
-          (cd build && rm -f "$IPA" && zip -qry "$IPA" Payload)
+          (cd build && rm -f "$IPA" && zip -9qry "$IPA" Payload)
 
       - name: Verificar el IPA
         run: |
