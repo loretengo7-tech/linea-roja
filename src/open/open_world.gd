@@ -251,6 +251,7 @@ func _ready() -> void:
 	mirrors.name = "Mirrors"
 	add_child(mirrors)
 	mirrors.setup(self)
+	add_child(EspejoCalle.new())
 	echoes = Echoes.new()
 	echoes.name = "Echoes"
 	add_child(echoes)

@@ -41,6 +41,7 @@ func _ready() -> void:
 	add_child(bichos)
 	var hojas := Hojarasca.new()
 	add_child(hojas)
+	if OS.has_environment("ESPEJO"): add_child(EspejoCalle.new())      # ESPEJO=1: los espejos de las esquinas reflejan
 	for q: String in a[1].split(";"):
 		var p := q.split(",")
 		s.snap(float(p[1]), p[9] if p.size() > 9 else "clear")

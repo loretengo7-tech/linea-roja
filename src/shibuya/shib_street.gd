@@ -19,6 +19,7 @@ const LADERA := {"todos": ["pine_b", "pine_a", "sugi", "cipres", "pine_a"], "mag
 	"miyajima": ["pine_a", "haya", "pine_b", "zelkova"], "takayama": ["sugi", "cipres", "pine_b", "karamatsu"], "kinosaki": ["sugi", "haya", "pine_b", "cipres"], "ine": ["pine_b", "haya", "sugi", "pine_a"]}
 const PARK := ["broad_a", "sakura", "broad_b", "sakura", "pine_a", "broad_a", "sakura"]
 var stalls: Array = []                 ## puestos de comida: [lugar, rumbo, tipo]
+var espejos: Array[Transform3D] = []   ## espejos de esquina, para el que refleja de verdad (src/open/espejo_calle.gd)
 var machines: Array = []               ## expendedoras: [lugar, rumbo, tipo]
 
 
@@ -58,6 +59,7 @@ func build(air: Pausa = null) -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	field = InstanceField.new()
 	field.name = "Mobiliario"
+	add_to_group("calles_con_espejo")
 	add_child(field)
 	var p: Dictionary = ShibuyaPlan.data.props
 	var snow := float(ShibuyaPlan.cur.info.get("nieve", 0.0)) > 0.1
@@ -203,6 +205,7 @@ func build(air: Pausa = null) -> void:
 		var yaw := atan2(cos(v[3]), sin(v[3]))
 		var lejos := 0 if v[0] in ["bola", "bola_f", "cantero", "cantero_b", "basura"] else 1
 		field.add("roji_" + v[0], Models.roji(v[0]), Transform3D(Basis(Vector3.UP, yaw), at), lejos, Color(0, 0, 0, 0), lejos == 1 and v[0] not in ["hiedra", "espejo", "alto"])
+		if v[0] == "espejo": espejos.append(Transform3D(Basis(Vector3.UP, yaw), at))
 		if SOLIDOS.has(v[0]):
 			var b: Vector3 = SOLIDOS[v[0]]
 			_solid(b, at + Vector3(sin(yaw), 0, cos(yaw)) * b.z * 0.5, yaw)

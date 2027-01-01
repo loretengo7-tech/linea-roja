@@ -52,7 +52,7 @@ def duras():
     P = {}
     # espejo de esquina: poste y marco naranja, visera, el reflejo de la calle pintado y la calcomania 注意
     m = P['espejo'] = M(); N = 'e8642a'; m.cil((0, 0, .12), (0, 3.0, .12), .045, N, 8); m.cil((0, 0, .12), (0, .14, .12), .10, 'b9b4ad', 8); o = np.array((0, 2.72, .24)); e = np.array((0, -.16, 1.)); e /= np.linalg.norm(e)
-    u = np.array((1., 0, 0)); w = np.cross(e, u); m.cil(o - e * .10, o, .40, N, 18); m.cil((0, 2.72, .12), o - e * .08, .05, N, 6); T = np.linspace(0, 2 * np.pi, 18, endpoint=False)
+    u = np.array((1., 0, 0)); w = np.cross(e, u); m.cil(o - e * .10, o + e * .010, .40, N, 18); disco(m, o - e * .10, .40, 'c9501c', 18, -e); m.cil((0, 2.72, .12), o - e * .08, .05, N, 6); T = np.linspace(0, 2 * np.pi, 18, endpoint=False)
     k = o + e * .012; an = lambda r, t: k + r * (u * np.cos(t) + w * np.sin(t)); R = .355
     def franja(a, b, c, z):      # tajada horizontal del disco entre dos alturas
         xa, xb = [np.sqrt(max(R * R - q * q, 0)) for q in (a, b)]; q = k + e * z; m.cara([q + u * x + w * y for x, y in ((-xa, a), (xa, a), (xb, b), (-xb, b))], c)
