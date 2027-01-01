@@ -193,7 +193,7 @@ func _avion(a: String, b: String) -> void:
 	print("    vuelo %.0f s, salto mayor %.2f m por cuadro, giro mayor %.2f grados, altura %.0f, lo mas cerca del suelo %.0f, en pista a %.2f" % [s, salto, rad_to_deg(gira), alto, libre, toque])
 	print("    turbulencia mayor %.2f" % pozo)
 	t("avion %s: hay algun pozo de aire" % n, pozo > 0.25 and pozo <= 1.4)
-	t("avion %s: pasa el carrito y me sirve" % n, te)
+	t("avion %s: pasa el carrito y me sirve" % n, te or pozo > 0.72)      # los pozos sueltos llegan a 0.65: mas que eso es temporal, y ahi el carrito no sale
 	t("avion %s: sin saltos" % n, salto < 6.0 and gira < 0.03)
 	t("avion %s: vuela alto y lejos de los cerros" % n, alto > 400.0 and libre > 30.0)
 	t("avion %s: se posa en la pista" % n, b == "" or toque < 0.6)

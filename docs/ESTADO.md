@@ -1,5 +1,18 @@
 # Estado real del proyecto
 
+## Locales con fondo, casas distintas, líneas de la calle, aeropuerto nuevo y valijas (1/1/2027)
+
+Segunda tanda de fallas vistas por el dueño en un iPhone.
+
+- **Locales que no se visitan** (`shaders/vidriera.gdshaderinc`, `tools/vitrinas.gd` y `.py`): detrás del vidrio había una foto plana. Ahora hay 32 interiores hechos con los muebles de los locales que sí se visitan, guardados con color y distancia: al caminar, cada cosa se corre según lo lejos que está. El letrero (`tools/shibuya/rotulos.py`, nombres inventados) coincide con lo que se ve adentro. De muy de costado la gente del interior todavía se ve algo cortada.
+- **Casas repetidas** (`shaders/shib_facade.gdshaderinc`, `src/world/relieves.gd`, `tools/shibuya/relieves.py`): 12 tipos de casa y 10 de ventana, con balcones, aleros, rejas, aires acondicionados, toldos y plantas que salen de la pared. Las piezas están en `assets/<barrio>/relieve.bin` (18 MB entre los 30) y se dibujan solo de cerca: 0, 34, 48 o 64 m según la calidad.
+- **Líneas de la calle** (`tools/shibuya/lineas.py` y `.gd`): la raya blanca se metía en la boca de cada pasaje y hacía escalones. En los 30 barrios se cortó en las bocas y se alisó, hasta 40 cm. Son 5 MB (`lineas.bin`): solo los vértices que cambian, escritos sobre la malla al cargar.
+- **Terminal de los aeropuertos** (`src/pais/terminal_edificio.gd`, `shaders/terminal.gdshader`): nueva, igual en los cinco. Techo blanco con claraboyas, cerchas, piso de granito con reflejos calculados, mostradores, máquinas para hacer el trámite, dos pisos de locales, sala de espera, puertas, marquesina y grullas de papel. Los puntos donde se compra, se embarca y se sube no se movieron. No apareció una terminal entera con licencia libre que se viera bien: el edificio es diseño propio. Los mostradores, los asientos, los carritos, las mangas y el tractor son modelos CC BY de Sketchfab, aligerados (`tools/pais/aeropuerto_piezas.py`; los originales están en la rama `claude/aeropuerto-sketchfab`).
+- **Nieve y lluvia adentro de la terminal** (`WorldSky.tapas`, `shaders/techado.gdshaderinc`): ya no entran.
+- **Valijas** (`src/shibuya/shib_folk.gd`, `tests/dev/bake_people.gd`): quien lleva una la agarra de la manija.
+- **Comprobado:** @@PRUEBAS@@ Capturas de Yotsuya, Kamakura y de la terminal en los tres estilos, de día y de noche.
+- **Sin comprobar:** todo esto en un teléfono. Lo que más puede pesar en FPS son los interiores con fondo y el relieve de las casas; si hace falta, baja con la calidad de gráficos.
+
 ## Pared invisible, casas encimadas, autos rotos, espejos de la calle y casco (1/1/2027)
 
 Cinco fallas vistas por el dueño en un iPhone con la 2.1.6, estilo animé.
