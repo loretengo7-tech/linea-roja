@@ -385,7 +385,8 @@ func _otra_cabeza(cuerpo: String, cara: String, m: ShaderMaterial, suya: Diction
 	return h
 
 
-const HOLGURA := {"akai": 1.075, "rodetes": 1.045, "corto_c": 1.09, "lacio": 1.065, "largo_a": 1.09, "largo_b": 1.125, "f_miko": 1.10, "f_rosa": 1.02, "f_blusa": 1.01}      # peinados que dejaban ver la coronilla y cuerpos de cabeza mas grande (medido cuero cabelludo contra pelo en las 420 combinaciones)
+const PELO_DE := {"akai": "f_akai", "hoshi": "f_hoshi"}      # en su propia cabeza calza justo
+const HOLGURA := {"akai": 1.075, "hoshi": 1.075, "rodetes": 1.045, "corto_c": 1.09, "lacio": 1.065, "largo_a": 1.09, "largo_b": 1.125, "f_miko": 1.10, "f_rosa": 1.02, "f_blusa": 1.01}      # peinados que dejaban ver la coronilla y cuerpos de cabeza mas grande (medido cuero cabelludo contra pelo en las 420 combinaciones)
 func _apply_anime(l: Dictionary) -> void:
 	var a := Look.anime(l)
 	var info := _anime_part(a.body)
@@ -470,7 +471,7 @@ func _apply_anime(l: Dictionary) -> void:
 			var n := MeshInstance3D.new()
 			n.name = "Hair_LOD%d" % k
 			n.mesh = parts[k]
-			n.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * float(suya.k) * (1.0 if a.hair == "akai" and suya.has("propio") else HOLGURA.get(a.hair, 1.0)) * (HOLGURA.get(a.body, 1.0) if suya == info else 1.0)), rest.origin)
+			n.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * float(suya.k) * (1.0 if PELO_DE.get(a.hair, "-") == (a.cara if a.get("cara", "") != "" else Look.ROPA[a.body].base if Look.ROPA.has(a.body) else a.body) else HOLGURA.get(a.hair, 1.0)) * (HOLGURA.get(a.body, 1.0) if suya == info else 1.0)), rest.origin)
 			att.add_child(n)
 			_dress(n, hm)
 			if ink and k == 0:
@@ -478,7 +479,7 @@ func _apply_anime(l: Dictionary) -> void:
 			if k == 0:
 				n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if _infos["anime_pelo_" + a.hair].has("cadenas") and not npc:
-			Melena.en(self, att, _infos["anime_pelo_" + a.hair].cadenas)
+			Melena.en(self, att, _infos["anime_pelo_" + a.hair].cadenas, _infos["anime_pelo_" + a.hair].get("cortas", 0.0))
 	var lib := _library(sex)
 	gait = _gaits[sex]
 	skeleton.motion_scale = skeleton.get_bone_global_rest(skeleton.find_bone("Bip01 Pelvis")).origin.y / _pelvis("Male_Adult_09" if sex == "m" else "Female_Adult_08")

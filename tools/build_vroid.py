@@ -18,9 +18,11 @@ CUERPOS = {   # vrm del cuerpo, vrm de la cara, sexo, altura
  'f_colegio': ('arisa', 'arisa', 'f', 1.62), 'f_blusa': ('megumi', 'megumi', 'f', 1.60), 'f_yukata': ('base_female', 'janna', 'f', 1.61), 'm_colegio': ('souta', 'souta', 'm', 1.75), 'm_cardigan': ('yong', 'yong', 'm', 1.77), 'm_yukata': ('base_male', 'muestra_c', 'm', 1.76),
  'm_abrigo': ('fumiriya', 'fumiriya', 'm', 1.78), 'm_urbano': ('muestra_c', 'muestra_c', 'm', 1.75), 'f_capa': ('shino', 'shino', 'f', 1.60), 'f_urbana': ('muestra_a', 'muestra_a', 'f', 1.61), 'f_marina': ('muestra_b', 'muestra_b', 'f', 1.63),
  'f_akai': ('akai', 'akai', 'f', 1.66),      # modelo del dueño: cuerpo, cara y pelo tal cual; la ropa la hace tools/estilo/tejido_akari.py
+ 'f_hoshi': ('estrella', 'estrella', 'f', 1.64),      # otro modelo del dueño: entero, con su ropa; el pelo lo hace tools/estilo/hoshi_vrm.py
  'f_noche': ('oscura', 'oscura', 'f', 1.62), 'f_miko': ('youko', 'youko', 'f', 1.61)}
 # recien baniado: sin ropa que se vea, con una toalla larga hecha sobre el cuerpo (lo que queda debajo no se dibuja). <sexo>_toalla_<cuerpo de la misma cara>
 CUERPOS.update({f'{k[0]}_toalla_{k[2:]}': ('base_female' if k[0] == 'f' else 'base_male', *CUERPOS[k][1:]) for k in ('f_uni', 'f_verde', 'f_rosa', 'f_blanco', 'm_uni', 'm_buzo', 'f_colegio', 'f_blusa', 'f_yukata', 'm_colegio', 'm_cardigan', 'm_yukata')})
+PROPIOS = ('f_akai', 'f_hoshi')      # con sus colores, tres falanges por dedo y sin reducir la cara
 RECORTE = ('m_abrigo', 'm_urbano', 'f_capa', 'f_urbana', 'f_marina', 'f_noche', 'f_miko', 'm_cardigan')
 PELOS = {'bob': 'avatarsample_d_0', 'rodetes': 'avatarsample_e', 'melena': 'avatarsample_f', 'coleta': 'avatarsample_g', 'colitas': 'hairsample_female', 'corto': 'hairsample_male', 'lacio': 'arisa', 'hongo': 'megumi', 'alta': 'janna', 'mechon': 'mia', 'revuelto': 'souta', 'lado': 'akira', 'capas': 'youko', 'ondas': 'fumiriya', 'shino': 'shino', 'largo_a': 'muestra_a', 'largo_b': 'muestra_b', 'corto_c': 'muestra_c', 'oscuro': 'oscura', 'maya': 'maya', 'gala': 'emily'}
 PIEZAS = ('FaceMouth', 'EyeWhite', 'FaceEyeline', 'FaceEyelash', 'FaceBrow', 'EyeIris', 'EyeHighlight', 'Face_00')
@@ -133,7 +135,20 @@ class Viejo(Vrm):
         return list(o.values())
 
 
-def abre(n): return (Viejo if n == 'akai' else Vrm if b'J_Bip_C_Hips' in open(f'{SRC}/{n}/m.glb', 'rb').read(3000000) else Sk)(n)
+class Estrella(Vrm):
+    """Modelo del dueño ya optimizado: pocas laminas con todo junto. Se vuelve a separar por el lugar de cada triangulo en la lamina."""
+    DE = {'Cara': lambda u, v: np.where((u > .5) & (v > .5), 'FaceMouth', np.where((u < .5) & (v > .5), 'EyeWhite', 'Face_00')),
+          'CaraDetalle': lambda u, v: np.where(v < .25, 'EyeIris', np.where(v < .5, 'EyeHighlight', np.where(u > .5, 'FaceBrow', np.where(v > .865, 'FaceEyelash', 'FaceEyeline')))),
+          'Ropa': lambda u, v: np.where(u > .752, np.where(v < .5, 'Tops', 'Accessory'), np.where(v < .538, np.where(u > .537, 'Tops', 'Bottoms'), 'Shoes')), 'Piel': lambda u, v: np.full(len(u), 'Body')}
+    def parts(s, mesh):
+        o = []
+        for k, m, V, N, U, W, sp, T in Vrm.parts(s, mesh):
+            if k not in s.DE: continue
+            c = U[T].mean(1); z = s.DE[k](c[:, 0], c[:, 1]); o += [(n, m, V, N, U, W, sp, T[z == n]) for n in np.unique(z)]
+        return o
+
+
+def abre(n): return Estrella(n) if n == 'estrella' else (Viejo if n == 'akai' else Vrm if b'J_Bip_C_Hips' in open(f'{SRC}/{n}/m.glb', 'rb').read(3000000) else Sk)(n)
 def ojo(v): return v.fix(v.world[next(i for i, n in enumerate(v.name) if n == 'J_Adj_L_FaceEye')]) - v.J['Head']
 def uni(v):
     """Tamanio de cabeza de un avatar de Sketchfab en medidas de los de VRoid (vienen en escalas distintas)."""
@@ -155,6 +170,7 @@ def gestos(v):
             nm = [n.split('Fcl_')[-1].lower() for n in (q.get('extras') or me.get('extras'))['targetNames']]; k = v.j['materials'][q['material']]['name']
             if k in o or 'brw_angry' not in nm: continue
             o[k] = (v.fix(v.acc(q['attributes']['POSITION'])), v.acc(q['attributes']['TEXCOORD_0']).astype(float), {g: v.fix(v.acc(q['targets'][nm.index(s.lower())]['POSITION'])) for g, s in GESTOS.items()})
+    if isinstance(v, Estrella): o = {n: o[k] for k in o for n in ('Face_00', 'EyeWhite', 'FaceMouth', 'EyeIris', 'EyeHighlight', 'FaceBrow', 'FaceEyelash', 'FaceEyeline') if (n in ('Face_00', 'EyeWhite', 'FaceMouth')) == (k == 'Cara')}
     if getattr(v, 'orejas', 0):      # las orejas no tienen gestos
         for k in o:
             if 'Face_00' in k: o[k] = (*o[k][:2], {g: np.concatenate([d, np.zeros((v.orejas, 3))]) for g, d in o[k][2].items()})
@@ -399,7 +415,9 @@ def cuerpo(id, cara=False):
     cell = {'Body': (0, 0, 512), 'Tops': (512, 0, 512), 'Onepice': (512, 0, 512), 'Face_00': (0, 512, 512), 'Bottoms': (512, 512, 256), 'Shoes': (768, 512, 256), 'EyeIris': (512, 768, 128), 'EyeWhite': (640, 768, 128), 'EyeHighlight': (512, 896, 128), 'FaceMouth': (640, 896, 128), 'FaceEyelash': (768, 768, 128), 'FaceEyeline': (896, 768, 128), 'FaceBrow': (768, 896, 128), 'Accessory': (896, 896, 128), 'Falda': (512, 0, 512), 'Calza': (1016, 1016, 8)}
     zone = {'Body': 5, 'Face_00': 5, 'Tops': 1, 'Onepice': 1, 'Bottoms': 2, 'Shoes': 3, 'EyeIris': 7, 'EyeHighlight': 6, 'FaceEyelash': 8, 'FaceEyeline': 6, 'FaceBrow': 8, 'EyeWhite': 0, 'FaceMouth': 0, 'Accessory': 0, 'Falda': 1, 'Calza': 0}
     for k in ('Tops', 'Onepice', 'Bottoms', 'Shoes', 'Accessory'): cell[k + '_borde'] = cell[k]; zone[k + '_borde'] = zone[k] + .5      # media zona = con recorte
-    A = np.zeros((1024, 1024, 4), np.uint8); ref = {}
+    L2 = 1024
+    if id == 'f_hoshi': cell.update({'Bottoms': (0, 0, 512), 'Body': (512, 512, 256)}); cell = {k: tuple(2 * x for x in c) for k, c in cell.items()}; L2 = 2048      # su ropa tiene mucho dibujo: lamina doble y el jean en el lugar grande
+    A = np.zeros((L2, L2, 4), np.uint8); ref = {}
     for p in P2:
         x, y, c = cell[p['kind']]; z = int(zone[p['kind']]); im = p['im'] or Image.new('RGBA', (8, 8), (255, 255, 255, 255))
         # el recorte usa el rectangulo de UV que de verdad se ve
@@ -422,10 +440,10 @@ def cuerpo(id, cara=False):
         elif z in (1, 2, 3, 0): q[..., 3] = 255
         if corte: q[..., 3] = np.where(alfa < 118, alfa * .9, 132 + q[..., 3] * (123 / 255))      # abajo de la mitad se recorta; arriba, cuanto toma el color
         A[y:y + c, x:x + c] = q
-        p['uv2'] = np.stack([(x + .5 + (p['U'][:, 0] - lo[0]) / (hi[0] - lo[0]) * (c - 1)) / 1024, 1 - (y + .5 + (p['U'][:, 1] - lo[1]) / (hi[1] - lo[1]) * (c - 1)) / 1024], 1)
+        p['uv2'] = np.stack([(x + .5 + (p['U'][:, 0] - lo[0]) / (hi[0] - lo[0]) * (c - 1)) / L2, 1 - (y + .5 + (p['U'][:, 1] - lo[1]) / (hi[1] - lo[1]) * (c - 1)) / L2], 1)
         if z in (1, 2, 3, 5, 7, 8):
             # tono medio de lo que se ve, pesado por superficie
-            t = p['T']; c3 = p['uv2'][t].mean(1); px = A[np.clip(((1 - c3[:, 1]) * 1024).astype(int), 0, 1023), np.clip((c3[:, 0] * 1024).astype(int), 0, 1023)]; on = px[:, 3] > 128; ar = np.linalg.norm(np.cross(p['V'][t[:, 1]] - p['V'][t[:, 0]], p['V'][t[:, 2]] - p['V'][t[:, 0]]), axis=1)
+            t = p['T']; c3 = p['uv2'][t].mean(1); px = A[np.clip(((1 - c3[:, 1]) * L2).astype(int), 0, L2 - 1), np.clip((c3[:, 0] * L2).astype(int), 0, L2 - 1)]; on = px[:, 3] > 128; ar = np.linalg.norm(np.cross(p['V'][t[:, 1]] - p['V'][t[:, 0]], p['V'][t[:, 2]] - p['V'][t[:, 0]]), axis=1)
             if on.sum() > 3: v = np.average(lin(px[on, :3] / 255.), axis=0, weights=ar[on] + 1e-9); ref.setdefault(str(z), []).append((v, ar[on].sum()))
     if cara:      # misma cuenta que rest(): la cabeza no gira, solo se corre; aca queda con origen en su articulacion
         V, T, U, Z, NN, off, D = [], [], [], [], [], 0, {g: [] for g in GESTOS}
@@ -446,7 +464,7 @@ def cuerpo(id, cara=False):
     ref = {k: [float(x) for x in sum(v * w for v, w in l) / sum(w for _, w in l)] for k, l in ref.items()}
     os.makedirs(OUT, exist_ok=True); Image.fromarray(A, 'RGBA').save(f'{OUT}/{id}.png', optimize=True)
     # --- pesos y pose de reposo del esqueleto comun, con los largos propios
-    if id == 'f_akai':      # la punta de cada dedo tiene su articulacion, como en el modelo
+    if id in PROPIOS:      # la punta de cada dedo tiene su articulacion, como en el modelo
         bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT'); eb = arm.data.edit_bones; iv = arm.matrix_world.inverted()
         for b in [f'{a} Finger{f}' for a in 'LR' for f in range(5)]:
             m = eb['Bip01 ' + b + '1']; n = eb.new('Bip01 ' + b + '2'); P[b + '2'] = P[b + '1'] + (P[b + '1'] - P[b]) * .7; n.length = m.length; q = m.matrix.copy(); q.translation = iv @ Vector(P[b + '2']); n.matrix = q; n.parent = m; n.use_deform = True; par[b + '2'] = b + '1'; order.append(b + '2')
@@ -491,7 +509,7 @@ def cuerpo(id, cara=False):
     for b in arm.data.edit_bones: m = mt4[b.name]; m.translation = inv @ Vector(Q[b.name[6:]]); b.matrix = m
     bpy.ops.object.mode_set(mode='OBJECT')
     objs = []
-    L0 = {'Body': 1., 'Shoes': 1., 'Face_00': 1., 'FaceMouth': .4} if id == 'f_akai' else {'Body': .55, 'Tops': .75, 'Onepice': .85, 'Bottoms': .6, 'Shoes': .55, 'Face_00': .85, 'FaceMouth': .25, 'Accessory': .5}; L1 = {'Body': .14 if id != 'f_akai' else .2, 'Tops': .24, 'Onepice': .28, 'Bottoms': .24, 'Shoes': .16, 'Tops_borde': .5, 'Onepice_borde': .5, 'Bottoms_borde': .5, 'Face_00': .22, 'FaceEyeline': .3, 'FaceEyelash': .3, 'FaceBrow': .3, 'EyeIris': .3, 'EyeWhite': 1., 'Accessory': .2, 'Falda': .35, 'Calza': .5}
+    L0 = {'Body': 1., 'Shoes': 1., 'Face_00': 1., 'FaceMouth': .4} if id == 'f_akai' else {'Body': .9, 'Tops': .8, 'Bottoms': .8, 'Shoes': .5, 'Accessory': .6, 'Face_00': 1., 'FaceMouth': .5} if id == 'f_hoshi' else {'Body': .55, 'Tops': .75, 'Onepice': .85, 'Bottoms': .6, 'Shoes': .55, 'Face_00': .85, 'FaceMouth': .25, 'Accessory': .5}; L1 = {'Body': .14 if id != 'f_akai' else .2, 'Tops': .24, 'Onepice': .28, 'Bottoms': .24, 'Shoes': .16, 'Tops_borde': .5, 'Onepice_borde': .5, 'Bottoms_borde': .5, 'Face_00': .22, 'FaceEyeline': .3, 'FaceEyelash': .3, 'FaceBrow': .3, 'EyeIris': .3, 'EyeWhite': 1., 'Accessory': .2, 'Falda': .35, 'Calza': .5}
     for lod, K in ((0, L0), (1, L1)):
         part = []
         for p in P2:
@@ -500,7 +518,7 @@ def cuerpo(id, cara=False):
         objs.append(join(f'Body_LOD{lod}', part, arm))
     arm.name = 'Skel'; export(f'{OUT}/{id}.glb', objs, arm)
     f = next(p for p in P2 if p['kind'] == 'Face_00')['X']; eye = Q['Head'][2] + ojo(vf)[2] * kf * s
-    json.dump({'sex': sex, **({'propio': True} if id == 'f_akai' else {}), 'ref': ref, 'eye_z': float(eye), 'eye_y': float(f[np.abs(f[:, 2] - eye) < .02][:, 1].min()), 'extra': False, 'height': h, 'k': s * uni(vb), 'top': float(max(p['X'][:, 2].max() for p in P2))}, open(f'{OUT}/{id}.json', 'w')); print('OK', id, {k: [round(x, 3) for x in v] for k, v in ref.items()})
+    json.dump({'sex': sex, **({'propio': True} if id in PROPIOS else {}), 'ref': ref, 'eye_z': float(eye), 'eye_y': float(f[np.abs(f[:, 2] - eye) < .02][:, 1].min()), 'extra': False, 'height': h, 'k': s * uni(vb), 'top': float(max(p['X'][:, 2].max() for p in P2))}, open(f'{OUT}/{id}.json', 'w')); print('OK', id, {k: [round(x, 3) for x in v] for k, v in ref.items()})
 
 
 def pelo(id):

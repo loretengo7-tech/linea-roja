@@ -89,4 +89,4 @@ def pelo():
     s.guarda(R / 'pelo_akai.glb'); ref = L[:, :512].reshape(-1, 3).mean(0); (R / 'pelo_akai.json').write_text(json.dumps({'propio': True, 'ref': ref.round(3).tolist(), 'top': float(X[:, 1].max()), 'cadenas': cad}))
 
 
-cuello(); calza(); pelo()
+if __name__ == '__main__': cuello(); calza(); pelo()

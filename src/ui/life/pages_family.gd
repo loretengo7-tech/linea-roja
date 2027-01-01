@@ -6,6 +6,7 @@ extends LifePages
 ## Vista previa de una persona girando despacio.
 class Preview extends SubViewportContainer:
 	var node: Node3D
+	var cam: Camera3D
 	func _init(n: Node3D, h: float, tall: float) -> void:
 		node = n
 		stretch = true
@@ -35,6 +36,11 @@ class Preview extends SubViewportContainer:
 		c.fov = 26.0
 		v.add_child(c)
 		c.position = Vector3(0, tall * 0.54, tall * 2.55)
+		cam = c
+	## Encuadra a esta altura y distancia.
+	func encuadra(alto: float, lejos: float) -> Preview:
+		cam.position = Vector3(0, alto, lejos)
+		return self
 	func _process(dt: float) -> void: node.rotation.y += dt * 0.5
 
 

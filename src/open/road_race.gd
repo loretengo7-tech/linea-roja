@@ -11,6 +11,7 @@ const LIST := {
 	"electrica": ["Corriente Alterna", "k:shibuya", "k:akihabara", 200, [3200, 1500, 600], [["kaito", "volta_ev", 0.80, "c9a227"], ["hana", "brisa_hatch", 0.74, "e07aa0"], ["rei", "bmw_m4", 0.84, "26262b"]], "Shibuya → Akihabara"],
 	"torre": ["Subida a la Torre", "k:akihabara", "m:tokio:deck_up", 250, [3800, 1800, 700], [["hayate", "bmw_m4", 0.88, "101014"], ["kaito", "volta_ev", 0.82, "c9a227"], ["zen", "kappa_6r", 0.80, ""]], "Akihabara → Tokio"],
 	"costera": ["Regreso a la Costa", "k:tokio", "c:-300:396", 300, [4600, 2200, 900], [["hayate", "bmw_m4", 0.92, "101014"], ["zen", "kappa_6r", 0.86, ""], ["rei", "amg_gt3", 0.88, "c9302c"]], "Tokio → Playa Coral"],
+	"estrellas": ["Mano a mano con Hoshi", "c:-300:396", "k:akihabara", 350, [5200, 1200], [["hoshi", "yoru_1000", 0.94, ""]], "Playa Coral → Akihabara"],
 }
 const REACH := 16.0              ## a esta distancia de la llegada se da por terminada
 
@@ -78,7 +79,7 @@ func enter(k: String) -> void:
 	var opts := [["Correr contra %d rivales  ·  %s" % [l[5].size(), Life.money(l[3])], _pay_and_go.bind(k)]]
 	for f: int in world.net.friends:
 		opts.append(["Correr con " + world.net.friends[f].name, _invite.bind(k, f)])
-	world.ui.choose(l[0], "%s. Vale cualquier camino. Premios: %s, %s y %s." % [l[6], Life.money(l[4][0]), Life.money(l[4][1]), Life.money(l[4][2])], opts)
+	world.ui.choose(l[0], "%s. Vale cualquier camino. Premios: %s." % [l[6], ", ".join(PackedStringArray(l[4].map(func(x: float) -> String: return Life.money(x))))], opts)
 
 
 func _pay_and_go(k: String) -> void:

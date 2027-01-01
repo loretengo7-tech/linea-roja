@@ -22,12 +22,26 @@ func side() -> Array: return book().side
 func cast(who: String) -> Dictionary: return book().cast.get(who, {})
 ## Conjunto que se le eligio a alguien de la historia desde el telefono; vacio = el suyo.
 func ropa(who: String) -> Dictionary: return rec().get("ropa", {}).get(who, {})
-func vestir(who: String, cuerpo: String) -> void:
+func vestir(who: String, cuerpo: String) -> void: _elige(who, {"a_body": cuerpo})
+## Peinado y su color (lugar en Look.ANIME_HAIRS). El propio vuelve con su color de siempre.
+func peinar(who: String, pelo: String, color: int) -> void:
+	_elige(who, {"a_hair": pelo, "hair": -1 if pelo == cast(who).get("a_hair", "") else color})
+
+
+func _elige(who: String, que: Dictionary) -> void:
 	var r: Dictionary = rec().get_or_add("ropa", {})
-	if cuerpo == "" or cuerpo == cast(who).get("a_body", ""):
+	var o: Dictionary = r.get(who, {})
+	for k: String in que:
+		if str(que[k]) in ["", "-1"] or k != "hair" and que[k] == cast(who).get(k, ""):
+			o.erase(k)
+		else:
+			o[k] = que[k]
+	if o.is_empty():
 		r.erase(who)
 	else:
-		r[who] = {"a_body": cuerpo}
+		r[who] = o
+
+
 func done(id: String) -> bool: return id in rec().done
 func marca(m: String) -> bool: return Look.years(Life.s.look) >= 18 if m == "adulto" else m in rec().marcas
 

@@ -1,5 +1,15 @@
 # Estado real del proyecto
 
+### Hoshi: personaje nuevo, y ropa y peinado que se cambian desde el teléfono
+
+- **Hoshi** (nombre provisorio): modelo propio del dueño, con su cara, su pelo degradé con estrellitas, su musculosa YORU y su jean ancho. El VRM no está en el repositorio. Conversión: clase `Estrella` en `tools/build_vroid.py` (vuelve a separar las láminas por partes) y `tools/estilo/hoshi_vrm.py` (pelo con sus 15 cadenas de huesos). 44 gestos. Entera: unos 45.000 triángulos de cerca, 9.000 de lejos.
+- **Dónde está:** carrera nueva «Mano a mano con Hoshi» (Playa Coral → Akihabara, en una Yoru 1000) y cuenta propia en Tanzaku con seis publicaciones. Sin voz ni diálogos todavía. No entra en los episodios ni se puede jugar con ella.
+- **Ropa y peinado** (Teléfono → Historia): vale para Akari y para Hoshi, con la persona girando al lado. Todos los conjuntos, los cortes de pelo y los mismos colores del creador; «Lo suyo» vuelve a lo original. Las partidas que ya tenían ropa elegida siguen igual. Falta sumar a Ren cuando llegue su modelo (`ROPERO` en `pages_phone.gd`).
+- **Medias y ropa de todos:** se borraron las rayitas color piel que se colaban en las costuras (`tools/estilo/costuras.py`, 20 láminas).
+- El cartel de las carreras de ciudad a ciudad ya no exige tres premios.
+- **Comprobado:** `ropero` (nueva) 105 bien y 0 mal; `story_test carrera:estrellas` 6 y 0; menú 45, touch 41, rules 13, save 7, estilo 89, sin fallas; 530 guiones sin errores; capturas de las ropas, los cortes, los gestos y la página del teléfono.
+- **Sin comprobar:** nada en un teléfono; la captura de la carrera en el mundo entero (esta máquina se quedó sin memoria: se vio a Hoshi en la moto en una escena aparte); el estilo mixto (en el realista es una mujer realista cualquiera, como pasa con Akari); la carrera completa jugada a mano; cada corte con cada ropa, mirado uno por uno. Quedan puntitos sueltos en algunas medias.
+
 ### Motos: 22 modelos nuevos, para quien juega y para el tránsito
 
 - 22 motos de Sketchfab (CC BY, en `LICENCIAS.md`): deportivas y de pista, naked, clásicas y chicas. Marcas inventadas; se borraron logos, auspiciantes y patentes de los modelos. Se compran en la concesionaria; ocho también salen usadas. `tools/motos_leer.py` y `tools/motos.py`.

@@ -23,7 +23,7 @@ var sim: SpringBoneSimulator3D
 var _cuerpos: Array = []
 
 
-static func en(h: Human, att: Node3D, cadenas: Array) -> Melena:
+static func en(h: Human, att: Node3D, cadenas: Array, cortas := 0.0) -> Melena:
 	var partes := att.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Hair_LOD"))
 	if partes.is_empty():
 		return null
@@ -66,7 +66,10 @@ static func en(h: Human, att: Node3D, cadenas: Array) -> Melena:
 		m.sim.set_end_bone_direction(c, SkeletonModifier3D.BONE_DIRECTION_FROM_PARENT)
 		m.sim.set_end_bone_length(c, 0.03 if cadenas[c].size() < 6 else 0.07)
 		m.sim.set_radius(c, 0.012)
-		var corta: bool = cadenas[c].size() < 6      # flequillo: vuelve enseguida a su lugar
+		var largo := 0.0
+		for j in range(1, (cadenas[c] as Array).size()):
+			largo += Vector3(cadenas[c][j][0], cadenas[c][j][1], cadenas[c][j][2]).distance_to(Vector3(cadenas[c][j - 1][0], cadenas[c][j - 1][1], cadenas[c][j - 1][2]))
+		var corta: bool = largo < cortas if cortas > 0.0 else cadenas[c].size() < 6      # flequillo: vuelve enseguida a su lugar
 		m.sim.set_stiffness(c, 2.2 if corta else 4.0)      # las colitas, firmes y pesadas: al paso cuelgan apenas atras, lejos de los brazos
 		m.sim.set_drag(c, 0.30 if corta else 0.48)
 		m.sim.set_gravity(c, 0.15 if corta else 1.8)

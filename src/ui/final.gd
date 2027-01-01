@@ -163,7 +163,7 @@ func _creditos() -> void:
 		_rubro("Quien se olvidó para que ella volviera", [String(Life.s.name)])
 	_rubro("La chica que nadie veía", ["Akari"])
 	_rubro("La esperaron", ["Ren", "Kiku", "El Farolero", "Yoru"])
-	for k: String in ["akari", "ren", "kiku", "farolero", "yoru"]:
+	for k: String in ["akari", "ren", "kiku", "farolero", "yoru", "hoshi"]:
 		gente.erase(k)
 	_rubro("Guardaron una luz", [" · ".join(PackedStringArray(gente.values()))])
 	_aire(50)

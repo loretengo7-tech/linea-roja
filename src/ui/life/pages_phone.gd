@@ -491,7 +491,7 @@ func _story(b: VBoxContainer, a: Dictionary) -> void:
 		_album(b)
 		return
 	if a.get("ropa", "") != "":
-		_ropa(b, a.ropa)
+		_ropa(b, a)
 		return
 	ui.row(b, "Cuaderno de misiones", "Todos los episodios y las crónicas, paso por paso, con guías de cómo se hace y cómo llegar.", [["Abrir", func() -> void:
 		ui.close()
@@ -511,7 +511,7 @@ func _story(b: VBoxContainer, a: Dictionary) -> void:
 			ui.close()
 			Game.change_scene("res://scenes/final.tscn"), not Life.s.get("final", false)]])
 	if Estilo.anime:
-		ui.row(b, "Ropa de Akari", "Elegí qué se pone. Vale para los episodios y para cuando te acompaña.", [["Elegir", func() -> void: ui.open("phone", {"app": "story", "ropa": "akari"}), true]])
+		ui.row(b, "Ropa y peinado", "Akari y Hoshi: elegí qué se ponen, el corte y el color de pelo.", [["Elegir", func() -> void: ui.open("phone", {"app": "story", "ropa": "akari"}), true]])
 	if not r.fotos.is_empty():
 		ui.row(b, "Álbum de Akari", "%d de %d lugares" % [r.fotos.size(), Life.story.chapters().size()], [["Ver", func() -> void: ui.open("phone", {"app": "story", "album": true}), true]])
 	var f := run.mate_ready()
@@ -544,10 +544,30 @@ func _story(b: VBoxContainer, a: Dictionary) -> void:
 const ACTOS := [[1, "Acto 1 · La chica que nadie ve"], [7, "Acto 2 · Lo que guardan las montañas"], [16, "Acto 3 · Mil puertas rojas"], [22, "Acto 4 · El mar en silencio"], [26, "Acto 5 · La nieve no hace ruido"], [31, "Acto 6 · La segunda noche roja"]]
 
 
-## El guardarropa de alguien de la historia: lo suyo, los conjuntos del juego y las prendas compradas.
-func _ropa(b: VBoxContainer, who: String) -> void:
+const ROPERO := ["akari", "hoshi"]      ## a quienes se les elige ropa y peinado
+
+
+## El guardarropa de alguien de la historia: lo suyo, los conjuntos del juego, las prendas compradas, los cortes de pelo y su color.
+func _ropa(b: VBoxContainer, a: Dictionary) -> void:
+	var who: String = a.ropa
 	var c := Life.story.cast(who)
-	ui.title(b, "Ropa de " + String(c.name))
+	var pelo: bool = a.get("pelo", false)
+	var va := func(quien: String, p: bool) -> void: ui.open("phone", {"app": "story", "ropa": quien, "pelo": p})
+	ui.buttons(b, ROPERO.map(func(k: String) -> Array: return [Life.story.cast(k).name, va.bind(k, pelo), k == who]))
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_child(PagesFamily.Preview.new(Human.create(StoryRun.look_of(who)), 380.0, 1.7).encuadra(1.36 if pelo else 0.86, 1.75 if pelo else 3.95))
+	b.add_child(h)
+	ui.buttons(b, [["Ropa", va.bind(who, false), not pelo], ["Corte y color", va.bind(who, true), pelo]])
+	var cambio := func(f: Callable) -> Callable: return act(func() -> void:
+		f.call()
+		if who == "akari":
+			world.story.comp.cambiarse()
+		Life.touch())
+	var hoy := Life.story.ropa(who)
+	if pelo:
+		_cortes(b, who, c, hoy, cambio)
+		return
 	var suyo: String = c.get("a_body", "")
 	var l: Array = [suyo]
 	l.append_array((Look.ANIME_F if c.sex == "f" else Look.ANIME_M).filter(func(k: String) -> bool: return k != suyo))
@@ -555,14 +575,38 @@ func _ropa(b: VBoxContainer, who: String) -> void:
 		var p: Dictionary = Life.data.clothes[id]
 		if p.has("cuerpo") and p.get("sex", c.sex) == c.sex and p.cuerpo != suyo and Life.bag.owns_clothes(id):
 			l.append(p.cuerpo)
-	var hoy: String = Life.story.ropa(who).get("a_body", suyo)
 	for k: String in l:
-		ui.row(b, Look.ROPA[k].name if Look.ROPA.has(k) else Look.ANIME_BODY_NAMES[k], "Lo suyo" if k == suyo else "", [["Puesto" if k == hoy else "Usar", act(func() -> void:
-			Life.story.vestir(who, k)
-			if who == "akari":
-				world.story.comp.cambiarse()
-			Life.touch()), k == hoy]])
-	ui.note(b, "En algún episodio lleva puesto lo que cuenta el relato.")
+		var puesto: bool = k == hoy.get("a_body", suyo)
+		ui.row(b, Look.ROPA[k].name if Look.ROPA.has(k) else Look.ANIME_BODY_NAMES[k], "Lo suyo" if k == suyo else "", [["Puesto" if puesto else "Usar", cambio.call(Life.story.vestir.bind(who, k)), puesto]])
+	if who == "akari":
+		ui.note(b, "En algún episodio lleva puesto lo que cuenta el relato.")
+
+
+func _cortes(b: VBoxContainer, who: String, c: Dictionary, hoy: Dictionary, cambio: Callable) -> void:
+	var suyo: String = c.get("a_hair", "")
+	var ahora: String = hoy.get("a_hair", suyo)
+	var color := int(hoy.get("hair", c.get("hair", 0)))
+	if ahora == suyo:
+		ui.note(b, "Con su peinado de siempre lleva su color. Elegí otro corte para teñirla.")
+	else:
+		var h := HFlowContainer.new()
+		h.add_theme_constant_override("h_separation", 10)
+		h.add_theme_constant_override("v_separation", 10)
+		b.add_child(h)
+		var tonos: Array = Look.ANIME_HAIRS + Look.HAIRS.slice(Look.ANIME_HAIRS.size())
+		for i in tonos.size():
+			var q := Button.new()
+			q.custom_minimum_size = Vector2(52, 52)
+			q.focus_mode = Control.FOCUS_NONE
+			q.mouse_filter = Control.MOUSE_FILTER_PASS
+			for s: String in ["normal", "hover", "pressed"]:
+				q.add_theme_stylebox_override(s, UITheme.box((tonos[i] as Color).linear_to_srgb(), 26, 4 if i == color else 0, UITheme.ACCENT, Vector2.ZERO))
+			q.pressed.connect(cambio.call(Life.story.peinar.bind(who, ahora, i)))
+			h.add_child(q)
+	var l: Array = [suyo]
+	l.append_array(Look.ANIME_HAIR.filter(func(k: String) -> bool: return k != suyo and not k in Look.PELO_PROPIO))
+	for k: String in l:
+		ui.row(b, Look.ANIME_HAIR_NAMES[k], "Lo suyo" if k == suyo else "", [["Puesto" if k == ahora else "Usar", cambio.call(Life.story.peinar.bind(who, k, color)), k == ahora]])
 
 
 ## Las fotos que se sacaron en cada lugar. Con el correr de la historia, algunas se van borrando.

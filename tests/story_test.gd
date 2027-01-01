@@ -34,8 +34,8 @@ func _ready() -> void:
 	if a.is_empty():
 		a = ["a01"]
 	for k: String in a:
-		if k == "carrera":
-			await _race()
+		if k.get_slice(":", 0) == "carrera":      # carrera, o carrera:<cual>
+			await _race(k.get_slice(":", 1) if ":" in k else "")
 		elif k == "lugares":
 			_lugares()
 		else:
@@ -365,8 +365,9 @@ func _lugares() -> void:
 					if d < 12.0: t("%s: %s y %s a %.0f m" % [c.id, e.spots[i][0], e.spots[j][0], d], false)
 
 
-func _race() -> void:
+func _race(solo := "") -> void:
 	for k: String in RoadRace.LIST:
+		if solo != "" and k != solo: continue
 		var p := RoadRace.start_of(k)
 		await _drive(p)
 		w.fleet.place(w.fleet.driving, Transform3D(Basis.IDENTITY, p + Vector3.UP * 0.5))

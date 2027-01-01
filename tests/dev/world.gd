@@ -366,6 +366,16 @@ func step(s: String) -> void:
 				await get_tree().create_timer(float(p[1])).timeout
 				get_tree().paused = true
 				print("#persona ", w.walker.global_position, " ", w.walker.human.current, " modo ", w.walker.mode, " maneja ", w.fleet.driving != null)
+		"carrera":      # carrera <id> [segundos]: la larga con el auto que se este manejando y mira al primer rival
+			w.fleet.place(w.fleet.driving, Transform3D(Basis.IDENTITY, RoadRace.start_of(p[1]) + Vector3.UP * 0.5))
+			w.road._pay_and_go(p[1])
+			var hasta := Time.get_ticks_msec() + 60000
+			while w.road.rivals.is_empty() and Time.get_ticks_msec() < hasta: await get_tree().process_frame
+			await get_tree().create_timer(float(p[2]) if p.size() > 2 else 2.0).timeout
+			var riv := w.road.rivals[0]
+			var cam := Camera3D.new(); add_child(cam); cam.fov = 40.0; cam.make_current()
+			cam.global_position = riv.global_transform * Vector3(2.4, 1.5, 3.2); cam.look_at(riv.global_position + Vector3.UP * 0.85)
+			print("CARRERA ", w.road.on, " ", riv.who, " ", riv.model)
 		"drive":
 			w.ui.input.enabled = false
 			w.fleet.driving.throttle = 0.7
