@@ -1,5 +1,12 @@
 # Estado real del proyecto
 
+## Herramientas del tráiler en el repositorio (1/1/2027)
+
+- `tests/dev/montaje/`: guion, tomas por lugar, montaje y una guía (`LEEME.md`) para volver a hacer el tráiler de 48 s o armar otro. No entra en el juego exportado.
+- La compilación de prueba 53104923170 terminó y subió el IPA: 1.579 MB, 79 MB por encima de 1.500. Falta bajarlos antes de publicar.
+- **Comprobado:** con las tomas ya filmadas, el montaje da el mismo tráiler (48,2 s).
+- **Sin comprobar:** volver a filmar todo desde cero con los pasos de la guía; el IPA en un teléfono.
+
 ## La compilacion de prueba crea su borrador al principio (1/1/2027)
 
 - La corrida 53098060284 compiló y verificó el IPA (1,5 GB, `.pck` de 2545 MB contra 2622) pero GitHub devolvió 403 al crear el borrador y el archivo se perdió. No se sabe la causa: la corrida anterior, con el mismo permiso y también con cambios en `.github`, pudo. Ahora no apunta a un commit y se crea antes de compilar; en la corrida 53104923170 ese paso ya anduvo.
