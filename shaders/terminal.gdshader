@@ -34,7 +34,11 @@ vec3 afiche(vec2 q, float h, float a) {
 	float mar = 0.24 + 0.012 * sin(q.x * 26.0 + h * 9.0 + TIME * 0.5); vec3 ag = mix(vec3(0.07, 0.25, 0.46), vec3(0.90, 0.95, 0.97), step(0.72, fract(q.y * 17.0 + 0.35 * sin(q.x * 14.0 + TIME * 0.35)))); return mix(c, ag, smoothstep(mar + a, mar - a, q.y));
 }
 
-void vertex() { lp = VERTEX; ln = NORMAL; kind = floor(COLOR.a * 16.0 + 0.5); vd = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz - VERTEX; }
+// Los modelos repetidos (MultiMesh) dicen en INSTANCE_CUSTOM donde estan en la terminal y cuanto giran; en la malla grande es cero.
+void vertex() {
+	float s = sin(INSTANCE_CUSTOM.w); float q = cos(INSTANCE_CUSTOM.w); mat3 g = mat3(vec3(q, 0, -s), vec3(0, 1, 0), vec3(s, 0, q));
+	lp = g * VERTEX + INSTANCE_CUSTOM.xyz; ln = g * NORMAL; kind = floor(COLOR.a * 16.0 + 0.5); vd = g * ((inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz - VERTEX);
+}
 
 void fragment() {
 	vec3 c = pow(COLOR.rgb, vec3(2.2)); int k = int(kind + 0.5); vec3 n = normalize(ln); vec3 v = normalize(vd); float u = lp.x; float w = -lp.z; float a = max(length(fwidth(lp)), 1e-4); float cerca = 1.0 - smoothstep(18.0, 42.0, length(vd));

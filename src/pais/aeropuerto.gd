@@ -64,6 +64,7 @@ func armar(air: Pausa = null) -> void:
 			n.visibility_range_end = 420.0
 			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(n)
+	_monta_libres(260.0, LEJOS_AIRE)
 	for h: Array in sitio.hitos:
 		if h[0] == "cartel_sitio":
 			_one(h)
@@ -191,8 +192,8 @@ func _process(dt: float) -> void:
 
 
 ## Gente de la terminal: se suma de a uno cuando estoy cerca.
-const LUGARES := [[-30.5, -61.2, 0.0, "idle"], [-23.5, -61.2, 0.0, "idle"], [30.5, -61.2, 0.0, "idle"], [-63.0, -61.4, 0.0, "idle"], [15.5, -67.4, 0.0, "idle"], [62.0, -58.5, PI, "phone_text"], [-15.5, -67.4, 0.0, "idle"], [56.5, -58.6, PI, "idle"], [1.8, -78.3, 0.0, "idle"], [-26.0, -54.4, PI, "idle"], [-20.0, -73.0, PI, "sit"], [-18.2, -73.0, PI, "sit"], [18.5, -73.0, PI, "sit"],
-	[32.0, -73.0, PI, "sit"], [8.0, -57.0, 2.7, "phone_text"], [-6.0, -78.0, PI, "idle"]]
+const LUGARES := [[-30.5, -61.2, 0.0, "idle"], [-23.5, -61.2, 0.0, "idle"], [30.5, -61.2, 0.0, "idle"], [-63.0, -61.4, 0.0, "idle"], [15.5, -67.4, 0.0, "idle"], [62.0, -58.5, PI, "phone_text"], [-15.5, -67.4, 0.0, "idle"], [56.5, -58.6, PI, "idle"], [1.8, -78.3, 0.0, "idle"], [-26.0, -54.4, PI, "idle"], [-19.825, -72.82, PI, "sit"], [-18.175, -72.82, PI, "sit"], [18.725, -72.82, PI, "sit"],
+	[32.175, -72.82, PI, "sit"], [8.0, -57.0, 2.7, "phone_text"], [-6.0, -78.0, PI, "idle"]]
 
 func _poblar(c: Camera3D) -> void:
 	var cerca := c != null and c.global_position.distance_to(_here * Vector3(0, 2, -62)) < 85.0
@@ -332,35 +333,16 @@ func _mangas() -> void:
 	var bla := col("e8eaee", 1)
 	for u: float in PUERTAS:      # de la puerta sale el tunel que llega al avion
 		_tube(Vector3(u + 8.0, -0.1, -87.0), Vector3(u + 8.0, 3.4, -87.0), 0.5, 0.5, col("9a9da6", 1), 10)
-		_c(u + 4.0, 4.7, 83.6, 11.0, 2.9, 2.9, bla)
-		_c(u + 4.0, 5.0, 82.1, 10.4, 1.1, 0.06, col("6f8fb8", 8))
-		_tubo_manga(Vector3(u + 8.2, 4.7, -84.0), Vector3(u + 7.6, 4.75, -97.2), bla)
-		_tubo_manga(Vector3(u + 8.6, 4.75, -97.2), Vector3(u + 2.9, 4.75, -97.2), bla)
-		for s: float in [-1.0, 1.0]:
-			_c(u + 7.6 + 1.0 * s, 1.7, 95.0, 0.3, 3.4, 0.3, col("9a9da6", 1))
-			_tube(Vector3(u + 7.4 + 1.3 * s, 0.5, -95.0), Vector3(u + 7.8 + 1.3 * s, 0.5, -95.0), 0.5, 0.5, col("26282e", 1), 10, true)
-		_c(u + 7.6, 0.5, 95.0, 2.6, 0.2, 0.3, col("9a9da6", 1))
+		_c(u + 5.6, 4.7, 83.6, 14.2, 2.9, 2.9, bla)
+		_c(u + 5.6, 5.0, 82.1, 13.6, 1.1, 0.06, col("6f8fb8", 8))
+		var de := Vector2(u + 11.6, 86.4)      # la manga sale del costado y llega a la puerta del avion
+		var hasta := Vector2(u + 3.1, 97.2)
+		_libre("manga", Vector3(de.x, -0.05, -de.y), atan2(hasta.x - de.x, -(hasta.y - de.y)), Vector3.ONE * 0.60)
 		# carritos de equipaje y camion de combustible
-		for k in 4:
-			var z := 110.0 + k * 3.1
-			_c(u + 13.0, 0.62, z, 1.5, 0.12, 2.5, col("6d7078", 1), k == 1)
-			if k == 0:
-				_c(u + 13.0, 1.1, z, 1.4, 0.9, 2.2, col("f2b91a", 1), true)
-				_c(u + 13.0, 2.2, z - 0.2, 1.4, 0.08, 1.6, col("f4f1ea", 1))
-			else:
-				for q in 3:
-					_c(u + 12.6 + q * 0.4, 0.98, z - 0.5 + q * 0.5, 0.5, 0.6, 0.8, col(["2f5fae", "c8242c", "4a4550"][(q + k) % 3], 1))
-			for s: float in [-1.0, 1.0]:
-				for w: float in [-1.0, 1.0]:
-					_tube(Vector3(u + 13.0 + 0.62 * s, 0.32, -z + 0.8 * w), Vector3(u + 13.0 + 0.80 * s, 0.32, -z + 0.8 * w), 0.3, 0.3, col("26282e", 1), 8, true)
-
-
-func _tubo_manga(a: Vector3, z: Vector3, c: Color) -> void:
-	_beam(a, z, 2.7, c, 2.7)
-	var d := (z - a).normalized()
-	var l := a.distance_to(z)
-	for i in int(l / 1.6):
-		_beam(a + d * (0.5 + i * 1.6), a + d * (0.62 + i * 1.6), 2.84, col("c8242c" if i == 1 else "b4b8c2", 1), 2.84)
+		_libre("tractor", Vector3(u + 13.0, 0.08, -108.5), 0.0)
+		_wall(Vector3(u + 13.0, 1.0, -109.0), Vector3(1.6, 2.0, 3.2))
+		for k in 3: _libre("carro", Vector3(u + 13.0, 0.08, -113.2 - k * 4.05), 0.0)
+		_wall(Vector3(u + 13.0, 1.0, -117.25), Vector3(1.7, 2.0, 12.0))
 
 
 func _terraza() -> void:

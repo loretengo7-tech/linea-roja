@@ -312,6 +312,18 @@ El sonido del arroyo (`assets/audio/arroyo.ogg`) está hecho por síntesis con `
 
 Todos reducidos y repintados con `tools/objetos_japon.py`. El sonido del avión (`avion.ogg`) está hecho por síntesis.
 
+### Piezas de la terminal (`assets/pais/aeropuerto.glb`)
+
+Modificadas con `tools/pais/aeropuerto_piezas.py`: partes sacadas, malla reducida y texturas pasadas a color por vértice (sin marcas). CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+
+| Pieza | Modelo, autor y enlace | Licencia |
+|---|---|---|
+| Mostradores | "Check-in desk - Free 3D Model", Horrd (horrd), https://sketchfab.com/3d-models/check-in-desk-free-3d-model-c1d3845764334f50ad013fe109ab6eed | CC BY 4.0 |
+| Asientos de la sala de espera | "Airport Seats", Bucks (Its_Bucks), https://sketchfab.com/3d-models/airport-seats-abf141b715274340bef239a1a9930641 | CC BY 4.0 |
+| Carritos de equipaje | "Airport baggage trolley - Free 3D Model", Horrd (horrd), https://sketchfab.com/3d-models/airport-baggage-trolley-free-3d-model-e8e60ed22e684d138c8daa56c0dc07ba | CC BY 4.0 |
+| Mangas de embarque | "Jetway", vishnevsky.yaroslav, https://sketchfab.com/3d-models/jetway-4c5dba38480449f8982e21734d133bc9 | CC BY 4.0 |
+| Tractor y carros de valijas | "Airport Baggage Tractor & Cart - Free Sample", PromptKettle (promptkettle), https://sketchfab.com/3d-models/airport-baggage-tractor-cart-free-sample-fe59d72c444c4812a48df894803185ec | CC BY 4.0 |
+
 ## La historia: «Las luces de Akari»
 
 | Recurso | Fuente | Licencia |

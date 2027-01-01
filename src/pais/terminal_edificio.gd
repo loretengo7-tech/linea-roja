@@ -349,17 +349,8 @@ func _salon() -> void:
 		_words("%s   国内線 チェックイン   Mostrador %s" % [["A", "B"][k], ["A", "B"][k]], Vector3(u0, 3.37, -59.60), 0.34, "ffffff")
 		for i in 5:
 			var u := u0 - 7.0 + i * 3.5
-			_c(u, 0.66, 59.6, 2.3, 1.02, 0.62, col("f0f0ee", 15), true)
-			_c(u, 0.22, 59.27, 2.2, 0.05, 0.03, luz)
-			_c(u, 1.20, 59.55, 2.44, 0.06, 0.82, col(HINOKI, 4))
-			_c(u, 0.78, 59.28, 2.3, 0.05, 0.02, col(ROJO, 1))
-			_box(Vector3(u - 0.55, 1.46, -59.78), Vector3(0.56, 0.36, 0.03), tin, PI + 0.2)
-			_c(u - 0.55, 1.27, 59.8, 0.06, 0.10, 0.06, ace)
-			_c(u + 0.5, 1.30, 59.5, 0.20, 0.14, 0.14, tin)      # impresora de pasajes
-			_c(u + 1.75, 0.26, 59.75, 1.06, 0.22, 1.9, ace)      # balanza y cinta de valijas
-			_c(u + 1.75, 0.375, 59.75, 0.86, 0.012, 1.8, col("24262c", 1))
-			_c(u + 1.75, 0.30, 61.7, 0.86, 0.16, 2.1, col("24262c", 1))
-			_c(u + 1.28, 0.95, 59.1, 0.10, 0.10, 0.03, col("6fe08a", 3))
+			_libre("mostrador", Vector3(u - 1.15, 0.15, -59.28), 0.0, Vector3(1.25, 1.0, 1.0))
+			_wall(Vector3(u - 0.47, 0.66, -59.55), Vector3(1.36, 1.02, 0.6))
 			_c(u, 2.55, 59.9, 1.7, 0.42, 0.06, col("2f6fd0" if i < 3 else "c8242c", 3))
 			_words(["受付", "Check-in", "受付", "手荷物", "Equipaje"][i], Vector3(u, 2.55, -59.86), 0.26, "ffffff")
 			if i < 4:
@@ -421,6 +412,7 @@ func _salon() -> void:
 
 
 ## La sala de espera y las tres puertas.
+const ASIENTO := -PI * 0.5
 func _embarque() -> void:
 	var bla := col(BLANCO, 1)
 	var ace := col(ACERO, 6)
@@ -428,20 +420,8 @@ func _embarque() -> void:
 	for u: float in [-33.0, -19.0, 19.0, 33.0]:
 		for f in 2:
 			var v := 72.6 + f * 2.7
-			_c(u, 0.40, v + 0.1, 6.6, 0.07, 0.09, ace)
 			_wall(Vector3(u, 0.5, -v - 0.1), Vector3(6.6, 0.8, 0.7))
-			for q in 6:
-				var c := col("2a3c58" if q != 5 else "b5343a", 10)
-				var x := u - 2.75 + q * 1.1
-				_c(x, 0.52, v + 0.16, 0.98, 0.11, 0.60, c)
-				_b.box(Transform3D(Basis(Vector3.RIGHT, 0.17), Vector3(x, 0.90, -v + 0.20)), Vector3(0.98, 0.68, 0.09), c)
-			for q in 7:
-				var x := u - 3.3 + q * 1.1
-				_c(x, 0.74, v + 0.16, 0.05, 0.04, 0.50, tin)
-				_c(x, 0.60, v + 0.36, 0.04, 0.28, 0.04, ace)
-			for s: float in [-1.0, 1.0]:
-				_c(u + 2.4 * s, 0.28, v + 0.1, 0.07, 0.24, 0.07, ace)
-				_c(u + 2.4 * s, 0.17, v + 0.1, 0.07, 0.04, 0.66, ace)
+			for q in 3: _libre("asientos", Vector3(u - 2.25 + q * 2.25, 0.15, -v - 0.1), ASIENTO)
 	for g in 3:
 		var u: float = PUERTAS[g]
 		_c(u, 2.99, 79.7, 7.2, 1.02, 0.28, tin)      # portal: cartel, hojas y marco
@@ -539,6 +519,9 @@ func _interior() -> void:
 	for q in 9:
 		_c(-66.0 + q * 0.75, 1.17, 59.5, 0.5, 0.07, 0.4, ace)
 		for r in 3: _c(-66.15 + q * 0.75 + r * 0.15, 1.26, 59.5, 0.12, 0.12, 0.32, col(["f4f1ea", "e85a4a", "f4a8c0", "f2c21a"][(q + r) % 4], 1))
+	for s: float in [-1.0, 1.0]:      # carritos encajados, cerca de las entradas
+		for q in 7: _libre("carrito", Vector3((43.5 + q * 0.30) * s, 0.15, -46.3), PI * 0.5 * s)
+		_wall(Vector3(44.4 * s, 0.6, -46.3), Vector3(2.9, 1.0, 0.7))
 	# retiro de equipaje; las valijas las mueve TerminalMov
 	_c(60.0, 0.40, 62.0, 11.0, 0.5, 5.0, ace, true)
 	_c(60.0, 0.655, 62.0, 10.6, 0.02, 4.6, col("23262e", 1))
@@ -592,6 +575,42 @@ func _alumbra(noche: float, cerca: bool) -> void:
 	for l: OmniLight3D in _lamparas:
 		l.visible = cerca and noche > 0.05 and GraphicsSettings.level > 0
 		l.light_energy = noche * 1.5
+
+
+## Modelos libres aligerados (tools/pais/aeropuerto_piezas.py): mostradores, asientos, carritos, mangas y el tractor. Uno por dibujo, con el material de la terminal.
+const MODELOS := "res://assets/pais/aeropuerto.glb"
+static var _mallas := {}
+var _libres := {}
+
+
+func _libre(n: String, at: Vector3, gira := 0.0, escala := Vector3.ONE) -> void:
+	if not _libres.has(n): _libres[n] = []
+	_libres[n].append([at, gira, escala])
+
+
+func _monta_libres(far: float, afuera: float) -> void:
+	if _mallas.is_empty():
+		var r := (load(MODELOS) as PackedScene).instantiate()
+		for m: MeshInstance3D in r.find_children("*", "MeshInstance3D", true, false): _mallas[String(m.name)] = m.mesh
+		r.free()
+	for n: String in _libres:
+		var l: Array = _libres[n]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		mm.mesh = _mallas[n]
+		mm.instance_count = l.size()
+		for i in l.size():
+			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, l[i][1]).scaled_local(l[i][2]), l[i][0]))
+			mm.set_instance_custom_data(i, Color(l[i][0].x, l[i][0].y, l[i][0].z, l[i][1]))
+		var m := MultiMeshInstance3D.new()
+		m.multimesh = mm
+		m.material_override = material_terminal()
+		m.transform = _here
+		m.layers = CAPA
+		m.visibility_range_end = afuera if n in ["manga", "tractor", "carro"] else far
+		add_child(m)
+	_libres = {}
 
 
 ## Arma lo que juntaron las funciones de arriba con los materiales de la terminal.
