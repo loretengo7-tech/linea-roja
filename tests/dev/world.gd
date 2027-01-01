@@ -37,6 +37,16 @@ func step(s: String) -> void:
 		js = JSON.parse_string(s.substr(k))
 	print("#paso ", s, " t ", Time.get_ticks_msec() / 1000, " mem ", OS.get_static_memory_usage() >> 20, " video ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) >> 20)
 	match p[0]:
+		"consola":      # consola <archivo>: deja el mundo abierto y hace los pasos que se vayan agregando al archivo, uno por renglon; "fin" termina
+			var hechos := 0
+			while true:
+				var l := FileAccess.get_file_as_string(p[1]).split("\n", false)
+				while hechos < l.size():
+					if l[hechos].strip_edges() == "fin": return
+					await step(l[hechos].strip_edges())
+					hechos += 1
+					print("#listo ", hechos)
+				await get_tree().create_timer(0.2, true, false, true).timeout
 		"shot":
 			for i in 3:
 				await get_tree().process_frame

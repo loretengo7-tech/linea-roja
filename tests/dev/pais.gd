@@ -46,7 +46,9 @@ func _ready() -> void:
 		ShibuyaPlan.use(OS.get_environment("BARRIO"))
 		var zona := ShibZone.new()
 		add_child(zona)
-		zona.build(self, false)
+		zona.begin(self, false)
+		zona.map.unido = true      # sin el horizonte de utileria, que tapa el campo
+		zona.work(INF)
 		m.cargados([OS.get_environment("BARRIO")])
 	print("datos ", Time.get_ticks_msec() - t0, " ms")
 	for i in range(2, a.size()):

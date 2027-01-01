@@ -42,6 +42,9 @@ static var _ac: Dictionary = {}                   ## arroyos por baldosas de 32 
 static var _pa: Dictionary = {}                   ## pantanos por baldosas de 32 m
 static var _ondas: FastNoiseLite
 static var _ok := false
+const ASOMA := 3.0
+const ASOMA_M := 60.0
+static var _asoma: Dictionary = {}                ## lugar -> que terreno de afuera ocupan sus edificios, un bit cada ASOMA metros (tools/pais/asomados.gd)
 static var _lock := Mutex.new()
 
 
@@ -60,6 +63,8 @@ static func _leer() -> void:
 	bio = FileAccess.get_file_as_bytes(DIR + "bioma.bin")
 	niv = FileAccess.get_file_as_bytes(DIR + "nivel.bin")
 	datos = JSON.parse_string(FileAccess.get_file_as_string(DIR + "pais.json"))
+	if FileAccess.file_exists(DIR + "asomados.bin"):
+		_asoma = FileAccess.open(DIR + "asomados.bin", FileAccess.READ).get_var()
 	nx = int(datos.nx)
 	nz = int(datos.nz)
 	x0 = datos.x
@@ -368,6 +373,20 @@ static func placa(x: float, z: float, m := 0.0) -> Variant:
 		if p.r.grow(m).has_point(Vector2(x, z)):
 			return p
 	return null
+
+
+## Si ahi hay un edificio de un lugar que sobresale de su borde.
+static func asoma(x: float, z: float) -> bool:
+	for p: Dictionary in _pc.get(Vector2i(floori(x / 512.0), floori(z / 512.0)), []):
+		var r: Rect2 = p.r
+		if _asoma.has(p.id) and r.grow(ASOMA_M - 1.0).has_point(Vector2(x, z)):
+			var i := int((z - r.position.y + ASOMA_M) / ASOMA) * asoma_ancho(r) + int((x - r.position.x + ASOMA_M) / ASOMA)
+			if _asoma[p.id][i >> 3] & (1 << (i & 7)):
+				return true
+	return false
+
+
+static func asoma_ancho(r: Rect2) -> int: return ceili((r.size.x + 2.0 * ASOMA_M) / ASOMA)
 
 
 ## Metros hasta el borde de un lugar (0 adentro).

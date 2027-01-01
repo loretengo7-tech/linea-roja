@@ -1,5 +1,18 @@
 # Estado real del proyecto
 
+## Pared invisible, casas encimadas, autos rotos, espejos de la calle y casco (1/1/2027)
+
+Cinco fallas vistas por el dueño en un iPhone con la 2.1.6, estilo animé.
+
+- **Pared invisible en las salidas de las ciudades** (`src/pais/pais_mundo.gd`): las caras de la vereda que sigue a la avenida estaban dadas vuelta. Desde la nieve no se veía nada y desde la calle aparecía una pared. Además terminaba a pique, con un escalón de unos 43 cm contra el que se frenaba el auto. Ahora se ve y baja en rampa. Pasaba en todas las ciudades.
+- **Casas encimadas** (`src/pais/pais_detalle.gd`): junto a los cruces quedaban en diagonal y sus muros entraban en la casa de al lado; otras quedaban adentro de edificios de la ciudad que sobresalen de su borde. Ahora miran derecho a su calle y ningún lote pisa a otro. Entre 8 y 20 de cada 100 lotes pegados a una ciudad quedan vacíos, según la ciudad. `assets/pais/asomados.bin` (395 KB) dice qué terreno ocupan esos edificios: si cambian las mallas de un lugar hay que correr `tools/pais/asomados.gd`.
+- **Autos del tránsito con el capó y las puertas rotas** (`tools/autos_calle.py`): 13 modelos estaban demasiado simplificados. Se rehicieron desde el auto original; también giran las ruedas, que estaban quietas. Cada uno pasa de unos 4.700 a 12.500 triángulos de cerca y el archivo de 12,7 a 17,7 MB.
+- **Espejos de las esquinas** (`src/open/espejo_calle.gd`): el más cercano, a menos de 13 m, refleja la calle de verdad; de a uno por vez y con la opción «Espejos que reflejan». De lejos queda el reflejo pintado. Usa el mismo formato que la pantalla: con otro, la primera vez preparaba de nuevo todos los materiales (52 s contra 3 s en la computadora sin placa de video). La espalda, que faltaba, está cerrada.
+- **Casco de moto** (`src/people/casco.gd`): nuevo, centrado en la cabeza, con visera; el pelo va adentro y el largo sale por la nuca.
+- **Comprobado:** guiones y sombreadores sin errores; `tests/campo_test.tscn` (nueva) 7 bien, 0 mal: 2.470 casas en cinco ciudades sin encimarse y la vereda visible en los 2.108 puntos medidos; `run.sh` completo; autos 388/0, ciudad, cerros, parador, golpes, borde, rinde, viento, lugares de Sapporo y Otaru, túnel (`via0`) y manejo, todo 0 mal. Capturas de Sapporo y Otaru en animé; espejo y casco también en mixto y realista.
+- **Ya estaba de antes:** `naturaleza_test` da 1 mal: 22 motos no tienen dónde juntar hojas. Sus mallas no se tocaron.
+- **Sin comprobar:** todo esto en un teléfono, y sobre todo cuánto cuestan en FPS el reflejo y los autos más detallados. El peso del IPA sube unos 5 MB y ya estaba por encima de 1.500.
+
 ## Herramientas del tráiler en el repositorio (1/1/2027)
 
 - `tests/dev/montaje/`: guion, tomas por lugar, montaje y una guía (`LEEME.md`) para volver a hacer el tráiler de 48 s o armar otro. No entra en el juego exportado.

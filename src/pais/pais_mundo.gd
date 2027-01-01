@@ -641,8 +641,15 @@ func _ruta(r: Rect2, z: int, e: Dictionary) -> void:
 						if cae:      # el borde de afuera tambien sigue la caida del lugar
 							f0.y += Pais.peralte(k, 0.0, f0.x + o.x, f0.z + o.z) - Pais.peralte(k, 0.0, i0.x + o.x, i0.z + o.z)
 							f1.y += Pais.peralte(k, 1.0, f1.x + o.x, f1.z + o.z) - Pais.peralte(k, 1.0, i1.x + o.x, i1.z + o.z)
-						for f: Array in [[i0, i1, i1 + up1, i0 + up0], [i0 + up0, i1 + up1, f1 + up1, f0 + up0], [f0 + up0, f1 + up1, f1 + Vector3.DOWN * 0.7, f0 + Vector3.DOWN * 0.7]]:
-							if l < 0.0:
+						# afuera baja en rampa hasta el terreno: cortada a pique era un escalon de medio metro contra el que se frenaba el auto
+						var e0 := minf(1.0, Pais.ver[k] / 0.6)
+						var e1 := minf(1.0, Pais.ver[k + 1] / 0.6)
+						var g0 := f0 + up0 + ra * 2.1 * l * e0 + Vector3.DOWN * lerpf(0.25, 0.64, e0)
+						var g1 := f1 + up1 + rc * 2.1 * l * e1 + Vector3.DOWN * lerpf(0.25, 0.64, e1)
+						g0.y = minf(g0.y, Pais.height(g0.x + o.x, g0.z + o.z) - 0.18)
+						g1.y = minf(g1.y, Pais.height(g1.x + o.x, g1.z + o.z) - 0.18)
+						for f: Array in [[i0, i1, i1 + up1, i0 + up0], [i0 + up0, i1 + up1, f1 + up1, f0 + up0], [f0 + up0, f1 + up1, g1, g0]]:
+							if l > 0.0:
 								f = [f[1], f[0], f[3], f[2]]
 							b.quad_pts(f[0], f[1], f[2], f[3], Vector2(u1 - u0, 1.0), Color(0, 0, 1, 1))
 							if z == 0:

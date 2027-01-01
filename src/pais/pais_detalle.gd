@@ -191,7 +191,7 @@ func _bosque(r: Rect2, z: int, junto: bool, lejos: Dictionary, subs: Array, soli
 			var suelto := b.r < 0.3 and b.g < 0.4 and q < 0.045
 			if not suelto and q > b.r * 1.25 - 0.22:
 				continue
-			if x < o.x or zz < o.y or x >= r.end.x or zz >= r.end.y or Pais.en_neon(x, zz) or Pais.hay_agua(x, zz) or junto and Pais.placa(x, zz, 7.0) != null or Pais.ruta(x, zz).x < 8.6 or not Pais.libre(x, zz) or Pais.en_duna(x, zz) or not Pais.seco(x, zz, 2.6):
+			if x < o.x or zz < o.y or x >= r.end.x or zz >= r.end.y or Pais.en_neon(x, zz) or Pais.hay_agua(x, zz) or junto and (Pais.placa(x, zz, 7.0) != null or Pais.asoma(x, zz)) or Pais.ruta(x, zz).x < 8.6 or not Pais.libre(x, zz) or Pais.en_duna(x, zz) or not Pais.seco(x, zz, 2.6):
 				continue
 			var y := Pais.height(x, zz)
 			if y > 395.0 or Pais.orilla(x, zz) and y < Pais.nivel(x, zz) + 1.3:
@@ -406,81 +406,167 @@ func _casa(id: String, at: Vector3, g: float, pisa: float, z: int, lejos: Dictio
 		solidos.append([m - Vector3.UP * pisa, g, Vector3(b.size.x * 0.9, s.y, b.size.z * 0.9)])
 
 
+## El lote (i, j): que casa o edificio lleva, hacia donde mira y cuanto ocupa. {} si queda vacio. Da siempre lo mismo, lo pida el casillero que lo pida.
+func _lote(i: int, j: int, z: int, lote: float) -> Dictionary:
+	var x := Pais.x0 + i * lote + (_al(i, j, 7) - 0.5) * 2.0
+	var zz := Pais.z0 + j * lote + (_al(i, j, 8) - 0.5) * 2.0
+	var b := Pais.bioma(x, zz)
+	if b.b < 0.16 or _al(i, j, 9) > b.b * 1.15 or z < 3 and (posmod(i, 5) == 0 or posmod(j, 7) == 0) and b.b > 0.5:
+		return {}
+	if Pais.en_neon(x, zz) or Pais.placa(x, zz, 11.0) != null or Pais.hay_agua(x, zz) or Pais.hay_agua(x + 9.0, zz + 9.0) or Pais.hay_agua(x - 9.0, zz - 9.0) or not Pais.seco(x, zz, 14.0):
+		return {}
+	var ru := Pais.ruta(x, zz)
+	if ru.x < 13.5 or not Pais.libre(x, zz) or Paradores.frente(x, zz, 9.0):
+		return {}
+	var y0 := INF
+	var y1 := -INF
+	for q: Vector2 in [Vector2(-5, -5), Vector2(5, -5), Vector2(-5, 5), Vector2(5, 5)]:
+		var h := Pais.height(x + q.x, zz + q.y)
+		y0 = minf(y0, h)
+		y1 = maxf(y1, h)
+	if y1 - y0 > 2.6 or Pais.orilla(x, zz) and y0 < Pais.nivel(x, zz) + 0.8:
+		return {}
+	var k := _al(i, j, 10)
+	var g := 0.0
+	var frente := ru.x < 27.0
+	if frente:      # el frente a la ruta, derecho: mirando al punto mas cercano, junto a los cruces quedaban en diagonal
+		var a := Pais.pts[int(ru.z)].lerp(Pais.pts[int(ru.z) + 1], ru.w)
+		var d := Pais.rumbo(int(ru.z))
+		var n := Vector2(-d.z, d.x).normalized()
+		if n.dot(Vector2(a.x - x, a.z - zz)) < 0.0: n = -n
+		g = atan2(n.x, n.y)
+	elif b.b > 0.5:      # o a la callecita de la manzana
+		var u := posmod(i, 5)
+		g = -PI * 0.5 if u == 1 else PI * 0.5 if u == 4 else 0.0 if posmod(j, 7) >= 4 else PI
+	else:
+		g = _al(i / 4, j / 4, 15) * TAU
+	var l := {"x": x, "z": zz, "b": b.b, "ru": ru.x, "y0": y0, "y1": y1, "k": k, "g": g, "lo": "", "id": "", "pri": _al(i, j, 25) + (1.0 if frente else 0.0)}
+	if b.b > 0.62 and k > 0.62:
+		var s := Vector3(12.0 + 2.0 * _al(i, j, 11), 11.0 + 28.0 * pow(_al(i, j, 12), 2.0) * smoothstep(0.6, 1.0, b.b), 12.0 + 2.0 * _al(i, j, 13))
+		if z == 3:
+			var ancho := minf(1.7, (ru.x - Pais.ANCHO - 0.75) / (Vector2(s.x, s.z).length() * 0.5))      # de lejos se agrandan, pero sin meterse en la ruta
+			s *= Vector3(ancho, 1.0, ancho)
+		l["ed"] = Edificios.de(s.y, _al(i, j, 18))
+		s.y = Edificios.alto(l.ed)
+		l["s"] = s
+		l["caja"] = Rect2(-s.x * 0.5, -s.z * 0.5, s.x, s.z)
+		if y1 - y0 < 1.3 and ru.x > 15.5:
+			l.lo = "p_local" if l.ed.begins_with("e_l") else "p_autos" if _al(i, j, 19) < 0.55 else "p_cerco"
+	else:
+		if frente and k < 0.30 and b.b > 0.25:
+			l.id = NEGOCIO[int(k * 9.99)]
+		elif b.b > 0.45:
+			l.id = BARRIO[int(k / 0.62 * 9.99) % 10]
+		elif k > 0.90 and Pais.orilla(x + 20.0, zz + 20.0):
+			l.id = "k_pescador"
+		elif k > 0.985:
+			l.id = "k_templo"
+		else:
+			l.id = CAMPO[int(k * 9.99)]
+		var ca: AABB = _caja_de[l.id]
+		l["caja"] = Rect2(ca.position.x, ca.position.z, ca.size.x, ca.size.z)
+		if b.b > 0.30 and y1 - y0 < 1.1 and ru.x > 16.5 and l.id in CERCADAS and maxf(ca.end.x, -ca.position.x) < 7.6 and maxf(ca.end.z, -ca.position.z) < 7.6:
+			l.lo = "p_casa" if _al(i, j, 19) < 0.5 else "p_casa_b"
+	if l.lo != "":
+		var q: AABB = mallas[l.lo].get_aabb()
+		l["terreno"] = Rect2(q.position.x, q.position.z, q.size.x, q.size.z)
+	return l
+
+
+## Si el rectangulo `a` del lote `p` toca al `b` del lote `q`, cada uno con su giro. `aire`: metros que tienen que quedar en el medio.
+static func _pisa(p: Dictionary, a: Rect2, q: Dictionary, b: Rect2, aire: float) -> bool:
+	var ejes := [Vector2(cos(p.g), -sin(p.g)), Vector2(sin(p.g), cos(p.g)), Vector2(cos(q.g), -sin(q.g)), Vector2(sin(q.g), cos(q.g))]      # x y z de cada casa, vistos desde arriba
+	var ca: Vector2 = Vector2(p.x, p.z) + ejes[0] * a.get_center().x + ejes[1] * a.get_center().y
+	var cb: Vector2 = Vector2(q.x, q.z) + ejes[2] * b.get_center().x + ejes[3] * b.get_center().y
+	for e: Vector2 in ejes:
+		var ra := (absf(e.dot(ejes[0])) * a.size.x + absf(e.dot(ejes[1])) * a.size.y) * 0.5
+		var rb := (absf(e.dot(ejes[2])) * b.size.x + absf(e.dot(ejes[3])) * b.size.y) * 0.5
+		if absf(e.dot(cb - ca)) > ra + rb + aire:
+			return false
+	return true
+
+
+## Si el rectangulo `a` del lote toca un edificio de la ciudad que sobresale de su borde.
+static func _tapado(l: Dictionary, a: Rect2) -> bool:
+	if Pais.placa(l.x, l.z, 90.0) == null:
+		return false
+	var n := Vector2i((a.size / 2.5).ceil())
+	for j in n.y + 1:
+		for i in n.x + 1:
+			var e := a.position + a.size * Vector2(i, j) / Vector2(n)
+			if Pais.asoma(l.x + e.x * cos(l.g) + e.y * sin(l.g), l.z - e.x * sin(l.g) + e.y * cos(l.g)):
+				return true
+	return false
+
+
+## Que nada quede encima de nada: entre dos casas que se pisan queda la que da a la ruta, y el patio que no entra no se pone.
+## Con `l.va` a false el lote queda vacio.
+func _lugar(l: Dictionary, c: Vector2i, todos: Dictionary) -> void:
+	l["va"] = not _tapado(l, l.caja)
+	if not l.va:
+		return
+	if l.lo != "" and _tapado(l, l.terreno):
+		l.lo = ""
+	for dj in range(-1, 2):
+		for di in range(-1, 2):
+			var q: Dictionary = todos.get(c + Vector2i(di, dj), {})
+			if q.is_empty() or di == 0 and dj == 0:
+				continue
+			if q.pri > l.pri and _pisa(l, l.caja, q, q.caja, 0.3):
+				l.va = false
+				return
+			if l.lo != "" and (_pisa(l, l.terreno, q, q.caja, 0.0) or q.lo != "" and q.pri > l.pri and _pisa(l, l.terreno, q, q.terreno, -0.4)):
+				l.lo = ""
+	if l.lo != "":
+		var t: Rect2 = l.terreno
+		for e: Vector2 in [t.position, t.end, Vector2(t.position.x, t.end.y), Vector2(t.end.x, t.position.y)]:
+			if Pais.ruta(l.x + e.x * cos(l.g) + e.y * sin(l.g), l.z - e.x * sin(l.g) + e.y * cos(l.g)).x < Pais.ANCHO + 2.2:
+				l.lo = ""
+				return
+
+
 func _casas(r: Rect2, z: int, junto: bool, lejos: Dictionary, subs: Array, solidos: Array) -> void:
 	var o := r.position
 	var lote: float = 17.0 if z < 3 else 34.0
-	for j in range(ceili((o.y - Pais.z0) / lote), ceili((r.end.y - Pais.z0) / lote)):
-		for i in range(ceili((o.x - Pais.x0) / lote), ceili((r.end.x - Pais.x0) / lote)):
-			var x := Pais.x0 + i * lote + (_al(i, j, 7) - 0.5) * 2.0
-			var zz := Pais.z0 + j * lote + (_al(i, j, 8) - 0.5) * 2.0
-			var b := Pais.bioma(x, zz)
-			if b.b < 0.16 or _al(i, j, 9) > b.b * 1.15 or z < 3 and (posmod(i, 5) == 0 or posmod(j, 7) == 0) and b.b > 0.5:
+	var todos := {}
+	for j in range(ceili((o.y - Pais.z0) / lote) - 2, ceili((r.end.y - Pais.z0) / lote) + 2):
+		for i in range(ceili((o.x - Pais.x0) / lote) - 2, ceili((r.end.x - Pais.x0) / lote) + 2):
+			var l := _lote(i, j, z, lote)
+			if not l.is_empty():
+				todos[Vector2i(i, j)] = l
+	for c: Vector2i in todos:
+		var l: Dictionary = todos[c]
+		if l.x < o.x or l.z < o.y or l.x >= r.end.x or l.z >= r.end.y:
+			continue
+		if z < 3:
+			_lugar(l, c, todos)
+			if not l.va:
 				continue
-			if x < o.x or zz < o.y or x >= r.end.x or zz >= r.end.y or Pais.en_neon(x, zz) or junto and Pais.placa(x, zz, 11.0) != null or Pais.hay_agua(x, zz) or Pais.hay_agua(x + 9.0, zz + 9.0) or Pais.hay_agua(x - 9.0, zz - 9.0) or not Pais.seco(x, zz, 14.0):
-				continue
-			var ru := Pais.ruta(x, zz)
-			if ru.x < 13.5 or not Pais.libre(x, zz) or Paradores.frente(x, zz, 9.0):
-				continue
-			var y0 := INF
-			var y1 := -INF
-			for q: Vector2 in [Vector2(-5, -5), Vector2(5, -5), Vector2(-5, 5), Vector2(5, 5)]:
-				var h := Pais.height(x + q.x, zz + q.y)
-				y0 = minf(y0, h)
-				y1 = maxf(y1, h)
-			if y1 - y0 > 2.6 or Pais.orilla(x, zz) and y0 < Pais.nivel(x, zz) + 0.8:
-				continue
-			var k := _al(i, j, 10)
-			var g := 0.0
-			if ru.x < 27.0:      # el frente a la ruta
-				var a := Pais.pts[int(ru.z)].lerp(Pais.pts[int(ru.z) + 1], ru.w)
-				g = atan2(a.x - x, a.z - zz)
-			elif b.b > 0.5:      # o a la callecita de la manzana
-				var u := posmod(i, 5)
-				g = -PI * 0.5 if u == 1 else PI * 0.5 if u == 4 else 0.0 if posmod(j, 7) >= 4 else PI
-			else:
-				g = _al(i / 4, j / 4, 15) * TAU
-			var at := Vector3(x - o.x, y1 - 0.12, zz - o.y)
-			var az := _al(i, j, 17)
-			var sub: Dictionary = subs[mini(int(at.x / 64.0), 1) + 2 * mini(int(at.z / 64.0), 1)] if z == 0 else {}
-			if b.b > 0.62 and k > 0.62:
-				var s := Vector3(12.0 + 2.0 * _al(i, j, 11), 11.0 + 28.0 * pow(_al(i, j, 12), 2.0) * smoothstep(0.6, 1.0, b.b), 12.0 + 2.0 * _al(i, j, 13))
-				if z == 3:
-					var ancho := minf(1.7, (ru.x - Pais.ANCHO - 0.75) / (Vector2(s.x, s.z).length() * 0.5))      # de lejos se agrandan, pero sin meterse en la ruta
-					s *= Vector3(ancho, 1.0, ancho)
-				var ed := Edificios.de(s.y, _al(i, j, 18))
-				s.y = Edificios.alto(ed)
-				var tono := (20.0 + int(_al(i, j, 16) * 12.0) + 0.5) / 32.0
-				var estilo := 0.45 + 0.1 * int(Edificios.MODELOS[ed][0])
-				var pie := Vector3(at.x, y1 - 0.15, at.z)      # apoyado donde el terreno es mas alto; lo que queda abajo es zocalo
-				_mete(lejos, "caja", pie, g, s, Color(estilo, tono, az, EDIF[GraphicsSettings.level] * 1000.0 + 999.0 if z == 0 else 1.0))
-				if y1 - y0 > 0.25:
-					_mete(lejos, "caja", Vector3(at.x, y0 - 0.3, at.z), g, Vector3(s.x + 0.3, y1 - y0 + 0.25, s.z + 0.3), Color(0.35, tono, az, 1.0))
-				if z == 0:
-					_mete(sub, ed, pie, g, Vector3(s.x / 12.0, 1.0, s.z / 12.0), Color(estilo, tono, az, EDIF[GraphicsSettings.level]))
-					solidos.append([Vector3(at.x, y0 - 0.3, at.z), g, s + Vector3.UP * (y1 - y0)])
-					if y1 - y0 < 1.3 and ru.x > 15.5:
-						var lo := "p_local" if ed.begins_with("e_l") else "p_autos" if _al(i, j, 19) < 0.55 else "p_cerco"
-						_mete(sub, lo, pie + Vector3.UP * 0.02, g, Vector3.ONE, Color(estilo, tono, az, 76.0))
-						solidos.append([pie + Vector3.UP * 0.02, g, _choques[lo]])
-				continue
-			var id: String
-			if ru.x < 27.0 and k < 0.30 and b.b > 0.25:
-				id = NEGOCIO[int(k * 9.99)]
-			elif b.b > 0.45:
-				id = BARRIO[int(k / 0.62 * 9.99) % 10]
-			elif k > 0.90 and Pais.orilla(x + 20.0, zz + 20.0):
-				id = "k_pescador"
-			elif k > 0.985:
-				id = "k_templo"
-			else:
-				id = CAMPO[int(k * 9.99)]
-			_casa(id, at, g, y1 - y0 + 0.3, z, lejos, sub, solidos, az)
-			if z == 0 and b.b > 0.30 and y1 - y0 < 1.1 and ru.x > 16.5 and id in CERCADAS:
-				var ca: AABB = _caja_de[id]
-				if maxf(ca.end.x, -ca.position.x) < 7.6 and maxf(ca.end.z, -ca.position.z) < 7.6:
-					var lo := "p_casa" if _al(i, j, 19) < 0.5 else "p_casa_b"
-					_mete(sub, lo, Vector3(at.x, y0 + 0.1, at.z), g, Vector3.ONE, Color(0.0, 0.5, az, 76.0))
-					solidos.append([Vector3(at.x, y0 + 0.1, at.z), g, _choques[lo]])
+		var g: float = l.g
+		var y0: float = l.y0
+		var y1: float = l.y1
+		var at := Vector3(l.x - o.x, y1 - 0.12, l.z - o.y)
+		var az := _al(c.x, c.y, 17)
+		var sub: Dictionary = subs[mini(int(at.x / 64.0), 1) + 2 * mini(int(at.z / 64.0), 1)] if z == 0 else {}
+		if l.has("ed"):
+			var s: Vector3 = l.s
+			var tono := (20.0 + int(_al(c.x, c.y, 16) * 12.0) + 0.5) / 32.0
+			var estilo := 0.45 + 0.1 * int(Edificios.MODELOS[l.ed][0])
+			var pie := Vector3(at.x, y1 - 0.15, at.z)      # apoyado donde el terreno es mas alto; lo que queda abajo es zocalo
+			_mete(lejos, "caja", pie, g, s, Color(estilo, tono, az, EDIF[GraphicsSettings.level] * 1000.0 + 999.0 if z == 0 else 1.0))
+			if y1 - y0 > 0.25:
+				_mete(lejos, "caja", Vector3(at.x, y0 - 0.3, at.z), g, Vector3(s.x + 0.3, y1 - y0 + 0.25, s.z + 0.3), Color(0.35, tono, az, 1.0))
+			if z == 0:
+				_mete(sub, l.ed, pie, g, Vector3(s.x / 12.0, 1.0, s.z / 12.0), Color(estilo, tono, az, EDIF[GraphicsSettings.level]))
+				solidos.append([Vector3(at.x, y0 - 0.3, at.z), g, s + Vector3.UP * (y1 - y0)])
+				if l.lo != "":
+					_mete(sub, l.lo, pie + Vector3.UP * 0.02, g, Vector3.ONE, Color(estilo, tono, az, 76.0))
+					solidos.append([pie + Vector3.UP * 0.02, g, _choques[l.lo]])
+			continue
+		_casa(l.id, at, g, y1 - y0 + 0.3, z, lejos, sub, solidos, az)
+		if z == 0 and l.lo != "":
+			_mete(sub, l.lo, Vector3(at.x, y0 + 0.1, at.z), g, Vector3.ONE, Color(0.0, 0.5, az, 76.0))
+			solidos.append([Vector3(at.x, y0 + 0.1, at.z), g, _choques[l.lo]])
 	# Entre los arrozales: espantapajaros, paja a secar e invernaderos
 	if z == 0:
 		for j in range(floori(o.y / 32.0), floori(r.end.y / 32.0)):
