@@ -558,6 +558,8 @@ const ACTOS := [[1, "Acto 1 · La chica que nadie ve"], [7, "Acto 2 · Lo que gu
 const ROPERO := ["yo", "akari"]      ## a quienes se les elige ropa y peinado
 
 
+var _ropero_en := ""
+var _ropero_y := 0
 ## El guardarropa de alguien de la historia: lo suyo, los conjuntos del juego, las prendas compradas, los cortes de pelo y su color.
 func _ropa(b: VBoxContainer, a: Dictionary) -> void:
 	var who: String = a.ropa
@@ -566,9 +568,24 @@ func _ropa(b: VBoxContainer, a: Dictionary) -> void:
 	var va := func(quien: String, p: bool) -> void: ui.open("phone", {"app": "story", "ropa": quien, "pelo": p})
 	ui.buttons(b, ROPERO.map(func(k: String) -> Array: return ["Vos" if k == "yo" else Life.story.cast(k).name, va.bind(k, pelo), k == who]))
 	var h := HBoxContainer.new()
-	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_child(PagesFamily.Preview.new(Human.create(StoryRun.look_of(who)), 380.0, 1.7).encuadra(1.36 if pelo else 0.86, 1.75 if pelo else 3.95))
+	h.add_theme_constant_override("separation", 14)
+	h.add_child(PagesFamily.Preview.new(Human.create(StoryRun.look_of(who)), 470.0, 0.72).encuadra(1.36 if pelo else 0.86, 2.0 if pelo else 3.95))
 	b.add_child(h)
+	# La figura queda fija de un lado y lo que se elige corre del otro: se ve como queda sin subir y bajar
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.custom_minimum_size.y = 470.0
+	h.add_child(sc)
+	b = VBoxContainer.new()
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.add_theme_constant_override("separation", 10)
+	sc.add_child(b)
+	var donde := "%s %s" % [who, pelo]
+	if _ropero_en != donde: _ropero_y = 0
+	_ropero_en = donde
+	sc.set_deferred("scroll_vertical", _ropero_y)
+	sc.get_v_scroll_bar().value_changed.connect(func(y: float) -> void: if sc.is_inside_tree() and sc.get_v_scroll_bar().max_value > sc.size.y: _ropero_y = int(y))
 	ui.buttons(b, [["Ropa", va.bind(who, false), not pelo], ["Corte y color", va.bind(who, true), pelo]])
 	var cambio := func(f: Callable) -> Callable: return act(func() -> void:
 		f.call()

@@ -1,5 +1,11 @@
 # Estado real del proyecto
 
+## Vestidor del telefono en dos columnas (1/1/2027)
+
+- La figura queda fija a la izquierda y las prendas, cortes y colores corren a la derecha: antes la figura tapaba la lista en un teléfono horizontal. Al elegir, la lista queda donde estaba.
+- **Comprobado:** capturas de ropa, corte y Akari; ropero sin fallas; los faros de las 23 motos vistos en captura.
+- **Sin comprobar:** deslizar la lista con el dedo en un teléfono.
+
 ## Solo Ella y Él, también en partidas viejas (1/1/2027)
 
 - Una partida guardada con uno de los personajes completos que ya no se eligen (`assets/heroes`) pasa a Ella o Él al cargarla; nombre, edad, plata, ropa comprada y avance quedan igual. Esos archivos y los tres conjuntos de prueba de Akari siguen en el repositorio pero no se exportan: unos 27 MB menos de descarga.
