@@ -1,12 +1,11 @@
 class_name Aeropuerto
-extends PaisSitio
+extends TerminalEdificio
 ## Un aeropuerto del pais: vereda y calle de acceso, terminal que se recorre, mangas con aviones, terraza para mirar, torre, hangares y la pista
 ## con aviones que salen y llegan. En el marco del sitio: `u` hacia la derecha y `v` hacia adentro (en la pieza, x = u y z = -v).
 
 const LEJOS_AIRE := 1500.0
 const PISTA_V := 235.0
 const LARGO := 310.0             ## media pista
-const PUERTAS := [-50.0, 0.0, 50.0]
 const TERRAZA := Vector2(92.0, 70.0)
 
 var _avion: Node3D               ## el que sale o llega
@@ -14,7 +13,6 @@ var _ruido: AudioStreamPlayer3D
 var _pasa := Doppler.new()
 var _ciclo := 0.0
 var _gente: Array = []
-var _vidrio: MeshBuffer
 
 
 static func es(s: Dictionary) -> bool: return s.hitos[0][0] == "aeropuerto"
@@ -57,10 +55,11 @@ func armar(air: Pausa = null) -> void:
 		_solid = []
 		_vidrio = MeshBuffer.new()
 		f.call()
-		_place(_here, LEJOS_AIRE if f not in [_interior, _balcon, _control] else 260.0)
+		if f in [_terminal, _interior, _balcon, _control]: _monta(LEJOS_AIRE if f == _terminal else 260.0)
+		else: _place(_here, LEJOS_AIRE)
 		if not _vidrio.empty():
 			var n := MeshInstance3D.new()
-			n.mesh = Models.mesh_from({WorldMaterials.get_role("glass"): _vidrio})
+			n.mesh = Models.mesh_from({material_vidrio(): _vidrio})
 			n.transform = _here
 			n.visibility_range_end = 420.0
 			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -91,7 +90,14 @@ func armar(air: Pausa = null) -> void:
 	add_child(mov)
 	mov.armar(_pieza(_un_escalon), _pieza(_una_valija), _here)
 	_sendas()
+	_luces()
+	WorldSky.tapas[String(sitio.id)] = [(marco(sitio) * Transform3D(Basis.IDENTITY, Vector3(0, 6.5, -62.2))).affine_inverse(), Vector3(77.0, 8.0, 18.2)]
 	listo = true
+
+
+func _exit_tree() -> void:
+	super()
+	WorldSky.tapas.erase(String(sitio.id))
 
 
 func _caja_solida(t: Transform3D, s: Vector3) -> void:
@@ -180,6 +186,7 @@ func _process(dt: float) -> void:
 	if _tab_t <= 0.0:
 		_tab_t = 1.5
 		if d < 260.0: _escribe_tablero()
+		_alumbra(WorldSky.de_noche, d < 200.0)
 	_poblar(c)
 
 
@@ -238,19 +245,6 @@ func _sendas() -> void:
 
 
 # ---------------------------------------------------------------- piezas
-
-func _c(u: float, y: float, v: float, su: float, sy: float, sv: float, c: Color, duro := false) -> void:
-	_box(Vector3(u, y, -v), Vector3(su, sy, sv), c)
-	if duro:
-		_wall(Vector3(u, y, -v), Vector3(su, sy, sv))
-
-
-## Losa apoyada en el terreno, con `y` como altura de su cara de arriba.
-func _losa(u0: float, u1: float, v0: float, v1: float, y: float, c: Color) -> void: _c((u0 + u1) * 0.5, y - 0.3, (v0 + v1) * 0.5, u1 - u0, 0.6, v1 - v0, c, true)
-
-
-func _raya(u: float, v: float, su: float, sv: float, c: Color, y := 0.10) -> void: _c(u, y + 0.005, v, su, 0.02, sv, c)
-
 
 func _suelos() -> void:
 	var asf := col("50535c", 1)
@@ -326,253 +320,12 @@ func _numero(t: String, p: Vector2, s: float) -> void:      ## se lee llegando a
 			_raya(p.x - float(e[1]) * s, p.y - (o + float(e[0])) * s, e[3], e[2], col("f2f0ea", 1), 0.105)
 
 
-## Techo en onda: sube del frente al medio y baja hacia la pista.
-static func _techo(v: float) -> float:
-	var t := clampf((v - 37.0) / 50.0, 0.0, 1.0)
-	return 8.6 + 4.6 * sin(t * PI * 0.92 + 0.12)
-
-
-func _terminal() -> void:
-	var bla := col("f4f1ea", 1)
-	var mad := col("b98a5a", 4)
-	var gris := col("dfe2e6", 1)
-	_losa(-75, 75, 44, 80.6, 0.15, col("e9e4da", 5))
-	for i in 15:      # juntas del piso y franja guia amarilla para ciegos
-		_raya(-70.0 + i * 10.0, 62.0, 0.07, 36.0, col("cfc8ba", 1), 0.147)
-	_raya(0, 53.0, 148.0, 0.5, col("f2c21a", 1), 0.149)
-	_raya(0, 47.6, 0.5, 11.0, col("f2c21a", 1), 0.149)
-	# el techo, de chapa clara arriba y listones de madera abajo
-	var n := 20
-	for i in n:
-		var a := 37.0 + 50.0 * i / n
-		var b := 37.0 + 50.0 * (i + 1) / n
-		var ya := _techo(a)
-		var yb := _techo(b)
-		_b.quad_pts(Vector3(-79, ya + 0.5, -a), Vector3(79, ya + 0.5, -a), Vector3(79, yb + 0.5, -b), Vector3(-79, yb + 0.5, -b), Vector2(158, 2.5), bla)
-		_b.quad_pts(Vector3(79, ya, -a), Vector3(-79, ya, -a), Vector3(-79, yb, -b), Vector3(79, yb, -b), Vector2(158, 2.5), mad)
-		for s: float in [-1.0, 1.0]:
-			var q := [Vector3(79.0 * s, ya, -a), Vector3(79.0 * s, yb, -b), Vector3(79.0 * s, yb + 0.5, -b), Vector3(79.0 * s, ya + 0.5, -a)]
-			_b.quad_pts(q[0] if s > 0.0 else q[1], q[1] if s > 0.0 else q[0], q[2] if s > 0.0 else q[3], q[3] if s > 0.0 else q[2], Vector2.ONE, gris)
-	_wall(Vector3(0, 12.0, -62), Vector3(158, 1.0, 40))
-	for v: float in [37.0, 87.0]:
-		_c(0, _techo(v) + 0.25, v, 158, 0.62, 0.16, col("c8242c", 1))      # el hilo rojo recorre los dos aleros
-	for i in 13:
-		var u := -75.0 + i * 12.5
-		for v: float in [44.0, 80.4]:
-			_tube(Vector3(u, 0.1, -v), Vector3(u, _techo(v) + 0.1, -v), 0.24, 0.20, bla, 10)
-		if i % 2 == 1 and i != 0:      # arboles de madera que sostienen el techo
-			for v: float in [57.0, 70.0]:
-				if absf(u) < 70.0:
-					var h := 4.6
-					_tube(Vector3(u, 0.1, -v), Vector3(u, h, -v), 0.38, 0.30, mad, 10)
-					_wall(Vector3(u, 2.4, -v), Vector3(0.7, 4.8, 0.7))
-					for k in 6:
-						var a := k * TAU / 6.0
-						var e := Vector3(u + cos(a) * 4.4, 0, -v + sin(a) * 4.4)
-						e.y = _techo(-e.z) + 0.1
-						_beam(Vector3(u, h - 0.1, -v), e, 0.24, mad)
-	# vidrios: el frente con tres entradas y el fondo que da a los aviones
-	for i in 12:
-		var u := -75.0 + (i + 0.5) * 12.5
-		for v: float in [44.0, 80.4]:
-			var top := _techo(v)
-			var puerta := v < 60.0 and i in [2, 3, 5, 6, 8, 9]      # las tres entradas, de 6 m, quedan entre dos paños
-			var a := u - 6.25
-			var b := u + 6.25
-			if puerta:
-				if i in [2, 5, 8]: b = u + 6.25 - 3.4
-				else: a = u - 6.25 + 3.4
-			_vidrio.box(Transform3D(Basis.IDENTITY, Vector3((a + b) * 0.5, 0.15 + 1.7, -v)), Vector3(b - a, 3.4, 0.05), Color.WHITE, true)
-			_wall(Vector3((a + b) * 0.5, 2.0, -v), Vector3(b - a, 4.0, 0.2))
-			_vidrio.box(Transform3D(Basis.IDENTITY, Vector3(u, 3.7 + (top - 3.7) * 0.5, -v)), Vector3(12.5, top - 3.7, 0.05), Color.WHITE, true)
-			_c(u, 3.62, v, 12.5, 0.18, 0.2, gris)
-			_c(u, 6.4, v, 12.5, 0.10, 0.14, gris)
-			for k in 4:
-				if not puerta or (k < 2) == (i in [2, 5, 8]):
-					_c(u - 4.7 + k * 3.12, 1.9, v, 0.09, 3.5, 0.12, gris)
-				_c(u - 4.7 + k * 3.12, (3.7 + top) * 0.5, v, 0.09, top - 3.7, 0.12, gris)
-	for k in 3:      # marquesinas de las entradas
-		var u := (k - 1) * 37.5
-		_c(u, 3.75, 41.4, 9.0, 0.22, 5.4, col("c8242c", 1))
-		_c(u, 3.62, 41.4, 7.0, 0.05, 0.4, col("fff2cf", 3))
-		_words(["国内線 到着", "出発ロビー", "国内線 出発"][k], Vector3(u, 4.25, -38.6), 0.62, "f8f4ea")
-		_c(u, 4.25, 38.75, 5.2, 0.9, 0.16, col("1f2b4a", 1))
-	_c(-75.0, 5.0, 62.2, 0.4, 10.0, 36.6, bla, true)      # muros de los costados; el derecho tiene el paso a la terraza
-	_c(-75.25, 6.4, 62.2, 0.1, 1.2, 30.0, col("c8242c", 1))
-	for r: Array in [[43.9, 70.5, 0.0, 10.0], [73.5, 80.5, 0.0, 10.0], [70.5, 73.5, 0.0, 4.15], [70.5, 73.5, 6.9, 10.0]]:
-		_c(75.0, (r[2] + r[3]) * 0.5, (r[0] + r[1]) * 0.5, 0.4, r[3] - r[2], r[1] - r[0], bla, true)
-	for s: float in [-1.0, 1.0]:      # del muro al techo quedaba una cuña abierta por la que se veia el cielo
-		for i in 12:
-			var va := 43.9 + 36.6 * i / 12.0
-			var alto := maxf(_techo(va), _techo(va + 3.05)) + 0.2
-			_c(75.0 * s, (9.9 + alto) * 0.5, va + 1.525, 0.4, alto - 9.9, 3.05, bla)
-	_c(75.25, 6.4, 58.6, 0.1, 1.2, 22.8, col("c8242c", 1))
-	_c(75.25, 6.4, 75.5, 0.1, 1.2, 3.0, col("c8242c", 1))
-	# el nombre, grande, sobre el alero
-	_letras(sitio.jp, Vector3(0, _techo(38.0) + 2.6, -39.0), 3.6)
-	_letras(NOMBRE.get(sitio.id, "AIRPORT"), Vector3(0, _techo(38.0) + 0.95 + 0.25, -38.2), 0.9)
-	for i in 6:
-		_beam(Vector3(-15.0 + i * 6.0, _techo(39.0) + 0.4, -39.6), Vector3(-15.0 + i * 6.0, _techo(38.0) + 4.0, -39.3), 0.14, gris)
-
-const NOMBRE := {"haneda": "HANEDA AIRPORT", "kansai": "KANSAI INTERNATIONAL AIRPORT", "chitose": "NEW CHITOSE AIRPORT", "fukuokaap": "FUKUOKA AIRPORT", "sendai": "SENDAI AIRPORT"}
-
-
-func _letras(s: String, at: Vector3, size: float) -> void:
-	_words(s, at, size, "d8262e")
-	(get_child(get_child_count() - 1) as Label3D).visibility_range_end = 700.0
-
-
-const FILAS_TABLERO := 6
-var _tablero: Array = []         ## por fila: hora, destino en japones, en español y estado; las dos caras seguidas
-var _tab_t := 0.0
-
-
-func _rotulo(at: Vector3, size: float, c: String, yaw: float) -> Label3D:
-	_words(" ", at, size, c, yaw)
-	return get_child(get_child_count() - 1)
-
-
-## Los proximos vuelos de este aeropuerto: [minuto, id, estado, color], por hora.
-static func proximos(id: String, ahora: float, cuantos := FILAS_TABLERO) -> Array:
-	var r: Array = []
-	for a: String in [""] + lista().map(func(s: Dictionary) -> String: return s.id):
-		if a == id: continue
-		for t: float in AirRide.salidas(id, a, ahora - AirRide.CIERRA, 3):
-			var e := ["定刻 A tiempo", "8ff0a0"]
-			if AirRide.reprograma(id, a, t) != t: e = ["欠航 Cancelado", "ff6a5a"]
-			elif Life.tiempo_en(t) == "storm": e = ["遅延 Demorado", "ffb347"]
-			elif t - ahora < 25.0: e = ["搭乗中 Embarcando", "6fd0ff"]
-			r.append([t, a, e[0], e[1]])
-	r.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
-	return r.slice(0, cuantos)
-
-
-func _escribe_tablero() -> void:
-	if _tablero.is_empty() or Life.s == null or not Life.s.has("minutes"): return
-	var l := proximos(sitio.id, Life.s.minutes)
-	for k in _tablero.size():
-		var f: Array = _tablero[k]
-		var i := k % (FILAS_TABLERO + 1) - 1
-		if i < 0:
-			_pone(f[0], Life.time_text(Life.s.minutes))
-			continue
-		var v: Array = l[i] if i < l.size() else []
-		var s := de(v[1]) if not v.is_empty() and v[1] != "" else {}
-		_pone(f[0], Life.time_text(v[0]) if v else " ")
-		_pone(f[1], (String(s.jp).trim_suffix("空港").trim_suffix("国際") if s else "ネオンシティ") if v else " ")
-		_pone(f[2], AirRide.nombre(v[1]) if v else " ")
-		_pone(f[3], v[2] if v else " ")
-		if v: (f[3] as Label3D).modulate = Color(v[3])
-
-
-func _pone(l: Label3D, t: String) -> void:
-	if l.text != t: l.text = t
-
-
 ## La multitud de la terminal: valijas, y adentro no llueve.
 func pasajeros(f: ShibFolk) -> void:
 	f.cap = [10, 20, 34, 48][GraphicsSettings.level]
 	f.marco = marco(sitio).affine_inverse()
 	f.techado = Rect2(-79, -87, 158, 50)
 	f.con_valijas()
-
-
-func _interior() -> void:
-	var bla := col("f4f1ea", 1)
-	var azul := col("1f2b4a", 1)
-	var rojo := col("c8242c", 1)
-	var luz := col("fff2dc", 3)
-	for u: float in [-60.0, -36.0, -12.0, 12.0, 36.0, 60.0]:      # luces colgadas en linea
-		_c(u, 7.6, 62.0, 0.22, 0.12, 26.0, luz)
-	for k in 2:      # dos islas de mostradores
-		var u0 := -27.0 if k == 0 else 27.0
-		_c(u0, 3.55, 60.0, 17.0, 0.9, 0.3, azul)
-		_words("赤い夜航空  %s" % ["A", "B"][k], Vector3(u0, 3.62, -59.8), 0.5, "f8f4ea")
-		_words("Akai Yoru Air · Mostrador %s" % ["A", "B"][k], Vector3(u0, 3.26, -59.8), 0.2, "f0c8c0")
-		for s: float in [-1.0, 1.0]:
-			_tube(Vector3(u0 + 8.2 * s, 0.1, -60), Vector3(u0 + 8.2 * s, 3.2, -60), 0.09, 0.09, bla, 8)
-		for i in 5:
-			var u := u0 - 7.0 + i * 3.5
-			_c(u, 0.72, 59.6, 2.3, 1.14, 0.7, bla, true)
-			_c(u, 1.31, 59.55, 2.4, 0.06, 0.85, col("b98a5a", 4))
-			_c(u, 0.72, 59.23, 2.3, 0.18, 0.04, rojo)
-			_c(u - 0.6, 1.58, 59.7, 0.5, 0.36, 0.05, col("23262e", 1))
-			_c(u + 1.72, 0.32, 59.8, 1.0, 0.34, 1.5, col("6d7078", 6))      # balanza de valijas
-			_c(u, 2.55, 60.0, 2.2, 0.5, 0.1, col("ffffff", 11) if false else col("3d6fd0", 3))
-			_words(["受付", "Check-in"][i % 2], Vector3(u, 2.55, -59.9), 0.26, "ffffff")
-	# tablero de salidas, de los dos lados: los vuelos son los que se venden en el mostrador
-	_c(0, 5.0, 64.0, 15.0, 4.0, 0.35, col("15181f", 1))
-	for lado: float in [1.0, -1.0]:
-		var gira := 0.0 if lado > 0.0 else PI
-		var en := func(x: float, y: float) -> Vector3: return Vector3(x * lado, y, -64.0 + 0.27 * lado)
-		_c(0, 6.72, 64.0 - 0.2 * lado, 14.8, 0.5, 0.06, col("e8b21c", 1))
-		_words("出発  Salidas", en.call(-5.4, 6.72), 0.36, "15181f", gira)
-		var hora := _rotulo(en.call(5.6, 6.72), 0.36, "15181f", gira)
-		_tablero.append([hora])
-		for i in FILAS_TABLERO:
-			var y := 6.12 - i * 0.54
-			_tablero.append([_rotulo(en.call(-6.2, y), 0.36, "ffd36b", gira), _rotulo(en.call(-2.6, y), 0.38, "f4f1ea", gira), _rotulo(en.call(1.7, y), 0.37, "c8d2e8", gira), _rotulo(en.call(5.3, y), 0.31, "8ff0a0", gira)])
-	_escribe_tablero()
-	for s: float in [-1.0, 1.0]:
-		_tube(Vector3(7.0 * s, 0.1, -64.0), Vector3(7.0 * s, 9.5, -64.0), 0.12, 0.12, bla, 8)
-	# asientos frente al ventanal
-	for u: float in [-33.0, -19.0, 19.0, 33.0]:
-		for f in 2:
-			_c(u, 0.36, 72.6 + f * 2.7, 6.6, 0.08, 0.1, col("8a8e98", 6))
-			_wall(Vector3(u, 0.5, -72.7 - f * 2.7), Vector3(6.6, 0.8, 0.7))
-			for q in 6:
-				_c(u - 2.75 + q * 1.1, 0.52, 72.75 + f * 2.7, 0.95, 0.1, 0.62, azul if q != 5 else rojo)
-				_c(u - 2.75 + q * 1.1, 0.86, 72.4 + f * 2.7, 0.95, 0.66, 0.08, azul if q != 5 else rojo)
-			for s: float in [-1.0, 1.0]:
-				_c(u + 2.6 * s, 0.26, 72.6 + f * 2.7, 0.08, 0.3, 0.6, col("8a8e98", 6))
-	# puertas de embarque
-	for g in 3:
-		var u: float = PUERTAS[g]
-		_c(u, 3.0, 79.7, 7.0, 1.0, 0.3, col("f2c21a", 1))
-		_words("%d" % (g + 1), Vector3(u - 2.7, 3.0, -79.5), 0.8, "15181f")
-		_words("搭乗口  Puerta %d" % (g + 1), Vector3(u + 0.5, 3.0, -79.5), 0.36, "15181f")
-		_c(u, 1.35, 79.95, 3.0, 2.4, 0.12, col("39415a", 1))
-		_c(u, 1.35, 79.87, 0.06, 2.3, 0.06, bla)
-		_c(u + 2.3, 0.68, 78.0, 1.5, 1.06, 0.6, bla, true)
-		_c(u + 2.3, 1.24, 78.0, 1.6, 0.06, 0.7, col("b98a5a", 4))
-		for s: float in [-1.0, 1.0]:
-			for k in 3:
-				_tube(Vector3(u + 1.2 * s, 0.15, -78.6 + k * 1.5), Vector3(u + 1.2 * s, 1.0, -78.6 + k * 1.5), 0.05, 0.05, col("23262e", 1), 6)
-			_c(u + 1.2 * s, 0.94, 77.1, 0.04, 0.06, 3.0, rojo)
-	# quiosco
-	_c(-63.0, 0.62, 59.6, 7.0, 0.94, 0.8, col("b98a5a", 4), true)
-	_c(-63.0, 1.7, 63.0, 7.4, 3.0, 0.4, bla, true)
-	_c(-63.0, 3.0, 59.4, 7.8, 0.8, 0.3, rojo)
-	_words("売店  おみやげ", Vector3(-63.0, 3.08, -59.2), 0.46, "f8f4ea")
-	_words("Quiosco y recuerdos", Vector3(-63.0, 2.76, -59.2), 0.2, "f8dcd8")
-	var az := RandomNumberGenerator.new()
-	az.seed = hash(sitio.id)
-	for j in 4:
-		_c(-63.0, 0.8 + j * 0.62, 62.6, 7.0, 0.05, 0.5, col("b98a5a", 4))
-		for q in 15:
-			var a := az.randf_range(0.22, 0.42)
-			_c(-66.2 + q * 0.46, 0.83 + j * 0.62 + a * 0.5, 62.5, 0.36, a, 0.3, col(["e85a4a", "f2c21a", "6fb0e0", "f4a8c0", "7cc08a", "f4f1ea"][az.randi() % 6], 1))
-	for q in 9:
-		_c(-66.0 + q * 0.75, 1.2, 59.5, 0.5, 0.2, 0.4, col(["f4f1ea", "e85a4a", "f4a8c0", "f2c21a"][az.randi() % 4], 1))
-	# cinta de equipaje y valijas
-	_c(60.0, 0.4, 62.0, 11.0, 0.5, 5.0, col("6d7078", 6), true)
-	_c(60.0, 0.655, 62.0, 10.6, 0.02, 4.6, col("23262e", 1))      # la banda de goma; las valijas las mueve TerminalMov
-	_c(60.0, 0.78, 62.0, 6.6, 0.24, 1.9, bla)
-	_c(60.0, 1.20, 62.0, 4.6, 0.62, 0.5, azul)
-	for s: float in [1.0, -1.0]:
-		_words("ようこそ  Bienvenidos", Vector3(60.0, 1.20, -62.0 + 0.27 * s), 0.34, "f8f4ea", 0.0 if s > 0.0 else PI)
-	_c(60.0, 3.2, 64.8, 6.0, 0.8, 0.2, azul)
-	_words("手荷物受取  Equipaje", Vector3(60.0, 3.2, -64.65), 0.42, "f8f4ea")
-	for s: float in [-1.0, 1.0]:
-		_tube(Vector3(60.0 + 2.8 * s, 0.1, -64.8), Vector3(60.0 + 2.8 * s, 2.8, -64.8), 0.06, 0.06, bla, 6)
-	for q: Array in [[-20.6, 71.6, "e0a020"], [32.9, 71.5, "2f5fae"], [8.7, 57.4, "d87a9a"], [-26.9, 54.0, "3c6a4a"]]:      # las de la gente
-		_c(q[0], 0.52, q[1], 0.46, 0.68, 0.28, col(q[2], 1))
-		_c(q[0], 1.0, q[1] + 0.1, 0.3, 0.3, 0.04, col("4a4550", 1))
-	for u: float in [-44.0, 44.0]:      # canteros con plantas
-		_c(u, 0.42, 66.0, 3.4, 0.55, 1.4, col("b98a5a", 4), true)
-		for q in 9:
-			var a := q * 2.4
-			_beam(Vector3(u + cos(a) * 0.6, 0.6, -66.0 + sin(a) * 0.3), Vector3(u + cos(a) * 1.7, 1.5 + 0.2 * (q % 3), -66.0 + sin(a) * 0.7), 0.24, col(["4f9a4e", "3f8246", "6cb65a"][q % 3], 1), 0.04)
 
 
 func _mangas() -> void:
