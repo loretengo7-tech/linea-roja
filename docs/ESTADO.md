@@ -1,5 +1,10 @@
 # Estado real del proyecto
 
+## Taller para mirar una sola cosa, pensado para Xogot (2/1/2027)
+- `tests/dev/taller.tscn`: un auto, un personaje o un aeropuerto por vez, sin cargar el mundo; botones para cambiar tema, hora y clima. No va en el juego instalado.
+- Comprobado: los tres temas cargan y cambian (3 bien, 0 mal) y se vieron dibujados en la computadora. Pico de 679 MB sin dibujar.
+- Sin comprobar: en Xogot y en un iPhone. El juego entero en Xogot se cierra en un iPhone 12 (causa sin confirmar, se sospecha memoria).
+
 ## Locales con fondo, casas distintas, líneas de la calle, aeropuerto nuevo y valijas (1/1/2027)
 
 Segunda tanda de fallas vistas por el dueño en un iPhone.
