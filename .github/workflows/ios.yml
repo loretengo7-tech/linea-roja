@@ -80,10 +80,12 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .godot/imported
-          key: import-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'vehicles/**') }}
+          key: import2-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'vehicles/**', 'tools/volante_aparte.gd') }}
           # Lo importado es igual en Linux y en Mac: primero se busca lo que ya dejaron las compilaciones de Android y PC
           restore-keys: |
-            import-linux-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'vehicles/**') }}
+            import2-linux-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'vehicles/**', 'tools/volante_aparte.gd') }}
+            import2-${{ env.GODOT_VERSION }}-
+            import2-linux-${{ env.GODOT_VERSION }}-
             import-${{ env.GODOT_VERSION }}-
             import-linux-${{ env.GODOT_VERSION }}-
 
@@ -102,7 +104,9 @@ jobs:
             done
             echo "importacion colgada a los $((i / 12)) min; importados: $(ls .godot/imported | wc -l)"; tail -1 "$RUNNER_TEMP/importar.log"; kill -9 $p; wait $p 2>/dev/null || true; return 1
           }
+          python3 tools/ci/importados.py antes
           importar || importar || importar || importar || importar || importar || { tail -30 "$RUNNER_TEMP/importar.log"; exit 1; }
+          python3 tools/ci/importados.py despues
           "$GODOT" --headless --path . res://tests/check_scripts.tscn
 
       - name: Exportar el proyecto de Xcode

@@ -137,7 +137,7 @@ func _ready() -> void:
 
 ## Arranca una partida ya en la calle, para probar un tramo suelto.
 func _direct(part: String) -> void:
-	Life.new_game(0, {"name": "Ana", "surname": "Paz", "look": Look.hero_look("scarlet")}, "vida")
+	Life.new_game(0, {"name": "Ana", "surname": "Paz", "look": Gente.look("prota_f")}, "vida")
 	if part in ["c", "d"]:
 		fund(9000000.0)
 		Life.garage.buy(VehicleRegistry.ids()[0])
@@ -156,25 +156,20 @@ func _a() -> void:
 	await wait(0.4)
 	var cp: CreatorPanel = get_tree().root.find_children("*", "CreatorPanel", true, false)[0]
 	cp.who = {"name": "Ana", "surname": "Paz"}
-	for id: String in Look.HEROES:
-		var n: String = Look.HEROES[id].name
-		press(n, cp)
+	for id: String in Gente.PROTA:
+		var n: String = Gente.LISTA[id].name
+		t("creador: " + n, press(n, cp) and Gente.cual(cp.look) == id)
 		await wait(0.1)
-		t("creador: " + n, cp.look.hero == id and cp.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text.begins_with(n + " viene con")))
-	press("Ropa", cp)
-	await wait(0.1)
-	t("creador: pijama de Frieren", press("Pijama", cp) if press("Personaje", cp) and press("Frieren", cp) and press("Ropa", cp) else false)
-	press("Personaje", cp)
-	t("elige personaje", press("Scarlet", cp))
+	press(Gente.LISTA.prota_f.name, cp)
 	await wait(0.2)
 	t("pestaña ropa", press("Ropa", cp))
-	cp.look.h_top = "2f5fb0"
+	cp.look.top = "2f5fb0"
 	cp._apply()
 	await wait(0.2)
 	t("empezar", press("Empezar a vivir", cp))
 	await world_ready()
 	t("la cuadra de Yotsuya tiene un depto para empezar", CityPlan.venue(Life.s.home).get("zone", "") == "yotsuya" or CityPlan.properties[Life.s.home].get("zone", "") == "yotsuya")
-	t("aparece en su depto", w.insides.at == Life.s.home and Life.s.look.hero == "scarlet" and w.walker.human.look.h_top == "2f5fb0")
+	t("aparece en su depto", w.insides.at == Life.s.home and Gente.prota(Life.s.look) == "prota_f" and w.walker.human.look.top == "2f5fb0")
 	# Salir a la calle
 	var it: Interior = w.insides.current()
 	w.walker.place(it.world(0, 0.05, float(it.plan.d) + 1.3), 0.0)
@@ -409,7 +404,7 @@ func _d() -> void:
 	# Guardar, salir y volver
 	w.ui.open("menu", {})
 	await wait(0.2)
-	var before := [Life.s.cash, Life.s.bank, bought().model, Life.s.pets[0].name, Life.estate.rec("flat_1").furniture.size(), Life.s.job.id, Life.s.look.h_top, int(Life.s.stats.get("races", 0))]
+	var before := [Life.s.cash, Life.s.bank, bought().model, Life.s.pets[0].name, Life.estate.rec("flat_1").furniture.size(), Life.s.job.id, Life.s.look.get("top"), int(Life.s.stats.get("races", 0))]
 	t("guardar y salir", press("Guardar y salir al menú"))
 	await wait(1.5)
 	before[0] = Life.s.get("cash", before[0])
@@ -418,7 +413,7 @@ func _d() -> void:
 	await wait(0.3)
 	t("abre la ultima partida", press("Continuar"))
 	await world_ready()
-	var after := [Life.s.cash, Life.s.bank, bought().model, Life.s.pets[0].name, Life.estate.rec("flat_1").furniture.size(), Life.s.job.id, Life.s.look.h_top, int(Life.s.stats.get("races", 0))]
+	var after := [Life.s.cash, Life.s.bank, bought().model, Life.s.pets[0].name, Life.estate.rec("flat_1").furniture.size(), Life.s.job.id, Life.s.look.get("top"), int(Life.s.stats.get("races", 0))]
 	t("no cayo al vacio mientras cargaba (%.1f)" % w.walker.global_position.y, w.walker.global_position.y > -1.0 and w.walker.velocity.length() < 5.0)
 	t("todo sigue ahi", str(before) == str(after))
 	if str(before) != str(after): printerr("    ", before, "\n    ", after)

@@ -29,10 +29,15 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: .godot/imported
-          key: import-linux-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'vehicles/**') }}
-          restore-keys: import-linux-${{ env.GODOT_VERSION }}-
+          key: import2-linux-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'vehicles/**', 'tools/volante_aparte.gd') }}
+          restore-keys: |
+            import2-linux-${{ env.GODOT_VERSION }}-
+            import-linux-${{ env.GODOT_VERSION }}-
       - name: Importar
-        run: godot --headless --path . --import
+        run: |
+          python3 tools/ci/importados.py antes
+          godot --headless --path . --import
+          python3 tools/ci/importados.py despues
       - name: Sombreadores del estilo animé al día
         run: python3 tools/estilo/variantes.py --ver
       - name: Scripts
@@ -95,7 +100,7 @@ jobs:
         run: |
           for p in caida golpes autos rinde cerros borde viento ciudad naturaleza fauna playa pies obras noticias mochila fiesta parador; do
             timeout 300 godot --headless --path . --fixed-fps 60 res://tests/${p}_test.tscn > $p.log 2>&1 || true
-            grep -E "FALLA|RESULTADO|SCRIPT ERROR" $p.log
+            grep -E "FALLA|  MAL  |RESULTADO|SCRIPT ERROR" $p.log
             grep -qE "RESULTADO $p: [1-9][0-9]* bien, 0 mal" $p.log
           done
           timeout 300 godot --headless --path . --fixed-fps 60 res://tests/parador_test.tscn -- campo > parador_campo.log 2>&1 || true

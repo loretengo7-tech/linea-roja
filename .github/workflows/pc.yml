@@ -50,13 +50,17 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: .godot/imported
-          key: import-linux-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'vehicles/**') }}
-          restore-keys: import-linux-${{ env.GODOT_VERSION }}-
+          key: import2-linux-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'vehicles/**', 'tools/volante_aparte.gd') }}
+          restore-keys: |
+            import2-linux-${{ env.GODOT_VERSION }}-
+            import-linux-${{ env.GODOT_VERSION }}-
 
       - name: Importar recursos y comprobar scripts
         run: |
           set -euo pipefail
+          python3 tools/ci/importados.py antes
           ~/godot/godot --headless --path . --import
+          python3 tools/ci/importados.py despues
           ~/godot/godot --headless --path . res://tests/check_scripts.tscn
 
       - name: Exportar

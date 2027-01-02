@@ -149,8 +149,8 @@ func _avion(a: String, b: String) -> void:
 		if i < 0:
 			return
 		w.use_prompt(i)
-	for i in 1200:
-		if w.ride.on and r.volando(): break
+	var desde := Time.get_ticks_msec()      # por reloj: la carga corre en otro hilo y los cuadros sin dibujar pasan mucho mas rapido
+	while not (w.ride.on and r.volando()) and Time.get_ticks_msec() - desde < 60000:
 		await get_tree().process_frame
 	await _sec(2.5)
 	t("avion %s: voy arriba" % n, w.ride.on and r.volando() and w.walker.mode == Walker.Mode.HIDDEN)
