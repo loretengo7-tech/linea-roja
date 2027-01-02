@@ -1,5 +1,11 @@
 # Estado real del proyecto
 
+## Mancha en el escote de Akari y fondos de la Colección Luna Roja (2/1/2027)
+
+- Con el suéter de hombro caído, la sombra dura del pliegue de la axila asomaba como una mancha en el escote. `tools/estilo/akari_axila.py` suaviza esas normales en `ropa/f_tejido.glb` y aclara la sombra pintada en `f_akai.png`. La forma no cambia.
+- `tests/dev/pack.tscn` saca fondos y videos del muelle del menú con distintos personajes, lunas y faroles (`-- carpeta archivo.json`, con `--fixed-fps 24`).
+- Comprobado en capturas del menú, de frente y de costado, con luna blanca y roja. Sin comprobar: en el teléfono y en las escenas de la historia.
+
 ## Taller para mirar una sola cosa, pensado para Xogot (2/1/2027)
 - `tests/dev/taller.tscn`: un auto, un personaje o un aeropuerto por vez, sin cargar el mundo; botones para cambiar tema, hora y clima. No va en el juego instalado.
 - Comprobado: los tres temas cargan y cambian (3 bien, 0 mal) y se vieron dibujados en la computadora. Pico de 679 MB sin dibujar.
