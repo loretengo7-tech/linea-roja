@@ -3,6 +3,7 @@
 ## Taller para mirar una sola cosa, pensado para Xogot (2/1/2027)
 - `tests/dev/taller.tscn`: un auto, un personaje o un aeropuerto por vez, sin cargar el mundo; botones para cambiar tema, hora y clima. No va en el juego instalado.
 - Comprobado: los tres temas cargan y cambian (3 bien, 0 mal) y se vieron dibujados en la computadora. Pico de 679 MB sin dibujar.
+- `tests/dev/hornea_vista.tscn -- carpeta autos|personajes|aeropuerto|shibuya`: guarda lo que el juego arma por código como escena fija, para verla en el editor sin Play. Es una copia para mirar: cambiarla no cambia el juego. Las cuatro se abrieron en el editor de Godot 4.7.2 en la computadora.
 - Sin comprobar: en Xogot y en un iPhone. El juego entero en Xogot se cierra en un iPhone 12 (causa sin confirmar, se sospecha memoria).
 
 ## Locales con fondo, casas distintas, líneas de la calle, aeropuerto nuevo y valijas (1/1/2027)
