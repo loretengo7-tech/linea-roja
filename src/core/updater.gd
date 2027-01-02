@@ -202,6 +202,9 @@ func check() -> void:
 	if r[0] != 200:
 		_fail({0: "No hay conexión a internet", 401: "La clave venció o no es correcta", 403: "GitHub no aceptó la clave", 404: "La clave no tiene permiso para ver el juego"}.get(r[0], "GitHub respondió %d" % r[0]))
 		return
+	if base() > 900:      # «Akai Yoru Prueba» (ios.yml le pone 9 adelante a la base): las actualizaciones son de la otra app
+		_fail("Esta es la app de prueba y no se actualiza desde acá. Abrí «Akai Yoru», o instalá la prueba nueva")
+		return
 	var d: Variant = JSON.parse_string((r[2] as PackedByteArray).get_string_from_utf8())
 	var files := {}
 	if d is Dictionary and d.get("assets") is Array:
@@ -215,6 +218,9 @@ func check() -> void:
 	var m: PackedByteArray = await _small(files[man + ".json"])
 	var s: PackedByteArray = await _small(files[man + ".firma"])
 	if run != _run:
+		return
+	if m.is_empty() or s.is_empty():
+		_fail("Se cortó la conexión con GitHub: esperá un rato y tocá Buscar de nuevo")
 		return
 	var i := read_manifest(m, s)
 	if i.is_empty():
