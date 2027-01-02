@@ -57,7 +57,7 @@ func _ready() -> void:
 	ver("es primavera", Life.season() == 1, Life.season())
 	_caja(Vector3(60, 0.2, 60), Vector3(0, -0.1, 0))
 	_caja(Vector3(1.7, 0.45, 0.6), Vector3(-2.0, 0.225, 1.2))
-	var ids: Array = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/traffic.json")).keys()
+	var ids: Array = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/traffic.json")).keys().filter(func(i: String) -> bool: return not TrafficKit.es_moto(i))      # las motos no tienen capo ni techo
 	ver("todos los autos tienen donde juntar hojas", ids.all(func(i: String) -> bool: return Hojarasca._spots(i).size() >= 60), ids.filter(func(i: String) -> bool: return Hojarasca._spots(i).size() < 60))
 	for k in 3: await get_tree().physics_frame
 	var ho := Hojarasca.new()

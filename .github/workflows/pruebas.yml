@@ -98,11 +98,13 @@ jobs:
       - name: Caídas y choques con física
         if: ${{ !cancelled() }}      # una falla anterior no deja sin correr lo demas
         run: |
+          mal=""
           for p in caida golpes autos rinde cerros borde viento ciudad naturaleza fauna playa pies obras noticias mochila fiesta parador; do
             timeout 300 godot --headless --path . --fixed-fps 60 res://tests/${p}_test.tscn > $p.log 2>&1 || true
             grep -E "FALLA|  MAL  |RESULTADO|SCRIPT ERROR" $p.log
-            grep -qE "RESULTADO $p: [1-9][0-9]* bien, 0 mal" $p.log
+            grep -qE "RESULTADO $p: [1-9][0-9]* bien, 0 mal" $p.log || mal="$mal $p"
           done
+          [ -z "$mal" ] || { echo "::error::Fallaron:$mal"; exit 1; }
           timeout 300 godot --headless --path . --fixed-fps 60 res://tests/parador_test.tscn -- campo > parador_campo.log 2>&1 || true
           grep -E "FALLA|RESULTADO|SCRIPT ERROR" parador_campo.log
           grep -qE "RESULTADO parador campo: [1-9][0-9]* bien, 0 mal" parador_campo.log
